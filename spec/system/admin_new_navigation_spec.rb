@@ -47,9 +47,9 @@ describe "Admin new navigation" do
 
   it "opens today's page for tabs it doesn't embed, keeping its section active" do
     visit "/admin/features/people/users"
-    find(".admin-feature-item__tab[data-tab-id='all-users'] a").click
+    find(".admin-feature-item__tab[data-tab-id='user-fields'] a").click
 
-    expect(page).to have_current_path("/admin/users/list/active")
+    expect(page).to have_current_path("/admin/config/user-fields")
     expect(page).to have_css("#{section_link("people")}.active")
   end
 
@@ -125,7 +125,8 @@ describe "Admin new navigation" do
       find(section_link("people")).click
       find(".admin-feature-card[data-feature-id='users'] .admin-feature-card__link").click
 
-      expect(page).to have_current_path("/admin/users/list/active")
+      expect(page).to have_current_path("/admin/features/people/users/all-users")
+      expect(page).to have_css(".admin-feature-tab__page-embed .users-list.active")
       expect(page).to have_no_css(section_link("appearance"))
     end
   end

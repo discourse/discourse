@@ -9,6 +9,7 @@ import Components from "discourse/admin/components/admin-config-areas/components
 import EmojisList from "discourse/admin/components/admin-config-areas/emojis-list";
 import FlagsSwitch from "discourse/admin/components/admin-config-areas/flags-switch";
 import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes";
+import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import AdminHeatPresets from "discourse/admin/components/admin-heat-presets";
 
 const areaForm = (area) => <template>
@@ -42,6 +43,7 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureThemes,
     embedsPage: true,
   },
+  "users/all-users": { component: AdminFeatureUsers, embedsPage: true },
 };
 
 export function adminIaForm(item, tab) {
