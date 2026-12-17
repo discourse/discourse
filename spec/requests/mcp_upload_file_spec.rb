@@ -136,7 +136,7 @@ describe "MCP remote file uploads" do
         end
 
       with_local_http_server(responder) do |port|
-        stub_const(FinalDestination::HTTP, :BACKGROUND_TIMEOUT, 0.8) do
+        stub_const(DiscourseMcp::Tools::UploadFile, :DOWNLOAD_TIMEOUT_SECONDS, 0.8) do
           fast_io = StringIO.new
           Scheduler::Defer.capture_later do
             post "/mcp",
@@ -231,7 +231,7 @@ describe "MCP remote file uploads" do
         end
 
       with_local_http_server(responder) do |port|
-        stub_const(FinalDestination::HTTP, :BACKGROUND_TIMEOUT, 0.4) do
+        stub_const(DiscourseMcp::Tools::UploadFile, :DOWNLOAD_TIMEOUT_SECONDS, 0.4) do
           %w[/slow.txt /slow.pdf].each_with_index do |path, index|
             io = StringIO.new
             Scheduler::Defer.capture_later do

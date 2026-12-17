@@ -175,55 +175,57 @@ class FinalDestination
   def get(redirects = @limit, extra_headers: {}, except_headers: [], &blk)
     raise "Must specify block" unless block_given?
 
-    if @uri && @uri.port == 80 && FinalDestination.is_https_domain?(@uri.hostname)
-      @uri.scheme = "https"
-      @uri = URI(@uri.to_s)
-    end
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + effective_total_timeout
 
-    return if !validate_uri
-    return if @stop_at_blocked_pages && blocked_domain?(@uri)
-
-    result, headers_subset = safe_get(@uri, except_headers:, &blk)
-    return if !result
-
-    cookie = headers_subset.set_cookie
-    location = headers_subset.location
-
-    if result == :redirect
-      return if location.blank?
-
-      old_uri = @uri
-      location = absolute_location(location)
-      @uri = uri(location)
-
-      if @uri && redirects == @max_redirects && @https_redirect_ignore_limit &&
-           same_uri_but_https?(old_uri, @uri)
-        redirects += 1
-        @https_redirect_ignore_limit = false
+    loop do
+      if @uri && @uri.port == 80 && FinalDestination.is_https_domain?(@uri.hostname)
+        @uri.scheme = "https"
+        @uri = URI(@uri.to_s)
       end
 
-      return if redirects == 0
+      return if !validate_uri
+      return if @stop_at_blocked_pages && blocked_domain?(@uri)
 
-      # https redirect, so just cache that whole new domain is https
-      if old_uri.port == 80 && @uri&.port == 443 && (URI::HTTPS === @uri)
-        FinalDestination.cache_https_domain(@uri.hostname)
+      result, headers_subset = safe_get(@uri, except_headers:, deadline:, &blk)
+      return if !result
+
+      cookie = headers_subset.set_cookie
+      location = headers_subset.location
+
+      if result == :redirect
+        return if location.blank?
+
+        old_uri = @uri
+        location = absolute_location(location)
+        @uri = uri(location)
+
+        if @uri && redirects == @max_redirects && @https_redirect_ignore_limit &&
+             same_uri_but_https?(old_uri, @uri)
+          redirects += 1
+          @https_redirect_ignore_limit = false
+        end
+
+        return if redirects == 0
+
+        # https redirect, so just cache that whole new domain is https
+        if old_uri.port == 80 && @uri&.port == 443 && (URI::HTTPS === @uri)
+          FinalDestination.cache_https_domain(@uri.hostname)
+        end
+
+        return if !@uri
+
+        extra_headers = cookie ? { "Cookie" => cookie } : nil
+
+        # Most HTTP Clients strip the Authorization header on redirects as the client could be redirecting to a untrusted
+        # party. Not stripping the Authorization header on redirect can also lead to problems where the
+        # redirected party does not expect a Authorization header and thus rejects the request.
+        except_headers = ["Authorization"]
+        redirects -= 1
+      elsif result == :ok
+        return @uri.to_s
+      else
+        return nil
       end
-
-      return if !@uri
-
-      extra = nil
-      extra = { "Cookie" => cookie } if cookie
-
-      # Most HTTP Clients strip the Authorization header on redirects as the client could be redirecting to a untrusted
-      # party. Not stripping the Authorization header on redirect can also lead to problems where the
-      # redirected party does not expect a Authorization header and thus rejects the request.
-      except_headers = ["Authorization"]
-
-      get(redirects - 1, extra_headers: extra, except_headers:, &blk)
-    elsif result == :ok
-      @uri.to_s
-    else
-      nil
     end
   end
 
@@ -481,7 +483,7 @@ class FinalDestination
 
   protected
 
-  def safe_get(uri, except_headers: [])
+  def safe_get(uri, except_headers: [], deadline: nil)
     result = nil
     headers_subset = Struct.new(:location, :set_cookie).new
     headers =
@@ -491,7 +493,7 @@ class FinalDestination
       ).except(*except_headers)
 
     catch(:done) do
-      safe_session(uri) do |http|
+      safe_session(uri, deadline:) do |http|
         http.request_get(uri.request_uri, headers) do |resp|
           @status_code = resp.code.to_i
           headers_subset.set_cookie = resp["Set-Cookie"]
@@ -530,19 +532,52 @@ class FinalDestination
     nil
   end
 
-  def safe_session(uri)
+  def safe_session(uri, deadline: nil)
+    open_timeout = @opts[:open_timeout]
+    total_timeout = @opts[:total_timeout]
+
+    if deadline
+      remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      raise Net::OpenTimeout if remaining <= 0
+
+      total_timeout = [total_timeout, remaining].compact.min
+      open_timeout = [
+        open_timeout || http_timeout_constant(name: :OPEN_TIMEOUT, fallback: 5),
+        remaining,
+      ].min
+    end
+
     FinalDestination::HTTP.start(
       uri.hostname,
       uri.port,
       use_ssl: (uri.scheme == "https"),
-      open_timeout: @opts[:open_timeout],
+      open_timeout: open_timeout,
       read_timeout: @opts[:read_timeout],
-      total_timeout: @opts[:total_timeout],
+      total_timeout: total_timeout,
       max_body_bytes: @opts[:max_body_bytes],
     ) { |http| yield http }
   end
 
   private
+
+  def effective_total_timeout
+    if Thread.current[Middleware::ProcessingRequest::PROCESSING_REQUEST_THREAD_KEY]
+      [
+        @opts[:total_timeout],
+        http_timeout_constant(name: :REQUEST_TIMEOUT, fallback: 5),
+      ].compact.min
+    else
+      @opts[:total_timeout] || http_timeout_constant(name: :BACKGROUND_TIMEOUT, fallback: 10)
+    end
+  end
+
+  def http_timeout_constant(name:, fallback:)
+    if FinalDestination::HTTP.const_defined?(name, false)
+      FinalDestination::HTTP.const_get(name, false)
+    else
+      fallback
+    end
+  end
 
   def absolute_location(location)
     Addressable::URI.join(@uri.to_s, location).to_s

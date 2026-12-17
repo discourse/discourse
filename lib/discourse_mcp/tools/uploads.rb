@@ -8,6 +8,7 @@ module DiscourseMcp
     class UploadFile
       REQUIRED_SCOPES = [Scopes::CONTENT_WRITE].freeze
       UPLOAD_TYPES = %w[avatar profile_background card_background composer].freeze
+      DOWNLOAD_TIMEOUT_SECONDS = 10
       INPUT_SCHEMA =
         SchemaDefinition.object(
           required: %w[upload_type],
@@ -61,6 +62,7 @@ module DiscourseMcp
             pasted: false,
             is_api: true,
             retain_hours: 0,
+            download_timeout: DOWNLOAD_TIMEOUT_SECONDS,
           )
         if !upload.is_a?(Upload)
           raise ToolError, Array(upload[:errors] || upload["errors"]).join(", ")
