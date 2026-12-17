@@ -555,7 +555,7 @@ module(
       );
     });
 
-    test("links with and without the forum prefix are duplicates", async function (assert) {
+    test("the forum prefix only affects duplicate detection for topic URLs", async function (assert) {
       setPrefix("/forum");
       pretender.get("/forum/session/csrf", () =>
         response({ csrf: "test-csrf-token" })
@@ -563,15 +563,30 @@ module(
       stubUnindexedTopics();
 
       const editor = await renderEditor([
-        { text: "One", links: [{ text: "A", href: "/t/same/1" }] },
-        { text: "Two", links: [{ text: "B", href: "/forum/t/same/1" }] },
+        {
+          text: "One",
+          links: [
+            { text: "A", href: "/t/same/1" },
+            { text: "External dashboard", href: "/t/tools/dashboard" },
+          ],
+        },
+        {
+          text: "Two",
+          links: [
+            { text: "B", href: "/forum/t/same/1" },
+            { text: "Forum dashboard", href: "/forum/t/tools/dashboard" },
+          ],
+        },
       ]);
 
       assert.deepEqual(
         [...editor.duplicateHrefs],
-        ["/t/same/1", "/forum/t/same/1"],
-        "the editor flags both spellings of the same topic URL"
+        ["/forum/t/same/1"],
+        "only the topic links share a destination"
       );
+      assert
+        .dom(".doc-category-index-editor__duplicate-icon")
+        .exists({ count: 2 }, "both topic links display a warning");
     });
 
     test("duplicate section titles are matched case insensitively", async function (assert) {

@@ -26,7 +26,8 @@ module("Unit | Lib | doc-category-sidebar-panel", function (hooks) {
               { text: "Current guide", href: "/t/guide/42" },
               { text: "Prefixed guide", href: "/forum/t/guide/42" },
               { text: "Other guide", href: "/forum/t/other/43" },
-              { text: "Outside the forum", href: "/about-us" },
+              { text: "Outside the forum", href: "/t/tools/dashboard" },
+              { text: "A post", href: "/t/guide/42/3?foo=bar#note" },
             ],
           },
         ],
@@ -35,7 +36,7 @@ module("Unit | Lib | doc-category-sidebar-panel", function (hooks) {
     setOwner(panel, { lookup: (name) => services[name] });
 
     const [Section] = panel.sections;
-    const [current, prefixed, other, outside] = new Section().links;
+    const [current, prefixed, other, outside, post] = new Section().links;
 
     assert.strictEqual(
       current.href,
@@ -52,10 +53,15 @@ module("Unit | Lib | doc-category-sidebar-panel", function (hooks) {
     assert.false(other.currentWhen, "another guide is inactive");
     assert.strictEqual(
       outside.href,
-      "/about-us",
+      "/t/tools/dashboard",
       "a link outside the forum keeps its destination"
     );
     assert.false(outside.currentWhen, "a link outside the forum is inactive");
+    assert.strictEqual(
+      post.href,
+      "/forum/t/guide/42/3?foo=bar#note",
+      "a topic post link keeps its query and fragment after prefixing"
+    );
   });
 
   test("the editor generates topic links under the forum subfolder", function (assert) {

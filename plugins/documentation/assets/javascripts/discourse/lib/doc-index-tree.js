@@ -1,7 +1,10 @@
 import getURL from "discourse/lib/get-url";
 
+export const TOPIC_PATH = /^\/t\/(?:[^/]*[^\d/][^/]*\/)?(\d+)(?:\/\d+)?\/?$/;
+
 export function sidebarLinkUrl(href) {
-  return href?.startsWith("/t/") ? getURL(href) : href;
+  const path = href?.split(/[?#]/, 1)[0];
+  return path && TOPIC_PATH.test(path) ? getURL(href) : href;
 }
 
 export function topicLinkAttributes(topic) {
