@@ -118,7 +118,7 @@ export default class AdminWatchedWordsController extends Controller {
     }
 
     if (message.errors?.length) {
-      popupAjaxError(message.errors[0]);
+      popupAjaxError({ responseJSON: { errors: message.errors } });
     }
   }
 }
