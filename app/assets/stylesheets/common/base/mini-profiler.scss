@@ -1,0 +1,67 @@
+// Some basic overrides to https://github.com/MiniProfiler/rack-mini-profiler/blob/master/frontend/includes.scss
+// which make the badge conform to the current site theme.
+.profiler-queries-bg {
+  z-index: z("header") - 2;
+}
+
+// The SQL overlay shares the badge's stacking context below the header,
+// so start it under the header instead of hiding its heading and close button.
+div.profiler-results .profiler-queries {
+  top: calc(var(--header-offset) + min(30px, 3vw));
+}
+
+div.profiler-results.profiler-top {
+  top: var(--header-offset);
+  z-index: z("header") - 1;
+
+  .profiler-button {
+    // --header_primary-medium/-high are too faint for small text on light headers.
+    --profiler-muted: color-mix(
+      in srgb,
+      var(--header_primary) 72%,
+      var(--header_background)
+    );
+    background-color: var(--header_background);
+    color: var(--header_primary);
+    border-bottom: 1px solid var(--header_primary-low);
+
+    .profiler-number {
+      color: var(--header_primary);
+    }
+
+    .profiler-unit,
+    .profiler-name,
+    .profiler-reqs {
+      color: var(--profiler-muted);
+    }
+
+    &:hover {
+      background-color: color-mix(
+        in srgb,
+        var(--header_primary) 5%,
+        var(--header_background)
+      );
+    }
+
+    &.profiler-button-active {
+      background-color: color-mix(
+        in srgb,
+        var(--header_primary) 10%,
+        var(--header_background)
+      );
+      box-shadow: inset 3px 0 var(--tertiary);
+
+      .profiler-name {
+        color: var(--header_primary);
+      }
+    }
+  }
+
+  &.profiler-left .profiler-button {
+    border-right: 1px solid var(--header_primary-low);
+  }
+
+  &.profiler-right .profiler-button {
+    border-left: 1px solid var(--header_primary-low);
+  }
+}
