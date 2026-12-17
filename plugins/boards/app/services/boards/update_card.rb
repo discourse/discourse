@@ -96,15 +96,11 @@ module Boards
         raise Discourse::InvalidParameters.new(I18n.t("boards.errors.category_definition_topic"))
       end
 
-      fix =
-        ConstraintFixer.resolve(options.constraint_fix.presence || context[:constraint_fix], board:)
-      changes = ColumnTopicChanges.new(topic:, column:, guardian:, **fix)
-      changes.ensure_matches_board!
-
       card_assignee = card.assigned_to
       validate_assignment_carry_over!(card_assignee, column, guardian)
 
       existing = board.cards.find_by(topic_id: topic.id, column_id: column.id)
+      apply_column_changes!(topic, column, guardian, options)
       if existing
         context[:card] = adopt_existing_topic_card!(
           card,
@@ -113,24 +109,25 @@ module Boards
           params,
           guardian,
           options:,
-          changes:,
         )
-        context[:promoted] = true
-        assign_card_assignee_to_topic(card_assignee, topic, column, guardian)
-        return
+      else
+        card.topic_id = topic.id
+        card.title = nil
+        card.inline_onebox_data = nil
+        card.notes = nil
+        card.tag_ids = []
+        card.assigned_to_id = nil
+        card.assigned_to_type = nil
+        card.updated_by_id = guardian.user.id
       end
-
-      card.topic_id = topic.id
-      card.title = nil
-      card.inline_onebox_data = nil
-      card.notes = nil
-      card.tag_ids = []
-      card.assigned_to_id = nil
-      card.assigned_to_type = nil
-      card.updated_by_id = guardian.user.id
-      TopicMutator.apply!(topic:, column:, guardian:, changes:)
       assign_card_assignee_to_topic(card_assignee, topic, column, guardian)
       context[:promoted] = true
+    end
+
+    def apply_column_changes!(topic, column, guardian, options)
+      constraint_fix = options.constraint_fix.presence || context[:constraint_fix]
+      changes = ColumnTopicChanges.new(topic:, column:, guardian:, constraint_fix:)
+      TopicMutator.apply!(topic:, column:, guardian:, changes:)
     end
 
     def update_attributes(card:, params:, guardian:, options:)
@@ -186,16 +183,6 @@ module Boards
         column_changed = !context[:promoted] && column.id != card.column_id
         column_changed_for_topic_card = column_changed && card.topic? && card.topic.present?
 
-        if column_changed_for_topic_card
-          fix =
-            ConstraintFixer.resolve(
-              options.constraint_fix.presence || context[:constraint_fix],
-              board:,
-            )
-          changes = ColumnTopicChanges.new(topic: card.topic, column:, guardian:, **fix)
-          changes.ensure_matches_board!
-        end
-
         if needs_placement
           CardOrdering.place_card!(
             card,
@@ -208,7 +195,9 @@ module Boards
         if card.floater? && (column.id != original_column_id || tags_changed)
           LooseCardTagMutator.apply_to_card!(card:, column:)
         end
-        TopicMutator.apply!(topic: card.topic, column:, guardian:, changes:) if changes
+        if column_changed_for_topic_card
+          apply_column_changes!(card.topic, column, guardian, options)
+        end
 
         card.save!
         context[:column_changed] = column_changed
@@ -274,15 +263,7 @@ module Boards
       end
     end
 
-    def adopt_existing_topic_card!(
-      floater,
-      existing,
-      column,
-      params,
-      guardian,
-      options:,
-      changes: nil
-    )
+    def adopt_existing_topic_card!(floater, existing, column, params, guardian, options:)
       floater.reload if floater.changed?
       floater_id = floater.id
 
@@ -293,14 +274,6 @@ module Boards
         existing = existing.lock!
         context[:original_column_id] = existing.column_id
         existing.updated_by_id = guardian.user.id
-        topic = existing.topic || Topic.find_by(id: params.topic_id)
-        raise Discourse::NotFound if topic.nil?
-        TopicMutator.apply!(
-          topic:,
-          column:,
-          guardian:,
-          changes: changes || ColumnTopicChanges.new(topic:, column:, guardian:),
-        )
         CardOrdering.place_card!(
           existing,
           column:,

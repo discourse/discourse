@@ -202,6 +202,84 @@ RSpec.describe Boards::TopicMutator do
     end
 
     context "with move_to_assigned" do
+      it "preserves the note and status when restoring an assignment on reopen" do
+        skip("requires discourse-assign") unless defined?(Assignment)
+        SiteSetting.assign_enabled = true
+        SiteSetting.enable_assign_status = true
+        SiteSetting.reassign_on_open = true
+        topic.update!(closed: true)
+        column =
+          Fabricate(
+            :boards_column,
+            board:,
+            move_to_category: target_category,
+            move_to_status: "open",
+            move_to_assigned: admin.username,
+          )
+        assignment =
+          Fabricate(
+            :topic_assignment,
+            topic:,
+            assigned_to: admin,
+            active: false,
+            note: "Review the follow-up",
+            status: "In Progress",
+          )
+
+        described_class.apply!(topic:, column:, guardian: admin.guardian)
+
+        expect(topic.reload).to have_attributes(category: target_category, closed: false)
+        expect(assignment.reload).to have_attributes(
+          active: true,
+          note: "Review the follow-up",
+          status: "In Progress",
+        )
+      end
+
+      it "clears inactive topic and reply assignments before reopening" do
+        skip("requires discourse-assign") unless defined?(Assignment)
+        SiteSetting.assign_enabled = true
+        SiteSetting.reassign_on_open = true
+        topic.update!(closed: true)
+        column =
+          Fabricate(:boards_column, board:, move_to_status: "open", move_to_assigned: "nobody")
+        reply = Fabricate(:post, topic:)
+        Fabricate(:topic_assignment, topic:, assigned_to: admin, active: false)
+        Fabricate(:post_assignment, post: reply, assigned_to: admin, active: false)
+
+        expect_not_enqueued_with(job: :assign_notification) do
+          described_class.apply!(topic:, column:, guardian: admin.guardian)
+        end
+
+        expect(topic.reload).not_to be_closed
+        expect(Assignment.where(topic:)).to be_empty
+      end
+
+      it "rejects reopening when a reply assignee can no longer see the topic" do
+        skip("requires discourse-assign") unless defined?(Assignment)
+        SiteSetting.assign_enabled = true
+        SiteSetting.reassign_on_open = true
+        assignee = Fabricate(:user)
+        group = Fabricate(:group)
+        group.add(assignee)
+        SiteSetting.assign_allowed_on_groups = group.id.to_s
+        reply = Fabricate(:post, topic:)
+        assignment = Fabricate(:post_assignment, post: reply, assigned_to: assignee, active: false)
+        topic.update!(
+          closed: true,
+          category: Fabricate(:private_category, group: Fabricate(:group)),
+        )
+        column = Fabricate(:boards_column, board:, move_to_status: "open")
+
+        expect { described_class.apply!(topic:, column:, guardian: admin.guardian) }.to raise_error(
+          Discourse::InvalidParameters,
+          I18n.t("boards.errors.column_assignment_not_applied"),
+        )
+
+        expect(topic.reload).to be_closed
+        expect(assignment.reload).not_to be_active
+      end
+
       it "raises InvalidAccess when a user with edit access cannot change assignment" do
         skip("requires discourse-assign") unless defined?(Assignment)
 

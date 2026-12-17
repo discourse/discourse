@@ -2,68 +2,38 @@
 
 module Boards
   class ColumnTopicChanges
-    attr_reader :category_id, :tag_names
-
-    def initialize(topic:, column:, guardian:, category_id: nil, tag_ids_to_add: [])
-      @current_category_id = topic.category_id
+    def initialize(topic:, column:, guardian:, constraint_fix: nil)
       @topic = topic
       @guardian = guardian
       @board = column.board
-      @category_id = category_id || column.move_to_category_id || topic.category_id
-      if category_changed?
-        category = Category.find_by(id: @category_id)
-        raise Discourse::NotFound unless category
-      end
-
+      fix = constraint_fix.to_h.stringify_keys
+      @category_id = repair_category_id(fix) || column.move_to_category_id || topic.category_id
+      @category_changed = @category_id != topic.category_id
       @current_tag_ids = topic.tag_ids
       requested_ids =
         ColumnTagResolver.resolve_tag_ids(
-          current_tag_ids: @current_tag_ids | tag_ids_to_add,
+          current_tag_ids: @current_tag_ids | repair_tag_ids(fix),
           column:,
         )
-      @tag_names = []
-      if requested_ids.to_set == @current_tag_ids.to_set &&
-           !(category_changed? && guardian.can_tag?(topic))
-        return
+
+      # Moving can add a mandatory parent even when the submitted tags are unchanged.
+      if requested_ids.sort != @current_tag_ids.sort ||
+           (@category_changed && guardian.can_tag?(topic))
+        tags = Tag.where(id: requested_ids).select(:id, :name, :target_tag_id)
+        @tag_names = tags.map(&:name)
+        @requested_tag_ids = tags.map { |tag| tag.target_tag_id || tag.id }
+        @selection =
+          DiscourseTagging::TagSelection.new(
+            topic:,
+            guardian:,
+            category: destination_category,
+            tags: @tag_names,
+          )
       end
-
-      @requested_tags = Tag.where(id: requested_ids).to_a
-      @tag_names = @requested_tags.map(&:name)
-      @selection =
-        DiscourseTagging::TagSelection.new(
-          topic:,
-          guardian:,
-          category: category || topic.category,
-          tags: @tag_names,
-        )
-    end
-
-    def category_changed?
-      category_id != @current_category_id
-    end
-
-    def tag_edit_required?
-      projected_tag_ids.to_set != @current_tag_ids.to_set || missing_requested_tags?
-    end
-
-    def authorize!
-      if category_changed?
-        @guardian.ensure_can_edit!(@topic)
-        @guardian.ensure_can_move_topic_to_category!(category_id)
-      end
-      @guardian.ensure_can_edit_tags!(@topic) if tag_edit_required?
-    end
-
-    def valid_tags?
-      !@selection || (!missing_requested_tags? && @selection.valid?)
-    end
-
-    def apply_tags!
-      @selection.apply
     end
 
     def matches_category?
-      @board.category_ids.empty? || @board.category_ids.include?(category_id)
+      @board.category_ids.empty? || @board.category_ids.include?(@category_id)
     end
 
     def matches_tags?
@@ -74,25 +44,82 @@ module Boards
       matches_category? && matches_tags?
     end
 
-    def ensure_matches_board!
-      unless matches_board?
-        authorize!
-        raise Discourse::InvalidParameters.new(
-                I18n.t("boards.errors.topic_does_not_match_constraints"),
-              )
+    def apply!
+      if @category_changed
+        @guardian.ensure_can_edit!(@topic)
+        @guardian.ensure_can_move_topic_to_category!(destination_category)
       end
+
+      missing_tags = @selection && (@requested_tag_ids - projected_tag_ids).any?
+      editing_tags = missing_tags || @selection&.changed?
+      @guardian.ensure_can_edit_tags!(@topic) if editing_tags
+      constraint_error! unless matches_board?
+      return unless @category_changed || editing_tags
+
+      if missing_tags || (@selection && !@selection.valid?)
+        raise Discourse::InvalidParameters.new(I18n.t("boards.errors.column_tags_not_applied"))
+      end
+
+      @category_changed ? revise_category! : @selection.apply
+    end
+
+    private
+
+    def repair_category_id(fix)
+      value = fix["category_id"].presence
+      return unless value
+
+      id = Integer(value.to_s, 10, exception: false)
+      constraint_error! if @board.category_ids.exclude?(id)
+      id
+    end
+
+    def repair_tag_ids(fix)
+      names = Array(fix["tag_names"]).uniq
+      return [] if names.empty?
+
+      ids = Tag.where(id: @board.tag_ids, name: names).ids
+      constraint_error! if ids.size != names.size
+      ids
+    end
+
+    def destination_category
+      return @topic.category unless @category_changed
+
+      @destination_category ||= Category.find_by(id: @category_id) || raise(Discourse::NotFound)
     end
 
     def projected_tag_ids
       @projected_tag_ids ||= @selection ? @selection.resolved_tags.map(&:id) : @current_tag_ids
     end
 
-    private
+    def revise_category!
+      first_post = @topic.first_post || @topic.posts.with_deleted.order(:post_number).first
+      raise Discourse::NotFound unless first_post
 
-    def missing_requested_tags?
-      return false unless @selection
+      fields = { category_id: @category_id }
+      fields[:tags] = @tag_names if @selection
+      revised =
+        first_post.revise(
+          @guardian.user,
+          fields,
+          guardian: @guardian,
+          bypass_bump: true,
+          validate_post: false,
+          bypass_rate_limiter: true,
+          skip_revision: true,
+          skip_tag_change_notifications: true,
+        )
+      unless revised && @topic.reload.category_id == @category_id &&
+               @topic.tag_ids.sort == projected_tag_ids.sort
+        constraint_error!
+      end
+    end
 
-      @requested_tags.any? { |tag| projected_tag_ids.exclude?(tag.target_tag_id || tag.id) }
+    def constraint_error!
+      raise Discourse::InvalidParameters.new(
+              I18n.t("boards.errors.topic_does_not_match_constraints"),
+            )
     end
   end
 end

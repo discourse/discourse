@@ -78,15 +78,15 @@ module Boards
         raise Discourse::InvalidParameters.new(I18n.t("boards.errors.category_definition_topic"))
       end
 
-      Card.transaction(requires_new: true) do
-        fix =
-          ConstraintFixer.resolve(
-            options.constraint_fix.presence || context[:constraint_fix],
-            board:,
-          )
-        changes = ColumnTopicChanges.new(topic:, column:, guardian:, **fix)
-        changes.ensure_matches_board!
+      constraint_fix = options.constraint_fix.presence || context[:constraint_fix]
+      changes = ColumnTopicChanges.new(topic:, column:, guardian:, constraint_fix:)
+      card = place_topic_card(board, column, topic, params, guardian)
+      TopicMutator.apply!(topic:, column:, guardian:, changes:)
+      card
+    end
 
+    def place_topic_card(board, column, topic, params, guardian)
+      Card.transaction(requires_new: true) do
         card = board.cards.find_or_initialize_by(topic_id: topic.id, column_id: column.id)
         card.card_type = :topic
         card.updated_by_id = guardian.user.id
@@ -99,7 +99,6 @@ module Boards
         end
 
         card.save!
-        TopicMutator.apply!(topic:, column:, guardian:, changes:)
         card
       end
     rescue ActiveRecord::RecordNotUnique, ActiveRecord::StatementInvalid => error
@@ -113,7 +112,6 @@ module Boards
       card.created_by_id ||= guardian.user.id
       CardOrdering.place_card!(card, column:, after_card_id: params.after_card_id)
       card.save!
-      TopicMutator.apply!(topic:, column:, guardian:, changes:)
       card
     end
 
