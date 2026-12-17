@@ -1921,6 +1921,26 @@ var bar = 'bar';
       opts,
       `<p><img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji only-emoji" alt=":smile:" loading="lazy" width="20" height="20"> <img src="/images/emoji/twitter/poop.png?v=${v}" title=":poop:" class="emoji only-emoji" alt=":poop:" loading="lazy" width="20" height="20"></p>`
     );
+    assert.cookedOptions(
+      "**betis**",
+      opts,
+      `<p><strong><img src="/images/emoji/twitter/poop.png?v=${v}" title=":poop:" class="emoji only-emoji" alt=":poop:" loading="lazy" width="20" height="20"></strong></p>`
+    );
+    assert.cookedOptions(
+      '<a href="https://example.com">betis</a>',
+      opts,
+      `<p><a href="https://example.com"><img src="/images/emoji/twitter/poop.png?v=${v}" title=":poop:" class="emoji only-emoji" alt=":poop:" loading="lazy" width="20" height="20"></a></p>`
+    );
+    assert.cookedOptions(
+      "**:smile:**\ncat",
+      opts,
+      `<p><strong><img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji only-emoji" alt=":smile:" loading="lazy" width="20" height="20"></strong><br>\nblue</p>`
+    );
+    assert.cookedOptions(
+      "[:wave:](https://example.com)\ncat",
+      opts,
+      `<p><a href="https://example.com"><img src="/images/emoji/twitter/wave.png?v=${v}" title=":wave:" class="emoji only-emoji" alt=":wave:" loading="lazy" width="20" height="20"></a><br>\nblue</p>`
+    );
     assert.cookedOptions("red cat", opts, "<p>■■■■■■■</p>");
     assert.cookedOptions(
       "go go GO GO :heart:",
