@@ -170,7 +170,10 @@ RSpec.describe PostDestroyer do
 
     it "preserves a staff notice across immediate author withdrawal and recovery" do
       reply = create_post(topic: post.topic, user: trusted_author)
-      reply.upsert_custom_fields(Post::NOTICE => custom_notice)
+      reply.custom_fields[Post::NOTICE] = custom_notice
+      reply.save_custom_fields
+
+      expect(reply.reload.custom_fields[Post::NOTICE]).to eq(custom_notice)
 
       PostDestroyer.new(trusted_author, reply).destroy
 
@@ -185,7 +188,10 @@ RSpec.describe PostDestroyer do
 
     it "preserves a staff notice when staff recover an author-withdrawn reply" do
       reply = create_post(topic: post.topic, user: trusted_author)
-      reply.upsert_custom_fields(Post::NOTICE => custom_notice)
+      reply.custom_fields[Post::NOTICE] = custom_notice
+      reply.save_custom_fields
+
+      expect(reply.reload.custom_fields[Post::NOTICE]).to eq(custom_notice)
 
       PostDestroyer.new(trusted_author, reply).destroy
       PostDestroyer.new(moderator, reply).recover
@@ -196,7 +202,10 @@ RSpec.describe PostDestroyer do
 
     it "retains existing staff notice removal behaviour for moderator deletion" do
       reply = create_post(topic: post.topic, user: trusted_author)
-      reply.upsert_custom_fields(Post::NOTICE => custom_notice)
+      reply.custom_fields[Post::NOTICE] = custom_notice
+      reply.save_custom_fields
+
+      expect(reply.reload.custom_fields[Post::NOTICE]).to eq(custom_notice)
 
       PostDestroyer.new(moderator, reply).destroy
 
@@ -207,12 +216,13 @@ RSpec.describe PostDestroyer do
     it "continues to remove automatic notices during immediate author withdrawal" do
       reply = create_post(topic: post.topic, user: trusted_author)
 
-      reply.upsert_custom_fields(
-        Post::NOTICE => {
-          type: Post.notices[:returning_user],
-          last_posted_at: 1.day.ago,
-        },
-      )
+      reply.custom_fields[Post::NOTICE] = {
+        type: Post.notices[:returning_user],
+        last_posted_at: 1.day.ago,
+      }
+      reply.save_custom_fields
+
+      expect(reply.reload.custom_fields[Post::NOTICE]["type"]).to eq(Post.notices[:returning_user])
 
       PostDestroyer.new(trusted_author, reply).destroy
 
@@ -496,6 +506,110 @@ RSpec.describe PostDestroyer do
 
       expect(reply.reload.deleted_at).to be_nil
       expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+    end
+
+    it "does not replace a moderator deletion with a stale author withdrawal" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+
+      stale_reply = Post.find(reply.id)
+      author_destroyer = PostDestroyer.new(trusted_author, stale_reply)
+
+      expect(author_destroyer.immediate_author_withdrawal?).to eq(true)
+
+      PostDestroyer.new(moderator, reply).destroy
+
+      moderator_deleted_at = reply.reload.deleted_at
+
+      expect(reply.deleted_by_id).to eq(moderator.id)
+      expect(stale_reply).not_to be_trashed
+
+      author_destroyer.destroy
+
+      expect(reply.reload.deleted_by_id).to eq(moderator.id)
+      expect(reply.deleted_at).to eq_time(moderator_deleted_at)
+      expect(reply.custom_fields[PostDestroyer::IMMEDIATELY_WITHDRAWN]).to be_nil
+      expect(Guardian.new(trusted_author).can_recover_post?(reply)).to eq(false)
+    end
+
+    it "restores original like activity and statistics after immediate withdrawal" do
+      reply = create_post(topic: post.topic, user: trusted_author)
+      like = PostActionCreator.like(coding_horror, reply).post_action
+
+      activities =
+        UserAction.where(
+          target_post_id: reply.id,
+          action_type: [UserAction::LIKE, UserAction::WAS_LIKED],
+        )
+
+      original =
+        activities.order(:action_type).pluck(:action_type, :user_id, :acting_user_id, :created_at)
+
+      expect(original.map(&:first)).to contain_exactly(UserAction::LIKE, UserAction::WAS_LIKED)
+
+      likes_given = coding_horror.user_stat.reload.likes_given
+      likes_received = trusted_author.user_stat.reload.likes_received
+
+      freeze_time 1.hour.from_now
+
+      PostDestroyer.new(trusted_author, reply.reload).destroy
+
+      expect(activities).to be_empty
+      expect(PostAction.exists?(like.id)).to eq(false)
+
+      PostDestroyer.new(trusted_author, reply.reload).recover
+
+      expect(PostAction.exists?(like.id)).to eq(true)
+      expect(reply.reload.like_count).to eq(1)
+
+      expect(
+        activities.order(:action_type).pluck(:action_type, :user_id, :acting_user_id, :created_at),
+      ).to eq(original)
+
+      expect(coding_horror.user_stat.reload.likes_given).to eq(likes_given)
+      expect(trusted_author.user_stat.reload.likes_received).to eq(likes_received)
+    end
+
+    it "restores only surviving likes when a moderator recovers an author-withdrawn topic" do
+      first_post = create_post(user: trusted_author)
+      topic = first_post.topic
+
+      like = PostActionCreator.like(coding_horror, first_post).post_action
+      removed_like = PostActionCreator.like(moderator, first_post).post_action
+
+      PostActionDestroyer.destroy(moderator, first_post, :like)
+
+      activities =
+        UserAction.where(
+          target_post_id: first_post.id,
+          action_type: [UserAction::LIKE, UserAction::WAS_LIKED],
+        )
+
+      original =
+        activities.order(:action_type).pluck(:action_type, :user_id, :acting_user_id, :created_at)
+
+      expect(original.size).to eq(2)
+
+      likes_given = coding_horror.user_stat.reload.likes_given
+      likes_received = trusted_author.user_stat.reload.likes_received
+
+      PostDestroyer.new(trusted_author, first_post.reload).destroy
+
+      expect(topic.reload).to be_trashed
+      expect(activities).to be_empty
+
+      PostDestroyer.new(moderator, first_post.reload).recover
+
+      expect(topic.reload).not_to be_trashed
+      expect(PostAction.exists?(like.id)).to eq(true)
+      expect(PostAction.exists?(removed_like.id)).to eq(false)
+      expect(first_post.reload.like_count).to eq(1)
+
+      expect(
+        activities.order(:action_type).pluck(:action_type, :user_id, :acting_user_id, :created_at),
+      ).to eq(original)
+
+      expect(coding_horror.user_stat.reload.likes_given).to eq(likes_given)
+      expect(trusted_author.user_stat.reload.likes_received).to eq(likes_received)
     end
 
     it "does not mark moderator-deleted replies as immediate author withdrawals" do
