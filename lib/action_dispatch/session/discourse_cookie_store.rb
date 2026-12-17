@@ -24,11 +24,6 @@ class ActionDispatch::Session::DiscourseCookieStore < ActionDispatch::Session::C
     cookie_jar(request)[@key] = cookie
   end
 
-  # `load_session` reads session data memoized on the request, which
-  # `reset_session` replaces before the response is committed, so it no longer
-  # describes what the browser sent. Compare against the request cookie instead,
-  # which also sees changes made to nested session values. Fall back to the
-  # memoized data when the browser sent no cookie.
   def session_has_changed?(request, session)
     original_session = request_cookie_session(request) || load_session(request).last
     original_session != session.to_hash
