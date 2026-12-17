@@ -75,6 +75,7 @@ pt:
       title: "IA"
       review_assessment:
         outcome_spam: "Lixo Eletrónico"
+        outcome_inappropriate: "Inapropriado"
       review_bulk:
         refresh: "Atualizar"
         columns:

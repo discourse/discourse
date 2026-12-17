@@ -681,6 +681,7 @@ Common control arguments:
 - `@usedColors`: array of already-used colors
 - `@collapseSwatches`: collapse swatches into a menu
 - `@collapseSwatchesLabel`: label for the collapsed swatches button
+- `@hideEditPresets`: hide the admin link to category color settings for fixed palettes
 - `@allowNamedColors`: allow named colors instead of only hex values
 - `@fallbackValue`: value to restore on blur when left blank
 

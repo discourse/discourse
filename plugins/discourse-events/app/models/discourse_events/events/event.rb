@@ -623,12 +623,14 @@ module DiscourseEvents
         users = User.real.activated.not_silenced.not_suspended.not_staged
 
         if raw_invitees.present?
-          user_ids =
-            users
-              .joins(:groups)
-              .where("groups.name" => raw_invitees)
-              .where.not(id: excluded_ids)
-              .select(:id)
+          # Public events store a fixed key even when the group has a localized name.
+          groups =
+            if public? && raw_invitees == [PUBLIC_GROUP]
+              Group.where(id: Group::AUTO_GROUPS[:trust_level_0])
+            else
+              Group.where(name: raw_invitees)
+            end
+          user_ids = users.joins(:groups).merge(groups).where.not(id: excluded_ids).select(:id)
           User.where(id: user_ids)
         elsif private?
           User.none

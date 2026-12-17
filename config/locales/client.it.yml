@@ -4074,15 +4074,8 @@ it:
           edit_post: "Modifica Messaggio"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Mostra il risultato con le aggiunte e le rimozioni in linea"
-            button: "HTML"
-          side_by_side:
-            title: "Mostra le differenze dei risultati affiancati"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Mostra le differenze nei sorgenti affiancati"
-            button: "Sorgente"
+          content: "Contenuto"
+          raw: "Sorgente"
       raw_email:
         displays:
           raw:
@@ -4178,8 +4171,6 @@ it:
       save_error: Si è verificato un errore durante il salvataggio della categoria.
       validations:
         icon_required: "Seleziona un'icona."
-      description_mode:
-        simple: "Modalità semplice"
       icon_search_placeholder: "Cerca…"
       description: "Descrizione"
       logo_description: "Proporzioni consigliate 1:1 con dimensione minima di 200px. Se lasciato vuoto, non verrà mostrata alcuna immagine."
@@ -7324,9 +7315,15 @@ it:
               description: "Per i campi di input, puoi specificare il tipo di input previsto (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Anteprima del modello"
-        localizations:
-          title: "Traduzioni"
-          unknown_source_language: "Sconosciuto"
+        tabs:
+          template: "Modello"
+          translations: "Traduzioni"
+        translations:
+          kinds:
+            description: "Descrizione"
+            choice: "Opzione"
+          save: "Salva la traduzione"
+          preview: "Anteprima"
         field_placeholders:
           validations: "inserisci le convalide qui"
           id: "inserisci-id-qui"

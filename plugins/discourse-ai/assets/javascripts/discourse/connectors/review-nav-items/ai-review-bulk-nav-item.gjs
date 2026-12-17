@@ -9,7 +9,7 @@ import { i18n } from "discourse-i18n";
 export default class AiReviewBulkNavItem extends Component {
   static shouldRender(args, { currentUser, siteSettings }) {
     return Boolean(
-      currentUser?.staff &&
+      currentUser?.can_review &&
       siteSettings.ai_reviewable_action_suggestions_enabled
     );
   }

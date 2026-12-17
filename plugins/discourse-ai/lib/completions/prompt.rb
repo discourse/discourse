@@ -119,6 +119,13 @@ module DiscourseAi
         @tool_choice = tool_choice
       end
 
+      def append_system_instructions(text)
+        return if text.blank? || messages.first&.dig(:type) != :system
+
+        @system_message_text = "#{messages.first[:content]}\n#{text}"
+        messages.first[:content] = @system_message_text
+      end
+
       def user_request_index(preferred = nil)
         if preferred.is_a?(Integer) && (0...messages.length).cover?(preferred) &&
              self.class.user_request?(messages[preferred])

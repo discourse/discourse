@@ -210,7 +210,8 @@ fr:
     ai_translation_enabled: "Activer la fonctionnalité de traduction par l'IA"
     ai_reviewable_action_suggestions_enabled: "Générer des suggestions d'action pour les éléments en attente dans la file d'attente."
     ai_reviewable_action_decision_model: "Le modèle reçoit les éléments en attente, y compris le contenu privé signalé. Pour les réponses, il peut également recevoir des extraits publics du même sujet. Les journaux d'audit de l'IA peuvent conserver ces extraits. Laissez vide pour désactiver."
-    ai_reviewable_action_min_confidence: "À 0.90, chaque verdict nécessite une confiance de 90 %. Une sanction doit atteindre indépendamment ce même seuil minimal."
+    ai_reviewable_detection_min_confidence: "Niveau de confiance que l'IA doit atteindre pour déterminer si le problème signalé est présent ou absent. Par exemple, 0,85 correspond à une confiance de 85 %."
+    ai_reviewable_action_min_confidence: "Niveau de confiance que l'IA doit atteindre pour une action de modération spécifique avant de la recommander."
     ai_reviewable_action_custom_instructions: "Pour les analyses futures. Exemple : les membres collent souvent des brouillons traduits. Une saisie rapide seule ne constitue pas du spam."
     ai_dsa_classification_decision_model: "Choisir le modèle utilisé pour suggérer des règles de la communauté et des catégories lors de la classification DSA. Laissez vide pour désactiver les suggestions."
     ai_translation_locale_detector_decision_model: "Modèle de décision qui détecte la langue du contenu avant sa traduction. Le contenu dont il ne parvient pas à identifier la langue avec certitude est confié à l'agent de détection de la langue. Laissez vide pour que l'agent détecte toutes les langues."
@@ -450,10 +451,14 @@ fr:
         edit_tag: "Mettre à jour l'étiquette"
         find_category: "Rechercher des catégories"
         get_category: "Obtenir les paramètres de la catégorie"
+        get_setup_guide: "Obtenir le guide de configuration du site"
         get_source_version: "Obtenir la version source"
+        read_source: "Lire la source"
+        search_source: "Rechercher dans la source"
         list_authoring_guides: "Lister les guides de rédaction"
         read_authoring_guide: "Lire le guide de rédaction"
         list_categories: "Répertorier les catégories"
+        get_topic_view_stats: "Obtenir les statistiques d'affichage du sujet"
         list_tags: "Répertorier les étiquettes"
         set_category_permissions: "Définir les autorisations de la catégorie"
       presets:
@@ -1031,6 +1036,10 @@ fr:
           max_invocations:
             name: "Nombre maximal d'appels"
             description: "Nombre maximal d'exécutions de cet outil pendant un tour de l'agent ; laissez vide pour ne fixer aucune limite"
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "Lire les données privées"
+            description: "Inclure le nombre d'affichages des sujets que le demandeur peut voir. L'agent peut utiliser des résultats privés dans des conversations partagées."
         search:
           search_private:
             name: "Recherche privée"
@@ -1124,6 +1133,7 @@ fr:
         google: "Rechercher sur Google"
         read: "Lire le sujet"
         read_post: "Lire la publication"
+        discourse_get_topic_view_stats: "Obtenir les statistiques d'affichage du sujet"
         setting_context: "Rechercher le contexte de configuration du site"
         schema: "Rechercher le schéma de la base de données"
         search_settings: "Recherche des paramètres du site"
@@ -1131,7 +1141,10 @@ fr:
         read_site_setting: "Lire un paramètre du site"
         list_upcoming_changes: "Lister les modifications à venir"
         list_mcp_activity: "Lister l'activité de vos agents IA"
+        discourse_get_setup_guide: "Obtenir le guide de configuration du site"
         discourse_source_version: "Obtenir la version source"
+        discourse_read_source: "Lire la source"
+        discourse_search_source: "Rechercher dans la source"
         discourse_list_authoring_guides: "Lister les guides de rédaction"
         discourse_read_authoring_guide: "Lire le guide de rédaction"
         change_site_setting: "Modifier un paramètre du site"
@@ -1206,6 +1219,7 @@ fr:
         google: "Rechercher une requête sur Google"
         read: "Lire le sujet public sur le forum"
         read_post: "Lire une publication précise sur le forum"
+        discourse_get_topic_view_stats: "Obtenir le nombre d'affichages quotidiens d'un sujet"
         setting_context: "Rechercher le contexte de configuration du site"
         schema: "Rechercher le schéma de la base de données"
         search_settings: "Paramètres du site de recherche"
@@ -1213,7 +1227,10 @@ fr:
         read_site_setting: "Lire la valeur actuelle d'un paramètre du site"
         list_upcoming_changes: "Lister les modifications à venir disponibles et leur état de déploiement"
         list_mcp_activity: "Lister les agents IA que vous avez connectés via MCP et ce qu'ils ont fait récemment"
+        discourse_get_setup_guide: "Obtenir le guide de configuration de ce site, avec ses paramètres actuels"
         discourse_source_version: "Indiquer la version de Discourse et la révision Git de ce site"
+        discourse_read_source: "Lire un fichier source dans l'installation Discourse de ce site"
+        discourse_search_source: "Rechercher du texte dans les fichiers sources Discourse de ce site"
         discourse_list_authoring_guides: "Lister les compétences de rédaction et les guides pour développeurs du site"
         discourse_read_authoring_guide: "Lire une compétence de rédaction ou un guide pour développeurs"
         change_site_setting: "Modifier la valeur d'un paramètre du site"
@@ -1270,6 +1287,7 @@ fr:
         mark_as_solved: "Marquage de la publication %{post_id} comme solution (solution : %{solved})"
         read: "Lecture : <a href='%{url}'>%{title}</a>"
         read_post: "Lecture de la publication : <a href='%{url}'>%{title}</a>"
+        discourse_get_topic_view_stats: "Nombre d'affichages quotidiens obtenu pour le sujet %{topic_id}"
         time: "L'heure (%{timezone}) est %{time}"
         summarize: "Résumé de <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Définir le résumé court final du sujet"
@@ -1314,7 +1332,10 @@ fr:
           one: "%{count} destination trouvée"
           other: "%{count} destinations trouvées"
         read_site_setting: "Lecture du paramètre du site « %{setting_name} »"
+        discourse_get_setup_guide: "Lire le guide de configuration du site"
         discourse_source_version: "Version de Discourse du site vérifiée"
+        discourse_read_source: "Lecture du fichier source %{path}"
+        discourse_search_source: "Recherche de « %{query} » dans la source"
         discourse_list_authoring_guides: "Liste des guides de rédaction"
         discourse_read_authoring_guide: "Lecture du guide de rédaction %{path}"
         list_upcoming_changes: "Récupération de la liste des modifications à venir"
@@ -1569,9 +1590,15 @@ fr:
       list_mcp_activity:
         errors:
           not_allowed: "Seuls les administrateurs peuvent consulter l'activité des agents IA."
+      get_setup_guide:
+        errors:
+          not_allowed: "Seuls les administrateurs peuvent lire le guide de configuration du site."
       get_source_version:
         errors:
           not_allowed: "Seuls les administrateurs peuvent vérifier la version source du site."
+      source:
+        errors:
+          not_allowed: "Seuls les administrateurs peuvent lire le code source du site."
       authoring_guides:
         errors:
           not_allowed: "Seuls les administrateurs peuvent lire les guides de rédaction du site."

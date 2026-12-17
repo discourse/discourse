@@ -3085,15 +3085,7 @@ bg:
           edit_wiki: "Редактиране на Wiki"
           edit_post: "Редактиране на публикацията"
         displays:
-          inline:
-            title: "Покажи съобщение с включени допълнения и заличавания. "
-            button: "HTML"
-          side_by_side:
-            title: "Покажи разликите side-by-side "
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Покажи разликите на неподправения източник side-by-side "
-            button: "Необработен"
+          raw: "Необработен"
       raw_email:
         displays:
           raw:
@@ -4590,8 +4582,13 @@ bg:
               key: "тип"
         preview_modal:
           title: "Преглед на шаблон"
-        localizations:
-          unknown_source_language: "Неизвестно"
+        tabs:
+          template: "Шаблон"
+        translations:
+          kinds:
+            description: "Описание"
+            choice: "Опция"
+          preview: "Преглед"
         field_placeholders:
           validations: "въведете валидациите тук"
           label: "Въведете етикета тук"

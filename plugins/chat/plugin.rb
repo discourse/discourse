@@ -668,7 +668,7 @@ after_initialize do
     fragment.css(".chat-summary-content").each { |element| element[:dm] = "body" }
   end
 
-  register_email_unsubscriber("chat_summary", EmailControllerHelper::ChatSummaryUnsubscriber)
+  register_email_unsubscribe_option("chat_summary", :chat_email_frequency)
 
   register_stat("chat_messages", expose_via_api: true) { Chat::Statistics.about_messages }
   register_stat("chat_users", expose_via_api: true) { Chat::Statistics.about_users }

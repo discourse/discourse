@@ -1619,8 +1619,19 @@ RSpec.describe DiscourseEvents::Events::Event do
 
     before { DiscourseEvents::Events::Invitee.create_attendance!(user_3.id, post_1.id, :going) }
 
-    it "doesn't return already attending user" do
-      expect(event_1.missing_users.pluck(:id)).to_not include(user_3.id)
+    it "excludes attendees from a public event even when the group is localized" do
+      group = Group[:trust_level_0]
+      group.update!(name: "Vertrauensstufe_0")
+      group.add(user_1)
+      group.add(user_3)
+      event_1.update!(
+        status: described_class.statuses[:public],
+        raw_invitees: [described_class::PUBLIC_GROUP],
+      )
+
+      missing_ids = event_1.missing_users.pluck(:id)
+      expect(missing_ids).to include(user_1.id)
+      expect(missing_ids).not_to include(user_3.id)
     end
 
     it "return users from groups with no duplicates" do

@@ -3166,15 +3166,7 @@ hy:
           edit_post: "Խմբագրել Գրառումը"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Ցուցադրել ստացված արդյունքը` հավելումներն ու հեռացումները մեկ տեղում"
-            button: "HTML"
-          side_by_side:
-            title: "Ցուցադրել ստացված արդյունքի տարբերությունները կողք կողքի "
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Ցուցադրել սկբնաղբյուրի տարբերությունները կողք կողքի"
-            button: "Չֆորմատավորված"
+          raw: "Չֆորմատավորված"
       raw_email:
         displays:
           raw:
@@ -3233,8 +3225,6 @@ hy:
       save_error: 'Կատեգորիան պահելիս տեղի է ունեցել սխալ:'
       validations:
         icon_required: "Ընտրեք պատկերակ."
-      description_mode:
-        simple: "Հասարակ ռեժիմ"
       icon_search_placeholder: "Որոնել…"
       description: "Նկարագրույթուն"
       background_color: "Գույն"
@@ -5033,9 +5023,12 @@ hy:
               type: "ամբողջ թիվ"
             type:
               key: "տիպը"
-        localizations:
-          title: "Թարգմանություններ"
-          unknown_source_language: "Անհայտ"
+        tabs:
+          translations: "Թարգմանություններ"
+        translations:
+          kinds:
+            description: "Նկարագրություն"
+          preview: "Նախադիտում"
       impersonate:
         title: "Մուտք գործել ինչպես օգտատերը"
         help: "Օգտագործեք այս գործիքը՝ վրիպազերծման նպատակով օգտատիրոջ հաշիվը նմանակելու համար: Դուք պետք է ավարտելուց հետո դուրս գրվեք:"

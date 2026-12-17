@@ -14,6 +14,91 @@ RSpec.describe DiscourseDiff do
     expect(diff.side_by_side_html).not_to match(%r{</?test>})
   end
 
+  describe "inline_markdown" do
+    it "preserves source whitespace and escapes HTML" do
+      source = "\n  <script>alert('hello')</script>\n\n\tcode & text\n"
+      fragment = Nokogiri::HTML5.fragment(DiscourseDiff.new(source, source).inline_markdown)
+
+      expect(fragment.css("script")).to be_empty
+      expect(fragment.at_css(".raw-diff").text).to eq(source)
+      expect(fragment.css("ins, del")).to be_empty
+    end
+
+    it "shows removed lines before their replacements" do
+      fragment =
+        Nokogiri::HTML5.fragment(DiscourseDiff.new("same\nold\n", "same\nnew\n").inline_markdown)
+
+      expect(fragment.css("del").text).to eq("old\n")
+      expect(fragment.css("ins").text).to eq("new\n")
+      expect(fragment.css(".raw-diff > *").map(&:text)).to eq(["same\n", "old\n", "new\n"])
+    end
+
+    it "highlights the same edited words in both layouts across multiple lines" do
+      diff = DiscourseDiff.new("Meet **Saturday**\nBring coffee", "Meet **Sunday**\nBring tea")
+      unified = Nokogiri::HTML5.fragment(diff.inline_markdown)
+      split = Nokogiri::HTML5.fragment(diff.side_by_side_markdown)
+
+      expect(unified.css("del > span").map(&:text)).to eq(%w[Saturday coffee])
+      expect(unified.css("ins > span").map(&:text)).to eq(%w[Sunday tea])
+      expect(split.css("del").map(&:text)).to eq(unified.css("del > span").map(&:text))
+      expect(split.css("ins").map(&:text)).to eq(unified.css("ins > span").map(&:text))
+    end
+
+    it "keeps escaped characters intact when highlighting a replacement" do
+      diff = DiscourseDiff.new("a < b", "a > b")
+      unified = Nokogiri::HTML5.fragment(diff.inline_markdown)
+
+      expect(unified.css("del > span").text).to eq("<")
+      expect(unified.css("ins > span").text).to eq(">")
+    end
+
+    it "keeps multiline highlights inside their lines and source HTML escaped" do
+      diff = DiscourseDiff.new("old\ntext", "<script>\nalert(1)</script>")
+      unified = Nokogiri::HTML5.fragment(diff.inline_markdown)
+
+      expect(unified.css("script")).to be_empty
+      expect(unified.css(".raw-diff > ins").map(&:text)).to eq(["<script>\n", "alert(1)</script>"])
+      expect(unified.css("ins > span").map(&:text)).to eq(%w[<script> alert(1)</script>])
+    end
+
+    it "keeps long stretches of unchanged source in a single block" do
+      unchanged = "first\n" + "\n" * 10_000 + "last\n"
+      fragment =
+        Nokogiri::HTML5.fragment(
+          DiscourseDiff.new(unchanged + "old", unchanged + "new").inline_markdown,
+        )
+
+      expect(fragment.css(".raw-diff > span").map(&:text)).to eq([unchanged])
+    end
+
+    it "handles empty sources and a changed trailing newline" do
+      expect(DiscourseDiff.new("", "").inline_markdown).to eq('<div class="raw-diff"></div>')
+      fragment = Nokogiri::HTML5.fragment(DiscourseDiff.new("line", "line\n").inline_markdown)
+      expect(fragment.css("del").text).to eq("line")
+      expect(fragment.css("ins").text).to eq("line\n")
+    end
+
+    it "keeps blank lines attached to the changed line without a marker per blank line" do
+      source = "new heading" + "\n" * 1000
+      fragment = Nokogiri::HTML5.fragment(DiscourseDiff.new("", source).inline_markdown)
+      expect(fragment.css("ins").map(&:text)).to eq([source])
+    end
+
+    it "marks each line in a multi-line addition" do
+      fragment = Nokogiri::HTML5.fragment(DiscourseDiff.new("", "first\nsecond\n").inline_markdown)
+
+      expect(fragment.css("ins").map(&:text)).to eq(["first\n", "second\n"])
+    end
+
+    it "highlights whole added and removed lines like edited words" do
+      fragment =
+        Nokogiri::HTML5.fragment(DiscourseDiff.new("gone\nkept\n", "kept\nnew\n").inline_markdown)
+
+      expect(fragment.css("del > span").map(&:text)).to eq(["gone"])
+      expect(fragment.css("ins > span").map(&:text)).to eq(["new"])
+    end
+  end
+
   describe "inline_html" do
     it "returns an empty div when no content is diffed" do
       expect(DiscourseDiff.new("", "").inline_html).to eq("<div class=\"inline-diff\"></div>")

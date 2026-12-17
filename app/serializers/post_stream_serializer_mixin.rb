@@ -7,6 +7,10 @@ module PostStreamSerializerMixin
     klass.attributes :user_badges
   end
 
+  def include_post_stream?
+    !@options[:skip_post_stream]
+  end
+
   def include_stream?
     true
   end
@@ -16,7 +20,7 @@ module PostStreamSerializerMixin
   end
 
   def include_user_badges?
-    badges_to_include.present?
+    !@options[:skip_post_stream] && badges_to_include.present?
   end
 
   def user_badges
@@ -47,7 +51,7 @@ module PostStreamSerializerMixin
   end
 
   def include_timeline_lookup?
-    !object.is_mega_topic?
+    !@options[:skip_post_stream] && !object.is_mega_topic?
   end
 
   def timeline_lookup
@@ -75,8 +79,8 @@ module PostStreamSerializerMixin
       end
   end
 
-  def build_base_can_act_opts
-    post_action_type_view = object.post_action_type_view
+  def self.build_base_can_act_opts(topic_view, guardian)
+    post_action_type_view = topic_view.post_action_type_view
     opts = {
       post_action_type_view: post_action_type_view,
       notify_flag_types: post_action_type_view.notify_flag_types,
@@ -88,8 +92,8 @@ module PostStreamSerializerMixin
       allow_likes_in_anonymous_mode: SiteSetting.allow_likes_in_anonymous_mode?,
     }
 
-    if scope.authenticated?
-      user = scope.user
+    if guardian.authenticated?
+      user = guardian.user
       opts[:is_anonymous] = user.anonymous?
       if !opts[:is_anonymous]
         opts[:is_silenced] = user.silenced?
@@ -101,6 +105,10 @@ module PostStreamSerializerMixin
     end
 
     opts
+  end
+
+  def build_base_can_act_opts
+    PostStreamSerializerMixin.build_base_can_act_opts(object, scope)
   end
 
   def post_notice_created_by_users

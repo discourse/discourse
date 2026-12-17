@@ -216,6 +216,7 @@ ja:
         custom_instructions: "カスタム指示"
         outcome_not_spam: "迷惑ではない"
         outcome_spam: "迷惑"
+        outcome_inappropriate: "不適切"
       review_bulk:
         refresh: "更新"
         columns:

@@ -157,6 +157,7 @@ The concern provides:
 - reload cache clearing for `@permission_acl`
 - `.with_acl_permission(guardian, permission)`
 - `.with_any_acl_permissions(guardian, permissions)`
+- `.acl_audiences_by_target_id(permissions:)`
 - `.acl_target_key`, defaulting to `name`
 - `.has_mandatory_acl?`
 - `.acl_is_mandatory?(acl)`
@@ -166,6 +167,22 @@ The concern provides:
 - `.acl_triggers_loss_warning?(acl)`
 
 `AclTarget.acl_matches?(acl_a, acl_b)` is the shared comparator for mandatory and banned ACL matching. It normalizes `type` to symbols and compares `permission` as strings.
+
+### Bulk publish audiences
+
+Use `acl_audiences_by_target_id(permissions:)` on a scoped ACL target relation when publishing ACL-restricted updates for multiple targets. It fetches the ACL grants in one query without loading the targets or grantees. Pass the permissions that let recipients read the update.
+
+```ruby
+permissions = Board::ACL_PERMISSIONS
+audiences =
+  Board.open.where(id: board_ids).acl_audiences_by_target_id(
+    permissions: [permissions.view, permissions.edit, permissions.manage],
+  )
+```
+
+The result is keyed by target ID. Each entry contains deduplicated `group_ids` and `user_ids` for the requested permissions. Owners are included automatically in `user_ids`. Targets with no recipients are omitted.
+
+For updates triggered by a write, resolve the audience inside `DB.after_commit` so the query sees committed grants and target state. Keep anonymous access and other delivery rules in the publisher. Iterate the returned map so targets with no recipients are skipped. Empty audience options allow unrestricted MessageBus delivery.
 
 ## Mandatory and Banned ACLs
 

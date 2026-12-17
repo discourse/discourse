@@ -1,20 +1,12 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import {
-  categoryColorError,
-  categoryStyleErrors,
-} from "discourse/admin/lib/category-style-validation";
+import CategoryColorField from "discourse/admin/components/upsert-category/color-field";
+import { categoryStyleErrors } from "discourse/admin/lib/category-style-validation";
 import EmojiPickerContent from "discourse/components/emoji-picker/content";
-import DTooltip from "discourse/float-kit/components/d-tooltip";
-import FKErrors from "discourse/form-kit/components/fk/errors";
-import { uniqueItemsFromArray } from "discourse/lib/array-tools";
 import categoryStyleType from "discourse/lib/category-style-type";
-import { categoryTextColor } from "discourse/lib/category-type-utils";
 import { isValidHex, normalizeHex } from "discourse/lib/color-transformations";
-import DButton from "discourse/ui-kit/d-button";
 import DIconGridPickerContent from "discourse/ui-kit/d-icon-grid-picker/content";
 import DNameStyleInput from "discourse/ui-kit/d-name-style-input";
 import DTabs from "discourse/ui-kit/d-tabs";
@@ -30,72 +22,7 @@ const EMOJI_TONES = {
   t6: "emoji_picker.dark_tone",
 };
 
-class ColorField extends Component {
-  @tracked isEditing = false;
-
-  @action
-  finishEditing() {
-    this.isEditing = false;
-    this.args.onBlur();
-  }
-
-  <template>
-    <@form.Field
-      class="category-name-style__color"
-      @name="color"
-      @onSet={{@onSet}}
-      @showTitle={{false}}
-      @title={{i18n "category.background_color"}}
-      @type="color"
-      as |field|
-    >
-      {{#let
-        (unless this.isEditing (categoryColorError field.value))
-        as |error|
-      }}
-        <field.Control
-          aria-describedby={{if error field.errorId field.describedBy}}
-          aria-invalid={{if error "true"}}
-          aria-label={{field.title}}
-          @collapseSwatches={{true}}
-          @collapseSwatchesLabel={{i18n "category.color_palette"}}
-          @colors={{@colors}}
-          @fallbackValue={{@category.color}}
-          @usedColors={{@usedColors}}
-          {{on "focus" (fn (mut this.isEditing) true)}}
-          {{on "blur" this.finishEditing}}
-        >
-          <:prefix>
-            {{#if error}}
-              <DTooltip role="presentation">
-                <:trigger>
-                  <DButton
-                    class="btn-transparent category-name-style__color-warning"
-                    @icon="triangle-exclamation"
-                    @translatedAriaLabel={{error}}
-                  />
-                </:trigger>
-                <:content>{{error}}</:content>
-              </DTooltip>
-            {{else}}
-              #
-            {{/if}}
-          </:prefix>
-        </field.Control>
-        {{#if error}}
-          <FKErrors
-            class="sr-only"
-            @error={{hash messages=(array error)}}
-            @id={{field.errorId}}
-          />
-        {{/if}}
-      {{/let}}
-    </@form.Field>
-  </template>
-}
-
 export default class CategoryNameStyle extends Component {
-  @service site;
   @service siteSettings;
 
   get styleType() {
@@ -132,22 +59,6 @@ export default class CategoryNameStyle extends Component {
     }
   }
 
-  get backgroundColors() {
-    return uniqueItemsFromArray(
-      this.siteSettings.category_colors
-        .split("|")
-        .filter(Boolean)
-        .concat(this.site.categoriesList.map((category) => category.color))
-        .map((color) => color.toUpperCase())
-    );
-  }
-
-  get usedBackgroundColors() {
-    return this.site.categoriesList
-      .filter((category) => category.id !== this.args.category.id)
-      .map((category) => category.color.toUpperCase());
-  }
-
   @action
   revalidateStyle(style) {
     if (style.error) {
@@ -169,20 +80,6 @@ export default class CategoryNameStyle extends Component {
     await this.args.form.set(name, value);
     await this.#markEdited("styleEdited");
     this.revalidateStyle(style);
-  }
-
-  @action
-  async setColor(style, value, { set }) {
-    const color = value?.replace(/^#/, "") ?? "";
-    await set("color", color);
-    await this.#markEdited("colorEdited");
-
-    if (isValidHex(color)) {
-      if (!this.args.data.textColorEdited) {
-        await set("text_color", categoryTextColor(color));
-      }
-      this.revalidateStyle(style);
-    }
   }
 
   #markEdited(flag) {
@@ -236,13 +133,12 @@ export default class CategoryNameStyle extends Component {
           <:content as |menu|>
             {{#let
               (component
-                ColorField
-                form=@form
+                CategoryColorField
                 category=@category
-                onBlur=(fn this.revalidateStyle style)
-                onSet=(fn this.setColor style)
-                colors=this.backgroundColors
-                usedColors=this.usedBackgroundColors
+                compact=true
+                data=@data
+                form=@form
+                onRevalidate=(fn this.revalidateStyle style)
               )
               as |Color|
             }}
@@ -278,7 +174,6 @@ export default class CategoryNameStyle extends Component {
                       @didSelectEmoji={{fn this.setStyleValue style "emoji"}}
                       @selected={{@data.emoji}}
                     />
-                    <Color />
                   </tabs.Tab>
                 {{/if}}
                 <tabs.Tab

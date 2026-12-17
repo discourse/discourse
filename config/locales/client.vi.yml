@@ -4075,15 +4075,8 @@ vi:
           edit_post: "Sửa tút"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Hiển thị dạng xuất kèm theo các bổ sung và loại bỏ nội tuyến"
-            button: "HTML"
-          side_by_side:
-            title: "Hiển thị dạng xuất với các điểm khác biệt cạnh nhau"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Hiển thị nguyên bản với các điểm khác biệt cạnh nhau"
-            button: "Thô"
+          content: "Nội dung"
+          raw: "Thô"
       raw_email:
         displays:
           raw:
@@ -4189,8 +4182,6 @@ vi:
       validations:
         icon_required: "Chọn một biểu tượng."
       name: "Tên chuyên mục"
-      description_mode:
-        simple: "Chế độ đơn giản"
       icon_search_placeholder: "Tìm kiếm…"
       description: "Mô tả"
       logo: "Logo của chuyên mục"
@@ -7506,10 +7497,15 @@ vi:
               description: "Đối với các trường nhập liệu, bạn có thể chỉ định loại dữ liệu đầu vào mong đợi (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Xem trước template"
-        localizations:
-          title: "Bản dịch"
-          unknown_source_language: "Không biết"
-          remove: "Xóa bản dịch"
+        tabs:
+          template: "Template"
+          translations: "Bản dịch"
+        translations:
+          kinds:
+            description: "Mô tả"
+            choice: "Tùy chọn"
+          save: "Lưu bản dịch"
+          preview: "Xem trước"
         field_placeholders:
           validations: "Nhập các trường hợp xác thực ở đây"
           id: "nhập-id-tại đây"

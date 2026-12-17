@@ -543,6 +543,100 @@ function seededCategory(overrides) {
   return { ...category, can_edit: true, ...overrides };
 }
 
+acceptance("Category Edit - appearance colors", function (needs) {
+  needs.user({ admin: true });
+  needs.pretender((server, helper) => {
+    server.get("/c/bug/find_by_slug.json", () =>
+      helper.response(200, {
+        category: seededCategory({
+          style_type: "emoji",
+          emoji: "wave",
+          color: "123456",
+        }),
+      })
+    );
+  });
+
+  test("keeps category and text swatches in separate palette menus", async function (assert) {
+    await visit("/c/bug/edit/images");
+    assert
+      .dom(".form-kit__control-color-swatch")
+      .doesNotExist("hides swatches until a palette opens");
+
+    await click("#control-color .form-kit__control-color-swatches-btn");
+    assert
+      .dom(".form-kit__control-color-swatch.is-used")
+      .exists("marks colors used by other categories");
+    assert
+      .dom(".form-kit__control-color-edit-presets")
+      .exists("admins can edit the category palette");
+    await click(".form-kit__control-color-swatch.is-used");
+
+    await click("#control-text_color .form-kit__control-color-swatches-btn");
+    assert
+      .dom(".form-kit__control-color-swatch")
+      .exists({ count: 2 }, "offers the two text color presets");
+    assert
+      .dom(".form-kit__control-color-edit-presets")
+      .doesNotExist("the text presets are fixed");
+  });
+
+  test("changes an emoji category's color without changing its style", async function (assert) {
+    await visit("/c/bug/edit/images");
+    assert.strictEqual(
+      formKit().field("color").value(),
+      "123456",
+      "shows the saved color"
+    );
+
+    await formKit().field("color").fillIn("BADA55");
+    await click("#save-category");
+
+    const { color, style_type, emoji } = latestCategorySavePayload();
+    assert.deepEqual(
+      { color, style_type, emoji },
+      { color: "bada55", style_type: "emoji", emoji: "wave" },
+      "saves the new color alongside the original emoji"
+    );
+  });
+
+  test("changing the category color preserves a manually selected text color", async function (assert) {
+    await visit("/c/bug/edit/images");
+    await formKit().field("text_color").select("000000");
+    await formKit().field("color").fillIn("AA0000");
+    await click("#save-category");
+
+    assert.strictEqual(
+      latestCategorySavePayload().text_color,
+      "000000",
+      "saves the chosen text color even when automatic contrast would select white"
+    );
+  });
+
+  test("shows invalid colors on Appearance until corrected", async function (assert) {
+    await visit("/c/bug/edit/images");
+    await formKit().field("color").fillIn("abcde");
+    await click(".edit-category-general a");
+    await click("#save-category");
+    assert.strictEqual(
+      currentURL(),
+      "/c/bug/edit/images",
+      "the URL follows the tab with the invalid color"
+    );
+    assert
+      .dom("#control-color .form-kit__errors")
+      .hasText(
+        i18n("category.color_validations.incorrect_length"),
+        "reports the error beside the color field"
+      );
+
+    await formKit().field("color").fillIn("abcdef");
+    assert
+      .dom("#control-color .form-kit__errors")
+      .doesNotExist("clears the error after correction");
+  });
+});
+
 acceptance("Category Edit - resetting selects to default", function (needs) {
   needs.user();
   needs.pretender((server, helper) => {

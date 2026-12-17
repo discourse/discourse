@@ -201,6 +201,9 @@ en_GB:
         validations_modal:
           table_headers:
             description: "Description"
+        translations:
+          kinds:
+            description: "Description"
       user:
         anonymize: "Anonymise User"
         anonymize_yes: "Yes, anonymise this account"

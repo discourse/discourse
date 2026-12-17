@@ -401,7 +401,6 @@ en:
         chat_channel_and_dm: "[%{site_name}] New messages in %{channel} and from %{name}"
         chat_channel_and_dm_improved: "New messages in %{channel} and from %{name}"
       unsubscribe: "This chat summary is sent from %{site_link} when you are away. Change your %{email_preferences_link}, or %{unsubscribe_link} to unsubscribe."
-      unsubscribe_no_link: "This chat summary is sent from %{site_link} when you are away. Change your %{email_preferences_link}."
       view_messages:
         one: "View message"
         other: "View %{count} messages"
@@ -411,10 +410,8 @@ en:
       your_chat_settings: "chat email preference"
 
   unsubscribe:
-    chat_summary:
-      select_title: "Set chat summary emails to:"
-      never: Never
-      when_away: Only when away
+    types:
+      chat_summary: "Don’t send me chat summary emails"
 
   category:
     cannot_delete:

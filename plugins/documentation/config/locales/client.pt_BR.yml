@@ -18,6 +18,9 @@ pt_BR:
         categories:
           documentation: "Documentação"
   js:
+    category_types:
+      documentation:
+        permission_hint: "Por padrão, somente a equipe pode criar novos tópicos de documentação. Use %{settings} para alterar isso."
     documentation:
       placement:
         section_unavailable: "A seção selecionada está cheia ou não está mais disponível. Seu tópico será publicado sem ser adicionado à barra lateral."
@@ -47,6 +50,7 @@ pt_BR:
         add_all: "Adicionar todos os tópicos"
         later: "Organizar depois"
       simple_mode:
+        label: "Simplificar a lista de tópicos, usar avatares menores nas postagens e recolher os comentários por padrão."
         show_comments:
           one: "Mostrar %{count} comentário"
           other: "Mostrar %{count} comentários"

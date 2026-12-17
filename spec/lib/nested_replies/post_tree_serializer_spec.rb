@@ -164,4 +164,40 @@ RSpec.describe NestedReplies::PostTreeSerializer do
       expect(json[:children].first[:children]).to eq([])
     end
   end
+
+  describe "#serialize_topic" do
+    fab!(:replies) { Fabricate.times(3, :post, topic: topic, user: user, reply_to_post_number: 1) }
+
+    it "does not load per-post data for the posts the topic view holds" do
+      topic_view.reset_post_collection(posts: [op, *replies])
+
+      json = nil
+      queries = track_sql_queries { json = serializer_for(user).serialize_topic }
+
+      expect(queries.grep(/FROM "(post_actions|user_badges)"/)).to be_empty
+      expect(json).not_to include(:post_stream, :timeline_lookup, :user_badges)
+      expect(json[:id]).to eq(topic.id)
+    end
+  end
+
+  describe "#serialize_post actions_summary" do
+    fab!(:other_user, :user)
+    fab!(:reply) { Fabricate(:post, topic: topic, user: other_user, reply_to_post_number: 1) }
+
+    it "matches the actions_summary of the topic post stream" do
+      viewer = Fabricate(:user, refresh_auto_groups: true)
+      flat_view = TopicView.new(topic.id, viewer)
+      flat_post =
+        TopicViewSerializer.new(flat_view, scope: Guardian.new(viewer), root: false).as_json[
+          :post_stream
+        ][
+          :posts
+        ].find { |post| post[:id] == reply.id }
+
+      nested_post = serializer_for(viewer).serialize_post(reply, {})
+
+      expect(nested_post[:actions_summary]).to be_present
+      expect(nested_post[:actions_summary]).to eq(flat_post[:actions_summary])
+    end
+  end
 end
