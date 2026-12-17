@@ -703,10 +703,6 @@ body.has-sidebar-page #main-outlet-wrapper:has(.live-room-header) {
       animation: live-ns-badge-pulse 1s ease-in-out infinite;
     }
   }
-
-  .live-call-controls__combo-caret {
-    padding-inline: 0.4em;
-  }
 }
 
 // Live subtitles. A zero-height flow child between the video area and the
