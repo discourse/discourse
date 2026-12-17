@@ -12,5 +12,8 @@ features:
     toggle_setting: patreon_enabled
   tabs:
   - id: filters
+    route: adminPlugins.show.patreon-filters
+    route_models:
+    - discourse-patreon
+    plugin: discourse-patreon
   - id: settings
-    href: /admin/plugins/discourse-patreon

@@ -235,8 +235,6 @@ en:
             boards:
               boards:
                 name: Boards
-              settings:
-                name: Settings
       # END admin IA registry strings
       site_settings:
         categories:

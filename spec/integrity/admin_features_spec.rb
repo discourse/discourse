@@ -22,4 +22,44 @@ RSpec.describe "Bundled plugins' admin features" do
 
     expect(unplaced).to eq([])
   end
+
+  # Tabs show their settings in place (`admin_tab` in settings.yml) or open the
+  # plugin's own page for that tab, never the plugin's catch-all page.
+  it "has no tab that only links to its plugin's page" do
+    not_fixed_yet = %w[
+      blog/themes
+      blog/settings
+      chat/incoming-webhooks
+      ads/house-ads
+      ads/dfp-gam
+      ads/settings
+      events/holidays
+      rewind/settings
+      subscriptions/coupons
+      subscriptions/subscriptions
+      subscriptions/settings
+      workflows/executions
+      workflows/variables
+      workflows/credentials
+      workflows/data-tables
+      workflows/templates
+      workflows/settings
+      live/recordings
+      live/reports
+      live/settings
+    ]
+
+    linking =
+      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
+        features = YAML.safe_load_file(file, symbolize_names: true)[:features] || []
+        features.flat_map do |feature|
+          plugin_page = "/admin/plugins/#{feature.dig(:item, :plugin)}"
+          feature[:tabs]
+            .select { _1[:href]&.delete_suffix("/") == plugin_page }
+            .map { "#{feature.dig(:item, :id)}/#{_1[:id]}" }
+        end
+      end
+
+    expect(linking).to match_array(not_fixed_yet)
+  end
 end

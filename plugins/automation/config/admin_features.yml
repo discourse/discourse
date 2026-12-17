@@ -12,5 +12,8 @@ features:
     toggle_setting: discourse_automation_enabled
   tabs:
   - id: automations
+    route: adminPlugins.show.automation
+    route_models:
+    - automation
+    plugin: automation
   - id: settings
-    href: /admin/plugins/automation

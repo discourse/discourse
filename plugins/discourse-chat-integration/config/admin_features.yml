@@ -11,5 +11,8 @@ features:
     toggle_setting: chat_integration_enabled
   tabs:
   - id: providers
+    route: adminPlugins.show.discourse-chat-integration-providers
+    route_models:
+    - discourse-chat-integration
+    plugin: discourse-chat-integration
   - id: settings
-    href: /admin/plugins/discourse-chat-integration

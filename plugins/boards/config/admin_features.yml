@@ -11,5 +11,3 @@ features:
     plugin: boards
   tabs:
   - id: boards
-  - id: settings
-    href: /admin/plugins/boards

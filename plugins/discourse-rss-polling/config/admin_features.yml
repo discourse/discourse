@@ -12,5 +12,8 @@ features:
     toggle_setting: rss_polling_enabled
   tabs:
   - id: feeds
+    route: adminPlugins.show.discourse-rss-polling-feeds
+    route_models:
+    - discourse-rss-polling
+    plugin: discourse-rss-polling
   - id: settings
-    href: /admin/plugins/discourse-rss-polling

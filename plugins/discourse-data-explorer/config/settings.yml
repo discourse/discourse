@@ -2,7 +2,7 @@ discourse_data_explorer:
   data_explorer_enabled:
     default: false
     client: true
-    admin_tab: data-explorer/queries
+    admin_tab: data-explorer/settings
     admin_level: common
   data_explorer_ai_queries_enabled:
     default: true
@@ -10,7 +10,7 @@ discourse_data_explorer:
     depends_on:
       - discourse_ai_enabled
     depends_behavior: hidden
-    admin_tab: data-explorer/queries
+    admin_tab: data-explorer/settings
     admin_level: common
   data_explorer_query_result_limit:
     default: 1000
