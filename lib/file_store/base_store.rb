@@ -217,6 +217,7 @@ module FileStore
               max_file_size: max_file_size_kb,
               tmp_file_name: "discourse-download",
               follow_redirect: true,
+              total_timeout: 3.minutes,
             )
 
           return if file.nil?
