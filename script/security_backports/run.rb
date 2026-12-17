@@ -42,7 +42,8 @@ class SecurityBackports
   end
 
   def list_sources
-    numbers = supported_repository? ? source_numbers : []
+    numbers =
+      supported_repository? ? source_numbers.select { |n| eligible?(api("pulls/#{n}")) } : []
     File.write(ENV.fetch("GITHUB_OUTPUT"), "sources=#{JSON.generate(numbers)}\n", mode: "a")
   end
 
