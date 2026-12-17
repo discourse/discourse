@@ -21,6 +21,11 @@ class WatchedWord < ActiveRecord::Base
   validate :replacement_is_url, if: -> { action == WatchedWord.actions[:link] }
   validate :replacement_is_tag_list, if: -> { action == WatchedWord.actions[:tag] }
   validate :replacement_is_html, if: -> { replacement.present? && html? }
+  validate :word_wildcard_budget,
+           if: -> do
+             WordWatcher.js_action?(WatchedWord.actions[action]) &&
+               (new_record? || word_changed? || action_enters_js_action_set?)
+           end
 
   validates_each :word do |record, attr, val|
     if WatchedWord.where(action: record.action).count >= MAX_WORDS_PER_ACTION
@@ -112,6 +117,16 @@ class WatchedWord < ActiveRecord::Base
 
   def replacement_is_html
     errors.add(:base, :invalid_html) if action != WatchedWord.actions[:replace]
+  end
+
+  def word_wildcard_budget
+    return if word.blank? || !WordWatcher.wildcard_budget_exceeded?(word)
+
+    errors.add(:word, :too_many_wildcards, count: WordWatcher::MAX_INNER_WILDCARDS)
+  end
+
+  def action_enters_js_action_set?
+    action_changed? && !WordWatcher.js_action?(WatchedWord.actions[action_was])
   end
 end
 
