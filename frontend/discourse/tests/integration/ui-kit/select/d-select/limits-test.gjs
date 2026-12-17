@@ -1357,7 +1357,7 @@ module(
       );
       await click(".d-select");
       await fillIn("input.d-select__filter", "query");
-      const typed = dSelect().paste("one|two", { settle: false });
+      const typed = await dSelect().paste("one|two");
       assert.false(
         typed.defaultPrevented,
         "the browser pastes into the search"

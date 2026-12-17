@@ -1663,8 +1663,8 @@ module(
         await render(<template><Host @multiple={{true}} /></template>);
         await select().open();
 
-        select().search("bug", { settle: false });
-        await rerender();
+        // Don't settle: settling would hide an input delay, which an eager site must not add.
+        await select().search("bug", { settle: false });
         await new Promise((resolve) => setTimeout(resolve, 0));
         await rerender();
 

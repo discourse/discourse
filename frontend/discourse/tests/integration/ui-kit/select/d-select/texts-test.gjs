@@ -996,10 +996,11 @@ async function drive(row, configuration, observe, failed = () => false) {
     });
     await click(".d-select__trigger");
     const select = dSelect();
-    select.paste("Banana, Cherry", { settle: false });
+    // Neither call settles: the paste's parser answers only in the `finally` below, and the
+    // search that cancels the paste doesn't end that wait.
+    await select.paste("Banana, Cherry", { settle: false });
     try {
-      // The cancelled paste's update still waits on the parser, so don't wait for settled.
-      select.search("b", { settle: false });
+      await select.search("b", { settle: false });
       await waitUntil(() => !find(".d-select__pending-icon"));
       await observe();
     } finally {
@@ -2135,10 +2136,9 @@ module("Integration | ui-kit | select | texts", function (hooks) {
       });
       await click(".d-select__trigger");
       this.announce.resetHistory();
-      dSelect().search("a", { settle: false });
-      await rerender();
-      dSelect().search("Pear", { settle: false });
-      await settled();
+      // Don't settle the first search: its count must still be queued when "Pear" is typed.
+      await dSelect().search("a", { settle: false });
+      await dSelect().search("Pear");
       assert
         .dom(".d-select__empty")
         .exists("the bookkeeping node survives")

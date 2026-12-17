@@ -1,7 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { action as emberAction } from "@ember/object";
 import { getOwner } from "@ember/owner";
-import { find, render, rerender, settled } from "@ember/test-helpers";
+import { find, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { resetTagSourceCache } from "discourse/lib/tag-source";
@@ -170,8 +170,8 @@ module(
         await dSelect().open();
         assert.dSelect().hasOptionName("alpha", "the top tags are listed");
 
-        dSelect().search("u", { settle: false });
-        await rerender();
+        // Don't settle: the skeleton shows only while the search's load is pending.
+        await dSelect().search("u", { settle: false });
         assert.dSelect().hasOptions([], "no top tag stays listed");
         assert.dSelect().hasLoadingList();
 
@@ -705,8 +705,8 @@ module(
         assert.dSelect().hasNoOption(ALL_TAGS_ID, "no shortcut in a search");
         assert.dSelect().hasNoOption(NO_TAG_ID, "no shortcut in a search");
 
-        dSelect().search("", { settle: false });
-        await rerender();
+        // Don't settle: the check is on the first render after clearing.
+        await dSelect().search("", { settle: false });
         assert.deepEqual(
           dSelect()
             .options()

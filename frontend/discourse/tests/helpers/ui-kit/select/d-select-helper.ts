@@ -2,6 +2,7 @@ import {
   click,
   fillIn,
   focus,
+  rerender,
   settled,
   triggerKeyEvent,
   waitUntil,
@@ -221,18 +222,16 @@ class DSelect {
   }
 
   /**
-   * Pastes `text` into the search field and returns the paste event; `defaultPrevented` says
-   * whether the select took it. With `{ settle: false }` the field must already be there, and
-   * the event comes back before the select's parser answers.
+   * Pastes `text` into the search field and resolves with the paste event once the select
+   * settles; `defaultPrevented` says whether the select took it. With `{ settle: false }` the
+   * field must already be there, and the promise resolves once the select has rendered, before
+   * its parser answers. The paste happens before this returns, so a check made before awaiting
+   * sees what the select did at once.
    */
-  paste(text: string): Promise<ClipboardEvent>;
-  paste(text: string, options: { settle: false }): ClipboardEvent;
-  paste(
-    text: string,
-    options?: { settle: false }
-  ): Promise<ClipboardEvent> | ClipboardEvent {
+  paste(text: string, options?: { settle: false }): Promise<ClipboardEvent> {
     if (options?.settle === false) {
-      return this.#dispatchPaste(text);
+      const event = this.#dispatchPaste(text);
+      return rerender().then(() => event);
     }
     return this.#paste(text);
   }
@@ -271,18 +270,18 @@ class DSelect {
   }
 
   /**
-   * Replaces the query, including a typeahead's resting selection label. With
-   * `{ settle: false }` it types into a field that is already there and returns at once, so a
-   * test can check the select before it reacts.
+   * Replaces the query, including a typeahead's resting selection label, and resolves once the
+   * select settles. With `{ settle: false }` it types into a field that is already there and
+   * resolves once the select has rendered, without waiting for its timers or requests, so a
+   * test can check the select while it is still reacting. The text is typed before this
+   * returns, so a check made before awaiting sees what the select did at once.
    */
-  search(text: string): Promise<void>;
-  search(text: string, options: { settle: false }): void;
-  search(text: string, options?: { settle: false }): Promise<void> | void {
+  search(text: string, options?: { settle: false }): Promise<void> {
     if (options?.settle === false) {
       const field = this.searchField();
       field.value = text;
       field.dispatchEvent(new Event("input", { bubbles: true }));
-      return;
+      return rerender();
     }
     return this.#search(text);
   }
