@@ -85,10 +85,6 @@ export const ADMIN_IA_SECTIONS = [
             hasSettings: true,
             covers: ["adminConfig.experimental.settings"],
           },
-          {
-            id: "manage-updates",
-            route: "adminSection.account",
-          },
         ],
         moderator: true,
       },

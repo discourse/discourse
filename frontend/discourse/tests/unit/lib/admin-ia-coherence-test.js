@@ -52,7 +52,6 @@ const NOT_IN_PLACE_YET = [
   "tracking-and-seo/crawlers",
   "tracking-and-seo/robots-txt",
   "tracking-and-seo/search-engines",
-  "updates/manage-updates",
   "users/user-fields",
   "welcome-banner/settings",
 ];

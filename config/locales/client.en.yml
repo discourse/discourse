@@ -8284,8 +8284,6 @@ en:
                 name: "Upcoming changes"
               experimental:
                 name: "Experimental"
-              manage_updates:
-                name: "Manage updates"
             email_settings:
               settings:
                 name: "Settings"
