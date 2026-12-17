@@ -951,23 +951,23 @@ A target can be a selector, an element or an identifier, and both helpers work o
 test means. `byIdentifier` accepts a `within` scope for that:
 `dSelect.byIdentifier("my-select", { within: ".my-form" })`.
 
-| Task                                | Driver                                                                                                                                                  |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Open, close, clear, focus           | `open()`, `close()`, `clear()`, `focus()`                                                                                                               |
-| Type in or paste into the search    | `search(text)`, `paste(text)`                                                                                                                           |
-| Pick by value, label, text or place | `select(value)`, `selectByName(name)`, `selectByText(text)`, `selectByIndex(index)`                                                                     |
-| Pick the none or create row         | `selectNone()`, `selectCreate(text)`                                                                                                                    |
-| Remove a held value                 | `remove(value)`, `removeByName(name)`                                                                                                                   |
-| Press keys in the select            | `press(key)`                                                                                                                                            |
-| Read the held value and name        | `value()`, `name()`                                                                                                                                     |
-| Read the typed text and shown text  | `query()`, `placeholder()`, `accessibleName()`                                                                                                          |
-| Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                                                                                                 |
-| Read a message                      | `message(kind)`                                                                                                                                         |
-| Read the group headers              | `groupHeaders()`                                                                                                                                        |
-| Wait for a load or an update        | `waitForMessage(kind)`, `waitForLoadingList()`, `waitForPendingUpdate()`                                                                                |
-| Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `labelElement()`, `optionElement(value)`, `optionDescriptionElement(value)`, `chipElement(value)` |
-| Reach a part of the open list       | `panelElement()`, `listHeaderElement()`, `footerElement()`                                                                                              |
-| Reach an icon for a raw check       | `caretElement()`, `iconElement()`, `optionIconElement(value)`                                                                                           |
+| Task                                | Driver                                                                                                                                                                                               |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open, close, clear, focus           | `open()`, `close()`, `clear()`, `focus()`                                                                                                                                                            |
+| Type in or paste into the search    | `search(text)`, `paste(text)`                                                                                                                                                                        |
+| Pick by value, label, text or place | `select(value)`, `selectByName(name)`, `selectByText(text)`, `selectByIndex(index)`                                                                                                                  |
+| Pick the none or create row         | `selectNone()`, `selectCreate(text)`                                                                                                                                                                 |
+| Remove a held value                 | `remove(value)`, `removeByName(name)`                                                                                                                                                                |
+| Press keys in the select            | `press(key)`                                                                                                                                                                                         |
+| Read the held value and name        | `value()`, `name()`                                                                                                                                                                                  |
+| Read the typed text and shown text  | `query()`, `placeholder()`, `accessibleName()`                                                                                                                                                       |
+| Read the listed rows and the chips  | `options()`, `option(value)`, `chips()`                                                                                                                                                              |
+| Read a message                      | `message(kind)`                                                                                                                                                                                      |
+| Read the group headers              | `groupHeaders()`                                                                                                                                                                                     |
+| Wait for a load or an update        | `waitForMessage(kind)`, `waitForLoadingList()`, `waitForPendingUpdate()`                                                                                                                             |
+| Reach an element for a raw check    | `root()`, `combobox()`, `searchField()`, `listbox()`, `labelElement()`, `optionElement(value)`, `optionElements()`, `createOptionElement()`, `optionDescriptionElement(value)`, `chipElement(value)` |
+| Reach a part of the open list       | `panelElement()`, `listHeaderElement()`, `footerElement()`                                                                                                                                           |
+| Reach an icon for a raw check       | `caretElement()`, `iconElement()`, `optionIconElement(value)`                                                                                                                                        |
 
 | Check                        | `assert.dSelect()`                                                                                                                      |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1052,8 +1052,10 @@ attributes or focus. `searchField` is the field a search types into, for its val
 input events. On a typeahead the two are the same input; on a button select or a list they are
 not. `labelElement` shows the held label: a typeahead's input, or the trigger's value or
 placeholder. Like `hasLabel`, it fails on a multi-select. `optionElement` is one listed row,
-`optionDescriptionElement` its description, and `chipElement` one held chip. The icon reads return
-the caret, the trigger's icon or one row's icon, for a check on its turn, size or image.
+and `optionElements` all of them, in order. `createOptionElement` is the row that creates a value
+from the search, found by its kind, since a recipe may give the created value its own key.
+`optionDescriptionElement` is a row's description, and `chipElement` one held chip. The icon reads
+return the caret, the trigger's icon or one row's icon, for a check on its turn, size or image.
 `panelElement` is the open list, or a list itself. `listHeaderElement` and `footerElement` hold
 what the call site gives the `:listHeader` and `:footer` blocks. Each fails when its element is
 missing.
