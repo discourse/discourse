@@ -93,14 +93,16 @@ after_initialize do
   add_to_class(:topic, :board_cards_map) { @board_cards_map }
   add_to_class(:topic, :board_cards_map=) { |cards| @board_cards_map = cards }
 
-  TopicList.on_preload do |topics, topic_list|
-    next unless SiteSetting.boards_enabled
+  reloadable_patch do
+    TopicList.on_preload do |topics, topic_list|
+      next unless SiteSetting.boards_enabled
 
-    guardian = topic_list.current_user.present? ? topic_list.current_user.guardian : Guardian.new
+      guardian = topic_list.current_user.present? ? topic_list.current_user.guardian : Guardian.new
 
-    result = Boards::TopicBoardMemberships.call(guardian:, options: { topics: })
-    cards_map = result[:cards_map]
-    topics.each { |topic| topic.board_cards_map = cards_map.fetch(topic.id, {}) }
+      result = Boards::TopicBoardMemberships.call(guardian:, options: { topics: })
+      cards_map = result[:cards_map]
+      topics.each { |topic| topic.board_cards_map = cards_map.fetch(topic.id, {}) }
+    end
   end
 
   add_to_serializer(
@@ -168,12 +170,14 @@ after_initialize do
     end
   end
 
-  Oneboxer.register_local_handler("boards/boards") do |url, route, opts|
-    ::Boards::OneboxHandler.handle(url, route, opts)
-  end
+  reloadable_patch do
+    Oneboxer.register_local_handler("boards/boards") do |url, route, opts|
+      ::Boards::OneboxHandler.handle(url, route, opts)
+    end
 
-  InlineOneboxer.register_local_handler("boards/boards") do |url, route, opts|
-    ::Boards::InlineOneboxHandler.handle(url, route, opts)
+    InlineOneboxer.register_local_handler("boards/boards") do |url, route, opts|
+      ::Boards::InlineOneboxHandler.handle(url, route, opts)
+    end
   end
 
   if defined?(Assignment)

@@ -394,12 +394,14 @@ after_initialize do
     where(id: SiteSetting.discourse_post_event_allowed_on_groups_map)
   end
 
-  TopicView.on_preload do |topic_view|
-    if SiteSetting.discourse_post_event_enabled
-      topic_view.instance_variable_set(
-        :@posts,
-        topic_view.posts.includes(event: [:image_upload, :event_dates, { event_hosts: :user }]),
-      )
+  reloadable_patch do
+    TopicView.on_preload do |topic_view|
+      if SiteSetting.discourse_post_event_enabled
+        topic_view.instance_variable_set(
+          :@posts,
+          topic_view.posts.includes(event: [:image_upload, :event_dates, { event_hosts: :user }]),
+        )
+      end
     end
   end
 
@@ -434,16 +436,18 @@ after_initialize do
     end,
   ) { DiscourseEvents::Events::EventSerializer.new(object.event, scope: scope, root: false) }
 
-  TopicView.on_preload do |topic_view|
-    if SiteSetting.discourse_post_event_enabled
-      # always set the store (even when empty) and avoid a per-post query for every post in the topic
-      topic_view.set_preloaded_post_data(
-        :event_oneboxes,
-        DiscourseEvents::Events::OneboxData.build(
-          posts: topic_view.posts,
-          guardian: topic_view.guardian,
-        ),
-      )
+  reloadable_patch do
+    TopicView.on_preload do |topic_view|
+      if SiteSetting.discourse_post_event_enabled
+        # always set the store (even when empty) and avoid a per-post query for every post in the topic
+        topic_view.set_preloaded_post_data(
+          :event_oneboxes,
+          DiscourseEvents::Events::OneboxData.build(
+            posts: topic_view.posts,
+            guardian: topic_view.guardian,
+          ),
+        )
+      end
     end
   end
 
@@ -979,7 +983,7 @@ after_initialize do
   register_notification_consolidation_plan(reminders_consolidation_plan)
   register_notification_consolidation_plan(invitation_consolidation_plan)
 
-  Report.add_report("currently_away") do |report|
+  add_report("currently_away") do |report|
     group_filter = report.filters.dig(:group) || Group::AUTO_GROUPS[:staff]
     report.add_filter("group", type: "group", default: group_filter)
 
