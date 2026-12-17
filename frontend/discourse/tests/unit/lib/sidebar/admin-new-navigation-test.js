@@ -1,5 +1,8 @@
 import { module, test } from "qunit";
-import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
+import {
+  addAdminFeature,
+  addAdminFeatureTab,
+} from "discourse/lib/admin-ia-plugin-features";
 import {
   activeSectionId,
   movedUrls,
@@ -65,8 +68,14 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
 
   test("unplacedPluginLinks keeps plugin pages the IA doesn't place", function (assert) {
     addAdminFeature(chatFeature());
+    addAdminFeatureTab({
+      section: "login-and-security",
+      item: "security",
+      tab: { id: "captcha-test", plugin: "discourse-captcha" },
+    });
     const links = [
       { name: "chat", routeModels: ["chat"] },
+      { name: "captcha", routeModels: ["discourse-captcha"] },
       { name: "custom", routeModels: ["my-custom-plugin"] },
     ];
 

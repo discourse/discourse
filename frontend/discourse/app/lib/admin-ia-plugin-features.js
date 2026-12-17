@@ -218,6 +218,7 @@ export function adminIaNavSections() {
         ...pluginFeatureItems(section.id)
           .map((item) => item.plugin)
           .filter(Boolean),
+        ...pluginTabs.map((t) => t.tab.plugin).filter(Boolean),
       ],
     };
   });

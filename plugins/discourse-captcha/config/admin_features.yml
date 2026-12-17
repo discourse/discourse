@@ -13,4 +13,7 @@ tabs:
   after: captcha
   tab:
     id: captcha-test
-    href: /admin/config/security
+    route: adminPlugins.show.discourse-captcha-test
+    route_models:
+    - discourse-captcha
+    plugin: discourse-captcha
