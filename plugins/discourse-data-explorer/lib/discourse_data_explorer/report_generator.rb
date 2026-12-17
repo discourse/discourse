@@ -4,13 +4,14 @@ module DiscourseDataExplorer
   class ReportGenerator
     def self.generate(query_id, query_params, recipients, opts = {})
       query = DiscourseDataExplorer::Query.find(query_id)
-      return [] if !query || recipients.empty?
+      return [] if !query || (recipients.empty? && Array(opts[:recipient_user_ids]).empty?)
 
       recipients =
         filter_recipients_by_query_access(
           recipients,
           query,
           users_from_group: opts[:users_from_group],
+          recipient_user_ids: opts[:recipient_user_ids],
         )
       params = params_to_hash(query_params)
 
@@ -50,16 +51,15 @@ module DiscourseDataExplorer
       pms = []
       upload = create_csv_upload(query, result) if attach_csv
 
-      targets.each do |target|
-        name = target[0]
-        pm_type = "target_#{target[1]}s"
+      targets.each do |name, type, target_value|
+        pm_type = "target_#{type}s"
 
         pm = {}
         pm["title"] = I18n.t(
           "data_explorer.report_generator.private_message.title",
           query_name: query.name,
         )
-        pm[pm_type] = Array(name)
+        pm[pm_type] = Array(target_value || name)
         pm["raw"] = I18n.t(
           "data_explorer.report_generator.private_message.body",
           recipient_name: name,
@@ -119,8 +119,19 @@ module DiscourseDataExplorer
       UploadCreator.new(tmp, tmp_filename, type: "csv_export").create_for(Discourse.system_user.id)
     end
 
-    def self.filter_recipients_by_query_access(recipients, query, users_from_group: false)
-      users = User.where(username: recipients)
+    def self.filter_recipients_by_query_access(
+      recipients,
+      query,
+      users_from_group: false,
+      recipient_user_ids: nil
+    )
+      use_ids = !recipient_user_ids.nil?
+      users =
+        if use_ids
+          User.where(id: Array(recipient_user_ids))
+        else
+          User.where(username: recipients)
+        end
       groups = Group.where(name: recipients)
       emails = recipients - users.pluck(:username) - groups.pluck(:name)
       result = []
@@ -141,8 +152,8 @@ module DiscourseDataExplorer
               query_group_ids,
             )
             .distinct
-            .pluck(:username)
-            .map { |username| [username, "username"] },
+            .pluck(:id, :username)
+            .map { |id, username| use_ids ? [username, "user_id", id] : [username, "username"] },
         )
       else
         groups.each do |group|
@@ -151,7 +162,9 @@ module DiscourseDataExplorer
       end
 
       users.each do |user|
-        result << [user.username, "username"] if Guardian.new(user).user_can_access_query?(query)
+        next unless Guardian.new(user).user_can_access_query?(query)
+
+        result << (use_ids ? [user.username, "user_id", user.id] : [user.username, "username"])
       end
 
       emails.each { |email| result << [email, "email"] if Email.is_valid?(email) }
