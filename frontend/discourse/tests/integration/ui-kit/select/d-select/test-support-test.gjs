@@ -22,6 +22,7 @@ import {
   ITEMS,
 } from "discourse/tests/helpers/ui-kit/select/d-select-hosts";
 import { enableVirtualization } from "discourse/ui-kit/-internals/windowing/virtualizer";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import DSelect from "discourse/ui-kit/select/d-select";
 import DSelectList from "discourse/ui-kit/select/d-select-list";
 import { selectOption } from "discourse/ui-kit/select/select-engine";
@@ -2004,6 +2005,199 @@ module(
         assert.throws(
           () => dSelect(".limit .d-select").message("nope"),
           /unknown message kind nope/
+        );
+      });
+
+      test("checks and reads the caret", async function (assert) {
+        await render(
+          <template>
+            <div class="turned"><DSelect
+                @caretIcon="chevron-down"
+                @options={{ITEMS}}
+              /></div>
+            <div class="bare"><DSelect
+                @options={{ITEMS}}
+                @showCaret={{false}}
+              /></div>
+          </template>
+        );
+        const turned = dSelect(".turned .d-select");
+        const bare = dSelect(".bare .d-select");
+
+        assert.dSelect(turned).hasCaret().hasCaret("chevron-down");
+        assert.dSelect(bare).hasNoCaret();
+        assert.dom(turned.caretElement()).hasClass("d-icon-chevron-down");
+        assert.throws(() => bare.caretElement(), /caret/);
+
+        const results = captured(assert, () => {
+          assert.dSelect(turned).hasCaret("angle-down");
+          assert.dSelect(turned).hasNoCaret();
+          assert.dSelect(bare).hasCaret();
+        });
+        assert.deepEqual(
+          results.map((result) => result.result),
+          Array(3).fill(false),
+          "each wrong expectation fails"
+        );
+      });
+
+      test("checks and reads the trigger's icon", async function (assert) {
+        const marked = [
+          { id: 1, name: "Apple", icon: "bolt" },
+          { id: 2, name: "Banana" },
+        ];
+        const held = [1];
+        await render(
+          <template>
+            <div class="own"><DSelect @icon="star" @options={{ITEMS}} /></div>
+            <div class="held"><DSelect
+                @iconField="icon"
+                @options={{marked}}
+                @value={{1}}
+              /></div>
+            <div class="glyph"><DSelect @options={{ITEMS}} @value={{2}}>
+                <:selection as |option|>
+                  <span class="d-select__glyph">{{dIcon "check"}}</span>
+                  {{~option.label~}}
+                </:selection>
+              </DSelect></div>
+            <div class="plain"><DSelect @options={{ITEMS}} @value={{1}} /></div>
+            <div class="chips"><DSelect
+                @iconField="icon"
+                @multiple={{true}}
+                @options={{marked}}
+                @value={{held}}
+              /></div>
+          </template>
+        );
+        const own = dSelect(".own .d-select");
+        const plain = dSelect(".plain .d-select");
+
+        assert.dSelect(own).hasIcon("star");
+        assert.dSelect(".held .d-select").hasIcon("bolt", "the held option's");
+        assert.dSelect(".glyph .d-select").hasIcon("check", "a block's glyph");
+        assert.dSelect(plain).hasNoIcon();
+        assert
+          .dSelect(".chips .d-select")
+          .hasNoIcon("a chip's icon is not the trigger's");
+        assert.dom(own.iconElement()).hasClass("d-icon-star");
+        assert
+          .dom(dSelect(".glyph .d-select").iconElement())
+          .hasClass("d-select__glyph");
+        assert.throws(() => plain.iconElement(), /icon/);
+
+        const results = captured(assert, () => {
+          assert.dSelect(own).hasIcon("bolt");
+          assert.dSelect(own).hasNoIcon();
+          assert.dSelect(plain).hasIcon("star");
+        });
+        assert.deepEqual(
+          results.map((result) => result.result),
+          Array(3).fill(false),
+          "each wrong expectation fails"
+        );
+      });
+
+      test("checks and reads a row's icon and the held-row marker", async function (assert) {
+        const marked = [
+          { id: 1, name: "Apple", icon: "bolt" },
+          { id: 2, name: "Banana" },
+        ];
+        await render(
+          <template>
+            <div class="rows"><DSelect
+                @iconField="icon"
+                @options={{marked}}
+                @selectedIcon="star"
+                @value={{2}}
+              /></div>
+            <div class="glyphs"><DSelect @options={{ITEMS}}>
+                <:option as |option|>
+                  <span class="d-select__glyph">{{dIcon "check"}}</span>
+                  {{~option.label~}}
+                </:option>
+              </DSelect></div>
+            <div class="boxes"><DSelect
+                @multiple={{true}}
+                @options={{ITEMS}}
+              /></div>
+          </template>
+        );
+        const rows = dSelect(".rows .d-select");
+        const closed = captured(assert, () =>
+          assert.dSelect(rows).hasOptionIcon(1, "bolt")
+        );
+        await rows.open();
+
+        assert.dSelect(rows).hasOptionIcon(1, "bolt").hasNoOptionIcon(2);
+        assert.strictEqual(rows.option(1).icon, "bolt");
+        assert.strictEqual(rows.option(2).icon, null);
+        assert.strictEqual(rows.option(2).selectedIcon, "star");
+        assert.dom(rows.optionIconElement(1)).hasClass("d-icon-bolt");
+        assert.throws(() => rows.optionIconElement(2), /icon/);
+        const wrong = captured(assert, () => {
+          assert.dSelect(rows).hasOptionIcon(1, "star");
+          assert.dSelect(rows).hasOptionIcon(2, "bolt");
+          assert.dSelect(rows).hasOptionIcon(9, "bolt");
+          assert.dSelect(rows).hasNoOptionIcon(1);
+          assert.dSelect(rows).hasNoOptionIcon(9);
+        });
+        await rows.close();
+
+        const glyphs = dSelect(".glyphs .d-select");
+        await glyphs.open();
+        assert.dSelect(glyphs).hasOptionIcon(1, "check", "a block's glyph");
+        assert.dom(glyphs.optionIconElement(1)).hasClass("d-select__glyph");
+        await glyphs.close();
+
+        const boxes = dSelect(".boxes .d-select");
+        await boxes.open();
+        assert.strictEqual(
+          boxes.option(1).selectedIcon,
+          null,
+          "a checkbox marker is not an icon"
+        );
+
+        assert.deepEqual(
+          [...closed, ...wrong].map((result) => result.result),
+          Array(6).fill(false),
+          "each wrong expectation fails"
+        );
+      });
+
+      test("checks the caption and the hidden chip count", async function (assert) {
+        const held = [1, 2, 3];
+        await render(
+          <template>
+            <div class="captioned"><DSelect
+                @options={{ITEMS}}
+                @texts={{hash caption="Sort by"}}
+              /></div>
+            <div class="many"><DSelect
+                @maxVisibleChips={{1}}
+                @multiple={{true}}
+                @options={{ITEMS}}
+                @value={{held}}
+              /></div>
+          </template>
+        );
+        const captioned = dSelect(".captioned .d-select");
+        const many = dSelect(".many .d-select");
+
+        assert.dSelect(captioned).hasCaption("Sort by").hasNoMoreChips();
+        assert.dSelect(many).hasMoreChips("+2").hasNoCaption();
+
+        const results = captured(assert, () => {
+          assert.dSelect(captioned).hasCaption("Order");
+          assert.dSelect(captioned).hasNoCaption();
+          assert.dSelect(captioned).hasMoreChips("+2");
+          assert.dSelect(many).hasMoreChips("2");
+          assert.dSelect(many).hasNoMoreChips();
+        });
+        assert.deepEqual(
+          results.map((result) => result.result),
+          Array(5).fill(false),
+          "each wrong expectation fails"
         );
       });
 

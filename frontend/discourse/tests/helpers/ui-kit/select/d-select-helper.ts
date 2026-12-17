@@ -65,6 +65,11 @@ class DSelect {
     return this.#dom.accessibleName;
   }
 
+  /** The trigger's caret, for checks on its own markup, such as its turn. Fails when none shows. */
+  caretElement(): Element {
+    return this.#required(this.#dom.caret, "the caret");
+  }
+
   /**
    * Returns the element of the held chip with this value, for checks on the chip's own markup.
    * Fails when the select holds no chip with that value. Check absence with `hasNoChip`.
@@ -103,6 +108,14 @@ class DSelect {
     return this.#dom.groupHeaders();
   }
 
+  /**
+   * The icon or glyph the trigger shows before its label, for checks on its own markup, such as an
+   * image. Fails when none shows.
+   */
+  iconElement(): Element {
+    return this.#required(this.#dom.icon, "the icon");
+  }
+
   /** The open panel's listbox, for checks on it such as its ARIA. Fails when none shows. */
   listbox(): HTMLElement {
     return this.#required(this.#dom.listbox, "the listbox") as HTMLElement;
@@ -132,6 +145,17 @@ class DSelect {
    */
   optionElement(value: unknown): HTMLElement {
     return this.#dom.optionElement(value);
+  }
+
+  /**
+   * The icon or glyph a listed row draws before its label, for checks on its own markup, such as
+   * an image. Requires an open select, and fails when the row draws none.
+   */
+  optionIconElement(value: unknown): Element {
+    return this.#required(
+      this.#dom.optionIcon(this.optionElement(value)),
+      `the icon of row ${String(value)}`
+    );
   }
 
   /** Reads the listed rows in order. Requires an open select. */
