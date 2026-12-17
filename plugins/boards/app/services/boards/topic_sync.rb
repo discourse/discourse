@@ -42,7 +42,7 @@ module Boards
       end
 
       # Run inside the writer's transaction while it holds the board lock.
-      def enforce_column_retention!(card:, column:)
+      def enforce_column_retention!(card:, column:, publish_update: true)
         return if column.tag_id.blank? || prune_tagged_columns([column.id]).zero?
 
         # Use the result of pruning so validation and eviction use the same topic snapshot.
@@ -52,15 +52,20 @@ module Boards
                 )
         end
 
-        Publisher.publish_board_updates_after_commit([column.board_id])
+        Publisher.publish_board_updates_after_commit([column.board_id]) if publish_update
       end
 
-      def ensure_placement!(card:, column:, guardian:)
+      def retains_card?(card)
+        plan = placement_plan([card.board_id], topic_id: card.topic_id)
+        plan[:to_delete].none? { |id, *| id == card.id }
+      end
+
+      def ensure_placement!(card:, column:, guardian:, publish_evictions: true)
         topic = Topic.find_by(id: card.topic_id)
         raise Discourse::NotFound unless guardian.can_discover_topic?(topic)
 
         if column.tag_id.present?
-          enforce_column_retention!(card:, column:)
+          enforce_column_retention!(card:, column:, publish_update: publish_evictions)
         else
           stale = placement_plan([column.board_id], topic_id: topic.id)[:to_delete]
           return unless stale.any? { |id, *| id == card.id }

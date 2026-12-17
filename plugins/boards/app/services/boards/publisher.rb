@@ -29,6 +29,37 @@ module Boards
       end
     end
 
+    def self.publish_placement_after_commit(
+      board_id:,
+      column_id:,
+      card_id:,
+      previous_column_id:,
+      acting_user:
+    )
+      DB.after_commit do
+        board = Board.open.find_by(id: board_id)
+        card = board&.cards&.find_by(id: card_id, column_id:)
+        next unless card
+
+        payload = CardSerializer.new(card, root: false).as_json
+        if previous_column_id.nil?
+          publish_card_created!(board, payload, client_id: nil)
+        elsif previous_column_id == column_id
+          publish_card_updated!(board, payload, client_id: nil)
+        else
+          publish_card_moved!(board, payload, previous_column_id, acting_user:, client_id: nil)
+        end
+        if card.topic
+          publish_topic_memberships_changed!(card.topic, client_id: nil, refresh_stream: true)
+        end
+      rescue StandardError => error
+        Discourse.warn_exception(
+          error,
+          message: "Boards: failed to publish placement of card #{card_id}",
+        )
+      end
+    end
+
     def self.publish_card_created!(board, card_payload, client_id:)
       publish_card_event!(board, "card_created", card_payload, client_id:)
     end

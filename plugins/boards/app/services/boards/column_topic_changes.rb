@@ -4,9 +4,10 @@ module Boards
   class ColumnTopicChanges
     attr_reader :category_id, :new_category, :tag_names, :tag_selection
 
-    def initialize(topic:, column:, guardian:, constraint_fix: nil)
+    def initialize(topic:, column:, guardian:, constraint_fix: nil, apply_category: true)
       category_id, extra_tag_ids = column.board.resolve_constraint_fix(constraint_fix)
-      @category_id = category_id || column.move_to_category_id || topic.category_id
+      @category_id =
+        category_id || (column.move_to_category_id if apply_category) || topic.category_id
       if @category_id != topic.category_id
         @new_category = Category.find_by(id: @category_id)
         raise Discourse::NotFound unless new_category
@@ -19,8 +20,22 @@ module Boards
           column:,
         )
 
-      # Moving can add a mandatory parent even when the submitted tags are unchanged.
+      # A tag removed with a sibling column may also be the required parent of
+      # a destination tag. Prefer an explicit repair over the previous parent.
+      if ((@current_tag_ids | extra_tag_ids) - requested_ids).any?
+        parents =
+          DiscourseTagging.missing_tag_parents(
+            requested_ids,
+            category: new_category || topic.category,
+          )
+        requested_ids |=
+          parents.values.flat_map do |ids|
+            (ids & extra_tag_ids).presence || (ids & @current_tag_ids)
+          end
+      end
+
       tags_changed = requested_ids.sort != @current_tag_ids.sort
+      # Moving can add a mandatory parent even when the submitted tags are unchanged.
       check_parents = new_category && guardian.can_tag?(topic)
       return unless tags_changed || check_parents
 

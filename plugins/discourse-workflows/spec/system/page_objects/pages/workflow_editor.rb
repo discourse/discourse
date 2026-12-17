@@ -281,6 +281,7 @@ module PageObjects
           "action:code" => "Code",
           "action:create_board" => "Create board",
           "action:create_board_column" => "Create board column",
+          "action:move_card_to_column" => "Move card to column",
           "action:topic" => "Topic",
           "action:post" => "Post",
           "action:set_fields" => "Set fields",

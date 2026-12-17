@@ -10,12 +10,14 @@ module Boards
       topic:,
       column:,
       guardian:,
+      skip_workflows: false,
       changes: ColumnTopicChanges.new(topic:, column:, guardian:)
     )
       @topic = topic
       @column = column
       @guardian = guardian
       @changes = changes
+      @skip_workflows = skip_workflows
       @assigner = ::Assigner.new(topic, guardian.user) if defined?(::Assigner) &&
         SiteSetting.assign_enabled
     end
@@ -24,6 +26,11 @@ module Boards
       apply_category_and_tags!
       apply_assignment! if @assigner
       apply_status!
+    end
+
+    def reconcile!
+      apply_category_and_tags!
+      apply_assignment! if @assigner && @changes.new_category
     end
 
     private
@@ -64,6 +71,7 @@ module Boards
           bypass_rate_limiter: true,
           skip_revision: true,
           skip_tag_change_notifications: true,
+          skip_workflows: @skip_workflows,
         )
       unless revised && @topic.reload.category_id == @changes.category_id &&
                @topic.tag_ids.sort == @changes.tag_ids.sort
