@@ -446,6 +446,81 @@ function setupLiteralizeUploadLabels(engine) {
 }
 
 const REFERENCE_EXPANSION_BUDGET_CHARS = 100_000;
+const RAW_REFERENCES = Symbol("rawReferences");
+
+function trackReferenceExpansion(engine) {
+  const referenceLookupStack = [];
+
+  engine.core.ruler.before("inline", "track_reference_expansion", (state) => {
+    const references = state.env?.references;
+    if (!references || references[RAW_REFERENCES]) {
+      return;
+    }
+
+    state.env.references = new Proxy(references, {
+      get(target, prop, receiver) {
+        if (prop === RAW_REFERENCES) {
+          return target;
+        }
+        const value = Reflect.get(target, prop, receiver);
+        if (
+          referenceLookupStack.length > 0 &&
+          Object.prototype.hasOwnProperty.call(target, prop) &&
+          value
+        ) {
+          referenceLookupStack[referenceLookupStack.length - 1] = true;
+        }
+        return value;
+      },
+    });
+  });
+
+  for (const [ruleName, targetType] of [
+    ["link", "link_open"],
+    ["image", "image"],
+  ]) {
+    const rule = engine.inline.ruler.__rules__.find(
+      (entry) => entry.name === ruleName
+    );
+    if (!rule) {
+      continue;
+    }
+
+    const originalRule = rule.fn;
+    engine.inline.ruler.at(
+      ruleName,
+      function (state, silent) {
+        const startLength = state.tokens.length;
+        referenceLookupStack.push(false);
+        let matched;
+        let usedReference;
+        try {
+          matched = originalRule(state, silent);
+        } finally {
+          usedReference = referenceLookupStack.pop();
+        }
+
+        if (matched && !silent && usedReference) {
+          for (let i = startLength; i < state.tokens.length; i++) {
+            if (state.tokens[i].type === targetType) {
+              const token = state.tokens[i];
+              if (!token.meta?.label) {
+                token.meta = {
+                  ...(token.meta || {}),
+                  referenceDerived: true,
+                };
+              }
+              break;
+            }
+          }
+        }
+
+        return matched;
+      },
+      { alt: rule.alt }
+    );
+  }
+}
 
 function referenceAttributeLength(token) {
   let length = 0;
@@ -588,6 +663,10 @@ function limitReferenceExpansion(state) {
     return;
   }
 
+  if (state.env.references[RAW_REFERENCES]) {
+    state.env.references = state.env.references[RAW_REFERENCES];
+  }
+
   const budgetState = {
     remaining: Math.max(state.src.length, REFERENCE_EXPANSION_BUDGET_CHARS),
   };
@@ -596,6 +675,7 @@ function limitReferenceExpansion(state) {
 }
 
 function setupLimitReferenceExpansion(engine) {
+  trackReferenceExpansion(engine);
   engine.core.ruler.push("limit_reference_expansion", limitReferenceExpansion);
 }
 
