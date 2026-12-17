@@ -390,5 +390,62 @@ RSpec.describe DiscoursePoll::PollsValidator do
       )
       expect(post.errors[:base]).to include(I18n.t("poll.default_poll_must_have_at_least_1_option"))
     end
+
+    it "rejects an oversized body containing poll markup without cooking" do
+      post.raw = "[poll]\n* 1\n* 2\n[/poll]\n" + ("a" * SiteSetting.max_post_length)
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      expect(post.valid?).to eq(false)
+      expect(post.errors[:raw].first).to include(
+        "is limited to #{SiteSetting.max_post_length} characters",
+      )
+      expect(PrettyText).not_to have_received(:cook)
+    end
+
+    it "rejects an oversized body without poll markup without cooking" do
+      post.raw = "a" * (SiteSetting.max_post_length + 10)
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      expect(post.valid?).to eq(false)
+      expect(post.errors[:raw].first).to include(
+        "is limited to #{SiteSetting.max_post_length} characters",
+      )
+      expect(PrettyText).not_to have_received(:cook)
+    end
+
+    it "returns an empty hash without cooking when an exempt admin static doc post removes poll markup" do
+      admin = Fabricate(:admin)
+      SiteSetting.guidelines_topic_id = post.topic_id
+      post.acting_user = admin
+      post.raw = "a" * (SiteSetting.max_post_length + 10)
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      expect(validator.validate_polls).to eq({})
+      expect(post.errors).to be_empty
+      expect(PrettyText).not_to have_received(:cook)
+    end
+
+    it "returns false on direct validation when trailing spaces push a persisted poll post over max_post_length" do
+      poll_raw = "[poll]\n* 1\n* 2\n[/poll]"
+      post.raw = poll_raw
+      post.save!
+      post.raw = "#{poll_raw}\n#{"a" * (SiteSetting.max_post_length - poll_raw.length - 1)}   "
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      expect(post.valid?).to eq(false)
+      expect(post.errors[:raw].size).to eq(1)
+      expect(PrettyText).not_to have_received(:cook)
+      expect(Poll.where(post_id: post.id).count).to eq(1)
+    end
+
+    it "extracts polls for an exempt admin static doc post exceeding max_post_length" do
+      admin = Fabricate(:admin)
+      SiteSetting.guidelines_topic_id = post.topic_id
+      post.acting_user = admin
+      post.raw = "[poll]\n* 1\n* 2\n[/poll]\n" + ("a" * SiteSetting.max_post_length)
+
+      polls = validator.validate_polls
+      expect(polls.keys).to contain_exactly(DiscoursePoll::DEFAULT_POLL_NAME)
+    end
   end
 end
