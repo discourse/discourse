@@ -1693,19 +1693,6 @@ RSpec.describe PostsController do
       expect(elapsed).to be < 2
     end
 
-<<<<<<< refs/backport/target
-=======
-    it "cooks a post with a src-less iframe containing long whitespace runs" do
-      sign_in(user_trust_level_0)
-
-      raw =
-        "<iframe allow='\n\n#{"[a] " * 50}\n\n</iframe '>\n\n[a]: /u \"x#{" " * 30_000}x\"\n\nHere is the map of the place."
-
-      post "/posts.json", params: { raw: raw, title: "a src-less iframe topic title" }
-
-      expect(response.status).to eq(200)
-    end
-
     it "rejects an oversized post body with HTTP 422 without cooking" do
       SiteSetting.skip_review_media_groups = Group::AUTO_GROUPS[:admins].to_s
       sign_in(user_trust_level_0)
@@ -1725,7 +1712,6 @@ RSpec.describe PostsController do
       expect(PrettyText).not_to have_received(:cook)
     end
 
->>>>>>> refs/backport/source
     it "prevents regular users from publishing a global banner while creating a topic" do
       ApplicationLayoutPreloader.banner_json_cache.clear
       sign_in(user_trust_level_1)
