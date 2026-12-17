@@ -53,4 +53,34 @@ module("Integration | Component | WatchedWordUploader", function (hooks) {
       .lookup("service:app-events")
       .trigger("upload-mixin:watched-word-uploader:add-files", words);
   });
+
+  test("does not overwrite an already visible dialog on upload completion", async function (assert) {
+    const dialog = getOwner(this).lookup("service:dialog");
+    dialog.show = true;
+    sinon.stub(dialog, "alert");
+
+    const done = assert.async();
+    this.actionNameKey = "replace";
+    this.doneUpload = () => {
+      assert.false(
+        dialog.alert.called,
+        "keeps the existing dialog visible instead of overwriting it"
+      );
+      done();
+    };
+
+    await render(
+      <template>
+        <WatchedWordUploader
+          @actionKey={{this.actionNameKey}}
+          @done={{this.doneUpload}}
+        />
+      </template>
+    );
+
+    const words = createFile("watched-words.txt");
+    await this.container
+      .lookup("service:app-events")
+      .trigger("upload-mixin:watched-word-uploader:add-files", words);
+  });
 });
