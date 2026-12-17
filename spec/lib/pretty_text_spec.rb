@@ -2164,6 +2164,79 @@ HTML
   describe "watched words - replace & link" do
     after { Discourse.redis.flushdb }
 
+    it "keeps censoring occurrences that follow an earlier match in the same run" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*red cat")
+
+      censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
+      prefixed_censored = WordWatcher::REPLACEMENT_LETTER * "infrared cat".size
+      hyphenated_censored = WordWatcher::REPLACEMENT_LETTER * "deep-infrared cat".size
+      cjk_censored = WordWatcher::REPLACEMENT_LETTER * "和infrared cat".size
+
+      expect(PrettyText.cook("red cat/red cat")).to eq("<p>#{censored}/#{censored}</p>")
+      expect(PrettyText.cook("red cat/infrared cat")).to eq(
+        "<p>#{censored}/#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat/deep-infrared cat")).to eq(
+        "<p>#{censored}/#{hyphenated_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat和infrared cat")).to eq("<p>#{censored}#{cjk_censored}</p>")
+    end
+
+    it "keeps censoring leading wildcards with two inner wildcards across repeated and consecutive matches" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*r*d c*t")
+
+      censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
+      prefixed_censored = WordWatcher::REPLACEMENT_LETTER * "infrared cat".size
+      hyphenated_censored = WordWatcher::REPLACEMENT_LETTER * "deep-infrared cat".size
+      cjk_censored = WordWatcher::REPLACEMENT_LETTER * "和infrared cat".size
+      long_inner = "r#{"e" * 20}d c#{"a" * 20}t"
+
+      expect(PrettyText.cook("red cat/infrared cat")).to eq(
+        "<p>#{censored}/#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat/deep-infrared cat")).to eq(
+        "<p>#{censored}/#{hyphenated_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat和infrared cat")).to eq("<p>#{censored}#{cjk_censored}</p>")
+      expect(PrettyText.cook(long_inner)).to eq(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * long_inner.size}</p>",
+      )
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "blue")
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*r*e*d")
+
+      expect(PrettyText.cook("blue/infrared")).to eq(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 4}/#{WordWatcher::REPLACEMENT_LETTER * 8}</p>",
+      )
+    end
+
+    it "keeps replacing and linking words that follow an earlier match in the same run" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*red cat",
+        replacement: "good",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "*blue cat",
+        replacement: "https://example.com/",
+      )
+
+      expect(PrettyText.cook("red cat/red cat")).to eq("<p>good/good</p>")
+      expect(PrettyText.cook("red cat/infrared cat")).to eq("<p>good/good</p>")
+      expect(PrettyText.cook("red cat/deep-infrared cat")).to eq("<p>good/good</p>")
+      expect(PrettyText.cook("red cat和infrared cat")).to eq("<p>goodgood</p>")
+      expect(PrettyText.cook("blue cat/blue cat").scan("https://example.com/").size).to eq(2)
+      expect(PrettyText.cook("blue cat/darkblue cat").scan("https://example.com/").size).to eq(2)
+      expect(PrettyText.cook("blue cat/deep-darkblue cat").scan("https://example.com/").size).to eq(
+        2,
+      )
+      expect(PrettyText.cook("blue cat和darkblue cat").scan("https://example.com/").size).to eq(2)
+    end
+
     # Makes sure that mini_racer/libv8-node env doesn't regress
     it "finishes in a timely matter" do
       sql = 1500.times.map { |i| <<~SQL }.join
@@ -2502,6 +2575,12 @@ HTML
     expected =
       '<p><img src="http://aaa.com/?a=1&b=&lt;script&gt;alert(1);&lt;/script&gt;" alt="" role="presentation"></p>'
     expect(expected).to be_same_dom(actual)
+  end
+
+  it "does not use a close tag outside the enclosing link label" do
+    cooked = PrettyText.cook("[a [img]x b](http://example.com) [/img] c")
+    html = '<p><a href="http://example.com" rel="noopener nofollow ugc">a [img]x b</a> [/img] c</p>'
+    expect(cooked).to eq(html)
   end
 
   it "supports email bbcode" do
@@ -3274,7 +3353,7 @@ HTML
     end
 
     it "cooks many unclosed replace-style inline bbcode tags in roughly linear time" do
-      raw = "[code]" * 6000
+      raw = "[img]" * 8000 + "[/İ" * 8000
       expect(cook_duration(raw)).to be < 2
     end
 
@@ -3289,6 +3368,90 @@ HTML
     it "cooks a long line starting with a block bbcode tag in roughly linear time" do
       raw = "[excerpt]" + ("[x=" * 6_000) + (" a" * 6_000) + "]"
       expect(cook_duration(raw)).to be < 2
+    end
+  end
+
+  describe "cooking adversarial inputs in roughly linear time" do
+    after { Discourse.redis.flushdb }
+
+    def cook_duration(raw)
+      PrettyText.cook("warm up the v8 context")
+      start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      PrettyText.cook(raw)
+      Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+    end
+
+    it "cooks a token-dense paragraph with watched words and emoji in roughly linear time" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "fun",
+        replacement: "times",
+      )
+
+      absent_raw = "a\n" * 16_000
+      expect(cook_duration(absent_raw)).to be < 2
+
+      present_raw = ("fun\n" * 8_000) + (":smile:\n" * 500)
+      expect(cook_duration(present_raw)).to be < 2
+    end
+
+    it "cooks a quote header with many username attributes in roughly linear time" do
+      raw = "[quote=\"a, #{(["username:x"] * 50_000).join(",")}\"]\nx\n[/quote]"
+      expect(cook_duration(raw)).to be < 2
+    end
+
+    it "cooks a tag with many bare HTML attributes in roughly linear time" do
+      raw = "<div #{"a " * 12_000}>x</div>"
+      PrettyText.cook("warm up the v8 context")
+      cooked = nil
+      elapsed = Benchmark.realtime { cooked = PrettyText.cook(raw) }
+
+      expect(cooked).to eq("<div>x</div>")
+      expect(elapsed).to be < 2
+    end
+
+    it "cooks watched-word wildcards in bounded time for JS actions" do
+      single_inner_raw = "f" * 4_000
+      multi_inner_raw = ("a," * 15_900).chomp(",")
+
+      %i[replace link censor].each do |action|
+        WatchedWord.destroy_all
+        replacement = action == :link ? "https://example.com/" : "fudge"
+        Fabricate(:watched_word, action: WatchedWord.actions[action], word: "*f*ck*", replacement:)
+
+        expect(cook_duration(single_inner_raw)).to be < 2,
+        "#{action} single-inner wildcard cook exceeded budget"
+
+        WatchedWord.destroy_all
+        Fabricate(:watched_word, action: WatchedWord.actions[action], word: "*r*r*x", replacement:)
+
+        expect(cook_duration("r" * 32_000)).to be < 2,
+        "#{action} two-inner leading wildcard cook exceeded budget"
+        expect(cook_duration("r和" * 16_000)).to be < 2,
+        "#{action} two-inner leading wildcard CJK cook exceeded budget"
+
+        WatchedWord.destroy_all
+        Fabricate.build(
+          :watched_word,
+          action: WatchedWord.actions[action],
+          word: "*a*a*a*a*a*b",
+          replacement:,
+        ).save!(validate: false)
+        WordWatcher.clear_cache!
+
+        expect(cook_duration(multi_inner_raw)).to be < 2,
+        "#{action} multi-inner wildcard cook exceeded budget"
+
+        case action
+        when :replace
+          expect(PrettyText.cook("aaaaab")).to match_html("<p>fudge</p>")
+        when :link
+          expect(PrettyText.cook("aaaaab")).to include('href="https://example.com/"')
+        when :censor
+          expect(PrettyText.cook("aaaaab")).to include(WordWatcher::REPLACEMENT_LETTER)
+        end
+      end
     end
   end
 end
