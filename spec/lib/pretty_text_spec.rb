@@ -2571,8 +2571,9 @@ HTML
         "<p>X #{WordWatcher::REPLACEMENT_LETTER * 14} <img ",
       )
       expect(cooked_watermelon_emoji).to include('title=":heart:"')
+    end
 
-      WatchedWord.destroy_all
+    it "preserves CJK word boundary censorship after adjacent replacements alongside emojis" do
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red")
       Fabricate(
         :watched_word,
@@ -2580,14 +2581,16 @@ HTML
         word: "北京大学出版社",
         replacement: "X",
       )
+
       expect(PrettyText.cook("北京大学出版社 red北京大学出版社")).to eq(
         "<p>X #{WordWatcher::REPLACEMENT_LETTER * 3}X</p>",
       )
       cooked_cjk_emoji = PrettyText.cook("北京大学出版社 red北京大学出版社 :heart:")
       expect(cooked_cjk_emoji).to start_with("<p>X #{WordWatcher::REPLACEMENT_LETTER * 3}X <img ")
       expect(cooked_cjk_emoji).to include('title=":heart:"')
+    end
 
-      WatchedWord.destroy_all
+    it "does not let plain-word censorship block explicit emoji shortcode replacements" do
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "heart")
       Fabricate(
         :watched_word,
@@ -2595,6 +2598,7 @@ HTML
         word: ":heart:",
         replacement: ":star:",
       )
+
       cooked_heart_pair = PrettyText.cook("heart :heart:")
       expect(cooked_heart_pair).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 5} <img ")
       expect(cooked_heart_pair).to include('title=":star:"')
@@ -2603,8 +2607,9 @@ HTML
       cooked_heart_only = PrettyText.cook(":heart:")
       expect(cooked_heart_only).to include('title=":star:"')
       expect(cooked_heart_only).not_to include('title=":heart:"')
+    end
 
-      WatchedWord.destroy_all
+    it "does not let plain-word censorship block phrase replacements containing an emoji shortcode" do
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "tada")
       Fabricate(
         :watched_word,
@@ -2612,12 +2617,14 @@ HTML
         word: "great :tada:",
         replacement: "excellent :star:",
       )
+
       cooked_tada_phrase = PrettyText.cook("great :tada:")
       expect(cooked_tada_phrase).to start_with("<p>excellent <img ")
       expect(cooked_tada_phrase).to include('title=":star:"')
       expect(cooked_tada_phrase).not_to include('title=":tada:"')
+    end
 
-      WatchedWord.destroy_all
+    it "applies censorship once without triggering wildcard censors on masked spaces" do
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red dog")
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "blue * green")
       Fabricate(
@@ -2626,13 +2633,13 @@ HTML
         word: "unused",
         replacement: "other",
       )
-      cooked_double_censor = PrettyText.cook("blue red dog green :heart:")
-      expect(cooked_double_censor).to start_with(
-        "<p>blue #{WordWatcher::REPLACEMENT_LETTER * 7} green <img ",
-      )
-      expect(cooked_double_censor).to include('title=":heart:"')
 
-      WatchedWord.destroy_all
+      cooked = PrettyText.cook("blue red dog green :heart:")
+      expect(cooked).to start_with("<p>blue #{WordWatcher::REPLACEMENT_LETTER * 7} green <img ")
+      expect(cooked).to include('title=":heart:"')
+    end
+
+    it "censors newly formed phrases created by replacements alongside emojis" do
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red")
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "blue red")
       Fabricate(
@@ -2641,13 +2648,13 @@ HTML
         word: "cyan",
         replacement: "blue",
       )
-      cooked_expanded_phrase = PrettyText.cook("cyan red :heart:")
-      expect(cooked_expanded_phrase).to start_with(
-        "<p>#{WordWatcher::REPLACEMENT_LETTER * 8} <img ",
-      )
-      expect(cooked_expanded_phrase).to include('title=":heart:"')
 
-      WatchedWord.destroy_all
+      cooked = PrettyText.cook("cyan red :heart:")
+      expect(cooked).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 8} <img ")
+      expect(cooked).to include('title=":heart:"')
+    end
+
+    it "keeps emoji recognition boundaries unchanged when censored words precede shortcodes" do
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red")
       Fabricate(
         :watched_word,
@@ -2655,6 +2662,7 @@ HTML
         word: "unused",
         replacement: "other",
       )
+
       expect(PrettyText.cook("before red:heart: today")).to eq(
         "<p>before #{WordWatcher::REPLACEMENT_LETTER * 3}:heart: today</p>",
       )
@@ -2666,16 +2674,47 @@ HTML
       )
       expect(cooked_attached_emoji).to include('title=":smile:"')
       expect(cooked_attached_emoji).not_to include('title=":heart:"')
+    end
 
-      cooked_emoji_only = PrettyText.cook("red :heart:", features_override: ["emoji"])
-      expect(cooked_emoji_only).to start_with("<p>red <img ")
-      expect(cooked_emoji_only).to include('title=":heart:"')
+    it "skips censorship in emoji processing when the censored feature is disabled" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "unused",
+        replacement: "other",
+      )
 
+      cooked = PrettyText.cook("red :heart:", features_override: ["emoji"])
+      expect(cooked).to start_with("<p>red <img ")
+      expect(cooked).to include('title=":heart:"')
+    end
+
+    it "evaluates censorship against post-deny-list boundaries alongside replacements" do
       SiteSetting.emoji_deny_list = "smile"
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "unused",
+        replacement: "other",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "foo",
+        replacement: "bar",
+      )
+
       cooked_denied = PrettyText.cook(":smile: red :heart:")
       expect(cooked_denied).to start_with("<p> #{WordWatcher::REPLACEMENT_LETTER * 3} <img ")
       expect(cooked_denied).to include('title=":heart:"')
       expect(cooked_denied).not_to include('title=":smile:"')
+
+      expect(PrettyText.cook("red:smile:wood :heart:")).to start_with("<p>redwood <img ")
+      expect(PrettyText.cook("red:smile:blue :heart:")).to start_with("<p>redblue <img ")
+      expect(PrettyText.cook("blue:smile:red :heart:")).to start_with("<p>bluered <img ")
+      expect(PrettyText.cook("foo red:smile:wood :heart:")).to start_with("<p>bar redwood <img ")
     end
 
     it "preserves word boundaries and Unicode wildcard counts alongside emojis" do
@@ -3052,7 +3091,7 @@ HTML
       expect(PrettyText.cook("中\u{10400} :heart:")).to include("<p>!中!\u{10400} <img ")
     end
 
-    it "preserves censor precedence, single replacement, link exclusion, and HTML emoji phrases" do
+    it "renders HTML emoji phrases without breaking plain HTML replacement" do
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -3060,8 +3099,11 @@ HTML
         replacement: "<b>excellent</b>",
         html: true,
       )
-      expect(PrettyText.cook("very great :tada: today")).to eq("<p>very <b>excellent</b> today</p>")
 
+      expect(PrettyText.cook("very great :tada: today")).to eq("<p>very <b>excellent</b> today</p>")
+    end
+
+    it "preserves censor precedence, single replacement, and link exclusion in regexp mode" do
       SiteSetting.watched_words_regular_expressions = true
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red dog")
       Fabricate(
@@ -3100,8 +3142,10 @@ HTML
       cooked_link = PrettyText.cook("[bravo](https://example.com)")
       expect(cooked_link).to include(">bravo</a>")
       expect(cooked_link).not_to include('title=":smile:"')
+    end
 
-      WatchedWord.destroy_all
+    it "preserves lookahead censorship after adjacent replacements alongside emojis" do
+      SiteSetting.watched_words_regular_expressions = true
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red(?= watermelon)")
       Fabricate(
         :watched_word,
@@ -3109,14 +3153,17 @@ HTML
         word: "watermelon",
         replacement: "X",
       )
+
       expect(PrettyText.cook("watermelon red watermelon")).to eq(
         "<p>X #{WordWatcher::REPLACEMENT_LETTER * 3} X</p>",
       )
-      cooked_lookahead = PrettyText.cook("watermelon red watermelon :heart:")
-      expect(cooked_lookahead).to start_with("<p>X #{WordWatcher::REPLACEMENT_LETTER * 3} X <img ")
-      expect(cooked_lookahead).to include('title=":heart:"')
+      cooked = PrettyText.cook("watermelon red watermelon :heart:")
+      expect(cooked).to start_with("<p>X #{WordWatcher::REPLACEMENT_LETTER * 3} X <img ")
+      expect(cooked).to include('title=":heart:"')
+    end
 
-      WatchedWord.destroy_all
+    it "preserves lookbehind censorship after adjacent replacements alongside emojis" do
+      SiteSetting.watched_words_regular_expressions = true
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "(?<=watermelon )red")
       Fabricate(
         :watched_word,
@@ -3124,11 +3171,14 @@ HTML
         word: "watermelon",
         replacement: "X",
       )
-      cooked_lookbehind = PrettyText.cook("watermelon red :heart:")
-      expect(cooked_lookbehind).to start_with("<p>X #{WordWatcher::REPLACEMENT_LETTER * 3} <img ")
-      expect(cooked_lookbehind).to include('title=":heart:"')
 
-      WatchedWord.destroy_all
+      cooked = PrettyText.cook("watermelon red :heart:")
+      expect(cooked).to start_with("<p>X #{WordWatcher::REPLACEMENT_LETTER * 3} <img ")
+      expect(cooked).to include('title=":heart:"')
+    end
+
+    it "does not double-censor negative lookahead patterns alongside emojis" do
+      SiteSetting.watched_words_regular_expressions = true
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "blue(?! red)|red")
       Fabricate(
         :watched_word,
@@ -3136,13 +3186,14 @@ HTML
         word: "unused",
         replacement: "other",
       )
-      cooked_neg_lookahead = PrettyText.cook("blue red :heart:")
-      expect(cooked_neg_lookahead).to start_with(
-        "<p>blue #{WordWatcher::REPLACEMENT_LETTER * 3} <img ",
-      )
-      expect(cooked_neg_lookahead).to include('title=":heart:"')
 
-      WatchedWord.destroy_all
+      cooked = PrettyText.cook("blue red :heart:")
+      expect(cooked).to start_with("<p>blue #{WordWatcher::REPLACEMENT_LETTER * 3} <img ")
+      expect(cooked).to include('title=":heart:"')
+    end
+
+    it "preserves emoji shortcuts when leading whitespace before a censored word is censored" do
+      SiteSetting.watched_words_regular_expressions = true
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: '\sred')
       Fabricate(
         :watched_word,
@@ -3150,12 +3201,15 @@ HTML
         word: "unused",
         replacement: "other",
       )
-      cooked_shortcut_space = PrettyText.cook(":) red :heart:")
-      expect(cooked_shortcut_space).to include('title=":slight_smile:"')
-      expect(cooked_shortcut_space).to include("#{WordWatcher::REPLACEMENT_LETTER * 4} <img ")
-      expect(cooked_shortcut_space).to include('title=":heart:"')
 
-      WatchedWord.destroy_all
+      cooked = PrettyText.cook(":) red :heart:")
+      expect(cooked).to include('title=":slight_smile:"')
+      expect(cooked).to include("#{WordWatcher::REPLACEMENT_LETTER * 4} <img ")
+      expect(cooked).to include('title=":heart:"')
+    end
+
+    it "prevents positive lookaround and zero-width replacements from reading censored words" do
+      SiteSetting.watched_words_regular_expressions = true
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
       Fabricate(
         :watched_word,
@@ -3175,6 +3229,7 @@ HTML
         word: "(?<=secret)",
         replacement: "!",
       )
+
       expect(PrettyText.cook("secret tag :heart:")).to start_with(
         "<p>#{WordWatcher::REPLACEMENT_LETTER * 6} tag <img ",
       )
@@ -3183,6 +3238,37 @@ HTML
       )
       expect(PrettyText.cook("secret :heart:")).to start_with(
         "<p>#{WordWatcher::REPLACEMENT_LETTER * 6} <img ",
+      )
+    end
+
+    it "defers negative lookaround replacements to watched-words for single apply, link exclusion, and HTML" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "(?<!secret )NY",
+        replacement: "NY City",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "tag(?! secret)",
+        replacement: "<b>label</b>",
+        html: true,
+      )
+
+      cooked_single = PrettyText.cook("secret NY :heart:")
+      expect(cooked_single).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 6} NY City <img ")
+      expect(cooked_single).not_to include("NY City City")
+
+      cooked_link = PrettyText.cook("[:heart: secret NY](https://example.org)")
+      expect(cooked_link).to include("#{WordWatcher::REPLACEMENT_LETTER * 6} NY</a>")
+      expect(cooked_link).not_to include("NY City")
+
+      cooked_html = PrettyText.cook("tag secret :heart:")
+      expect(cooked_html).to start_with(
+        "<p><b>label</b> #{WordWatcher::REPLACEMENT_LETTER * 6} <img ",
       )
     end
 

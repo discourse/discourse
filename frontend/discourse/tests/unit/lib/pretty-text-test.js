@@ -2648,6 +2648,70 @@ var bar = 'bar';
 
     assert.true(emojiOnlyEngine.cook("red :heart:").startsWith("<p>red <img "));
 
+    const negativeLookaroundEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [{ "(secret)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "((?<!secret )NY)": {
+            word: "(?<!secret )NY",
+            replacement: "NY City",
+            case_sensitive: false,
+          },
+          "(tag(?! secret))": {
+            word: "tag(?! secret)",
+            replacement: "<b>label</b>",
+            case_sensitive: false,
+            html: true,
+          },
+        },
+      })
+    );
+
+    const cookedNegSingle = negativeLookaroundEngine.cook("secret NY :heart:");
+    assert.true(
+      cookedNegSingle.startsWith(`<p>${"\u25a0".repeat(6)} NY City <img `)
+    );
+    assert.false(cookedNegSingle.includes("NY City City"));
+
+    const cookedNegLink = negativeLookaroundEngine.cook(
+      "[:heart: secret NY](https://example.org)"
+    );
+    assert.true(cookedNegLink.includes(`${"\u25a0".repeat(6)} NY</a>`));
+    assert.false(cookedNegLink.includes("NY City"));
+
+    assert.true(
+      negativeLookaroundEngine
+        .cook("tag secret :heart:")
+        .startsWith(`<p><b>label</b> ${"\u25a0".repeat(6)} <img `)
+    );
+
+    const deniedBoundaryEngine = build(
+      deepMerge({}, rawOpts, {
+        emojiDenyList: ["smile"],
+        censoredRegexp: [
+          {
+            "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(red)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+              { case_sensitive: false },
+          },
+        ],
+        watchedWordsReplace: {
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(unused)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "unused",
+              replacement: "other",
+              case_sensitive: false,
+            },
+        },
+      })
+    );
+
+    assert.true(
+      deniedBoundaryEngine
+        .cook("red:smile:wood :heart:")
+        .startsWith("<p>redwood <img ")
+    );
+
     const goHeart = htmlAnchorEngine.cook("lets go go go!:heart:");
     assert.strictEqual(goHeart.match(/title=":tada:"/g)?.length, 1);
     assert.strictEqual(goHeart.match(/title=":rocket:"/g)?.length, 1);
