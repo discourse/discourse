@@ -91,7 +91,7 @@ RSpec.describe DiscourseAi::Completions::OdtToText do
     with_zipped_document("odt", "content.xml" => odt_content(<<~XML)) do |path|
           <text:p>A<text:s text:c="2147483647"/>B</text:p>
         XML
-      expect(described_class.convert(path)).to start_with("A")
+      expect(described_class.convert(path)).to eq("A")
     end
   end
 
