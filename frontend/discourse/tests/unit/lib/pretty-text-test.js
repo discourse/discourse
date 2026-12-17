@@ -2808,6 +2808,49 @@ var bar = 'bar';
     assert.true(cookedAnchoredEnd.includes('title=":sunny:"'));
     assert.true(cookedAnchoredEnd.includes(` today ${"\u25a0".repeat(6)}</p>`));
     assert.false(cookedAnchoredEnd.includes('title=":smile:"'));
+
+    const consumingClassEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [
+          { "(_id)": { case_sensitive: false } },
+          { "(private note)": { case_sensitive: false } },
+          { "(秘密)": { case_sensitive: false } },
+        ],
+        watchedWordsReplace: {
+          "(news :heart:(?: \\W+)?)": {
+            word: "news :heart:(?: \\W+)?",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+          "(note :smile:(?: \\S+!)?)": {
+            word: "note :smile:(?: \\S+!)?",
+            replacement: ":sunny:",
+            case_sensitive: false,
+          },
+          "(info :tada:(?: [^\u4e00-\u9fa5]+)?)": {
+            word: "info :tada:(?: [^\u4e00-\u9fa5]+)?",
+            replacement: ":rocket:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    const cookedUnderscore = consumingClassEngine.cook("news :heart: _id");
+    assert.true(cookedUnderscore.includes('title=":star:"'));
+    assert.true(cookedUnderscore.includes(`> ${"\u25a0".repeat(3)}</p>`));
+    assert.false(cookedUnderscore.includes('title=":heart:"'));
+
+    const cookedSpace = consumingClassEngine.cook("note :smile: private note!");
+    assert.true(cookedSpace.includes('title=":sunny:"'));
+    assert.true(cookedSpace.includes(`> ${"\u25a0".repeat(12)}!</p>`));
+    assert.false(cookedSpace.includes('title=":smile:"'));
+
+    const cookedHan = consumingClassEngine.cook("info :tada: 秘密");
+    assert.true(cookedHan.includes('title=":rocket:"'));
+    assert.true(cookedHan.includes(`> ${"\u25a0".repeat(2)}</p>`));
+    assert.false(cookedHan.includes('title=":tada:"'));
   });
 
   test("watched words dense replacements and regexp fallbacks beside emojis", function (assert) {
