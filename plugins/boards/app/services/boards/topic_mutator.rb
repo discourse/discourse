@@ -2,93 +2,154 @@
 
 module Boards
   class TopicMutator
-    def self.apply!(topic:, column:, guardian:)
-      return unless mutates_topic?(column)
+    def self.apply!(
+      topic:,
+      column:,
+      guardian:,
+      changes: ColumnTopicChanges.new(topic:, column:, guardian:)
+    )
+      category_changed = changes.category_changed?
+      apply_category_and_tags!(topic, guardian, changes)
+      apply_assignment!(topic, column, guardian, category_changed:)
 
-      user = guardian.user
-      raise Discourse::InvalidAccess.new unless user
-      raise Discourse::InvalidAccess.new unless guardian.can_edit?(topic)
-
-      move_topic_to_category(topic, column, guardian, user)
-      move_topic_tags(topic, column, guardian)
-      move_topic_assignment(topic, column, guardian, user)
-      move_topic_status(topic, column, guardian, user)
-    end
-
-    def self.mutates_topic?(column)
-      return true if column.move_to_category_id.present?
-      return true if column.move_to_status.present?
-      return true if column.move_to_assigned.present?
-      column.board.columns.any? { |c| c.tag_id.present? }
-    end
-
-    def self.move_topic_to_category(topic, column, guardian, user)
-      return if column.move_to_category_id.blank?
-
-      category = Category.find_by(id: column.move_to_category_id)
-      raise Discourse::NotFound.new if category.blank?
-
-      guardian.ensure_can_move_topic_to_category!(category)
-
-      options = {
-        bypass_bump: true,
-        validate_post: false,
-        bypass_rate_limiter: true,
-        skip_revision: true,
-      }
-
-      topic.first_post.revise(user, { category_id: category.id }, options)
-    end
-
-    def self.move_topic_tags(topic, column, guardian)
-      resolved_tag_ids = ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids, column:)
-      return if resolved_tag_ids.sort == topic.tag_ids.sort
-
-      updated_tags = Card.ordered_tags(resolved_tag_ids).map(&:name)
-      DiscourseTagging.tag_topic_by_names(topic, guardian, updated_tags)
-    end
-
-    def self.move_topic_assignment(topic, column, guardian, user)
-      return if column.move_to_assigned.blank?
-      return unless defined?(::Assigner)
-
-      return if column.move_to_assigned == "*"
-
-      validate_assignment_permission!(topic, guardian)
-
-      assigner = ::Assigner.new(topic, user)
-
-      case column.move_to_assigned
-      when "nobody"
-        assigner.unassign
-        topic
-          .posts
-          .joins(:assignment)
-          .where(assignments: { active: true })
-          .find_each { |post| ::Assigner.new(post, user).unassign }
-      else
-        target = User.find_by(username_lower: column.move_to_assigned.downcase)
-        target ||= Group.find_by(name: column.move_to_assigned)
-        assigner.assign(target) if target
-      end
-    end
-
-    def self.move_topic_status(topic, column, guardian, user)
       return if column.move_to_status.blank?
 
-      enabled = column.move_to_status == "closed"
-      validate_status_permission!(topic, guardian, enabled)
-      topic.update_status("closed", enabled, user)
-    end
+      closing = column.move_to_status == "closed"
+      return if topic.closed? == closing
 
-    def self.validate_assignment_permission!(topic, guardian)
-      raise Discourse::InvalidAccess.new unless guardian.respond_to?(:can_assign?)
-      raise Discourse::InvalidAccess.new unless guardian.can_assign?(topic)
-    end
-
-    def self.validate_status_permission!(topic, guardian, closing)
+      guardian.ensure_can_edit!(topic) unless category_changed
       allowed = closing ? guardian.can_close_topic?(topic) : guardian.can_open_topic?(topic)
-      raise Discourse::InvalidAccess.new unless allowed
+      raise Discourse::InvalidAccess unless allowed
+
+      validate_reopening_assignments!(topic, guardian) unless closing
+      topic.update_status("closed", closing, guardian.user)
     end
+
+    def self.apply_category_and_tags!(topic, guardian, changes)
+      moving = changes.category_changed?
+      editing_tags = changes.tag_edit_required?
+      return unless moving || editing_tags
+
+      changes.authorize!
+      unless changes.valid_tags?
+        raise Discourse::InvalidParameters.new(I18n.t("boards.errors.column_tags_not_applied"))
+      end
+
+      if moving
+        first_post = topic.first_post || topic.posts.with_deleted.order(:post_number).first
+        raise Discourse::NotFound unless first_post
+
+        revised =
+          first_post.revise(
+            guardian.user,
+            { category_id: changes.category_id, tags: changes.tag_names },
+            guardian:,
+            bypass_bump: true,
+            validate_post: false,
+            bypass_rate_limiter: true,
+            skip_revision: true,
+            skip_tag_change_notifications: true,
+          )
+        if !revised || topic.reload.category_id != changes.category_id ||
+             topic.tag_ids.to_set != changes.projected_tag_ids.to_set
+          raise Discourse::InvalidParameters.new(
+                  I18n.t("boards.errors.topic_does_not_match_constraints"),
+                )
+        end
+      elsif !changes.apply_tags!
+        raise Discourse::InvalidParameters.new(I18n.t("boards.errors.column_tags_not_applied"))
+      end
+    end
+    private_class_method :apply_category_and_tags!
+
+    def self.apply_assignment!(topic, column, guardian, category_changed:)
+      name = column.move_to_assigned
+      return if name.blank? || name == "*" || !defined?(::Assigner) || !SiteSetting.assign_enabled
+
+      if name == "nobody"
+        return unless Assignment.exists?(topic:)
+        ensure_assignment_permission!(topic, guardian, category_changed:)
+        # An inactive assignment would otherwise return when the topic or reply is restored.
+        Assignment.inactive.where(topic:).destroy_all
+        Assignment
+          .active
+          .where(topic:)
+          .includes(:target)
+          .find_each do |assignment|
+            target = assignment.target
+            if target && assignment.assigned_to
+              ::Assigner.new(target, guardian.user).unassign
+            else
+              assignment.destroy!
+            end
+          end
+        return
+      end
+
+      assignee = User.find_by_username(name) || Group.find_by(name:)
+      assignment = topic.reload_assignment
+      assigner = ::Assigner.new(topic, guardian.user)
+      valid = false
+
+      if assignee && assignment&.assigned_to == assignee && assignment.active?
+        return unless category_changed
+        valid = !assigner.assignee_eligibility_failure(assignee)
+      else
+        ensure_assignment_permission!(topic, guardian, category_changed:)
+        if assignee && assignment&.assigned_to == assignee
+          reason =
+            assigner.forbidden_reasons(
+              assign_to: assignee,
+              type: assignment.assigned_to_type,
+              note: assignment.note,
+              status: assignment.status,
+              allow_self_reassign: false,
+            )
+          unless reason
+            assignment.reactivate!
+            valid = true
+          end
+        elsif assignee
+          valid = assigner.assign(assignee)[:success]
+        end
+      end
+
+      unless valid
+        raise Discourse::InvalidParameters.new(
+                I18n.t("boards.errors.column_assignment_not_applied"),
+              )
+      end
+    end
+    private_class_method :apply_assignment!
+
+    def self.ensure_assignment_permission!(topic, guardian, category_changed:)
+      guardian.ensure_can_edit!(topic) unless category_changed
+      raise Discourse::InvalidAccess unless guardian.can_assign?(topic)
+    end
+    private_class_method :ensure_assignment_permission!
+
+    def self.validate_reopening_assignments!(topic, guardian)
+      unless defined?(::Assigner) && SiteSetting.assign_enabled && SiteSetting.reassign_on_open
+        return
+      end
+
+      Assignment
+        .inactive
+        .where(topic:)
+        .includes(:target, :assigned_to)
+        .find_each do |assignment|
+          next unless assignment.target
+
+          if assignment.assigned_to.nil? ||
+               ::Assigner.new(assignment.target, guardian.user).assignee_eligibility_failure(
+                 assignment.assigned_to,
+               )
+            raise Discourse::InvalidParameters.new(
+                    I18n.t("boards.errors.column_assignment_not_applied"),
+                  )
+          end
+        end
+    end
+    private_class_method :validate_reopening_assignments!
   end
 end

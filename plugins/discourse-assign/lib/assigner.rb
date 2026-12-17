@@ -196,7 +196,7 @@ class ::Assigner
     topic.posts.where(post_number: 1).first
   end
 
-  def forbidden_reasons(assign_to:, type:, note:, status:, allow_self_reassign:)
+  def assignee_eligibility_failure(assign_to)
     case
     when assign_to.is_a?(User) && !can_assignee_see_target?(assign_to)
       if topic.private_message?
@@ -212,6 +212,14 @@ class ::Assigner
       end
     when !can_be_assigned?(assign_to)
       assign_to.is_a?(User) ? :forbidden_assign_to : :forbidden_group_assign_to
+    end
+  end
+
+  def forbidden_reasons(assign_to:, type:, note:, status:, allow_self_reassign:)
+    eligibility_failure = assignee_eligibility_failure(assign_to)
+    return eligibility_failure if eligibility_failure
+
+    case
     when note.present? && note.length > SiteSetting.max_post_length
       :assignment_note_too_long
     when !allow_self_reassign && already_assigned?(assign_to, type, note, status)

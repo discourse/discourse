@@ -79,17 +79,13 @@ module Boards
       end
 
       Card.transaction(requires_new: true) do
-        constraint_fix = options.constraint_fix.presence || context[:constraint_fix]
-
-        if constraint_fix.present?
-          ConstraintFixer.apply!(fix: constraint_fix, board:, topic:, guardian:)
-        end
-
-        unless board.topic_will_match_after_mutation?(topic, column)
-          raise Discourse::InvalidParameters.new(
-                  I18n.t("boards.errors.topic_does_not_match_constraints"),
-                )
-        end
+        fix =
+          ConstraintFixer.resolve(
+            options.constraint_fix.presence || context[:constraint_fix],
+            board:,
+          )
+        changes = ColumnTopicChanges.new(topic:, column:, guardian:, **fix)
+        changes.ensure_matches_board!
 
         card = board.cards.find_or_initialize_by(topic_id: topic.id, column_id: column.id)
         card.card_type = :topic
@@ -103,7 +99,7 @@ module Boards
         end
 
         card.save!
-        apply_column_mutations!(topic, column, guardian)
+        TopicMutator.apply!(topic:, column:, guardian:, changes:)
         card
       end
     rescue ActiveRecord::RecordNotUnique, ActiveRecord::StatementInvalid => error
@@ -117,17 +113,8 @@ module Boards
       card.created_by_id ||= guardian.user.id
       CardOrdering.place_card!(card, column:, after_card_id: params.after_card_id)
       card.save!
-      apply_column_mutations!(topic, column, guardian)
+      TopicMutator.apply!(topic:, column:, guardian:, changes:)
       card
-    end
-
-    def apply_column_mutations!(topic, column, guardian)
-      if column.tag_id.blank? && column.move_to_category_id.blank? &&
-           column.move_to_assigned.blank? && column.move_to_status.blank?
-        return
-      end
-      return unless guardian.can_edit?(topic)
-      TopicMutator.apply!(topic:, column:, guardian:)
     end
 
     def build_floater_card(board, column, params, guardian)

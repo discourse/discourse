@@ -24,8 +24,8 @@ module Boards
       policy :can_write
       model :topic
       policy :can_see_topic
-      policy :can_edit_topic
       model :column
+      model :changes
       policy :topic_matches_constraints
       step :apply_topic_mutations
       model :card, :place_topic_card
@@ -57,20 +57,20 @@ module Boards
       guardian.can_see?(topic)
     end
 
-    def can_edit_topic(topic:, guardian:)
-      guardian.can_edit?(topic)
-    end
-
     def fetch_column(board:, params:)
       board.columns.find_by(id: params.to_column_id)
     end
 
-    def topic_matches_constraints(board:, topic:, column:)
-      board.topic_will_match_after_mutation?(topic, column)
+    def fetch_changes(topic:, column:, guardian:)
+      ColumnTopicChanges.new(topic:, column:, guardian:)
     end
 
-    def apply_topic_mutations(topic:, column:, guardian:)
-      TopicMutator.apply!(topic:, column:, guardian:)
+    def topic_matches_constraints(changes:)
+      changes.matches_board?
+    end
+
+    def apply_topic_mutations(topic:, column:, guardian:, changes:)
+      TopicMutator.apply!(topic:, column:, guardian:, changes:)
     end
 
     def place_topic_card(board:, topic:, column:, params:, guardian:)

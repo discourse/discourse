@@ -612,6 +612,63 @@ RSpec.describe Boards::Api::CardsController do
       expect(mismatched_topic.tags.map(&:name)).to include("create-ford")
     end
 
+    it "combines an explicit category and tag repair with the destination column tag" do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.disable_category_edit_notifications = false
+      SiteSetting.create_post_for_category_and_tag_changes = true
+      SiteSetting.whispers_allowed_groups = write_group.id.to_s
+      Group.refresh_automatic_groups_for_user!(writer)
+
+      repair_tag = Fabricate(:tag)
+      column_tag = Fabricate(:tag)
+      required_group = Fabricate(:tag_group, tags: [repair_tag, column_tag])
+      destination_category =
+        Fabricate(
+          :category,
+          category_required_tag_groups: [
+            CategoryRequiredTagGroup.new(tag_group: required_group, min_count: 2),
+          ],
+        )
+      board.update!(category_ids: [destination_category.id], tag_ids: [repair_tag.id])
+      destination = Fabricate(:boards_column, board:, tag: column_tag)
+      moved_topic = Fabricate(:topic, category:, user: writer)
+      Fabricate(:post, topic: moved_topic, user: writer)
+      sign_in(writer)
+
+      expect_enqueued_with(
+        job: :notify_category_change,
+        args: {
+          post_id: moved_topic.first_post.id,
+        },
+      ) do
+        expect_not_enqueued_with(
+          job: :notify_tag_change,
+          args: {
+            post_id: moved_topic.first_post.id,
+          },
+        ) do
+          post "/boards/api/boards/#{board.id}/cards.json",
+               params: {
+                 card: {
+                   column_id: destination.id,
+                   topic_id: moved_topic.id,
+                 },
+                 constraint_fix: {
+                   category_id: destination_category.id,
+                   tag_names: [repair_tag.name],
+                 },
+               }
+          expect(response.status).to eq(201), response.body
+        end
+      end
+
+      expect(moved_topic.reload.category).to eq(destination_category)
+      expect(moved_topic.tags).to contain_exactly(repair_tag, column_tag)
+      expect(
+        moved_topic.posts.where(action_code: %w[category_changed tags_changed]).pluck(:action_code),
+      ).to eq(["category_changed"])
+    end
+
     it "rejects constraint_fix when creating a card without topic edit access" do
       SiteSetting.tagging_enabled = true
       allow(Boards::TopicSync).to receive(:sync_topic)
@@ -1984,7 +2041,7 @@ RSpec.describe Boards::Api::CardsController do
       sign_in(admin)
 
       # Fix category only — col_done adds done_tag (not in board.tag_ids),
-      # and topic has no board tags, so topic_will_match_after_mutation? fails on tags
+      # and topic has no board tags, so the projected tags do not satisfy the board filter
       put "/boards/api/boards/#{board.id}/cards/#{card.id}.json",
           params: {
             card: {
