@@ -86,6 +86,20 @@ export default class DSelectDOM {
     return new DSelectDOM({ root: element, description });
   }
 
+  /**
+   * Whether a held chip or row is locked: marked locked, with no remove control a user can still
+   * press. A chip shown only for display has no control at all.
+   */
+  static isLocked(element: Element): boolean {
+    const control = element.matches("[role='option']")
+      ? element
+      : element.querySelector("button");
+    return (
+      element.classList.contains("--locked") &&
+      (!control || control.getAttribute("aria-disabled") === "true")
+    );
+  }
+
   /** Reads an element's opening tag, so a failure says which element it was given. */
   static #describe(target: string | HTMLElement): string {
     return typeof target === "string"
@@ -341,7 +355,7 @@ export default class DSelectDOM {
         chip.querySelector(".d-select__chip-label, .d-select__strip-label") ??
           chip
       ),
-      locked: chip.classList.contains("--locked"),
+      locked: DSelectDOM.isLocked(chip),
     }));
   }
 

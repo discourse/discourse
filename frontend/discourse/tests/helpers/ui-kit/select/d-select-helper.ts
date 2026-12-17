@@ -281,6 +281,15 @@ class DSelect {
     return event;
   }
 
+  /** Fails instead of pressing the remove control of a value the user can't remove. */
+  #refuseLocked(element: Element | null | undefined, key: unknown): void {
+    if (element && DSelectDOM.isLocked(element)) {
+      throw new Error(
+        `DSelect ${this.#dom.description}: ${String(key)} is locked and can't be removed. Check it with hasLockedValue.`
+      );
+    }
+  }
+
   #required(element: Element | null | undefined, target: string): Element {
     if (!element) {
       throw new Error(
@@ -337,6 +346,7 @@ class DSelect {
     const chip = Array.from(
       root?.querySelectorAll<HTMLElement>(selector) ?? []
     ).find((element) => element.dataset[hook] === String(key));
+    this.#refuseLocked(chip, key);
     await click(
       this.#required(
         chip?.querySelector("button"),
@@ -360,6 +370,7 @@ class DSelect {
             option.dataset[hook] === String(key) &&
             option.getAttribute("aria-selected") === "true"
         );
+    this.#refuseLocked(row, key);
     await click(this.#required(row, `selected row for ${String(key)}`));
   }
 
