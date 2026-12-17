@@ -6,6 +6,7 @@ import SiteSetting from "discourse/admin/models/site-setting";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
 
 const AUTOMATIC = "automatic_topic_heat_values";
@@ -39,31 +40,20 @@ export function presetFor(values) {
   );
 }
 
-// Spike: "How hot is hot?" on Discussion › Posting. A preset writes the real
-// heat thresholds; Custom leaves them to the advanced settings below.
+// Spike: "How hot is hot?" on Discussion › Posting. Choosing a preset saves
+// the real heat thresholds, like any other setting on the page; Custom leaves
+// them to All settings.
 export default class AdminHeatPresets extends Component {
   @service toasts;
 
   @tracked data;
 
-  save = async ({ preset }) => {
-    if (preset === "custom") {
-      return;
-    }
+  customHref = getURL("/admin/all-settings?filter=heat");
 
-    const settings = { [AUTOMATIC]: { value: preset === "automatic" } };
-    PRESETS[preset]?.forEach((value, i) => {
-      settings[THRESHOLDS[i]] = { value };
-    });
-
-    try {
-      await SiteSetting.bulkUpdate(settings);
-      this.toasts.success({
-        duration: "short",
-        data: { message: i18n("saved") },
-      });
-    } catch (error) {
-      popupAjaxError(error);
+  choose = async (preset, { set }) => {
+    set("preset", preset);
+    if (preset !== "custom") {
+      await this.#save(preset);
     }
   };
 
@@ -86,14 +76,32 @@ export default class AdminHeatPresets extends Component {
     }
   }
 
+  async #save(preset) {
+    const settings = { [AUTOMATIC]: { value: preset === "automatic" } };
+    PRESETS[preset]?.forEach((value, i) => {
+      settings[THRESHOLDS[i]] = { value };
+    });
+
+    try {
+      await SiteSetting.bulkUpdate(settings);
+      this.toasts.success({
+        duration: "short",
+        data: { message: i18n("saved") },
+      });
+    } catch (error) {
+      popupAjaxError(error);
+    }
+  }
+
   <template>
     <section class="admin-heat-presets">
       {{#if this.data}}
-        <Form @data={{this.data}} @onSubmit={{this.save}} as |form data|>
+        <Form @data={{this.data}} as |form data|>
           <form.Field
             @description={{i18n "admin.new_navigation.heat.description"}}
             @format="full"
             @name="preset"
+            @onSet={{this.choose}}
             @title={{i18n "admin.new_navigation.heat.title"}}
             @type="radio-group"
             as |field|
@@ -114,9 +122,11 @@ export default class AdminHeatPresets extends Component {
             </field.Control>
           </form.Field>
 
-          {{#unless (eq data.preset "custom")}}
-            <form.Submit />
-          {{/unless}}
+          {{#if (eq data.preset "custom")}}
+            <a class="admin-heat-presets__custom" href={{this.customHref}}>
+              {{i18n "admin.new_navigation.heat.edit_custom"}}
+            </a>
+          {{/if}}
         </Form>
       {{/if}}
     </section>

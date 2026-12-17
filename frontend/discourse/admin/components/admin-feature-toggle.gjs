@@ -10,7 +10,8 @@ export default class AdminFeatureToggle extends Component {
   @service adminFeatureToggles;
   @service currentUser;
 
-  toggle = () => this.adminFeatureToggles.toggle(this.args.setting);
+  toggle = () =>
+    this.adminFeatureToggles.toggle(this.args.setting, this.args.name);
 
   constructor() {
     super(...arguments);
@@ -38,6 +39,13 @@ export default class AdminFeatureToggle extends Component {
           @state={{this.isOn}}
           {{on "click" this.toggle}}
         />
+        <span aria-hidden="true" class="admin-feature-toggle__state">
+          {{if
+            this.isOn
+            (i18n "admin.new_navigation.toggle.state_on")
+            (i18n "admin.new_navigation.toggle.state_off")
+          }}
+        </span>
       </div>
     {{/if}}
   </template>

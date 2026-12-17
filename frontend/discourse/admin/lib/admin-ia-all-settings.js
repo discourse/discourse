@@ -13,7 +13,7 @@ export function levelOptions() {
   }));
 }
 
-function settingHomes() {
+export function settingHomes() {
   const homes = new Map();
   for (const section of adminIaSections()) {
     for (const item of section.items) {
@@ -40,7 +40,7 @@ function settingHomes() {
 const isOverridden = (setting) =>
   String(setting.value ?? "") !== String(setting.default ?? "");
 
-// A tab's settings (all levels) and its title, from an `item/tab` key.
+// A tab's settings (all levels), title and place, from an `item/tab` key.
 export function tabFilter(key) {
   const [itemId, tabId] = (key ?? "").split("/");
   for (const section of adminIaSections()) {
@@ -49,7 +49,8 @@ export function tabFilter(key) {
     if (tab) {
       const name = [section.name, item.name, tab.name].join(" › ");
       const names = new Set(Object.values(tabSettings(item, tab)).flat());
-      return { name, names };
+      const url = `/admin/features/${section.id}/${item.id}/${tab.id}`;
+      return { name, names, section, item, tab, url };
     }
   }
 }

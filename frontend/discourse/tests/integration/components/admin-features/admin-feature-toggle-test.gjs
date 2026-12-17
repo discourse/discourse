@@ -1,6 +1,7 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
@@ -16,7 +17,7 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
     );
   });
 
-  test("switches the feature's setting", async function (assert) {
+  test("switches the feature's setting, asking before turning it off", async function (assert) {
     pretender.put("/admin/site_settings/chat_enabled", (request) => {
       assert.step(request.requestBody);
       return response({});
@@ -24,14 +25,24 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
 
     await render(
       <template>
+        <DialogHolder />
         <AdminFeatureToggle @name="Chat" @setting="chat_enabled" />
       </template>
     );
     assert.dom(".d-toggle-switch__checkbox").hasAria("checked", "true");
+    assert.dom(".admin-feature-toggle__state").hasText("On");
 
     await click(".d-toggle-switch__checkbox");
+    assert.dom(".dialog-body").includesText("Turn off Chat?");
+    assert.verifySteps([]);
+
+    await click(".dialog-footer .btn-danger");
     assert.dom(".d-toggle-switch__checkbox").hasAria("checked", "false");
+    assert.dom(".admin-feature-toggle__state").hasText("Off");
     assert.verifySteps(["chat_enabled=false"]);
+
+    await click(".d-toggle-switch__checkbox");
+    assert.verifySteps(["chat_enabled=true"], "turns on without asking");
   });
 
   test("reverts when the update fails", async function (assert) {
@@ -41,10 +52,12 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
 
     await render(
       <template>
+        <DialogHolder />
         <AdminFeatureToggle @name="Chat" @setting="chat_enabled" />
       </template>
     );
     await click(".d-toggle-switch__checkbox");
+    await click(".dialog-footer .btn-danger");
 
     assert.dom(".d-toggle-switch__checkbox").hasAria("checked", "true");
   });

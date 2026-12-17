@@ -12,6 +12,9 @@ const AdminFeatureTile = <template>
           class="admin-feature-tile__description"
         >{{@page.description}}</span>
       {{/if}}
+      {{#if @page.meta}}
+        <span class="admin-feature-tile__meta">{{@page.meta}}</span>
+      {{/if}}
     </span>
   </a>
 </template>;

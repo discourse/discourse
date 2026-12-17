@@ -24,7 +24,7 @@ let additionalAdminSidebarSectionLinks = {};
 // than a destination is resolved here by the id the nav map declares.
 const SECTION_HEADER_ACTIONS = {
   add_favorite_page: {
-    available: ({ currentUser }) => currentUser?.admin,
+    available: ({ currentUser }) => currentUser?.staff,
     // the IA registry is admin-only, so it stays out of the main bundle
     action: async ({ adminFeaturesFavorites, router }) => {
       const { currentAdminPage } =
@@ -243,6 +243,10 @@ function defineAdminSection(
 
     get displaySection() {
       return true;
+    }
+
+    get emptyStateComponent() {
+      return this.adminNavSectionData.emptyStateComponent;
     }
 
     get linkDropEnabled() {
@@ -594,11 +598,15 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
     );
   }
 
+  // The new admin navigation's command center replaces the filter.
   get filterable() {
-    const currentUser = getOwnerWithFallback(this).lookup(
-      "service:current-user"
+    const owner = getOwnerWithFallback(this);
+    const currentUser = owner.lookup("service:current-user");
+    return (
+      !currentUser.admin &&
+      currentUser.moderator &&
+      !owner.lookup("service:site-settings").admin_new_navigation
     );
-    return !currentUser.admin && currentUser.moderator;
   }
 
   get onSearchClick() {

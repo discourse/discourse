@@ -5,7 +5,8 @@ import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
-// Spike: this admin's visited admin pages, newest first, grouped by day.
+// Spike: this admin's visited admin pages, newest first, grouped by day. A
+// page shows once a day, at its latest visit, with how many visits it had.
 export function groupByDay(visits, filter = "") {
   const term = filter.trim().toLowerCase();
   const groups = new Map();
@@ -18,9 +19,30 @@ export function groupByDay(visits, filter = "") {
       month: "long",
       day: "numeric",
     });
-    groups.set(day, [...(groups.get(day) ?? []), visit]);
+    const pages = groups.get(day) ?? new Map();
+    const page = pages.get(visit.url);
+    if (page) {
+      page.count++;
+    } else {
+      pages.set(visit.url, { ...visit, count: 1 });
+    }
+    groups.set(day, pages);
   }
-  return [...groups].map(([day, pages]) => ({ day, pages }));
+  return [...groups].map(([day, pages]) => ({
+    day,
+    pages: [...pages.values()].map((page) => ({
+      ...page,
+      meta: visitMeta(page),
+    })),
+  }));
+}
+
+function visitMeta({ at, count }) {
+  const time = new Date(at).toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return i18n("admin.new_navigation.history.visit", { count, time });
 }
 
 export default class AdminHistory extends Component {

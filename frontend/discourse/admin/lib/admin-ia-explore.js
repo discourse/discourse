@@ -32,12 +32,6 @@ const PAGES = {
     title: i18n(key("setup_wizard.title")),
     description: i18n(key("setup_wizard.description")),
   }),
-  review_backlog: ({ count }) => ({
-    url: "/review",
-    icon: "flag",
-    title: i18n(key("review_backlog.title"), { count }),
-    description: i18n(key("review_backlog.description")),
-  }),
   searches_without_results: ({ terms }) => ({
     url: "/admin/logs/search_logs",
     icon: "magnifying-glass",

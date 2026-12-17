@@ -51,7 +51,7 @@ export default class AdminFeaturesIndex extends Component {
       <:breadcrumbs>
         <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
         <DBreadcrumbsItem
-          @label={{i18n "admin.new_navigation.features.breadcrumb"}}
+          @label={{i18n "admin.new_navigation.features.title"}}
           @path="/admin/features"
         />
       </:breadcrumbs>

@@ -1,4 +1,9 @@
-import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { settingHomes } from "discourse/admin/lib/admin-ia-all-settings";
+import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
+import {
+  adminIaSections,
+  visibleAdminIaSections,
+} from "discourse/admin/lib/admin-ia-registry";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
@@ -73,7 +78,7 @@ export function actionItems(filter, toggles) {
           icon: action.on ? "toggle-on" : "toggle-off",
           group: "admin",
           modes: ["default", "admin", "commands"],
-          perform: () => toggles.toggle(action.setting),
+          perform: () => toggles.toggle(action.setting, action.name),
         }
       : {
           id: `admin-all-settings:${action.term}`,
@@ -88,4 +93,104 @@ export function actionItems(filter, toggles) {
           ),
         }
   );
+}
+
+function featurePage(id, { label, description, icon, url, keywords, primary }) {
+  return {
+    id: `admin:feature:${id}`,
+    label,
+    subtitle: description || i18n("command_center.subtitles.admin_page"),
+    icon,
+    url,
+    group: "admin",
+    modes: ["default", "admin"],
+    primaryNav: primary,
+    keywords: [...keywords, "admin"].filter(Boolean),
+  };
+}
+
+function pageUrl(tab, router) {
+  try {
+    if (tab.href) {
+      return getURL(tab.href);
+    }
+    return tab.route
+      ? router.urlFor(tab.route, ...(tab.routeModels ?? []))
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function otherPages(user) {
+  const pages = [
+    ["history", "/admin/history", "clock-rotate-left"],
+    ["recent_changes", "/admin/recent-changes", "list-check"],
+  ];
+  if (user?.admin) {
+    pages.push(
+      ["features", "/admin/features", "table-cells"],
+      ["all_settings", "/admin/all-settings", "sliders"]
+    );
+  }
+  return pages.map(([key, path, icon]) => {
+    const label = i18n(`admin.new_navigation.${key}.title`);
+    return featurePage(key, {
+      label,
+      icon,
+      url: getURL(path),
+      keywords: [label],
+      primary: true,
+    });
+  });
+}
+
+// Spike: the command center's admin pages in the new IA. `covered` holds
+// today's page URLs the features replace, so they aren't listed twice, and
+// `settingTitles` names each setting's home.
+export function featureSearchIndex(user, router) {
+  const pages = [];
+  const covered = new Set();
+
+  for (const section of visibleAdminIaSections(user)) {
+    for (const item of section.items.filter((i) => !i.shortcut)) {
+      const label = `${section.name} › ${item.name}`;
+      const tabNames = item.tabs.map((tab) => tab.name);
+      pages.push(
+        featurePage(`${section.id}/${item.id}`, {
+          label,
+          description: item.description,
+          icon: item.icon,
+          url: getURL(`/admin/features/${section.id}/${item.id}`),
+          keywords: [section.name, item.name, item.id, ...tabNames],
+          primary: true,
+        })
+      );
+
+      for (const tab of item.tabs) {
+        const todaysUrl = pageUrl(tab, router);
+        if (todaysUrl) {
+          covered.add(todaysUrl.split("?")[0]);
+        }
+        if (item.tabs.length > 1) {
+          pages.push(
+            featurePage(`${section.id}/${item.id}/${tab.id}`, {
+              label: `${label} › ${tab.name}`,
+              description: tab.description ?? item.description,
+              icon: item.icon,
+              url: opensElsewhere(item, tab)
+                ? todaysUrl
+                : getURL(`/admin/features/${section.id}/${item.id}/${tab.id}`),
+              keywords: [section.name, item.name, tab.name],
+            })
+          );
+        }
+      }
+    }
+  }
+
+  const settingTitles = new Map(
+    [...settingHomes()].map(([name, home]) => [name, home.title])
+  );
+  return { pages: [...pages, ...otherPages(user)], covered, settingTitles };
 }

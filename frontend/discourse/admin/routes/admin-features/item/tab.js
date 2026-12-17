@@ -27,6 +27,12 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
     };
   }
 
+  // A single-tab feature is one page, named by the feature.
+  titleToken() {
+    const { item, tab } = this.currentModel ?? {};
+    return item?.tabs.length > 1 ? tab.name : null;
+  }
+
   afterModel(model) {
     if (!model) {
       this.router.replaceWith("adminFeatures.item.index");

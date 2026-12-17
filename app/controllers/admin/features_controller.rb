@@ -6,9 +6,10 @@ class Admin::FeaturesController < Admin::AdminController
   MIN_FAILED_SEARCHES = 2
 
   def explore
-    suggestions = [setup_wizard, review_backlog, searches_without_results, *features_off].compact
+    suggestions = [setup_wizard, searches_without_results, *features_off].compact
+    health = { problems: AdminNotice.problem.count, review: Reviewable.pending_count(current_user) }
 
-    render json: { suggestions: }
+    render json: { suggestions:, health: }
   end
 
   private
@@ -17,15 +18,11 @@ class Admin::FeaturesController < Admin::AdminController
     { kind: "setup_wizard" } if Wizard.user_requires_completion?(current_user)
   end
 
-  def review_backlog
-    count = Reviewable.pending_count(current_user)
-    { kind: "review_backlog", count: } if count > 0
-  end
-
   def searches_without_results
     terms =
       SearchLog
         .where(created_at: 7.days.ago.., search_result_id: nil)
+        .where("user_id IS NULL OR user_id <> ?", current_user.id)
         .group(:term)
         .having("COUNT(*) >= ?", MIN_FAILED_SEARCHES)
         .order("COUNT(*) DESC")

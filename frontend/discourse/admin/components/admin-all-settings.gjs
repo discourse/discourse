@@ -12,8 +12,10 @@ import {
 import SiteSetting from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import getURL from "discourse/lib/get-url";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 // Spike: every site setting, grouped by its home in the new IA, with a level
@@ -51,6 +53,13 @@ export default class AdminAllSettings extends Component {
   <template>
     <div class="admin-all-settings">
       {{#if this.tab}}
+        <a class="admin-all-settings__back" href={{getURL this.tab.url}}>
+          {{dIcon "arrow-left"}}
+          {{i18n
+            "admin.new_navigation.all_settings.back_to_tab"
+            name=this.tab.item.name
+          }}
+        </a>
         <p class="admin-all-settings__tab">
           {{i18n
             "admin.new_navigation.all_settings.for_tab"

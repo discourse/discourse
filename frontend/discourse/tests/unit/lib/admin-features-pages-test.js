@@ -32,6 +32,12 @@ module("Unit | Lib | admin features pages", function () {
     );
   });
 
+  test("recentPages keeps each page's latest visit", function (assert) {
+    const visits = [visit("/a", 3), visit("/a", 1), visit("/a", 2)];
+
+    assert.strictEqual(recentPages(visits, { now })[0].lastAt, now - DAY);
+  });
+
   test("withinDays drops older visits", function (assert) {
     const visits = [visit("/new", 29), visit("/old", 31)];
 

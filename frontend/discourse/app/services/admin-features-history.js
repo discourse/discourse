@@ -5,6 +5,7 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 
 const URL = "/admin/features/history.json";
+const NOT_RECORDED = ["/admin/history"];
 const MAX_VISITS = 500;
 
 // Spike: the admin pages this staff member visited, stored per user on the
@@ -30,7 +31,7 @@ export default class AdminFeaturesHistory extends Service {
 
   async record({ url, title, icon }) {
     await this.load();
-    if (this.visits.at(-1)?.url === url) {
+    if (this.visits.at(-1)?.url === url || NOT_RECORDED.includes(url)) {
       return;
     }
     const previous = this.visits;

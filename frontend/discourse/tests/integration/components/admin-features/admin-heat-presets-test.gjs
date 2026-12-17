@@ -37,7 +37,7 @@ module("Integration | Component | AdminHeatPresets", function (hooks) {
     assert.strictEqual(presetFor(values(false, [1, 2, 3, 4, 5, 6])), "custom");
   });
 
-  test("a preset writes the real thresholds", async function (assert) {
+  test("choosing a preset saves the real thresholds", async function (assert) {
     pretender.put("/admin/site_settings/bulk_update.json", (request) => {
       const { settings } = parsePostData(request.requestBody);
       assert.step(
@@ -53,16 +53,23 @@ module("Integration | Component | AdminHeatPresets", function (hooks) {
     assert.form().field("preset").hasValue("average");
 
     await formKit().field("preset").select("busy");
-    await formKit().submit();
 
     assert.verifySteps(["false 10000"]);
   });
 
-  test("Custom leaves the thresholds alone", async function (assert) {
+  test("Custom leaves the thresholds alone, and links to them", async function (assert) {
+    pretender.put("/admin/site_settings/bulk_update.json", () => {
+      assert.step("saved");
+      return response({});
+    });
+
     await render(<template><AdminHeatPresets /></template>);
     await formKit().field("preset").select("custom");
 
-    assert.dom(".form-kit__button[type='submit']").doesNotExist();
+    assert.verifySteps([]);
+    assert
+      .dom(".admin-heat-presets__custom")
+      .hasAttribute("href", "/admin/all-settings?filter=heat");
   });
 
   test("shows the error when saving fails", async function (assert) {
@@ -77,7 +84,6 @@ module("Integration | Component | AdminHeatPresets", function (hooks) {
       </template>
     );
     await formKit().field("preset").select("quiet");
-    await formKit().submit();
 
     assert.dom(".dialog-body").includesText("nope");
   });

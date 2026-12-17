@@ -39,7 +39,11 @@ export default class AdminFeatureSectionGrid extends Component {
           data-feature-group={{group.id}}
         >
           <h2 class="admin-features__section-title">{{group.title}}</h2>
-          <AdminFeatureGrid @items={{group.items}} @sectionId={{@sectionId}} />
+          <AdminFeatureGrid
+            @hideModeratorBadge={{eq group.id "moderators"}}
+            @items={{group.items}}
+            @sectionId={{@sectionId}}
+          />
         </section>
       {{/each}}
     {{else}}

@@ -11,6 +11,9 @@ export default <template>
   >
     <:breadcrumbs>
       <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
+      {{#each @controller.featureBreadcrumbs as |crumb|}}
+        <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
+      {{/each}}
       <DBreadcrumbsItem
         @label={{i18n "admin.new_navigation.all_settings.title"}}
         @path="/admin/all-settings"

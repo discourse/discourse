@@ -25,17 +25,25 @@ RSpec.describe Admin::FeaturesController do
       expect(kinds).to include("setup_wizard")
     end
 
-    it "suggests Review when items are waiting" do
-      expect(kinds).not_to include("review_backlog")
-
+    it "reports problems and items waiting in Review" do
       Fabricate(:reviewable)
-      expect(suggestions).to include({ "kind" => "review_backlog", "count" => 1 })
+      AdminNotice.create!(
+        priority: "high",
+        subject: "problem",
+        identifier: "test_problem",
+        details: {
+        },
+      )
+
+      get "/admin/features/explore.json"
+      expect(response.parsed_body["health"]).to eq({ "problems" => 1, "review" => 1 })
     end
 
     it "lists terms searched more than once without results this week" do
       2.times { Fabricate(:search_log, term: "kittens") }
       Fabricate(:search_log, term: "puppies")
       2.times { Fabricate(:clicked_search_log, term: "found") }
+      2.times { Fabricate(:search_log, term: "mine", user: admin) }
 
       expect(suggestions).to include(
         { "kind" => "searches_without_results", "terms" => ["kittens"] },

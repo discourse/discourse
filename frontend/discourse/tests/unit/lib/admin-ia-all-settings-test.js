@@ -57,6 +57,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     const tab = tabFilter("branding/logo");
 
     assert.strictEqual(tab.name, "Appearance › Branding › Logo");
+    assert.strictEqual(tab.url, "/admin/features/appearance/branding/logo");
     assert.deepEqual(titles(groupAllSettings(settings, "all", tab.names)), [
       ["Appearance › Branding › Logo", ["logo_small", "logo", "digest_logo"]],
     ]);

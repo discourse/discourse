@@ -28,6 +28,16 @@ function showTabs(tabs) {
 export default class AdminFeatureCard extends Component {
   @service router;
 
+  tabHref = (tab) => {
+    const { item, sectionId } = this.args;
+    if (opensElsewhere(item, tab)) {
+      return tab.href
+        ? getURL(tab.href)
+        : this.router.urlFor(tab.route, ...(tab.routeModels ?? []));
+    }
+    return getURL(`/admin/features/${sectionId}/${item.id}/${tab.id}`);
+  };
+
   // Shortcuts go to their canonical item. An item whose first tab is a page
   // elsewhere (a list or an editor) goes straight to that page.
   get href() {
@@ -71,10 +81,12 @@ export default class AdminFeatureCard extends Component {
               "admin.new_navigation.card.ai"
             }}</span>
         {{/if}}
-        <AdminFeatureModeratorBadge @item={{@item}} />
+        {{#unless @hideModeratorBadge}}
+          <AdminFeatureModeratorBadge @item={{@item}} />
+        {{/unless}}
         {{#if @item.shortcut}}
           <span class="admin-feature-card__shortcut">{{dIcon
-              "up-right-from-square"
+              "arrow-right"
             }}</span>
         {{/if}}
       </div>
@@ -89,7 +101,9 @@ export default class AdminFeatureCard extends Component {
       {{else if (showTabs @item.tabs)}}
         <ul class="admin-feature-card__tabs">
           {{#each (visibleTabs @item.tabs) as |tab|}}
-            <li class="admin-feature-card__tab">{{tab.name}}</li>
+            <li class="admin-feature-card__tab">
+              <a href={{this.tabHref tab}}>{{tab.name}}</a>
+            </li>
           {{/each}}
           {{#if (hiddenTabCount @item.tabs)}}
             <li class="admin-feature-card__tab --more">+{{hiddenTabCount

@@ -28,6 +28,21 @@ module("Integration | Component | AdminHistory", function (hooks) {
     assert.dom(".admin-history__empty").exists();
   });
 
+  test("shows a page once a day, at its latest visit, with the visit count", async function (assert) {
+    const visit = (url) => ({ url, title: url, icon: "gear", at: Date.now() });
+    this.owner.lookup("service:admin-features-history").visits = [
+      visit("/admin/a"),
+      visit("/admin/b"),
+      visit("/admin/a"),
+    ];
+
+    await render(<template><AdminHistory /></template>);
+
+    assert.dom(".admin-feature-tile").exists({ count: 2 });
+    assert.dom(".admin-feature-tile__title").hasText("/admin/a");
+    assert.dom(".admin-feature-tile__meta").includesText("2 visits");
+  });
+
   test("keeps the history when clearing fails", async function (assert) {
     pretender.delete("/admin/features/history.json", () => response(500, {}));
     await render(<template><AdminHistory /></template>);

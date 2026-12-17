@@ -53,6 +53,36 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
   });
 
+  test("shows its description only when the feature's doesn't say it", async function (assert) {
+    const item = {
+      id: "users",
+      description: "Manage the people on your site.",
+    };
+    const tab = {
+      id: "all-users",
+      name: "All users",
+      description: "Manage the people on your site.",
+    };
+    const other = { ...tab, description: "Every account, by list." };
+    const settings = {};
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+    assert.dom(".admin-feature-tab__description").doesNotExist();
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{other}} />
+      </template>
+    );
+    assert
+      .dom(".admin-feature-tab__description")
+      .hasText("Every account, by list.");
+  });
+
   test("links to today's page for what isn't a setting", async function (assert) {
     const tab = {
       id: "emoji",
@@ -74,6 +104,22 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert
       .dom(".admin-feature-tab__page")
       .hasAttribute("href", "/admin/customize/emojis");
+  });
+
+  test("a short list has no filter, and every setting shown needs no link", async function (assert) {
+    const item = { id: "branding" };
+    const tab = { id: "logo", name: "Logo", hasSettings: true };
+    const settings = { common: ["logo", "logo_small"] };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom("[data-setting='logo']").exists();
+    assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
+    assert.dom(".admin-feature-tab__advanced").doesNotExist();
   });
 
   test("renders nothing extra for a tab without settings", async function (assert) {

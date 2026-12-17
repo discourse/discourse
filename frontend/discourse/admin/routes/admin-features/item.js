@@ -1,4 +1,5 @@
 import { service } from "@ember/service";
+import { featureBreadcrumbs } from "discourse/admin/lib/admin-ia-breadcrumbs";
 import {
   findAdminIaItem,
   findAdminIaSection,
@@ -16,7 +17,14 @@ export default class AdminFeaturesItemRoute extends DiscourseRoute {
       params.item_id,
       this.currentUser
     );
-    return section && item ? { section, item } : null;
+    if (!section || !item) {
+      return null;
+    }
+    return {
+      section,
+      item,
+      breadcrumbs: featureBreadcrumbs(section, item, this.currentUser),
+    };
   }
 
   afterModel(model) {

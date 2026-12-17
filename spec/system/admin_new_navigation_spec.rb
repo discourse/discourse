@@ -33,6 +33,10 @@ describe "Admin new navigation" do
     expect(page).to have_css(".admin-all-settings__tab", text: "About your site")
     expect(page).to have_css("[data-setting='site_contact_group_name']")
     expect(page).to have_no_css("[data-setting='tos_url']")
+    expect(page).to have_css("#{section_link("your-site")}.active")
+
+    find(".admin-all-settings__back").click
+    expect(page).to have_current_path("/admin/features/your-site/about-your-site/general")
   end
 
   it "embeds today's page in the feature's tab" do
@@ -45,22 +49,20 @@ describe "Admin new navigation" do
     expect(page).to have_css(".admin-feature-tab__page-embed .themes-cards-container")
   end
 
-  it "opens a user from the Users tab under the tab's URL, and back" do
+  it "opens a user from the Users tab, with the feature in the breadcrumbs, and back" do
     user = Fabricate(:user)
     users_tab = "/admin/features/people/users/all-users"
 
     visit "#{users_tab}?list=new"
     find(".directory-table__row[data-user-id='#{user.id}'] .admin-users-list__username").click
 
-    expect(page).to have_current_path("#{users_tab}/#{user.id}/#{user.username}")
+    expect(page).to have_current_path("/admin/users/#{user.id}/#{user.username}")
     expect(page).to have_css(".display-row.username")
     expect(page).to have_css("#{section_link("people")}.active")
+    expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/people']")
 
     page.go_back
     expect(page).to have_current_path("#{users_tab}?list=new")
-
-    visit "/admin/users/#{user.id}/#{user.username}"
-    expect(page).to have_current_path("#{users_tab}/#{user.id}/#{user.username}")
   end
 
   it "opens today's page for tabs it doesn't embed, keeping its section active" do
@@ -69,15 +71,17 @@ describe "Admin new navigation" do
 
     expect(page).to have_current_path("/admin/config/user-fields")
     expect(page).to have_css("#{section_link("people")}.active")
+    expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/people/users']")
   end
 
-  it "switches a feature off from its card" do
+  it "switches a feature off from its card, once confirmed" do
     visit "/admin/features"
     toggle =
       PageObjects::Components::DToggleSwitch.new(
         ".admin-feature-card[data-feature-id='badges'] .d-toggle-switch__checkbox",
       )
     toggle.toggle
+    PageObjects::Components::Dialog.new.click_danger
 
     expect(toggle).to be_unchecked
 

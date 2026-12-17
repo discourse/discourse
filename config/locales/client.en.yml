@@ -7966,7 +7966,6 @@ en:
           all_features: "All features"
         features:
           title: "All features"
-          breadcrumb: "Features"
           filter_placeholder: "Filter features or tabs"
           no_results: "No features match."
         card:
@@ -7976,24 +7975,29 @@ en:
           moderator_title: "Moderators can use this too"
           lives_in: "Lives in %{section}"
         moderation:
-          note: "Moderators see the first group, and nothing outside this section."
+          note: "Moderators get the features under “Moderators can use”, including the ones listed there that live in other sections. They don't see the rest of the admin."
           moderators: "Moderators can use"
           admins: "Admins only"
         tab:
           manage: "Manage %{name}"
           not_allowed: "You don't have access to this page."
           advanced:
-            one: "All settings (%{count})"
-            other: "All settings (%{count})"
+            one: "See its %{count} setting in All settings"
+            other: "See all %{count} settings in All settings"
           legacy_hidden:
             one: "%{count} legacy setting is hidden. Search All settings to find it."
             other: "%{count} legacy settings are hidden. Search All settings to find them."
         toggle:
           label: "Turn %{name} on or off"
+          state_on: "On"
+          state_off: "Off"
+          turn_off: "Turn off"
+          confirm_off: "Turn off %{name}? It stops working for everyone until you turn it back on."
         favorite:
           add: "Favorite"
           added: "Favorited"
           add_this_page: "Add this page to Favorites"
+          empty: "Star the page you're on, or drag an admin link here."
           remove: "Remove from Favorites"
         home:
           title: "Home"
@@ -8002,6 +8006,13 @@ en:
           greeting_evening: "Good evening, %{name}"
           recent: "Recent"
           explore: "Explore"
+          health_label: "Needs attention"
+          problems:
+            one: "%{count} problem"
+            other: "%{count} problems"
+          review:
+            one: "%{count} item waiting in Review"
+            other: "%{count} items waiting in Review"
           search: "Search admin or run an action…"
         actions:
           turn_on: "Turn on %{name}"
@@ -8011,11 +8022,6 @@ en:
           setup_wizard:
             title: "Finish setting up your site"
             description: "A few steps in the setup wizard are still open."
-          review_backlog:
-            title:
-              one: "%{count} item waiting for review"
-              other: "%{count} items waiting for review"
-            description: "Flags, queued posts and new users that need a decision."
           searches_without_results:
             title: "Searches with no results this week"
           feature_off:
@@ -8023,6 +8029,9 @@ en:
             description: "Popular on other communities, and off here."
         history:
           title: "History"
+          visit:
+            one: "%{time}"
+            other: "%{time} · %{count} visits"
           description: "Admin pages you opened in the last 30 days. Only you can see this."
           filter_placeholder: "Filter history"
           clear: "Clear history"
@@ -8043,6 +8052,7 @@ en:
           description: "Every site setting, grouped by where it lives."
           for_tab: "Showing the settings of %{name}."
           show_all: "Show all settings"
+          back_to_tab: "Back to %{name}"
           classic_view: "Classic view"
           no_other_home: "No other home"
           hidden_legacy:
@@ -8066,7 +8076,8 @@ en:
           busy: "Busy"
           busy_hint: "Lots of daily activity"
           custom: "Custom"
-          custom_hint: "Set the numbers yourself under the advanced settings below"
+          custom_hint: "Set each threshold yourself"
+          edit_custom: "Edit the heat thresholds in All settings"
         # BEGIN admin IA registry strings
         # Generated from the admin IA handoff (gen2.py); don't edit by hand.
         registry:
@@ -8146,7 +8157,7 @@ en:
               description: "Install, switch and edit themes and the components that extend them."
             branding:
               name: "Branding"
-              description: "Logo, fonts and colors, previously three separate links."
+              description: "Your logo, fonts and color palettes."
             interface_and_layout:
               name: "Interface & layout"
               description: "Homepage, topic list and post layout options."
@@ -8164,7 +8175,7 @@ en:
               description: "Analytics tags, search engine indexing, crawlers, robots.txt and redirects for old URLs."
             notifications:
               name: "Notifications"
-              description: "Default notification, digest and summary behaviour for members."
+              description: "Default notification, digest and summary behavior for members."
             user_defaults:
               name: "User defaults"
               description: "The preferences new members start with, like notifications and interface options."
@@ -8205,7 +8216,7 @@ en:
               name: "Review"
               description: "One queue for flagged posts, new users and anything waiting on approval."
             moderation:
-              name: "Moderation"
+              name: "Flags & penalties"
               description: "Flags, silencing, suspensions and who can moderate."
             watched_words:
               name: "Watched words"
@@ -8218,7 +8229,7 @@ en:
               description: "Give members more abilities as they take part."
             spam:
               name: "Spam"
-              description: "Spam settings and AI spam detection, now in one place."
+              description: "Keep spam out, with settings and AI spam detection."
             dashboard:
               name: "Dashboard"
               description: "Key numbers and trends for your site at a glance."
@@ -8245,7 +8256,7 @@ en:
               description: "How often people and bots can do things."
             all_settings:
               name: "All settings"
-              description: "Every site setting in one searchable list, including the ones that don't have a better home yet."
+              description: "Every site setting in one searchable list."
             plugins:
               name: "Plugins"
               description: "Everything installed on your site, including what isn't on this page yet."

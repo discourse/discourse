@@ -8,10 +8,12 @@ import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
 // Spike: one tab of a feature page is a form: a purpose-built one, or the
-// tab's common settings. "Advanced settings" links to the bare settings UI
+// tab's common settings. "All settings" links to the bare settings UI
 // (All settings, filtered to this tab). Legacy settings are only counted.
 // Functionality that isn't a setting (lists, editors, logs) is today's page,
 // embedded above the settings, or a button that opens it.
+const FILTER_MIN_SETTINGS = 8;
+
 export default class AdminFeatureTab extends Component {
   get form() {
     return adminIaForm(this.args.item, this.args.tab);
@@ -19,6 +21,12 @@ export default class AdminFeatureTab extends Component {
 
   get key() {
     return `${this.args.item?.id}/${this.args.tab.id}`;
+  }
+
+  // The feature's header already shows its description.
+  get description() {
+    const { description } = this.args.tab;
+    return description === this.args.item?.description ? null : description;
   }
 
   get embeddedPage() {
@@ -38,6 +46,15 @@ export default class AdminFeatureTab extends Component {
     return [common, advanced, form].flat().filter(Boolean).length;
   }
 
+  get shortList() {
+    return this.common.length < FILTER_MIN_SETTINGS;
+  }
+
+  // Worth leaving the tab for only when it shows part of its settings.
+  get showAdvanced() {
+    return this.settingsCount > this.common.length || this.legacyCount > 0;
+  }
+
   get legacyCount() {
     return this.args.settings.legacy?.length ?? 0;
   }
@@ -55,12 +72,25 @@ export default class AdminFeatureTab extends Component {
 
   <template>
     <div class="admin-feature-tab" data-tab-id={{@tab.id}}>
-      <AdminFeatureToggle
-        @name={{@tab.name}}
-        @setting={{toggleSettingFor @item.id @tab.id}}
-      />
-      {{#if @tab.description}}
-        <p class="admin-feature-tab__description">{{@tab.description}}</p>
+      <div class="admin-feature-tab__bar">
+        <AdminFeatureToggle
+          @name={{@tab.name}}
+          @setting={{toggleSettingFor @item.id @tab.id}}
+        />
+        {{#if this.showAdvanced}}
+          <DButton
+            class="btn-flat btn-small admin-feature-tab__advanced"
+            @href={{this.advancedHref}}
+            @icon="sliders"
+            @translatedLabel={{i18n
+              "admin.new_navigation.tab.advanced"
+              count=this.settingsCount
+            }}
+          />
+        {{/if}}
+      </div>
+      {{#if this.description}}
+        <p class="admin-feature-tab__description">{{this.description}}</p>
       {{/if}}
 
       {{#if this.embeddedPage}}
@@ -74,7 +104,7 @@ export default class AdminFeatureTab extends Component {
         <DButton
           class="btn-default admin-feature-tab__page"
           @href={{@tab.href}}
-          @icon="up-right-from-square"
+          @icon="arrow-right"
           @route={{@tab.route}}
           @routeModels={{@tab.routeModels}}
           @translatedLabel={{i18n
@@ -85,23 +115,15 @@ export default class AdminFeatureTab extends Component {
       {{/if}}
 
       {{#if this.common.length}}
-        <AdminAreaSettings @names={{this.common}} @showBreadcrumb={{false}} />
+        <AdminAreaSettings
+          @hideFilter={{this.shortList}}
+          @names={{this.common}}
+          @showBreadcrumb={{false}}
+        />
       {{/if}}
 
       {{#if this.inlineForm}}
         <this.inlineForm />
-      {{/if}}
-
-      {{#if this.settingsCount}}
-        <DButton
-          class="btn-flat admin-feature-tab__advanced"
-          @href={{this.advancedHref}}
-          @icon="sliders"
-          @translatedLabel={{i18n
-            "admin.new_navigation.tab.advanced"
-            count=this.settingsCount
-          }}
-        />
       {{/if}}
 
       {{#if this.legacyCount}}

@@ -5,7 +5,7 @@ import { i18n } from "discourse-i18n";
 module("Unit | Lib | admin IA explore", function () {
   test("turns suggestions into tiles", function (assert) {
     const pages = explorePages([
-      { kind: "review_backlog", count: 3 },
+      { kind: "setup_wizard" },
       { kind: "searches_without_results", terms: ["kittens", "sso"] },
       { kind: "feature_off", setting: "enable_badges" },
       { kind: "feature_off", setting: "enable_gifs" },
@@ -14,7 +14,7 @@ module("Unit | Lib | admin IA explore", function () {
     assert.deepEqual(
       pages.map((p) => p.url),
       [
-        "/review",
+        "/wizard",
         "/admin/logs/search_logs",
         "/admin/features/recognition/badges",
         "/admin/features/writing/emoji-and-reactions/gifs",
@@ -22,7 +22,7 @@ module("Unit | Lib | admin IA explore", function () {
     );
     assert.strictEqual(
       pages[0].title,
-      i18n("admin.new_navigation.explore.review_backlog.title", { count: 3 })
+      i18n("admin.new_navigation.explore.setup_wizard.title")
     );
     assert.strictEqual(pages[1].description, "“kittens”, “sso”");
   });

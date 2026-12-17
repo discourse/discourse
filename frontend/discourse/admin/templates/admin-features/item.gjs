@@ -26,18 +26,9 @@ export default <template>
     >
       <:breadcrumbs>
         <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-        <DBreadcrumbsItem
-          @label={{i18n "admin.new_navigation.features.breadcrumb"}}
-          @path="/admin/features"
-        />
-        <DBreadcrumbsItem
-          @label={{@model.section.name}}
-          @path="/admin/features/{{@model.section.id}}"
-        />
-        <DBreadcrumbsItem
-          @label={{@model.item.name}}
-          @path="/admin/features/{{@model.section.id}}/{{@model.item.id}}"
-        />
+        {{#each @model.breadcrumbs as |crumb|}}
+          <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
+        {{/each}}
       </:breadcrumbs>
       <:actions as |actions|>
         <AdminFeatureModeratorBadge @item={{@model.item}} />

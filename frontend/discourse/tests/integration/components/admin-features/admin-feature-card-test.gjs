@@ -36,6 +36,33 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
     assert
       .dom(".admin-feature-card__link")
       .hasAttribute("href", "/admin/features/moderation/watched-words");
+    assert
+      .dom(".admin-feature-card__tab:first-child a")
+      .hasAttribute("href", "/admin/features/moderation/watched-words/a");
+  });
+
+  test("a group of moderators' features doesn't badge each one", async function (assert) {
+    this.currentUser.admin = true;
+    const item = {
+      id: "x",
+      name: "X",
+      icon: "gear",
+      moderator: true,
+      tabs: [settingsTab("settings")],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureCard @item={{item}} @sectionId="moderation" />
+        <AdminFeatureCard
+          @hideModeratorBadge={{true}}
+          @item={{item}}
+          @sectionId="moderation"
+        />
+      </template>
+    );
+
+    assert.dom(".admin-feature-card__badge.--moderator").exists({ count: 1 });
   });
 
   test("hides tab chips for single-tab items", async function (assert) {

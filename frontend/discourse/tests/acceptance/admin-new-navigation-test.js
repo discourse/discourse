@@ -79,44 +79,23 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     );
   });
 
-  // The router keeps today's URL; the address bar and links show the feature one.
-  const addressBar = (owner) =>
-    // eslint-disable-next-line ember/no-private-routing-service -- only the location knows
-    owner.lookup("router:main").location.getURL();
-
-  test("a user's page reads as a child of the Users tab", async function (assert) {
-    const userUrl = "/admin/features/people/users/all-users/1/eviltrout";
-
+  test("a user's page keeps its URL and leads with the feature's breadcrumbs", async function (assert) {
     await visit("/admin/users/1/eviltrout");
-    assert.strictEqual(addressBar(this.owner), userUrl);
+
+    assert.strictEqual(currentURL(), "/admin/users/1/eviltrout");
     assert
       .dom(".sidebar-section-link[data-link-name='admin_ia_section_people']")
       .hasClass("active");
     assert
-      .dom("a.btn[href$='/badges']")
-      .hasAttribute("href", `${userUrl}/badges`);
-
-    await click(".d-breadcrumbs__item a[href='/admin/users/list']");
-    assert.strictEqual(currentURL(), "/admin/features/people/users/all-users");
-
-    await visit(userUrl);
-    assert.strictEqual(addressBar(this.owner), userUrl);
-    assert.dom(".display-row.username").exists();
-  });
-
-  test("a theme's page reads as a child of the Themes tab", async function (assert) {
-    await visit("/admin/customize/themes/43");
-
-    assert.strictEqual(
-      addressBar(this.owner),
-      "/admin/features/appearance/themes-and-components/themes/43"
-    );
-    assert.dom(".admin-customize-themes-show").exists();
+      .dom(".d-breadcrumbs__item")
+      .exists({ count: 3 }, "today's Admin and Users crumbs aren't repeated");
     assert
-      .dom(
-        ".sidebar-section-link[data-link-name='admin_ia_section_appearance']"
-      )
-      .hasClass("active");
+      .dom(".d-breadcrumbs__item:nth-child(2) a")
+      .hasAttribute("href", "/admin/features/people")
+      .hasText("People");
+    assert
+      .dom(".d-breadcrumbs__item:nth-child(3) a")
+      .hasAttribute("href", "/admin/features/people/users");
   });
 
   test("the Users tab keeps its list and filter in the URL", async function (assert) {
@@ -195,6 +174,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
 
   test("All features can be filtered", async function (assert) {
     await visit("/admin/features");
+    assert.true(document.title.startsWith("All features - "));
     assert
       .dom(".admin-features__section")
       .exists({ count: 13 }, "sections with features");
@@ -224,6 +204,18 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       currentURL(),
       "/admin/features/appearance/branding/fonts"
     );
+  });
+
+  test("a feature's breadcrumbs and title name its section and tab", async function (assert) {
+    await visit("/admin/features/appearance/branding/fonts");
+
+    assert
+      .dom(".d-breadcrumbs__item")
+      .exists({ count: 3 }, "Admin › Appearance › Branding, no Features level");
+    assert
+      .dom(".d-breadcrumbs__item:nth-child(2) a")
+      .hasAttribute("href", "/admin/features/appearance");
+    assert.true(document.title.startsWith("Fonts - Branding - "));
   });
 
   test("plugins can add a feature to a section", async function (assert) {
@@ -290,6 +282,10 @@ acceptance("Admin - new navigation (spike)", function (needs) {
 
   test("any admin page can be added to Favorites and removed again", async function (assert) {
     await visit("/admin/all-settings");
+    assert
+      .dom(".admin-favorites-empty-state")
+      .exists("says how to add a favorite");
+
     await click(
       ".sidebar-section[data-section-name='admin-favorites'] .sidebar-section-header-button"
     );
@@ -370,6 +366,17 @@ acceptance("Admin - new navigation for moderators", function (needs) {
     );
   });
 
+  test("moderators can star a page, with no sidebar filter", async function (assert) {
+    await visit("/admin/features/people");
+
+    assert.dom(".sidebar-filter").doesNotExist();
+    assert
+      .dom(
+        ".sidebar-section[data-section-name='admin-favorites'] .sidebar-section-header-button"
+      )
+      .exists();
+  });
+
   test("shows only what moderators can use", async function (assert) {
     await visit("/admin/features/people");
 
@@ -389,6 +396,15 @@ acceptance("Admin - new navigation for moderators", function (needs) {
         ".admin-feature-card[data-feature-id='users'] .admin-feature-card__link"
       )
       .hasAttribute("href", "/admin/features/people/users");
+  });
+
+  test("a feature that lives elsewhere leads back through Moderation", async function (assert) {
+    await visit("/admin/features/people/users");
+
+    assert
+      .dom(".d-breadcrumbs__item:nth-child(2) a")
+      .hasAttribute("href", "/admin/features/moderation")
+      .hasText("Moderation");
   });
 
   test("admin-only features send moderators back", async function (assert) {

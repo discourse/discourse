@@ -1,3 +1,4 @@
+import FavoritesEmptyState from "discourse/components/sidebar/admin/favorites-empty-state";
 import { localizeAdminIaItem } from "discourse/lib/admin-ia-i18n";
 import {
   MODERATION_SECTION,
@@ -165,6 +166,19 @@ export function activeSectionId(routeInfo) {
     }
   }
 
+  // All settings filtered to a tab belongs to that tab's feature.
+  const tabItem =
+    routeInfo?.name === "adminAllSettings" &&
+    routeInfo.queryParams?.tab?.split("/")[0];
+  if (tabItem) {
+    const section = adminIaNavSections().find((s) =>
+      s.items.some((item) => item.id === tabItem)
+    );
+    if (section) {
+      return section.id;
+    }
+  }
+
   for (const name of routeNames(routeInfo)) {
     const section = adminIaNavSections().find((s) => s.routes.includes(name));
     if (section) {
@@ -206,6 +220,7 @@ function favoritesSection(favorites) {
   return {
     name: "favorites",
     text: i18n("admin.new_navigation.sidebar.favorites"),
+    emptyStateComponent: FavoritesEmptyState,
     collapsedByDefault: false,
     headerActions: [
       {

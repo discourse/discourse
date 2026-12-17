@@ -7,7 +7,10 @@ import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { recentPages } from "discourse/lib/admin-features-pages";
 import { ajax } from "discourse/lib/ajax";
+import { relativeAge } from "discourse/lib/formatter";
+import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 // Spike: new features the admin hasn't opened yet.
@@ -32,6 +35,7 @@ export default class AdminHome extends Component {
   @service commandCenter;
   @service currentUser;
 
+  @tracked health = null;
   @tracked suggestions = [];
 
   constructor() {
@@ -52,7 +56,28 @@ export default class AdminHome extends Component {
     return recentPages(this.adminFeaturesHistory.visits, {
       exclude: ["/admin", "/admin/history"],
       limit: 6,
-    });
+    }).map((page) => ({
+      ...page,
+      meta: relativeAge(new Date(page.lastAt), { format: "medium-with-ago" }),
+    }));
+  }
+
+  get healthItems() {
+    const { problems = 0, review = 0 } = this.health ?? {};
+    return [
+      problems && {
+        id: "problems",
+        url: "/admin/dashboard",
+        icon: "triangle-exclamation",
+        label: i18n("admin.new_navigation.home.problems", { count: problems }),
+      },
+      review && {
+        id: "review",
+        url: "/review",
+        icon: "flag",
+        label: i18n("admin.new_navigation.home.review", { count: review }),
+      },
+    ].filter(Boolean);
   }
 
   get explore() {
@@ -72,6 +97,7 @@ export default class AdminHome extends Component {
     try {
       const result = await ajax("/admin/features/explore.json");
       this.suggestions = result.suggestions;
+      this.health = result.health;
     } catch {
       // Explore still shows new features without the suggestions.
     }
@@ -86,6 +112,23 @@ export default class AdminHome extends Component {
         @icon="magnifying-glass"
         @label="admin.new_navigation.home.search"
       />
+
+      {{#if this.healthItems.length}}
+        <ul
+          aria-label={{i18n "admin.new_navigation.home.health_label"}}
+          class="admin-home__health"
+        >
+          {{#each this.healthItems as |item|}}
+            <li>
+              <a
+                class="admin-home__health-item"
+                data-health={{item.id}}
+                href={{getURL item.url}}
+              >{{dIcon item.icon}} {{item.label}}</a>
+            </li>
+          {{/each}}
+        </ul>
+      {{/if}}
 
       {{#each
         (array

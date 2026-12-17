@@ -1,6 +1,6 @@
 // Spike: today's admin routes → the feature tab that owns them, for the
-// `admin_new_navigation` upcoming change. Detail page URLs under a tab are
-// spelled in discourse/lib/admin-ia-detail-urls, which every page loads.
+// `admin_new_navigation` upcoming change. Detail pages keep today's routes
+// and URLs; their breadcrumbs lead with the feature (AdminFeatureBreadcrumbs).
 import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 

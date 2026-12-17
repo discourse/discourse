@@ -28,6 +28,14 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       "a feature page"
     );
     assert.strictEqual(
+      activeSectionId({
+        ...route("adminAllSettings"),
+        queryParams: { tab: "branding/logo" },
+      }),
+      "appearance",
+      "All settings filtered to a feature's tab"
+    );
+    assert.strictEqual(
       activeSectionId(route("adminEmojis.settings")),
       "writing",
       "a page the section covers"

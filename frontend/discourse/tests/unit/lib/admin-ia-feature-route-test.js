@@ -6,11 +6,6 @@ import {
 } from "discourse/admin/lib/admin-ia-feature-route";
 import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
-import {
-  FEATURE_DETAIL_PAGES,
-  featureDetailUrl,
-  legacyDetailUrl,
-} from "discourse/lib/admin-ia-detail-urls";
 
 const route = (name, params = {}, parent = null, queryParams = {}) => ({
   name,
@@ -90,53 +85,6 @@ module("Unit | Lib | admin IA feature route", function () {
     for (const [names, expected] of DETAIL_PAGES) {
       const { item, tab } = featureTabForRoute(chain(names)) ?? {};
       assert.strictEqual(`${item?.id}/${tab?.id}`, expected, names[0]);
-    }
-  });
-
-  test("detail URLs read as children of their tab, and back", function (assert) {
-    const recognize = () =>
-      chain(["adminUser.index", "adminUser", "adminUsers"]);
-    const legacy = "/admin/users/1/sam?tab=x";
-    const feature = "/admin/features/people/users/all-users/1/sam?tab=x";
-
-    assert.strictEqual(featureDetailUrl(legacy, recognize), feature);
-    assert.strictEqual(legacyDetailUrl(feature), legacy);
-  });
-
-  test("other URLs are left alone", function (assert) {
-    const usersList = () =>
-      chain(["adminUsersList.show", "adminUsersList", "adminUsers"]);
-
-    assert.strictEqual(
-      featureDetailUrl("/admin/users/list/new", usersList),
-      "/admin/users/list/new"
-    );
-    assert.strictEqual(featureDetailUrl("/t/1", usersList), "/t/1");
-    for (const url of [
-      "/admin/features/people/users/all-users",
-      "/admin/features/appearance/users/all-users/1/sam",
-      "/admin/features/people/users/nope/1/sam",
-    ]) {
-      assert.strictEqual(legacyDetailUrl(url), url);
-    }
-  });
-
-  test("every detail page belongs to a registry tab", function (assert) {
-    const tabs = adminIaSections().flatMap((section) =>
-      section.items
-        .filter((item) => !item.shortcut)
-        .flatMap((item) =>
-          (item.tabs ?? []).map((tab) => `${section.id}/${item.id}/${tab.id}`)
-        )
-    );
-    for (const page of FEATURE_DETAIL_PAGES) {
-      const url = featureDetailUrl(`${page.prefix}/1`, () => ({
-        name: page.routes[0],
-      }));
-      assert.true(
-        tabs.some((tab) => url.startsWith(`/admin/features/${tab}/`)),
-        page.tab
-      );
     }
   });
 
