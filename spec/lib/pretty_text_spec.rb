@@ -2361,6 +2361,36 @@ HTML
       cooked_link_with_emoji_rule = PrettyText.cook("[BRAVO](https://example.com)")
       expect(cooked_link_with_emoji_rule).to include(">BRAVO</a>")
       expect(cooked_link_with_emoji_rule).not_to include('title=":smile:"')
+
+      cooked_link_with_trailing_emoji = PrettyText.cook("[ASTRATOWN :smile:](https://example.com)")
+      expect(cooked_link_with_trailing_emoji).to include(">ASTRATOWN <img ")
+      expect(cooked_link_with_trailing_emoji).not_to include("astracity")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: ":smile:",
+        replacement: ":heart:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "great :tada:",
+        replacement: "excellent :star:",
+      )
+      expect(PrettyText.cook(":smile:")).to include('title=":heart:"')
+      expect(PrettyText.cook("great :tada:")).to include("<p>excellent <img ")
+      expect(PrettyText.cook("great :tada:")).to include('title=":star:"')
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "astrafiller",
+        replacement: nil,
+      )
+      expect(PrettyText.cook("Before astrafiller after")).to eq("<p>Before  after</p>")
     end
 
     # Makes sure that mini_racer/libv8-node env doesn't regress
