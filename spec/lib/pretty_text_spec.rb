@@ -2202,6 +2202,31 @@ HTML
         "<p>#{WordWatcher::REPLACEMENT_LETTER * long_inner.size}</p>",
       )
 
+      checklist_censored = WordWatcher::REPLACEMENT_LETTER * "red checklist".size
+      expect(PrettyText.cook("red checklist/red checklist")).to eq(
+        "<p>#{checklist_censored}/#{checklist_censored}</p>",
+      )
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*r*d c*t",
+        replacement: "good",
+      )
+      expect(PrettyText.cook("red checklist/red checklist")).to eq("<p>good/good</p>")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "*r*d c*t",
+        replacement: "https://example.com/",
+      )
+      expect(
+        PrettyText.cook("red checklist/red checklist").scan("https://example.com/").size,
+      ).to eq(2)
+
       WatchedWord.destroy_all
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "blue")
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*r*e*d")

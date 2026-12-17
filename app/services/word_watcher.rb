@@ -291,8 +291,8 @@ class WordWatcher
     if mid_inner == full_inner
       "(?:(?<!\\S)\\S*|(?<=\\S)\\S{0,#{mid_leading}})#{expand_wildcards(body, full_inner)}"
     else
-      start_branch = "(?<!\\S)\\S*#{expand_wildcards(body, full_inner)}"
-      mid_branch = "(?<=\\S)\\S{0,#{mid_leading}}#{expand_wildcards(body, mid_inner)}"
+      start_branch = "(?:(?<!\\S)\\S*)?#{expand_wildcards(body, full_inner)}"
+      mid_branch = "(?<=\\S)\\S{1,#{mid_leading}}#{expand_wildcards(body, mid_inner)}"
       "(?:#{start_branch}|#{mid_branch})"
     end
   end
