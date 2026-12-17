@@ -25,4 +25,20 @@ module("Integration | Component | AdminFeatureUsers", function (hooks) {
     assert.dom(".users-list.suspended").exists();
     assert.verifySteps(["active", "suspended"]);
   });
+
+  test("exports the selected list", async function (assert) {
+    this.currentUser.set("admin", true);
+    pretender.get("/admin/users/list/active.json", () => response([]));
+    pretender.post("/export_csv/export_entity.json", (request) => {
+      assert.step(
+        new URLSearchParams(request.requestBody).get("args[trust_level]")
+      );
+      return response({});
+    });
+
+    await render(<template><AdminFeatureUsers /></template>);
+    await click(".admin-users__header-export-users");
+
+    assert.verifySteps(["active"]);
+  });
 });
