@@ -84,21 +84,11 @@ module PageObjects
       end
 
       def group_chip_selector(group_name)
-        if new_select_controls?
-          ".d-select__chip[data-value='#{group_name}']"
-        else
-          ".d-multi-select-trigger__selected-item[title='#{group_name}']"
-        end
+        ".d-multi-select-trigger__selected-item[title='#{group_name}']"
       end
 
       def has_editable_audience?
-        if new_select_controls?
-          return(
-            find_item(@setting_name).has_css?(
-              ".upcoming-change__group-controls .d-select__input:not([disabled])",
-            )
-          )
-        end
+        return group_selector.enabled? if new_select_controls?
         find_item(@setting_name).has_css?(".upcoming-change__group-selector:not(.--disabled)")
       end
 
@@ -106,11 +96,11 @@ module PageObjects
         item = find_item(@setting_name)
         disabled =
           if new_select_controls?
-            ".upcoming-change__group-controls .d-select__input[disabled]"
+            group_selector.disabled?
           else
-            ".upcoming-change__group-selector.--disabled"
+            item.has_css?(".upcoming-change__group-selector.--disabled")
           end
-        item.has_css?(disabled) && item.has_no_css?(".upcoming-change__save-groups") &&
+        disabled && item.has_no_css?(".upcoming-change__save-groups") &&
           item.has_css?(
             ".upcoming-change__groups-description",
             text: I18n.t("admin_js.admin.upcoming_changes.audience_locked"),
@@ -127,13 +117,14 @@ module PageObjects
 
       def has_groups?(*group_names)
         group_names.all? do |group_name|
+          next group_selector.has_chip?(group_name) if new_select_controls?
           find_item(@setting_name).has_css?(group_chip_selector(group_name))
         end
       end
 
       def has_no_groups?
-        chip = new_select_controls? ? ".d-select__chip" : ".d-multi-select-trigger__selected-item"
-        find_item(@setting_name).has_no_css?(chip)
+        return group_selector.has_no_selection? if new_select_controls?
+        find_item(@setting_name).has_no_css?(".d-multi-select-trigger__selected-item")
       end
 
       def add_group(group_name)

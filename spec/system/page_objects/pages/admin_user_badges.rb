@@ -21,9 +21,7 @@ module PageObjects
       end
 
       def badge_select_width
-        page.evaluate_script(
-          "document.querySelector('.user-badges .d-select__trigger').getBoundingClientRect().width",
-        )
+        badge_select.root.evaluate_script("this.getBoundingClientRect().width")
       end
 
       def has_badge_description?(badge, description)

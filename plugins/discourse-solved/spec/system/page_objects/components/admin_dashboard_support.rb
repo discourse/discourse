@@ -85,29 +85,36 @@ module PageObjects
       end
 
       def has_selected_category?(category)
-        has_css?(
-          "#{CATEGORY_FILTER} #{category_choice_class(CATEGORY_FILTER)}[data-value='#{category.id}']",
-        )
+        filter = category_filter
+        if filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          return filter.has_chip?(category.id)
+        end
+        has_css?(selected_choice(category))
       end
 
       def has_no_selected_category?(category)
-        has_no_css?(
-          "#{CATEGORY_FILTER} #{category_choice_class(CATEGORY_FILTER)}[data-value='#{category.id}']",
-        )
+        filter = category_filter
+        if filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          return filter.has_no_chip?(category.id)
+        end
+        has_no_css?(selected_choice(category))
       end
 
       def has_selected_category_with_parent?(category)
-        has_css?(
-          "#{CATEGORY_FILTER} #{category_choice_class(CATEGORY_FILTER)}[data-value='#{category.id}'] " \
-            ".badge-category__wrapper:has(.badge-category[data-category-id='#{category.parent_category_id}']) + " \
-            ".badge-category__wrapper .badge-category[data-category-id='#{category.id}']",
-        )
+        badges =
+          ".badge-category__wrapper:has(.badge-category[data-category-id='#{category.parent_category_id}']) + " \
+            ".badge-category__wrapper .badge-category[data-category-id='#{category.id}']"
+        filter = category_filter
+        if filter.is_a?(PageObjects::Components::UiKit::DSelect)
+          return filter.has_chip?(category.id) && filter.chip_element(category.id).has_css?(badges)
+        end
+        has_css?("#{selected_choice(category)} #{badges}")
       end
 
       private
 
-      def category_choice_class(selector)
-        find(selector).matches_css?(".d-select", wait: 0) ? ".d-select__chip" : ".selected-choice"
+      def selected_choice(category)
+        "#{CATEGORY_FILTER} .selected-choice[data-value='#{category.id}']"
       end
     end
   end

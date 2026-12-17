@@ -203,13 +203,10 @@ class Field {
       case "d-select-multiple": {
         const control = this.dSelectControl;
         await control.open();
-        const dom = new DSelectDOM(this.dSelectElement);
-        const values = dom
-          .options(dom.panel)
+        const values = control
+          .options()
           .map((option) =>
-            option.classList.contains("--none")
-              ? NO_VALUE_OPTION
-              : option.dataset.value
+            option.kind === "none" ? NO_VALUE_OPTION : option.value
           );
         await control.close();
         return values;
@@ -388,22 +385,13 @@ class Field {
       case "select":
         await this.select(NO_VALUE_OPTION);
         break;
-      case "d-select": {
-        if (this.dSelectElement.querySelector(".d-select__clear")) {
+      case "d-select":
+        if (new DSelectDOM(this.dSelectElement).clearButton) {
           await this.dSelectControl.clear();
-          break;
+        } else {
+          await this.dSelectControl.selectNone();
         }
-        await this.dSelectControl.open();
-        const dom = new DSelectDOM(this.dSelectElement);
-        const none = dom
-          .options(dom.panel)
-          .find((option) => option.classList.contains("--none"));
-        if (!none) {
-          throw new Error("The select offers no none option");
-        }
-        await click(none);
         break;
-      }
       default:
         throw new Error(
           `Unsupported control type: ${this.resolvedControlType}`

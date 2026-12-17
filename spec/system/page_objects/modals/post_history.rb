@@ -48,7 +48,7 @@ module PageObjects
         open_visibility_menu
         # TODO (select-kit-replacement-cleanup): Drop the old menu after rollout.
         if SiteSetting.enable_new_select_controls
-          find("[role='option'][data-value='#{visibility}']").click
+          visibility_select.select(visibility)
         else
           find("#{MODAL_SELECTOR} [data-revision-visibility='#{visibility}']").click
         end
@@ -74,11 +74,14 @@ module PageObjects
       end
 
       def destroy_revisions
-        find(destroy_revisions_selector).click
+        # TODO (select-kit-replacement-cleanup): Drop the old menu after rollout.
+        return visibility_select.select("delete") if SiteSetting.enable_new_select_controls
+        find("#{MODAL_SELECTOR} .destroy-revision").click
       end
 
       def has_destroy_revisions_button?
-        has_css?(destroy_revisions_selector)
+        return visibility_select.has_option?("delete") if SiteSetting.enable_new_select_controls
+        has_css?("#{MODAL_SELECTOR} .destroy-revision")
       end
 
       def has_tag_changes?
@@ -123,13 +126,8 @@ module PageObjects
 
       private
 
-      def destroy_revisions_selector
-        # TODO (select-kit-replacement-cleanup): Drop the old menu after rollout.
-        if SiteSetting.enable_new_select_controls
-          "[role='option'][data-value='delete']"
-        else
-          "#{MODAL_SELECTOR} .destroy-revision"
-        end
+      def visibility_select
+        PageObjects::Components::UiKit::DSelect.by_identifier("revision-visibility")
       end
 
       def revision_numbers

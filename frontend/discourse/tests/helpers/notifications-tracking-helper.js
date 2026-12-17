@@ -1,5 +1,6 @@
 import { click } from "@ember/test-helpers";
 import { query } from "discourse/tests/helpers/qunit-helpers";
+import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 
 class Notificationstracking {
   constructor(selector) {
@@ -11,14 +12,13 @@ class Notificationstracking {
   }
 
   async selectLevelId(levelId) {
+    // TODO (select-kit-replacement-cleanup): Keep only the select after rollout.
+    if (this.element.matches(".d-select")) {
+      await dSelect(this.element).select(levelId);
+      return;
+    }
     await click(this.element);
-    const content = this.content();
-    // TODO (select-kit-replacement-cleanup): Drop the first selector after rollout.
-    await click(
-      content.querySelector(
-        `[data-level-id="${levelId}"], [role="option"][data-value="${levelId}"]`
-      )
-    );
+    await click(this.content().querySelector(`[data-level-id="${levelId}"]`));
   }
 
   content() {

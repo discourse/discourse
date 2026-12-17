@@ -15,8 +15,12 @@ module PageObjects
       end
 
       def select_level_id(id)
-        # TODO (select-kit-replacement-cleanup): Drop the first selector after rollout.
-        content.find("[data-level-id='#{id}'], [role='option'][data-value='#{id}']").click
+        # TODO (select-kit-replacement-cleanup): Keep only the select after rollout.
+        if trigger.matches_css?(".d-select", wait: 0)
+          PageObjects::Components::UiKit::DSelect.at(@context).select(id)
+        else
+          content.find("[data-level-id='#{id}']").click
+        end
         self
       end
 

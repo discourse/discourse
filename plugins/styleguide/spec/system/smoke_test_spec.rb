@@ -177,7 +177,7 @@ RSpec.describe "Styleguide Smoke Test" do
       {
         href: "/molecules/virtual-list",
         title: "Virtual list",
-        body: ".styleguide-virtual-list__row[role='option']",
+        body: ".styleguide-virtual-list__row",
       },
       {
         href: "/molecules/tabs",
@@ -265,19 +265,18 @@ RSpec.describe "Styleguide Smoke Test" do
     visit "/styleguide/molecules/select?group=start"
     expect(styleguide).to have_heading("Select")
     screenshot_marker(label: "styleguide-select")
-    typeahead = first(".select-examples__control")
-    input = typeahead.find(".d-select__input")
-    input.click
-    find("[role='option']", text: "Draft").click
-    expect(typeahead).to have_field(with: "Draft")
+    status = PageObjects::Components::UiKit::DSelect.by_identifier("sg-default")
+    status.select("draft")
+    expect(status).to have_label("Draft")
     screenshot_marker(label: "styleguide-select-open", only: :desktop)
+    input = status.search_field
     selected_length = -> { page.evaluate_script(<<~JS, input) }
       arguments[0].selectionEnd - arguments[0].selectionStart
     JS
 
     find(".styleguide-contents .d-page-header__title").click # blur to a resting, filled field
     input.click
-    expect(page).to have_css("[role='listbox']")
+    expect(status).to be_open
     expect(selected_length.call).to eq("Draft".length)
 
     visit "/styleguide/molecules/select?group=data"
@@ -288,17 +287,15 @@ RSpec.describe "Styleguide Smoke Test" do
     large_list.close
     error = PageObjects::Components::UiKit::DSelect.by_identifier("sg-error")
     error.open_trigger
-    expect(page).to have_css("[data-identifier='sg-error'][data-content] .d-select__error", wait: 5)
+    using_wait_time(5) { expect(error).to have_message(:error) }
     screenshot_marker(label: "styleguide-select-error", only: :desktop)
 
     visit "/styleguide/molecules/select?group=content"
     screenshot_marker(label: "styleguide-select-selection-resting", only: :desktop)
     grouped = PageObjects::Components::UiKit::DSelect.by_identifier("sg-grouped")
     grouped.open
-    expect(page).to have_css(
-      "[data-identifier='sg-grouped'][data-content] .d-select__group-header",
-      minimum: 2,
-    )
+    expect(grouped).to have_option("mont-blanc")
+    expect(grouped.group_headers.size).to be >= 2
     screenshot_marker(label: "styleguide-select-grouped", only: :desktop)
     grouped.close
 

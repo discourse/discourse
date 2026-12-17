@@ -148,7 +148,7 @@ module PageObjects
 
       def has_synonym?(name)
         if synonyms_d_select?
-          synonyms_field.has_css?(".d-select__chip", text: name)
+          synonyms_chooser.has_chip_name?(name)
         else
           synonym_items.include?(name)
         end
@@ -156,7 +156,7 @@ module PageObjects
 
       def has_no_synonyms?
         if synonyms_d_select?
-          synonyms_field.has_no_css?(".d-select__chip")
+          synonyms_chooser.has_no_selection?
         else
           header = synonyms_field.find(".multi-select-header")
           header["data-name"].to_s.strip.empty?

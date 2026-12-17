@@ -68,13 +68,17 @@ describe "Category pickers with the new select controls" do
       visit "/latest"
 
       top_breadcrumb.open
-      size = top_breadcrumb.listbox.find("[role='option']", match: :first)["aria-setsize"].to_i
+      size =
+        try_until_success do
+          expect(top_breadcrumb.options).to be_present
+          top_breadcrumb.options.first.set_size
+        end
       expect(size).to be > 30
       try_until_success do
         top_breadcrumb.scroll_listbox_to_bottom
-        expect(page).to have_css("[role='option'][aria-posinset='#{size}']", wait: 0)
+        expect(top_breadcrumb.options.map(&:position)).to include(size)
       end
-      expect(page).to have_no_css(".d-select__footer")
+      expect(top_breadcrumb).to have_no_footer
 
       # Searching the top level reaches every category, subcategories included.
       top_breadcrumb.search("Tomatoes")

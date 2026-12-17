@@ -78,7 +78,7 @@ module PageObjects
 
       def has_selected_category?(category)
         if category_filter.is_a?(PageObjects::Components::UiKit::DSelect)
-          has_css?("#{CATEGORY_FILTER} .d-select__chip[data-value='#{category.id}']")
+          category_filter.has_chip?(category.id)
         else
           page.has_css?("#{CATEGORY_FILTER} .selected-choice[data-value='#{category.id}']")
         end

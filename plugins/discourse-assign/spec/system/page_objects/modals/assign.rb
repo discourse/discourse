@@ -26,9 +26,13 @@ module PageObjects
         assignee = assignee.is_a?(Group) ? assignee.name : assignee.username
         input = find(new_controls? ? "#assignee-chooser" : ".control-group input")
         input.fill_in(with: assignee)
-        find(
-          "li[data-value='#{assignee}'].is-highlighted, [role='option'][data-value='#{assignee}'].--active",
-        )
+        # Enter picks the active row, so wait until the search makes it this assignee.
+        if new_controls?
+          new_assignee_chooser.has_active_option?(assignee) ||
+            raise(Capybara::ExpectationNotMet, "#{assignee} never became the active option")
+        else
+          find("li[data-value='#{assignee}'].is-highlighted")
+        end
         input.send_keys(:enter)
       end
 

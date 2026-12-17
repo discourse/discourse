@@ -48,13 +48,18 @@ RSpec.describe "Category suggestion selection authority" do
 
   def start_pending_suggestion
     chooser.open
-    click_without_settling("[role='option'][data-value='ai-category-suggest']")
+    click_option_without_settling("ai-category-suggest")
   end
 
   # Capybara actions wait until no request is pending, and these steps run while
   # the suggestion request is held on purpose, so they click through the browser.
   def click_without_settling(selector)
     page.driver.with_browser_page { |browser_page| browser_page.locator(selector).click }
+  end
+
+  # Finding the row and clicking it from the browser don't wait for pending requests either.
+  def click_option_without_settling(value)
+    page.execute_script("arguments[0].click()", chooser.option_element(value))
   end
 
   it "cancels a pending request when a newer category is picked" do
@@ -66,7 +71,7 @@ RSpec.describe "Category suggestion selection authority" do
       )
 
       click_without_settling("#reply-control .category-input .d-select-category")
-      click_without_settling("[role='option'][data-value='#{other_category.id}']")
+      click_option_without_settling(other_category.id)
 
       expect(chooser).to have_name(other_category.name)
       expect(page).to have_css("body[data-category-suggestion-aborted='true']")

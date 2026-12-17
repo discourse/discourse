@@ -387,7 +387,14 @@ module PageObjects
         end
 
         def has_picked_option?(container, name)
-          page.has_css?("#{container} .select-kit-header, #{container} .d-select__chip", text: name)
+          if first("#{container} :is(.d-select, .select-kit)").matches_css?(".d-select", wait: 0)
+            return(
+              PageObjects::Components::UiKit::DSelect.at("#{container} .d-select").has_chip_name?(
+                name,
+              )
+            )
+          end
+          page.has_css?("#{container} .select-kit-header", text: name)
         end
 
         def data_table_column_selector(name)

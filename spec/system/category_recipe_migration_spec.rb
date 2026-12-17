@@ -28,12 +28,16 @@ describe "Category recipe migration details" do
     picker =
       PageObjects::Components::UiKit::DSelect.at(".category-breadcrumb__subcategory-selector")
     picker.open
-    size = picker.listbox.find("[role='option']", match: :first)["aria-setsize"].to_i
+    size =
+      try_until_success do
+        expect(picker.options).to be_present
+        picker.options.first.set_size
+      end
     expect(size).to be >= children.size
     try_until_success do
       picker.scroll_listbox_to_bottom
-      expect(page).to have_css("[role='option'][aria-posinset='#{size}']", wait: 0)
+      expect(picker.options.map(&:position)).to include(size)
     end
-    expect(page).to have_no_css(".d-select__footer")
+    expect(picker).to have_no_footer
   end
 end

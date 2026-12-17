@@ -41,7 +41,9 @@ module PageObjects
              ".d-select",
              wait: 0,
            )
-          has_css?(".house-ad-form .d-select-category .d-select__chip[data-value='#{category.id}']")
+          PageObjects::Components::UiKit::DSelect.at(".house-ad-form .d-select-category").has_chip?(
+            category.id,
+          )
         else
           has_css?(".house-ad-form .category-selector .formatted-selection", text: category.name)
         end

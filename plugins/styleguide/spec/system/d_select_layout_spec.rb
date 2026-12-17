@@ -53,7 +53,9 @@ describe "UiKit | DSelect page layout" do
         measure("[data-identifier='#{id}'][data-trigger]", "height").to_f
       end
     expect(heights.max - heights.min).to be < 1.0, "trigger heights differ: #{heights.inspect}"
-    expect(measure("[data-identifier='sg-hero-birds'] .d-select__chip", "fontSize")).to eq(
+    birds = PageObjects::Components::UiKit::DSelect.by_identifier("sg-hero-birds")
+    chip = birds.chip_element(birds.chips.first.value)
+    expect(chip.evaluate_script("getComputedStyle(this).fontSize")).to eq(
       measure("[data-identifier='sg-hero-tracking'][data-trigger]", "fontSize"),
     )
 
@@ -80,8 +82,7 @@ describe "UiKit | DSelect page layout" do
     Fabricate(:category, name: "Parity check")
     visit "/styleguide/molecules/select?group=recipes"
     category = "[data-recipe='category'] [data-trigger]"
-    find(category).click
-    find("[role='option']", text: "Parity check").click
+    PageObjects::Components::UiKit::DSelect.at(category).select_by_name("Parity check")
     # The badge shows at rest; while the field has focus it holds an editable label instead.
     page.send_keys(:tab)
     expect(page).to have_css("#{category} .badge-category__wrapper")

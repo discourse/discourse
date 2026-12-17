@@ -65,12 +65,8 @@ module PageObjects
 
       def has_removable_understood_language?(locale)
         if understood_languages_d_select?
-          return(
-            body.has_css?(
-              "#{UNDERSTOOD_LANGUAGES} .d-select__chip[data-value='#{locale}'] " \
-                ".d-select__chip-remove",
-            )
-          )
+          select = understood_languages_d_select
+          return select.has_chip?(locale) && select.has_no_locked_value?(locale)
         end
 
         understood_languages_dropdown.expand

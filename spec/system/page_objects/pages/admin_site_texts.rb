@@ -59,24 +59,25 @@ module PageObjects
 
       def has_theme_option?(theme, disabled: false)
         if SiteSetting.enable_new_select_controls
-          row = "[role='option'][data-value='#{theme.id}']"
-          name = "#{row} .site-text-theme-option__name"
-          id = "#{row} .site-text-theme-option__id"
-          badge = "#{row} .site-text-theme-option__disabled"
+          row = theme_select.option_element(theme.id)
+          name = ".site-text-theme-option__name"
+          id = ".site-text-theme-option__id"
+          badge = ".site-text-theme-option__disabled"
         else
-          row = ".theme-search .select-kit-row[data-value='#{theme.id}']"
-          name = "#{row} .site-text-theme-row__name"
-          id = "#{row} .site-text-theme-row__badge.--id"
-          badge = "#{row} .site-text-theme-row__badge.--disabled"
+          row = page
+          prefix = ".theme-search .select-kit-row[data-value='#{theme.id}']"
+          name = "#{prefix} .site-text-theme-row__name"
+          id = "#{prefix} .site-text-theme-row__badge.--id"
+          badge = "#{prefix} .site-text-theme-row__badge.--disabled"
         end
 
-        return false unless has_css?(name, exact_text: theme.name)
-        return false unless has_css?(id, exact_text: "##{theme.id}")
+        return false unless row.has_css?(name, exact_text: theme.name)
+        return false unless row.has_css?(id, exact_text: "##{theme.id}")
 
         if disabled
-          has_css?(badge, exact_text: I18n.t("admin_js.admin.site_text.theme_disabled"))
+          row.has_css?(badge, exact_text: I18n.t("admin_js.admin.site_text.theme_disabled"))
         else
-          has_no_css?(badge)
+          row.has_no_css?(badge)
         end
       end
 

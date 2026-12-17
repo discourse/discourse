@@ -33,12 +33,7 @@ class DSelect {
 
   /** Clears the held selection through the trigger's clear button. */
   async clear(): Promise<void> {
-    await click(
-      this.#required(
-        this.root().querySelector(".d-select__clear"),
-        "clear button"
-      )
-    );
+    await click(this.#required(this.#dom.clearButton, "clear button"));
   }
 
   /** Closes through the variant's keyboard controller; a closed select is a no-op. */

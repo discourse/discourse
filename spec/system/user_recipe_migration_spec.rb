@@ -28,8 +28,8 @@ describe "User and group recipe migration" do
     screenshot_marker(label: "d-select-user-chips", only: :desktop)
 
     first_chip_bottom =
-      page.evaluate_script(
-        "document.querySelector('#reply-control .d-select__chip').getBoundingClientRect().bottom",
+      recipients.chip_element(recipient.username).evaluate_script(
+        "this.getBoundingClientRect().bottom",
       )
     input_top =
       page.evaluate_script(
