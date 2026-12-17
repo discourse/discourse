@@ -3249,6 +3249,51 @@ var bar = 'bar';
     const cookedGapAnchor = gapRegexpEngine.cook("red endtag green :heart:");
     assert.true(cookedGapAnchor.startsWith("<p>■■■ endtag ■■■■■ <img "));
     assert.false(cookedGapAnchor.includes('title=":star:"'));
+
+    const namedCaptureEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [{ "(red|green|blue sky)": { case_sensitive: false } }],
+        watchedWordsReplace: {
+          "((?<price$>USD))": {
+            word: "(?<price$>USD)",
+            replacement: "DOLLARS",
+            case_sensitive: false,
+          },
+          "(red .* green|go(?= sky \\S))": {
+            word: "red .* green|go(?= sky \\S)",
+            replacement: "blue",
+            case_sensitive: false,
+          },
+          "(red .* green|news :heart:(?!\\s+\\S)|news :heart: go\\b)": {
+            word: "red .* green|news :heart:(?!\\s+\\S)|news :heart: go\\b",
+            replacement: ":star:",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    assert.strictEqual(
+      namedCaptureEngine.cook("ordinary words"),
+      "<p>ordinary words</p>"
+    );
+    assert.true(
+      namedCaptureEngine
+        .cook("red go sky green :heart:")
+        .startsWith("<p>■■■ ■■■■■■■■ ■■■■■ <img ")
+    );
+    const cookedNegLookahead = namedCaptureEngine.cook(
+      "red news :heart: green"
+    );
+    assert.true(cookedNegLookahead.startsWith("<p>■■■ news <img "));
+    assert.false(cookedNegLookahead.includes('title=":star:"'));
+    const cookedWordBoundary = namedCaptureEngine.cook(
+      "red news :heart: gogreen"
+    );
+    assert.true(cookedWordBoundary.startsWith("<p>■■■ news <img "));
+    assert.true(cookedWordBoundary.endsWith(" go■■■■■</p>"));
+    assert.false(cookedWordBoundary.includes('title=":star:"'));
   });
 
   test("watched words replace with bad regex", function (assert) {
