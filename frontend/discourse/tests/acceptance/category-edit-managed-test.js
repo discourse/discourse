@@ -40,10 +40,20 @@ const ALLOWED_KEYS = [
 
 function managedCategoryPayload(changes = {}) {
   const payload = cloneJSON(fixturesByUrl["/c/1/show.json"]);
-  delete payload.category.can_edit;
+  payload.category.can_edit = false;
   payload.category.can_manage_private_space = true;
   Object.assign(payload.category, changes);
   return payload;
+}
+
+function stubCategory(server, changes) {
+  server.get("/c/1/show.json", () => response(managedCategoryPayload(changes)));
+  server.get("/c/bug/find_by_slug.json", () =>
+    response(managedCategoryPayload(changes))
+  );
+  server.get("/categories/find", () =>
+    response({ categories: [managedCategoryPayload(changes).category] })
+  );
 }
 
 function savePayload() {
@@ -57,7 +67,7 @@ acceptance("Category Edit | scoped manager", function (needs) {
   needs.user({ admin: false, moderator: false });
   needs.settings({ email_in: true, tagging_enabled: true });
   needs.pretender((server) => {
-    server.get("/c/1/show.json", () => response(managedCategoryPayload()));
+    stubCategory(server);
   });
 
   test("shows only the tabs and controls a scoped manager may use", async function (assert) {
@@ -128,9 +138,7 @@ acceptance("Category Edit | scoped manager", function (needs) {
 acceptance("Category Edit | no edit rights", function (needs) {
   needs.user({ admin: false, moderator: false });
   needs.pretender((server) => {
-    server.get("/c/1/show.json", () =>
-      response(managedCategoryPayload({ can_manage_private_space: false }))
-    );
+    stubCategory(server, { can_manage_private_space: false });
   });
 
   test("redirects to a not found page", async function (assert) {
