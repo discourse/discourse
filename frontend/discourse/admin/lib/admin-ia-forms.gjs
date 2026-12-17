@@ -11,6 +11,7 @@ import FlagsSwitch from "discourse/admin/components/admin-config-areas/flags-swi
 import AdminEmailAdvancedTest from "discourse/admin/components/admin-email-advanced-test";
 import AdminEmailServerSettings from "discourse/admin/components/admin-email-server-settings";
 import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
+import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
@@ -19,6 +20,7 @@ import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-featur
 import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import AdminFeatureWatchedWords from "discourse/admin/components/admin-feature-watched-words";
+import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
 import AdminHeatPresets from "discourse/admin/components/admin-heat-presets";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
@@ -71,6 +73,7 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
     ownsSettings: true,
   },
+  "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
   "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
   "discussion/posting": { component: AdminHeatPresets },
   "email-logs/sent": { component: EmailLogsSent, embedsPage: true },
@@ -121,6 +124,7 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   "groups/all-groups": { component: AdminFeatureGroups, embedsPage: true },
+  "webhooks/settings": { component: AdminFeatureWebhooks, embedsPage: true },
   "users/all-users": { component: AdminFeatureUsers, embedsPage: true },
   ...Object.fromEntries(
     WATCHED_WORD_ACTIONS.map((actionKey) => [
