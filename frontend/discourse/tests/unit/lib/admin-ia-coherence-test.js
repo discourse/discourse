@@ -39,7 +39,6 @@ const NOT_IN_PLACE_YET = [
   "mcp-server/capabilities",
   "mcp-server/oauth-clients",
   "plugins/settings",
-  "problem-checks/settings",
   "reports/reports",
   "search/synonyms",
   "support/settings",

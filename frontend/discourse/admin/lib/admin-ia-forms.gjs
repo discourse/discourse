@@ -17,6 +17,7 @@ import AdminFeatureEmailPreview from "discourse/admin/components/admin-feature-e
 import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
 import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
+import AdminFeatureProblemChecks from "discourse/admin/components/admin-feature-problem-checks";
 import AdminFeatureReviewQueue from "discourse/admin/components/admin-feature-review-queue";
 import AdminFeatureReviewSettings from "discourse/admin/components/admin-feature-review-settings";
 import AdminFeatureRobotsTxt from "discourse/admin/components/admin-feature-robots-txt";
@@ -158,6 +159,10 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   "updates/what-s-new": { component: AdminFeatureWhatsNew, embedsPage: true },
+  "problem-checks/settings": {
+    component: AdminFeatureProblemChecks,
+    embedsPage: true,
+  },
   "review/queue": { component: AdminFeatureReviewQueue, embedsPage: true },
   "review/settings": {
     component: AdminFeatureReviewSettings,
