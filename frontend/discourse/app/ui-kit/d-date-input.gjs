@@ -229,6 +229,7 @@ export default class DDateInput extends Component {
 
   <template>
     <Input
+      aria-label={{this.ariaLabel}}
       class="date-picker"
       id={{this.inputId}}
       max="9999-12-31"
