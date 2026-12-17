@@ -227,6 +227,18 @@
   }
 }
 
+.admin-home-actions {
+  list-style: none;
+  margin: 0.5em 0;
+  padding: 0;
+  border-bottom: 1px solid var(--primary-low);
+
+  &__button {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
 .admin-history {
   display: flex;
   flex-direction: column;

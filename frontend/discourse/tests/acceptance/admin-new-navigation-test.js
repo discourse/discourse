@@ -10,6 +10,9 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     server.get("/admin/config/site_settings.json", () =>
       helper.response({ site_settings: [] })
     );
+    server.get("/admin/site_settings.json", () =>
+      helper.response({ site_settings: [] })
+    );
   });
 
   test("sidebar shows pinned links and a flat Features section", async function (assert) {
@@ -103,5 +106,14 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .includesText(user.name || user.username);
     assert.dom(".admin-home .admin-search__input-container").exists();
     assert.dom(".admin-home").includesText("Branding › Logo");
+  });
+
+  test("Home search offers actions that lead to All settings", async function (assert) {
+    await visit("/admin/home");
+    await fillIn(".admin-home .admin-search__input-field", "logo");
+    await click("[data-action-type='search'] a");
+
+    assert.strictEqual(currentURL(), "/admin/all-settings?filter=logo");
+    assert.dom(".admin-site-settings-filter-controls__input").hasValue("logo");
   });
 });

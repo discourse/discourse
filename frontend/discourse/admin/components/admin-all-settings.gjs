@@ -62,6 +62,7 @@ export default class AdminAllSettings extends Component {
           {{! re-create the list when the level changes, so its filter sees the new groups }}
           {{#each (array this.level) key="@identity"}}
             <AdminFilteredSiteSettings
+              @initialFilter={{@initialFilter}}
               @onFilterChanged={{this.ignore}}
               @settings={{this.grouped.groups}}
             />

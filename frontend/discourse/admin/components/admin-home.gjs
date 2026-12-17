@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
+import AdminHomeActions from "discourse/admin/components/admin-home-actions";
 import AdminSearch from "discourse/admin/components/admin-search";
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import { recentPages } from "discourse/lib/admin-features-pages";
@@ -51,7 +52,11 @@ export default class AdminHome extends Component {
   <template>
     <div class="admin-home">
       <h1 class="admin-home__greeting">{{this.greeting}}</h1>
-      <div class="admin-home__search"><AdminSearch /></div>
+      <div class="admin-home__search">
+        <AdminSearch as |filter|>
+          <AdminHomeActions @filter={{filter}} />
+        </AdminSearch>
+      </div>
 
       {{#each
         (array
