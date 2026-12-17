@@ -576,7 +576,8 @@ class AiMcpServer < ActiveRecord::Base
   end
 
   def destroy_dynamic_oauth_client_secret!
-    AiSecret.where(name: dynamic_oauth_client_secret_name).destroy_all
+    secret = AiSecret.find_by(name: dynamic_oauth_client_secret_name)
+    secret.destroy! if secret.present? && !secret.in_use?
   end
 
   def normalize_oauth_params(value)

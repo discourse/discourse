@@ -185,6 +185,37 @@ RSpec.describe AiMcpServer do
     expect(server.effective_oauth_client_id).to eq(server.oauth_client_metadata_url)
   end
 
+  it "detaches without destroying a dynamic client_secret that another server still references" do
+    first_server = Fabricate(:ai_mcp_server, auth_type: "oauth")
+    first_server.store_dynamic_registration!(
+      client_id: "dynamic-client-id",
+      client_secret: "shared-dynamic-secret",
+    )
+    shared_secret_id = first_server.reload.oauth_client_secret_ai_secret_id
+
+    second_server =
+      Fabricate(
+        :ai_mcp_server,
+        auth_type: "oauth",
+        oauth_client_registration: "manual",
+        oauth_client_id: "dynamic-client-id",
+        oauth_client_secret_ai_secret_id: shared_secret_id,
+      )
+
+    first_server.clear_oauth_credentials!
+
+    expect(first_server.reload.oauth_client_secret_ai_secret_id).to be_nil
+    expect(AiSecret.exists?(shared_secret_id)).to eq(true)
+    expect(second_server.reload.oauth_client_secret_ai_secret_id).to eq(shared_secret_id)
+    expect(second_server.oauth_client_secret_value).to eq("shared-dynamic-secret")
+
+    first_server.destroy!
+
+    expect(AiSecret.exists?(shared_secret_id)).to eq(true)
+    expect(second_server.reload.oauth_client_secret_ai_secret_id).to eq(shared_secret_id)
+    expect(second_server.oauth_client_secret_value).to eq("shared-dynamic-secret")
+  end
+
   it "preserves manual client_id and client_secret when OAuth credentials are cleared" do
     server =
       Fabricate(
