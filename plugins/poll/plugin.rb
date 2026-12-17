@@ -73,7 +73,7 @@ after_initialize do
   end
 
   NewPostManager.add_handler(1) do |manager|
-    post = manager.build_validation_post
+    post = Post.new(raw: manager.args[:raw])
 
     if !DiscoursePoll::PollsValidator.new(post).validate_polls
       result = NewPostResult.new(:poll, false)
