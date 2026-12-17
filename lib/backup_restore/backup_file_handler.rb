@@ -47,7 +47,6 @@ module BackupRestore
     end
 
     def self.download(url)
-<<<<<<< refs/backport/target
       FileHelper.download(
         url,
         max_file_size: Float::INFINITY,
@@ -56,24 +55,8 @@ module BackupRestore
         skip_rate_limit: true,
         validate_uri: false,
         verbose: true,
+        total_timeout: 1.hour,
       )
-=======
-      tmpfile =
-        FileHelper.download(
-          url,
-          max_file_size: Float::INFINITY,
-          tmp_file_name: File.basename(URI.parse(url).path),
-          follow_redirect: true,
-          skip_rate_limit: true,
-          validate_uri: false,
-          verbose: true,
-          total_timeout: 1.hour,
-        )
-
-      raise "Failed to download the backup archive." if tmpfile.nil?
-
-      tmpfile
->>>>>>> refs/backport/source
     end
 
     protected

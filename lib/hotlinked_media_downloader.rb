@@ -77,14 +77,10 @@ class HotlinkedMediaDownloader
           src,
           max_file_size: SiteSetting.max_image_size_kb.kilobytes,
           retain_on_max_file_size_exceeded: true,
-<<<<<<< refs/backport/target
-=======
-          read_timeout: 15,
-          total_timeout: 1.minute,
->>>>>>> refs/backport/source
           tmp_file_name: @tmp_file_name,
           follow_redirect: true,
           read_timeout: 15,
+          total_timeout: 1.minute,
         )
     rescue StandardError => e
       if SiteSetting.verbose_upload_logging

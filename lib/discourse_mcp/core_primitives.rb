@@ -1587,7 +1587,7 @@ module DiscourseMcp
         title: "Upload file",
         description: "Uploads base64 data or a remote HTTP(S) file for the authenticated user.",
         implementation: Tools::UploadFile,
-<<<<<<< refs/backport/target
+        defer: true,
         input_schema:
           object_schema(
             {
@@ -1616,9 +1616,6 @@ module DiscourseMcp
             },
             required: %w[upload_type],
           ),
-=======
-        defer: true,
->>>>>>> refs/backport/source
         annotations: EXTERNAL_SIDE_EFFECT,
         risk: :external_side_effect,
       )
