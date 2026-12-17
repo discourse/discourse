@@ -977,7 +977,7 @@ test means. `byIdentifier` accepts a `within` scope for that:
 | A row's state            | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three              |
 | A row's description      | `hasOptionDescription(value, text)`, `hasNoOptionDescription(value)`                                                                    |
 | The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                                |
-| The none and create rows | `hasNoneOption`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                                        |
+| The none and create rows | `hasNoneOption(label)`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                                 |
 | The empty message        | `hasEmptyMessage(text)`, `hasNoEmptyMessage`                                                                                            |
 
 A check for something that is there or not, such as a row or the clear button, has a negative
@@ -989,6 +989,11 @@ the name it carries, which leaves out what a custom row adds around it.
 Each check returns the checker, so checks on one select can chain:
 `assert.dSelect(select).hasValue(1).hasNoClear()`. Chain them when the chain fits on one line;
 a longer chain takes more lines than separate checks.
+
+The label of the none row and the text of the create row are optional. Without them, the check
+only looks for the row. A locked value's chip is marked locked, and its remove control can't be
+pressed. `hasLockedValue` checks both. `remove` and `removeByName` fail on a locked value instead
+of pressing a control a user can't press.
 
 Actions open the select when they need its list, so `select` and `remove` work on a closed one.
 `search` and `paste` type into a closed typeahead without clicking it, and open a select whose
