@@ -162,13 +162,7 @@ class HtmlToMarkdown
   def allowed_hrefs
     @allowed_hrefs ||=
       begin
-        schemes =
-          if @opts.key?(:allowed_href_schemes)
-            @opts[:allowed_href_schemes].to_s
-          else
-            SiteSetting.allowed_href_schemes
-          end
-        hrefs = schemes.split("|").map { |scheme| "#{scheme}:" }.to_set
+        hrefs = SiteSetting.allowed_href_schemes.split("|").map { |scheme| "#{scheme}:" }.to_set
         ALLOWED_IMG_SRCS.each { |src| hrefs << src }
         hrefs << "mailto:"
         hrefs.to_a
