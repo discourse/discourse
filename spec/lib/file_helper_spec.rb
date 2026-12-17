@@ -154,7 +154,12 @@ RSpec.describe FileHelper do
     end
 
     describe "when max_file_size is exceeded" do
-      it "returns nil" do
+      it "returns nil and unlinks the tempfile" do
+        created_tempfile = nil
+        allow(Tempfile).to receive(:new).and_wrap_original do |method, *args, **kwargs|
+          created_tempfile = method.call(*args, **kwargs)
+        end
+
         tmpfile =
           FileHelper.download(
             "//eviltrout.com/trout.png",
@@ -163,6 +168,8 @@ RSpec.describe FileHelper do
           )
 
         expect(tmpfile).to eq(nil)
+        expect(created_tempfile).to be_closed
+        expect(created_tempfile.path).to be_nil
       end
 
       it "is able to retain the tmpfile" do

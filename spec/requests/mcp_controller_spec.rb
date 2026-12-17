@@ -337,6 +337,12 @@ describe "MCP transport" do
       },
     )
 
+    received_timeouts = []
+    allow(FinalDestination).to receive(:new).and_wrap_original do |method, *args, **kwargs|
+      received_timeouts << kwargs[:total_timeout]
+      method.call(*args, **kwargs)
+    end
+
     Scheduler::Defer.pause
     Scheduler::Defer.async = true
     50.times { Scheduler::Defer.later("fill nil bucket", force: false, current_user: nil) {} }
@@ -365,6 +371,7 @@ describe "MCP transport" do
     Scheduler::Defer.do_all_work
     expect(io.string).to start_with("HTTP/1.1 200")
     expect(JSON.parse(io.string.split("\r\n\r\n", 2).last).dig("result", "isError")).to eq(false)
+    expect(received_timeouts).to eq([DiscourseMcp::Tools::UploadFile::DOWNLOAD_TIMEOUT_SECONDS])
     expect(Upload.where(user_id: admin.id).count).to eq(1)
 
     incomplete_response = Net::HTTPOK.new("1.1", "200", "OK")
