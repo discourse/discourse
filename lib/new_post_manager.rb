@@ -231,6 +231,10 @@ class NewPostManager
   end
 
   def perform
+    if (rejection = oversized_raw_result)
+      return rejection
+    end
+
     if !self.class.exempt_user?(@user) &&
          matches = WordWatcher.new("#{@args[:title]} #{@args[:raw]}").should_block?.presence
       result = NewPostResult.new(:created_post, false)
@@ -335,6 +339,42 @@ class NewPostManager
       @user.flag_linked_posts_as_spam if creator.spam?
     end
 
+    result
+  end
+
+  private
+
+  def build_validation_post(raw:)
+    effective_user = @args[:acting_user] || @user
+    post =
+      Post.new(
+        raw: raw,
+        topic_id: @args[:topic_id],
+        user: @user,
+        acting_user: effective_user,
+        skip_validation: @args[:skip_validations],
+        system_generated_post_length_overhead: @args[:system_generated_post_length_overhead],
+      )
+    if post.system_generated_post_length_overhead.to_i.positive?
+      post.system_generated_post_length_overhead_actor = effective_user
+    end
+    post
+  end
+
+  def oversized_raw_result
+    return if @args[:skip_validations]
+
+    raw = @args[:raw].to_s
+    return if raw.length <= SiteSetting.max_post_length
+
+    probe_post = build_validation_post(raw: raw)
+    return if !PostValidator.raw_exceeds_max_length?(probe_post)
+
+    max_length = PostValidator.max_post_length_for(probe_post)
+    message = I18n.t("errors.messages.too_long_validation", count: max_length, length: raw.length)
+    probe_post.errors.add(:raw, message)
+    result = NewPostResult.new(:created_post, false)
+    result.check_errors_from(probe_post)
     result
   end
 end
