@@ -80,6 +80,7 @@ class HotlinkedMediaDownloader
           tmp_file_name: @tmp_file_name,
           follow_redirect: true,
           read_timeout: 15,
+          total_timeout: 1.minute,
         )
     rescue StandardError => e
       if SiteSetting.verbose_upload_logging
