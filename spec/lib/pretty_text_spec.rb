@@ -3469,6 +3469,44 @@ HTML
       expect(cooked_han).not_to include('title=":tada:"')
     end
 
+    it "preserves emoji phrase replacements with optional suffixes when contextual assertions are present" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: '\bnews :heart:(?: \W{3})?',
+        replacement: ":star:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'note :smile:(?: \W{3})?|(?<=big )sale',
+        replacement: ":sunny:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: '^\s*big info :tada:|\binfo :tada:',
+        replacement: ":rocket:",
+      )
+
+      cooked_boundary = PrettyText.cook("news :heart: secret")
+      expect(cooked_boundary).to include('title=":star:"')
+      expect(cooked_boundary).to include("> #{WordWatcher::REPLACEMENT_LETTER * 6}</p>")
+      expect(cooked_boundary).not_to include('title=":heart:"')
+
+      cooked_alt = PrettyText.cook("note :smile: secret")
+      expect(cooked_alt).to include('title=":sunny:"')
+      expect(cooked_alt).to include("> #{WordWatcher::REPLACEMENT_LETTER * 6}</p>")
+      expect(cooked_alt).not_to include('title=":smile:"')
+
+      cooked_anchored = PrettyText.cook("secret big info :tada:")
+      expect(cooked_anchored).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 6} big <img ")
+      expect(cooked_anchored).to include('title=":rocket:"')
+      expect(cooked_anchored).not_to include('title=":tada:"')
+    end
+
     it "handles high-density replacements on both sides of a censored range without stack overflow" do
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
       Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "中", replacement: "文")
@@ -4763,18 +4801,35 @@ HTML
       expect(cook_duration(":smile: " * 2_000)).to be < 2
     end
 
-    it "cooks repeated replacements alongside dense censored matches in roughly linear time" do
+    it "cooks repeated consuming and contextual replacements alongside dense censored matches in roughly linear time" do
+      SiteSetting.watched_words_regular_expressions = true
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "x")
-      Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "!", replacement: "?")
 
-      raw = "#{"x!" * 15_900} :heart:"
-      PrettyText.cook("warm up the v8 context")
-      cooked = nil
-      elapsed = Benchmark.realtime { cooked = PrettyText.cook(raw) }
+      ["!", '!(?: \bword\b)?', '!(?: \W*word)?'].each do |pattern|
+        WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
+        Fabricate(
+          :watched_word,
+          action: WatchedWord.actions[:replace],
+          word: pattern,
+          replacement: "?",
+        )
 
-      expect(cooked).to start_with("<p>#{"#{WordWatcher::REPLACEMENT_LETTER}?" * 16}")
-      expect(cooked).to include('title=":heart:"')
-      expect(elapsed).to be < 1
+        PrettyText.cook("warm up the v8 context")
+        small_raw = "#{"x!" * 4_000} :heart:"
+        large_raw = "#{"x!" * 15_900} :heart:"
+
+        small_elapsed = Benchmark.realtime { PrettyText.cook(small_raw) }
+        large_cooked = nil
+        large_elapsed = Benchmark.realtime { large_cooked = PrettyText.cook(large_raw) }
+
+        text_before_img = large_cooked.split("<img ", 2).first
+        expect(text_before_img.count("?")).to eq(15_900)
+        expect(text_before_img.count("!")).to eq(0)
+        expect(text_before_img.count(WordWatcher::REPLACEMENT_LETTER)).to eq(15_900)
+        expect(large_cooked).to include('title=":heart:"')
+        expect(large_elapsed).to be < 1
+        expect(large_elapsed).to be < (small_elapsed * 9 + 0.1)
+      end
     end
 
     it "cooks a quote header with many username attributes in roughly linear time" do
