@@ -546,7 +546,7 @@ RSpec.describe WordWatcher do
         "#{leading_with_fallback}b\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}d\\S*",
       )
       expect(described_class.serialized_regexps_for_action(:censor).first.keys.first).to include(
-        "(?:(?<!\\S)\\S*c\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ns\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}r\\S*|(?<=\\S)\\S{0,8}c\\S{0,6}ns\\S{0,6}r\\S*)",
+        "(?:(?:(?<!\\S)\\S*)?c\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ns\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}r\\S*|(?<=\\S)\\S{1,8}c\\S{0,6}ns\\S{0,6}r\\S*)",
       )
       expect(described_class.new("example.com/#{"x" * 40}/offer").should_block?).to be_present
     end
