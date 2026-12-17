@@ -8,11 +8,13 @@ export default class AdminLogsStaffActionLogsController extends Controller {
 
   state = this.#createState();
 
+  /** @returns {StaffActionLogsState["filters"]} */
   @dependentKeyCompat
   get filters() {
     return this.state.filters;
   }
 
+  /** @param {StaffActionLogsState["filters"]} value */
   set filters(value) {
     this.state.set("filters", value);
   }

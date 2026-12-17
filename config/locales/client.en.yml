@@ -8147,7 +8147,7 @@ en:
               description: "Install, switch and edit themes and the components that extend them."
             branding:
               name: "Branding"
-              description: "Logo, fonts and colours, previously three separate links."
+              description: "Logo, fonts and colors, previously three separate links."
             interface_and_layout:
               name: "Interface & layout"
               description: "Homepage, topic list and post layout options."
