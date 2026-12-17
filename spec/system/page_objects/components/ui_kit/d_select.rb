@@ -342,13 +342,14 @@ module PageObjects
           page.has_css?(disabled_selector(false))
         end
 
-        # Whether a held value shows as one that can't be removed, as a chip or strip item.
+        # Whether a held value's chip is locked: marked locked, with no remove control a user can
+        # still press.
         def has_locked_value?(value)
-          page.has_css?(locked_selector(value))
+          page.has_css?(root_selector) { locked_values.include?(value.to_s) }
         end
 
         def has_no_locked_value?(value)
-          page.has_no_css?(locked_selector(value))
+          page.has_css?(root_selector) { !locked_values.include?(value.to_s) }
         end
 
         # The held chips' values, in order.
@@ -452,8 +453,12 @@ module PageObjects
           kind_match?("create", text, negative: true)
         end
 
-        def has_none_option?
-          kind_match?("none", nil)
+        # Whether the open panel offers the none row, with exactly `label` when given.
+        def has_none_option?(label = nil)
+          require_open
+          return kind_match?("none", nil) if label.nil?
+
+          page.has_css?(kind_selector("none", nil), exact_text: label.to_s)
         end
 
         def has_no_none_option?
@@ -561,7 +566,7 @@ module PageObjects
               value: chip["data-value"],
               name: chip["data-name"],
               label: (label || chip).text.strip,
-              locked: chip.matches_css?(".--locked", wait: 0),
+              locked: locked_element?(chip),
             )
           end
         end
@@ -879,9 +884,30 @@ module PageObjects
           element["data-name"].to_s.split(",").sort == names.flatten.map(&:to_s).sort
         end
 
-        def locked_selector(value)
-          locked = ".--locked#{hook_selector("value", value)} [aria-disabled='true'] .d-icon-lock"
-          "#{root_selector} #{locked}, #{linked_panel_selector} #{locked}"
+        def locked_values
+          chips.select(&:locked).map(&:value)
+        end
+
+        # A held chip or row is locked when it is marked locked and its remove control can't be
+        # pressed. A chip shown only for display has no control at all.
+        def locked_element?(element)
+          return false unless element.matches_css?(".--locked", wait: 0)
+
+          control =
+            if element.matches_css?("[role='option']", wait: 0)
+              element
+            else
+              element.first("button", minimum: 0, wait: 0)
+            end
+          control.nil? || control["aria-disabled"] == "true"
+        end
+
+        def press_remove(element, key, control = nil)
+          if locked_element?(element)
+            raise "#{key} is locked and can't be removed. Check it with have_locked_value."
+          end
+
+          (control ? element.find(control) : element).click
         end
 
         def chip_values
@@ -970,23 +996,21 @@ module PageObjects
         end
 
         def remove_trigger_chip_by(hook, value)
-          root.find(".d-select__chip#{hook_selector(hook, value)} .d-select__chip-remove").click
+          chip = root.find(".d-select__chip#{hook_selector(hook, value)}")
+          press_remove(chip, value, ".d-select__chip-remove")
         end
 
         def remove_panel_chip_by(hook, value)
           open_for_value
-          find(
-            in_panel(
-              ".d-select__chips.--field .d-select__chip#{hook_selector(hook, value)} .d-select__chip-remove",
-            ),
-          ).click
+          chip =
+            find(in_panel(".d-select__chips.--field .d-select__chip#{hook_selector(hook, value)}"))
+          press_remove(chip, value, ".d-select__chip-remove")
         end
 
         def remove_strip_item_by(hook, value)
           open_for_value
-          find(
-            in_panel(".d-select__strip-item#{hook_selector(hook, value)} .d-select__strip-remove"),
-          ).click
+          item = find(in_panel(".d-select__strip-item#{hook_selector(hook, value)}"))
+          press_remove(item, value, ".d-select__strip-remove")
         end
 
         def remove_selected_row_by(hook, value)
@@ -997,7 +1021,7 @@ module PageObjects
           panel = linked_panel_selector
           selector = "#{panel} [role='option'][aria-selected='true']#{hook_selector(hook, value)}"
           page.assert_selector(panel) { option_in_windows?(panel, selector) }
-          find(selector).click
+          press_remove(find(selector), value)
         end
 
         def select_hook(hook, value)

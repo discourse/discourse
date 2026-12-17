@@ -864,11 +864,8 @@ module(
         .dSelect(select)
         .hasLockedValue("staff", "the staff chip is locked");
 
-      await click(
-        select.chipElement("staff").querySelector(".d-select__chip-remove")
-      );
-      await dSelect().press("Backspace");
-      await dSelect().press("Backspace");
+      await select.press("Backspace");
+      await select.press("Backspace");
 
       assert.strictEqual(saves, 0, "nothing was saved");
       assert.dSelect(select).hasChip("staff", "staff is still held");

@@ -113,16 +113,11 @@ acceptance(
       assert.strictEqual(savedData.chat_header_indicator_preference, "never");
     });
 
-    test("offers no sound as its own first option", async function (assert) {
+    test("offers no sound as the none row", async function (assert) {
       await visit("/u/eviltrout/preferences/notifications");
       await dSelect(".chat-sound").open();
 
-      const [first] = dSelect(".chat-sound").options();
-      assert.deepEqual(
-        [first.kind, first.label],
-        ["none", i18n("chat.sounds.none")],
-        "the none row comes first"
-      );
+      assert.dSelect(".chat-sound").hasNoneOption(i18n("chat.sounds.none"));
     });
   }
 );

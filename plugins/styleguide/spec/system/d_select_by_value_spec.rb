@@ -223,8 +223,23 @@ describe "UiKit | DSelect page object by value" do
     none = select_at("sg-none")
     none.open
     expect(none).to have_none_option
-    using_wait_time(0) { expect(none.has_no_none_option?).to eq(false) }
+    expect(none).to have_none_option("None")
+    using_wait_time(0) do
+      expect(none.has_no_none_option?).to eq(false)
+      expect(none.has_none_option?("Nothing")).to eq(false)
+    end
     none.close
+    locked = select_at("sg-locked-values")
+    expect(locked).to have_locked_value(1)
+    expect(locked).to have_no_locked_value(11)
+    expect { locked.remove(1) }.to raise_error(/1 is locked/)
+    expect { locked.remove_by_name("Astronomy") }.to raise_error(/Astronomy is locked/)
+    locked.remove(11)
+    expect(locked).to have_chips(1, 2)
+    page.execute_script(<<~JS)
+      document.querySelector("[data-identifier='sg-locked-values'] [data-value='1'] button").removeAttribute("aria-disabled")
+    JS
+    using_wait_time(0) { expect(locked.has_locked_value?(1)).to eq(false) }
     toggle = select_at("sg-toggle")
     toggle.search("Matter")
     expect(toggle).to have_option("matterhorn")

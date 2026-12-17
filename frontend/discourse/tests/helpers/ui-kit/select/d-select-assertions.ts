@@ -252,9 +252,9 @@ export class DSelectAssertions {
     return this;
   }
 
-  /** Checks the open panel offers the none row. */
-  hasNoneOption(message?: string): this {
-    this.#kindCheck("none", true, undefined, message);
+  /** Checks the open panel offers the none row, optionally with exactly `label`. */
+  hasNoneOption(label?: string, message?: string): this {
+    this.#kindCheck("none", true, label, message);
     return this;
   }
 
@@ -522,11 +522,13 @@ export class DSelectAssertions {
       const row = this.#dom
         .readOptions()
         .find((option) => option.kind === kind);
-      const found = row != null && (text == null || row.value === text);
+      // A create row is known by the text it creates, the none row by its label.
+      const shown = kind === "none" ? row?.label : row?.value;
+      const found = row != null && (text == null || shown === text);
       const what = `${kind} option${text == null ? "" : ` ${text}`}`;
       this.context.pushResult({
         result: found === expected,
-        actual: row ? row.value : null,
+        actual: row ? shown : null,
         expected: expected ? (text ?? kind) : null,
         message: this.#message(
           expected ? `has ${what}` : `has no ${what}`,

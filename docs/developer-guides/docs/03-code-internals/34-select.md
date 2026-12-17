@@ -981,7 +981,7 @@ test means. `byIdentifier` and `by_identifier` accept a `within` scope for that:
 | A row's state            | `hasSelectedOption`, `hasSelectedOptionName`, `hasDisabledOption`, `hasActiveOption`, and `hasNo` forms of the first three              | `have_selected_option`, `have_selected_option_name`, `have_disabled_option`, `have_active_option`, and their `have_no_` forms                                     |
 | A row's description      | `hasOptionDescription(value, text)`, `hasNoOptionDescription(value)`                                                                    | `have_option_description(value, text)`, `have_no_option_description(value)`                                                                                       |
 | The whole list, in order | `hasOptions(values)`, `hasOptionLabels(labels)`, `hasOptionNames(names)`                                                                | `have_options(*values)`, `have_option_labels(*labels)`, `have_option_names(*names)`                                                                               |
-| The none and create rows | `hasNoneOption`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                                        | `have_none_option`, `have_no_none_option`, `have_create_option(text)`, `have_no_create_option`                                                                    |
+| The none and create rows | `hasNoneOption(label)`, `hasNoNoneOption`, `hasCreateOption(text)`, `hasNoCreateOption`                                                 | `have_none_option(label)`, `have_no_none_option`, `have_create_option(text)`, `have_no_create_option`                                                             |
 | The empty message        | `hasEmptyMessage(text)`, `hasNoEmptyMessage`                                                                                            | `have_empty_message(text)`, `have_no_empty_message`                                                                                                               |
 
 Each check means the same in both layers. A check for something that is there or not, such as a
@@ -995,6 +995,11 @@ which leaves out what a custom row adds around it.
 In QUnit, each check returns the checker, so checks on one select can chain:
 `assert.dSelect(select).hasValue(1).hasNoClear()`. Chain them when the chain fits on one line;
 a longer chain takes more lines than separate checks.
+
+The label of the none row and the text of the create row are optional. Without them, the check
+only looks for the row. A locked value's chip is marked locked, and its remove control can't be
+pressed. `hasLockedValue` and `have_locked_value` check both. `remove`, `removeByName` and
+`remove_by_name` fail on a locked value instead of pressing a control a user can't press.
 
 Actions open the select when they need its list, so `select` and `remove` work on a closed one.
 `search` and `paste` type into a closed typeahead without clicking it, and open a select whose

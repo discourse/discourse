@@ -1038,22 +1038,90 @@ module(
         );
       });
 
-      test("removeByName removes a chip by its label hook", async function (assert) {
-        const onChange = sinon.spy();
+      test("remove and removeByName refuse a locked value on every surface", async function (assert) {
+        const changes = {};
+        const onChange = (surface) => (value) => (changes[surface] = value);
 
         await render(
           <template>
-            <DSelect
-              @multiple={{true}}
-              @onChange={{onChange}}
-              @options={{ITEMS}}
-              @value={{array 1 3}}
-            />
+            <div class="trigger-chips"><DSelect
+                @lockedValues={{array 1}}
+                @multiple={{true}}
+                @onChange={{onChange "trigger-chips"}}
+                @options={{ITEMS}}
+                @value={{array 1 3}}
+              /></div>
+            <div class="strip"><DSelect
+                @hideSelected={{true}}
+                @lockedValues={{array 1}}
+                @multiple={{true}}
+                @onChange={{onChange "strip"}}
+                @options={{ITEMS}}
+                @value={{array 1 3}}
+                @variant="static"
+              /></div>
+            <div class="panel-chips"><DSelect
+                @lockedValues={{array 1}}
+                @multiple={{true}}
+                @onChange={{onChange "panel-chips"}}
+                @options={{ITEMS}}
+                @panelChips={{true}}
+                @value={{array 1 3}}
+                @variant="button"
+              /></div>
+            <div class="selected-rows"><DSelect
+                @lockedValues={{array 1}}
+                @multiple={{true}}
+                @onChange={{onChange "selected-rows"}}
+                @options={{ITEMS}}
+                @value={{array 1 3}}
+                @variant="button"
+              /></div>
           </template>
         );
 
-        await dSelect().removeByName("Cherry pie");
-        assert.deepEqual(onChange.lastCall.args[0], [1]);
+        for (const surface of [
+          "trigger-chips",
+          "strip",
+          "panel-chips",
+          "selected-rows",
+        ]) {
+          const select = dSelect(`.${surface} .d-select`);
+          assert
+            .dom(select.root())
+            .hasAttribute("data-selection-removal", surface);
+
+          await assert.rejects(
+            select.remove(1),
+            /1 is locked/,
+            `${surface}: by value`
+          );
+          await assert.rejects(
+            select.removeByName("Apple"),
+            /Apple is locked/,
+            `${surface}: by name`
+          );
+          await select.open();
+          assert.dSelect(select).hasLockedValue(1).hasNoLockedValue(3);
+          assert.false(surface in changes, `${surface}: nothing was removed`);
+
+          await select.removeByName("Cherry pie");
+          assert.deepEqual(changes[surface], [1], `${surface}: unlocked`);
+          await select.close();
+        }
+
+        const trigger = dSelect(".trigger-chips .d-select");
+        trigger
+          .chipElement(1)
+          .querySelector("button")
+          .removeAttribute("aria-disabled");
+        const [enabled] = captured(assert, () =>
+          assert.dSelect(trigger).hasLockedValue(1)
+        );
+        assert.false(
+          enabled.result,
+          "a lock mark on a remove control that is still enabled isn't a lock"
+        );
       });
 
       test("focus moves focus to the select's own input or trigger", async function (assert) {
@@ -1673,9 +1741,13 @@ module(
         assert
           .dSelect(single)
           .hasOptionLabels(["None", "Apple", "Banana", "Cherry pie"]);
-        assert.dSelect(single).hasNoneOption();
+        assert.dSelect(single).hasNoneOption().hasNoneOption("None");
         assert.dSelect(single).hasNoCreateOption();
         assert.dSelect(single).hasActiveOption("");
+        const [otherNone] = captured(assert, () =>
+          assert.dSelect(single).hasNoneOption("Nothing")
+        );
+        assert.false(otherNone.result, "a none row with another label fails");
 
         await single.search("kiwi");
         assert.dSelect(single).hasCreateOption("kiwi");
