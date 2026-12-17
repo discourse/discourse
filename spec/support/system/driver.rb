@@ -72,7 +72,7 @@ module SystemDrivers
       args:
         apply_base_chrome_args(
           allow_network: allow_network_hosts(example),
-          use_script_cache: headless_shell,
+          headless_shell:,
           unthrottled_frames:,
         ),
       preload_script: ("delete Document.prototype.startViewTransition;" if unthrottled_frames),
@@ -109,7 +109,7 @@ module SystemDrivers
 
   def self.apply_base_chrome_args(
     allow_network: [],
-    use_script_cache: false,
+    headless_shell: false,
     unthrottled_frames: false
   )
     # A custom --disable-features replaces the generated list. Keep the browser
@@ -141,7 +141,10 @@ module SystemDrivers
       "WebUIOmniboxAimPopup",
     ]
 
-    disabled_features << "ScriptStreaming" if use_script_cache
+    disabled_features << "ScriptStreaming" if headless_shell
+
+    js_flags = "--no-enable-lazy-source-positions"
+    js_flags += " --no-maglev --no-turbofan" if headless_shell
 
     base_args = %W[
       --disable-search-engine-choice-screen
@@ -151,7 +154,7 @@ module SystemDrivers
       --mute-audio
       --remote-allow-origins=*
       --disable-smooth-scrolling
-      --js-flags=--no-enable-lazy-source-positions
+      --js-flags=#{js_flags}
     ]
 
     base_args.push("--disable-gpu-vsync", "--disable-frame-rate-limit") if unthrottled_frames
