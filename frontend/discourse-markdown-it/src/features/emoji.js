@@ -1,8 +1,10 @@
+import { censorFn } from "pretty-text/censored-words";
 import { buildEmojiUrl, isCustomEmoji } from "pretty-text/emoji";
 import { translations } from "pretty-text/emoji/data";
 
 const MAX_NAME_LENGTH = 60;
 const ZERO_WIDTH_SPACE = 0x200b;
+const CENSOR_CHAR = String.fromCharCode(9632);
 
 function isValidEmojiPrecedingChar(charCode, state) {
   // Check common cases first (space/punct), then rare zero-width space
@@ -114,31 +116,22 @@ function getEmojiName(content, pos, state, inlineEmoji) {
   return content.slice(pos, pos + length);
 }
 
-// straight forward :smile: to emoji image
-function getEmojiTokenByName(name, state) {
-  let info;
-  if ((info = imageFor(name, state.md.options.discourse))) {
-    let token = new state.Token("emoji", "img", 0);
-    token.attrs = [
-      ["src", info.url],
-      ["title", info.title],
-      ["class", info.classes],
-      ["alt", info.title],
-      ["loading", "lazy"],
-      ["width", "20"],
-      ["height", "20"],
-    ];
+function buildEmojiToken(info, state) {
+  let token = new state.Token("emoji", "img", 0);
+  token.attrs = [
+    ["src", info.url],
+    ["title", info.title],
+    ["class", info.classes],
+    ["alt", info.title],
+    ["loading", "lazy"],
+    ["width", "20"],
+    ["height", "20"],
+  ];
 
-    return token;
-  }
+  return token;
 }
 
-function getEmojiTokenByTranslation(
-  content,
-  pos,
-  state,
-  customEmojiTranslation
-) {
+function getEmojiTranslation(content, pos, state, customEmojiTranslation) {
   translationTree =
     translationTree || buildTranslationTree(customEmojiTranslation);
 
@@ -186,10 +179,126 @@ function getEmojiTokenByTranslation(
     }
   }
 
-  let token = getEmojiTokenByName(found, state);
-  if (token) {
-    return { pos, token };
+  return { pos, name: found };
+}
+
+function matchEmojiAt(
+  content,
+  pos,
+  state,
+  enableShortcuts,
+  inlineEmoji,
+  customEmojiTranslation
+) {
+  const name = getEmojiName(content, pos, state, inlineEmoji);
+
+  if (name) {
+    const info = imageFor(name, state.md.options.discourse);
+    if (info) {
+      return { info, offset: name.length + 2 };
+    }
   }
+
+  if (enableShortcuts) {
+    // handle aliases (note: we can't do this in inline cause ; is not a split point)
+    const translation = getEmojiTranslation(
+      content,
+      pos,
+      state,
+      customEmojiTranslation
+    );
+
+    if (translation) {
+      const info = imageFor(translation.name, state.md.options.discourse);
+      if (info) {
+        return { info, offset: translation.pos - pos };
+      }
+    }
+  }
+
+  return null;
+}
+
+function findCensoredRanges(
+  content,
+  censor,
+  state,
+  enableShortcuts,
+  inlineEmoji,
+  customEmojiTranslation
+) {
+  if (!censor) {
+    return null;
+  }
+
+  const ranges = [];
+  let segStart = 0;
+
+  const scanSegment = (segEnd) => {
+    if (segEnd <= segStart) {
+      return;
+    }
+
+    const segment = content.slice(segStart, segEnd);
+    const censored = censor(segment);
+    if (censored === segment) {
+      return;
+    }
+
+    let rangeStart = -1;
+    for (let j = 0; j < segment.length; j++) {
+      if (censored[j] !== segment[j]) {
+        if (rangeStart === -1) {
+          rangeStart = j;
+        }
+      } else if (rangeStart !== -1) {
+        ranges.push({ start: segStart + rangeStart, end: segStart + j });
+        rangeStart = -1;
+      }
+    }
+    if (rangeStart !== -1) {
+      ranges.push({
+        start: segStart + rangeStart,
+        end: segStart + segment.length,
+      });
+    }
+  };
+
+  for (let i = 0; i < content.length - 1; i++) {
+    const match = matchEmojiAt(
+      content,
+      i,
+      state,
+      enableShortcuts,
+      inlineEmoji,
+      customEmojiTranslation
+    );
+
+    if (match) {
+      scanSegment(i);
+      segStart = i + match.offset;
+      i += match.offset - 1;
+    }
+  }
+
+  scanSegment(content.length);
+
+  return ranges.length > 0 ? ranges : null;
+}
+
+function applyCensoredRanges(content, censoredRanges) {
+  if (!censoredRanges || censoredRanges.length === 0) {
+    return content;
+  }
+
+  const parts = [];
+  let lastPos = 0;
+  for (const { start, end } of censoredRanges) {
+    parts.push(content.slice(lastPos, start), CENSOR_CHAR.repeat(end - start));
+    lastPos = end;
+  }
+  parts.push(content.slice(lastPos));
+  return parts.join("");
 }
 
 function applyEmoji(
@@ -199,7 +308,8 @@ function applyEmoji(
   enableShortcuts,
   inlineEmoji,
   customEmojiTranslation,
-  watchedWordsReplace,
+  watchedWordReplacers,
+  censor,
   emojiDenyList
 ) {
   let result = null;
@@ -209,20 +319,81 @@ function applyEmoji(
     content = emojiUnicodeReplacer(content);
   }
 
-  if (content && watchedWordsReplace) {
-    Object.entries(watchedWordsReplace).forEach(([regexpString, options]) => {
-      if (content.match(regexpString)) {
-        const regex = new RegExp(regexpString, "g");
-        const matches = content.match(regex);
+  if (content && watchedWordReplacers) {
+    const censoredRanges = findCensoredRanges(
+      content,
+      censor,
+      state,
+      enableShortcuts,
+      inlineEmoji,
+      customEmojiTranslation
+    );
 
-        matches.forEach(() => {
-          const matchingRegex = regex.exec(content);
-          if (matchingRegex) {
-            content = content.replace(matchingRegex[1], options.replacement);
-          }
-        });
+    for (const { regex, replacement, unicode } of watchedWordReplacers) {
+      regex.lastIndex = 0;
+      let match = regex.exec(content);
+      if (!match) {
+        continue;
       }
-    });
+
+      const parts = [];
+      let lastPos = 0;
+      let cIdx = 0;
+      let delta = 0;
+      while (match) {
+        const captured = match[1];
+        if (captured !== undefined) {
+          const matchIndex = match.index + match[0].indexOf(captured);
+          const matchEnd = matchIndex + captured.length;
+          if (matchIndex >= lastPos) {
+            let blockedByCensor = false;
+            if (censoredRanges) {
+              while (
+                cIdx < censoredRanges.length &&
+                censoredRanges[cIdx].end <= matchIndex
+              ) {
+                censoredRanges[cIdx].start += delta;
+                censoredRanges[cIdx].end += delta;
+                cIdx++;
+              }
+              if (
+                cIdx < censoredRanges.length &&
+                censoredRanges[cIdx].start < matchEnd
+              ) {
+                blockedByCensor = true;
+              }
+            }
+
+            if (!blockedByCensor) {
+              parts.push(content.slice(lastPos, matchIndex), replacement);
+              lastPos = matchEnd;
+              delta += replacement.length - captured.length;
+            }
+          }
+        }
+        if (match[0].length === 0) {
+          regex.lastIndex =
+            match.index +
+            (unicode && content.codePointAt(match.index) > 0xffff ? 2 : 1);
+        }
+        match = regex.exec(content);
+      }
+
+      if (censoredRanges) {
+        while (cIdx < censoredRanges.length) {
+          censoredRanges[cIdx].start += delta;
+          censoredRanges[cIdx].end += delta;
+          cIdx++;
+        }
+      }
+
+      if (lastPos > 0 || parts.length > 0) {
+        parts.push(content.slice(lastPos));
+        content = parts.join("");
+      }
+    }
+
+    content = applyCensoredRanges(content, censoredRanges);
   }
 
   // prevent denied emoji and aliases from being rendered
@@ -238,34 +409,16 @@ function applyEmoji(
   let end = content.length;
 
   for (let i = 0; i < content.length - 1; i++) {
-    let offset = 0;
-    let token = null;
+    const match = matchEmojiAt(
+      content,
+      i,
+      state,
+      enableShortcuts,
+      inlineEmoji,
+      customEmojiTranslation
+    );
 
-    const name = getEmojiName(content, i, state, inlineEmoji);
-
-    if (name) {
-      token = getEmojiTokenByName(name, state);
-      if (token) {
-        offset = name.length + 2;
-      }
-    }
-
-    if (enableShortcuts && !token) {
-      // handle aliases (note: we can't do this in inline cause ; is not a split point)
-      const info = getEmojiTokenByTranslation(
-        content,
-        i,
-        state,
-        customEmojiTranslation
-      );
-
-      if (info) {
-        offset = info.pos - i;
-        token = info.token;
-      }
-    }
-
-    if (token) {
+    if (match) {
       result = result || [];
 
       if (i - start > 0) {
@@ -274,10 +427,10 @@ function applyEmoji(
         result.push(text);
       }
 
-      result.push(token);
+      result.push(buildEmojiToken(match.info, state));
 
-      end = start = i + offset;
-      i += offset - 1;
+      end = start = i + match.offset;
+      i += match.offset - 1;
     }
   }
 
@@ -358,9 +511,31 @@ export function setup(helper) {
     opts.customEmoji = state.customEmoji;
     opts.emojiCDNUrl = siteSettings.external_emoji_url;
     opts.emojiDenyList = state.emojiDenyList;
+    opts.watchedWordsRegularExpressions =
+      !!siteSettings.watched_words_regular_expressions;
   });
 
   helper.registerPlugin((md) => {
+    const unicode = !md.options.discourse.watchedWordsRegularExpressions;
+    const flags = unicode ? "gu" : "g";
+    const replacers = md.options.discourse.watchedWordsReplace
+      ? Object.entries(md.options.discourse.watchedWordsReplace).map(
+          ([regexpString, options]) => ({
+            regex: new RegExp(regexpString, flags),
+            replacement: options.replacement ?? "",
+            unicode,
+          })
+        )
+      : [];
+    const watchedWordReplacers = replacers.length > 0 ? replacers : null;
+    const censoredRegexps = md.options.discourse.censoredRegexp;
+    const censor =
+      watchedWordReplacers &&
+      Array.isArray(censoredRegexps) &&
+      censoredRegexps.length > 0
+        ? censorFn(censoredRegexps, CENSOR_CHAR)
+        : null;
+
     md.core.ruler.push("emoji", (state) =>
       md.options.discourse.helpers.textReplace(state, (c, s) =>
         applyEmoji(
@@ -370,7 +545,8 @@ export function setup(helper) {
           md.options.discourse.features.emojiShortcuts,
           md.options.discourse.features.inlineEmoji,
           md.options.discourse.customEmojiTranslation,
-          md.options.discourse.watchedWordsReplace,
+          watchedWordReplacers,
+          censor,
           md.options.discourse.emojiDenyList
         )
       )

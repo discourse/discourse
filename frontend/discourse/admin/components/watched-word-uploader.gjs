@@ -23,8 +23,15 @@ export default class WatchedWordUploader extends Component {
     },
     perFileData: () => ({ action_key: this.actionKey }),
     uploadDone: () => {
+<<<<<<< refs/backport/target
       this.dialog.alert(i18n("admin.watched_words.form.upload_successful"));
       this.done();
+=======
+      if (!this.dialog.show) {
+        this.dialog.alert(i18n("admin.watched_words.form.upload_successful"));
+      }
+      this.args.done();
+>>>>>>> refs/backport/source
     },
   });
 

@@ -65,13 +65,24 @@ function processChecklist(state) {
     }
     tokens = blockTokens[j].children;
 
+<<<<<<< refs/backport/target
     // We scan from the end, to keep position when new tags are added.
     // Use reversed logic in links start/end match
     for (i = tokens.length - 1; i >= 0; i--) {
       token = tokens[i];
+=======
+    const baseLine = block.map?.[0] ?? tableRowLine;
+    const locations =
+      baseLine === undefined
+        ? new Map()
+        : markerLocations(block.content, baseLine, lineMarkerCounts);
+    const replacements = new Map();
+    let nesting = 0;
+>>>>>>> refs/backport/source
 
       nesting += token.nesting;
 
+<<<<<<< refs/backport/target
       if (token.type === "text" && nesting === 0) {
         const processed = applyCheckboxes(token.content, state);
         if (processed) {
@@ -83,6 +94,45 @@ function processChecklist(state) {
         }
       }
     }
+=======
+      if (token.type !== "checklist_candidate") {
+        nesting += token.nesting;
+        continue;
+      }
+
+      if (nesting !== 0) {
+        const text = new state.Token("text", "", 0);
+        text.content = token.content;
+        replacements.set(index, [text]);
+        continue;
+      }
+
+      const checkbox = new state.Token("check_open", "span", 1);
+      checkbox.attrs = [["class", `chcklst-box ${getClasses(token.content)}`]];
+
+      if (baseLine !== undefined && token.content !== "[X]") {
+        const location = verifiedLocation(
+          locations.get(token.meta.checklistSourceOffset)
+        );
+        if (location) {
+          checkbox.attrs.push([
+            "data-chk-src",
+            `${location.line}:${location.nth}`,
+          ]);
+        }
+      }
+
+      replacements.set(index, [
+        checkbox,
+        new state.Token("check_close", "span", -1),
+      ]);
+    }
+
+    block.children = state.md.options.discourse.helpers.applyReplacements(
+      block.children,
+      replacements
+    );
+>>>>>>> refs/backport/source
   }
 }
 
