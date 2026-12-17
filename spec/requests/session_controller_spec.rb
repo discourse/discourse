@@ -911,10 +911,22 @@ RSpec.describe SessionController do
       sso.payload
     end
 
+    it "filters the code from the logged parameters" do
+      logged_params = nil
+      callback = ->(*args) { logged_params = args.last[:params] }
+
+      ActiveSupport::Notifications.subscribed(callback, "start_processing.action_controller") do
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
+      end
+
+      expect(response.parsed_body["success"]).to eq("OK")
+      expect(logged_params["login_code"]).to eq("[FILTERED]")
+    end
+
     it "returns a 404 when login via code is disabled" do
       SiteSetting.enable_local_logins_via_code = false
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: "123456" }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: "123456" }
 
       expect(response.status).to eq(404)
     end
@@ -923,7 +935,7 @@ RSpec.describe SessionController do
       before { SiteSetting.enable_local_logins = false }
 
       it "returns a 404 because login via code is unavailable" do
-        post "/session/login-code/verify.json", params: { email: user.email, code: "123456" }
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: "123456" }
 
         expect(response.status).to eq(404)
       end
@@ -933,7 +945,7 @@ RSpec.describe SessionController do
       before { SiteSetting.enable_local_logins_via_email = false }
 
       it "returns a 404 because login via code is unavailable" do
-        post "/session/login-code/verify.json", params: { email: user.email, code: "123456" }
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: "123456" }
 
         expect(response.status).to eq(404)
       end
@@ -947,7 +959,7 @@ RSpec.describe SessionController do
       end
 
       it "returns a 403" do
-        post "/session/login-code/verify.json", params: { email: user.email, code: "123456" }
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: "123456" }
 
         expect(response.status).to eq(403)
       end
@@ -956,19 +968,19 @@ RSpec.describe SessionController do
     it "redirects home when the user is already logged in" do
       sign_in(user)
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: "123456" }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: "123456" }
 
       expect(response).to redirect_to("/")
     end
 
     it "returns a 400 for a malformed code" do
-      post "/session/login-code/verify.json", params: { email: user.email, code: "abc" }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: "abc" }
 
       expect(response.status).to eq(400)
     end
 
     it "renders an error when no code was requested" do
-      post "/session/login-code/verify.json", params: { email: user.email, code: "123456" }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: "123456" }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
@@ -978,7 +990,7 @@ RSpec.describe SessionController do
     it "renders an error for a wrong code" do
       wrong_code = code == "000000" ? "000001" : "000000"
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: wrong_code }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: wrong_code }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
@@ -989,7 +1001,7 @@ RSpec.describe SessionController do
       before { SiteSetting.site_archived = true }
 
       it "still logs in an existing user with a correct code" do
-        post "/session/login-code/verify.json", params: { email: user.email, code: }
+        post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body.dig("user", "username")).to eq(user.username)
@@ -1005,7 +1017,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: new_email,
-                 code: new_code.code,
+                 login_code: new_code.code,
                  username: "archived-new-user",
                }
         end.not_to change { User.count }
@@ -1019,7 +1031,7 @@ RSpec.describe SessionController do
 
     it "logs in an existing user with a correct code and grants fresh login trust" do
       freeze_time
-      post "/session/login-code/verify.json", params: { email: user.email, code: }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body.dig("user", "username")).to eq(user.username)
@@ -1053,7 +1065,7 @@ RSpec.describe SessionController do
       post "/session/login-code/verify.json",
            params: {
              email: secondary_code.email,
-             code: secondary_code.code,
+             login_code: secondary_code.code,
            }
       expect(response.status).to eq(200)
 
@@ -1076,7 +1088,7 @@ RSpec.describe SessionController do
              params: {
                invite_key: invite.invite_key,
                email: "attacker@example.com",
-               code:,
+               login_code: code,
                username: "invited-person",
              }
 
@@ -1094,7 +1106,11 @@ RSpec.describe SessionController do
       end
 
       it "keeps the invite and code available until a username is chosen" do
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["username_required"]).to eq(true)
@@ -1108,7 +1124,11 @@ RSpec.describe SessionController do
         SiteSetting.default_trust_level = 0
         SiteSetting.default_invitee_trust_level = 2
 
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["username_required"]).to eq(true)
@@ -1118,7 +1138,11 @@ RSpec.describe SessionController do
       it "activates an existing inactive invitee and keeps them signed in" do
         user.update!(email: invite.email, active: false)
 
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["error"]).to be_nil
@@ -1134,7 +1158,11 @@ RSpec.describe SessionController do
       it "redeems an invite addressed to an existing user's secondary email" do
         Fabricate(:secondary_email, user:, email: invite.email)
 
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["error"]).to be_nil
@@ -1154,7 +1182,11 @@ RSpec.describe SessionController do
           suspended_at: Time.zone.now,
         )
 
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body).to eq(
@@ -1173,7 +1205,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                invite_key: invite.invite_key,
-               code:,
+               login_code: code,
              },
              headers: {
                "REMOTE_ADDR" => "192.0.2.1",
@@ -1200,7 +1232,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                invite_key: invite.invite_key,
-               code:,
+               login_code: code,
              },
              headers: {
                "REMOTE_ADDR" => "192.0.2.1",
@@ -1219,7 +1251,11 @@ RSpec.describe SessionController do
         SiteSetting.must_approve_users = true
         user.update!(email: invite.email, approved: false)
 
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["error"]).to eq(I18n.t("login.not_approved"))
@@ -1231,7 +1267,11 @@ RSpec.describe SessionController do
       it "does not consume the code when the invite expires before verification" do
         invite.update!(expires_at: 1.day.ago)
 
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
@@ -1248,7 +1288,7 @@ RSpec.describe SessionController do
            params: {
              invite_key: invite.invite_key,
              email: user.email,
-             code:,
+             login_code: code,
            }
 
       expect(response.status).to eq(200)
@@ -1281,7 +1321,7 @@ RSpec.describe SessionController do
              params: {
                invite_key: invite.invite_key,
                email: secondary_code.email,
-               code: secondary_code.code,
+               login_code: secondary_code.code,
              }
         expect(response.status).to eq(200)
 
@@ -1302,7 +1342,7 @@ RSpec.describe SessionController do
              params: {
                invite_key: invite.invite_key,
                email: secondary_email.email,
-               code: secondary_code.code,
+               login_code: secondary_code.code,
              }
 
         expect(response.status).to eq(200)
@@ -1321,7 +1361,7 @@ RSpec.describe SessionController do
              params: {
                invite_key: invite.invite_key,
                email: login_code.email,
-               code:,
+               login_code: code,
              }
 
         expect(response.status).to eq(200)
@@ -1339,7 +1379,11 @@ RSpec.describe SessionController do
       before { user.update!(email: invite.email) }
 
       it "requires the second factor before redeeming the invite" do
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["second_factor_required"]).to eq(true)
@@ -1350,7 +1394,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                invite_key: invite.invite_key,
-               code:,
+               login_code: code,
                second_factor_token: ROTP::TOTP.new(user_second_factor.data).now,
                second_factor_method: UserSecondFactor.methods[:totp],
              }
@@ -1365,7 +1409,7 @@ RSpec.describe SessionController do
     it "follows a pending DiscourseConnect provider handoff for an existing user" do
       begin_discourse_connect_provider_handoff
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
 
       expect(response.status).to eq(302)
       expect(response.location).to start_with("http://ask.example.com/sso")
@@ -1382,7 +1426,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                invite_key: invite.invite_key,
-               code:,
+               login_code: code,
                username: "invited-person",
              }
 
@@ -1396,7 +1440,11 @@ RSpec.describe SessionController do
         user.update!(email: invite.email)
         begin_discourse_connect_provider_handoff
 
-        post "/session/login-code/verify.json", params: { invite_key: invite.invite_key, code: }
+        post "/session/login-code/verify.json",
+             params: {
+               invite_key: invite.invite_key,
+               login_code: code,
+             }
 
         expect(response.status).to eq(302)
         expect(response.location).to start_with("http://ask.example.com/sso")
@@ -1415,7 +1463,7 @@ RSpec.describe SessionController do
       post "/session/login-code/verify.json",
            params: {
              email: alias_email,
-             code: alias_login_code.code,
+             login_code: alias_login_code.code,
            }
 
       expect(response.status).to eq(200)
@@ -1427,7 +1475,7 @@ RSpec.describe SessionController do
     it "does not log in a suspended user" do
       user.update!(suspended_till: 2.days.from_now, suspended_at: Time.zone.now)
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body["reason"]).to eq("suspended")
@@ -1437,7 +1485,7 @@ RSpec.describe SessionController do
     it "shows the pending approval result for an existing unapproved user" do
       SiteSetting.must_approve_users = true
 
-      post "/session/login-code/verify.json", params: { email: user.email, code: }
+      post "/session/login-code/verify.json", params: { email: user.email, login_code: code }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body).to eq("pending_approval" => true)
@@ -1453,7 +1501,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username:,
                }
 
@@ -1470,7 +1518,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                username: "valid-chosen-name",
              }
 
@@ -1482,7 +1530,11 @@ RSpec.describe SessionController do
         Jobs.run_immediately!
         SiteSetting.must_approve_users = true
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
         signup_token = response.parsed_body["signup_token"]
 
         %w[MoDeRaToR ACCOUNT-CREATED].each do |username|
@@ -1512,7 +1564,11 @@ RSpec.describe SessionController do
         SiteSetting.full_name_requirement = "required_at_signup"
         user_field = Fabricate(:user_field, name: "Occupation")
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         signup_token = response.parsed_body["signup_token"]
         expect(response.status).to eq(200)
@@ -1554,7 +1610,11 @@ RSpec.describe SessionController do
       it "allows correcting an invalid password without consuming the verified proof" do
         SiteSetting.must_approve_users = true
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
         signup_token = response.parsed_body["signup_token"]
 
         post "/session/login-code/verify.json",
@@ -1597,7 +1657,11 @@ RSpec.describe SessionController do
       it "rejects an expired or reused signup proof" do
         SiteSetting.must_approve_users = true
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
         signup_token = response.parsed_body["signup_token"]
 
         freeze_time 11.minutes.from_now do
@@ -1611,7 +1675,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code: fresh_code.code,
+               login_code: fresh_code.code,
              }
         fresh_token = response.parsed_body["signup_token"]
         post "/session/login-code/verify.json",
@@ -1635,7 +1699,11 @@ RSpec.describe SessionController do
       it "does not turn a signup continuation into an existing-account login" do
         SiteSetting.must_approve_users = true
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
         signup_token = response.parsed_body["signup_token"]
         existing_user = Fabricate(:user, email: "newuser@example.com")
         Fabricate(:user_second_factor_totp, user: existing_user)
@@ -1659,7 +1727,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: " NEWUSER@example.com ",
-               code:,
+               login_code: code,
                username: "newuser",
              }
 
@@ -1673,7 +1741,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                generated_username: true,
              }
 
@@ -1696,7 +1764,11 @@ RSpec.describe SessionController do
           .times(4)
           .returns("moderator", "account-created", "admin", "account-created")
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(
           response.parsed_body.slice("username_required", "generated_username", "username"),
@@ -1726,11 +1798,15 @@ RSpec.describe SessionController do
           .with("second-candidate")
           .returns(false)
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
+             }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
                username: "first-candidate",
              }
 
@@ -1758,13 +1834,17 @@ RSpec.describe SessionController do
         plugin_instance.register_modifier(:email_login_code_username_mode, &modifier)
         UserNameSuggester.stubs(:suggest).returns("first-candidate", "second-candidate")
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
         Fabricate(:user, username: response.parsed_body["username"])
 
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                username: "first-candidate",
              }
 
@@ -1781,7 +1861,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                username: "second-candidate",
                generated_username: false,
              }
@@ -1811,7 +1891,11 @@ RSpec.describe SessionController do
         modifier = proc { |_, _, _, _, _| :generated }
         plugin_instance.register_modifier(:email_login_code_username_mode, &modifier)
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
         proof_key = "#{SessionController::GENERATED_USERNAME_SIGNUP_KEY_PREFIX}#{login_code.id}"
         expect(request.server_session[proof_key]).to be_present
 
@@ -1820,7 +1904,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: existing_user.email,
-               code: existing_code.code,
+               login_code: existing_code.code,
              }
 
         expect(session[:current_user_id]).to eq(existing_user.id)
@@ -1842,7 +1926,11 @@ RSpec.describe SessionController do
         SiteSetting.default_trust_level = 1
         SiteSetting.default_invitee_trust_level = 2
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["username_required"]).to eq(true)
@@ -1850,12 +1938,20 @@ RSpec.describe SessionController do
       end
 
       it "tells the deferred avatar selector whether the avatar can be edited" do
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.parsed_body["can_edit_avatar"]).to eq(true)
 
         SiteSetting.auth_overrides_avatar = true
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.parsed_body["can_edit_avatar"]).to eq(false)
       end
@@ -1863,7 +1959,11 @@ RSpec.describe SessionController do
       it "waits for username selection before creating or authenticating an account" do
         User.set_callback(:create, :after, :ensure_in_trust_level_group)
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["username_required"]).to eq(true)
@@ -1876,7 +1976,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                username: "chosen-name",
              }
 
@@ -1897,7 +1997,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                username: "chosen-name",
              }
 
@@ -1911,7 +2011,11 @@ RSpec.describe SessionController do
       it "defers a pending DiscourseConnect provider handoff until signup is complete" do
         payload = begin_discourse_connect_provider_handoff
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.parsed_body["username_required"]).to eq(true)
         expect(cookies[:sso_payload]).to be_present
@@ -1920,7 +2024,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                username: "chosen-name",
              }
 
@@ -1934,7 +2038,11 @@ RSpec.describe SessionController do
         SiteSetting.enable_random_usernames = true
         SiteSetting.use_email_for_username_and_name_suggestions = false
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.parsed_body["username"]).to match(/\A[A-Z][a-z]+[A-Z][a-z]+\d+\z/)
       end
@@ -1949,7 +2057,11 @@ RSpec.describe SessionController do
         SiteSetting.random_username_nouns = "隼"
         SiteSetting.unicode_usernames = false
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.parsed_body["username_required"]).to eq(true)
         expect(response.parsed_body["username"]).to be_nil
@@ -1959,7 +2071,11 @@ RSpec.describe SessionController do
       it "derives the username from the email when email-based suggestions are on" do
         SiteSetting.use_email_for_username_and_name_suggestions = true
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.parsed_body["username"]).to eq("newuser")
       end
@@ -1968,7 +2084,11 @@ RSpec.describe SessionController do
         SiteSetting.use_email_for_username_and_name_suggestions = true
         Fabricate(:user, username: "newuser")
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.parsed_body["username"]).to eq("newuser1")
       end
@@ -1980,7 +2100,11 @@ RSpec.describe SessionController do
           SiteSetting.enable_random_usernames = true
           SiteSetting.use_email_for_username_and_name_suggestions = true
 
-          post "/session/login-code/verify.json", params: { email: "----@example.com", code: }
+          post "/session/login-code/verify.json",
+               params: {
+                 email: "----@example.com",
+                 login_code: code,
+               }
 
           expect(response.parsed_body["username_required"]).to eq(true)
           expect(response.parsed_body["username"]).to match(/\A[A-Z][a-z]+[A-Z][a-z]+\d+\z/)
@@ -1990,7 +2114,11 @@ RSpec.describe SessionController do
       it "renders an error when registrations are disabled" do
         SiteSetting.allow_new_registrations = false
 
-        post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+        post "/session/login-code/verify.json",
+             params: {
+               email: "newuser@example.com",
+               login_code: code,
+             }
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["error"]).to eq(I18n.t("login.new_registrations_disabled"))
@@ -2005,7 +2133,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: "newuser@example.com",
-               code:,
+               login_code: code,
                username: "chosen-name",
              },
              env: {
@@ -2027,7 +2155,11 @@ RSpec.describe SessionController do
         fab!(:user_field)
 
         it "asks for the fields without consuming the code, then creates the user with them" do
-          post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+          post "/session/login-code/verify.json",
+               params: {
+                 email: "newuser@example.com",
+                 login_code: code,
+               }
 
           expect(response.status).to eq(200)
           expect(response.parsed_body["user_fields_required"]).to eq(true)
@@ -2037,7 +2169,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  user_fields: {
                    user_field.id.to_s => "Dev",
                  },
@@ -2050,7 +2182,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email: "newuser@example.com",
-                 code:,
+                 login_code: code,
                  username: "chosen-name",
                  user_fields: {
                    user_field.id.to_s => "Dev",
