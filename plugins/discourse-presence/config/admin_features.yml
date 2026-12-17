@@ -9,5 +9,6 @@ features:
     icon: signal
     current_href: /admin/site_settings/category/all_results?filter=presence
     plugin: discourse-presence
+    toggle_setting: presence_enabled
   tabs:
   - id: settings

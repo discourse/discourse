@@ -8,5 +8,6 @@ features:
     icon: book
     current_href: /admin/plugins/discourse-doc-categories
     plugin: discourse-doc-categories
+    toggle_setting: documentation_enabled
   tabs:
   - id: settings

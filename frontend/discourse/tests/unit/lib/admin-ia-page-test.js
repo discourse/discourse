@@ -10,8 +10,31 @@ const item = route("adminFeatures.item", {
 module("Unit | Lib | admin IA page", function () {
   test("names pages for history and favorites", function (assert) {
     assert.deepEqual(
-      pageForRoute(route("adminFeatures.item.tab", { tab_id: "fonts" }, item)),
-      { title: "Branding › Fonts", icon: "palette" }
+      pageForRoute(
+        route("adminFeatures.item.tab", { tab_id: "color-palettes" }, item)
+      ),
+      { title: "Branding › Color palettes", icon: "palette" }
+    );
+    assert.strictEqual(
+      pageForRoute(
+        route("adminFeatures.item.tab", { tab_id: "settings" }, item)
+      ).title,
+      "Branding › Settings",
+      "a tool's settings, whichever tabs they were"
+    );
+    assert.strictEqual(
+      pageForRoute(
+        route(
+          "adminFeatures.item.index",
+          {},
+          {
+            ...item,
+            params: { section_id: "appearance", item_id: "navigation" },
+          }
+        )
+      ).title,
+      "Navigation",
+      "a page without tabs is named by its feature"
     );
     assert.deepEqual(
       pageForRoute(

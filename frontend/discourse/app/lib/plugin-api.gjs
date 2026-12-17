@@ -2984,11 +2984,16 @@ class _PluginApi {
    * @param {string} [feature.after] - The id of the item to follow; last if missing.
    * @param {Object} feature.item - `id`, `icon`, the `plugin` id whose admin
    * pages the feature covers, and optionally `name`, `description`,
-   * `toggleSetting` (the setting that switches it on), `isNew`, `ai`.
+   * `toggleSetting` (the setting that switches it on), `isNew`, `ai`,
+   * `workspace` (`true` for a product with its own navigation: its card
+   * opens the product's admin page).
    * @param {Object[]} feature.tabs - `id`, optionally `name`, `moderator`
    * (moderators can use the tab; the feature then shows in Moderation),
    * `toggleSetting`, and either `settings` (names, or `{ common, advanced,
    * legacy }`) or a `route` (with `routeModels`, `covers`) or `href`.
+   * Settings become a section of the feature's page and a page of records
+   * stays a tab; set `kind` (`"settings"`, `"editor"` or `"list"`) when a
+   * tab is not what its options suggest.
    */
   addAdminFeature(feature) {
     addAdminFeature(feature);

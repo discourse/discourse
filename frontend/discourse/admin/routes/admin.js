@@ -30,8 +30,13 @@ export default class AdminRoute extends DiscourseRoute {
     return i18n("admin_title");
   }
 
-  activate() {
+  // Before the feature routes build their models, which leave out tabs
+  // whose route isn't loaded.
+  beforeModel() {
     setAdminIaRouter(this.router);
+  }
+
+  activate() {
     if (this.#usesNewNavigation) {
       this.adminFeaturesFavorites.load();
       this.adminFeaturesHistory.load();
@@ -92,7 +97,7 @@ export default class AdminRoute extends DiscourseRoute {
     if (page) {
       this.adminFeaturesHistory.record({
         ...page,
-        url: this.router.currentURL,
+        url: this.router.currentURL.replace(/#.*$/, ""),
       });
     }
   }

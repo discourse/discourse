@@ -15,28 +15,96 @@ describe "Admin new navigation" do
     visit "/admin"
     find(section_link("your-site")).click
     find(".admin-feature-card[data-feature-id='about-your-site'] .admin-feature-card__link").click
-    find(".admin-feature-item__tab[data-tab-id='legal'] a").click
+
+    expect(page).to have_current_path("/admin/features/your-site/about-your-site")
+    expect(page).to have_no_css(".admin-feature-item__tab")
 
     settings_page.submit_setting_with_keyboard("tos_url", "https://example.com/tos")
 
-    expect(page).to have_current_path("/admin/features/your-site/about-your-site/legal")
     expect(page).to have_css("#{section_link("your-site")}.active")
     try_until_success { expect(SiteSetting.tos_url).to eq("https://example.com/tos") }
   end
 
-  it "shows About your site as today's About form, with the rest in All settings" do
-    visit "/admin/features/your-site/about-your-site/general"
-    expect(page).to have_css(".admin-config-area-about__general-settings-section")
+  it "lands an old tab URL on the feature page, at the section the tab became" do
+    visit "/admin/features/your-site/about-your-site/legal"
 
-    find(".admin-feature-tab__advanced").click
-
-    expect(page).to have_css(".admin-all-settings__tab", text: "About your site")
-    expect(page).to have_css("[data-setting='site_contact_group_name']")
-    expect(page).to have_no_css("[data-setting='tos_url']")
+    expect(page).to have_current_path(
+      %r{/admin/features/your-site/about-your-site#legal\z},
+      url: true,
+    )
+    expect(page).to have_css(".admin-feature-section#legal [data-setting='tos_url']")
+    expect(page).to have_css(
+      ".admin-feature-section#general .admin-config-area-about__general-settings-section",
+    )
+    expect(page).to have_css(".admin-feature-toc__link", count: 3)
+    expect(page).to have_no_css(".admin-feature-item__tab")
     expect(page).to have_css("#{section_link("your-site")}.active")
+  end
 
-    find(".admin-all-settings__back").click
-    expect(page).to have_current_path("/admin/features/your-site/about-your-site/general")
+  it "opens a favorite saved for an old tab URL at its section" do
+    AdminFavoritePage.create!(
+      user: admin,
+      url: "/admin/features/organize-and-publish/tracking-and-seo/crawlers",
+      title: "Tracking & SEO › Crawlers",
+      position: 1,
+    )
+    visit "/admin"
+
+    find("[data-section-name='admin-favorites'] li[data-sidebar-custom-link] a").click
+
+    expect(page).to have_current_path(
+      %r{/admin/features/organize-and-publish/tracking-and-seo#crawlers\z},
+      url: true,
+    )
+    expect(page).to have_css(".admin-feature-section#crawlers .row.setting")
+    expect(page).to have_css(".admin-feature-section#robots-txt .robots-txt-input")
+  end
+
+  it "shows every setting of a feature on its page, and only the changed ones when asked" do
+    SiteSetting.blocked_crawler_user_agents = "badbot"
+    visit "/admin/features/organize-and-publish/tracking-and-seo"
+
+    expect(page).to have_css(".admin-feature-section", count: 4)
+    expect(page).to have_css(".admin-feature-filter__summary", text: "1 changed")
+
+    find(".admin-feature-filter__changed input").click
+
+    expect(page).to have_css(".admin-feature-section .row.setting", count: 1)
+    expect(page).to have_css(".row.setting[data-setting='blocked_crawler_user_agents']")
+  end
+
+  it "has Permalinks as its own feature: the list, then its settings" do
+    Fabricate(:permalink, external_url: "https://example.com")
+    visit "/admin/features/organize-and-publish"
+    find(".admin-feature-card[data-feature-id='permalinks'] .admin-feature-card__link").click
+
+    expect(page).to have_current_path("/admin/features/organize-and-publish/permalinks/permalinks")
+    expect(page).to have_css(".admin-feature-item__tab[data-tab-id='permalinks']", text: "(1)")
+    expect(page).to have_css(".admin-feature-tab__page-embed .admin-permalink-item")
+
+    find(".admin-feature-item__tab[data-tab-id='settings'] a").click
+
+    expect(page).to have_css(".row.setting[data-setting='permalink_normalizations']")
+  end
+
+  it "flips a feature with the same switch on its card and its page" do
+    visit "/admin/features/recognition/badges"
+    page_toggle =
+      PageObjects::Components::DToggleSwitch.new(".admin-feature-status .d-toggle-switch__checkbox")
+    expect(page_toggle).to be_checked
+    expect(page).to have_no_css(".row.setting[data-setting='enable_badges']")
+
+    page_toggle.toggle
+    PageObjects::Components::Dialog.new.click_danger
+    expect(page_toggle).to be_unchecked
+    try_until_success { expect(SiteSetting.enable_badges).to eq(false) }
+
+    visit "/admin/features"
+    card_toggle =
+      PageObjects::Components::DToggleSwitch.new(
+        ".admin-feature-card[data-feature-id='badges'] .d-toggle-switch__checkbox",
+      )
+    expect(card_toggle).to be_unchecked
   end
 
   it "embeds today's page in the feature's tab" do
@@ -101,11 +169,11 @@ describe "Admin new navigation" do
   end
 
   it "keeps history and favorites per admin, shown on Home" do
-    visit "/admin/features/appearance/branding/fonts"
+    visit "/admin/features/appearance/branding/color-palettes"
     find(".admin-feature-favorite").click
     visit "/admin"
 
-    expect(page).to have_css(".admin-home__group", text: "Branding › Fonts")
+    expect(page).to have_css(".admin-home__group", text: "Branding › Color palettes")
     expect(page).to have_css(".sidebar-section[data-section-name='admin-favorites']")
   end
 

@@ -1,18 +1,34 @@
-import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import {
   setupTabSettings,
+  stubSiteSettings,
   translationShortcut,
 } from "discourse/tests/helpers/admin-ia-helpers";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
+const tabIds = () =>
+  findAll(".admin-feature-item__tab").map((tab) => tab.dataset.tabId);
+
+const sectionIds = () =>
+  findAll(".admin-feature-section").map((part) => part.dataset.sectionId);
+
 acceptance("Admin - new navigation (spike)", function (needs) {
   needs.user({ admin: true, visibleGroups: [AUTO_GROUPS.admins] });
-  setupTabSettings(needs.hooks);
+  setupTabSettings(needs.hooks, {
+    "branding/fonts": { common: ["base_font"] },
+    "navigation/settings": { common: ["top_menu"] },
+    "permalinks/settings": { common: ["permalink_normalizations"] },
+    "tracking-and-seo/analytics": { common: ["ga_universal_tracking_code"] },
+    "tracking-and-seo/crawlers": { common: ["blocked_crawler_user_agents"] },
+    "tracking-and-seo/search-engines": {
+      common: ["allow_index_in_robots_txt"],
+    },
+  });
   needs.settings({
     admin_new_navigation: true,
     enable_command_center: false,
@@ -51,6 +67,13 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       helper.response({ pages: [] })
     );
     server.get("/admin/api/keys", () => helper.response({ keys: [] }));
+    server.get("/admin/permalinks.json", () => helper.response([]));
+    server.get("/admin/config/colors", () =>
+      helper.response({ palettes: [], extras: {} })
+    );
+    server.get("/admin/customize/robots", () =>
+      helper.response({ robots_txt: "User-agent: *", overridden: false })
+    );
     server.get("/admin/themes", () =>
       helper.response({
         themes: [
@@ -184,7 +207,8 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.dom(".admin-feature-card[data-feature-id='watched-words']").exists();
   });
 
-  test("item page shows tabs with common settings first", async function (assert) {
+  test("a tool opens on its first list, with Settings last", async function (assert) {
+    stubSiteSettings();
     await visit("/admin/features/appearance");
     await click(
       ".admin-feature-card[data-feature-id='branding'] .admin-feature-card__link"
@@ -192,30 +216,187 @@ acceptance("Admin - new navigation (spike)", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/features/appearance/branding/logo"
+      "/admin/features/appearance/branding/color-palettes"
     );
     assert.dom(".d-page-header__title").hasText("Branding");
-    assert.dom(".admin-feature-item__tab").exists({ count: 3 });
-    assert.dom(".admin-feature-tab[data-tab-id='logo']").exists();
-    assert.dom(".admin-feature-tab__advanced").exists();
+    assert.deepEqual(tabIds(), ["color-palettes", "settings"]);
+    assert.dom(".admin-feature-tab[data-tab-id='color-palettes']").exists();
 
-    await click(".admin-feature-item__tab[data-tab-id='fonts'] a");
+    await click(".admin-feature-item__tab[data-tab-id='settings'] a");
     assert.strictEqual(
       currentURL(),
-      "/admin/features/appearance/branding/fonts"
+      "/admin/features/appearance/branding/settings"
+    );
+    assert.deepEqual(
+      sectionIds(),
+      ["logo", "fonts"],
+      "the former settings tabs are its sections"
+    );
+    assert
+      .dom("[data-section-id='logo'] .row.setting")
+      .exists({ count: 3 }, "common and advanced settings, all in place");
+  });
+
+  test("a simple feature is one page of settings, without tabs", async function (assert) {
+    stubSiteSettings();
+    await visit("/admin/features/appearance");
+    await click(
+      ".admin-feature-card[data-feature-id='navigation'] .admin-feature-card__link"
+    );
+
+    assert.strictEqual(currentURL(), "/admin/features/appearance/navigation");
+    assert.dom(".admin-feature-item__tab").doesNotExist();
+    assert.dom(".admin-feature-sections").exists();
+    assert.true(document.title.startsWith("Navigation - "));
+  });
+
+  test("a settings area has sections and no tabs", async function (assert) {
+    stubSiteSettings();
+    await visit("/admin/features/organize-and-publish/tracking-and-seo");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/organize-and-publish/tracking-and-seo"
+    );
+    assert.dom(".admin-feature-item__tab").doesNotExist();
+    assert.deepEqual(
+      sectionIds(),
+      ["analytics", "search-engines", "crawlers", "robots-txt"],
+      "the robots.txt editor is its last section"
+    );
+    assert
+      .dom(".admin-feature-toc__link")
+      .exists({ count: 4 }, "with a list of its sections");
+    assert.dom(".admin-feature-section#robots-txt .robots-txt-input").exists();
+  });
+
+  test("an old tab URL lands on the feature page, at the section the tab became", async function (assert) {
+    stubSiteSettings();
+    await visit(
+      "/admin/features/organize-and-publish/tracking-and-seo/crawlers"
+    );
+
+    assert.strictEqual(
+      this.owner.lookup("service:router").location.getURL(),
+      "/admin/features/organize-and-publish/tracking-and-seo#crawlers"
+    );
+    assert.dom(".admin-feature-section#crawlers").exists();
+    assert.dom(".admin-feature-item__tab").doesNotExist();
+  });
+
+  test("an old tab URL of a tool lands in its Settings tab", async function (assert) {
+    stubSiteSettings();
+    await visit("/admin/features/appearance/branding/fonts");
+
+    assert.strictEqual(
+      this.owner.lookup("service:router").location.getURL(),
+      "/admin/features/appearance/branding/settings#fonts"
+    );
+    assert.dom(".admin-feature-section#fonts").exists();
+  });
+
+  test("an old URL of a tab that moved opens it in its new feature", async function (assert) {
+    await visit(
+      "/admin/features/organize-and-publish/tracking-and-seo/permalinks"
+    );
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/organize-and-publish/permalinks/permalinks"
     );
   });
 
-  test("a feature's breadcrumbs and title name its section and tab", async function (assert) {
-    await visit("/admin/features/appearance/branding/fonts");
+  test("Permalinks is a tool: its list with a count, then Settings", async function (assert) {
+    pretender.get("/admin/permalinks.json", () => {
+      assert.step("permalinks");
+      return response([
+        { id: 1, url: "old-forum", external_url: "https://example.com" },
+        { id: 2, url: "old-blog", external_url: "https://example.com" },
+      ]);
+    });
+
+    await visit("/admin/features/organize-and-publish/permalinks");
+    assert.verifySteps(["permalinks"], "the list is asked for once");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/organize-and-publish/permalinks/permalinks"
+    );
+    assert.deepEqual(tabIds(), ["permalinks", "settings"]);
+    assert
+      .dom(".admin-feature-item__tab[data-tab-id='permalinks']")
+      .hasText("Permalinks (2)");
+    assert.dom(".admin-permalink-item").exists({ count: 2 });
+  });
+
+  test("a feature's breadcrumbs and title name its section and list", async function (assert) {
+    await visit("/admin/features/appearance/branding/color-palettes");
 
     assert
       .dom(".d-breadcrumbs__item")
-      .exists({ count: 3 }, "Admin › Appearance › Branding, no Features level");
+      .exists(
+        { count: 4 },
+        "Admin › Appearance › Branding › Color palettes, no Features level"
+      );
     assert
       .dom(".d-breadcrumbs__item:nth-child(2) a")
       .hasAttribute("href", "/admin/features/appearance");
-    assert.true(document.title.startsWith("Fonts - Branding - "));
+    assert.true(document.title.startsWith("Color palettes - Branding - "));
+  });
+
+  test("a feature's switch is one control on its card and its page", async function (assert) {
+    stubSiteSettings({
+      poll_enabled: { type: "bool", value: "true", default: "true" },
+    });
+    pretender.put("/admin/site_settings/poll_enabled", () => response({}));
+    withPluginApi((api) =>
+      api.addAdminFeature({
+        section: "talk-together",
+        item: {
+          id: "polls",
+          name: "Polls",
+          icon: "chart-bar",
+          toggleSetting: "poll_enabled",
+        },
+        tabs: [
+          {
+            id: "settings",
+            name: "Settings",
+            settings: ["poll_enabled", "poll_limit"],
+          },
+        ],
+      })
+    );
+    const card = ".admin-feature-card[data-feature-id='polls']";
+
+    await visit("/admin/features/talk-together");
+    assert.dom(`${card} .d-toggle-switch__checkbox`).hasAria("checked", "true");
+    assert
+      .dom(`${card} .admin-feature-card__destination`)
+      .hasText("2 settings");
+
+    await click(`${card} .d-toggle-switch__checkbox`);
+    await click(".dialog-footer .btn-danger");
+    assert
+      .dom(`${card} .d-toggle-switch__checkbox`)
+      .hasAria("checked", "false");
+
+    // A changed setting makes the next navigation a page load, which would
+    // take the test page with it.
+    this.owner.lookup("service:session").requiresRefresh = false;
+    await click(`${card} .admin-feature-card__link`);
+
+    assert.strictEqual(currentURL(), "/admin/features/talk-together/polls");
+    assert
+      .dom(".admin-feature-status .d-toggle-switch__checkbox")
+      .hasAria("checked", "false", "the page shows what the card set");
+    assert
+      .dom(".admin-feature-status__summary")
+      .hasText("2 settings · 1 changed");
+    assert
+      .dom(".row.setting[data-setting='poll_enabled']")
+      .doesNotExist("the switch's setting is not also a row");
+    assert.dom(".row.setting[data-setting='poll_limit']").exists();
   });
 
   test("plugins can add a feature to a section", async function (assert) {
@@ -234,16 +415,25 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       ".admin-feature-card[data-feature-id='polls'] .admin-feature-card__link"
     );
 
-    assert.strictEqual(
-      currentURL(),
-      "/admin/features/talk-together/polls/settings"
-    );
+    assert.strictEqual(currentURL(), "/admin/features/talk-together/polls");
     assert.dom(".d-page-header__title").hasText("Polls");
   });
 
-  test("a feature whose first tab is a page elsewhere opens that page", async function (assert) {
-    await visit("/admin/features/analytics/dashboard");
+  test("a feature whose only page lives elsewhere links to it from its own page", async function (assert) {
+    await visit("/admin/features/analytics");
+    await click(
+      ".admin-feature-card[data-feature-id='dashboard'] .admin-feature-card__link"
+    );
 
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/analytics/dashboard/highlights"
+    );
+    assert
+      .dom(".admin-feature-tab__page")
+      .hasText("Manage Dashboard", "named after the feature");
+
+    await click(".admin-feature-tab__page");
     assert.strictEqual(currentURL(), "/admin/dashboard");
   });
 
@@ -264,13 +454,32 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   });
 
   test("a section with one feature opens it", async function (assert) {
-    await visit("/admin/features/organize-and-publish");
+    await visit("/admin/features/talk-together");
 
     assert.strictEqual(
       currentURL(),
-      "/admin/features/organize-and-publish/tracking-and-seo/analytics"
+      "/admin/features/talk-together/discussion"
     );
-    assert.dom(".admin-feature-item__tab").exists({ count: 5 });
+    assert.dom(".admin-feature-sections").exists();
+  });
+
+  test("a hub finds a feature by a setting placed on it", async function (assert) {
+    stubSiteSettings();
+    await visit("/admin/features/organize-and-publish");
+    assert.dom(".admin-feature-card").exists({ count: 2 });
+
+    await fillIn(".admin-feature-hub__filter", "digest logo");
+    assert.dom(".admin-feature-card").doesNotExist("placed on another hub");
+
+    await fillIn(".admin-feature-hub__filter", "permalink normalizations");
+    assert
+      .dom(".admin-feature-card")
+      .exists({ count: 1 }, "matched through its settings");
+    assert
+      .dom(
+        ".admin-feature-card[data-feature-id='permalinks'] .admin-feature-card__match"
+      )
+      .hasText("permalink normalizations");
   });
 
   test("shortcut tiles go to the canonical item", async function (assert) {
@@ -288,12 +497,12 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   });
 
   test("starring a feature adds it to Favorites in the sidebar", async function (assert) {
-    await visit("/admin/features/appearance/branding/fonts");
+    await visit("/admin/features/appearance/branding/color-palettes");
     await click(".admin-feature-favorite");
 
     assert
       .dom(".sidebar-section[data-section-name='admin-favorites']")
-      .includesText("Branding › Fonts");
+      .includesText("Branding › Color palettes");
   });
 
   test("any admin page can be added to Favorites and removed again", async function (assert) {
@@ -321,14 +530,14 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   });
 
   test("Home greets the admin and suggests recent pages", async function (assert) {
-    await visit("/admin/features/appearance/branding/logo");
+    await visit("/admin/features/appearance/branding/settings");
     await visit("/admin");
 
     const user = this.owner.lookup("service:current-user");
     assert
       .dom(".admin-home__greeting")
       .includesText(user.name || user.username);
-    assert.dom(".admin-home").includesText("Branding › Logo");
+    assert.dom(".admin-home").includesText("Branding › Settings");
   });
 
   test("admin search is the command center, not the sidebar", async function (assert) {
@@ -349,6 +558,9 @@ acceptance("Admin - new navigation (spike)", function (needs) {
 acceptance("Admin - new navigation (spike) - change off", function (needs) {
   needs.user({ admin: true });
   needs.settings({ admin_new_navigation: false });
+  needs.pretender((server, helper) => {
+    server.get("/admin/permalinks.json", () => helper.response([]));
+  });
 
   test("the new pages go to the dashboard", async function (assert) {
     await visit("/admin");
@@ -360,6 +572,25 @@ acceptance("Admin - new navigation (spike) - change off", function (needs) {
     await visit("/admin/users/1/eviltrout");
 
     assert.strictEqual(currentURL(), "/admin/users/1/eviltrout");
+  });
+
+  test("feature pages and their old tab URLs go to the dashboard", async function (assert) {
+    await visit("/admin/features/organize-and-publish/tracking-and-seo");
+    assert.strictEqual(currentURL(), "/admin");
+
+    await visit(
+      "/admin/features/organize-and-publish/tracking-and-seo/crawlers"
+    );
+    assert.strictEqual(currentURL(), "/admin");
+    assert.dom(".admin-feature-item").doesNotExist();
+  });
+
+  test("today's admin pages stay where they are", async function (assert) {
+    await visit("/admin/config/permalinks");
+    assert.strictEqual(currentURL(), "/admin/config/permalinks");
+    assert
+      .dom(".sidebar-section[data-section-name='admin-features']")
+      .doesNotExist("with today's sidebar");
   });
 });
 

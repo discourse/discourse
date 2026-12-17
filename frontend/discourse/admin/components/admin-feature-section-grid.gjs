@@ -42,12 +42,17 @@ export default class AdminFeatureSectionGrid extends Component {
           <AdminFeatureGrid
             @hideModeratorBadge={{eq group.id "moderators"}}
             @items={{group.items}}
+            @matchesFor={{@matchesFor}}
             @sectionId={{@sectionId}}
           />
         </section>
       {{/each}}
     {{else}}
-      <AdminFeatureGrid @items={{@items}} @sectionId={{@sectionId}} />
+      <AdminFeatureGrid
+        @items={{@items}}
+        @matchesFor={{@matchesFor}}
+        @sectionId={{@sectionId}}
+      />
     {{/if}}
   </template>
 }

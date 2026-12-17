@@ -18,6 +18,7 @@ export default class AdminFeatureRobotsTxt extends Component {
   async load() {
     try {
       this.robots = await ajax("/admin/customize/robots");
+      this.args.onOverriddenChange?.(this.robots.overridden);
     } catch (error) {
       popupAjaxError(error);
     }
@@ -25,7 +26,11 @@ export default class AdminFeatureRobotsTxt extends Component {
 
   <template>
     <DConditionalLoadingSpinner @condition={{eq this.robots null}}>
-      <AdminRobotsTxtForm @model={{this.robots}} />
+      <AdminRobotsTxtForm
+        @hideTitle={{true}}
+        @model={{this.robots}}
+        @onOverriddenChange={{@onOverriddenChange}}
+      />
     </DConditionalLoadingSpinner>
   </template>
 }

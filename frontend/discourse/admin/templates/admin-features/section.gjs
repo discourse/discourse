@@ -1,4 +1,4 @@
-import AdminFeatureSectionGrid from "discourse/admin/components/admin-feature-section-grid";
+import AdminFeatureHub from "discourse/admin/components/admin-feature-hub";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
@@ -19,6 +19,8 @@ export default <template>
   </DPageHeader>
 
   <div class="admin-features --section">
-    <AdminFeatureSectionGrid @items={{@model.items}} @sectionId={{@model.id}} />
+    {{#each (array @model) key="id" as |hub|}}
+      <AdminFeatureHub @section={{hub}} />
+    {{/each}}
   </div>
 </template>

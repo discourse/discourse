@@ -4992,7 +4992,7 @@ uncategorized:
     list_type: simple
     validator: "RegexpListValidator"
     area: "permalinks"
-    admin_tab: tracking-and-seo/permalinks
+    admin_tab: permalinks/settings
     admin_level: common
 
   minimum_topics_similar:

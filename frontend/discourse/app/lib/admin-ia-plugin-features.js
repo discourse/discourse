@@ -166,7 +166,8 @@ export function unplacedFeatureLinks() {
 }
 
 // A nav section's items, with the features plugins add (in place) and the core
-// items that only plugins give tabs to (kept only when some do).
+// items that only plugins give tabs to (kept only when some do). A core item
+// with `after` is placed like a plugin's.
 function navItems(section, pluginTabs) {
   const items = section.items.map((item) => {
     const extra = pluginTabs.filter((t) => t.item === item.id);
@@ -179,11 +180,16 @@ function navItems(section, pluginTabs) {
       : item;
   });
   return placeAfter(
-    items,
-    pluginFeatures(section.id).map(({ after, item }) => ({
-      after,
-      entry: item,
-    }))
+    items.filter((item) => !item.after),
+    [
+      ...items
+        .filter((item) => item.after)
+        .map((item) => ({ after: item.after, entry: item })),
+      ...pluginFeatures(section.id).map(({ after, item }) => ({
+        after,
+        entry: item,
+      })),
+    ]
   ).filter((item) => item.shortcut || (!item.empty && item.tabs?.length !== 0));
 }
 

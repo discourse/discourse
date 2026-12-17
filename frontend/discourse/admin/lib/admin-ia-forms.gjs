@@ -1,8 +1,9 @@
 // Spike: purpose-built forms and embedded pages for a tab, by `item/tab`.
-// `embedsPage`: today's page is rendered in the tab, replacing its "open
+// `embedsPage`: today's page is rendered in place, replacing the "open
 // today's page" button. `ownsSettings`: the form shows the tab's settings, so
-// the common settings list is hidden. Every setting stays reachable from the
-// tab's link to All settings.
+// they are not listed as rows; the tab is then an editor, a section of the
+// feature's page. `count`: resolves to how many records a list holds, for
+// its tab's name.
 import AdminAboutYourSiteForm from "discourse/admin/components/admin-about-your-site-form";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import Components from "discourse/admin/components/admin-config-areas/components";
@@ -48,6 +49,7 @@ import EmailLogsRejected from "discourse/admin/components/email-logs/rejected";
 import EmailLogsSent from "discourse/admin/components/email-logs/sent";
 import EmailLogsSkipped from "discourse/admin/components/email-logs/skipped";
 import ThemeSiteSettings from "discourse/admin/components/theme-site-settings";
+import Permalink from "discourse/admin/models/permalink";
 
 const areaForm = (area) => <template>
   <AdminAreaSettings @area={{area}} @showBreadcrumb={{false}} />
@@ -222,9 +224,10 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureReviewSettings,
     embedsPage: true,
   },
-  "tracking-and-seo/permalinks": {
+  "permalinks/permalinks": {
     component: AdminFeaturePermalinks,
     embedsPage: true,
+    count: async () => (await Permalink.findAll()).length,
   },
   "tracking-and-seo/robots-txt": {
     component: AdminFeatureRobotsTxt,

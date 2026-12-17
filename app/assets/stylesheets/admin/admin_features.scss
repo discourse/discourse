@@ -27,9 +27,32 @@
   }
 }
 
+.admin-feature-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5em;
+
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .filter-input-container {
+    flex: 1 1 16em;
+    max-width: 28em;
+  }
+
+  &__count {
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+  }
+}
+
 .admin-feature-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 1em;
 }
 
@@ -81,10 +104,9 @@
     }
   }
 
+  // Above the card's link, so the switch can be used.
   .admin-feature-toggle {
     position: relative;
-    align-self: flex-start;
-    margin-top: auto;
   }
 
   &__title {
@@ -124,17 +146,37 @@
     color: var(--primary-high);
   }
 
-  &__tabs {
+  &__matches {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    padding: var(--space-2);
+    border-radius: var(--d-border-radius);
+    background: var(--tertiary-very-low);
+    font-size: var(--font-down-2);
+    color: var(--primary-high);
+  }
+
+  &__match {
+    padding: 0.15em 0.5em;
+    border-radius: var(--d-border-radius);
+    background: var(--secondary);
+    overflow-wrap: anywhere;
+  }
+
+  &__contents {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25em;
-    margin: auto 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  &__tab {
-    // Above the card's link, so each tab opens directly.
+  &__content {
+    // Above the card's link, so each entry opens directly.
     position: relative;
     font-size: var(--font-down-2);
     border-radius: var(--d-border-radius);
@@ -153,6 +195,32 @@
     &.--more {
       padding: 0.15em 0.5em;
       color: var(--primary-high);
+    }
+  }
+
+  &__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    min-height: 2em;
+    margin-top: auto;
+    padding-top: 0.75em;
+    border-top: 1px solid var(--primary-low);
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+  }
+
+  &__destination {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: auto;
+    color: var(--tertiary);
+
+    .d-icon {
+      font-size: var(--font-down-1);
     }
   }
 }
@@ -193,42 +261,188 @@
       }
     }
   }
+}
 
-  &__placeholder {
-    padding: 1em;
-    border: 1px dashed var(--primary-low);
-    border-radius: var(--d-border-radius);
+.admin-feature-status {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-block: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--d-border-radius-large);
+  background: var(--primary-very-low);
+
+  &__summary {
+    font-size: var(--font-down-1);
     color: var(--primary-high);
+  }
+}
 
-    p {
-      margin: 0;
+.admin-feature-sections {
+  --admin-feature-toc-width: 12em;
+  container: admin-feature-sections / inline-size;
+
+  // A container query can't restyle its own container, so its child holds
+  // the columns.
+  &__layout.--with-toc {
+    @container admin-feature-sections (min-width: 46rem) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--admin-feature-toc-width);
+      gap: var(--space-8);
+      align-items: start;
     }
   }
 
-  &__bar {
+  &__main {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5em 1em;
-
-    &:empty {
-      display: none;
-    }
+    flex-direction: column;
+    gap: 2em;
+    min-width: 0;
   }
 
-  &__advanced {
-    margin-left: auto;
-  }
-
-  // Settings span the tab like the rest of its content.
-  .admin-detail {
-    float: none;
-    width: 100%;
+  &__empty,
+  &__legacy {
+    margin: 0;
+    color: var(--primary-high);
   }
 
   &__legacy {
     font-size: var(--font-down-1);
-    color: var(--primary-medium);
+  }
+}
+
+.admin-feature-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+
+  .filter-input-container {
+    flex: 1 1 14em;
+    max-width: 24em;
+  }
+
+  &__changed {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-weight: normal;
+
+    input {
+      margin: 0;
+    }
+  }
+
+  &__summary {
+    margin-inline-start: auto;
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+  }
+}
+
+.admin-feature-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  // Lands below the site header when jumped to.
+  scroll-margin-top: var(--space-4);
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--primary-low);
+
+    .admin-feature-toggle {
+      margin-inline-start: auto;
+    }
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--font-up-2);
+  }
+
+  &__count {
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+  }
+
+  &__tag {
+    padding: 0.1em 0.6em;
+    border-radius: var(--d-border-radius-pill);
+    background: var(--highlight-bg);
+    font-size: var(--font-down-2);
+    color: var(--primary);
+  }
+
+  &__description {
+    margin: 0;
+    color: var(--primary-high);
+  }
+
+  &__page {
+    align-self: flex-start;
+  }
+
+  // The section names and describes an embedded page: keep only its actions.
+  &__form .d-page-subheader {
+    &__title,
+    &__description {
+      display: none;
+    }
+  }
+
+  // Settings span the section like the rest of its content.
+  .admin-detail {
+    float: none;
+    width: 100%;
+  }
+}
+
+.admin-feature-toc {
+  display: none;
+
+  @container admin-feature-sections (min-width: 46rem) {
+    position: sticky;
+    top: calc(var(--header-offset) + var(--space-4));
+    display: block;
+  }
+
+  &__title {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-down-1);
+    color: var(--primary-high);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    border-inline-start: 1px solid var(--primary-low);
+    list-style: none;
+  }
+
+  &__link {
+    display: block;
+    margin-inline-start: -1px;
+    padding: var(--space-1) var(--space-3);
+    border-inline-start: 2px solid transparent;
+    color: var(--primary-high);
+
+    &.--active {
+      border-inline-start-color: var(--tertiary);
+      color: var(--primary);
+      font-weight: bold;
+    }
   }
 }
 

@@ -5,53 +5,8 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
 
-const requestedNames = (query) =>
-  [query["filter_names[]"] ?? query.filter_names].flat();
-
-const setting = (name) => ({
-  setting: name,
-  description: `${name} description`,
-  default: "",
-  value: "",
-  type: "string",
-  category: "required",
-});
-
 module("Integration | Component | AdminFeatureTab", function (hooks) {
   setupRenderingTest(hooks);
-
-  hooks.beforeEach(function () {
-    pretender.get("/admin/config/site_settings.json", ({ queryParams }) =>
-      response({ site_settings: requestedNames(queryParams).map(setting) })
-    );
-  });
-
-  test("shows common settings and links to the rest in All settings", async function (assert) {
-    const item = { id: "branding" };
-    const tab = { id: "logo", name: "Logo", hasSettings: true };
-    const settings = {
-      common: ["logo"],
-      advanced: ["logo_small"],
-      form: ["favicon"],
-      legacy: ["old_logo"],
-    };
-
-    await render(
-      <template>
-        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
-      </template>
-    );
-
-    assert.dom("[data-setting='logo']").exists();
-    assert.dom("[data-setting='logo_small']").doesNotExist();
-    assert
-      .dom(".admin-feature-tab__advanced")
-      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 3 }))
-      .hasAttribute("href", "/admin/all-settings?tab=branding%2Flogo");
-    assert
-      .dom(".admin-feature-tab__legacy")
-      .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
-  });
 
   test("shows its description only when the feature's doesn't say it", async function (assert) {
     const item = {
@@ -64,124 +19,55 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       description: "Manage the people on your site.",
     };
     const other = { ...tab, description: "Every account, by list." };
-    const settings = {};
 
     await render(
-      <template>
-        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
-      </template>
+      <template><AdminFeatureTab @item={{item}} @tab={{tab}} /></template>
     );
     assert.dom(".admin-feature-tab__description").doesNotExist();
 
     await render(
-      <template>
-        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{other}} />
-      </template>
+      <template><AdminFeatureTab @item={{item}} @tab={{other}} /></template>
     );
     assert
       .dom(".admin-feature-tab__description")
       .hasText("Every account, by list.");
   });
 
-  test("links to today's page for what isn't a setting", async function (assert) {
+  test("a list that still lives on today's page links to it", async function (assert) {
+    const item = { id: "links" };
     const tab = {
-      id: "emoji",
-      name: "Emoji",
-      hasSettings: true,
-      href: "/admin/customize/emojis",
+      id: "redirects",
+      name: "Redirects",
+      href: "/admin/redirects",
     };
-    const settings = { common: ["enable_emoji"] };
+
+    await render(
+      <template><AdminFeatureTab @item={{item}} @tab={{tab}} /></template>
+    );
+
+    assert
+      .dom(".admin-feature-tab__page")
+      .hasText(i18n("admin.new_navigation.tab.manage", { name: "Redirects" }))
+      .hasAttribute("href", "/admin/redirects");
+    assert.dom(".admin-feature-tab__page-embed").doesNotExist();
+  });
+
+  test("a feature's only page is named after the feature", async function (assert) {
+    const item = { id: "developer" };
+    const tab = { id: "settings", name: "Settings", href: "/logs" };
 
     await render(
       <template>
-        <AdminFeatureTab @settings={{settings}} @tab={{tab}} />
+        <AdminFeatureTab @item={{item}} @pageName="Error logs" @tab={{tab}} />
       </template>
     );
 
     assert
       .dom(".admin-feature-tab__page")
-      .hasText(i18n("admin.new_navigation.tab.manage", { name: "Emoji" }));
-    assert
-      .dom(".admin-feature-tab__page")
-      .hasAttribute("href", "/admin/customize/emojis");
+      .hasText(i18n("admin.new_navigation.tab.manage", { name: "Error logs" }));
   });
 
-  test("a short list has no filter, and every setting shown needs no link", async function (assert) {
-    const item = { id: "branding" };
-    const tab = { id: "logo", name: "Logo", hasSettings: true };
-    const settings = { common: ["logo", "logo_small"] };
-
-    await render(
-      <template>
-        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
-      </template>
-    );
-
-    assert.dom("[data-setting='logo']").exists();
-    assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
-    assert.dom(".admin-feature-tab__advanced").doesNotExist();
-  });
-
-  test("renders nothing extra for a tab without settings", async function (assert) {
-    const tab = { id: "settings", name: "Settings" };
-
-    await render(
-      <template><AdminFeatureTab @settings={{hash}} @tab={{tab}} /></template>
-    );
-
-    assert.dom(".admin-feature-tab__page").doesNotExist();
-    assert.dom(".admin-feature-tab__advanced").doesNotExist();
-    assert.dom(".admin-feature-tab__legacy").doesNotExist();
-  });
-
-  test("shows the tab's purpose-built form", async function (assert) {
-    const item = { id: "discussion" };
-    const tab = { id: "posting", name: "Posting", hasSettings: true };
-    const settings = { form: ["topic_views_heat_low"] };
-
-    await render(
-      <template>
-        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
-      </template>
-    );
-
-    assert.dom(".admin-heat-presets").exists();
-  });
-
-  test("a form that embeds today's page replaces the common settings and the page link", async function (assert) {
-    const item = { id: "about-your-site" };
-    const tab = {
-      id: "site-admin",
-      name: "Site admin",
-      hasSettings: true,
-      route: "adminConfig.siteAdmin",
-    };
-    const settings = {
-      common: ["version_checks"],
-      advanced: ["svg_icon_subset"],
-    };
-    let area;
-    pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
-      area = queryParams.filter_area;
-      return response({ site_settings: [setting("global_notice")] });
-    });
-
-    await render(
-      <template>
-        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
-      </template>
-    );
-
-    assert.strictEqual(area, "site_admin");
-    assert.dom("[data-setting='global_notice']").exists();
-    assert.dom("[data-setting='version_checks']").doesNotExist();
-    assert.dom(".admin-feature-tab__page").doesNotExist();
-    assert
-      .dom(".admin-feature-tab__advanced")
-      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 2 }));
-  });
-
-  test("embeds today's page above the common settings", async function (assert) {
+  test("embeds today's page for a list, without its settings", async function (assert) {
     const item = { id: "emoji-and-reactions" };
     const tab = {
       id: "emoji",
@@ -189,19 +75,29 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       hasSettings: true,
       route: "adminEmojis",
     };
-    const settings = { common: ["enable_emoji"] };
     pretender.get("/admin/config/emoji.json", () =>
       response([{ name: "party_parrot", url: "/images/avatar.png" }])
     );
 
     await render(
-      <template>
-        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
-      </template>
+      <template><AdminFeatureTab @item={{item}} @tab={{tab}} /></template>
     );
 
     assert.dom(".admin-feature-tab__page-embed").includesText("party_parrot");
-    assert.dom("[data-setting='enable_emoji']").exists();
     assert.dom(".admin-feature-tab__page").doesNotExist();
+    assert
+      .dom(".admin-feature-tab [data-setting]")
+      .doesNotExist("its settings are a section of the Settings tab");
+  });
+
+  test("renders nothing extra for a tab without a page", async function (assert) {
+    const item = { id: "x" };
+    const tab = { id: "settings", name: "Settings" };
+
+    await render(
+      <template><AdminFeatureTab @item={{item}} @tab={{tab}} /></template>
+    );
+
+    assert.dom(".admin-feature-tab").hasNoText();
   });
 });

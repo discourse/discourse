@@ -1,6 +1,10 @@
 // Spike: generated from the admin IA handoff (data/structure.json, artifact 401 v10).
 // `currentHref` is the closest admin page that exists today. Read it through
 // admin-ia-registry.js, which adds plugin features.
+// A tab's `kind` ("settings", "editor" or "list") is set only where the
+// registry would guess it wrong. An item's `after` places it after another
+// item, which can be a plugin's. `workspace: true` marks a product.
+// `perTheme: true` marks a feature each theme turns on for itself.
 
 export const ADMIN_IA_SECTIONS = [
   {
@@ -190,9 +194,11 @@ export const ADMIN_IA_SECTIONS = [
         id: "welcome-banner",
         icon: "sign-hanging",
         currentHref: "/admin/config/welcome-banner",
+        perTheme: true,
         tabs: [
           {
             id: "settings",
+            kind: "editor",
             route: "adminConfig.adminWelcomeBanner",
           },
         ],
@@ -262,14 +268,26 @@ export const ADMIN_IA_SECTIONS = [
             hasSettings: true,
           },
           {
+            id: "robots-txt",
+            kind: "editor",
+            route: "adminCustomizeRobotsTxt",
+          },
+        ],
+      },
+      {
+        id: "permalinks",
+        icon: "link",
+        after: "policies",
+        currentHref: "/admin/config/permalinks",
+        tabs: [
+          {
             id: "permalinks",
-            hasSettings: true,
             route: "adminPermalinks",
-            covers: ["adminPermalinks.settings"],
           },
           {
-            id: "robots-txt",
-            route: "adminCustomizeRobotsTxt",
+            id: "settings",
+            hasSettings: true,
+            covers: ["adminPermalinks.settings"],
           },
         ],
       },
@@ -536,6 +554,7 @@ export const ADMIN_IA_SECTIONS = [
           },
           {
             id: "settings",
+            kind: "editor",
             route: "review.settings",
           },
         ],

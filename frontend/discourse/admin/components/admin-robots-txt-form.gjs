@@ -9,8 +9,10 @@ import DSaveControls from "discourse/ui-kit/d-save-controls";
 import { i18n } from "discourse-i18n";
 
 // The robots.txt editor, shared by /admin/customize/robots and the
-// Tracking & SEO › Robots.txt tab. `@model` is the /admin/customize/robots
-// response.
+// Tracking & SEO › Robots.txt section. `@model` is the
+// /admin/customize/robots response. A section names itself, so it passes
+// `@hideTitle`, and hears through `@onOverriddenChange` whether the site
+// uses its own file.
 export default class AdminRobotsTxtForm extends Component {
   @tracked robotsTxt;
   @tracked savedRobotsTxt;
@@ -46,6 +48,7 @@ export default class AdminRobotsTxtForm extends Component {
       this.robotsTxt = this.savedRobotsTxt = result.robots_txt;
       this.overridden = result.overridden;
       this.saved = true;
+      this.args.onOverriddenChange?.(this.overridden);
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -55,7 +58,9 @@ export default class AdminRobotsTxtForm extends Component {
 
   <template>
     <div class="robots-txt-edit">
-      <h3>{{i18n "admin.customize.robots.title"}}</h3>
+      {{#unless @hideTitle}}
+        <h3>{{i18n "admin.customize.robots.title"}}</h3>
+      {{/unless}}
       <p>{{i18n "admin.customize.robots.warning"}}</p>
       {{#if this.overridden}}
         <div class="overridden">

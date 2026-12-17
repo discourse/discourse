@@ -29,7 +29,7 @@ const PermalinkEmptyList = <template>
 </template>;
 
 // Today's permalinks list, shared by /admin/config/permalinks and the
-// Tracking & SEO › Permalinks tab. `@permalinks` is the unfiltered list.
+// Permalinks feature's list tab. `@permalinks` is the unfiltered list.
 export default class AdminPermalinksList extends Component {
   @service dialog;
   @service store;
@@ -84,6 +84,7 @@ export default class AdminPermalinksList extends Component {
         try {
           await this.store.destroyRecord("permalink", permalink);
           removeValueFromArray(this.permalinks, permalink);
+          this.args.onRemove?.();
         } catch {
           this.dialog.alert(i18n("generic_error"));
         }

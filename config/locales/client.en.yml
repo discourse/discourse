@@ -7968,12 +7968,50 @@ en:
           title: "All features"
           filter_placeholder: "Filter features or tabs"
           no_results: "No features match."
+        hub:
+          filter_placeholder: "Filter %{features} and %{settings}"
+          filter_placeholder_features: "Filter %{features}"
+          features:
+            one: "%{count} feature"
+            other: "%{count} features"
+          settings:
+            one: "%{count} setting"
+            other: "%{count} settings"
+          status_label: "Show features that are on or off"
+          status_all: "All"
+          status_on: "On"
+          status_off: "Off"
+          showing:
+            one: "%{shown} of %{count} feature"
+            other: "%{shown} of %{count} features"
         card:
           new: "New"
           ai: "AI"
           moderator: "Moderators"
           moderator_title: "Moderators can use this too"
           lives_in: "Lives in %{section}"
+          always_on: "Always on"
+          per_theme: "Set per theme"
+          settings:
+            one: "%{count} setting"
+            other: "%{count} settings"
+          changed:
+            one: "%{count} changed"
+            other: "%{count} changed"
+          settings_changed: "%{settings} · %{changed}"
+          manage: "Manage %{name}"
+          open_product: "Open %{name}"
+          matching_settings: "Matching settings:"
+          more: "+%{count}"
+        page:
+          settings_tab: "Settings"
+          tab_count: "%{name} (%{count})"
+          filter_placeholder: "Filter settings"
+          only_changed: "Only show changed"
+          on_this_page: "On this page"
+          no_match: 'No settings match "%{filter}"'
+          none_changed: "No settings here have been changed from their defaults."
+          overridden: "Overridden"
         moderation:
           note: "Moderators get the features under “Moderators can use”, including the ones listed there that live in other sections. They don't see the rest of the admin."
           moderators: "Moderators can use"
@@ -7981,9 +8019,6 @@ en:
         tab:
           manage: "Manage %{name}"
           not_allowed: "You don't have access to this page."
-          advanced:
-            one: "See its %{count} setting in All settings"
-            other: "See all %{count} settings in All settings"
           legacy_hidden:
             one: "%{count} legacy setting is hidden. Search All settings to find it."
             other: "%{count} legacy settings are hidden. Search All settings to find them."
@@ -8172,7 +8207,10 @@ en:
               description: "Topics, categories and tags: the core of every Discourse community, and the rules that shape posts."
             tracking_and_seo:
               name: "Tracking & SEO"
-              description: "Analytics tags, search engine indexing, crawlers, robots.txt and redirects for old URLs."
+              description: "Analytics tags, search engine indexing, crawlers and robots.txt."
+            permalinks:
+              name: "Permalinks"
+              description: "Send old URLs to topics, posts, categories, tags, users or another site."
             notifications:
               name: "Notifications"
               description: "Default notification, digest and summary behavior for members."
@@ -8344,10 +8382,13 @@ en:
                 name: "Search engines"
               crawlers:
                 name: "Crawlers"
-              permalinks:
-                name: "Permalinks"
               robots_txt:
                 name: "Robots.txt"
+            permalinks:
+              permalinks:
+                name: "Permalinks"
+              settings:
+                name: "Settings"
             notifications:
               settings:
                 name: "Settings"

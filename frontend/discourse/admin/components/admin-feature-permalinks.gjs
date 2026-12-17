@@ -7,10 +7,16 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
-// Spike: Organize and publish › Tracking & SEO › Permalinks is today's
-// permalinks list, above the tab's settings.
+// Spike: Organize and publish › Permalinks › Permalinks is today's permalinks
+// list. `@onCount` hears how many there are.
 export default class AdminFeaturePermalinks extends Component {
   @tracked permalinks = null;
+
+  removed = () => {
+    this.#report(this.#total - 1);
+  };
+
+  #total = 0;
 
   constructor() {
     super(...arguments);
@@ -20,9 +26,15 @@ export default class AdminFeaturePermalinks extends Component {
   async load() {
     try {
       this.permalinks = await Permalink.findAll();
+      this.#report(this.permalinks.length);
     } catch (error) {
       popupAjaxError(error);
     }
+  }
+
+  #report(total) {
+    this.#total = total;
+    this.args.onCount?.(total);
   }
 
   <template>
@@ -37,7 +49,10 @@ export default class AdminFeaturePermalinks extends Component {
       </:actions>
     </DPageSubheader>
     <DConditionalLoadingSpinner @condition={{eq this.permalinks null}}>
-      <AdminPermalinksList @permalinks={{this.permalinks}} />
+      <AdminPermalinksList
+        @onRemove={{this.removed}}
+        @permalinks={{this.permalinks}}
+      />
     </DConditionalLoadingSpinner>
   </template>
 }

@@ -4,6 +4,7 @@ import {
   resetAdminFeatures,
 } from "discourse/lib/admin-ia-plugin-features";
 import PreloadStore from "discourse/lib/preload-store";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 // Features like the ones bundled plugins declare in config/admin_features.yml
 // (preloaded as `adminFeatures`), for tests that need a plugin's feature.
@@ -45,8 +46,10 @@ export const tabSettings = () => ({
   "discussion/posting": { legacy: ["title_prettify", "allow_uppercase_posts"] },
 });
 
-export function setupTabSettings(hooks) {
-  hooks.beforeEach(() => PreloadStore.store("adminTabSettings", tabSettings()));
+export function setupTabSettings(hooks, more = {}) {
+  hooks.beforeEach(() =>
+    PreloadStore.store("adminTabSettings", { ...tabSettings(), ...more })
+  );
 }
 
 export function setupPluginFeatures(hooks) {
@@ -67,4 +70,32 @@ export class TabQueryParams {
   constructor(values = {}) {
     this.values = values;
   }
+}
+
+// Answers the site settings endpoint with the settings a request names.
+// `overrides` gives a setting its type, value or name; `null` means the site
+// doesn't have it. Returns the list of requests made.
+export function stubSiteSettings(overrides = {}) {
+  const requests = [];
+  pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
+    const names = [
+      queryParams["filter_names[]"] ?? queryParams.filter_names ?? [],
+    ].flat();
+    requests.push(names);
+    return response({
+      site_settings: names
+        .filter((name) => overrides[name] !== null)
+        .map((name) => ({
+          setting: name,
+          humanized_name: name.replaceAll("_", " "),
+          description: `${name} description`,
+          default: "",
+          value: "",
+          type: "string",
+          category: "required",
+          ...overrides[name],
+        })),
+    });
+  });
+  return requests;
 }

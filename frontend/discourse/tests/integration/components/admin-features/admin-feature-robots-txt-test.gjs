@@ -17,4 +17,22 @@ module("Integration | Component | AdminFeatureRobotsTxt", function (hooks) {
     assert.dom(".robots-txt-input").hasValue("User-agent: *");
     assert.dom(".overridden").exists();
   });
+
+  test("says whether the site's robots.txt is overridden", async function (assert) {
+    pretender.get("/admin/customize/robots", () =>
+      response({ robots_txt: "User-agent: *", overridden: true })
+    );
+    const changed = (overridden) => assert.step(`${overridden}`);
+
+    await render(
+      <template>
+        <AdminFeatureRobotsTxt @onOverriddenChange={{changed}} />
+      </template>
+    );
+
+    assert.verifySteps(["true"]);
+    assert
+      .dom(".robots-txt-edit h3")
+      .doesNotExist("its section heading is the title");
+  });
 });

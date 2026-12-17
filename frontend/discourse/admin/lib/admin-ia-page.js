@@ -1,5 +1,8 @@
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
-import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import {
+  adminIaSections,
+  featurePage,
+} from "discourse/admin/lib/admin-ia-registry";
 import { i18n } from "discourse-i18n";
 
 const PAGES = {
@@ -25,7 +28,7 @@ export function currentAdminPage(router) {
     title: document.title.split(" - ")[0],
     icon: "link",
   };
-  return { ...page, url: router.currentURL };
+  return { ...page, url: router.currentURL.replace(/#.*$/, "") };
 }
 
 // Spike: a title and icon for the current admin page, for history and
@@ -43,12 +46,14 @@ export function pageForRoute(routeInfo) {
   const section = adminIaSections().find((s) => s.id === section_id);
   if (section) {
     const item = section.items.find((i) => i.id === item_id && !i.shortcut);
-    const tab = item?.tabs.find((t) => t.id === tab_id);
     if (!item) {
       return { title: section.name, icon: section.icon };
     }
+    const { listTabs, settingsTab } = featurePage(item);
+    const tabs = [...listTabs, settingsTab].filter(Boolean);
+    const tab = tabs.find((t) => t.id === tab_id);
     const title =
-      tab && item.tabs.length > 1 ? `${item.name} › ${tab.name}` : item.name;
+      tab && tabs.length > 1 ? `${item.name} › ${tab.name}` : item.name;
     return { title, icon: item.icon };
   }
 

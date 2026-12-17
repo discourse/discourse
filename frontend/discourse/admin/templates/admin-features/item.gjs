@@ -1,27 +1,21 @@
 import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favorite";
 import AdminFeatureModeratorBadge from "discourse/admin/components/admin-feature-moderator-badge";
-import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
-import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
-import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
+import AdminFeatureStatusBar from "discourse/admin/components/admin-feature-status-bar";
+import AdminFeatureTabs from "discourse/admin/components/admin-feature-tabs";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
-import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
 
-function firstModel(tab) {
-  return tab.routeModels?.[0];
-}
-
-// A feature that is one page has no tabs to pick from.
-function singlePage(tabs) {
-  return (tabs ?? []).length < 2;
-}
-
 export default <template>
-  <div class="admin-feature-item" data-feature-id={{@model.item.id}}>
+  <div
+    class="admin-feature-item"
+    data-feature-id={{@model.item.id}}
+    data-feature-shape={{@model.page.shape}}
+  >
     <DPageHeader
       @descriptionLabel={{@model.item.description}}
-      @hideTabs={{singlePage @model.item.tabs}}
+      @hideTabs={{not @model.hasTabs}}
+      @showDrawer={{@model.hasSwitch}}
       @titleLabel={{@model.item.name}}
     >
       <:breadcrumbs>
@@ -33,31 +27,15 @@ export default <template>
       <:actions as |actions|>
         <AdminFeatureModeratorBadge @item={{@model.item}} />
         <AdminFeatureFavorite @actions={{actions}} />
-        <AdminFeatureToggle
-          @name={{@model.item.name}}
-          @setting={{toggleSettingFor @model.item.id}}
-        />
       </:actions>
+      <:drawer>
+        {{#each (array @model.item) key="id" as |item|}}
+          <AdminFeatureStatusBar @item={{item}} />
+        {{/each}}
+      </:drawer>
       <:tabs>
-        {{#each @model.item.tabs as |tab|}}
-          {{#if (opensElsewhere @model.item tab)}}
-            <DNavItem
-              class="admin-feature-item__tab --elsewhere"
-              data-tab-id={{tab.id}}
-              @i18nLabel={{tab.name}}
-              @path={{tab.href}}
-              @route={{tab.route}}
-              @routeParam={{firstModel tab}}
-            />
-          {{else}}
-            <DNavItem
-              class="admin-feature-item__tab"
-              data-tab-id={{tab.id}}
-              @i18nLabel={{tab.name}}
-              @route="adminFeatures.item.tab"
-              @routeParam={{tab.id}}
-            />
-          {{/if}}
+        {{#each (array @model.item) key="id" as |item|}}
+          <AdminFeatureTabs @item={{item}} @page={{@model.page}} />
         {{/each}}
       </:tabs>
     </DPageHeader>

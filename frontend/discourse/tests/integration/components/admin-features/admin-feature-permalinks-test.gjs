@@ -62,4 +62,22 @@ module("Integration | Component | AdminFeaturePermalinks", function (hooks) {
 
     assert.dom(".admin-permalink-item").exists({ count: 1 });
   });
+
+  test("reports how many permalinks there are, as they are deleted too", async function (assert) {
+    pretender.delete("/admin/permalinks/1", () => response({}));
+    const counted = (count) => assert.step(`${count}`);
+
+    await render(
+      <template>
+        <AdminFeaturePermalinks @onCount={{counted}} />
+        <DialogHolder />
+      </template>
+    );
+    assert.verifySteps(["2"]);
+
+    await click(".old-forum .permalink-menu-trigger");
+    await click(".admin-permalink-item__delete");
+    await click(".dialog-footer .btn-danger");
+    assert.verifySteps(["1"]);
+  });
 });

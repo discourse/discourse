@@ -127,6 +127,11 @@ export const ADMIN_IA_NAV_SECTIONS = [
         id: "tracking-and-seo",
         icon: "chart-pie",
       },
+      {
+        id: "permalinks",
+        icon: "link",
+        after: "policies",
+      },
     ],
   },
   {

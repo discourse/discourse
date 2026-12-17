@@ -9,10 +9,12 @@ import { i18n } from "discourse-i18n";
 // Spike: current values of the settings that switch features on and off,
 // loaded once, changed through the normal site setting update.
 export default class AdminFeatureToggles extends Service {
+  @service adminSiteSettingStore;
   @service dialog;
   @service session;
 
   @tracked values = {};
+  @tracked loaded = false;
 
   #loading;
 
@@ -26,6 +28,7 @@ export default class AdminFeatureToggles extends Service {
             .filter((s) => s.type === "bool")
             .map((s) => [s.setting, String(s.value) === "true"])
         );
+        this.loaded = true;
       })
       .catch(popupAjaxError);
     return this.#loading;
@@ -58,6 +61,8 @@ export default class AdminFeatureToggles extends Service {
     try {
       await SiteSetting.update(setting, value);
       this.session.requiresRefresh = true;
+      // Keeps "N changed" counts right: they read the loaded setting.
+      this.adminSiteSettingStore.get(setting)?.set("value", String(value));
     } catch (error) {
       this.values = { ...this.values, [setting]: previous };
       popupAjaxError(error);
