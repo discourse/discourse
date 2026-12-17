@@ -16,7 +16,6 @@ module DiscourseEvents
 
       def valid_event
         return unless raw_changed?
-        return if ::PostValidator.raw_exceeds_max_length?(self)
 
         validator = DiscourseEvents::Events::Validator.new(self)
         validator.validate_event
