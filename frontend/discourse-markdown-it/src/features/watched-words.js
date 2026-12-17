@@ -1,4 +1,8 @@
-import { overlapsRange } from "../watched-word-replacer.js";
+import {
+  applyEmojiToContent,
+  applyOnlyEmojiClassToTokens,
+  stripOnlyEmojiClass,
+} from "./emoji.js";
 
 const MAX_MATCHES = 100;
 
@@ -10,30 +14,69 @@ function isLinkClose(str) {
   return /^<\/a\s*>/i.test(str);
 }
 
-function findAllMatches(text, matchers) {
+function pushTextToken(nodes, content, level, state) {
+  if (!content) {
+    return;
+  }
+
+  const prev = nodes[nodes.length - 1];
+  if (prev && prev.type === "text" && prev.level === level) {
+    prev.content += content;
+    return;
+  }
+
+  const token = new state.Token("text", "", 0);
+  token.content = content;
+  token.level = level;
+  nodes.push(token);
+}
+
+function applyOnlyEmojiPerLine(tokens) {
+  let lineStart = 0;
+  for (let i = 0; i <= tokens.length; i++) {
+    if (
+      i === tokens.length ||
+      tokens[i].type === "softbreak" ||
+      tokens[i].type === "hardbreak"
+    ) {
+      const line = tokens.slice(lineStart, i);
+      for (const token of line) {
+        if (token.type === "emoji") {
+          stripOnlyEmojiClass(token);
+        }
+      }
+      applyOnlyEmojiClassToTokens(line);
+      lineStart = i + 1;
+    }
+  }
+}
+
+function findAllMatches(text, matchers, allowLinks) {
   const matches = [];
 
-  for (const { pattern, replacement, link, html } of matchers) {
+  for (const { word, pattern, replacement, link, html } of matchers) {
+    if (link && !allowLinks) {
+      continue;
+    }
+
     if (matches.length >= MAX_MATCHES) {
       break;
     }
 
-    for (const match of text.matchAll(pattern)) {
-      const span = match.indices?.[1];
-      if (match[1] === undefined || !span) {
-        continue;
-      }
+    if (!word || word.test(text)) {
+      for (const match of text.matchAll(pattern)) {
+        const hasCaptureGroup = match[1] !== undefined;
+        matches.push({
+          index: hasCaptureGroup ? match.indices[1][0] : match.index,
+          text: hasCaptureGroup ? match[1] : match[0],
+          replacement,
+          link,
+          html,
+        });
 
-      matches.push({
-        index: span[0],
-        text: match[1],
-        replacement,
-        link,
-        html,
-      });
-
-      if (matches.length >= MAX_MATCHES) {
-        break;
+        if (matches.length >= MAX_MATCHES) {
+          break;
+        }
       }
     }
   }
@@ -60,6 +103,9 @@ export function setup(helper) {
       Object.entries(md.options.discourse.watchedWordsReplace).forEach(
         ([regexpString, options]) => {
           matchers.push({
+            word: options.regexp
+              ? new RegExp(options.regexp, options.case_sensitive ? "u" : "ui")
+              : null,
             pattern: new RegExp(
               regexpString,
               options.case_sensitive ? "gud" : "guid"
@@ -76,11 +122,14 @@ export function setup(helper) {
       Object.entries(md.options.discourse.watchedWordsLink).forEach(
         ([regexpString, options]) => {
           matchers.push({
+            word: options.regexp
+              ? new RegExp(options.regexp, options.case_sensitive ? "u" : "ui")
+              : null,
             pattern: new RegExp(
               regexpString,
               options.case_sensitive ? "gud" : "guid"
             ),
-            replacement: options.replacement,
+            replacement: options.replacement ?? "",
             link: true,
           });
         }
@@ -91,17 +140,18 @@ export function setup(helper) {
       return;
     }
 
-    const cache = new Map();
-
     md.core.ruler.push("watched-words", (state) => {
+      const cache = new Map();
+      const noLinkCache = new Map();
+
       for (let j = 0, l = state.tokens.length; j < l; j++) {
         if (state.tokens[j].type !== "inline") {
           continue;
         }
 
-        let tokens = state.tokens[j].children;
+        const tokens = state.tokens[j].children;
+        const replacements = new Map();
 
-        let markdownLinkLevel = 0;
         let htmlLinkLevel = 0;
 
         // We scan once to mark tokens that must be skipped because they are
@@ -155,38 +205,30 @@ export function setup(helper) {
           }
         }
 
-        let replacements = null;
-
-        // We scan from the end, to keep position when new tags added.
-        // Use reversed logic in links start/end match
-        for (let i = tokens.length - 1; i >= 0; i--) {
+        for (let i = 0; i < tokens.length; i++) {
           const currentToken = tokens[i];
 
           // Skip content of markdown links
-          if (currentToken.type === "link_close") {
-            markdownLinkLevel++;
-            continue;
-          }
-
           if (currentToken.type === "link_open") {
-            if (markdownLinkLevel > 0) {
-              markdownLinkLevel--;
+            const linkLevel = currentToken.level;
+            i++;
+            while (
+              i < tokens.length &&
+              !(
+                tokens[i].type === "link_close" && tokens[i].level === linkLevel
+              )
+            ) {
+              i++;
             }
-            continue;
-          }
-
-          if (markdownLinkLevel > 0) {
             continue;
           }
 
           // Skip content of html tag links
           if (currentToken.type === "html_inline") {
-            if (isLinkOpen(currentToken.content) && htmlLinkLevel > 0) {
-              htmlLinkLevel--;
-            }
-
-            if (isLinkClose(currentToken.content)) {
+            if (isLinkOpen(currentToken.content)) {
               htmlLinkLevel++;
+            } else if (isLinkClose(currentToken.content) && htmlLinkLevel > 0) {
+              htmlLinkLevel--;
             }
           }
 
@@ -197,17 +239,15 @@ export function setup(helper) {
 
           if (currentToken.type === "text") {
             const text = currentToken.content;
-            const replacedRanges = currentToken._replacedRanges;
-            if (replacedRanges) {
-              delete currentToken._replacedRanges;
-            }
+            const allowLinks = htmlLinkLevel === 0;
+            const matchCache = allowLinks ? cache : noLinkCache;
 
             let matches;
-            if (cache.has(text)) {
-              matches = cache.get(text);
+            if (matchCache.has(text)) {
+              matches = matchCache.get(text);
             } else {
-              matches = findAllMatches(text, matchers);
-              cache.set(text, matches);
+              matches = findAllMatches(text, matchers, allowLinks);
+              matchCache.set(text, matches);
             }
 
             if (matches.length === 0) {
@@ -218,101 +258,96 @@ export function setup(helper) {
             const nodes = [];
             let level = currentToken.level;
             let lastPos = 0;
-            let applied = false;
 
             let token;
             for (let ln = 0; ln < matches.length; ln++) {
-              if (
-                !matches[ln].link &&
-                replacedRanges &&
-                overlapsRange(
-                  replacedRanges,
-                  matches[ln].index,
-                  matches[ln].index + matches[ln].text.length,
-                  true
-                )
-              ) {
-                continue;
-              }
-
-              let linkUrl = null;
-              if (matches[ln].link) {
-                if (htmlLinkLevel > 0) {
-                  continue;
-                }
-                linkUrl = state.md.normalizeLink(matches[ln].replacement);
-                if (!state.md.validateLink(linkUrl)) {
-                  continue;
-                }
-              }
-
               if (matches[ln].index < lastPos) {
                 continue;
               }
 
-              applied = true;
-
               if (matches[ln].index > lastPos) {
-                token = new state.Token("text", "", 0);
-                token.content = text.slice(lastPos, matches[ln].index);
-                token.level = level;
-                nodes.push(token);
+                pushTextToken(
+                  nodes,
+                  text.slice(lastPos, matches[ln].index),
+                  level,
+                  state
+                );
               }
 
               if (matches[ln].link) {
-                token = new state.Token("link_open", "a", 1);
-                token.attrs = [["href", linkUrl]];
-                if (opts.discourse.previewing) {
-                  token.attrs.push(["data-word", ""]);
+                const url = state.md.normalizeLink(matches[ln].replacement);
+                if (allowLinks && state.md.validateLink(url)) {
+                  token = new state.Token("link_open", "a", 1);
+                  token.attrs = [["href", url]];
+                  if (opts.discourse.previewing) {
+                    token.attrs.push(["data-word", ""]);
+                  }
+                  token.level = level++;
+                  token.markup = "linkify";
+                  token.info = "auto";
+                  nodes.push(token);
+
+                  token = new state.Token("text", "", 0);
+                  token.content = matches[ln].text;
+                  token.level = level;
+                  nodes.push(token);
+
+                  token = new state.Token("link_close", "a", -1);
+                  token.level = --level;
+                  token.markup = "linkify";
+                  token.info = "auto";
+                  nodes.push(token);
+                } else {
+                  pushTextToken(nodes, matches[ln].text, level, state);
                 }
-                token.level = level++;
-                token.markup = "linkify";
-                token.info = "auto";
-                nodes.push(token);
-
-                token = new state.Token("text", "", 0);
-                token.content = matches[ln].text;
-                token.level = level;
-                nodes.push(token);
-
-                token = new state.Token("link_close", "a", -1);
-                token.level = --level;
-                token.markup = "linkify";
-                token.info = "auto";
-                nodes.push(token);
-              } else {
-                let tokenType = matches[ln].html ? "html_inline" : "text";
-                token = new state.Token(tokenType, "", 0);
+              } else if (matches[ln].html) {
+                token = new state.Token("html_inline", "", 0);
                 token.content = matches[ln].replacement;
                 token.level = level;
                 nodes.push(token);
+              } else {
+                const emojiTokens =
+                  md.options.discourse.features.emoji && matches[ln].replacement
+                    ? applyEmojiToContent(matches[ln].replacement, state, {
+                        applyOnlyEmoji: false,
+                      })
+                    : null;
+
+                if (emojiTokens) {
+                  for (const emojiToken of emojiTokens) {
+                    emojiToken.level = level;
+                    if (emojiToken.type === "text") {
+                      pushTextToken(nodes, emojiToken.content, level, state);
+                    } else {
+                      nodes.push(emojiToken);
+                    }
+                  }
+                } else {
+                  pushTextToken(nodes, matches[ln].replacement, level, state);
+                }
               }
 
               lastPos = matches[ln].index + matches[ln].text.length;
             }
 
-            if (!applied) {
-              continue;
-            }
-
             if (lastPos < text.length) {
-              token = new state.Token("text", "", 0);
-              token.content = text.slice(lastPos);
-              token.level = level;
-              nodes.push(token);
+              pushTextToken(nodes, text.slice(lastPos), level, state);
             }
 
-            replacements ||= new Map();
             replacements.set(i, nodes);
           }
         }
 
-        if (replacements) {
+        if (replacements.size > 0) {
           state.tokens[j].children =
             md.options.discourse.helpers.applyReplacements(
               tokens,
               replacements
             );
+
+          if (md.options.discourse.features.emoji) {
+            applyOnlyEmojiPerLine(state.tokens[j].children);
+          }
         }
       }
     });
