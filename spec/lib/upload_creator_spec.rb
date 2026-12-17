@@ -813,13 +813,13 @@ RSpec.describe UploadCreator do
       it "links the thumbnail to the video" do
         thumbnail = UploadCreator.new(file, "#{video.sha1}.png", opts).create_for(user.id)
 
-        expect(VideoThumbnail.latest_for(video)).to eq(thumbnail)
+        expect(VideoThumbnail.for_video(video)).to eq(thumbnail)
       end
 
       it "links a thumbnail that an older client sends without an extension" do
         thumbnail = UploadCreator.new(file, video.sha1, opts).create_for(user.id)
 
-        expect(VideoThumbnail.latest_for(video)).to eq(thumbnail)
+        expect(VideoThumbnail.for_video(video)).to eq(thumbnail)
       end
     end
 

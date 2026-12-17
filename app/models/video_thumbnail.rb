@@ -8,21 +8,20 @@ class VideoThumbnail < ActiveRecord::Base
     video = Upload.find_by(sha1: File.basename(thumbnail_upload.original_filename, ".*"))
     return if video.nil? || FileHelper.supported_video.exclude?(video.extension&.downcase)
 
-    create!(upload: video, thumbnail_upload:)
+    insert({ upload_id: video.id, thumbnail_upload_id: thumbnail_upload.id }, unique_by: :upload_id)
   end
 
-  def self.latest_by_video_sha1(video_sha1s)
+  def self.by_video_sha1(video_sha1s)
     Upload
       .joins("JOIN video_thumbnails ON video_thumbnails.thumbnail_upload_id = uploads.id")
       .joins("JOIN uploads videos ON videos.id = video_thumbnails.upload_id")
       .where(videos: { sha1: video_sha1s })
       .select("uploads.*", "videos.sha1 AS video_sha1")
-      .group_by(&:video_sha1)
-      .transform_values { |thumbnails| thumbnails.max_by(&:id) }
+      .index_by(&:video_sha1)
   end
 
-  def self.latest_for(video)
-    Upload.where(id: where(upload_id: video.id).select(:thumbnail_upload_id)).max_by(&:id)
+  def self.for_video(video)
+    Upload.find_by(id: where(upload_id: video.id).select(:thumbnail_upload_id))
   end
 
   def self.remove_upload(upload_id)
@@ -42,6 +41,6 @@ end
 #
 # Indexes
 #
-#  index_video_thumbnails_on_thumbnail_upload_id                (thumbnail_upload_id)
-#  index_video_thumbnails_on_upload_id_and_thumbnail_upload_id  (upload_id,thumbnail_upload_id) UNIQUE
+#  index_video_thumbnails_on_thumbnail_upload_id  (thumbnail_upload_id) UNIQUE
+#  index_video_thumbnails_on_upload_id            (upload_id) UNIQUE
 #

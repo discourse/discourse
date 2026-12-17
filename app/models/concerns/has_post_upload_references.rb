@@ -12,7 +12,7 @@ module HasPostUploadReferences
       # Link any video thumbnails
       if SiteSetting.video_thumbnails_enabled && upload.present? &&
            FileHelper.supported_video.include?(upload.extension&.downcase)
-        thumbnail = VideoThumbnail.latest_for(upload)
+        thumbnail = VideoThumbnail.for_video(upload)
         if thumbnail.present?
           upload_ids << thumbnail.id
           handle_video_thumbnail(thumbnail) if respond_to?(:handle_video_thumbnail, true)

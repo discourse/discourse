@@ -52,7 +52,7 @@ module PrettyText
       end
 
       if video_sha1s.present?
-        thumbnails = VideoThumbnail.latest_by_video_sha1(video_sha1s.values.uniq)
+        thumbnails = VideoThumbnail.by_video_sha1(video_sha1s.values.uniq)
 
         video_sha1s.each do |url, video_sha1|
           thumbnail = thumbnails[video_sha1]

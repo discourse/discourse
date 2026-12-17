@@ -8,7 +8,7 @@ class CreateVideoThumbnails < ActiveRecord::Migration[8.1]
       t.timestamps
     end
 
-    add_index :video_thumbnails, %i[upload_id thumbnail_upload_id], unique: true
-    add_index :video_thumbnails, :thumbnail_upload_id
+    add_index :video_thumbnails, :upload_id, unique: true
+    add_index :video_thumbnails, :thumbnail_upload_id, unique: true
   end
 end

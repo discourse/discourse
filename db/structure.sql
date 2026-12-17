@@ -26950,14 +26950,14 @@ CREATE UNIQUE INDEX index_users_on_username_lower ON public.users USING btree (u
 -- Name: index_video_thumbnails_on_thumbnail_upload_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_video_thumbnails_on_thumbnail_upload_id ON public.video_thumbnails USING btree (thumbnail_upload_id);
+CREATE UNIQUE INDEX index_video_thumbnails_on_thumbnail_upload_id ON public.video_thumbnails USING btree (thumbnail_upload_id);
 
 
 --
--- Name: index_video_thumbnails_on_upload_id_and_thumbnail_upload_id; Type: INDEX; Schema: public; Owner: -
+-- Name: index_video_thumbnails_on_upload_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_video_thumbnails_on_upload_id_and_thumbnail_upload_id ON public.video_thumbnails USING btree (upload_id, thumbnail_upload_id);
+CREATE UNIQUE INDEX index_video_thumbnails_on_upload_id ON public.video_thumbnails USING btree (upload_id);
 
 
 --

@@ -490,7 +490,7 @@ module PrettyText
         end
     return if videos.empty?
 
-    thumbnails = VideoThumbnail.latest_by_video_sha1(videos.map(&:last).uniq)
+    thumbnails = VideoThumbnail.by_video_sha1(videos.map(&:last).uniq)
 
     videos.each do |video, video_src, video_sha1|
       thumbnail = thumbnails[video_sha1]

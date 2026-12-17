@@ -169,10 +169,9 @@ module DiscourseMcp
       # Video thumbnails are linked to their video and referenced by the same post.
       def self.video_thumbnail(post, upload, request_context)
         thumbnails =
-          PostUploads
-            .for_post(post)
-            .where(id: VideoThumbnail.where(upload_id: upload.id).select(:thumbnail_upload_id))
-            .reorder(id: :desc)
+          PostUploads.for_post(post).where(
+            id: VideoThumbnail.where(upload_id: upload.id).select(:thumbnail_upload_id),
+          )
         thumbnail = PostUploads.visible(thumbnails, request_context).first
         thumbnail if thumbnail && !PostUploads.secure?(thumbnail)
       end

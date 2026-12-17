@@ -2401,16 +2401,6 @@ RSpec.describe Post do
       expect(post.topic.image_upload_id).to eq(image_upload_2.id)
     end
 
-    it "uses the newest thumbnail" do
-      Fabricate(:video_thumbnail, upload: video_upload, thumbnail_upload: image_upload)
-      Fabricate(:video_thumbnail, upload: video_upload, thumbnail_upload: image_upload_2)
-      post.link_post_uploads
-
-      post.topic.reload
-      expect(post.topic.topic_thumbnails.length).to eq(1)
-      expect(post.topic.image_upload_id).to eq(image_upload_2.id)
-    end
-
     it "does not create thumbnails when disabled" do
       SiteSetting.video_thumbnails_enabled = false
       Fabricate(:video_thumbnail, upload: video_upload, thumbnail_upload: image_upload)
