@@ -12,14 +12,17 @@ export default class AdminWatchedWordsRoute extends DiscourseRoute {
   }
 
   /** @returns {any} */
-  model() {
-    return WatchedWord.findAll();
+  async model() {
+    const { groups, messageBusLastId } = await WatchedWord.fetchList();
+    this._uploadMessageBusLastId = messageBusLastId;
+    return groups;
   }
 
   setupController(controller, model) {
     controller.setProperties({
       allWatchedWords: model,
       filteredWatchedWords: model,
+      uploadMessageBusLastId: this._uploadMessageBusLastId,
     });
   }
 }

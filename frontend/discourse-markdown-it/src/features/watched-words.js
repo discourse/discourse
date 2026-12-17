@@ -1,5 +1,26 @@
 const MAX_MATCHES = 100;
 
+function pushTextToken(nodes, content, level, state) {
+  if (!content) {
+    return;
+  }
+
+  const previous = nodes[nodes.length - 1];
+  if (previous && previous.type === "text" && previous.level === level) {
+    previous.content += content;
+    return;
+  }
+
+  const token = new state.Token("text", "", 0);
+  token.content = content;
+  token.level = level;
+  nodes.push(token);
+}
+
+function compileWatchedWordRegexp(regexpString, options) {
+  return new RegExp(regexpString, options.case_sensitive ? "gu" : "gui");
+}
+
 function isLinkOpen(str) {
   return /^<a[>\s]/i.test(str);
 }
@@ -56,11 +77,8 @@ export function setup(helper) {
         ([regexpString, options]) => {
           matchers.push({
             word: new RegExp(options.regexp, options.case_sensitive ? "" : "i"),
-            pattern: new RegExp(
-              regexpString,
-              options.case_sensitive ? "gu" : "gui"
-            ),
-            replacement: options.replacement,
+            pattern: compileWatchedWordRegexp(regexpString, options),
+            replacement: options.replacement ?? "",
             link: false,
             html: options.html,
           });
@@ -73,11 +91,8 @@ export function setup(helper) {
         ([regexpString, options]) => {
           matchers.push({
             word: new RegExp(options.regexp, options.case_sensitive ? "" : "i"),
-            pattern: new RegExp(
-              regexpString,
-              options.case_sensitive ? "gu" : "gui"
-            ),
-            replacement: options.replacement,
+            pattern: compileWatchedWordRegexp(regexpString, options),
+            replacement: options.replacement ?? "",
             link: true,
           });
         }
@@ -90,13 +105,14 @@ export function setup(helper) {
 
     const cache = new Map();
 
-    md.core.ruler.push("watched-words", (state) => {
+    const applyWatchedWords = (state) => {
       for (let j = 0, l = state.tokens.length; j < l; j++) {
         if (state.tokens[j].type !== "inline") {
           continue;
         }
 
         let tokens = state.tokens[j].children;
+        const replacements = new Map();
 
         let htmlLinkLevel = 0;
 
@@ -160,8 +176,9 @@ export function setup(helper) {
           if (currentToken.type === "link_close") {
             i--;
             while (
-              tokens[i].level !== currentToken.level &&
-              tokens[i].type !== "link_open"
+              i >= 0 &&
+              (tokens[i].level !== currentToken.level ||
+                tokens[i].type !== "link_open")
             ) {
               i--;
             }
@@ -195,6 +212,10 @@ export function setup(helper) {
               cache.set(text, matches);
             }
 
+            if (matches.length === 0) {
+              continue;
+            }
+
             // Now split string to nodes
             const nodes = [];
             let level = currentToken.level;
@@ -207,10 +228,12 @@ export function setup(helper) {
               }
 
               if (matches[ln].index > lastPos) {
-                token = new state.Token("text", "", 0);
-                token.content = text.slice(lastPos, matches[ln].index);
-                token.level = level;
-                nodes.push(token);
+                pushTextToken(
+                  nodes,
+                  text.slice(lastPos, matches[ln].index),
+                  level,
+                  state
+                );
               }
 
               if (matches[ln].link) {
@@ -237,33 +260,35 @@ export function setup(helper) {
                   token.info = "auto";
                   nodes.push(token);
                 }
-              } else {
-                let tokenType = matches[ln].html ? "html_inline" : "text";
-                token = new state.Token(tokenType, "", 0);
+              } else if (matches[ln].html) {
+                token = new state.Token("html_inline", "", 0);
                 token.content = matches[ln].replacement;
                 token.level = level;
                 nodes.push(token);
+              } else {
+                pushTextToken(nodes, matches[ln].replacement, level, state);
               }
 
               lastPos = matches[ln].index + matches[ln].text.length;
             }
 
             if (lastPos < text.length) {
-              token = new state.Token("text", "", 0);
-              token.content = text.slice(lastPos);
-              token.level = level;
-              nodes.push(token);
+              pushTextToken(nodes, text.slice(lastPos), level, state);
             }
 
-            // replace current node
-            state.tokens[j].children = tokens = md.utils.arrayReplaceAt(
-              tokens,
-              i,
-              nodes
-            );
+            replacements.set(i, nodes);
           }
         }
+
+        state.tokens[j].children =
+          md.options.discourse.helpers.applyReplacements(tokens, replacements);
       }
-    });
+    };
+
+    try {
+      md.core.ruler.before("emoji", "watched-words", applyWatchedWords);
+    } catch {
+      md.core.ruler.push("watched-words", applyWatchedWords);
+    }
   });
 }
