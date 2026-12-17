@@ -239,7 +239,18 @@ class UserOption < ActiveRecord::Base
 
   def unsubscribed_from_all?
     !mailing_list_mode && !email_digests && email_level == UserOption.email_level_types[:never] &&
-      email_messages_level == UserOption.email_level_types[:never]
+      email_messages_level == UserOption.email_level_types[:never] &&
+      plugin_email_options.all? { |option| public_send(option) == "never" }
+  end
+
+  def unsubscribe_from_all!
+    update_columns(
+      email_digests: false,
+      email_level: UserOption.email_level_types[:never],
+      email_messages_level: UserOption.email_level_types[:never],
+      mailing_list_mode: false,
+      **plugin_email_options.index_with("never"),
+    )
   end
 
   def likes_notifications_disabled?
@@ -263,6 +274,10 @@ class UserOption < ActiveRecord::Base
   end
 
   private
+
+  def plugin_email_options
+    DiscoursePluginRegistry.email_unsubscribe_options.flat_map(&:values)
+  end
 
   def hidden_composer_toolbar_buttons_are_bounded
     values = hidden_composer_toolbar_buttons

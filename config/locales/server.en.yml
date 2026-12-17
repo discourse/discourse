@@ -1650,7 +1650,7 @@ en:
     title: "Email preferences updated!"
     description: "Email preferences for <b>%{email}</b> were updated. To change your email settings <a href='%{url}'>visit your user preferences</a>."
     topic_description: "To re-subscribe to %{link}, use the notification control at the bottom or right of the topic."
-    private_topic_description: "To re-subscribe, use the notification control at the bottom or right of the topic."
+    private_topic_description: "To re-subscribe, use the notification control at the bottom or right of the topic or message."
 
   uploads:
     marked_insecure_from_theme_component_reason: "upload used in theme component"
@@ -1658,28 +1658,23 @@ en:
   unsubscribe:
     title: "Unsubscribe %{email}"
     unsubscribe: "Unsubscribe"
-    stop_watching_topic: "Stop watching this topic, %{link}"
-    mute_topic: "Mute all notifications for this topic, %{link}"
+    stop_watching_topic: "Stop watching this topic: %{link}"
+    mute_topic: "Mute this topic: %{link}"
+    stop_watching_message: "Stop watching this message: %{link}"
+    mute_message: "Mute this message: %{link}"
     unwatch_category: "Stop watching all topics in %{category}"
-    mailing_list_mode: "Turn off mailing list mode"
+    unwatch_tags:
+      one: "Stop watching this tag: %{tags}"
+      other: "Stop watching these tags: %{tags}"
+    mailing_list_mode: "Don’t email me every new post (mailing list mode)"
     all: "Don’t send me any mail from %{sitename}"
+    fewer_emails: "Just want fewer emails? Change your <a href='%{url}'>email preferences</a>."
     different_user_description: "You are currently logged in as a different user than the one we emailed. Please log out, or enter anonymous mode, and try again."
     not_found_description: "Sorry, we couldn't find that subscription. It's possible the link in your email is too old and has expired?"
     user_not_found_description: "Sorry, we couldn't find a user for this subscription. You are probably attempting to unsubscribe an account that no longer exists."
     log_out: "Log out"
-    submit: "Save preferences"
-    digest_frequency:
-      title: "You are receiving summary emails %{frequency}"
-      never_title: "You are not receiving summary emails"
-      select_title: "Set summary emails frequency to:"
-
-      never: "never"
-      every_30_minutes: "every 30 minutes"
-      every_hour: "hourly"
-      daily: "daily"
-      weekly: "weekly"
-      every_month: "every month"
-      every_six_months: "every six months"
+    types:
+      digest: "Don’t send me summary emails"
 
   calendar_subscriptions:
     application_name: "Calendar Subscriptions"
