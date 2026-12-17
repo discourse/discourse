@@ -27,7 +27,6 @@ interface DSelectFontSignature {
     | "ariaLabelledBy"
     | "ariaRequired"
     | "clearMode"
-    | "contentClass"
     | "describedBy"
     | "disabled"
     | "id"

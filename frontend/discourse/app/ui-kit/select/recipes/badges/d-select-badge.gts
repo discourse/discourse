@@ -113,6 +113,7 @@ const DSelectBadge: TemplateOnlyComponent<DSelectBadgeSignature> = <template>
     @ariaLabelledBy={{@ariaLabelledBy}}
     @ariaRequired={{@ariaRequired}}
     @clearMode={{@clearMode}}
+    @contentClass={{@contentClass}}
     @describedBy={{@describedBy}}
     @disabled={{@disabled}}
     @id={{@id}}

@@ -27,7 +27,6 @@ interface DSelectNotificationLevelSignature {
     DSelectSignature["Args"],
     | "ariaLabelledBy"
     | "ariaRequired"
-    | "contentClass"
     | "describedBy"
     | "disabled"
     | "iconOnly"

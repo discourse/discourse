@@ -209,6 +209,7 @@ export default class DSelectPeriod extends Component<DSelectPeriodSignature> {
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}
       @clearMode="never"
+      @contentClass={{@contentClass}}
       @describedBy={{@describedBy}}
       @descriptionField="dates"
       @disabled={{@disabled}}

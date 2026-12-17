@@ -117,6 +117,7 @@ export default class DSelectLocale extends Component<DSelectLocaleSignature> {
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}
       @clearMode={{@clearMode}}
+      @contentClass={{@contentClass}}
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}
       @filterBy={{this.matches}}

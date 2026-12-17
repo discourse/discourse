@@ -32,7 +32,7 @@ import type {
 
 /** The persistent topic list's arguments. */
 interface DSelectTopicListSignature {
-  Args: MultiSelectRecipeArgs & {
+  Args: Omit<MultiSelectRecipeArgs, "contentClass"> & {
     /** Held topic ids: an array, or one id or `null` when `@multiple` is false. */
     value?: number | readonly number[] | null;
     /** Holds several topics, as a list does by default; `false` makes a pick replace the held one. */

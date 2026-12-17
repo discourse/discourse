@@ -19,7 +19,7 @@ import { i18n } from "discourse-i18n";
 
 /** The always-open color palette list's arguments. */
 interface DSelectColorPaletteListSignature {
-  Args: SelectRecipeArgs & {
+  Args: Omit<SelectRecipeArgs, "contentClass"> & {
     /** The palettes offered, grouped under Light and Dark when the list holds both kinds. */
     palettes?: readonly ColorPalette[];
     /** The palettes in use, marked "Active" whatever the list holds. */

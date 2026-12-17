@@ -116,6 +116,7 @@ export default class DSelectTagGroup extends Component<DSelectTagGroupSignature>
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}
       @clearMode={{@clearMode}}
+      @contentClass={{@contentClass}}
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}
       @icon={{@icon}}

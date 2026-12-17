@@ -373,6 +373,7 @@ export default class DSelectTagFilter extends Component<DSelectTagFilterSignatur
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @caretIcon={{this.caretIcon}}
+      @contentClass={{@contentClass}}
       @disabled={{@disabled}}
       @extraOptions={{this.extraOptions}}
       @identifier={{@identifier}}

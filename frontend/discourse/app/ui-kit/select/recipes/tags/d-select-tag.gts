@@ -575,6 +575,7 @@ export default class DSelectTag extends Component<DSelectTagSignature> {
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}
       @clearMode={{@clearMode}}
+      @contentClass={{@contentClass}}
       @createOption={{this.createOption}}
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}

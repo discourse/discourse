@@ -231,6 +231,7 @@ export default class DSelectColorPalette extends Component<DSelectColorPaletteSi
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}
       @clearMode={{@clearMode}}
+      @contentClass={{@contentClass}}
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}
       @groupBy={{this.groupBy}}

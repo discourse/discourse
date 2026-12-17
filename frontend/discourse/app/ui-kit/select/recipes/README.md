@@ -9,9 +9,10 @@ meant to live in `ui-kit/select/recipes/`. Recipes in this directory are the dom
 exception to the kit's domain-free primitives. A recipe:
 
 - sets `@kind`, and passes `@kindContext` with its raw state;
-- forwards the call site's `@identifier`, `@instanceContext`, `@selectedIcon` and `@onChange`, and
-  its `:option`, `:selection` and `:footer` blocks. A recipe that can hold several values also
-  forwards `@lockedValues`, in the keys its select holds (tag recipes take names). Its signature
+- forwards the call site's `@contentClass`, `@identifier`, `@instanceContext`, `@selectedIcon` and
+  `@onChange`, and its `:option`, `:selection` and `:footer` blocks. A list recipe has no popup, so
+  it leaves out `@contentClass`. A recipe that can hold several values also forwards
+  `@lockedValues`, in the keys its select holds (tag recipes take names). Its signature
   extends `SelectRecipeArgs` or `MultiSelectRecipeArgs` from `recipes/-internals/recipe-args.ts`,
   and the recipe test `recipe-args-test.gjs` checks that each of those arguments takes effect.
   The test lists every recipe and fails on one it doesn't list;

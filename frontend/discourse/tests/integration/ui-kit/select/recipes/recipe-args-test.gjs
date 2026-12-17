@@ -36,6 +36,7 @@ import DSelectTopicList from "discourse/ui-kit/select/recipes/topics/d-select-to
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 
 const IDENTIFIER = "recipe-args";
+const CONTENT_CLASS = "call-site-list-class";
 const INSTANCE_CONTEXT = Object.freeze({ caller: "recipe-args" });
 
 /** Every recipe module, to check that the table below lists each one. */
@@ -63,6 +64,7 @@ const DRACULA = {
  *   since a locked chip doesn't depend on its label.
  * - `field: false`: a FormKit field can't hold it (a topic-list filter, or a list with no
  *   trigger).
+ * - `list: true`: it renders its rows in the page, so it has no popup to take `contentClass`.
  * - `value`: one value it holds, or the first of `values`.
  * - `holdsNone: false`: it can't hold none, so it takes no none arguments.
  * - `data`: the records it lists, when the caller passes them.
@@ -108,6 +110,7 @@ const RECIPES = [
     component: DSelectColorPaletteList,
     single: true,
     field: false,
+    list: true,
     data: { palettes: [DRACULA] },
     value: () => 2,
   },
@@ -215,6 +218,7 @@ const RECIPES = [
     name: "DSelectTopicList",
     component: DSelectTopicList,
     field: false,
+    list: true,
     values: () => [11, 12],
   },
   {
@@ -382,6 +386,13 @@ function watchIdentifier() {
 
 /** How each shared argument shows that a recipe passed it on. */
 const PROBES = {
+  async contentClass(assert) {
+    await dSelect().open();
+    assert.true(
+      !!dSelect().panelElement().closest(`.${CONTENT_CLASS}`),
+      "its open list carries the call site's class"
+    );
+  },
   identifier(assert, { seen }) {
     assert.true(seen.length > 0, "an extension for its identifier runs");
   },
@@ -591,7 +602,9 @@ module(
 
       for (const recipe of RECIPES) {
         const named = nameAssertions(assert, recipe.name);
-        const keys = [...(recipe.single ? RECIPE_ARGS : MULTI_RECIPE_ARGS)];
+        const keys = [
+          ...(recipe.single ? RECIPE_ARGS : MULTI_RECIPE_ARGS),
+        ].filter((key) => !(recipe.list && key === "contentClass"));
         const value = recipe.single ? recipe.value() : recipe.values();
         const lockedValues = recipe.locked?.() ?? recipe.values?.().slice(0, 1);
         const data = recipe.data ?? {};
@@ -602,6 +615,7 @@ module(
         await render(
           <template>
             <Recipe
+              @contentClass={{CONTENT_CLASS}}
               @emit={{recipe.emit}}
               @fonts={{data.fonts}}
               @identifier={{IDENTIFIER}}

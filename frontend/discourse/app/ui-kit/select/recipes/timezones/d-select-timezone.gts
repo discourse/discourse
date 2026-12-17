@@ -383,6 +383,7 @@ export default class DSelectTimezone extends Component<DSelectTimezoneSignature>
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}
       @clearMode={{@clearMode}}
+      @contentClass={{@contentClass}}
       @describedBy={{@describedBy}}
       @descriptionField="description"
       @disabled={{@disabled}}

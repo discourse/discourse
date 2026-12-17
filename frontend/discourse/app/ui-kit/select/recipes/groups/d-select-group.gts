@@ -172,6 +172,7 @@ export default class DSelectGroup extends Component<DSelectGroupSignature> {
       @ariaRequired={{@ariaRequired}}
       @caretIcon={{@caretIcon}}
       @clearMode={{@clearMode}}
+      @contentClass={{@contentClass}}
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}
       @extraOptions={{@extraOptions}}

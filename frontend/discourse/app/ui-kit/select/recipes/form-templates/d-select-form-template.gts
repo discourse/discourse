@@ -107,6 +107,7 @@ export default class DSelectFormTemplate extends Component<DSelectFormTemplateSi
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}
       @clearMode={{@clearMode}}
+      @contentClass={{@contentClass}}
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}
       @id={{@id}}

@@ -135,6 +135,7 @@ export default class DSelectTopic extends Component<DSelectTopicSignature> {
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}
       @clearMode={{@clearMode}}
+      @contentClass={{@contentClass}}
       @createUnresolvedRecord={{unresolvedTopic}}
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}

@@ -406,6 +406,7 @@ export default class DSelectCategory extends Component<DSelectCategorySignature>
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}
       @clearMode={{@clearMode}}
+      @contentClass={{@contentClass}}
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}
       @extraOptions={{this.extraOptions}}

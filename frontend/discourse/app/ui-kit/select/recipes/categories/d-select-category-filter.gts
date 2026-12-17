@@ -258,6 +258,7 @@ export default class DSelectCategoryFilter extends Component<DSelectCategoryFilt
       }}
       ...attributes
       @caretIcon={{hash closed="angle-right" open="angle-down"}}
+      @contentClass={{@contentClass}}
       @extraOptions={{this.extraOptions}}
       @identifier={{@identifier}}
       @instanceContext={{@instanceContext}}

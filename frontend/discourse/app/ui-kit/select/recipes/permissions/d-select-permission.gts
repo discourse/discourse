@@ -115,6 +115,7 @@ export default class DSelectPermission extends Component<DSelectPermissionSignat
       ...attributes
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}
+      @contentClass={{@contentClass}}
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}
       @extraOptions={{this.extraOptions}}

@@ -1,7 +1,11 @@
 import type { DSelectSignature } from "discourse/ui-kit/select/d-select";
 
-/** The select arguments every recipe accepts and forwards to its select unchanged. */
+/**
+ * The select arguments every recipe accepts and forwards to its select unchanged. A list recipe,
+ * which has no popup, leaves out `contentClass`.
+ */
 export const RECIPE_ARGS = [
+  "contentClass",
   "identifier",
   "instanceContext",
   "selectedIcon",

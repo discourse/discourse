@@ -470,6 +470,7 @@ export default class DSelectUser extends Component<DSelectUserSignature> {
       @ariaLabelledBy={{@ariaLabelledBy}}
       @ariaRequired={{@ariaRequired}}
       @clearMode={{@clearMode}}
+      @contentClass={{@contentClass}}
       @createUnresolvedRecord={{this.createUnresolvedRecord}}
       @describedBy={{@describedBy}}
       @disabled={{@disabled}}
