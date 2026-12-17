@@ -9,7 +9,6 @@ import {
   findAll,
   focus,
   render,
-  rerender,
   settled,
   setupOnerror,
   triggerEvent,
@@ -1786,21 +1785,14 @@ module(
           .map((call) => call.args[0])
           .filter((message) => message.startsWith("Keep typing"));
 
-      function typeNow(value) {
-        const input = find("[role='combobox']");
-        input.value = value;
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-
       test("is spoken once typing settles, with the count it settled on", async function (assert) {
         await render(
           <template><DSelect @minChars={{4}} @options={{ITEMS}} /></template>
         );
 
-        typeNow("a");
-        await rerender();
-        typeNow("ab");
-        await settled();
+        // Don't settle the first search: its hint must still be waiting when typing goes on.
+        await dSelect().search("a", { settle: false });
+        await dSelect().search("ab");
 
         assert.deepEqual(hints(), ["Keep typing 2 more characters…"]);
       });
@@ -1810,10 +1802,9 @@ module(
           <template><DSelect @minChars={{3}} @options={{ITEMS}} /></template>
         );
 
-        typeNow("a");
-        await rerender();
-        typeNow("app");
-        await settled();
+        // Don't settle the first search: its hint must still be waiting when typing goes on.
+        await dSelect().search("a", { settle: false });
+        await dSelect().search("app");
 
         assert.deepEqual(hints(), [], "the query reached the minimum");
 
@@ -1821,8 +1812,8 @@ module(
           <template><DSelect @minChars={{3}} @options={{ITEMS}} /></template>
         );
 
-        typeNow("a");
-        await rerender();
+        // Don't settle: the panel must close while the hint is still waiting to be spoken.
+        await dSelect().search("a", { settle: false });
         assert.dom(".d-select__min-chars").exists("the hint is showing");
         await dSelect(".d-select").close();
 
