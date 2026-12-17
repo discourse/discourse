@@ -2389,6 +2389,78 @@ var bar = 'bar';
         .includes('title=":smile:"')
     );
 
+    const lookaroundCensorEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [
+          { "(red(?= watermelon))": { case_sensitive: false } },
+          { "((?<=berry )blue)": { case_sensitive: false } },
+        ],
+        watchedWordsReplace: {
+          "(watermelon)": {
+            word: "watermelon",
+            replacement: "X",
+            case_sensitive: false,
+          },
+          "(berry)": {
+            word: "berry",
+            replacement: "Y",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    assert.true(
+      lookaroundCensorEngine
+        .cook("watermelon red watermelon :heart:")
+        .startsWith(`<p>X ${"\u25a0".repeat(3)} X <img `)
+    );
+    assert.true(
+      lookaroundCensorEngine
+        .cook("berry blue :heart:")
+        .startsWith(`<p>Y ${"\u25a0".repeat(4)} <img `)
+    );
+
+    const emojiShortcodeCensorEngine = build(
+      deepMerge({}, rawOpts, {
+        censoredRegexp: [
+          {
+            "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(heart)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+              { case_sensitive: false },
+          },
+          {
+            "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(tada)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+              { case_sensitive: false },
+          },
+        ],
+        watchedWordsReplace: {
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(:heart:)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: ":heart:",
+              replacement: ":star:",
+              case_sensitive: false,
+            },
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(great :tada:)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            {
+              word: "great :tada:",
+              replacement: "excellent :star:",
+              case_sensitive: false,
+            },
+        },
+      })
+    );
+
+    const cookedHeartPair = emojiShortcodeCensorEngine.cook("heart :heart:");
+    assert.true(cookedHeartPair.startsWith(`<p>${"\u25a0".repeat(5)} <img `));
+    assert.true(cookedHeartPair.includes('title=":star:"'));
+    assert.false(cookedHeartPair.includes('title=":heart:"'));
+
+    const cookedTadaPhrase = emojiShortcodeCensorEngine.cook("great :tada:");
+    assert.true(cookedTadaPhrase.startsWith("<p>excellent <img "));
+    assert.true(cookedTadaPhrase.includes('title=":star:"'));
+    assert.false(cookedTadaPhrase.includes('title=":tada:"'));
+
     const goHeart = htmlAnchorEngine.cook("lets go go go!:heart:");
     assert.strictEqual(goHeart.match(/title=":tada:"/g)?.length, 1);
     assert.strictEqual(goHeart.match(/title=":rocket:"/g)?.length, 1);
