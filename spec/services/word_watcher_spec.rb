@@ -515,4 +515,103 @@ RSpec.describe WordWatcher do
       end
     end
   end
+
+  describe "bounded wildcards for JS actions" do
+    before { SiteSetting.watched_words_regular_expressions = false }
+
+    it "anchors leading wildcards optionally and bounds inner wildcards while keeping trailing wildcards" do
+      regexp = described_class.word_to_regexp("*f*ck*", match_word: false, bounded_wildcards: true)
+      expect(regexp).to eq(
+        "(?:(?<!\\S)\\S*)?f\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ck\\S*",
+      )
+    end
+
+    it "keeps wildcard combinations within the budget for any inner wildcard count" do
+      (3..10).each do |count|
+        word = "*#{"a*" * count}b"
+        length = described_class.inner_wildcard_length(word)
+
+        expect(length).to be < described_class::MAX_INNER_WILDCARD_LENGTH
+        expect((length + 1)**count).to be <= described_class::MAX_WILDCARD_COMBINATIONS
+      end
+    end
+
+    it "bounds replace, link, and censor actions while leaving Ruby-only actions unbounded" do
+      Fabricate(
+        :watched_word,
+        word: "*f*ck*",
+        action: WatchedWord.actions[:replace],
+        replacement: "fudge",
+      )
+      Fabricate(
+        :watched_word,
+        word: "*b*d*",
+        action: WatchedWord.actions[:link],
+        replacement: "https://example.com/",
+      )
+      Fabricate(:watched_word, word: "*c*ns*r*", action: WatchedWord.actions[:censor])
+      Fabricate(:watched_word, word: "example.com/*/offer", action: WatchedWord.actions[:block])
+
+      expect(described_class.regexps_for_action(:replace).keys.first).to include(
+        "(?:(?<!\\S)\\S*)?f\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ck\\S*",
+      )
+      expect(described_class.regexps_for_action(:link).keys.first).to include(
+        "(?:(?<!\\S)\\S*)?b\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}d\\S*",
+      )
+      expect(described_class.serialized_regexps_for_action(:censor).first.keys.first).to include(
+        "(?:(?<!\\S)\\S*)?c\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ns\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}r\\S*",
+      )
+      expect(described_class.new("example.com/#{"x" * 40}/offer").should_block?).to be_present
+    end
+
+    it "keeps legacy over-budget JS words active with reduced reach and logs a warning" do
+      legacy =
+        Fabricate.build(
+          :watched_word,
+          word: "*a*a*a*a*a*b",
+          action: WatchedWord.actions[:replace],
+          replacement: "fudge",
+        )
+      legacy.save!(validate: false)
+
+      reduced = described_class.inner_wildcard_length(legacy.word)
+      expect(reduced).to eq(2)
+
+      fake_logger = track_log_messages { described_class.words_for_action(:replace) }
+      expect(fake_logger.warnings.join("\n")).to include(legacy.word)
+
+      regexp_source = described_class.regexps_for_action(:replace).keys.first
+      expect(regexp_source).to include("a\\S{0,#{reduced}}a")
+      expect(described_class.replace_text("aaaaab")).to eq("fudge")
+    end
+
+    context "when cache is enabled" do
+      before do
+        described_class.enable_cache
+        described_class.clear_cache!
+      end
+
+      after do
+        described_class.disable_cache
+        described_class.clear_cache!
+      end
+
+      it "serves bounded regexps for replace, link, and censor from cache" do
+        Fabricate(
+          :watched_word,
+          word: "*f*ck*",
+          action: WatchedWord.actions[:replace],
+          replacement: "fudge",
+        )
+        Fabricate(:watched_word, word: "*c*nsor*", action: WatchedWord.actions[:censor])
+
+        expect(described_class.regexps_for_action(:replace).keys.first).to include(
+          "f\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ck",
+        )
+        expect(described_class.serialized_regexps_for_action(:censor).first.keys.first).to include(
+          "c\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}nsor",
+        )
+      end
+    end
+  end
 end

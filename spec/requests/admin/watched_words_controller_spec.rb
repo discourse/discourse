@@ -202,6 +202,22 @@ RSpec.describe Admin::WatchedWordsController do
         expect(response.status).to eq(200)
         expect(WatchedWord.last.replacement).to eq("greeting")
       end
+
+      it "rejects moving an existing over-budget word into a JS action" do
+        existing =
+          Fabricate(:watched_word, action: WatchedWord.actions[:block], word: "*a*a*a*a*a*b")
+
+        post "/admin/customize/watched_words.json",
+             params: {
+               action_key: "replace",
+               words: [existing.word],
+               replacement: "fudge",
+             }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to include(a_string_including("too many wildcards"))
+        expect(existing.reload.action).to eq(WatchedWord.actions[:block])
+      end
     end
   end
 
