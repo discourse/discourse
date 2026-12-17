@@ -31,23 +31,56 @@ function pushTextToken(nodes, content, level, state) {
   nodes.push(token);
 }
 
-function applyOnlyEmojiPerLine(tokens) {
-  let lineStart = 0;
-  for (let i = 0; i <= tokens.length; i++) {
-    if (
-      i === tokens.length ||
-      tokens[i].type === "softbreak" ||
-      tokens[i].type === "hardbreak"
-    ) {
-      const line = tokens.slice(lineStart, i);
-      for (const token of line) {
-        if (token.type === "emoji") {
-          stripOnlyEmojiClass(token);
-        }
-      }
-      applyOnlyEmojiClassToTokens(line);
-      lineStart = i + 1;
+function recomputeOnlyEmoji(tokens, start, end) {
+  const segment = tokens.slice(start, end);
+  for (const token of segment) {
+    if (token.type === "emoji") {
+      stripOnlyEmojiClass(token);
     }
+  }
+  applyOnlyEmojiClassToTokens(segment);
+}
+
+function updateOnlyEmojiForModifiedSegments(
+  originalTokens,
+  newTokens,
+  replacements
+) {
+  let newIndex = 0;
+  let segStart = -1;
+  let segModified = false;
+
+  for (let i = 0; i < originalTokens.length; i++) {
+    const isReplaced = replacements.has(i);
+    const count = isReplaced ? replacements.get(i).length : 1;
+
+    if (isReplaced && count === 0) {
+      segModified = true;
+      continue;
+    }
+
+    for (let k = 0; k < count; k++) {
+      const token = newTokens[newIndex];
+      if (token.type === "text" || token.type === "emoji") {
+        if (segStart === -1) {
+          segStart = newIndex;
+        }
+        if (isReplaced) {
+          segModified = true;
+        }
+      } else {
+        if (segStart !== -1 && segModified) {
+          recomputeOnlyEmoji(newTokens, segStart, newIndex);
+        }
+        segStart = -1;
+        segModified = false;
+      }
+      newIndex++;
+    }
+  }
+
+  if (segStart !== -1 && segModified) {
+    recomputeOnlyEmoji(newTokens, segStart, newIndex);
   }
 }
 
@@ -91,7 +124,6 @@ const NONE = 0;
 const MENTION = 1;
 const HASHTAG_LINK = 2;
 const HASHTAG_SPAN = 3;
-const HASHTAG_ICON_SPAN = 4;
 
 export function setup(helper) {
   const opts = helper.getOptions();
@@ -157,37 +189,37 @@ export function setup(helper) {
         // We scan once to mark tokens that must be skipped because they are
         // mentions or hashtags
         let lastType = NONE;
-        let currentType = NONE;
+        let hashtagSpanDepth = 0;
         for (let i = 0; i < tokens.length; ++i) {
           const currentToken = tokens[i];
 
-          if (currentToken.type === "mention_open") {
-            lastType = MENTION;
+          if (lastType === NONE) {
+            if (currentToken.type === "mention_open") {
+              lastType = MENTION;
+            } else if (
+              (currentToken.type === "link_open" ||
+                currentToken.type === "span_open") &&
+              currentToken.attrs &&
+              currentToken.attrs.some(
+                (attr) =>
+                  attr[0] === "class" &&
+                  (attr[1] === "hashtag" ||
+                    attr[1] === "hashtag-cooked" ||
+                    attr[1] === "hashtag-raw")
+              )
+            ) {
+              if (currentToken.type === "link_open") {
+                lastType = HASHTAG_LINK;
+              } else {
+                lastType = HASHTAG_SPAN;
+                hashtagSpanDepth = 1;
+              }
+            }
           } else if (
-            (currentToken.type === "link_open" ||
-              currentToken.type === "span_open") &&
-            currentToken.attrs &&
-            currentToken.attrs.some(
-              (attr) =>
-                attr[0] === "class" &&
-                (attr[1] === "hashtag" ||
-                  attr[1] === "hashtag-cooked" ||
-                  attr[1] === "hashtag-raw")
-            )
+            lastType === HASHTAG_SPAN &&
+            currentToken.type === "span_open"
           ) {
-            lastType =
-              currentToken.type === "link_open" ? HASHTAG_LINK : HASHTAG_SPAN;
-          }
-
-          if (
-            currentToken.type === "span_open" &&
-            currentToken.attrs &&
-            currentToken.attrs.some(
-              (attr) =>
-                attr[0] === "class" && attr[1] === "hashtag-icon-placeholder"
-            )
-          ) {
-            currentType = HASHTAG_ICON_SPAN;
+            hashtagSpanDepth++;
           }
 
           if (lastType !== NONE) {
@@ -196,12 +228,17 @@ export function setup(helper) {
 
           if (
             (lastType === MENTION && currentToken.type === "mention_close") ||
-            (lastType === HASHTAG_LINK && currentToken.type === "link_close") ||
-            (lastType === HASHTAG_SPAN &&
-              currentToken.type === "span_close" &&
-              currentType !== HASHTAG_ICON_SPAN)
+            (lastType === HASHTAG_LINK && currentToken.type === "link_close")
           ) {
             lastType = NONE;
+          } else if (
+            lastType === HASHTAG_SPAN &&
+            currentToken.type === "span_close"
+          ) {
+            hashtagSpanDepth--;
+            if (hashtagSpanDepth === 0) {
+              lastType = NONE;
+            }
           }
         }
 
@@ -339,14 +376,14 @@ export function setup(helper) {
         }
 
         if (replacements.size > 0) {
-          state.tokens[j].children =
-            md.options.discourse.helpers.applyReplacements(
-              tokens,
-              replacements
-            );
+          const newTokens = md.options.discourse.helpers.applyReplacements(
+            tokens,
+            replacements
+          );
+          state.tokens[j].children = newTokens;
 
           if (md.options.discourse.features.emoji) {
-            applyOnlyEmojiPerLine(state.tokens[j].children);
+            updateOnlyEmojiForModifiedSegments(tokens, newTokens, replacements);
           }
         }
       }
