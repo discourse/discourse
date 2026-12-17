@@ -102,4 +102,26 @@ module("Unit | Lib | admin IA feature route", function () {
       "block"
     );
   });
+
+  test("a plugin page belongs to the tab with its plugin id", function (assert) {
+    const tab = {
+      id: "incoming-webhooks",
+      route: "adminPlugins.show.discourse-chat-incoming-webhooks",
+      routeModels: ["chat"],
+    };
+    const sections = [{ id: "talk", items: [{ id: "chat", tabs: [tab] }] }];
+    const page = (pluginId) =>
+      route(
+        "adminPlugins.show.discourse-chat-incoming-webhooks.index",
+        {},
+        route(
+          "adminPlugins.show.discourse-chat-incoming-webhooks",
+          {},
+          route("adminPlugins.show", { plugin_id: pluginId })
+        )
+      );
+
+    assert.strictEqual(featureTabForRoute(page("chat"), sections)?.tab, tab);
+    assert.strictEqual(featureTabForRoute(page("other"), sections), undefined);
+  });
 });

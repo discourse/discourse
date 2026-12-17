@@ -25,8 +25,16 @@ function eachTab(sections, callback) {
   }
 }
 
-// A tab with route models (a report, a watched words action) owns only the
-// page for those models.
+// A route's dynamic segments with its parents' (a plugin page's plugin id
+// sits on adminPlugins.show), outermost first.
+function allParams(route) {
+  return routeInfos(route)
+    .reverse()
+    .flatMap((info) => Object.values(info.params ?? {}));
+}
+
+// A tab with route models (a report, a watched words action, a plugin's
+// page) owns only the page for those models.
 function owns(tab, route) {
   if (tab.covers?.includes(route.name)) {
     return true;
@@ -34,7 +42,7 @@ function owns(tab, route) {
   return (
     tab.route === route.name &&
     (!tab.routeModels ||
-      tab.routeModels.join("/") === Object.values(route.params ?? {}).join("/"))
+      tab.routeModels.join("/") === allParams(route).join("/"))
   );
 }
 

@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
+import { currentFeatureTrail } from "discourse/admin/components/admin-feature-breadcrumbs";
 import { headerActionComponentForPlugin } from "discourse/lib/admin-plugin-header-actions";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
@@ -9,6 +10,9 @@ import AdminPluginConfigArea from "./admin-plugin-config-area.gjs";
 
 export default class AdminPluginConfigPage extends Component {
   @service adminPluginNavManager;
+  @service currentUser;
+  @service router;
+  @service siteSettings;
 
   get actionsOutletName() {
     return `admin-plugin-config-page-actions-${this.args.plugin.dasherizedName}`;
@@ -22,6 +26,16 @@ export default class AdminPluginConfigPage extends Component {
   // switches mid-transition while this page still renders the previous plugin.
   get configNavLinks() {
     return this.adminPluginNavManager.configNavFor(this.args.plugin).links;
+  }
+
+  // Spike: with admin_new_navigation, a plugin page a feature tab opens leads
+  // with the feature's trail instead of Plugins › <plugin>.
+  get hasFeatureTrail() {
+    return !!currentFeatureTrail({
+      currentUser: this.currentUser,
+      router: this.router,
+      siteSettings: this.siteSettings,
+    });
   }
 
   get hideTabs() {
@@ -47,14 +61,16 @@ export default class AdminPluginConfigPage extends Component {
       >
         <:breadcrumbs>
           <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-          <DBreadcrumbsItem
-            @label={{i18n "admin.plugins.title"}}
-            @path="/admin/plugins"
-          />
-          <DBreadcrumbsItem
-            @label={{@plugin.nameTitleized}}
-            @path="/admin/plugins/{{@plugin.name}}"
-          />
+          {{#unless this.hasFeatureTrail}}
+            <DBreadcrumbsItem
+              @label={{i18n "admin.plugins.title"}}
+              @path="/admin/plugins"
+            />
+            <DBreadcrumbsItem
+              @label={{@plugin.nameTitleized}}
+              @path="/admin/plugins/{{@plugin.name}}"
+            />
+          {{/unless}}
         </:breadcrumbs>
         <:tabs>
           {{#each this.configNavLinks as |navLink|}}
