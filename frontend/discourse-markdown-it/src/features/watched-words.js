@@ -125,6 +125,33 @@ function isLinkClose(str) {
   return /^<\/a\s*>/i.test(str);
 }
 
+function advanceCodePoint(text, index) {
+  if (index >= text.length) {
+    return index + 1;
+  }
+
+  return index + (text.codePointAt(index) > 0xffff ? 2 : 1);
+}
+
+function stepBackCodePoint(text, index) {
+  if (index <= 0) {
+    return 0;
+  }
+
+  const prev = index - 1;
+  if (
+    prev > 0 &&
+    text.charCodeAt(prev) >= 0xdc00 &&
+    text.charCodeAt(prev) <= 0xdfff &&
+    text.charCodeAt(prev - 1) >= 0xd800 &&
+    text.charCodeAt(prev - 1) <= 0xdbff
+  ) {
+    return prev - 1;
+  }
+
+  return prev;
+}
+
 function compareMatches(a, b) {
   return (
     a.index - b.index ||
@@ -133,50 +160,7 @@ function compareMatches(a, b) {
   );
 }
 
-function collectMatches(text, matchers, matches, limit) {
-  let added = 0;
-
-  for (const {
-    word,
-    pattern,
-    replacement,
-    link,
-    html,
-    matcherIndex,
-  } of matchers) {
-    if (added >= limit) {
-      break;
-    }
-
-    if (word.test(text)) {
-      for (const match of text.matchAll(pattern)) {
-        const index = match.index + match[0].indexOf(match[1]);
-
-        matches.push({
-          index,
-          text: match[1],
-          replacement,
-          link,
-          html,
-          matcherIndex,
-        });
-        added++;
-
-        if (added >= limit) {
-          break;
-        }
-      }
-    }
-  }
-}
-
-function nextEmojiCoveringMatch(
-  text,
-  matcher,
-  emojiSpans,
-  searchPos,
-  minIndex
-) {
+function nextPatternMatch(text, matcher, searchPos, minIndex, emojiSpans) {
   const pattern = matcher.pattern;
   pattern.lastIndex = searchPos;
 
@@ -186,18 +170,21 @@ function nextEmojiCoveringMatch(
     const end = index + match[1].length;
 
     if (match[0].length === 0) {
-      pattern.lastIndex++;
+      pattern.lastIndex = advanceCodePoint(text, match.index);
     }
 
     if (index < minIndex) {
-      const rewind = Math.max(0, minIndex - 1);
-      if (end > minIndex && rewind > match.index) {
-        pattern.lastIndex = rewind;
+      if (end > minIndex) {
+        const prevBoundary = stepBackCodePoint(text, minIndex);
+        const rewind = match.index < prevBoundary ? prevBoundary : minIndex;
+        if (rewind > match.index) {
+          pattern.lastIndex = rewind;
+        }
       }
       continue;
     }
 
-    if (!coversWholeEmojiSpan(index, end, emojiSpans)) {
+    if (emojiSpans && !coversWholeEmojiSpan(index, end, emojiSpans)) {
       continue;
     }
 
@@ -217,21 +204,54 @@ function nextEmojiCoveringMatch(
   return null;
 }
 
-function findSegmentMatches(text, replaceMatchers, linkMatchers, cache) {
-  if (cache.has(text)) {
+function collectMatches(text, matchers, matches, limit, minIndex = 0) {
+  let added = 0;
+  const startPos = minIndex > 0 ? stepBackCodePoint(text, minIndex) : 0;
+
+  for (const matcher of matchers) {
+    if (added >= limit) {
+      break;
+    }
+
+    if (matcher.word.test(text)) {
+      let searchPos = startPos;
+      while (added < limit) {
+        const next = nextPatternMatch(text, matcher, searchPos, minIndex, null);
+        if (!next) {
+          break;
+        }
+
+        matches.push(next.match);
+        added++;
+        searchPos = next.nextSearchPos;
+      }
+    }
+  }
+}
+
+function findSegmentMatches(
+  text,
+  replaceMatchers,
+  linkMatchers,
+  cache,
+  minIndex = 0
+) {
+  if (minIndex === 0 && cache.has(text)) {
     return cache.get(text);
   }
 
   const matches = [];
   if (replaceMatchers.length > 0) {
-    collectMatches(text, replaceMatchers, matches, MAX_MATCHES);
+    collectMatches(text, replaceMatchers, matches, MAX_MATCHES, minIndex);
   }
   if (linkMatchers.length > 0) {
-    collectMatches(text, linkMatchers, matches, MAX_MATCHES);
+    collectMatches(text, linkMatchers, matches, MAX_MATCHES, minIndex);
   }
 
   matches.sort(compareMatches);
-  cache.set(text, matches);
+  if (minIndex === 0) {
+    cache.set(text, matches);
+  }
   return matches;
 }
 
@@ -241,21 +261,19 @@ function createSegmentStream(segments, replaceMatchers, linkMatchers, cache) {
   let queueIdx = 0;
   let activeSeg = null;
 
-  const loadSegment = (idx, sliceStart) => {
+  const loadSegment = (idx, minLocalIndex) => {
     const seg = segments[idx];
-    const content =
-      sliceStart > 0 ? seg.token.content.slice(sliceStart) : seg.token.content;
-    const baseOffset = seg.start + sliceStart;
     const segMatches = findSegmentMatches(
-      content,
+      seg.token.content,
       replaceMatchers,
       linkMatchers,
-      cache
+      cache,
+      minLocalIndex
     );
 
     activeSeg = seg;
     queue = segMatches.map((m) => ({
-      index: baseOffset + m.index,
+      index: seg.start + m.index,
       text: m.text,
       replacement: m.replacement,
       link: m.link,
@@ -301,8 +319,8 @@ function createSegmentStream(segments, replaceMatchers, linkMatchers, cache) {
         continue;
       }
 
-      const sliceStart = seg.start < minIndex ? minIndex - seg.start : 0;
-      loadSegment(segIndex, sliceStart);
+      const minLocalIndex = seg.start < minIndex ? minIndex - seg.start : 0;
+      loadSegment(segIndex, minLocalIndex);
     }
   };
 
@@ -337,7 +355,7 @@ function findAllMatches(
       continue;
     }
 
-    const first = nextEmojiCoveringMatch(text, matcher, emojiSpans, 0, 0);
+    const first = nextPatternMatch(text, matcher, 0, 0, emojiSpans);
     if (first) {
       streams.push({
         current: first.match,
@@ -345,13 +363,13 @@ function findAllMatches(
         advance(minIndex, isWinner) {
           const searchPos = isWinner
             ? this.nextSearchPos
-            : Math.max(0, minIndex - 1);
-          const next = nextEmojiCoveringMatch(
+            : stepBackCodePoint(text, minIndex);
+          const next = nextPatternMatch(
             text,
             matcher,
-            emojiSpans,
             searchPos,
-            minIndex
+            minIndex,
+            emojiSpans
           );
           this.current = next ? next.match : null;
           this.nextSearchPos = next ? next.nextSearchPos : text.length;
