@@ -1826,6 +1826,30 @@ var bar = 'bar';
     assert.cookedOptions("constructor", opts, "<p>constructor</p>");
   });
 
+  test("watched words replace stays consistent alongside emojis", function (assert) {
+    const opts = {
+      watchedWordsReplace: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))((?:(?<!\\S)\\S*|(?<=\\S)[\\p{L}\\p{M}\\p{N}\\p{Pc}]*)red cap)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "*red cap",
+            replacement: "raincap",
+            case_sensitive: false,
+          },
+      },
+    };
+
+    assert.cookedOptions(
+      "red cap/infrared cap",
+      opts,
+      "<p>raincap/raincap</p>"
+    );
+    assert.cookedOptions(
+      "red cap/infrared cap :smile:",
+      opts,
+      `<p>raincap/raincap <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></p>`
+    );
+  });
+
   test("watched words replace every match in a token-dense paragraph", function (assert) {
     const opts = {
       watchedWordsReplace: {

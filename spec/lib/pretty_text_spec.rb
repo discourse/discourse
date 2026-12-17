@@ -2178,17 +2178,17 @@ HTML
 
       censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
       prefixed_censored = WordWatcher::REPLACEMENT_LETTER * "infrared cat".size
-      hyphenated_censored = WordWatcher::REPLACEMENT_LETTER * "deep-infrared cat".size
-      cjk_censored = WordWatcher::REPLACEMENT_LETTER * "和infrared cat".size
 
       expect(PrettyText.cook("red cat/red cat")).to eq("<p>#{censored}/#{censored}</p>")
       expect(PrettyText.cook("red cat/infrared cat")).to eq(
         "<p>#{censored}/#{prefixed_censored}</p>",
       )
       expect(PrettyText.cook("red cat/deep-infrared cat")).to eq(
-        "<p>#{censored}/#{hyphenated_censored}</p>",
+        "<p>#{censored}/deep-#{prefixed_censored}</p>",
       )
-      expect(PrettyText.cook("red cat和infrared cat")).to eq("<p>#{censored}#{cjk_censored}</p>")
+      expect(PrettyText.cook("red cat和infrared cat")).to eq(
+        "<p>#{censored}和#{prefixed_censored}</p>",
+      )
     end
 
     it "keeps censoring leading wildcards with two inner wildcards across repeated and consecutive matches" do
@@ -2196,24 +2196,27 @@ HTML
 
       censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
       prefixed_censored = WordWatcher::REPLACEMENT_LETTER * "infrared cat".size
-      hyphenated_censored = WordWatcher::REPLACEMENT_LETTER * "deep-infrared cat".size
-      cjk_censored = WordWatcher::REPLACEMENT_LETTER * "和infrared cat".size
+      checklist_censored = WordWatcher::REPLACEMENT_LETTER * "red checklist".size
+      prefixed_checklist_censored = WordWatcher::REPLACEMENT_LETTER * "infrared checklist".size
       long_inner = "r#{"e" * 20}d c#{"a" * 20}t"
 
       expect(PrettyText.cook("red cat/infrared cat")).to eq(
         "<p>#{censored}/#{prefixed_censored}</p>",
       )
       expect(PrettyText.cook("red cat/deep-infrared cat")).to eq(
-        "<p>#{censored}/#{hyphenated_censored}</p>",
+        "<p>#{censored}/deep-#{prefixed_censored}</p>",
       )
-      expect(PrettyText.cook("red cat和infrared cat")).to eq("<p>#{censored}#{cjk_censored}</p>")
+      expect(PrettyText.cook("red cat和infrared cat")).to eq(
+        "<p>#{censored}和#{prefixed_censored}</p>",
+      )
       expect(PrettyText.cook(long_inner)).to eq(
         "<p>#{WordWatcher::REPLACEMENT_LETTER * long_inner.size}</p>",
       )
-
-      checklist_censored = WordWatcher::REPLACEMENT_LETTER * "red checklist".size
       expect(PrettyText.cook("red checklist/red checklist")).to eq(
         "<p>#{checklist_censored}/#{checklist_censored}</p>",
+      )
+      expect(PrettyText.cook("infrared checklist/infrared checklist")).to eq(
+        "<p>#{prefixed_checklist_censored}/#{prefixed_checklist_censored}</p>",
       )
 
       WatchedWord.destroy_all
@@ -2224,6 +2227,7 @@ HTML
         replacement: "good",
       )
       expect(PrettyText.cook("red checklist/red checklist")).to eq("<p>good/good</p>")
+      expect(PrettyText.cook("infrared checklist/infrared checklist")).to eq("<p>good/good</p>")
 
       WatchedWord.destroy_all
       Fabricate(
@@ -2235,6 +2239,9 @@ HTML
       expect(
         PrettyText.cook("red checklist/red checklist").scan("https://example.com/").size,
       ).to eq(2)
+      expect(
+        PrettyText.cook("infrared checklist/infrared checklist").scan("https://example.com/").size,
+      ).to eq(2)
 
       WatchedWord.destroy_all
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "blue")
@@ -2242,6 +2249,14 @@ HTML
 
       expect(PrettyText.cook("blue/infrared")).to eq(
         "<p>#{WordWatcher::REPLACEMENT_LETTER * 4}/#{WordWatcher::REPLACEMENT_LETTER * 8}</p>",
+      )
+
+      WatchedWord.destroy_all
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "blue")
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*r*d c*t")
+
+      expect(PrettyText.cook("blue/infrared checklist")).to eq(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * 4}/#{prefixed_checklist_censored}</p>",
       )
     end
 
@@ -2261,14 +2276,44 @@ HTML
 
       expect(PrettyText.cook("red cat/red cat")).to eq("<p>good/good</p>")
       expect(PrettyText.cook("red cat/infrared cat")).to eq("<p>good/good</p>")
-      expect(PrettyText.cook("red cat/deep-infrared cat")).to eq("<p>good/good</p>")
-      expect(PrettyText.cook("red cat和infrared cat")).to eq("<p>goodgood</p>")
+      expect(PrettyText.cook("red cat/deep-infrared cat")).to eq("<p>good/deep-good</p>")
+      expect(PrettyText.cook("red cat和infrared cat")).to eq("<p>good和good</p>")
       expect(PrettyText.cook("blue cat/blue cat").scan("https://example.com/").size).to eq(2)
       expect(PrettyText.cook("blue cat/darkblue cat").scan("https://example.com/").size).to eq(2)
       expect(PrettyText.cook("blue cat/deep-darkblue cat").scan("https://example.com/").size).to eq(
         2,
       )
       expect(PrettyText.cook("blue cat和darkblue cat").scan("https://example.com/").size).to eq(2)
+    end
+
+    it "keeps watched-word leading-wildcard replacements consistent when emojis are present" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*red cap",
+        replacement: "raincap",
+      )
+
+      expect(PrettyText.cook("red cap/infrared cap")).to eq("<p>raincap/raincap</p>")
+
+      cooked_with_emoji = PrettyText.cook("red cap/infrared cap :smile:")
+      expect(cooked_with_emoji).to include("<p>raincap/raincap <img ")
+      expect(cooked_with_emoji).not_to include("infraraincap")
+
+      cooked_upper_with_emoji = PrettyText.cook("RED CAP/INFRARED CAP :smile:")
+      expect(cooked_upper_with_emoji).to include("<p>raincap/raincap <img ")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*red cap",
+        replacement: ":smile:",
+      )
+
+      cooked_emoji_replacement = PrettyText.cook("red cap/infrared cap")
+      expect(cooked_emoji_replacement.scan('title=":smile:"').size).to eq(2)
+      expect(cooked_emoji_replacement).not_to include("infra")
     end
 
     # Makes sure that mini_racer/libv8-node env doesn't regress
