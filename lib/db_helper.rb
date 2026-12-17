@@ -18,6 +18,18 @@ class DbHelper
      WHERE trigger_name LIKE '%_readonly'
   SQL
 
+  # Tables where a row is nothing but the fact its unique index encodes: the
+  # index covers every business column and what remains are timestamps, so
+  # deleting a row whose remapped value would collide loses nothing the
+  # surviving row does not already carry. Derived content re-extracts these
+  # rows from their source (chat links are re-parsed from message markup).
+  #
+  # Adding a table requires verifying both properties. Everywhere else a
+  # collision aborts the remap, as it always has: a row of a wide table (a
+  # user, an emoji) carries data no surviving row holds, and silently
+  # deleting one is worse than the loud failure it would replace.
+  REMAP_MERGEABLE_UNIQUE_TABLES = %w[chat_message_links]
+
   TRUNCATABLE_COLUMNS = %w[bookmarks.name topic_links.url]
 
   def self.remap(
@@ -165,13 +177,16 @@ class DbHelper
   # domain change silently never completes. Colliding stale rows are deleted
   # first; the pre-existing row is the surviving copy of the data.
   #
-  # Scope is btree unique indexes built by add_index or a UNIQUE constraint
-  # (pg_constraint-backed or not). Skipped: primary keys (never text),
-  # expression keys (their predicate columns cannot be compared here), and
-  # partial indexes (their WHERE predicates cannot be reproduced, and rows
-  # they constrain cannot block the plain UPDATE either, so leaving them
-  # untouched stays the safe direction).
+  # Applies only to REMAP_MERGEABLE_UNIQUE_TABLES, whose rows are pure link
+  # facts (see the constant). Within those tables the scope is btree unique
+  # indexes built by add_index or a UNIQUE constraint (pg_constraint-backed
+  # or not). Skipped: primary keys (never text), expression keys (their
+  # predicate columns cannot be compared here), and partial indexes (their
+  # WHERE predicates cannot be reproduced, and rows they constrain cannot
+  # block the plain UPDATE either, so leaving them untouched stays the safe
+  # direction).
   def self.deduplicate_unique_index_collisions(table, columns, transforms, params)
+    return 0 if REMAP_MERGEABLE_UNIQUE_TABLES.exclude?(table)
     index_rows = DB.query(<<~SQL, table: table)
         SELECT ic.relname AS index_name, a.attname::text AS column_name
           FROM pg_index i
