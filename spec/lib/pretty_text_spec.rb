@@ -3358,6 +3358,63 @@ HTML
       expect(cooked_alt).not_to include('title=":heart:"')
     end
 
+    it "preserves original start and end anchor semantics beside censored words" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: '^\s*big news :heart:|news :heart:',
+        replacement: ":star:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'hot :smile: today\s*$|hot :smile:',
+        replacement: ":sunny:",
+      )
+
+      cooked_start = PrettyText.cook("secret big news :heart:")
+      expect(cooked_start).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 6} big <img ")
+      expect(cooked_start).to include('title=":star:"')
+      expect(cooked_start).not_to include('title=":heart:"')
+
+      cooked_end = PrettyText.cook("hot :smile: today secret")
+      expect(cooked_end).to include('title=":sunny:"')
+      expect(cooked_end).to include(" today #{WordWatcher::REPLACEMENT_LETTER * 6}</p>")
+      expect(cooked_end).not_to include('title=":smile:"')
+    end
+
+    it "handles high-density replacements on both sides of a censored range without stack overflow" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
+      Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "中", replacement: "文")
+
+      cooked_after = PrettyText.cook("secret #{"中" * 140_000} :heart:")
+      expect(cooked_after).to start_with("<p>#{WordWatcher::REPLACEMENT_LETTER * 6} #{"文" * 16}")
+      expect(cooked_after).to include('title=":heart:"')
+
+      cooked_before = PrettyText.cook("#{"中" * 140_000} secret :heart:")
+      expect(cooked_before).to start_with("<p>#{"文" * 16}")
+      expect(cooked_before).to include(" #{WordWatcher::REPLACEMENT_LETTER * 6} <img ")
+      expect(cooked_before).to include('title=":heart:"')
+    end
+
+    it "handles high-density censored ranges with denied emojis without stack overflow" do
+      SiteSetting.emoji_deny_list = "smile"
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "a")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "foo",
+        replacement: "bar",
+      )
+
+      cooked_denied_dense = PrettyText.cook(":smile: #{"a " * 130_000}foo :heart:")
+      expect(cooked_denied_dense).to start_with("<p> #{WordWatcher::REPLACEMENT_LETTER} ")
+      expect(cooked_denied_dense).to include(" bar <img ")
+      expect(cooked_denied_dense).to include('title=":heart:"')
+    end
+
     it "preserves regexp alternatives alongside emojis and lookarounds" do
       SiteSetting.watched_words_regular_expressions = true
       Fabricate(
