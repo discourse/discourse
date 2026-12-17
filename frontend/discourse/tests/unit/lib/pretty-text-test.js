@@ -3344,6 +3344,47 @@ var bar = 'bar';
     );
     assert.strictEqual(cookedManyStars.match(/title=":star:"/g)?.length, 100);
     assert.false(cookedManyStars.includes('title=":heart:"'));
+
+    const multiCensorLookaheadEngine = build(
+      deepMerge({}, rawOpts, {
+        siteSettings: { watched_words_regular_expressions: true },
+        censoredRegexp: [
+          { "(red|amber|green|blue sky)": { case_sensitive: false } },
+        ],
+        watchedWordsReplace: {
+          "(red .* green|go(?= sky \\S+ \\S+))": {
+            word: "red .* green|go(?= sky \\S+ \\S+)",
+            replacement: "blue",
+            case_sensitive: true,
+          },
+          "(top .* green|news :heart:(?= green))": {
+            word: "top .* green|news :heart:(?= green)",
+            replacement: ":star:",
+            case_sensitive: true,
+          },
+          "(top .* green|note :smile:(?! green))": {
+            word: "top .* green|note :smile:(?! green)",
+            replacement: ":sunny:",
+            case_sensitive: true,
+          },
+        },
+      })
+    );
+
+    assert.strictEqual(
+      multiCensorLookaheadEngine.cook("red go sky amber green :heart:"),
+      multiCensorLookaheadEngine.cook("RED go sky amber green :heart:")
+    );
+    assert.true(
+      multiCensorLookaheadEngine
+        .cook("top news :heart: green")
+        .includes('title=":star:"')
+    );
+    const cookedTopNeg = multiCensorLookaheadEngine.cook(
+      `top ${"note :smile: ".repeat(28)}green`
+    );
+    assert.strictEqual(cookedTopNeg.match(/title=":sunny:"/g)?.length, 27);
+    assert.strictEqual(cookedTopNeg.match(/title=":smile:"/g)?.length, 1);
   });
 
   test("watched words replace with bad regex", function (assert) {

@@ -3922,6 +3922,124 @@ HTML
       expect(cooked_many.scan('title=":heart:"').size).to eq(0)
     end
 
+    it "preserves full unmasked right context across multiple censored ranges for regexp lookaheads" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:censor],
+        word: "red|amber|green|blue sky",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'red .* green|go(?= sky \S+ \S+)',
+        replacement: "blue",
+        case_sensitive: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "red .* green|news :heart:(?= amber green)",
+        replacement: ":star:",
+        case_sensitive: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "red .* green|note :smile:(?! amber green)",
+        replacement: ":sunny:",
+        case_sensitive: true,
+      )
+
+      cooked_formed = PrettyText.cook("red go sky amber green :heart:")
+      expect(cooked_formed).not_to include("blue sky")
+      expect(cooked_formed).to eq(PrettyText.cook("RED go sky amber green :heart:"))
+
+      cooked_pos = PrettyText.cook("red news :heart: amber green")
+      expect(cooked_pos).to include('title=":star:"')
+      expect(cooked_pos).not_to include('title=":heart:"')
+      expect(cooked_pos).to eq(PrettyText.cook("RED news :heart: amber green"))
+
+      cooked_neg = PrettyText.cook("red note :smile: amber green")
+      expect(cooked_neg).to include('title=":smile:"')
+      expect(cooked_neg).not_to include('title=":sunny:"')
+      expect(cooked_neg).to eq(PrettyText.cook("RED note :smile: amber green"))
+    end
+
+    it "preserves lookaheads past unrelated prefixes, anchors, and repeated gaps without a validation cutoff" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red|green|blue sky")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "red .* green|go(?=.*:heart:)",
+        replacement: "blue",
+        case_sensitive: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "top .* green|news :heart:(?= green)",
+        replacement: ":star:",
+        case_sensitive: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "top .* green|note :smile:(?! green)",
+        replacement: ":sunny:",
+        case_sensitive: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'foo .* green|item :tada:(?=\s+green$)',
+        replacement: ":rocket:",
+        case_sensitive: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: 'x.*z|ping :wave:(?=\s+\S)',
+        replacement: ":clap:",
+        case_sensitive: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "foo .* green|hop(?!.*green)",
+        replacement: ":fire:",
+        case_sensitive: true,
+      )
+
+      expect(PrettyText.cook("red go sky red green :heart:")).to eq(
+        PrettyText.cook("RED go sky red green :heart:"),
+      )
+
+      cooked_top_pos = PrettyText.cook("top news :heart: green")
+      expect(cooked_top_pos).to include('title=":star:"')
+      expect(cooked_top_pos).not_to include('title=":heart:"')
+
+      cooked_top_neg_many = PrettyText.cook("top #{"note :smile: " * 28}green")
+      expect(cooked_top_neg_many.scan('title=":sunny:"').size).to eq(27)
+      expect(cooked_top_neg_many.scan('title=":smile:"').size).to eq(1)
+
+      cooked_top_neg_padded = PrettyText.cook("top #{"note :smile: " * 3}green #{"word " * 300}")
+      expect(cooked_top_neg_padded.scan('title=":sunny:"').size).to eq(2)
+      expect(cooked_top_neg_padded.scan('title=":smile:"').size).to eq(1)
+
+      cooked_foo_end = PrettyText.cook("foo item :tada: green")
+      expect(cooked_foo_end).to include('title=":rocket:"')
+      expect(cooked_foo_end).not_to include('title=":tada:"')
+
+      cooked_xz = PrettyText.cook("x x ping :wave: red z")
+      expect(cooked_xz).to include('title=":clap:"')
+      expect(cooked_xz).not_to include('title=":wave:"')
+
+      cooked_hop = PrettyText.cook("foo #{"hop " * 10}#{"x " * 800}green :heart:")
+      expect(cooked_hop.scan('title=":fire:"').size).to eq(0)
+    end
+
     it "handles high-density replacements on both sides of a censored range without stack overflow" do
       Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
       Fabricate(:watched_word, action: WatchedWord.actions[:replace], word: "中", replacement: "文")
@@ -5342,6 +5460,43 @@ HTML
       expect(large_cooked).to include('title=":heart:"')
       expect(large_elapsed).to be < 1
       expect(large_elapsed).to be < (small_elapsed * 7 + 0.05)
+    end
+
+    it "cooks repeated independent short censored overlaps in roughly linear time" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "x")
+
+      small_raw = "#{"a x " * 2_000}:smile:"
+      large_raw = "#{"a x " * 8_000}:smile:"
+
+      [
+        { pattern: "a x", expected_b: 0 },
+        { pattern: "a x|a", expected_b: 8_000 },
+        { pattern: "a(?: x)?", expected_b: 8_000 },
+        { pattern: "a x|a(?= x)", expected_b: 8_000 },
+      ].each do |entry|
+        WatchedWord.where(action: WatchedWord.actions[:replace]).destroy_all
+        Fabricate(
+          :watched_word,
+          action: WatchedWord.actions[:replace],
+          word: entry[:pattern],
+          replacement: "b",
+          case_sensitive: true,
+        )
+        PrettyText.cook("warm up the v8 context")
+
+        small_elapsed = 3.times.map { Benchmark.realtime { PrettyText.cook(small_raw) } }.sort[1]
+        large_cooked = nil
+        large_elapsed =
+          3.times.map { Benchmark.realtime { large_cooked = PrettyText.cook(large_raw) } }.sort[1]
+
+        expect(large_cooked.count(WordWatcher::REPLACEMENT_LETTER)).to eq(8_000)
+        expect(large_cooked.scan(/\bb\b/).size).to eq(entry[:expected_b])
+        expect(large_cooked).to include('title=":smile:"')
+        expect(large_elapsed).to be < 1, "#{entry[:pattern]} exceeded 1s (#{large_elapsed})"
+        expect(large_elapsed).to be < (small_elapsed * 7 + 0.05),
+        "#{entry[:pattern]} scaled superlinearly (#{small_elapsed}s -> #{large_elapsed}s)"
+      end
     end
 
     it "cooks a quote header with many username attributes in roughly linear time" do
