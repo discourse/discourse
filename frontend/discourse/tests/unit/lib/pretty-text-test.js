@@ -2377,6 +2377,59 @@ var bar = 'bar';
         '/<a href="https://example.com/york">yorkshire</a></p>'
       )
     );
+
+    const htmlAnchorEngine = build(
+      deepMerge({}, rawOpts, {
+        watchedWordsReplace: {
+          "(?:\\W|^)(new york)(?=\\W|$)": {
+            word: "new york",
+            replacement: "NYC",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(lets go)(?=\\W|$)": {
+            word: "lets go",
+            replacement: ":tada:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(go go\\S*)(?=\\W|$)": {
+            word: "go go*",
+            replacement: ":rocket:",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(a b)(?=\\W|$)": {
+            word: "a b",
+            replacement: "X",
+            case_sensitive: false,
+          },
+          "(?:\\W|^)(b \\S*)(?=\\W|$)": {
+            word: "b *",
+            replacement: "Y",
+            case_sensitive: false,
+          },
+        },
+        watchedWordsLink: {
+          "(?:\\W|^)(york\\S*)(?=\\W|$)": {
+            word: "york*",
+            replacement: "https://example.com/york",
+            case_sensitive: false,
+          },
+        },
+      })
+    );
+
+    assert.strictEqual(
+      htmlAnchorEngine.cook(
+        '<a href="https://example.org">new york/yorkshire</a>'
+      ),
+      '<p><a href="https://example.org">NYC/yorkshire</a></p>'
+    );
+
+    const goHeart = htmlAnchorEngine.cook("lets go go go!:heart:");
+    assert.strictEqual(goHeart.match(/title=":tada:"/g)?.length, 1);
+    assert.strictEqual(goHeart.match(/title=":rocket:"/g)?.length, 1);
+    assert.false(goHeart.includes('title=":heart:"'));
+
+    assert.strictEqual(htmlAnchorEngine.cook("a b b :heart:"), "<p>X Y</p>");
   });
 
   test("watched words replace with bad regex", function (assert) {
