@@ -2,12 +2,13 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
+import { ADMIN_IA_FORMS } from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
 // Spike: one tab of a feature page. Common settings show up front; advanced
-// settings (and settings a purpose-built form will replace) sit behind a
+// settings (and the ones a purpose-built form sets) sit behind a
 // disclosure. Legacy settings are only counted. Functionality that isn't a
 // setting (lists, editors, logs) opens the admin page that has it today.
 export default class AdminFeatureTab extends Component {
@@ -26,6 +27,10 @@ export default class AdminFeatureTab extends Component {
       ...(this.args.settings.advanced ?? []),
       ...(this.args.settings.form ?? []),
     ];
+  }
+
+  get form() {
+    return ADMIN_IA_FORMS[`${this.args.item?.id}/${this.args.tab.id}`];
   }
 
   get legacyCount() {
@@ -69,6 +74,10 @@ export default class AdminFeatureTab extends Component {
 
       {{#if this.common.length}}
         <AdminAreaSettings @names={{this.common}} @showBreadcrumb={{false}} />
+      {{/if}}
+
+      {{#if this.form}}
+        <this.form />
       {{/if}}
 
       {{#if this.advanced.length}}

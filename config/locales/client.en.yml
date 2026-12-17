@@ -8058,6 +8058,19 @@ en:
             advanced: "Advanced"
             form: "In a form"
             legacy: "Legacy"
+        heat:
+          title: "How hot is hot?"
+          description: "When topics show as popular: view and like counts get highlighted."
+          automatic: "Automatic"
+          automatic_hint: "Adjusts to your traffic"
+          quiet: "Quiet"
+          quiet_hint: "Small or new community"
+          average: "Average"
+          average_hint: "Most communities"
+          busy: "Busy"
+          busy_hint: "Lots of daily activity"
+          custom: "Custom"
+          custom_hint: "Set the numbers yourself under the advanced settings below"
 
       new_features:
         title: "What's new?"

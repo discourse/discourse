@@ -96,4 +96,18 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".admin-feature-tab__advanced").doesNotExist();
     assert.dom(".admin-feature-tab__legacy").doesNotExist();
   });
+
+  test("shows the tab's purpose-built form", async function (assert) {
+    const item = { id: "discussion" };
+    const tab = { id: "posting", name: "Posting", hasSettings: true };
+    const settings = { form: ["topic_views_heat_low"] };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-heat-presets").exists();
+  });
 });
