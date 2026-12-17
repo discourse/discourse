@@ -11,7 +11,7 @@ class PostAnalyzer
 
   def self.embedded_media(fragment)
     doc = fragment.dup
-    doc.css("aside.onebox, .elided").remove
+    doc.css("aside.onebox").remove
 
     rendered =
       doc
@@ -79,7 +79,7 @@ class PostAnalyzer
   def has_oneboxes?
     return false if @raw.blank?
 
-    cooked_stripped
+    cooked
     found_oneboxes?
   end
 
@@ -140,9 +140,9 @@ class PostAnalyzer
     return 0 if @raw.blank?
 
     attachments =
-      cooked_stripped.css("a.attachment[href^=\"#{Discourse.store.absolute_base_url}\"]")
+      cooked_without_oneboxes.css("a.attachment[href^=\"#{Discourse.store.absolute_base_url}\"]")
     attachments +=
-      cooked_stripped.css(
+      cooked_without_oneboxes.css(
         "a.attachment[href^=\"#{Discourse.store.relative_base_url}\"]",
       ) if Discourse.store.internal?
     attachments.count
@@ -187,7 +187,7 @@ class PostAnalyzer
     return @raw_links if @raw_links.present?
 
     @raw_links = []
-    cooked_stripped
+    cooked_without_oneboxes
       .css("a")
       .each do |l|
         # Don't include @mentions in the link count
@@ -196,6 +196,7 @@ class PostAnalyzer
         next if link_is_an_anchor?(l)
         # Don't include hashtags in the link count
         next if link_is_a_hashtag?(l)
+        next if link_is_a_quote_title?(l)
         @raw_links << l["href"].to_s
       end
 
@@ -208,22 +209,36 @@ class PostAnalyzer
   end
 
   def cooked_stripped
-    @cooked_stripped ||= PostStripper.strip(Nokogiri::HTML5.fragment(cooked))
+    @cooked_stripped ||= PostStripper.strip(cooked_without_oneboxes.dup)
   end
 
   private
+
+  def cooked_without_oneboxes
+    @cooked_without_oneboxes ||=
+      Nokogiri::HTML5.fragment(cooked).tap { |doc| doc.css(".onebox").remove }
+  end
 
   def cooked
     @cooked ||= cook(@raw, topic_id: @topic_id)
   end
 
   def link_is_a_mention?(l)
-    href = l["href"].to_s
     l["class"].to_s["mention"] &&
-      (
-        href.start_with?("#{Discourse.base_path}/u/") ||
-          href.start_with?("#{Discourse.base_path}/users/")
+      l["href"].to_s.start_with?(
+        "#{Discourse.base_path}/u/",
+        "#{Discourse.base_path}/users/",
+        "#{Discourse.base_path}/groups/",
       )
+  end
+
+  def link_is_a_quote_title?(l)
+    title = l.parent
+    return false if !title.element? || !title.classes.include?("title")
+
+    quote = title.parent
+    quote.name == PostStripper::QUOTE_TAG && quote.classes.include?(PostStripper::QUOTE_CLASS) &&
+      l["href"].to_s.start_with?("#{Discourse.base_url}/t/", "#{Discourse.base_path}/t/")
   end
 
   def link_is_an_anchor?(l)

@@ -105,9 +105,6 @@ RSpec.describe PostAnalyzer do
     let(:raw_three_links) do
       "http://discourse.org and http://discourse.org/another_url and http://www.imdb.com/name/nm2225369"
     end
-    let(:raw_elided) do
-      "<details class='elided'>\n<summary title='Show trimmed content'>&#183;&#183;&#183;</summary>\nhttp://discourse.org\n</details>"
-    end
 
     describe "raw_links" do
       it "returns a blank collection for a post with no links" do
@@ -136,14 +133,6 @@ RSpec.describe PostAnalyzer do
             http://www.imdb.com/name/nm2225369
           ],
         )
-      end
-
-      it "doesn't extract links from elided part" do
-        post_analyzer = PostAnalyzer.new(raw_elided, default_topic_id)
-        post_analyzer.expects(:cook).returns(
-          "<p><details class='elided'>\n<summary title='Show trimmed content'>&#183;&#183;&#183;</summary>\n<a href='http://discourse.org'>discourse.org</a>\n</details></p>",
-        )
-        expect(post_analyzer.raw_links).to be_blank
       end
     end
 
@@ -328,6 +317,31 @@ RSpec.describe PostAnalyzer do
       post_analyzer.cook(raw_post_two_links_html, {})
       expect(post_analyzer.found_oneboxes?).to be(false)
       expect(post_analyzer.link_count).to eq(2)
+    end
+
+    it "counts links hidden in hand-written quote titles and mentions" do
+      [
+        %(<center><a href="https://spam.example">x</a></center>),
+        %(<aside class="quote"><div class="title"><a href="https://spam.example">x</a></div></aside>),
+        %(<aside class="quote"><blockquote><a class="mention" href="https://spam.example">x</a></blockquote></aside>),
+        %(<pre><a class="mention" href="https://spam.example">x</a></pre>),
+      ].each { |raw| expect(PostAnalyzer.new(raw, nil).link_count).to eq(1) }
+    end
+
+    it "does not count generated quote titles and mentions" do
+      quoted = Fabricate(:post, user: Fabricate(:user, username: "quoted"))
+      raw = "[quote=\"quoted, post:1, topic:#{quoted.topic_id}\"]\n@quoted and @staff\n[/quote]"
+
+      expect(PostAnalyzer.new(raw, nil).link_count).to eq(0)
+    end
+  end
+
+  describe "attachment_count" do
+    it "counts attachments hidden in hand-written quote titles" do
+      raw =
+        %(<aside class="quote"><div class="title"><a class="attachment" href="#{Discourse.store.relative_base_url}/original/1X/x.zip">x</a></div></aside>)
+
+      expect(PostAnalyzer.new(raw, nil).attachment_count).to eq(1)
     end
   end
 

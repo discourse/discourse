@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# We strip posts before detecting mentions, oneboxes, attachments etc.
+# We strip posts before detecting mentions and oneboxes.
 # We strip those elements that shouldn't be detected. For example,
 # a mention inside a quote should be ignored, so we strip it off.
 class PostStripper
