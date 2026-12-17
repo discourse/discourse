@@ -36,12 +36,14 @@ after_initialize do
 
   Discourse::Application.routes.append { mount DiscoursePolicy::Engine, at: "/policy" }
 
-  Post.prepend DiscoursePolicy::PostExtension
-  PostSerializer.prepend DiscoursePolicy::PostSerializerExtension
-  UserNotifications.prepend DiscoursePolicy::UserNotificationsExtension
-  UserOption.prepend DiscoursePolicy::UserOptionExtension
+  reloadable_patch do
+    Post.prepend DiscoursePolicy::PostExtension
+    PostSerializer.prepend DiscoursePolicy::PostSerializerExtension
+    UserNotifications.prepend DiscoursePolicy::UserNotificationsExtension
+    UserOption.prepend DiscoursePolicy::UserOptionExtension
+  end
 
-  UserUpdater::OPTION_ATTR.push(:policy_email_frequency)
+  register_editable_user_option(:policy_email_frequency)
 
   UserNotifications.append_view_path(File.expand_path("../app/views", __FILE__))
 
@@ -56,7 +58,7 @@ after_initialize do
 
   register_email_unsubscribe_option("policy_email", :policy_email_frequency)
 
-  TopicView.default_post_custom_fields << DiscoursePolicy::HAS_POLICY
+  topic_view_post_custom_fields_allowlister { [DiscoursePolicy::HAS_POLICY] }
 
   validate(:post, :validate_policy) do
     return unless raw_changed? || wiki_changed?

@@ -49,7 +49,7 @@ after_initialize do
 
   SeedFu.fixture_paths << Rails.root.join("plugins/discourse-solved/db/fixtures").to_s
 
-  UserUpdater::OPTION_ATTR.push(:notify_on_solved)
+  register_editable_user_option(:notify_on_solved)
   add_to_serializer(:user_option, :notify_on_solved) { object.notify_on_solved }
 
   reloadable_patch do

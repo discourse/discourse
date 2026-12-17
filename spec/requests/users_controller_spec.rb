@@ -5178,6 +5178,21 @@ RSpec.describe UsersController do
       end
     end
 
+    context "when a plugin registers an editable user option" do
+      before { sign_in(user) }
+
+      after { DiscoursePluginRegistry.reset_register!(:editable_user_options) }
+
+      it "saves the option" do
+        Plugin::Instance.new.register_editable_user_option(:theme_key_seq)
+
+        put "/u/#{user.username}.json", params: { theme_key_seq: 7 }
+
+        expect(response.status).to eq(200)
+        expect(user.user_option.reload.theme_key_seq).to eq(7)
+      end
+    end
+
     context "when a plugin introduces a users_controller_update_user_params modifier" do
       before { sign_in(user) }
 

@@ -94,24 +94,24 @@ after_initialize do
   DiscoursePluginRegistry.serialized_current_user_fields << Chat::LAST_CHAT_CHANNEL_ID
   DiscoursePluginRegistry.register_flag_applies_to_type("Chat::Message", self)
 
-  UserUpdater::OPTION_ATTR.push(:chat_enabled)
-  UserUpdater::OPTION_ATTR.push(:chat_quick_reaction_type)
-  UserUpdater::OPTION_ATTR.push(:chat_quick_reactions_custom)
-  UserUpdater::OPTION_ATTR.push(:chat_sound)
-  UserUpdater::OPTION_ATTR.push(:ignore_channel_wide_mention)
-  UserUpdater::OPTION_ATTR.push(:show_thread_title_prompts)
-  UserUpdater::OPTION_ATTR.push(:chat_announce_new_messages)
-  UserUpdater::OPTION_ATTR.push(:chat_channel_list_filter)
-  UserUpdater::OPTION_ATTR.push(:chat_channel_list_filter_starred)
-  UserUpdater::OPTION_ATTR.push(:chat_channel_list_filter_dms)
-  UserUpdater::OPTION_ATTR.push(:chat_channel_list_sort)
-  UserUpdater::OPTION_ATTR.push(:chat_channel_list_sort_starred)
-  UserUpdater::OPTION_ATTR.push(:chat_channel_list_sort_dms)
-  UserUpdater::OPTION_ATTR.push(:chat_new_message_sound)
-  UserUpdater::OPTION_ATTR.push(:chat_email_frequency)
-  UserUpdater::OPTION_ATTR.push(:chat_header_indicator_preference)
-  UserUpdater::OPTION_ATTR.push(:chat_separate_sidebar_mode)
-  UserUpdater::OPTION_ATTR.push(:chat_send_shortcut)
+  register_editable_user_option(:chat_enabled)
+  register_editable_user_option(:chat_quick_reaction_type)
+  register_editable_user_option(:chat_quick_reactions_custom)
+  register_editable_user_option(:chat_sound)
+  register_editable_user_option(:ignore_channel_wide_mention)
+  register_editable_user_option(:show_thread_title_prompts)
+  register_editable_user_option(:chat_announce_new_messages)
+  register_editable_user_option(:chat_channel_list_filter)
+  register_editable_user_option(:chat_channel_list_filter_starred)
+  register_editable_user_option(:chat_channel_list_filter_dms)
+  register_editable_user_option(:chat_channel_list_sort)
+  register_editable_user_option(:chat_channel_list_sort_starred)
+  register_editable_user_option(:chat_channel_list_sort_dms)
+  register_editable_user_option(:chat_new_message_sound)
+  register_editable_user_option(:chat_email_frequency)
+  register_editable_user_option(:chat_header_indicator_preference)
+  register_editable_user_option(:chat_separate_sidebar_mode)
+  register_editable_user_option(:chat_send_shortcut)
 
   # When a user opts into chat-only push notifications, suppress every push that
   # isn't a chat message/mention. Registered here (rather than in core) so it's
@@ -712,13 +712,16 @@ after_initialize do
     removals.each(&:remove)
   end
 
-  Site.markdown_additional_options["chat"] = {
-    limited_pretty_text_features:
-      Chat::Message::MARKDOWN_FEATURES + DiscoursePluginRegistry.chat_markdown_features.map(&:to_s),
-    limited_pretty_text_markdown_rules: Chat::Message::MARKDOWN_IT_RULES,
-    onebox_limit: PrettyText::NO_ONEBOX_LIMIT,
-    hashtag_configurations: HashtagAutocompleteService.contexts_with_ordered_types,
-  }
+  reloadable_patch do
+    Site.markdown_additional_options["chat"] = {
+      limited_pretty_text_features:
+        Chat::Message::MARKDOWN_FEATURES +
+          DiscoursePluginRegistry.chat_markdown_features.map(&:to_s),
+      limited_pretty_text_markdown_rules: Chat::Message::MARKDOWN_IT_RULES,
+      onebox_limit: PrettyText::NO_ONEBOX_LIMIT,
+      hashtag_configurations: HashtagAutocompleteService.contexts_with_ordered_types,
+    }
+  end
 
   register_user_destroyer_on_content_deletion_callback(
     Proc.new { |user| Jobs.enqueue(Jobs::Chat::DeleteUserMessages, user_id: user.id) },
