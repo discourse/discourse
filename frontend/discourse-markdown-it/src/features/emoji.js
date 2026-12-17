@@ -199,7 +199,6 @@ function applyEmoji(
   enableShortcuts,
   inlineEmoji,
   customEmojiTranslation,
-  watchedWordsReplace,
   emojiDenyList
 ) {
   let result = null;
@@ -207,22 +206,6 @@ function applyEmoji(
 
   if (emojiUnicodeReplacer) {
     content = emojiUnicodeReplacer(content);
-  }
-
-  if (content && watchedWordsReplace) {
-    Object.entries(watchedWordsReplace).forEach(([regexpString, options]) => {
-      if (content.match(regexpString)) {
-        const regex = new RegExp(regexpString, "g");
-        const matches = content.match(regex);
-
-        matches.forEach(() => {
-          const matchingRegex = regex.exec(content);
-          if (matchingRegex) {
-            content = content.replace(matchingRegex[1], options.replacement);
-          }
-        });
-      }
-    });
   }
 
   // prevent denied emoji and aliases from being rendered
@@ -370,7 +353,6 @@ export function setup(helper) {
           md.options.discourse.features.emojiShortcuts,
           md.options.discourse.features.inlineEmoji,
           md.options.discourse.customEmojiTranslation,
-          md.options.discourse.watchedWordsReplace,
           md.options.discourse.emojiDenyList
         )
       )

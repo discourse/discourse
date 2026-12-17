@@ -42,6 +42,7 @@ const watchedWordsFixtures = {
       replace: [{ "(?:\\W|^)(hi)(?=\\W|$)": { case_sensitive: false }},],
       tag: [{ "(?:\\W|^)(hello)(?=\\W|$)": { case_sensitive: false }, },],
     },
+    message_bus_last_id: 0,
   },
 };
 
