@@ -475,12 +475,13 @@ class GroupsController < ApplicationController
 
     group_histories =
       GroupHistory
-        .with_filters(group, params[:filters])
+        .with_filters(group, params.permit(filters: GroupHistory.filters)[:filters])
         .preload(:group)
         .limit(page_size)
         .offset(offset * page_size)
 
     render_json_dump(
+      actions: GroupHistory.actions.keys,
       logs:
         serialize_data(
           group_histories,

@@ -175,6 +175,7 @@ export default class DDateTimeInput extends Component<DDateTimeInputSignature> {
     <div class="d-date-time-input" ...attributes>
       {{#unless @timeFirst}}
         <DDateInput
+          @ariaLabel={{@placeholder}}
           @date={{this.date}}
           @onChange={{this.onChangeDate}}
           @placeholder={{@placeholder}}
@@ -194,6 +195,7 @@ export default class DDateTimeInput extends Component<DDateTimeInputSignature> {
 
       {{#if @timeFirst}}
         <DDateInput
+          @ariaLabel={{@placeholder}}
           @date={{this.date}}
           @onChange={{this.onChangeDate}}
           @placeholder={{@placeholder}}

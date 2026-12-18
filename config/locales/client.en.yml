@@ -1581,6 +1581,9 @@ en:
           muted_tags_instructions: "Users will not be notified of anything about new topics with these tags, and they will not appear in latest."
         logs:
           title: "Logs"
+          all_actions: "All actions"
+          filter_subject: "Filter by subject…"
+          no_results: "No logs match these filters."
           when: "When"
           action: "Action"
           acting_user: "Acting user"

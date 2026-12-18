@@ -1,7 +1,9 @@
-import GroupManageLogsFilter from "discourse/components/group-manage-logs-filter";
 import GroupManageLogsRow from "discourse/components/group-manage-logs-row";
 import hideApplicationFooter from "discourse/helpers/hide-application-footer";
+import UserChooser from "discourse/select-kit/components/user-chooser";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DDateTimeInputRange from "discourse/ui-kit/d-date-time-input-range";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import { i18n } from "discourse-i18n";
 
@@ -10,54 +12,94 @@ export default <template>
     {{hideApplicationFooter}}
   {{/unless}}
 
-  {{#if @controller.model.logs}}
-    <div class="group-manage-logs-controls">
-      <GroupManageLogsFilter
-        @clearFilter={{@controller.clearFilter}}
-        @type="action"
-        @value={{@controller.filters.action}}
-      />
-      <GroupManageLogsFilter
-        @clearFilter={{@controller.clearFilter}}
-        @type="acting_user"
+  <DFilterControls
+    @additionalFiltersActive={{@controller.additionalFiltersActive}}
+    @array={{@controller.model.logs}}
+    @dropdownOptions={{@controller.actionOptions}}
+    @filterDropdownsExpanded={{true}}
+    @forceShowDropdownFilterToggle={{true}}
+    @inputPlaceholder={{i18n "groups.manage.logs.filter_subject"}}
+    @loading={{@controller.loading}}
+    @noResultsMessage={{i18n "groups.manage.logs.no_results"}}
+    @onDropdownFilterChange={{@controller.changeAction}}
+    @onResetFilters={{@controller.resetFilters}}
+    @onTextFilterChange={{@controller.changeSubject}}
+  >
+    <:additionalFilters>
+      <UserChooser
+        class="group-manage-logs__user-filter"
+        @id="group-logs-acting-user"
+        @onChange={{fn @controller.changeUser "acting_user"}}
+        @options={{hash
+          maximum=1
+          closeOnChange=true
+          headerAriaLabel=(i18n "groups.manage.logs.acting_user")
+          none="groups.manage.logs.acting_user"
+        }}
         @value={{@controller.filters.acting_user}}
       />
-      <GroupManageLogsFilter
-        @clearFilter={{@controller.clearFilter}}
-        @type="target_user"
+      <UserChooser
+        class="group-manage-logs__user-filter"
+        @id="group-logs-target-user"
+        @onChange={{fn @controller.changeUser "target_user"}}
+        @options={{hash
+          maximum=1
+          closeOnChange=true
+          headerAriaLabel=(i18n "groups.manage.logs.target_user")
+          none="groups.manage.logs.target_user"
+        }}
         @value={{@controller.filters.target_user}}
       />
-      <GroupManageLogsFilter
-        @clearFilter={{@controller.clearFilter}}
-        @type="subject"
-        @value={{@controller.filters.subject}}
+      <DDateTimeInputRange
+        @from={{@controller.filters.from}}
+        @onChange={{@controller.changeDateRange}}
+        @showFromTime={{false}}
+        @showToTime={{false}}
+        @to={{@controller.filters.to}}
       />
-    </div>
+    </:additionalFilters>
 
-    <DLoadMore @action={{@controller.loadMore}}>
-      <table class="group-manage-logs">
-        <thead>
-          <th>{{i18n "groups.manage.logs.action"}}</th>
-          <th>{{i18n "groups.manage.logs.acting_user"}}</th>
-          <th>{{i18n "groups.manage.logs.target_user"}}</th>
-          <th>{{i18n "groups.manage.logs.subject"}}</th>
-          <th>{{i18n "groups.manage.logs.when"}}</th>
-          <th></th>
-        </thead>
+    <:content as |logs|>
+      <DLoadMore
+        @action={{@controller.loadMore}}
+        @enabled={{not @controller.model.all_loaded}}
+        @isLoading={{@controller.loading}}
+      >
+        <table class="d-table group-manage-logs">
+          <thead class="d-table__header">
+            <tr class="d-table__row">
+              <th class="d-table__header-cell">{{i18n
+                  "groups.manage.logs.action"
+                }}</th>
+              <th class="d-table__header-cell">{{i18n
+                  "groups.manage.logs.acting_user"
+                }}</th>
+              <th class="d-table__header-cell">{{i18n
+                  "groups.manage.logs.target_user"
+                }}</th>
+              <th class="d-table__header-cell">{{i18n
+                  "groups.manage.logs.subject"
+                }}</th>
+              <th class="d-table__header-cell">{{i18n
+                  "groups.manage.logs.when"
+                }}</th>
+              <th class="d-table__header-cell"><span class="sr-only">{{i18n
+                    "groups.manage.logs.details"
+                  }}</span></th>
+            </tr>
+          </thead>
+          <tbody class="d-table__body">
+            {{#each logs as |entry|}}
+              <GroupManageLogsRow @log={{entry}} />
+            {{/each}}
+          </tbody>
+        </table>
+      </DLoadMore>
+    </:content>
+  </DFilterControls>
 
-        <tbody>
-          {{#each @controller.model.logs as |logItem|}}
-            <GroupManageLogsRow
-              @filters={{@controller.filters}}
-              @log={{logItem}}
-            />
-          {{/each}}
-        </tbody>
-      </table>
-    </DLoadMore>
-
-    <DConditionalLoadingSpinner @condition={{@controller.loading}} />
-  {{else}}
-    <div>{{i18n "groups.empty.logs"}}</div>
+  <DConditionalLoadingSpinner @condition={{@controller.loading}} />
+  {{#if @controller.showEmptyState}}
+    <p>{{i18n "groups.empty.logs"}}</p>
   {{/if}}
 </template>
