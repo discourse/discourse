@@ -104,5 +104,13 @@ RSpec.describe PrettyText do
 
       expect(checklist_nodes(raw).map { |node| node["data-chk-src"] }).to eq(%w[0:0 4:0 4:1])
     end
+
+    it "cooks a checklist-dense paragraph in roughly linear time" do
+      PrettyText.cook("warm up the v8 context")
+      raw = "[]" * 16_000
+      elapsed = Benchmark.realtime { PrettyText.cook(raw) }
+
+      expect(elapsed).to be < 2
+    end
   end
 end
