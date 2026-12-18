@@ -46,6 +46,9 @@ export function _addCategoryPropertyForSave(propertyKey) {
 }
 
 export default class Category extends RestModel {
+  // Keep in sync with CategoriesController::MAX_CATEGORIES_LIMIT
+  static MAX_FIND_IDS = 25;
+
   // Sort subcategories directly under parents
   static sortCategories(categories) {
     const children = new Map();
@@ -149,8 +152,33 @@ export default class Category extends RestModel {
     return ids.every((id) => loadedCategoryIds.has(id));
   }
 
+<<<<<<< refs/backport/target:frontend/discourse/app/models/category.js
   static async asyncFindByIds(ids = []) {
     ids = ids.map((x) => parseInt(x, 10));
+=======
+  static mergePendingCategoryIds(
+    existingIds: number[] | undefined,
+    selectedIds: number[]
+  ): number[] {
+    if (!Site.current().lazy_load_categories || !existingIds?.length) {
+      return selectedIds;
+    }
+
+    const unresolvedIds = existingIds.filter(
+      (id) =>
+        !this.findById(id) &&
+        !this.hasAsyncFoundAll([id]) &&
+        !selectedIds.includes(id)
+    );
+    return [...unresolvedIds, ...selectedIds];
+  }
+
+  static async asyncFindByIds(
+    ids: (number | string)[] = []
+  ): Promise<Category[]> {
+    // parseInt also coerces numeric IDs supplied by callers.
+    ids = ids.map((x) => parseInt(x as string, 10));
+>>>>>>> refs/backport/source:frontend/discourse/app/models/category.ts
     const site = Site.current();
 
     if (!site.lazy_load_categories || this.hasAsyncFoundAll(ids)) {
@@ -987,6 +1015,7 @@ export default class Category extends RestModel {
   }
 }
 
+<<<<<<< refs/backport/target:frontend/discourse/app/models/category.js
 const categoryMultiCache = new MultiCache(async (ids) => {
   try {
     const { categories } = await ajax("/categories/find", { data: { ids } });
@@ -995,9 +1024,35 @@ const categoryMultiCache = new MultiCache(async (ids) => {
     if (error.jqXHR?.status === HTTP_NOT_FOUND) {
       return new Map();
     }
+=======
+const categoryMultiCache = new MultiCache(async (ids: number[]) => {
+  const batches: number[][] = [];
+>>>>>>> refs/backport/source:frontend/discourse/app/models/category.ts
 
-    throw error;
+  for (let i = 0; i < ids.length; i += Category.MAX_FIND_IDS) {
+    batches.push(ids.slice(i, i + Category.MAX_FIND_IDS));
   }
+
+  const results = await Promise.all(
+    batches.map(async (batchIds) => {
+      try {
+        const { categories } = await ajax<{ categories: CategoryFields[] }>(
+          "/categories/find",
+          {
+            data: { ids: batchIds },
+          }
+        );
+        return categories;
+      } catch (error) {
+        if ((error as AjaxError).jqXHR?.status === HTTP_NOT_FOUND) {
+          return [];
+        }
+        throw error;
+      }
+    })
+  );
+
+  return new Map(results.flat().map((category) => [category.id, category]));
 });
 
 export function resetCategoryCache() {
