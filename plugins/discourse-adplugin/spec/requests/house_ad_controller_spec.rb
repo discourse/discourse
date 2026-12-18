@@ -19,10 +19,28 @@ describe AdPlugin::HouseAdsController do
   before { enable_current_plugin }
   before { SiteSetting.ad_plugin_routes_enabled = true }
 
+  describe "#index" do
+    # parity: plugin-adplugin.house-ads.list.json
+    it "lists house ads for admins" do
+      sign_in(admin)
+      get "/admin/plugins/pluginad/house_creatives.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["house_ads"].map { _1["name"] }).to eq(["Banner"])
+    end
+
+    # parity: plugin-adplugin.access.moderator
+    it "is not found for moderators" do
+      sign_in(Fabricate(:moderator))
+      get "/admin/plugins/pluginad/house_creatives.json"
+      expect(response.status).to eq(404)
+    end
+  end
+
   describe "#create" do
     context "when used by admins" do
       before { sign_in(admin) }
 
+      # parity: plugin-adplugin.house-ads.create.json
       it "creates an ad targeted to a route" do
         post "/admin/plugins/pluginad/house_creatives.json",
              params: {
@@ -125,6 +143,7 @@ describe AdPlugin::HouseAdsController do
         expect(ad.html).not_to include("onerror")
       end
 
+      # parity: plugin-adplugin.house-ads.update.json
       it "updates an existing ad" do
         put "/admin/plugins/pluginad/house_creatives/#{ad.id}.json",
             params: {
@@ -166,6 +185,7 @@ describe AdPlugin::HouseAdsController do
         expect(ad_copy.route_names).to contain_exactly("discovery.latest", "topic.show")
       end
 
+      # parity: plugin-adplugin.house-ads.update.not-found
       it "returns 404 when the ad does not exist" do
         nonexistent_id = ad.id + 999
 
@@ -221,6 +241,7 @@ describe AdPlugin::HouseAdsController do
     context "when used by non-admins" do
       before { sign_in(Fabricate(:user)) }
 
+      # parity: plugin-adplugin.access.non-staff
       it "can't update ads" do
         put "/admin/plugins/pluginad/house_creatives/#{ad.id}.json",
             params: {

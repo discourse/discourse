@@ -14,6 +14,7 @@ describe "Admin House Ad" do
       sign_in(admin)
     end
 
+    # parity: plugin-adplugin.house-ads.navigates-plugins-page-house-ads
     it "navigates from plugins page to house ads without routing errors" do
       page.visit "/admin/plugins"
       expect(page).to have_css("tr[data-plugin-name='discourse-adplugin']")
@@ -31,6 +32,7 @@ describe "Admin House Ad" do
         Fabricate(:category_sidebar_section_link, user: admin, linkable: category)
       end
 
+      # parity: plugin-adplugin.house-ads.search-category-save-lazy-loading
       it "lets an admin search for a category and save it with lazy loading #{lazy_load_categories ? "enabled" : "disabled"}" do
         SiteSetting.lazy_load_categories_groups =
           lazy_load_categories ? Group::AUTO_GROUPS[:admins].to_s : ""
@@ -64,6 +66,7 @@ describe "Admin House Ad" do
       include_examples "saving an advertisement category", lazy_load_categories: true
     end
 
+    # parity: plugin-adplugin.house-ads.supports-full-house-ad-lifecycle
     it "supports the full house ad lifecycle" do
       house_ads_page.visit_page
       expect(house_ads_page).to have_empty_state
@@ -122,6 +125,7 @@ describe "Admin House Ad" do
   context "when plugin is toggled on from the plugins list" do
     before { sign_in(admin) }
 
+    # parity: plugin-adplugin.house-ads.house-ads-nav-tab-after
     it "shows the House Ads nav tab after enabling and clicking into the plugin" do
       page.visit "/admin/plugins"
 
