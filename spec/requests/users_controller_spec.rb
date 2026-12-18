@@ -1241,6 +1241,12 @@ RSpec.describe UsersController do
       expect(response.status).to eq(403)
     end
 
+    it "returns 400 when username is not a string" do
+      expect { post_user(username: ["a" * 500]) }.not_to change { User.count }
+
+      expect(response.status).to eq(400)
+    end
+
     it "rejects signup from an admin browser session" do
       sign_in(admin)
 
@@ -2668,6 +2674,13 @@ RSpec.describe UsersController do
       it "raises an error without a new_username param" do
         put "/u/#{user.username}/preferences/username.json", params: { username: user.username }
         expect(response).to be_bad_request
+        expect(user.reload.username).to eq(old_username)
+      end
+
+      it "returns 400 when new_username is not a string" do
+        put "/u/#{user.username}/preferences/username.json", params: { new_username: ["a" * 500] }
+
+        expect(response.status).to eq(400)
         expect(user.reload.username).to eq(old_username)
       end
 
