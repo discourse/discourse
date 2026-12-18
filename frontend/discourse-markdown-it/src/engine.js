@@ -522,6 +522,16 @@ function limitReferenceExpansionInTokens(tokens, state, budgetState) {
           const closeIndex = findMatchingLinkClose(tokens, i);
           tokens[i] = collapsedReferenceTextToken(state, "[", token.level);
           if (closeIndex !== -1) {
+            let nestedLinkDepth = 0;
+            for (let j = i + 1; j < closeIndex; j++) {
+              if (tokens[j].type === "link_open") {
+                nestedLinkDepth++;
+              } else if (tokens[j].type === "link_close") {
+                nestedLinkDepth--;
+              } else if (nestedLinkDepth === 0 && tokens[j].type === "text") {
+                tokens[j].type = "reference_expansion_text";
+              }
+            }
             tokens[closeIndex] = collapsedReferenceTextToken(
               state,
               "]",
@@ -564,7 +574,8 @@ function setupLimitReferenceExpansion(engine) {
       limitReferenceExpansion
     );
   } catch {
-    engine.core.ruler.push(
+    engine.core.ruler.after(
+      "literalize_upload_labels",
       "limit_reference_expansion",
       limitReferenceExpansion
     );

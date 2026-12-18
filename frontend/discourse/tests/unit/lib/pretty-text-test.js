@@ -1807,6 +1807,51 @@ var bar = 'bar';
     );
   });
 
+<<<<<<< refs/backport/target
+=======
+  test("image controls add only identifying attributes when previewing", function (assert) {
+    assert.cookedOptions(
+      "![cat|690x313](upload://eyPnj7UzkU0AkGkx2dx8G4YM1Jx.png)",
+      { previewing: true },
+      `<p><img src="/images/transparent.png" alt="cat" data-orig-src="upload://eyPnj7UzkU0AkGkx2dx8G4YM1Jx.png" data-image-index="0" data-scale="100" data-image-run="1" width="690" height="313" class="resizable"></p>`
+    );
+  });
+
+  test("image controls keep image indices aligned when censored words match upload metadata", function (assert) {
+    const cooked = build(
+      deepMerge({}, rawOpts, {
+        previewing: true,
+        censoredRegexp: [
+          { "(50%|upload|\\S*moun\\S*)": { case_sensitive: false } },
+        ],
+      })
+    ).cook(
+      "![mountain|320x200, 50%](upload://first.png)\n\n![lake|300x200](upload://second.png)"
+    );
+
+    assert.true(
+      cooked.includes(
+        'data-orig-src="upload://first.png" data-image-index="0" data-scale="50"'
+      ),
+      "keeps index 0 and scale 50 on the first image"
+    );
+    assert.true(
+      cooked.includes(
+        'data-orig-src="upload://second.png" data-image-index="1" data-scale="100"'
+      ),
+      "keeps index 1 on the second image"
+    );
+  });
+
+  test("button tags are stripped when previewing", function (assert) {
+    assert.cookedOptions(
+      `<button class="delete-image-button">delete</button>`,
+      { previewing: true },
+      `<p>delete</p>`
+    );
+  });
+
+>>>>>>> refs/backport/source
   test("typographer arrows", function (assert) {
     const enabledTypographer = {
       siteSettings: { enable_markdown_typographer: true },

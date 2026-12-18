@@ -152,8 +152,8 @@ function buildImageGalleryControl(imageCount) {
   `;
 }
 
-// We need this to load after `upload-protocol` which is priority 2
-export const priority = 3;
+// We need this to load after `upload-protocol` which is priority 0
+export const priority = 1;
 
 function ruleWithImageControls(oldRule) {
   return function (tokens, idx, options, env, slf) {

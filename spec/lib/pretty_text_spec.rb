@@ -3115,7 +3115,7 @@ HTML
       exact_title = "x" * 9_998
       raw =
         %([a]: /u "#{exact_title}"\n[credit]: /credit\n\n) + ("[a] " * 10) +
-          "\n\n[credit]\n\n[By secret @refreader creditword][credit]\n\n![By secret @refreader creditword][credit]"
+          "\n\n[credit]\n\n[By secret @refreader creditword][credit]\n\n[**secret @refreader creditword**][credit]\n\n![By secret @refreader creditword][credit]"
 
       cooked = PrettyText.cook(raw)
       analyzer = PostAnalyzer.new(raw, nil)
@@ -3125,6 +3125,7 @@ HTML
       expect(cooked).not_to include("https://example.com/watched")
       expect(cooked).not_to include("secret")
       expect(cooked).to include("[By #{"■" * 6} @refreader creditword]")
+      expect(cooked).to include("[<strong>#{"■" * 6} @refreader creditword</strong>]")
       expect(cooked).to include("![By #{"■" * 6} @refreader creditword]")
     end
 
@@ -3250,6 +3251,35 @@ HTML
       HTML
 
       expect(PrettyText.cook(raw)).to eq(cooked.strip)
+    end
+
+    it "resolves HTML image uploads and keeps upload references when censored words match the source" do
+      upload = Fabricate(:upload)
+      raw = <<~RAW
+        Inline <img src="#{upload.short_url}" alt="cover">
+
+        <div>
+          <img src="#{upload.short_url}" alt="cover">
+        </div>
+      RAW
+
+      post = Fabricate(:post, raw: raw)
+      post.link_post_uploads
+      expect(post.upload_references.pluck(:upload_id)).to eq([upload.id])
+
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "upload")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:censor],
+        word: "*#{upload.base62_sha1[0, 4]}*",
+      )
+
+      revisor = PostRevisor.new(post)
+      revisor.revise!(post.user, raw: "#{raw}\nEdited")
+
+      doc = Nokogiri::HTML5.fragment(post.reload.cooked)
+      expect(doc.css("img").map { |img| img["src"] }).to eq([upload.url, upload.url])
+      expect(post.upload_references.pluck(:upload_id)).to eq([upload.id])
     end
 
     it "handles attachment filenames with markdown characters" do
