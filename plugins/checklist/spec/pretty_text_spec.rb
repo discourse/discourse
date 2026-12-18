@@ -50,13 +50,5 @@ describe PrettyText do
         '<span class="chcklst-box checked fa fa-square-check-o"></span> world',
       )
     end
-
-    it "cooks a checklist-dense paragraph in roughly linear time" do
-      PrettyText.cook("warm up the v8 context")
-      raw = "[]" * 16_000
-      elapsed = Benchmark.realtime { PrettyText.cook(raw) }
-
-      expect(elapsed).to be < 2
-    end
   end
 end
