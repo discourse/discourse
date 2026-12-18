@@ -52,7 +52,6 @@ module DiscourseWorkflows
           topic = ::Topic.find(exec_ctx.get_node_parameter("topic_id", item_index))
           tag_names, removed_names = configured_tags(exec_ctx, item_index, mode)
           actor = exec_ctx.actor_from_parameter("actor_username", item_index)
-          exec_ctx.ensure_no_expression_errors!
           ensure_can_tag_personal_message!(topic, actor)
 
           topic.with_lock do

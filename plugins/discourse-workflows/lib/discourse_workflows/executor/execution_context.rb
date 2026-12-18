@@ -72,6 +72,21 @@ module DiscourseWorkflows
         @context["__resume_token"] = resume_token
       end
 
+      def restore_node_runs(run_data)
+        return if run_data.blank?
+
+        @context["__node_runs"] = run_data.transform_values do |runs|
+          Array(runs).map do |run|
+            inputs = Array(run["inputs"])
+            {
+              "inputs" => inputs.map { |port| Array(port["items"]) },
+              "outputs" => Array(run["outputs"]).map { |port| Array(port["items"]) },
+              "input_sources" => inputs.map { |port| port["source"] || {} },
+            }.tap { |restored| restored["metadata"] = run["metadata"] if run["metadata"].present? }
+          end
+        end
+      end
+
       def use_workflow_nodes(workflow_nodes, workflow_name: nil)
         @workflow_nodes = workflow_nodes
         @workflow_name = workflow_name if workflow_name.present?

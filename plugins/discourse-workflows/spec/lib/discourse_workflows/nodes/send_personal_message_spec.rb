@@ -94,6 +94,21 @@ RSpec.describe DiscourseWorkflows::Nodes::SendPersonalMessage::V1 do
       expect(topic.allowed_users).to contain_exactly(sender, recipient, second_recipient)
     end
 
+    it "does not send a partial message when a body expression fails" do
+      configuration = {
+        "recipient_usernames" => [recipient.username],
+        "title" => "Appeal received",
+        "raw" => "=Reason for the appeal: {{ $json.reason.trim() }}",
+      }
+
+      expect do
+        expect { execute_node(configuration:) }.to raise_error(
+          DiscourseWorkflows::NodeError,
+          /\$json\.reason\.trim/,
+        )
+      end.not_to change { Topic.where(archetype: Archetype.private_message).count }
+    end
+
     it "raises when no recipients are configured" do
       expect do
         execute_node(

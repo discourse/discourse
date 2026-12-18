@@ -93,6 +93,7 @@ module DiscourseWorkflows
           node_contexts: @execution.execution_data&.node_contexts || {},
           resume_token: @execution.resume_token,
         )
+        @execution_context.restore_node_runs(@execution.execution_data&.run_data)
 
         current_item = waiting_input_items.first || { "json" => {} }
         node_context = @execution_context.node_context_for(snapshot_node(@node_id))
@@ -100,6 +101,7 @@ module DiscourseWorkflows
           @execution_context.resolver_context(
             "__input_item" => current_item,
             "__input_items" => waiting_input_items,
+            "__input_sources" => @execution_context.context["__waiting_input_sources"],
             "__input_params" => parameters,
             "__input_context" => DiscourseWorkflows::InputContext.from_node_context(node_context),
             "__current_node_id" => @node_id,

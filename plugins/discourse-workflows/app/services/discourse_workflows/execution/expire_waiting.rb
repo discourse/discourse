@@ -18,15 +18,7 @@ module DiscourseWorkflows
     end
 
     def expire_execution(expired_execution:)
-      if expired_execution.timeout_action == "fail"
-        expired_execution.fail_with_timeout!
-      else
-        response_items = expired_execution.waiting_step_input_items
-        claimed = DiscourseWorkflows::Execution.claim_for_resume(expired_execution)
-        return if claimed.nil?
-
-        Executor.resume(claimed, response_items)
-      end
+      expired_execution.expire_wait!
     end
   end
 end
