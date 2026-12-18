@@ -118,6 +118,8 @@ function bySourceFile(byScript) {
   );
 }
 
+const { cssResolver } = require("../../frontend/discourse/lib/test-impact-css");
+let resolveCss;
 const recordings = fs
   .readdirSync(dir)
   .filter((name) => /^recording-.*\.jsonl\.gz$/.test(name));
@@ -146,6 +148,11 @@ for (const name of recordings) {
       entry.spec = frame.file;
       delete entry.spec_location;
       delete entry.module;
+    }
+    if (entry.cssRules) {
+      resolveCss ||= cssResolver(ROOT, path.join(ROOT, "tmp/stylesheet-cache"));
+      entry.css = resolveCss(entry.cssRules);
+      delete entry.cssRules;
     }
     if (entry.js) {
       entry.files = { ...entry.files, ...bySourceFile(entry.js) };
