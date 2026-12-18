@@ -15,11 +15,20 @@ module DiscourseAi
         end
 
         def self.available_for_context?(context)
-          !!context&.user
+          user = context&.user
+          return false if !user&.human?
+
+          # discord runs the agent as the agent's own user, which is not a requester
+          AiAgent.all_agent_records(enabled_only: false).none? { |agent| agent.user_id == user.id }
         end
 
         def invoke
-          # the requester, never the bot's own account
+          if !self.class.available_for_context?(context)
+            return(
+              error_response(I18n.t("discourse_ai.ai_bot.get_current_user.errors.not_allowed"))
+            )
+          end
+
           result = mcp_operation.read!(user: context.user)
           # a reply can be read by others, so follow the site's choice to hide names
           result[:name] = nil if !SiteSetting.enable_names?
