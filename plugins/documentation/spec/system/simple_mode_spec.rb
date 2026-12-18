@@ -3,7 +3,7 @@
 describe "Documentation simple mode" do
   fab!(:admin)
   fab!(:category, :category_with_definition)
-  fab!(:documentation_category, :category_with_definition)
+  fab!(:documentation_category)
   fab!(:documentation_topic) { Fabricate(:topic_with_op, category: documentation_category) }
   fab!(:documentation_topic_2) { Fabricate(:topic_with_op, category: documentation_category) }
   fab!(:reply_1) { Fabricate(:post, topic: documentation_topic, raw: "This is the first reply") }
@@ -25,9 +25,12 @@ describe "Documentation simple mode" do
 
   let(:topic_page) { PageObjects::Pages::Topic.new }
   let(:toggle) { PageObjects::Components::DocSimpleModeToggle.new }
+  let(:banner) { PageObjects::Components::AdminChangesBanner.new }
+  let(:form) { PageObjects::Components::FormKit.new(".form-kit") }
 
   before do
     SiteSetting.documentation_enabled = true
+    SiteSetting.documentation_index_editor = true
     SiteSetting.documentation_simple_mode = true
 
     Documentation::Index
@@ -55,6 +58,7 @@ describe "Documentation simple mode" do
     topic_page.visit_topic(documentation_topic)
 
     expect(page).to have_css("[data-post-number='1']")
+    expect(page).to have_css("[data-post-number='1'] .main-avatar img[width='24']")
     expect(page).to have_no_css("[data-post-number='2']")
     expect(page).to have_no_css("[data-post-number='3']")
     expect(page).to have_no_css("[data-post-number='4']")
@@ -65,6 +69,7 @@ describe "Documentation simple mode" do
     toggle.click_toggle
 
     expect(page).to have_css("[data-post-number='2']")
+    expect(page).to have_css("[data-post-number='2'] .main-avatar img[width='24']")
     expect(page).to have_css("[data-post-number='3']")
     expect(page).to have_css("[data-post-number='4']")
 
@@ -173,6 +178,38 @@ describe "Documentation simple mode" do
     expect(page).to have_css("[data-post-number='1']")
     expect(page).to have_css("[data-post-number='2']")
     expect(toggle).to have_no_toggle
+  end
+
+  it "lets admins disable simple mode for a Documentation category" do
+    visit("/c/#{documentation_category.slug}/edit/settings")
+
+    field = form.field("custom_fields.doc_simple_mode")
+    expect(field).to have_value(true)
+
+    field.toggle
+    banner.click_save
+    expect(banner).to be_hidden
+    expect(field).to have_value(false)
+
+    field.toggle
+    banner.click_save
+    expect(banner).to be_hidden
+    expect(field).to have_value(true)
+
+    field.toggle
+    banner.click_save
+    expect(banner).to be_hidden
+
+    page.refresh
+    expect(field).to have_value(false)
+
+    topic_page.visit_topic(documentation_topic)
+    expect(page).to have_css("[data-post-number='1'] .main-avatar img[width='48']")
+    expect(page).to have_css("[data-post-number='2']")
+    expect(toggle).to have_no_toggle
+
+    visit("/c/#{documentation_category.slug}/#{documentation_category.id}")
+    expect(page).to have_css(".topic-list .posters")
   end
 
   it "does not apply when setting is disabled" do

@@ -2065,6 +2065,14 @@ sr:
         few: "%{count} odgovora"
         other: "%{count} odgovora"
       collapse: "Spusti"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Zakvačeno"
+        replies_count:
+          one: "%{count} odgovor"
+          few: "%{count} odgovora"
+          other: "%{count} odgovora"
       no_replies: "Bez odgovora, još uvek."
       ignored_post_placeholder: "[ignorisano]"
       toggle_ignored_content: "Prikaži ignorisani sadržaj"
@@ -2117,7 +2125,24 @@ sr:
       deleted: "Tema je obrisana"
       slow_mode_update:
         enable: "Omogući"
-        remove: "Onemogući"
+        durations:
+          2_hours: "2 sata"
+          4_hours: "4 sata"
+          8_hours: "8 sata"
+          12_hours: "12 sata"
+          24_hours: "24 sata"
+        ends_options:
+          later_today: "Kasnije ovog dana"
+          tomorrow: "Sutra"
+          next_week: "Sledeće sedmice"
+          next_month: "Naredni mesec"
+      slow_mode_notice:
+        edit: "Izmeni"
+        units:
+          hours_label:
+            one: "%{count} сат"
+            few: "%{count} сата"
+            other: "%{count} сати"
       topic_status_update:
         when: "Kada:"
       auto_close:
@@ -2320,13 +2345,6 @@ sr:
           previous: "Prethodna revizija"
           next: "Sedeća revizija"
           last: "Poslednja revizija"
-        displays:
-          inline:
-            title: "Prikaži izvedeni ispis s dodavanjima i oduzimanjima u liniji."
-          side_by_side:
-            title: "Prikaži izračunate odlazne podatke s razlikama nasuprot."
-          side_by_side_markdown:
-            title: "Prikaži razlike u sirovom izvoru jednu nasuprot druge."
       bookmarks:
         name: "Ime foruma"
       filtered_replies:
@@ -2364,8 +2382,6 @@ sr:
       delete_error: "Dogodila se greška pri brisanju kategorije."
       no_description: "Molimo dodajte opis ovoj kategoriji."
       latest_topics: "Poslednje teme"
-      description_expand: "Pokaži više"
-      description_collapse: "Pokaži manje"
       already_used: "Ova boja se koristi u drugoj kategoriji."
       security: "Sigurnost"
       permissions:
@@ -2815,6 +2831,34 @@ sr:
     discovery:
       headings:
         categories: "Sve kategorije"
+    command_center:
+      clear_input: "Očisti pretragu"
+      back_to_parent: "Nazad"
+      groups:
+        navigation: "Navigacija"
+        categories: "kategorije"
+        tags: "Tagovi"
+        users: "Korisnici"
+        groups: "Grupe"
+        topics: "Teme"
+        admin: "Admin"
+        reports: "Izveštaji"
+        search: "Pretraži"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Nova Tema"
+        log_out: "Odjava"
+        tracking_watching: "Posmatram"
+        tracking_tracking: "Praćeno"
+        tracking_regular: "Stalni član"
+        tracking_muted: "Utišano"
+      subtitles:
+        category: "Kategorija"
+        user: "Korisnik"
+        group: "Grupa"
+        admin_page: "Admin"
+        active: "Aktivni"
   admin_js:
     settings: "Podešavanja"
     admin:
@@ -3252,7 +3296,13 @@ sr:
         revoke: "Povuci"
         show_details: Detalji
         description: Opis
+        ip:
+          site: "Podrazumevana vrednost sajta"
+          default_label: "Podrazumevana vrednost sajta:"
         save: Sačuvaj
+        never_expires: Nikad
+        expiry:
+          never: Nikad
         continue: Nastavi
         scopes:
           action: Akcije
@@ -3442,6 +3492,7 @@ sr:
             text: "CSS"
           footer:
             text: "Footer"
+          email: "E-mail"
           all_filter: "sve"
           active_filter: "Aktivno"
         schema:
@@ -3489,6 +3540,10 @@ sr:
         user: "Korisnik"
         test_email_address: "email adresa za test"
         sent_test: "poslato!"
+        preview_types:
+          digest: "Rezime"
+        preview_default_theme: "Podrazumevana vrednost sajta"
+        preview_subject: "Predmet"
         refresh: "Osveži"
         format: "Format"
         html: "html"
@@ -3534,10 +3589,11 @@ sr:
           details: "Detalji"
           previous_value: "Prethodno"
           new_value: "Novo"
-          show: "Prikaži"
           modal_title: "Detalji"
           no_previous: "Nema prethodne vrednosti."
           deleted: "Nema nove vrednosti. Zapis je obrisan."
+          api_key_allowed_ips_default: "Podrazumevana vrednost sajta"
+          api_key_allowed_ips_none: "Ništa"
           actions:
             delete_user: "obriši korisnika"
             change_trust_level: "promeni nivo poverenja"
@@ -3613,9 +3669,16 @@ sr:
               key: "potrebno"
             type:
               key: "tip"
+        translations:
+          kinds:
+            description: "Opis"
       impersonate:
         title: "Predstavi se kao"
         help: "Koristite ovaj alat da se predstavite kao određeni korisnički nalog za potrebe ispravljanja grešaka. Moraćete se odjaviti kad završite."
+      bot_roles:
+        timeframe:
+          custom: "Prilagođen datum i vreme"
+          forever: "Zauvek"
       users:
         title: "Korisnici"
         create: "Dodaj Administratora"
@@ -3814,6 +3877,7 @@ sr:
         save: "sačuvaj"
         cancel: "otkaži"
       site_settings:
+        no_category: "Nema kategorije"
         nav_title: "Podešavanja"
         no_results: "Nema pronađenih rezultata."
         sections:

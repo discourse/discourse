@@ -20,7 +20,6 @@ sr:
         path_formats:
           custom: Posebna
         edit: Izmeni
-        customize: Prilagođavanje
         export: Izvoz
         active: Aktivni
   js:
@@ -29,7 +28,7 @@ sr:
         change:
           title: naslov
           tags: tagovi
-        settings_button: Podešavanje
+        settings: Podešavanje
       review:
         create: Napravi link
         copy: Kopija
@@ -46,3 +45,8 @@ sr:
         title: Naslov
       all: Sve
       drafts: Skice
+      article_settings:
+        kind: Tip
+        tab_general: Opšti
+        tab_seo: SEO
+      path: URL

@@ -195,6 +195,7 @@ export default class BlogSettings extends Component {
           }}
           @format="full"
           @name="category_id"
+          @showOptional={{false}}
           @title={{i18n "blog.admin.blog_category"}}
           @type="custom"
           as |field|

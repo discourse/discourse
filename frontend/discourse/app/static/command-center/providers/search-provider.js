@@ -395,16 +395,84 @@ async function fetchMatchingUsersAndGroups(term, context, signal) {
   }
 }
 
-async function fetchFullTextResults(term, context, signal) {
-  const { siteSettings } = context;
-  if (term.length < 2 || !isValidSearchTerm(term, siteSettings)) {
+async function fetchFullTextResults(
+  term,
+  context,
+  signal,
+  { excludeTopics = false } = {}
+) {
+  const { sessionCache, site, siteSettings } = context || {};
+  if (
+    site?.can_search === false ||
+    !siteSettings ||
+    !isValidSearchTerm(term, siteSettings)
+  ) {
     return [];
   }
 
+  const cacheKey = excludeTopics
+    ? `search:exclude_topics:${term.toLowerCase()}`
+    : null;
+
   try {
-    const results = await awaitAbortable(searchForTerm(term), signal);
-    if (signal?.aborted || !results) {
-      return [];
+    let results = cacheKey ? sessionCache?.get(cacheKey) : null;
+    if (!results) {
+      results = await awaitAbortable(
+        searchForTerm(
+          term,
+          excludeTopics ? { typeFilter: "exclude_topics" } : undefined
+        ),
+        signal
+      );
+      if (signal?.aborted || !results) {
+        return [];
+      }
+      if (cacheKey) {
+        sessionCache?.set(cacheKey, results);
+      }
+    }
+
+    if (excludeTopics) {
+      const items = [];
+
+      if (siteSettings?.tagging_enabled) {
+        for (const tag of (results.tags || []).slice(0, MAX_TAG_RESULTS)) {
+          if (!tag?.name) {
+            continue;
+          }
+          const url =
+            sanitizeCommandUrl(tag.url) ||
+            buildTagUrl({ id: tag.id, name: tag.name, slug: tag.slug });
+          if (!url) {
+            continue;
+          }
+
+          items.push({
+            id: `tag:${tag.name}`,
+            label: tag.name,
+            subtitle: i18n("command_center.subtitles.tag"),
+            icon: "tag",
+            url,
+            group: "tags",
+            modes: ["default", "entities"],
+            keywords: [tag.name, tag.slug, "tag"].filter(Boolean),
+          });
+        }
+      }
+
+      for (const user of (results.users || []).slice(0, 5)) {
+        if (user?.username) {
+          items.push(buildUserItem(user, context, ["default", "users"]));
+        }
+      }
+
+      for (const group of (results.groups || []).slice(0, 3)) {
+        if (group?.name) {
+          items.push(buildGroupItem(group, context, ["default", "users"]));
+        }
+      }
+
+      return items;
     }
 
     const items = [];
@@ -419,12 +487,12 @@ async function fetchFullTextResults(term, context, signal) {
       items.push({
         id: `topic:${topic.id}`,
         label: topic.title || topic.fancyTitle,
-        subtitle: i18n("command_center.subtitles.topic"),
-        icon: "comments",
+        icon: "layer-group",
         url: topic.url || getURL(`/t/${topic.slug}/${topic.id}`),
         group: "topics",
         modes: ["default"],
         keywords: [topic.title, topic.slug].filter(Boolean),
+        topic,
       });
     };
 
@@ -461,6 +529,10 @@ export const entitySearchProvider = {
   slow: false,
 
   async getItems(query, context, signal) {
+    if (!context?.currentUser) {
+      return [];
+    }
+
     const { isTagPrefix, isUserPrefix, isCommandPrefix, cleanTerm } =
       parseSearchQuery(query);
     if (!cleanTerm || isCommandPrefix) {
@@ -525,49 +597,52 @@ export const entitySearchProvider = {
 
 export const fullTextSearchProvider = {
   id: "core-search",
-  modes: ["default"],
+  modes: ["default", "entities", "users"],
   priority: 45,
   slow: true,
 
   async getItems(query, context, signal) {
+    const { currentUser, scope, site, siteSettings } = context || {};
     const { isTagPrefix, isUserPrefix, isCommandPrefix, cleanTerm } =
       parseSearchQuery(query);
-    const { scope } = context || {};
 
     if (
       !cleanTerm ||
       isCommandPrefix ||
-      isTagPrefix ||
-      isUserPrefix ||
-      scope === "entities" ||
-      scope === "users"
+      scope === "commands" ||
+      site?.can_search === false ||
+      !siteSettings ||
+      !isValidSearchTerm(cleanTerm, siteSettings)
     ) {
       return [];
     }
 
-    const fallbackItem = {
-      id: `search:all:${cleanTerm}`,
-      label: i18n("command_center.search_all", { query: cleanTerm }),
-      icon: "magnifying-glass",
-      url: getURL(`/search?q=${encodeURIComponent(cleanTerm)}`),
-      group: "search",
-      modes: ["default"],
-      keywords: [cleanTerm],
-    };
+    const isEntityOrUserScope =
+      isTagPrefix || isUserPrefix || scope === "entities" || scope === "users";
 
-    if (cleanTerm.length < 2) {
-      return [fallbackItem];
+    if (currentUser && isEntityOrUserScope) {
+      return [];
     }
 
-    const fullTextItems = await fetchFullTextResults(
-      cleanTerm,
-      context,
-      signal
-    );
+    const fallbackItem = !isEntityOrUserScope
+      ? {
+          id: `search:all:${cleanTerm}`,
+          label: i18n("command_center.search_all", { query: cleanTerm }),
+          icon: "magnifying-glass",
+          url: getURL(`/search?q=${encodeURIComponent(cleanTerm)}`),
+          group: "search",
+          modes: ["default"],
+          keywords: [cleanTerm],
+        }
+      : null;
+
+    const searchItems = await fetchFullTextResults(cleanTerm, context, signal, {
+      excludeTopics: !currentUser,
+    });
     if (signal?.aborted) {
       return [];
     }
 
-    return [...fullTextItems, fallbackItem];
+    return fallbackItem ? [...searchItems, fallbackItem] : searchItems;
   },
 };

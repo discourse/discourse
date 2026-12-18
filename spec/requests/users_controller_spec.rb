@@ -1958,6 +1958,19 @@ RSpec.describe UsersController do
           )
           expect(json["user_id"]).not_to be_present
         end
+
+        it "does not disclose the existing account when the form is otherwise invalid" do
+          SiteSetting.hide_email_address_taken = true
+
+          post_user(password: "short")
+          taken = response.parsed_body
+
+          post_user(password: "short", email: "fresh@example.com")
+          free = response.parsed_body
+
+          expect(taken["success"]).to eq(false)
+          expect(taken.slice("message", "errors")).to eq(free.slice("message", "errors"))
+        end
       end
     end
 
@@ -3544,7 +3557,7 @@ RSpec.describe UsersController do
         post "/session/login-code/verify.json",
              params: {
                email: login_code.email,
-               code: login_code.code,
+               login_code: login_code.code,
              }
         signup_token = response.parsed_body["signup_token"]
 
@@ -3563,7 +3576,7 @@ RSpec.describe UsersController do
         post "/session/login-code/verify.json",
              params: {
                email: login_code.email,
-               code: login_code.code,
+               login_code: login_code.code,
              }
         expect(response.parsed_body["username_required"]).to eq(true)
 
@@ -3583,7 +3596,7 @@ RSpec.describe UsersController do
         post "/session/login-code/verify.json",
              params: {
                invite_key: invite.invite_key,
-               code: login_code.code,
+               login_code: login_code.code,
              }
         expect(response.parsed_body["username_required"]).to eq(true)
 
@@ -3602,7 +3615,7 @@ RSpec.describe UsersController do
         post "/session/login-code/verify.json",
              params: {
                email: login_code.email,
-               code: wrong_code,
+               login_code: wrong_code,
              }
         expect(response.parsed_body["username_required"]).to be_nil
 
@@ -5165,6 +5178,21 @@ RSpec.describe UsersController do
       end
     end
 
+    context "when a plugin registers an editable user option" do
+      before { sign_in(user) }
+
+      after { DiscoursePluginRegistry.reset_register!(:editable_user_options) }
+
+      it "saves the option" do
+        Plugin::Instance.new.register_editable_user_option(:theme_key_seq)
+
+        put "/u/#{user.username}.json", params: { theme_key_seq: 7 }
+
+        expect(response.status).to eq(200)
+        expect(user.user_option.reload.theme_key_seq).to eq(7)
+      end
+    end
+
     context "when a plugin introduces a users_controller_update_user_params modifier" do
       before { sign_in(user) }
 
@@ -5188,6 +5216,31 @@ RSpec.describe UsersController do
         expect(response.status).to eq(200)
         expect(user.reload.user_profile.location).to eq("xyz")
         expect(block_called).to eq(true)
+      end
+    end
+
+    context "when a moderator edits another user's flair group" do
+      fab!(:hidden_group) do
+        Fabricate(
+          :group,
+          name: "ethics_board",
+          visibility_level: Group.visibility_levels[:owners],
+          flair_icon: "user-secret",
+        )
+      end
+      fab!(:group_member) { Fabricate(:user, refresh_auto_groups: true) }
+
+      before do
+        hidden_group.add(group_member)
+        sign_in(moderator)
+      end
+
+      it "does not apply or reveal the flair of a group the moderator cannot see" do
+        put "/u/#{group_member.username}.json", params: { flair_group_id: hidden_group.id }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["user"]["flair_name"]).to be_nil
+        expect(group_member.reload.flair_group_id).to be_nil
       end
     end
   end
@@ -10440,14 +10493,14 @@ RSpec.describe UsersController do
           expect(enqueued["args"].first["to_address"]).to eq(user1.email)
           code = enqueued["args"].first["code"]
 
-          post "/u/confirm-session.json", params: { email_code: code }
+          post "/u/confirm-session.json", params: { login_code: code }
           expect(response.status).to eq(200)
           expect(response.parsed_body["success"]).to eq("OK")
 
           get "/u/trusted-session.json"
           expect(response.parsed_body["success"]).to eq("OK")
 
-          post "/u/confirm-session.json", params: { email_code: code }
+          post "/u/confirm-session.json", params: { login_code: code }
           expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
         end
 
@@ -10477,7 +10530,7 @@ RSpec.describe UsersController do
 
             post "/u/confirm-session.json",
                  params: {
-                   email_code: code,
+                   login_code: code,
                    origin: "/u/#{user1.username}/preferences/security",
                  },
                  xhr: true
@@ -10489,7 +10542,7 @@ RSpec.describe UsersController do
             expect(response.parsed_body["failed"]).to eq("FAILED")
 
             # Email code was consumed and cannot be reused.
-            post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+            post "/u/confirm-session.json", params: { login_code: code }, xhr: true
             expect(response.status).to eq(200)
             expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
 
@@ -10508,7 +10561,7 @@ RSpec.describe UsersController do
           post "/u/confirm-session/email-code.json"
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
 
-          post "/u/confirm-session.json", params: { email_code: code, origin: }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code, origin: }, xhr: true
           expect(response.status).to eq(403)
           nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
 
@@ -10552,7 +10605,7 @@ RSpec.describe UsersController do
           post "/u/confirm-session/email-code.json"
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
 
-          post "/u/confirm-session.json", params: { email_code: code, origin: }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code, origin: }, xhr: true
           expect(response.status).to eq(403)
           nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
 
@@ -10588,7 +10641,7 @@ RSpec.describe UsersController do
 
           totp = Fabricate(:user_second_factor_totp, user: user1)
 
-          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code }, xhr: true
           expect(response.status).to eq(403)
           nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
 
@@ -10621,7 +10674,7 @@ RSpec.describe UsersController do
           post "/u/confirm-session/email-code.json"
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
 
-          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code }, xhr: true
           nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
 
           post "/u/confirm-session/second-factor.json",
@@ -10695,7 +10748,7 @@ RSpec.describe UsersController do
           # Cross-session: nonce started in this browser cannot be completed from another browser token.
           post "/u/confirm-session/email-code.json"
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
-          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code }, xhr: true
           email_nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
 
           freeze_time 1.minute.from_now
@@ -10724,7 +10777,7 @@ RSpec.describe UsersController do
 
           post "/u/confirm-session/email-code.json"
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
-          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code }, xhr: true
           nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
 
           post "/session/2fa.json",
@@ -10756,7 +10809,7 @@ RSpec.describe UsersController do
 
           post "/u/confirm-session/email-code.json"
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
-          post "/u/confirm-session.json", params: { email_code: code }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code }, xhr: true
           nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
 
           post "/session/2fa.json",
@@ -10783,7 +10836,7 @@ RSpec.describe UsersController do
           freeze_time 1.minute.from_now
           post "/u/confirm-session/email-code.json"
           code2 = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
-          post "/u/confirm-session.json", params: { email_code: code2 }, xhr: true
+          post "/u/confirm-session.json", params: { login_code: code2 }, xhr: true
           nonce2 = response.parsed_body.fetch("second_factor_challenge_nonce")
 
           post "/session/2fa.json",
@@ -10817,7 +10870,7 @@ RSpec.describe UsersController do
 
             post "/u/confirm-session.json",
                  params: {
-                   email_code: code,
+                   login_code: code,
                    origin: unsafe_origin,
                  },
                  xhr: true
@@ -10848,7 +10901,7 @@ RSpec.describe UsersController do
           code = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
           post "/u/confirm-session.json",
                params: {
-                 email_code: code,
+                 login_code: code,
                  origin: "/forum/u/#{user1.username}/preferences/security",
                },
                env: {
@@ -10884,7 +10937,7 @@ RSpec.describe UsersController do
           code2 = Jobs::SendSessionConfirmationCode.jobs.last["args"].first["code"]
           post "/u/confirm-session.json",
                params: {
-                 email_code: code2,
+                 login_code: code2,
                  origin: "/u/#{user1.username}/preferences/security",
                },
                env: {
@@ -10918,15 +10971,15 @@ RSpec.describe UsersController do
           wrong_code = code == "000000" ? "000001" : "000000"
 
           EmailLoginCode::MAX_ATTEMPTS.times do
-            post "/u/confirm-session.json", params: { email_code: wrong_code }
+            post "/u/confirm-session.json", params: { login_code: wrong_code }
             expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
           end
 
-          post "/u/confirm-session.json", params: { email_code: code }
+          post "/u/confirm-session.json", params: { login_code: code }
           expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
 
           login_code = EmailLoginCode.generate!(email: user1.email, purpose: :login)
-          post "/u/confirm-session.json", params: { email_code: login_code.code }
+          post "/u/confirm-session.json", params: { login_code: login_code.code }
           expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
         end
 
@@ -10937,7 +10990,7 @@ RSpec.describe UsersController do
           reset!
           sign_in(user1)
 
-          post "/u/confirm-session.json", params: { email_code: code }
+          post "/u/confirm-session.json", params: { login_code: code }
           expect(response.parsed_body["error"]).to eq(I18n.t("email_login_code.invalid_code"))
         end
 
@@ -10947,7 +11000,7 @@ RSpec.describe UsersController do
           post "/u/confirm-session/email-code.json"
           expect(response.status).to eq(404)
 
-          post "/u/confirm-session.json", params: { email_code: "123456" }
+          post "/u/confirm-session.json", params: { login_code: "123456" }
           expect(response.status).to eq(404)
         end
 

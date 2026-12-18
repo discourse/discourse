@@ -142,6 +142,33 @@ RSpec.describe Admin::FormTemplatesController do
         expect(form_template.name).to eq("Bugs")
         expect(form_template.template).to eq("- type: checkbox\n  id: checkbox")
       end
+
+      it "asks for confirmation before a change removes translations" do
+        localization = Fabricate(:form_template_localization)
+        template = localization.form_template
+        params = { name: template.name, template: "- type: checkbox\n  id: agree" }
+
+        put "/admin/customize/form-templates/#{template.id}.json",
+            params: params.merge(template: "- type: input\n  id: [broken")
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"].join).to include(
+          I18n.t("form_templates.errors.invalid_yaml"),
+        )
+
+        put "/admin/customize/form-templates/#{template.id}.json", params: params
+
+        expect(response.status).to eq(409)
+        expect(response.parsed_body["translation_removals"]).to eq("fr" => 1)
+        expect(template.reload.template).not_to eq(params[:template])
+
+        put "/admin/customize/form-templates/#{template.id}.json",
+            params: params.merge(confirm_translation_removal: true)
+
+        expect(response.status).to eq(200)
+        expect(template.reload.template).to eq(params[:template])
+        expect(FormTemplateLocalization.exists?(localization.id)).to eq(false)
+      end
     end
 
     context "when logged in as a non-admin user" do
@@ -248,6 +275,70 @@ RSpec.describe Admin::FormTemplatesController do
 
         expect(response.status).to eq(422)
       end
+
+      it "previews a saved template by id without putting YAML in the query string" do
+        template = Fabricate(:form_template, template: form_template_valid)
+
+        get "/admin/customize/form-templates/preview.json", params: { id: template.id }
+
+        expect(response.status).to eq(200)
+        processed_tag_group =
+          YAML.safe_load(response.parsed_body.dig("form_template", "template")).first
+        expect(processed_tag_group["choices"]).to contain_exactly(
+          { "id" => tag1.id, "name" => tag1.name },
+          { "id" => tag2.id, "name" => tag2.name },
+          { "id" => tag3.id, "name" => tag3.name },
+        )
+      end
+
+      it "returns 404 when previewing an unknown template id" do
+        get "/admin/customize/form-templates/preview.json", params: { id: -1 }
+
+        expect(response.status).to eq(404)
+      end
+
+      it "still requires name when template is passed alongside id" do
+        template = Fabricate(:form_template, template: form_template_valid)
+
+        get "/admin/customize/form-templates/preview.json",
+            params: {
+              id: template.id,
+              template: form_template_valid,
+            }
+
+        expect(response.status).to eq(400)
+      end
+    end
+  end
+
+  context "with content localization enabled" do
+    fab!(:french_admin) { Fabricate(:admin, locale: "fr") }
+    fab!(:french_localization, :form_template_localization)
+
+    before do
+      SiteSetting.content_localization_enabled = true
+      sign_in(french_admin)
+    end
+
+    it "previews a saved template in its source language" do
+      template = french_localization.form_template
+      french_localization.update!(
+        translations:
+          french_localization.translations.merge(
+            "name" => {
+              "text" => "Rapport",
+              "source" => template.name,
+            },
+          ),
+      )
+
+      get "/admin/customize/form-templates/preview.json", params: { id: template.id }
+
+      expect(response.status).to eq(200)
+      served = response.parsed_body.fetch("form_template")
+      expect(served.keys).to contain_exactly("id", "name", "template")
+      expect(served["name"]).to eq(template.name)
+      expect(YAML.safe_load(served["template"])[0]["attributes"]["label"]).to eq("Name")
     end
   end
 end

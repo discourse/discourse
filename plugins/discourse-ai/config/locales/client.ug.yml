@@ -52,15 +52,20 @@ ug:
             canned_reply:
               label: "جاۋاب"
     discourse_ai:
+      review_assessment:
+        show_details: "تەپسىلاتى"
+        action: "مەشغۇلات"
+        outcome_spam: "ئەخلەت خەت"
+        outcome_inappropriate: "نامۇۋاپىق"
       review_bulk:
         refresh: "يېڭىلا"
-        columns:
-          user: "ئىشلەتكۈچى"
-          reason: "پاش قىلىنغان"
-          created: "قۇرغان ۋاقتى"
-          status: "ھالەت"
         status:
           applying: "قوللىنىۋاتىدۇ…"
+      review_scan:
+        all: "ھەممىسى"
+        pagination:
+          previous: "ئالدىنقى"
+          next: "كېيىنكى"
       copied: "كۆچۈرۈلدى"
       ai_decoded_transcript:
         arguments: "ئۆزگەرگۈچى"
@@ -242,8 +247,11 @@ ug:
           list_status:
             disabled: "چەكلەندى"
             active: "ئاكتىپ"
-          notice:
-            no_one: "ھېچكىم"
+          setup:
+            roles:
+              title:
+                admin: "باشقۇرغۇچى"
+                moderator: "رىياسەتچى"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
@@ -296,6 +304,8 @@ ug:
         name: "ئىسمى"
         description: "چۈشەندۈرۈش"
         summary: "خۇلاسە"
+        select_credential: "تاللا"
+        done: "تامام"
         script: "قوليازما"
         save: "ساقلا"
         remove_parameter: "چىقىرىۋەت"
@@ -344,6 +354,16 @@ ug:
           tag_name: "بەلگە ئىسمى"
         views:
           list: "تىزىم"
+        activity:
+          posts: "يازما"
+          topics: "تېما"
+          negative: "سەلبىي"
+          neutral: "بىتەرەپ"
+          positive: "ئىجابىي"
+          top_topics: "قىزغىن تېما"
+          participant_posts:
+            one: "%{count} يازما"
+            other: "%{count} يازما"
         hierarchy:
           topics_count:
             one: "%{count} تېما"

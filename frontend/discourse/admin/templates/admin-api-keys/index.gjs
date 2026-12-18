@@ -4,9 +4,9 @@ export default <template>
   <ApiKeysList
     @apiKeys={{@model}}
     @asc={{@controller.isAscending}}
+    @filters={{@controller.filters}}
     @loadMore={{@controller.loadMore}}
     @onSort={{@controller.updateSort}}
     @order={{@controller.activeOrder}}
-    @username={{@controller.filteredUsername}}
   />
 </template>

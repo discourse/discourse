@@ -14,8 +14,10 @@ nb_NO:
     about: Om
     community: Gemenskap
     preview: Forhåndsvis
+    tags: stikkord
     author: Forfatter
     search: Søk
+    search_placeholder: "Søk…"
     replies:
       one: "%{count} svar"
       other: "%{count} svar"

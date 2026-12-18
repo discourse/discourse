@@ -82,6 +82,27 @@ RSpec.describe Blog::BlogTheme::CreateWorkingPreview do
       end
     end
 
+    context "when the unsaved changes belong to a draft with assets" do
+      fab!(:upload)
+
+      let(:draft) do
+        create_blog_theme(
+          attributes.except(:template_index),
+          user: acting_user,
+          assets: {
+            "logo.png" => upload.id,
+          },
+        )
+      end
+      let(:params) { super().merge(theme_id: draft["id"]) }
+
+      it "previews them with that draft's files" do
+        expect(Blog::ThemePreview.theme_for(result.preview_token)["assets"]).to eq(
+          "logo.png" => upload.id,
+        )
+      end
+    end
+
     context "when previewing a public article" do
       fab!(:publication) do
         Blog::Publication.create!(

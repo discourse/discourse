@@ -33,6 +33,9 @@ pl_PL:
               label: ID tematu
     discourse_events:
       title: "Wydarzenia"
+      recurring_topic_mode:
+        reuse_topic: "Wykorzystaj ten sam temat"
+        create_next_topic: "Utwórz nowy temat dla każdego wystąpienia"
       livestream:
         zoom:
           join: "Dołącz do spotkania na Zoomie"

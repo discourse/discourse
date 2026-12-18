@@ -15,10 +15,8 @@ DiscourseAutomation::Scriptable.add(DiscourseAutomation::Scripts::SUSPEND_USER_B
 
     next if target.suspended?
 
-    unless actor =
-             User.find_by(username: fields.dig("actor", "value") || Discourse.system_user.username)
-      next
-    end
+    actor = utils.resolve_actor(fields["actor"])
+    next unless actor
     guardian = Guardian.new(actor)
     guardian.ensure_can_suspend!(target)
 

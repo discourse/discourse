@@ -11,7 +11,6 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import Form from "discourse/components/form";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
-import { withSilencedDeprecationsAsync } from "discourse/lib/deprecated";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 
@@ -148,6 +147,27 @@ module("Integration | Component | FormKit | Field", function (hooks) {
             @type="input"
             as |field|
           >
+            <field.Control />
+          </form.Field>
+        </Form>
+      </template>
+    );
+
+    resetOnerror();
+  });
+
+  test("non existing type", async function (assert) {
+    setupOnerror((error) => {
+      assert.deepEqual(
+        error.message,
+        '@type is required on `<form.Field @name="foo" />`.'
+      );
+    });
+
+    await render(
+      <template>
+        <Form as |form|>
+          <form.Field @name="foo" @title="Foo" as |field|>
             <field.Control />
           </form.Field>
         </Form>
@@ -517,40 +537,6 @@ module("Integration | Component | FormKit | Field", function (hooks) {
     await click(".remove-error");
 
     assert.form().field("foo").hasNoErrors();
-  });
-
-  test("legacy yield does not rerender input on keystroke", async function (assert) {
-    let data = { foo: "" };
-    const mutateData = (x) => (data = x);
-
-    await withSilencedDeprecationsAsync(
-      "discourse.form-kit.legacy-field-yield",
-      async () => {
-        await render(
-          <template>
-            <Form @data={{data}} @onSubmit={{mutateData}} as |form|>
-              <form.Field @name="foo" @title="Foo" as |field|>
-                <field.Input />
-              </form.Field>
-            </Form>
-          </template>
-        );
-
-        const input = document.querySelector(".form-kit__control-input");
-        await fillIn(input, "bar");
-
-        assert.strictEqual(
-          document.querySelector(".form-kit__control-input"),
-          input,
-          "the input element is the same DOM node after typing"
-        );
-        assert.form().field("foo").hasValue("bar");
-
-        await formKit().submit();
-
-        assert.deepEqual(data.foo, "bar");
-      }
-    );
   });
 });
 

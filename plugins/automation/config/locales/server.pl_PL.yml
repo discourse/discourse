@@ -18,6 +18,7 @@ pl_PL:
           trigger_blank: "Wyzwalacz nie może być pusty"
           script_missing_required_fields: "W skrypcie brakuje wymaganych pól: %{fields}"
           trigger_missing_required_fields: "W wyzwalaczu brakuje wymaganych pól: %{fields}"
+          unresolved_bindings: "Ta automatyzacja jest powiązana z kontem, którego nie można już używać i nie można jej włączyć, dopóki nie zostanie wybrane konto zastępcze dla: %{fields}"
       fields:
         required_field: Pole `%{name}` musi być wypełnione na `%{target}:%{target_name}`.
         invalid_field: Składnik pola `%{component}` nie może być użyty na `%{target}:%{target_name}`.

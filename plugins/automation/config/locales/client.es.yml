@@ -23,6 +23,10 @@ es:
     discourse_automation:
       title: Automatización
       table_title: Automatizaciones
+      workflows_notice:
+        title: "Automatizaciones es un producto antiguo; te recomendamos usar Flujos de trabajo en su lugar."
+        description: "Flujos de trabajo es nuestro nuevo creador con un lienzo visual de arrastrar y soltar para crear automatizaciones complejas de varios pasos."
+        action: Ir a Flujos de trabajo
       create: Añadir automatización
       update: Actualizar automatización
       back: Atrás
@@ -320,6 +324,12 @@ es:
             tags:
               label: Etiquetas
               description: Lista de etiquetas para añadir al tema.
+            closed_automatically:
+              label: Temas cerrados automáticamente
+              description: Añadir etiquetas a los temas cerrados automáticamente.
+            closed_manually:
+              label: Temas cerrados manualmente
+              description: Añadir etiquetas a los temas cerrados manualmente.
         post:
           fields:
             creator:

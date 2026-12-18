@@ -623,40 +623,47 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
       ).to be_blank
     end
 
-    it "skips posts already flagged by the scanner" do
-      post = post_with_uploaded_image
-      Fabricate(
-        :post_action,
-        post: post,
-        user: described_class.flagging_user,
-        post_action_type_id: PostActionType.types[:spam],
-      )
+    it "flags, hides and silences spam that another user already flagged" do
+      existing =
+        PostActionCreator.create(
+          Discourse.system_user,
+          post,
+          :inappropriate,
+          reason: :watched_word,
+        ).reviewable
 
       described_class.new_post(post)
 
       DiscourseAi::Completions::Llm.with_prepared_responses(
         [{ spam: true, reason: "spam detected" }],
-      ) do |_, _, _prompts|
-        # force a rebake so we actually scan
-        post.rebake!
-      end
+      ) { post.rebake! }
 
       log = AiSpamLog.find_by(post: post)
 
-      expect(log.reviewable).to be_nil
-      expect(log.error).to eq("skipped because post already has a flag")
-      expect(post.user.reload).not_to be_silenced
-      expect(post.topic.reload).to be_visible
+      expect(log).to have_attributes(is_spam: true, error: nil, reviewable: existing)
+      expect(
+        existing.reload.reviewable_scores.pluck(:user_id, :reviewable_score_type),
+      ).to contain_exactly(
+        [Discourse.system_user.id, PostActionType.types[:inappropriate]],
+        [described_class.flagging_user.id, PostActionType.types[:spam]],
+      )
+      expect(post.reload).to be_hidden
+      expect(post.topic.reload).not_to be_visible
+      expect(post.user.reload).to be_silenced
     end
 
-    it "skips posts that already have an active flag" do
-      flagger = Fabricate(:user)
-      Fabricate(
-        :post_action,
-        post: post,
-        user: flagger,
-        post_action_type_id: PostActionType.types[:spam],
-      )
+    it "does not act again on a post the scanner already flagged" do
+      existing =
+        PostActionCreator
+          .new(
+            described_class.flagging_user,
+            post,
+            PostActionType.types[:spam],
+            queue_for_review: true,
+          )
+          .perform
+          .reviewable
+      post.unhide!
 
       described_class.new_post(post)
 
@@ -668,10 +675,12 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
 
       log = AiSpamLog.find_by(post: post)
 
-      expect(log.reviewable).to be_nil
-      expect(log.error).to eq("skipped because post already has a flag")
+      expect(log).to have_attributes(
+        error: "skipped because the scanner already flagged this post",
+        reviewable: existing,
+      )
+      expect(post.reload).not_to be_hidden
       expect(post.user.reload).not_to be_silenced
-      expect(post.topic.reload).to be_visible
     end
 
     it "does not silence or hide when flag creation fails" do
@@ -719,5 +728,99 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
     expect(context).to include("Registration Location: New York (ISP1)")
     expect(context).to include("Last Location: London (ISP2)")
     expect(context).to include(user.email)
+  end
+
+  describe "the :ai_spam_scanner_target_content_msg modifier" do
+    fab!(:post_with_upload) do
+      post = Fabricate(:post_with_uploaded_image, user: user, topic: topic)
+      # the core fabricator is not linking, so we need it linked to get uploads scanned
+      post.link_post_uploads
+      post
+    end
+
+    def register_modifier(plugin, modifier)
+      DiscoursePluginRegistry.register_modifier(
+        plugin,
+        :ai_spam_scanner_target_content_msg,
+        &modifier
+      )
+    end
+
+    def unregister_modifier(plugin, modifier)
+      DiscoursePluginRegistry.unregister_modifier(
+        plugin,
+        :ai_spam_scanner_target_content_msg,
+        &modifier
+      )
+    end
+
+    it "sends the modified content to the LLM and logs it" do
+      plugin = Plugin::Instance.new
+      received_posts = []
+      modifier = ->(msg, post) do
+        received_posts << post
+        # the String content shape is exercised here too: msg.merge would fail otherwise
+        msg.merge(content: msg[:content].sub("cheapest flights", "[redacted]"))
+      end
+      register_modifier(plugin, modifier)
+
+      begin
+        post.update!(raw: "check out the cheapest flights now")
+
+        DiscourseAi::Completions::Llm.with_prepared_responses([{ spam: false }]) do |_, _, prompts|
+          described_class.perform_scan!(post)
+          expect(prompts.first.messages.last[:content]).to include("[redacted]")
+          expect(prompts.first.messages.last[:content]).not_to include("cheapest flights")
+        end
+
+        expect(received_posts).to eq([post])
+        payload = AiSpamLog.find_by!(post:).payload
+        expect(payload).to include("[redacted]")
+        expect(payload).not_to include("cheapest flights")
+      ensure
+        unregister_modifier(plugin, modifier)
+      end
+    end
+
+    it "lets a plugin drop uploads from the payload" do
+      plugin = Plugin::Instance.new
+      incoming = nil
+      modifier =
+        lambda do |msg, _post|
+          incoming = msg[:content]
+          msg.merge(content: Array(msg[:content]).first)
+        end
+      register_modifier(plugin, modifier)
+
+      begin
+        DiscourseAi::Completions::Llm.with_prepared_responses([{ spam: false }]) do |_, _, prompts|
+          described_class.perform_scan!(post_with_upload)
+          expect(prompts.first.messages.last[:content]).to be_a(String)
+        end
+      ensure
+        unregister_modifier(plugin, modifier)
+      end
+
+      # the seam runs after the upload parts are appended, so a plugin can see and drop them
+      expect(incoming).to be_an(Array)
+      expect(incoming.first).to be_a(String)
+    end
+
+    it "applies the modifier to what test_post reports as the sent message" do
+      plugin = Plugin::Instance.new
+      modifier = ->(msg, _post) { msg.merge(content: "[redacted]") }
+      register_modifier(plugin, modifier)
+
+      begin
+        sent_message = nil
+        DiscourseAi::Completions::Llm.with_prepared_responses([{ spam: false }]) do
+          sent_message = described_class.test_post(post)[:sent_message]
+        end
+
+        expect(sent_message).to eq("[redacted]")
+      ensure
+        unregister_modifier(plugin, modifier)
+      end
+    end
   end
 end

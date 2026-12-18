@@ -72,6 +72,7 @@ describe PostVotingComment do
       post_voting_comment = PostVotingComment.new(raw: raw, post: post, user: user)
 
       expect(post_voting_comment.valid?).to eq(false)
+      expect(post_voting_comment.cooked).to be_nil
       expect(post_voting_comment.errors[:raw]).to eq(
         [I18n.t("errors.messages.too_long_validation", count: max, length: raw.length)],
       )

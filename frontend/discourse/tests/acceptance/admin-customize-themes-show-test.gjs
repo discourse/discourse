@@ -5,8 +5,13 @@ import {
   visit,
   waitUntil,
 } from "@ember/test-helpers";
+import { language } from "@codemirror/language";
 import { test } from "qunit";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import {
+  codeEditorValue,
+  codeEditorView,
+} from "discourse/tests/helpers/code-editor-helper";
 import pretender from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
@@ -16,8 +21,36 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
 
   needs.pretender((server, helper) => {
     server.get("/admin/themes", () => {
+      const localTheme = {
+        id: 43,
+        name: "Local custom theme",
+        default: false,
+        component: false,
+        user_selectable: false,
+        enabled: true,
+        supported: true,
+        settings: [],
+        theme_fields: [
+          {
+            name: "header",
+            target: "email",
+            value: "<header>Email header content</header>",
+            type_id: 0,
+          },
+          {
+            name: "footer",
+            target: "email",
+            value: "<footer>Email footer content</footer>",
+            type_id: 0,
+          },
+        ],
+        child_themes: [],
+        parent_themes: [],
+        remote_theme: null,
+      };
       return helper.response({
         themes: [
+          localTheme,
           {
             id: -1,
             name: "Foundation",
@@ -52,6 +85,18 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
                 upload_id: 84,
                 url: "/uploads/default/original/1X/783d7817fd5e44b15d3532ffb13d2f70174a039f.png",
                 filename: "dark.png",
+              },
+              {
+                name: "header",
+                target: "email",
+                value: "<header>Email header content</header>",
+                type_id: 0,
+              },
+              {
+                name: "footer",
+                target: "email",
+                value: "<footer>Email footer content</footer>",
+                type_id: 0,
               },
               {
                 name: "en",
@@ -177,6 +222,99 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
         "theme:-1",
         "the theme id is exposed via outletArgs on the translation selector outlet"
       );
+  });
+
+  test("controls email theme editing, preview link, and advanced state", async function (assert) {
+    await visit("/admin/customize/themes/43/email/header/edit");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/customize/themes/43",
+      "disabled email editors redirect back to the theme page"
+    );
+
+    await visit("/admin/customize/themes/43/common/scss/edit");
+    await click(".d-toggle-switch__checkbox");
+    assert
+      .dom('.edit-main-nav a[href*="/email/"]')
+      .doesNotExist("disabled branding has no email tab");
+    await click(".d-toggle-switch__checkbox");
+
+    this.siteSettings.enable_email_theme_header_and_footer = true;
+    await visit("/admin/customize/themes/-1/common/scss/edit");
+    assert
+      .dom('.edit-main-nav a[href*="/email/"]')
+      .doesNotExist("built-in themes have no editable email tab");
+
+    await visit("/admin/customize/themes/43/email/header/edit");
+    assert.strictEqual(
+      codeEditorValue(".theme-editor__code"),
+      "<header>Email header content</header>",
+      "loads the header"
+    );
+    assert
+      .dom(".d-toggle-switch__checkbox")
+      .hasAttribute(
+        "aria-checked",
+        "false",
+        "email tab does not force advanced mode on"
+      );
+    assert
+      .dom(".preview-link")
+      .hasAttribute(
+        "href",
+        "/admin/email/preview?theme_id=43&email_type=test_email",
+        "links email fields to the email preview tool"
+      );
+
+    await click(
+      '.theme-editor__fields a[href="/admin/customize/themes/43/email/footer/edit"]'
+    );
+    assert.strictEqual(
+      codeEditorValue(".theme-editor__code"),
+      "<footer>Email footer content</footer>",
+      "loads the footer"
+    );
+    assert.strictEqual(
+      codeEditorView(".theme-editor__code").state.facet(language)?.name,
+      "html",
+      "keeps HTML mode"
+    );
+    assert
+      .dom(".theme-editor__code")
+      .hasClass("code-editor", "keeps code editor styling");
+
+    await click(
+      '.theme-editor__fields a[href="/admin/customize/themes/43/email/footer_text/edit"]'
+    );
+    assert.strictEqual(
+      codeEditorView(".theme-editor__code").state.facet(language),
+      null,
+      "plain-text overrides use text mode"
+    );
+
+    await click(".d-toggle-switch__checkbox");
+    await click(
+      '.edit-main-nav a[href="/admin/customize/themes/43/common/scss/edit"]'
+    );
+    assert
+      .dom(".d-toggle-switch__checkbox")
+      .hasAttribute(
+        "aria-checked",
+        "true",
+        "retains user-toggled advanced mode"
+      );
+    assert
+      .dom(".preview-link")
+      .hasAttribute(
+        "href",
+        "/admin/themes/43/preview",
+        "uses forum preview for non-email fields"
+      );
+    assert
+      .dom(
+        '.edit-main-nav a[href="/admin/customize/themes/43/email/header/edit"]'
+      )
+      .exists("the email tab remains visible");
   });
 
   test("shows the compatibility-pinned ref for the pending update", async function (assert) {

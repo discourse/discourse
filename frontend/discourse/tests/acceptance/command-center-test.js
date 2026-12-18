@@ -9,11 +9,13 @@ import {
   visit,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import { cloneJSON } from "discourse/lib/object";
 import searchFixtures from "discourse/tests/fixtures/search-fixtures";
 import {
   acceptance,
   metaModifier,
 } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 acceptance("Command Center - Disabled", function (needs) {
   needs.user();
@@ -51,6 +53,7 @@ acceptance("Command Center - Enabled", function (needs) {
   });
   needs.settings({
     enable_command_center: true,
+    enable_emoji: true,
     tagging_enabled: true,
     allow_uncategorized_topics: true,
   });
@@ -83,9 +86,17 @@ acceptance("Command Center - Enabled", function (needs) {
       })
     );
 
-    server.get("/search/query", () =>
-      helper.response(searchFixtures["search/query"])
-    );
+    server.get("/search/query", () => {
+      const payload = cloneJSON(searchFixtures["search/query"]);
+      const vagrantTopic = payload.topics.find((topic) => topic.id === 12170);
+      if (vagrantTopic) {
+        vagrantTopic.title =
+          "Development environment: Vagrant or Docker? :rocket:";
+        vagrantTopic.fancy_title = vagrantTopic.title;
+        vagrantTopic.tags = [{ id: 1, name: "vagrant", slug: "vagrant" }];
+      }
+      return helper.response(payload);
+    });
 
     server.post("/t/280/notifications", () => helper.response({}));
   });
@@ -101,6 +112,9 @@ acceptance("Command Center - Enabled", function (needs) {
     assert
       .dom(".command-center-modal")
       .exists("opens command center with primary modifier + K");
+    assert
+      .dom('[data-group="navigation"] .command-center__item-subtitle')
+      .doesNotExist("does not render subtitles on navigation items");
 
     const modalStyle = getComputedStyle(find(".d-modal.command-center-modal"));
     const bodyStyle = getComputedStyle(
@@ -141,6 +155,10 @@ acceptance("Command Center - Enabled", function (needs) {
     assert
       .dom(".command-center-modal")
       .doesNotExist("does not hijack plain mod+K inside composer textarea");
+    assert
+      .dom(".upsert-hyperlink-modal")
+      .exists("keeps plain mod+K opening insert link modal in composer");
+    await click(".upsert-hyperlink-modal .btn-transparent");
 
     await triggerKeyEvent(".d-editor-input", "keydown", "K", {
       ...metaModifier,
@@ -182,6 +200,21 @@ acceptance("Command Center - Enabled", function (needs) {
     assert
       .dom('[data-group="topics"] .command-center__item')
       .exists("loads async topic search results in main flow");
+    assert
+      .dom(
+        '[data-group="topics"] [data-command-id="topic:12170"] .command-center__item-label img.emoji[alt="rocket"]'
+      )
+      .exists("renders emojis inside topic search result title");
+    assert
+      .dom(
+        '[data-group="topics"] [data-command-id="topic:12170"] .command-center__item-topic-meta span.badge-category__wrapper'
+      )
+      .hasText("dev", "shows topic category badge below topic title");
+    assert
+      .dom(
+        '[data-group="topics"] [data-command-id="topic:12170"] .command-center__item-topic-meta .discourse-tags span.discourse-tag[data-tag-name="vagrant"]'
+      )
+      .exists("shows topic tags below topic title");
     assert
       .dom('[data-group="search"] .command-center__item')
       .exists("shows full-page search fallback option");
@@ -438,17 +471,216 @@ acceptance("Command Center - Enabled", function (needs) {
       "places Admin group before Account group when searching on admin routes"
     );
   });
+
+  test("surfaces composer actions and executes popup menu options when composer is open", async function (assert) {
+    await visit("/latest");
+    await click("#create-topic");
+    await fillIn(".d-editor-input", "Draft body");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
+      ...metaModifier,
+      altKey: true,
+    });
+    assert
+      .dom(".command-center-modal")
+      .exists("opens Command Center from open composer on mod+alt+K");
+
+    const groupKeys = findAll(".command-center__group").map(
+      (element) => element.dataset.group
+    );
+    assert.strictEqual(
+      groupKeys[0],
+      "composer",
+      "places Composer group first when composer is open"
+    );
+    assert.strictEqual(
+      find('[data-group="composer"] .command-center__item')?.dataset.commandId,
+      "composer:insert-link",
+      "places Insert link at the top of the Composer group"
+    );
+    assert
+      .dom(
+        '[data-group="composer"] [data-command-id="composer:insert-link"] .command-center__item-shortcut'
+      )
+      .includesText("K", "shows K shortcut for Insert link");
+    assert
+      .dom(
+        '[data-group="composer"] [data-command-id="composer:popup:toggle-spreadsheet"]'
+      )
+      .exists("shows popup menu actions in Composer group");
+
+    await fillIn(".command-center__input", "add a link to a topic");
+    assert
+      .dom('[data-group="composer"] [data-command-id="composer:insert-link"]')
+      .exists(
+        "matches Insert link when searching for adding a link to a topic"
+      );
+
+    await click('[data-command-id="composer:insert-link"]');
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("closes Command Center before opening link modal");
+    assert
+      .dom(".upsert-hyperlink-modal")
+      .exists("opens Insert link modal from Command Center action");
+    await click(".upsert-hyperlink-modal .btn-transparent");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", metaModifier);
+    assert
+      .dom(".upsert-hyperlink-modal")
+      .exists("keeps mod+K opening Insert link modal in composer");
+    await click(".upsert-hyperlink-modal .btn-transparent");
+
+    await triggerKeyEvent(".d-editor-input", "keydown", "K", {
+      ...metaModifier,
+      altKey: true,
+    });
+    await click('[data-command-id="composer:popup:toggle-spreadsheet"]');
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("closes modal after running composer action");
+    assert
+      .dom(".d-editor-input")
+      .hasValue(
+        /\| --- \|/,
+        "inserts Markdown table into composer editor via popup option"
+      );
+  });
 });
 
 acceptance("Command Center - Anonymous", function (needs) {
-  needs.settings({ enable_command_center: true });
+  needs.settings({
+    enable_command_center: true,
+    login_required: false,
+    allow_new_registrations: true,
+    tagging_enabled: true,
+  });
 
-  test("does not open on shortcut or show in help modal for anonymous visitors", async function (assert) {
+  let tagSearchRequests = 0;
+  let userSearchRequests = 0;
+  const searchRequests = [];
+
+  needs.pretender((server, helper) => {
+    server.get("/tags/filter/search", () => {
+      tagSearchRequests++;
+      return helper.response({ results: [] });
+    });
+
+    server.get("/u/search/users", () => {
+      userSearchRequests++;
+      return helper.response({ users: [], groups: [] });
+    });
+
+    server.get("/search/query", (request) => {
+      searchRequests.push(request.queryParams);
+      return helper.response({
+        posts: [],
+        topics: [],
+        tags: [{ id: 9, name: "monkey", slug: "monkey" }],
+        users: [
+          {
+            id: 42,
+            username: "monkey_user",
+            name: "Monkey User",
+            avatar_template:
+              "/letter_avatar_proxy/v4/letter/m/8c91f0/{size}.png",
+          },
+        ],
+        groups: [
+          {
+            id: 10,
+            name: "monkey-team",
+            full_name: "Monkey Team",
+          },
+        ],
+        categories: [],
+        grouped_search_result: {},
+      });
+    });
+  });
+
+  test("opens for anonymous visitors, uses exclude_topics search, and promotes sign up", async function (assert) {
+    tagSearchRequests = 0;
+    userSearchRequests = 0;
+    searchRequests.length = 0;
+
     await visit("/latest");
+    await triggerKeyEvent(document, "keypress", "?".charCodeAt(0));
+    assert
+      .dom(".keyboard-shortcuts-modal")
+      .includesText(
+        "Open command center",
+        "shows command center shortcut in help modal for anonymous visitors"
+      );
+    await triggerKeyEvent(".keyboard-shortcuts-modal", "keydown", "Escape");
+
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
     assert
       .dom(".command-center-modal")
-      .doesNotExist("keeps command center closed on mod+K when anonymous");
+      .exists("opens command center on mod+K when anonymous");
+    assert
+      .dom(".command-center__anon-cta-text")
+      .hasText(
+        i18n("command_center.anon_signup_cta"),
+        "displays anonymous sign-up recommendation banner"
+      );
+    assert
+      .dom('[data-command-id="action:logout"]')
+      .doesNotExist("hides member-only actions from anonymous visitors");
+
+    await fillIn(".command-center__input", "monkey");
+    assert.strictEqual(
+      tagSearchRequests,
+      0,
+      "does not hit /tags/filter/search for anonymous visitors"
+    );
+    assert.strictEqual(
+      userSearchRequests,
+      0,
+      "does not hit /u/search/users for anonymous visitors"
+    );
+    assert.strictEqual(
+      searchRequests[0]?.type_filter,
+      "exclude_topics",
+      "requests /search/query with type_filter=exclude_topics"
+    );
+    assert
+      .dom('[data-group="tags"] [data-command-id="tag:monkey"]')
+      .exists("renders matching tag from exclude_topics search");
+    assert
+      .dom('[data-group="users"] [data-command-id="user:monkey_user"]')
+      .exists("renders matching user from exclude_topics search");
+    assert
+      .dom('[data-group="groups"] [data-command-id="group:monkey-team"]')
+      .exists("renders matching group from exclude_topics search");
+    assert
+      .dom('[data-group="search"] [data-command-id="search:all:monkey"]')
+      .exists("offers full-page search link when anonymous");
+
+    await click(".command-center__anon-signup");
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("closes command center when clicking Sign up");
+    assert.strictEqual(
+      currentURL(),
+      "/signup",
+      "transitions to sign-up page from anonymous CTA"
+    );
+  });
+});
+
+acceptance("Command Center - Anonymous (login required)", function (needs) {
+  needs.settings({
+    enable_command_center: true,
+    login_required: true,
+  });
+
+  test("does not open on shortcut or show in help modal when login_required is enabled", async function (assert) {
+    await visit("/");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    assert
+      .dom(".command-center-modal")
+      .doesNotExist("keeps command center closed on mod+K");
 
     await triggerKeyEvent(document, "keydown", "K", {
       ...metaModifier,
@@ -456,7 +688,7 @@ acceptance("Command Center - Anonymous", function (needs) {
     });
     assert
       .dom(".command-center-modal")
-      .doesNotExist("keeps command center closed on mod+alt+K when anonymous");
+      .doesNotExist("keeps command center closed on mod+alt+K");
 
     await triggerKeyEvent(document, "keypress", "?".charCodeAt(0));
     assert
@@ -466,7 +698,7 @@ acceptance("Command Center - Anonymous", function (needs) {
       .dom(".keyboard-shortcuts-modal")
       .doesNotContainText(
         "Open command center",
-        "hides command center shortcut from anonymous users"
+        "hides command center shortcut when login_required is true"
       );
   });
 });

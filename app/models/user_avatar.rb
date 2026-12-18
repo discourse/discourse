@@ -302,7 +302,7 @@ class UserAvatar < ActiveRecord::Base
       origin: avatar_url,
       type: "avatar",
     ).create_for(user.id)
-  rescue Net::ReadTimeout, OpenURI::HTTPError, FinalDestination::SSRFError
+  rescue Net::ReadTimeout, FinalDestination::HTTPError, FinalDestination::SSRFError
     # Skip saving. We are not connected to the net, or SSRF checks failed.
   ensure
     tempfile.close! if tempfile && tempfile.respond_to?(:close!)
@@ -341,8 +341,8 @@ class UserAvatar < ActiveRecord::Base
       type: "avatar",
       for_gravatar: true,
     ).create_for(user_id)
-  rescue OpenURI::HTTPError => e
-    raise e if e.io&.status&.[](0).to_i != 404
+  rescue FinalDestination::HTTPError => e
+    raise e if e.status != 404
   ensure
     tempfile&.close!
   end

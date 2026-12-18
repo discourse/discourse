@@ -38,12 +38,18 @@ et:
             canned_reply:
               label: "Vasta"
     discourse_ai:
+      review_assessment:
+        show_details: "Üksikasjad"
+        action: "Tegevus"
+        outcome_spam: "Spämm"
+        outcome_inappropriate: "Ebasobiv"
       review_bulk:
         refresh: "Värskenda"
-        columns:
-          user: "Kasutaja"
-          created: "Loodud"
-          status: "Staatus"
+      review_scan:
+        all: "Kõik"
+        pagination:
+          previous: "Eelmine"
+          next: "Järgmine"
       copied: "Kopeeritud"
       ai_decoded_transcript:
         type: "Tüüp"
@@ -188,6 +194,11 @@ et:
           list_status:
             disabled: "Välja lülitatud"
             active: "Aktiivne"
+          setup:
+            roles:
+              title:
+                admin: "Adminn"
+                moderator: "Moderaator"
         tool_groups:
           moderation: "Modereerimine"
           users: "Kasutajad"
@@ -230,6 +241,8 @@ et:
         name: "Nimi"
         description: "Kirjeldus"
         summary: "Kokkuvõte"
+        select_credential: "vali"
+        done: "Tehtud"
         save: "Salvesta"
         remove_parameter: "Eemalda"
         parameter_required: "Nõutud"
@@ -265,6 +278,14 @@ et:
         topic_columns:
           topic: "Teema"
           relevance: "Asjakohasus"
+        activity:
+          posts: "Postitust"
+          topics: "Teemasid"
+          neutral: "Neutraalne"
+          top_topics: "Parimad teemad"
+          participant_posts:
+            one: "%{count} postitus"
+            other: "%{count} postitust"
         hierarchy:
           topics_count:
             one: "%{count} teema"

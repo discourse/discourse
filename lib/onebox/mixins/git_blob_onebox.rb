@@ -193,7 +193,7 @@ module Onebox
               contents = fetch_raw(raw_template(m), auth_headers(m)).to_s
               utf8_contents = contents.dup.force_encoding(Encoding::UTF_8)
 
-              if contents.bytes.include?(0) || !utf8_contents.valid_encoding?
+              if contents.include?("\0") || !utf8_contents.valid_encoding?
                 @raw = nil
                 @binary = true
                 return
@@ -201,32 +201,25 @@ module Onebox
 
               contents = utf8_contents
 
-              contents_lines = contents.lines #get contents lines
-              contents_lines_size = contents_lines.size #get number of lines
-
-              cr = calc_range(m, contents_lines_size) #calculate the range of lines for output
+              cr = calc_range(m, Onebox::Helpers.count_lines(contents)) #calculate the range of lines for output
               selected_one_liner = cr[:selected_one_liner] #if url is a one-liner calc_range will return it
               from = cr[:from]
               to = cr[:to]
               @truncated = cr[:truncated]
               range_provided = cr[:range_provided]
               @cr_results = cr
+              selected_lines = Onebox::Helpers.slice_lines(contents, from:, to:)
 
               if range_provided #if a range provided (single line or more)
                 if SHOW_LINE_NUMBER
-                  lines_result =
-                    line_number_helper(
-                      contents_lines[(from - 1)..(to - 1)],
-                      from,
-                      selected_one_liner,
-                    ) #print code with prefix line numbers in case range provided
+                  lines_result = line_number_helper(selected_lines, from, selected_one_liner) #print code with prefix line numbers in case range provided
                   contents = lines_result[:output]
                   @selected_lines_array = lines_result[:array]
                 else
-                  contents = contents_lines[(from - 1)..(to - 1)].join()
+                  contents = selected_lines.join
                 end
               else
-                contents = contents_lines[(from - 1)..(to - 1)].join()
+                contents = selected_lines.join
               end
 
               if contents.length > MAX_CHARS #truncate content chars to limits
@@ -240,7 +233,7 @@ module Onebox
         end
 
         def fetch_raw(url, headers)
-          URI.parse(url).open({ read_timeout: timeout }.merge(headers)).read
+          Onebox::Helpers.fetch_response(url, headers: headers.dup)
         end
 
         def data

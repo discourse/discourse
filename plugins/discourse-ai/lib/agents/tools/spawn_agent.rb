@@ -9,6 +9,10 @@ module DiscourseAi
         class << self
           attr_accessor :parent_agent_id_value, :allowed_agents_value
 
+          def upfront?
+            true
+          end
+
           def class_instance(parent_agent_id, agents)
             catalog =
               agents.each_with_object({}) do |agent, result|

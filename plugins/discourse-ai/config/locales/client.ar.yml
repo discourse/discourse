@@ -243,15 +243,21 @@ ar:
               description: "السماح بوضع الوسوم على المنشورات التي ينشئها مستخدم النظام."
     discourse_ai:
       title: "الذكاء الاصطناعي"
+      review_assessment:
+        show_details: "التفاصيل"
+        action: "الإجراء"
+        outcome_not_spam: "غير عشوائي"
+        outcome_spam: "عشوائي"
+        outcome_inappropriate: "غير لائق"
       review_bulk:
         refresh: "تحديث"
-        columns:
-          user: "المستخدم"
-          reason: "صفة الإبلاغ"
-          created: "تاريخ الإنشاء"
-          status: "الحالة"
       dsa_classification:
         suggest: "الاقتراح باستخدام الذكاء الاصطناعي"
+      review_scan:
+        all: "الكل"
+        pagination:
+          previous: "السابق"
+          next: "التالي"
       copied: "تم النسخ"
       ai_decoded_transcript:
         thinking: "التفكير"
@@ -425,6 +431,7 @@ ar:
             automation: "الأتمتة"
             agents: "الوكلاء"
         review_queue:
+          ai_reviewable_action_custom_instructions: "التعليمات المُخصَّصة"
           setting_groups:
             settings: "الإعدادان"
         image_caption:
@@ -817,8 +824,11 @@ ar:
           list_status:
             disabled: "متوقفة"
             active: "نشطة"
-          notice:
-            no_one: "لا أحد"
+          setup:
+            roles:
+              title:
+                admin: "مسؤول"
+                moderator: "مشرف"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
@@ -1014,15 +1024,14 @@ ar:
         overwrite: "استبدال"
         no_tools: "لم تُنشئ أي أدوات بعد"
         name: "الاسم"
-        name_help: "سيظهر الاسم في واجهة مستخدم Discourse، وهو المعرف القصير الذي ستستخدمه للعثور على الأداة في الإعدادات المختلفة. يجب أن يكون مميزًا (هذا مطلوب)"
         new: "أداة جديدة"
         tool_name: "اسم الأداة"
-        tool_name_help: "يُعرَض اسم الأداة على نموذج اللغة الكبير. لا يشترط أن يكون فريدًا على مستوى النظام، لكنه يجب أن يكون مميزًا لكل وكيل على حدة. (يتحقق الوكيل من صحة ذلك عند الحفظ)"
         description: "الوصف"
         description_help: "وصف واضح لغرض الأداة بالنسبة إلى نموذج اللغة"
         subheader_description: "تعمل الأدوات وخوادم MCP على تعزيز قدرات وكلاء الذكاء الاصطناعي."
         summary: "الملخص"
-        summary_help: "ملخص الغرض من الأدوات لعرضه للمستخدمين النهائيين"
+        select_credential: "تحديد"
+        done: "تم"
         script: "البرنامج النصي"
         parameters: "المعلمات"
         save: "حفظ"
@@ -1031,13 +1040,9 @@ ar:
         add_parameter: "إضافة معلمة"
         remove_parameter: "إزالة"
         parameter_required: "مطلوب"
-        parameter_enum: "تعداد"
         parameter_name: "اسم المعلمة"
         parameter_description: "وصف المعلمة"
-        enum_value: "قيمة التعداد"
-        add_enum_value: "إضافة قيمة التعداد"
         secret_alias: "الاسم المستعار لبيانات الاعتماد"
-        secret_alias_help: "تتم الإشارة إلى الاسم المستعار من البرامج النصية عبر secrets.get(\"alias_name\"). استخدم الحروف والأرقام والشرطات السفلية."
         secret_credential: "بيانات الاعتماد"
         add_secret_contract: "إضافة بيانات الاعتماد"
         remove_secret_contract: "إزالة بيانات الاعتماد"
@@ -1048,7 +1053,6 @@ ar:
         saved: "تم حفظ الأداة"
         confirm_delete: "هل تريد بالتأكيد حذف هذه الأداة؟"
         test_modal:
-          title: "اختبار أداة الذكاء الاصطناعي"
           run: "تشغيل الاختبار"
           result: "نتيجة الاختبار"
       secrets:
@@ -1111,6 +1115,27 @@ ar:
           tag_name: "اسم الوسم"
         views:
           list: "إدراج"
+        activity:
+          posts: "المنشورات"
+          topics: "الموضوعات"
+          negative: "سلبية"
+          neutral: "محايدة"
+          positive: "إيجابية"
+          top_topics: "الموضوعات الأكثر نشاطًا"
+          participant_posts:
+            zero: "منشوران %{count})"
+            one: "منشور %{count}"
+            two: "منشوران %{count})"
+            few: "منشوران %{count})"
+            many: "منشوران %{count})"
+            other: "منشوران %{count})"
+          participant_reactions:
+            zero: "%{count} تفاعلات"
+            one: "تفاعل واحد (%{count})"
+            two: "%{count} تفاعلات"
+            few: "تفاعلان (%{count})"
+            many: "تفاعلان (%{count})"
+            other: "%{count} تفاعلات"
         hierarchy:
           topics_count:
             zero: "%{count} موضوع"
@@ -1388,7 +1413,6 @@ ar:
           enable_reasoning: "تفعيل الاستدلال المنطقي (ينطبق فقط على نماذج الاستدلال)"
           adaptive_thinking: "تفعيل التفكير التكيفي (موصى به لنماذج Claude 4.6)"
           enable_thinking: "تفعيل ميزة التفكير (نماذج Gemini 2.5 — تستخدم ميزانية الرموز)"
-          thinking_level: "مستوى التفكير (نماذج Gemini 3 — يتحكم في عمق الاستدلال المنطقي)"
           thinking_tokens: "عدد الرموز المستخدمة في التفكير"
           reasoning_tokens: "عدد الرموز المُستخدَمة في الاستدلال المنطقي"
           disable_temperature: "إيقاف ميزة الحرارة (بعض نماذج التفكير لا تدعم هذه الميزة)"

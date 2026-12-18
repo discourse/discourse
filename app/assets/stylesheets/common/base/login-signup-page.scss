@@ -321,6 +321,11 @@ body.signup-page {
       }
     }
 
+    #one-time-code-link[aria-disabled="true"] {
+      color: var(--primary-medium);
+      cursor: default;
+    }
+
     #email-login-link,
     #one-time-code-link,
     .login__password-links {

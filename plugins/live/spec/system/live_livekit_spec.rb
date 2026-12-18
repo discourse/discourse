@@ -15,11 +15,6 @@ require_relative "../support/live_fake_media"
 # with real credentials. Without LIVE_LIVEKIT_TEST_URL the whole file is
 # excluded, keeping CI runs byte-identical to before it existed.
 #
-# NOTE: outside CI, core pins every test browser to one fixed
-# --remote-debugging-port, so any spec that opens a second session (this one,
-# and the mesh two-browser specs) needs CI=1 in the environment to launch the
-# second browser locally.
-#
 # Besides the transport itself, this doubles as the proof that the fake
 # media harness satisfies the LiveKit SDK: livekit-client never calls
 # getUserMedia here — the service acquires media itself (through the fakes)

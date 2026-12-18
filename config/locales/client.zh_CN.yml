@@ -2921,7 +2921,6 @@ zh_CN:
       resend_countdown: "重新发送验证码 (%{count}s)"
       code_resent: "我们发送了一个新的验证码。"
       use_different_email: "使用不同的电子邮件地址"
-      use_password_instead: "改用密码登录"
       email_me_code: "通过电子邮件向我发送一次性登录代码"
       signup_title: "创建您的帐户"
       signup_email_instructions: "输入您的电子邮件地址即可加入此社区。"
@@ -3448,8 +3447,6 @@ zh_CN:
       yourself_confirm:
         title: "您是否忘记添加收件人？"
         body: "目前，此消息只发给您自己！"
-      slow_mode:
-        error: "本话题处于慢速模式。您最近已经发帖；您可以在 %{timeLeft}后再次发帖。"
       user_not_seen_in_a_while:
         single: "您正在向其发送消息的人 <b>%{usernames}</b> 已经很长时间没有出现在这里了 – 上次还是 %{time_ago}。他们可能不会收到您的消息。您可能需要寻找其他方式来联系 %{usernames}。"
         multiple: "您正在向其发送消息的人 <b>%{usernames}</b> 已经很长时间没有出现在这里了 – 上次还是 %{time_ago}。他们可能不会收到您的消息。您可能需要寻找其他方式来联系他们。"
@@ -4128,6 +4125,17 @@ zh_CN:
       focused_path: "重点回复路径"
       return_to_branch: "返回到 %{username} 的分支"
       all_replies: "所有回复"
+      minimap:
+        aria_value_op: "原帖"
+        op: "OP"
+        bottom: "结束"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "已置顶"
+        replies_count:
+          other: "%{count} 条回复"
+        likes_count:
+          other: "%{count} 个赞"
       category_settings:
         default_nested_view: "为此类别中的话题默认使用嵌套视图。"
         convert_existing: "转换现有话题"
@@ -4255,29 +4263,40 @@ zh_CN:
       deleted: "该话题已被删除"
       slow_mode_update:
         title: "慢速模式"
-        select: "用户在此话题中的发帖间隔："
-        description: "为了在快节奏或有争议的讨论中促进深思熟虑的讨论，用户必须等待一段时间才能在此话题中再次发帖。"
+        ends: "结束"
+        limit_groups_placeholder: "选择群组…"
         enable: "启用"
         update: "更新"
-        enabled_until: "启用至："
-        remove: "禁用"
-        hours: "小时："
-        minutes: "分钟："
-        seconds: "秒："
+        hours: "小时"
+        minutes: "分钟"
         durations:
           10_minutes: "10 分钟"
           15_minutes: "15 分钟"
           30_minutes: "30 分钟"
-          45_minutes: "45 分钟"
           1_hour: "1 小时"
           2_hours: "2 小时"
           4_hours: "4 小时"
           8_hours: "8 小时"
           12_hours: "12 小时"
           24_hours: "24 小时"
-          custom: "自定义持续时间"
+          custom: "自定义…"
+        ends_options:
+          later_today: "今天晚些时候"
+          tomorrow: "明天"
+          next_week: "下周"
+          next_month: "下个月"
       slow_mode_notice:
-        duration: "请在此话题的两次发帖之间等待 %{duration}"
+        edit: "编辑"
+        ends_on: "%{date}后结束"
+        units:
+          minute:
+            other: "%{count} 分钟"
+          hour:
+            other: "%{count} 小时"
+          hours_label:
+            other: "%{count} 小时"
+          minutes_label:
+            other: "%{count} 分钟"
       topic_status_update:
         title: "话题计时器"
         save: "设置计时器"
@@ -4875,15 +4894,8 @@ zh_CN:
           edit_post: "编辑帖子"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "内联显示带有添加和删除的呈现输出"
-            button: "HTML"
-          side_by_side:
-            title: "并排显示呈现的输出差异"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "并排显示原始源代码差异"
-            button: "原始"
+          content: "内容"
+          raw: "原始"
       raw_email:
         displays:
           raw:
@@ -5063,9 +5075,6 @@ zh_CN:
       change_in_category_topic: "编辑描述"
       latest_topics: "最新话题"
       view_all_topics: "查看所有话题 (%{number})"
-      description_updated: "描述已更新"
-      description_expand: "展开"
-      description_collapse: "收起"
       already_used: "此颜色已被其他类别使用"
       color_palette: "调色板"
       security: "安全性"
@@ -6065,7 +6074,6 @@ zh_CN:
         forum:
           label: 论坛
       back_to_forum: "返回论坛"
-      back_to_admin: "返回管理员页面"
       filter_links: "筛选链接…"
       clear_filter: "清除筛选器"
       no_results:
@@ -6198,6 +6206,54 @@ zh_CN:
         categories: "所有类别"
     language_switcher:
       title: "更改站点语言"
+    command_center:
+      clear_input: "清除搜索"
+      back_to_parent: "返回"
+      groups:
+        recent: "最近"
+        navigation: "导航"
+        user: "帐户"
+        categories: "类别"
+        tags: "标签"
+        users: "用户"
+        groups: "群组"
+        topics: "话题"
+        admin: "管理员"
+        reports: "举报"
+        admin_settings: "站点设置"
+        search: "搜索"
+      scopes:
+        admin: "管理员"
+      actions:
+        insert_link: "插入链接"
+        upload_file: "上传文件"
+        create_topic: "新话题"
+        edit_category: "编辑类别"
+        new_message: "新个人消息"
+        message_group: "消息 %{group}"
+        toggle_bulk_select: "切换批量选择"
+        color_mode: "颜色模式"
+        log_out: "退出"
+        reply_to_topic: "回复话题"
+        bookmark_topic: "将话题添加为书签"
+        edit_topic_bookmark: "编辑话题书签"
+        share_topic: "分享话题"
+        tracking_watching: "正在关注"
+        tracking_tracking: "跟踪"
+        tracking_regular: "常规"
+        tracking_muted: "免打扰"
+        close_topic: "关闭话题"
+      subtitles:
+        category: "类别"
+        tag: "标签"
+        user: "用户"
+        group: "群组"
+        command: "命令"
+        admin_page: "管理员"
+        admin_theme: "主题"
+        admin_report: "报告"
+        admin_upcoming_change: "即将推出的更改"
+        active: "有效"
   admin_js:
     type_to_filter: "输入以筛选…"
     settings: "设置"
@@ -6834,9 +6890,6 @@ zh_CN:
         trust_levels:
           title: "信任级别"
           header_description: "信任级别设置允许您微调社区升级系统的要求和通知，当用户在论坛中表现出持续、积极的参与时，系统会自动将用户提升到更高的信任级别"
-        user_api:
-          title: "用户 API"
-          header_description: "配置哪些用户群组可以访问 API，以及允许哪些范围"
         group_permissions:
           title: "群组权限"
           header_description: "所有基于群组的应用权限都在这里管理，这些权限控制 Discourse 中各种功能的访问权限"
@@ -6978,9 +7031,6 @@ zh_CN:
             server_settings:
               title: "服务器设置"
               header_description: "配置发送给成员的电子邮件的设置"
-            preview_summary:
-              title: "预览总结"
-              header_description: "预览发送给停用用户的总结电子邮件的内容"
             advanced_test:
               title: "高级测试"
               header_description: "查看 Discourse 如何处理收到的电子邮件"
@@ -7032,7 +7082,6 @@ zh_CN:
           header_description: "插件可以通过附加功能增强您的社区。下面列出了预安装的插件和自定义插件。"
         api_keys:
           title: "API 密钥"
-          header_description: "API 密钥功能可让您安全地将 Discourse 与外部系统集成并自动执行操作。管理员可以创建具有特定范围的密钥来控制对资源和敏感数据的访问。范围限制功能，确保增强的安全性。"
           keywords: "令牌|作用域"
         webhooks:
           title: "网络钩子"
@@ -7648,7 +7697,6 @@ zh_CN:
         no_custom_groups: "创建一个自定义群组"
       api_keys:
         title: "API 密钥"
-        description: "API 密钥功能可让您安全地将 Discourse 与外部系统集成并自动执行操作。管理员可以创建具有特定范围的密钥来控制对资源和敏感数据的访问。范围限制功能，确保增强的安全性。"
         add: "添加 API 密钥"
         edit: "编辑"
         save: "保存"
@@ -7667,6 +7715,10 @@ zh_CN:
         show_all: "显示所有键"
         no_keys_for_user: "此帐户没有 API 密钥。"
         load_more: "加载更多密钥"
+        ip_access:
+          any: "任何"
+          restricted: "受限"
+          blocked: "已屏蔽"
       api:
         generate_master: "生成主 API 密钥"
         none: "当前没有有效的 API 密钥。"
@@ -7698,13 +7750,24 @@ zh_CN:
         save: 保存
         new_key: 新密钥
         revoked: 已撤消
+        expires: 到期日期
+        expired: 已过期
+        never_expires: 永不
+        expiry:
+          title: 到期日期
+          one_month: 1 个月
+          three_months: 3个月
+          six_months: 6 个月
+          one_year: 1 年
+          custom: 在一个特定日期
+          never: 永不
+          until: "直到 %{date}"
+          expires_at: 到期时间
+          timezone: "时间以您的本地时区为准（%{zone}）"
+          future: 选择一个未来的日期和时间。
         delete: 永久删除
-        not_shown_again: 此密钥将不会再显示。在继续之前，请务必进行备份。
         continue: 继续
         scopes:
-          description: |
-            使用范围时，您可以将一个 API 密钥限制到一组特定的端点。
-            您还可以定义允许哪些参数。使用逗号分隔多个值。
           title: 范围
           one_or_more: 必须至少选择一个作用域。
           granular: 精细
@@ -8525,6 +8588,7 @@ zh_CN:
           footer:
             text: "页脚"
             title: "在页面底部呈现的基本 HTML"
+          email: "电子邮件地址"
           embedded_scss:
             text: "嵌入式 CSS"
             title: "当 Discourse 评论嵌入另一个站点时要包含的 CSS"
@@ -8697,7 +8761,6 @@ zh_CN:
         settings: "设置"
         templates: "模板"
         templates_title: "电子邮件模板"
-        preview_digest: "预览摘要"
         advanced_test:
           title: "高级测试"
           desc: "了解 Discourse 如何处理收到的电子邮件。为了能够正确处理电子邮件，请将整个原始电子邮件消息粘贴到下方。"
@@ -8723,7 +8786,10 @@ zh_CN:
         send_test: "发送测试电子邮件"
         sent_test: "已发送！"
         delivery_method: "投递方式"
-        preview_digest_desc: "预览发送给停用用户的总结电子邮件的内容。"
+        preview_types:
+          digest: "摘要"
+          password_reset_code: "密码重置码"
+        preview_subject: "主题"
         refresh: "刷新"
         send_digest_label: "将此结果发送至："
         send_digest: "发送"
@@ -8733,7 +8799,6 @@ zh_CN:
         text: "文本"
         html_preview: "电子邮件内容预览"
         last_seen_user: "用户最后上线时间："
-        no_result: "没有找到总结的结果。"
         reply_key: "回复键"
         post_link_with_smtp: "POST 和 SMTP 详细信息"
         skipped_reason: "跳过原因"
@@ -8811,7 +8876,7 @@ zh_CN:
           details: "详细信息"
           previous_value: "上一个"
           new_value: "新"
-          show: "显示"
+          show: "显示详细信息"
           scheduled_duration: "计划时长"
           scheduled_expiry: "预定到期日"
           indefinite: "无限期"
@@ -8819,9 +8884,11 @@ zh_CN:
           no_previous: "没有之前的值。"
           deleted: "没有新值。记录已被删除。"
           filter_date_time: "筛选日期和时间"
+          api_key_allowed_ips_none: "无"
           actions:
             permanently_delete_post_revisions: "永久删除帖子修订"
             mcp_client_updated: "更新 MCP OAuth 客户端"
+            create_user: "创建用户"
             delete_user: "删除用户"
             create_bot: "创建机器人"
             change_bot_interactivity: "改变机器人交互性"
@@ -9133,6 +9200,16 @@ zh_CN:
               description: "对于输入字段，您可以指定预期的输入类型 (text|email|date|number|url|tel|color)。"
         preview_modal:
           title: "预览模板"
+        tabs:
+          template: "模板"
+          translations: "翻译"
+        translations:
+          kinds:
+            label: "标签"
+            description: "描述"
+            choice: "选项"
+          save: "保存翻译"
+          preview: "预览"
         field_placeholders:
           validations: "在此处输入验证"
           id: "在此输入 ID"
@@ -9156,6 +9233,15 @@ zh_CN:
         not_found: "无法找到该用户。"
         invalid: "抱歉，您不能模拟该用户。"
         error: "糟糕。发生意外错误。"
+      bot_roles:
+        duration: "这应该持续多长时间？"
+        timeframe:
+          day: "1 天"
+          week: "1周"
+          month: "1 个月"
+          custom: "自定义日期和时间"
+          forever: "永远"
+        until: "直到 %{date}"
       users:
         title: "用户"
         description: "查看和管理用户。"
@@ -9792,6 +9878,8 @@ zh_CN:
           already_listed: "已列入名单"
           color: "颜色 %{position}"
           new_color: "新颜色"
+        ip_address_list:
+          remove_entry: "移除 %{entry}"
         json_schema:
           edit: 启动编辑器
           modal_title: "编辑 %{name}"

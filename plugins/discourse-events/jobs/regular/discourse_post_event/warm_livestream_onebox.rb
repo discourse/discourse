@@ -6,7 +6,11 @@ module Jobs
     private
 
     def link(event)
-      event.livestream_url if event.livestream?
+      event.livestream_url if event.livestream_onebox_eligible?
+    end
+
+    def column
+      :livestream_onebox
     end
   end
 end

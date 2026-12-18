@@ -142,9 +142,11 @@ class CategoriesController < ApplicationController
     # NOTE: Keep in mind types may not be visible if their visible? method relies
     # on an upcoming change, and that upcoming change's plugin is not configurable,
     # as is the case with some discourse hosted sites.
+    types = Categories::TypeRegistry.list(only_visible: true, guardian:)
     render json: {
-             types: Categories::TypeRegistry.list(only_visible: true, guardian:),
+             types:,
              counts: counts_by_type,
+             name_conflicts: Categories::TypeRegistry.name_conflicts(types, guardian:),
            }
   end
 
@@ -716,7 +718,11 @@ class CategoriesController < ApplicationController
 
   def required_create_params
     required_param_keys.each { |key| params.require(key) }
-    category_params
+    return category_params if category_params.key?(:permissions)
+
+    types = [params[:category_type], *Array(params[:category_types])].compact_blank.uniq
+    permissions = Categories::TypeRegistry.default_permissions(types)
+    permissions ? category_params.to_h.merge(permissions:) : category_params
   end
 
   def category_params
@@ -773,6 +779,8 @@ class CategoriesController < ApplicationController
           :topic_template,
           :topic_title_placeholder,
           :description,
+          :description_mode,
+          :simple_description,
           :sort_order,
           :sort_ascending,
           :topic_featured_link_allowed,

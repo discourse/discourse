@@ -221,7 +221,7 @@ RSpec.configure do |config|
 
   config.after(:suite) { Downloads.clear } if system_specs_requested
 
-  config.before(:each) { TestSetup.test_setup }
+  config.before(:each) { |example| TestSetup.test_setup(example.metadata[:type]) }
 
   # Match the request hostname to the value in `database.yml`
   config.before(:each, type: %i[request multisite system]) { host! "test.localhost" }

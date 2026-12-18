@@ -1,4 +1,4 @@
-import { click, findAll, visit } from "@ember/test-helpers";
+import { click, findAll, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import {
   acceptance,
@@ -6,28 +6,31 @@ import {
   loggedInUser,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
 
 acceptance("Topic - Set Slow Mode", function (needs) {
   let clock = null;
+  let lastSlowModeRequest = null;
 
   needs.user();
   needs.pretender((server, helper) => {
-    server.post("/t/280/timer", () =>
-      helper.response({
-        success: "OK",
-        execute_at: new Date(
-          new Date().getTime() + 1 * 60 * 60 * 1000
-        ).toISOString(),
-        duration_minutes: 1440,
-        based_on_last_post: false,
-        closed: false,
-        category_id: null,
-      })
-    );
+    server.put("/t/280/slow_mode", (request) => {
+      lastSlowModeRequest = request.requestBody;
+      return helper.response({
+        slow_mode_seconds: 3600,
+        slow_mode_enabled_until: null,
+        slow_mode_allowed_groups: [{ id: 11, name: "trust_level_1" }],
+        slow_mode_notice: "<p>Please stay calm.</p>",
+        slow_mode_notice_raw: "Please stay calm.",
+        slow_mode_restricted: false,
+        can_create_post: true,
+      });
+    });
   });
 
   needs.hooks.beforeEach(() => {
+    lastSlowModeRequest = null;
     const timezone = loggedInUser().user_option.timezone;
     clock = fakeTime("2100-05-03T08:00:00", timezone, true); // Monday morning
   });
@@ -36,29 +39,56 @@ acceptance("Topic - Set Slow Mode", function (needs) {
     clock.restore();
   });
 
-  test("shows correct timeframe options", async function (assert) {
+  test("shows timeframe options, toggles groups and notice, and submits slow mode settings", async function (assert) {
     updateCurrentUser({ moderator: true });
     await visit("/t/internationalization-localization");
     await click(".toggle-admin-menu");
     await click(".topic-admin-slow-mode button");
 
-    await click(".future-date-input-selector-header");
-
-    const options = findAll(`ul.select-kit-collection li span.name`).map((x) =>
-      x.innerText.trim()
+    const options = findAll('select[name="ends"] option').map((x) =>
+      x.textContent.trim()
     );
 
     const expected = [
-      i18n("time_shortcut.later_today"),
-      i18n("time_shortcut.tomorrow"),
-      i18n("time_shortcut.two_days"),
-      i18n("time_shortcut.next_week"),
-      i18n("time_shortcut.two_weeks"),
-      i18n("time_shortcut.next_month"),
-      i18n("time_shortcut.two_months"),
-      i18n("time_shortcut.custom"),
+      i18n("topic.slow_mode_update.ends_options.never"),
+      i18n("topic.slow_mode_update.ends_options.later_today"),
+      i18n("topic.slow_mode_update.ends_options.tomorrow"),
+      i18n("topic.slow_mode_update.ends_options.two_days"),
+      i18n("topic.slow_mode_update.ends_options.next_week"),
+      i18n("topic.slow_mode_update.ends_options.two_weeks"),
+      i18n("topic.slow_mode_update.ends_options.next_month"),
+      i18n("topic.slow_mode_update.ends_options.custom"),
     ];
 
-    assert.deepEqual(options, expected, "options are correct");
+    assert.deepEqual(options, expected, "ends options are correct");
+    assert
+      .dom(".slow-mode-modal__hint")
+      .hasText(i18n("topic.slow_mode_update.ends_never_help"));
+
+    await select('select[name="ends"]', "tomorrow");
+    assert
+      .dom(".slow-mode-modal__hint")
+      .includesText("Turns off", "updates help text for selected timeframe");
+
+    await select('select[name="ends"]', "never");
+    await click(".slow-mode-modal__limit-groups-toggle");
+
+    const groupsChooser = selectKit(".slow-mode-modal .group-chooser");
+    await groupsChooser.expand();
+    await groupsChooser.selectRowByValue(11);
+
+    await click(".slow-mode-modal__submit");
+
+    assert.true(
+      lastSlowModeRequest.includes("seconds=3600"),
+      "sends default 1 hour seconds"
+    );
+    assert.true(
+      lastSlowModeRequest.includes("allowed_group_ids%5B%5D=11"),
+      "sends selected allowed group id"
+    );
+    assert
+      .dom(".slow-mode-notice")
+      .exists("updates topic view with returned banner immediately");
   });
 });

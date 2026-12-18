@@ -14,7 +14,9 @@ pt:
     about: Sobre
     community: Comunidade
     preview: Pré-visualização
+    tags: etiquetas
     search: Procurar
+    search_placeholder: "Pesquisar…"
     replies:
       one: "%{count} resposta"
       other: "%{count} respostas"

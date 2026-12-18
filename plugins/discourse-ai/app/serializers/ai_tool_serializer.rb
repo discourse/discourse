@@ -27,7 +27,7 @@ class AiToolSerializer < ApplicationSerializer
   end
 
   def deferable
-    DiscourseAi::Agents::ToolDiscovery.deferable?(object)
+    !object.upfront?
   end
 
   def options

@@ -23,8 +23,14 @@ $max_video_height: 250px;
     overflow: hidden;
   }
 
-  iframe.youtube-onebox {
+  iframe.youtube-onebox,
+  .onebox.video-onebox {
     max-width: calc(#{$max_video_height} / 9 * 16);
+  }
+
+  .onebox.video-onebox {
+    padding: 0;
+    aspect-ratio: 16 / 9;
   }
 
   .onebox {

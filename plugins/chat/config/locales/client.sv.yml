@@ -197,7 +197,6 @@ sv:
       email_frequency:
         description: "Vi skickar bara e-post till dig om vi inte har sett dig under de senaste 15 minuterna."
         never: "Aldrig"
-        title: "Skicka e-post till mig när jag får ett direktmeddelande eller ett gruppmeddelande i chatten"
         when_away: "Endast när du är borta"
       header_indicator_preference:
         title: "Visa aktivitetsindikator i sidhuvudet"
@@ -827,6 +826,10 @@ sv:
         options:
           frequent: "Mest använda chattreaktioner"
           custom: "Anpassade reaktioner"
+      command_center:
+        group: "Chatt"
+        channel_subtitle: "Chattkanal"
+        chat_with_group: "Chatta med %{group}"
     notifications:
       chat_invitation: "bjöd in dig att gå med i en chattkanal"
       chat_invitation_html: "<span>%{username}</span> <span>bjöd in dig att gå med i en chattkanal</span>"

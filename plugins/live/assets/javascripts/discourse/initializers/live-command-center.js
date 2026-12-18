@@ -1,25 +1,280 @@
+import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
+import { homepageNavigationDestination } from "discourse/lib/homepage-router-overrides";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { i18n } from "discourse-i18n";
 import LiveCreateRoomModal from "discourse/plugins/live/discourse/components/modal/live-create-room";
 import roomIcon from "../lib/live/room-icon.js";
+import { unlockAudio } from "../lib/live/sound-effects.js";
+import { isStageSpeaker } from "../lib/live/stage-roles.js";
 
-function roomSubtitle(room, liveWebrtc) {
-  if (liveWebrtc?.connectionStateFor?.(room.id) === "connected") {
-    return i18n("live.command_center.connected");
+const ROOM_PATH_PREFIX = "/live/r/";
+
+function isCallableTarget(entity, currentUser) {
+  if (!entity?.username) {
+    return false;
   }
 
-  const count = room.active_participants?.length || 0;
-  if (count > 0) {
-    return i18n("live.room_page.participant_count", { count });
+  if (entity.id != null && Number(entity.id) <= 0) {
+    return false;
   }
 
-  return room.room_type === "stage"
-    ? i18n("live.command_center.stage_subtitle")
-    : i18n("live.command_center.room_subtitle");
+  if (
+    entity.id != null &&
+    currentUser?.id != null &&
+    Number(entity.id) === Number(currentUser.id)
+  ) {
+    return false;
+  }
+
+  return entity.username.toLowerCase() !== currentUser?.username?.toLowerCase();
 }
 
-function mapLiveRoomToItem(room, liveWebrtc, groupLabel) {
+function dockRoom(router, routeHistory, liveWebrtc) {
+  liveWebrtc.setCallWidgetHidden(false);
+  const previousURL = routeHistory?.history?.find(
+    (url) => !url.startsWith(ROOM_PATH_PREFIX)
+  );
+  router.replaceWith(previousURL || homepageNavigationDestination());
+}
+
+async function toggleRaiseHand(roomId, handRaised, liveWebrtc) {
+  try {
+    await ajax(`/live/rooms/${roomId}/request_to_speak`, {
+      type: handRaised ? "DELETE" : "POST",
+      data: {
+        participant_session_id: liveWebrtc.participantSessionIdFor(roomId),
+      },
+    });
+  } catch (error) {
+    popupAjaxError(error);
+  }
+}
+
+function buildLiveCallActions({
+  currentUser,
+  liveWebrtc,
+  routeHistory,
+  router,
+}) {
+  const room = liveWebrtc?.activeRoom;
+  if (!liveWebrtc?.hasActiveRoom || !room) {
+    return [];
+  }
+
+  const baseItem = {
+    group: "live-call",
+    groupLabel: i18n("live.command_center.active_call_group"),
+    modes: ["default", "commands"],
+    prioritized: true,
+  };
+
+  const ownParticipant = (room.active_participants || []).find(
+    (participant) => Number(participant?.id) === Number(currentUser.id)
+  );
+  const isStageRoom = room.room_type === "stage";
+  const isStageListener =
+    isStageRoom && Boolean(ownParticipant) && !isStageSpeaker(ownParticipant);
+  const hasPendingSpeakInvitation =
+    isStageListener && Boolean(ownParticipant?.speak_invited_at);
+  const handRaised = Boolean(ownParticipant?.hand_raised_at);
+  const canToggleRaiseHand =
+    isStageListener && (handRaised || room.speak_requests_enabled !== false);
+  const canStepDown =
+    isStageRoom &&
+    ownParticipant?.role === "speaker" &&
+    !currentUser.admin &&
+    Number(room.creator_id) !== Number(currentUser.id);
+
+  const items = [];
+
+  if (hasPendingSpeakInvitation) {
+    items.push(
+      {
+        ...baseItem,
+        id: "live:call:accept-speak-invitation",
+        label: i18n("live.stage.join_stage"),
+        icon: "microphone",
+        keywords: [
+          "live",
+          "call",
+          "stage",
+          "speak",
+          "accept",
+          "invitation",
+          "join",
+        ],
+        perform: () => liveWebrtc.acceptSpeakInvitation(room.id),
+      },
+      {
+        ...baseItem,
+        id: "live:call:decline-speak-invitation",
+        label: i18n("live.command_center.decline_stage_invitation"),
+        icon: "xmark",
+        keywords: ["live", "call", "stage", "speak", "decline", "invitation"],
+        perform: () => liveWebrtc.declineSpeakInvitation(room.id),
+      }
+    );
+  }
+
+  if (liveWebrtc.canToggleMute) {
+    items.push({
+      ...baseItem,
+      id: "live:call:toggle-mute",
+      label: liveWebrtc.audioEnabled
+        ? i18n("live.room.mic_on")
+        : i18n("live.room.mic_off"),
+      icon: liveWebrtc.audioEnabled ? "microphone-slash" : "microphone",
+      shortcut: "mod+d",
+      keywords: [
+        "live",
+        "call",
+        "mute",
+        "unmute",
+        "mic",
+        "microphone",
+        "audio",
+      ],
+      perform: () => liveWebrtc.toggleMute(),
+    });
+  }
+
+  if (canToggleRaiseHand) {
+    items.push({
+      ...baseItem,
+      id: "live:call:toggle-raise-hand",
+      label: handRaised
+        ? i18n("live.stage.lower_hand")
+        : i18n("live.stage.raise_hand"),
+      icon: "hand",
+      keywords: [
+        "live",
+        "call",
+        "stage",
+        "hand",
+        "raise",
+        "lower",
+        "speak",
+        "request",
+      ],
+      perform: () => toggleRaiseHand(room.id, handRaised, liveWebrtc),
+    });
+  }
+
+  const cameraActive = liveWebrtc.localVideoKind === "camera";
+  if (
+    liveWebrtc.videoAllowedIn(room) &&
+    (cameraActive || liveWebrtc.canPublishCamera(room.id))
+  ) {
+    items.push({
+      ...baseItem,
+      id: "live:call:toggle-camera",
+      label: cameraActive
+        ? i18n("live.video.camera_off")
+        : i18n("live.video.camera_on"),
+      icon: cameraActive ? "video-slash" : "video",
+      shortcut: liveWebrtc.canToggleCamera ? "mod+e" : undefined,
+      keywords: ["live", "call", "camera", "video", "webcam"],
+      perform: () => liveWebrtc.toggleCamera(),
+    });
+  }
+
+  const screenShareActive = liveWebrtc.localVideoKind === "screen";
+  if (
+    liveWebrtc.screenShareAllowedIn(room) &&
+    liveWebrtc.screenShareSupported &&
+    (screenShareActive || liveWebrtc.canPublishScreen(room.id))
+  ) {
+    items.push({
+      ...baseItem,
+      id: "live:call:toggle-screen-share",
+      label: screenShareActive
+        ? i18n("live.video.screen_share_stop")
+        : i18n("live.video.screen_share_start"),
+      icon: "display",
+      keywords: ["live", "call", "screen", "share", "present", "display"],
+      perform: () => liveWebrtc.toggleScreenShare(),
+    });
+  }
+
+  items.push({
+    ...baseItem,
+    id: "live:call:toggle-deafen",
+    label: liveWebrtc.deafened
+      ? i18n("live.room.deafen_off")
+      : i18n("live.room.deafen_on"),
+    icon: liveWebrtc.deafened ? "ear-listen" : "volume-xmark",
+    keywords: ["live", "call", "deafen", "undeafen", "audio", "sound"],
+    perform: () => liveWebrtc.toggleDeafen(),
+  });
+
+  const currentRoute = router?.currentRoute;
+  const onActiveRoomPage =
+    currentRoute?.name === "live-room" &&
+    currentRoute?.params?.slug === room.slug;
+
+  if (onActiveRoomPage) {
+    items.push({
+      ...baseItem,
+      id: "live:call:picture-in-picture",
+      label: i18n("live.room.widget_mode"),
+      icon: "picture-in-picture",
+      keywords: [
+        "live",
+        "call",
+        "pip",
+        "picture",
+        "widget",
+        "dock",
+        "minimize",
+      ],
+      perform: () => dockRoom(router, routeHistory, liveWebrtc),
+    });
+  } else if (room.slug) {
+    items.push({
+      ...baseItem,
+      id: "live:call:open-room",
+      label: i18n("live.room.open_page"),
+      icon: "discourse-expand",
+      keywords: [
+        "live",
+        "call",
+        "room",
+        "open",
+        "full",
+        "view",
+        "return",
+        "back",
+      ],
+      perform: () => router.transitionTo("live-room", room.slug),
+    });
+  }
+
+  items.push({
+    ...baseItem,
+    id: "live:call:leave",
+    label: i18n("live.room.leave"),
+    icon: "phone-slash",
+    keywords: ["live", "call", "leave", "disconnect", "hang up", "exit", "end"],
+    perform: () => liveWebrtc.leave(room),
+  });
+
+  if (canStepDown) {
+    items.push({
+      ...baseItem,
+      id: "live:call:step-down",
+      label: i18n("live.stage.step_down"),
+      icon: "ear-listen",
+      keywords: ["live", "call", "stage", "audience", "listener", "step down"],
+      perform: () => liveWebrtc.stepDownFromStage(room.id),
+    });
+  }
+
+  return items;
+}
+
+function mapLiveRoomToItem(room, groupLabel) {
   if (!room?.name || !room?.slug) {
     return null;
   }
@@ -31,7 +286,6 @@ function mapLiveRoomToItem(room, liveWebrtc, groupLabel) {
   return {
     id: `live:room:${room.id}`,
     label: room.name,
-    subtitle: roomSubtitle(room, liveWebrtc),
     icon: roomIcon(room),
     url: getURL(`/live/r/${encodeURIComponent(room.slug)}`),
     group: "live",
@@ -68,8 +322,74 @@ export default {
       }
 
       const roomsService = owner.lookup("service:live-rooms");
-      const liveWebrtc = owner.lookup("service:live-webrtc");
       const modal = owner.lookup("service:modal");
+
+      if (currentUser) {
+        const liveCalls = owner.lookup("service:live-calls");
+        const liveWebrtc = owner.lookup("service:live-webrtc");
+        const routeHistory = owner.lookup("service:route-history");
+        const router = owner.lookup("service:router");
+
+        api.registerCommandCenterProvider({
+          id: "live-call",
+          modes: ["default", "commands"],
+          priority: 6,
+
+          getItems() {
+            return buildLiveCallActions({
+              currentUser,
+              liveWebrtc,
+              routeHistory,
+              router,
+            });
+          },
+        });
+
+        api.registerValueTransformer(
+          "command-center-entity-actions",
+          ({ value, context: transformerContext }) => {
+            if (!currentUser.live_can_start_call) {
+              return value;
+            }
+
+            const { type, entity } = transformerContext || {};
+            if (type !== "user" || !isCallableTarget(entity, currentUser)) {
+              return value;
+            }
+
+            const actions = [...value];
+            const adminIndex = actions.findIndex((action) =>
+              action.id?.startsWith("user:admin:")
+            );
+            const insertAt = adminIndex === -1 ? actions.length : adminIndex;
+
+            actions.splice(insertAt, 0, {
+              id: `live:call:user:${entity.username}`,
+              label: i18n("live.command_center.call_user", {
+                username: entity.username,
+              }),
+              icon: "phone",
+              keywords: [
+                "live",
+                "call",
+                "voice",
+                entity.username,
+                entity.name,
+              ].filter(Boolean),
+              perform: async () => {
+                unlockAudio();
+                try {
+                  await liveCalls.callUser(entity.username);
+                } catch (error) {
+                  popupAjaxError(error);
+                }
+              },
+            });
+
+            return actions;
+          }
+        );
+      }
 
       api.registerCommandCenterProvider({
         id: "live-rooms",
@@ -83,7 +403,7 @@ export default {
 
           if (!scope || scope === "default") {
             for (const room of roomsService.rooms || []) {
-              const item = mapLiveRoomToItem(room, liveWebrtc, groupLabel);
+              const item = mapLiveRoomToItem(room, groupLabel);
               if (item) {
                 items.push(item);
               }
@@ -135,7 +455,7 @@ export default {
           const items = [];
 
           for (const room of roomsService.rooms || []) {
-            const item = mapLiveRoomToItem(room, liveWebrtc, groupLabel);
+            const item = mapLiveRoomToItem(room, groupLabel);
             if (
               item &&
               (!context?.scoreCommandItem ||

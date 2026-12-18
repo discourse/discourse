@@ -257,7 +257,6 @@ export default class TopicList extends Component {
           {{/if}}
 
           <PluginOutlet
-            @connectorTagName="tr"
             @name="after-topic-list-item"
             @outletArgs={{lazyHash topic=topic index=index}}
           />

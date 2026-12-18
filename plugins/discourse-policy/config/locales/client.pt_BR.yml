@@ -10,7 +10,15 @@ pt_BR:
       title: "Política"
       accepted_tooltip: "Usuários(as) que aceitaram esta política"
       not_accepted_tooltip: "Usuários(as) que não aceitaram esta política"
+      accepted: "Aceitaram"
+      not_accepted: "Não aceitaram"
       accepted_count: "Aceito: %{count}"
+      not_accepted_count: "Não aceitaram: %{count}"
+      show_more_users:
+        one: "Exibir mais %{count} usuário(a)"
+        other: "Exibir mais %{count} usuários(as)"
+      no_accepted_users: "Nenhum(a) usuário(a) aceitou esta política ainda"
+      no_not_accepted_users: "Todos(as) aceitaram esta política"
       accept_policy: "Aceitar política"
       revoke_policy: "Revogar política"
       edit_reason: "Configurações de política foram modificadas"
@@ -20,6 +28,7 @@ pt_BR:
         title: Política
         attach: Criar política
         save: Salvar alterações
+        edit: Editar configurações da política
         insert: Inserir
         errors:
           group: O grupo é obrigatório

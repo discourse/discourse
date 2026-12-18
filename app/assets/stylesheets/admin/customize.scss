@@ -847,9 +847,24 @@
   }
 }
 
-.admin-customize-email-style .code-editor {
-  height: calc(100vh - 480px);
-  min-height: 200px;
+.admin-customize-email-style {
+  .email-styles-editor {
+    &__theme-fields {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-2);
+      margin-bottom: var(--space-4);
+    }
+
+    &__theme-fields-copy p {
+      margin: 0 0 var(--space-1);
+    }
+  }
+
+  .code-editor {
+    height: calc(100vh - 480px);
+    min-height: 200px;
+  }
 }
 
 .form-templates {
@@ -871,8 +886,6 @@
     }
 
     .code-editor {
-      height: calc(100vh - 450px);
-      min-height: 200px;
       box-shadow: var(--shadow-footer-nav);
       border-radius: 4px;
     }
@@ -889,6 +902,16 @@
         margin-left: auto;
       }
     }
+  }
+
+  &__structure-editor {
+    height: calc(100vh - 450px);
+    min-height: 200px;
+  }
+
+  &__output-editor {
+    height: 150px;
+    min-height: 5rem;
   }
 
   &__editor {
@@ -920,6 +943,78 @@
 
   &__preview-button {
     margin-left: auto;
+  }
+}
+
+.form-templates__edit-header {
+  margin-bottom: var(--space-4);
+}
+
+.form-template-translations {
+  &__languages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    margin-bottom: 1.5rem;
+  }
+
+  &__language label {
+    display: block;
+    font-weight: bold;
+  }
+
+  &__hint {
+    color: var(--primary-medium);
+  }
+
+  &__group {
+    gap: var(--space-4);
+  }
+
+  // original text beside its translation; stacks on small screens
+  &__group .form-kit__field {
+    @include viewport.from(sm) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: var(--space-4);
+      width: 100%;
+
+      .form-kit__container-content {
+        width: 100%;
+      }
+    }
+  }
+
+  &__group .form-kit__container-title {
+    padding-top: var(--space-2);
+    font-weight: normal !important;
+    font-size: var(--font-0);
+    overflow-wrap: anywhere;
+  }
+
+  &__review {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--d-border-radius);
+    background: var(--highlight-low);
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+
+    @include viewport.from(sm) {
+      margin-inline-start: calc(50% + var(--space-2));
+    }
+
+    span {
+      flex: 1 1 12rem;
+    }
+
+    .d-icon {
+      color: var(--danger);
+    }
   }
 }
 

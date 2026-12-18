@@ -239,15 +239,21 @@ tr_TR:
               description: "Sistem kullanıcısı tarafından oluşturulan gönderilerin etiketlenmesine izin ver."
     discourse_ai:
       title: "YZ"
+      review_assessment:
+        show_details: "Detaylar"
+        action: "Eylem"
+        outcome_not_spam: "İstenmeyen içerik değil"
+        outcome_spam: "İstenmeyen İçerik"
+        outcome_inappropriate: "Uygunsuz"
       review_bulk:
         refresh: "Yenile"
-        columns:
-          user: "Kullanıcı"
-          reason: "Bayrak ekleme nedeni:"
-          created: "Oluşturulma"
-          status: "Durum"
       dsa_classification:
         suggest: "YZ ile öner"
+      review_scan:
+        all: "Tümü"
+        pagination:
+          previous: "Önceki"
+          next: "Sonraki"
       copied: "Kopyalandı"
       ai_decoded_transcript:
         thinking: "Düşünme"
@@ -402,6 +408,7 @@ tr_TR:
             automation: "Otomasyon"
             agents: "Ajanlar"
         review_queue:
+          ai_reviewable_action_custom_instructions: "Özel talimatlar"
           setting_groups:
             settings: "Ayarlar"
         image_caption:
@@ -647,8 +654,11 @@ tr_TR:
           list_status:
             disabled: "Devre Dışı"
             active: "Aktif"
-          notice:
-            no_one: "hiç kimse"
+          setup:
+            roles:
+              title:
+                admin: "Yönetici"
+                moderator: "Moderatör"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
@@ -819,15 +829,14 @@ tr_TR:
         overwrite: "Üzerine yaz"
         no_tools: "Henüz herhangi bir araç oluşturmadınız"
         name: "Ad"
-        name_help: "Ad, Discourse kullanıcı arayüzünde görünür ve aracı çeşitli ayarlarda bulmak için kullanacağınız kısa tanımlayıcıdır, farklı olmalıdır (gerekli)"
         new: "Yeni araç"
         tool_name: "Araç Adı"
-        tool_name_help: "\"Araç Adı\" büyük dil modeline sunulur. Bu değer genel olarak tek değildir, ancak her bir ajan için farklıdır. (ajan, kaydetme sırasında doğrulama yapar)"
         description: "Açıklama"
         description_help: "Dil modeli için aracın amacının net bir açıklaması"
         subheader_description: "Araçlar ve MCP sunucuları, yapay zeka ajanlarının yeteneklerini genişletir."
         summary: "Özet"
-        summary_help: "Son kullanıcılara gösterilecek araçların amacının özeti"
+        select_credential: "seç"
+        done: "Bitti"
         script: "Komut Dosyası"
         parameters: "Parametreler"
         save: "Kaydet"
@@ -836,13 +845,9 @@ tr_TR:
         add_parameter: "Parametre ekle"
         remove_parameter: "Kaldır"
         parameter_required: "Gerekli"
-        parameter_enum: "Numaralandırma"
         parameter_name: "Parametre adı"
         parameter_description: "Parametre açıklaması"
-        enum_value: "Numaralandırma değeri"
-        add_enum_value: "Numaralandırma değeri ekle"
         secret_alias: "Kimlik bilgisi takma adı"
-        secret_alias_help: "Secrets.get(“alias_name”) aracılığıyla komut dosyalarından başvurulan takma ad. Harfler, rakamlar ve alt çizgiler kullanın."
         secret_credential: "Kimlik bilgisi"
         add_secret_contract: "Kimlik bilgilerini ekle"
         remove_secret_contract: "Kimlik bilgilerini kaldır"
@@ -853,7 +858,6 @@ tr_TR:
         saved: "Araç kaydedildi"
         confirm_delete: "Bu aracı silmek istediğinizden emin misiniz?"
         test_modal:
-          title: "YZ aracını test edin"
           run: "Testi çalıştır"
           result: "Test sonucu"
       secrets:
@@ -911,6 +915,19 @@ tr_TR:
           tag_name: "Etiket adı"
         views:
           list: "Liste"
+        activity:
+          posts: "Gönderi"
+          topics: "Konular"
+          negative: "Negatif"
+          neutral: "Nötr"
+          positive: "Pozitif"
+          top_topics: "En popüler konular"
+          participant_posts:
+            one: "%{count} gönderi"
+            other: "%{count} gönderi"
+          participant_reactions:
+            one: "%{count} yorum"
+            other: "%{count} yorum"
         hierarchy:
           topics_count:
             one: "%{count} konu"
@@ -1149,7 +1166,6 @@ tr_TR:
           enable_reasoning: "Muhakemeyi etkinleştirin (yalnızca muhakeme modelleri için geçerlidir)"
           adaptive_thinking: "Uyarlanabilir düşünmeyi etkinleştir (Claude 4.6 modelleri için önerilir)"
           enable_thinking: "Düşünmeyi etkinleştir (Gemini 2.5 modelleri - jeton bütçesi kullanır)"
-          thinking_level: "Düşünme seviyesi (Gemini 3 modeli - muhakeme derinliğini kontrol eder)"
           thinking_tokens: "Düşünmek için kullanılan token sayısı"
           reasoning_tokens: "Muhakeme için kullanılan token sayısı"
           disable_temperature: "Sıcaklığı devre dışı bırakın (bazı düşünme modelleri sıcaklığı desteklemez)"

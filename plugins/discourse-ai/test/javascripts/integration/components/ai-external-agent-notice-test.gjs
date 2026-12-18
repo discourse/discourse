@@ -6,14 +6,18 @@ import AiExternalAgentNotice from "discourse/plugins/discourse-ai/discourse/comp
 module("Integration | Component | AiExternalAgentNotice", function (hooks) {
   setupRenderingTest(hooks, { stubRouter: true });
 
-  test("shows singular effects and formats group and model lists", async function (assert) {
+  test("qualifies agent counts with the site-wide audience and lists the models", async function (assert) {
     const feature = {
       can_enable: true,
       ai_agents: 1,
+      agent_groups: [
+        { name: "staff", full_name: "Staff", count: 1 },
+        { name: "members", count: 1 },
+      ],
       bot_accounts_to_create: 1,
       allowed_groups: [
-        { name: "staff", full_name: "Staff" },
-        { name: "members" },
+        { name: "support", full_name: "Support team" },
+        { name: "partners" },
       ],
       models: ["First model", "Second model"],
       sidebar_link: true,
@@ -29,34 +33,42 @@ module("Integration | Component | AiExternalAgentNotice", function (hooks) {
       "explains what works now"
     );
     text.includesText(
-      "up to 1 AI agent in AI conversations to Staff or members.",
-      "uses the singular and locale-aware group list"
+      "members of Support team or partners can see 1 other agent in AI conversations if they belong to a group listed below",
+      "limits the per-group counts to members with site-wide conversation access"
     );
+    assert
+      .dom(".ai-external-agent-notice li:first-child")
+      .hasText("1 agent for Staff", "shows the named group's count");
+    assert
+      .dom(".ai-external-agent-notice li:last-child")
+      .hasText("1 agent for members", "falls back to the group name");
     text.includesText(
-      "It answers using First model and Second model.",
+      "It can use First model and Second model.",
       "formats the model list"
     );
     text.includesText(
-      "It creates 1 bot account.",
+      "Enabling AI bot creates 1 bot account.",
       "uses the singular account form"
     );
     text.includesText(
-      "get an AI bot link in their sidebar",
-      "describes the sidebar effect"
-    );
-    text.includesText(
-      "get an AI bot button in the header",
-      "describes the header effect"
+      "Members with access will see an AI bot link in their navigation."
     );
     assert
       .dom(".btn-primary")
       .hasText("Enable AI bot", "can enable the feature");
+    assert
+      .dom(".ai-external-agent-notice__actions button + a")
+      .hasText(
+        "Review in Features",
+        "links to the feature below the enable action"
+      );
   });
 
   test("shows plural effects and links to Models when there is no model", async function (assert) {
     const feature = {
       can_enable: true,
       ai_agents: 3,
+      agent_groups: [{ name: "staff", count: 3 }],
       bot_accounts_to_create: 2,
       allowed_groups: [{ name: "staff" }],
       models: [],
@@ -72,16 +84,17 @@ module("Integration | Component | AiExternalAgentNotice", function (hooks) {
       "A bot you connect can still be mentioned or messaged",
       "uses the connect form wording"
     );
+    text.includesText("3 agents for staff", "uses the plural form");
     text.includesText(
-      "up to 3 AI agents in AI conversations to staff.",
-      "uses the plural form"
+      "members of staff can see up to 3 other agents",
+      "qualifies the audience even when no model is available"
     );
     text.includesText(
-      "They cannot answer until a model is added.",
+      "Add a model so they can reply.",
       "explains the missing model"
     );
     text.includesText(
-      "It creates 2 bot accounts.",
+      "Enabling AI bot creates 2 bot accounts.",
       "uses the plural account form"
     );
     assert
@@ -90,7 +103,11 @@ module("Integration | Component | AiExternalAgentNotice", function (hooks) {
   });
 
   test("only offers review when enabling is unavailable", async function (assert) {
-    const feature = { can_enable: false, ai_agents: 0 };
+    const feature = {
+      can_enable: false,
+      ai_agents: 0,
+      allowed_groups: [{ name: "staff" }],
+    };
     await render(
       <template><AiExternalAgentNotice @feature={{feature}} /></template>
     );
@@ -104,5 +121,27 @@ module("Integration | Component | AiExternalAgentNotice", function (hooks) {
     assert
       .dom(".ai-external-agent-notice__actions")
       .hasText("Review in Features", "offers review without an enable button");
+  });
+
+  test("shows no agent counts when no group can start conversations", async function (assert) {
+    const feature = {
+      ai_agents: 1,
+      agent_groups: [{ name: "staff", count: 1 }],
+      allowed_groups: [],
+      sidebar_link: true,
+    };
+    await render(
+      <template><AiExternalAgentNotice @feature={{feature}} /></template>
+    );
+
+    assert
+      .dom(".ai-external-agent-notice__text")
+      .includesText(
+        "No groups can currently start AI conversations.",
+        "explains the empty audience"
+      );
+    assert
+      .dom(".ai-external-agent-notice__text ul")
+      .doesNotExist("agent groups alone do not confer conversation access");
   });
 });

@@ -1,5 +1,6 @@
 import DatePickerPast from "discourse/components/date-picker-past";
 import PluginOutlet from "discourse/components/plugin-outlet";
+import ComboBox from "discourse/select-kit/components/combo-box";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -18,8 +19,25 @@ export default <template>
     <div class="admin-controls email-preview">
       <div class="controls">
         <div class="inline-form">
-          <label for="last-seen">{{i18n "admin.email.last_seen_user"}}</label>
-          <DatePickerPast @id="last-seen" @value={{@controller.lastSeen}} />
+          <label for="email-preview-type-selector">{{i18n
+              "admin.email.preview_type"
+            }}</label>
+          <ComboBox
+            class="email-preview__type-selector"
+            @content={{@controller.emailTypes}}
+            @id="email-preview-type-selector"
+            @onChange={{@controller.updateEmailType}}
+            @options={{hash
+              filterable=true
+              headerAriaLabel=(i18n "admin.email.preview_type")
+            }}
+            @value={{@controller.emailType}}
+            @valueProperty="value"
+          />
+          {{#if @controller.isDigest}}
+            <label for="last-seen">{{i18n "admin.email.last_seen_user"}}</label>
+            <DatePickerPast @id="last-seen" @value={{@controller.lastSeen}} />
+          {{/if}}
           <label>{{i18n "admin.email.user"}}:</label>
           <EmailGroupUserChooser
             @onChange={{@controller.updateUsername}}
@@ -29,6 +47,40 @@ export default <template>
               caretUpIcon="angle-up"
             }}
             @value={{@controller.username}}
+          />
+          <label for="digest-locale-selector">{{i18n
+              "admin.email.preview_locale"
+            }}</label>
+          <ComboBox
+            class="email-preview__locale-selector"
+            @content={{@controller.availableLocales}}
+            @id="digest-locale-selector"
+            @onChange={{@controller.updateLocale}}
+            @options={{hash
+              filterable=true
+              headerAriaLabel=(i18n "admin.email.preview_locale")
+              none="admin.email.preview_user_locale"
+              clearable=true
+            }}
+            @value={{@controller.locale}}
+            @valueProperty="value"
+          />
+          <label for="email-preview-theme-selector">{{i18n
+              "admin.email.preview_theme"
+            }}</label>
+          <ComboBox
+            class="email-preview__theme-selector"
+            @content={{@controller.brandingThemes}}
+            @id="email-preview-theme-selector"
+            @onChange={{@controller.updateTheme}}
+            @options={{hash
+              clearable=true
+              filterable=true
+              headerAriaLabel=(i18n "admin.email.preview_theme")
+              none="admin.email.preview_default_theme"
+            }}
+            @value={{@controller.themeId}}
+            @valueProperty="value"
           />
           <DButton
             class="btn-primary digest-refresh-button"
@@ -64,7 +116,30 @@ export default <template>
     <DConditionalLoadingSpinner @condition={{@controller.loading}}>
 
       <div class="email-preview-digest">
-        {{#if @controller.showSendEmailForm}}
+        {{#if @controller.previewStale}}
+          <p class="email-preview__stale alert alert-info">{{i18n
+              "admin.email.preview_stale"
+            }}</p>
+        {{/if}}
+        {{#if @controller.isTemplatePreview}}
+          <div class="email-preview__template-notice alert alert-info">
+            {{i18n "admin.email.template_preview_notice"}}
+          </div>
+        {{/if}}
+        {{#if @controller.missingTranslationsWarning}}
+          <div class="email-preview__missing-translations alert alert-warning">
+            {{@controller.missingTranslationsWarning}}
+          </div>
+        {{/if}}
+
+        {{#if @controller.model.subject}}
+          <p class="email-preview__subject">
+            <strong>{{i18n "admin.email.preview_subject"}}:</strong>
+            <span>{{@controller.model.subject}}</span>
+          </p>
+        {{/if}}
+
+        {{#unless @controller.htmlEmpty}}
           <div class="controls">
             <div class="inline-form">
               {{#if @controller.sendingEmail}}
@@ -89,7 +164,7 @@ export default <template>
               {{/if}}
             </div>
           </div>
-        {{/if}}
+        {{/unless}}
 
         <div class="preview-output">
           {{#if @controller.showHtml}}
@@ -97,6 +172,8 @@ export default <template>
               <p>{{i18n "admin.email.no_result"}}</p>
             {{else}}
               <iframe
+                referrerpolicy="no-referrer"
+                sandbox=""
                 srcdoc={{@controller.model.html_content}}
                 title={{i18n "admin.email.html_preview"}}
               ></iframe>
