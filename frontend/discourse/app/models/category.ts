@@ -251,6 +251,7 @@ export default interface Category extends CategoryFields {}
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export default class Category extends RestModel {
+  // Keep in sync with CategoriesController::MAX_CATEGORIES_LIMIT
   static MAX_FIND_IDS = 25;
 
   // Sort subcategories directly under parents
@@ -1349,24 +1350,32 @@ export default class Category extends RestModel {
 }
 
 const categoryMultiCache = new MultiCache(async (ids: number[]) => {
-  const categories: CategoryFields[] = [];
+  const batches: number[][] = [];
 
   for (let i = 0; i < ids.length; i += Category.MAX_FIND_IDS) {
-    try {
-      const { categories: batch } = await ajax<{
-        categories: CategoryFields[];
-      }>("/categories/find", {
-        data: { ids: ids.slice(i, i + Category.MAX_FIND_IDS) },
-      });
-      categories.push(...batch);
-    } catch (error) {
-      if ((error as AjaxError).jqXHR?.status !== HTTP_NOT_FOUND) {
-        throw error;
-      }
-    }
+    batches.push(ids.slice(i, i + Category.MAX_FIND_IDS));
   }
 
-  return new Map(categories.map((category) => [category.id, category]));
+  const results = await Promise.all(
+    batches.map(async (batchIds) => {
+      try {
+        const { categories } = await ajax<{ categories: CategoryFields[] }>(
+          "/categories/find",
+          {
+            data: { ids: batchIds },
+          }
+        );
+        return categories;
+      } catch (error) {
+        if ((error as AjaxError).jqXHR?.status === HTTP_NOT_FOUND) {
+          return [];
+        }
+        throw error;
+      }
+    })
+  );
+
+  return new Map(results.flat().map((category) => [category.id, category]));
 });
 
 export function resetCategoryCache() {
