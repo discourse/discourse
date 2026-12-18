@@ -467,6 +467,9 @@ en:
         get_source_version: "Get source version"
         read_source: "Read source"
         search_source: "Search source"
+        list_webhooks: "List webhooks"
+        get_webhook: "Get webhook"
+        list_webhook_deliveries: "List webhook deliveries"
         list_authoring_guides: "List authoring guides"
         read_authoring_guide: "Read authoring guide"
         list_categories: "List categories"
@@ -1176,6 +1179,9 @@ en:
         discourse_source_version: "Get source version"
         discourse_read_source: "Read source"
         discourse_search_source: "Search source"
+        discourse_list_webhooks: "List webhooks"
+        discourse_get_webhook: "Get webhook"
+        discourse_list_webhook_events: "List webhook deliveries"
         discourse_list_authoring_guides: "List authoring guides"
         discourse_read_authoring_guide: "Read authoring guide"
         change_site_setting: "Change site setting"
@@ -1264,6 +1270,9 @@ en:
         discourse_source_version: "Report this site's Discourse version and Git revision"
         discourse_read_source: "Read a source file in this site's Discourse checkout"
         discourse_search_source: "Find text in this site's Discourse source files"
+        discourse_list_webhooks: "List this site's webhooks"
+        discourse_get_webhook: "Read one of this site's webhooks"
+        discourse_list_webhook_events: "List recent deliveries of a webhook"
         discourse_list_authoring_guides: "List the site's authoring skills and developer guides"
         discourse_read_authoring_guide: "Read an authoring skill or developer guide"
         change_site_setting: "Change the value of a site setting"
@@ -1371,6 +1380,9 @@ en:
         discourse_source_version: "Checked the site's Discourse version"
         discourse_read_source: "Read the source file %{path}"
         discourse_search_source: "Searched the source for '%{query}'"
+        discourse_list_webhooks: "Listed the site's webhooks"
+        discourse_get_webhook: "Read webhook %{webhook_id}"
+        discourse_list_webhook_events: "Listed deliveries of webhook %{webhook_id}"
         discourse_list_authoring_guides: "Listed the authoring guides"
         discourse_read_authoring_guide: "Read the authoring guide %{path}"
         list_upcoming_changes: "Listing upcoming changes"
@@ -1664,6 +1676,9 @@ en:
       source:
         errors:
           not_allowed: "Only administrators can read the site's source code."
+      webhooks:
+        errors:
+          not_allowed: "Only administrators can read the site's webhooks."
       authoring_guides:
         errors:
           not_allowed: "Only administrators can read the site's authoring guides."
