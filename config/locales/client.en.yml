@@ -7791,8 +7791,6 @@ en:
               title: "Logs"
               header_description: "View and manage logs for backups, restores, and uploads"
         problem_checks:
-          title: "Problem checks"
-          header_description: "View all registered problem checks and their current status."
           identifier: "Check"
           target: "Target"
           priority: "Priority"

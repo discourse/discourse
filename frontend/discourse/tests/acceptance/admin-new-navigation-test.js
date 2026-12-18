@@ -146,6 +146,22 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .hasValue("Only icon");
   });
 
+  test("today's list URLs open their feature tabs", async function (assert) {
+    pretender.get("/admin/problem_checks.json", () => response([]));
+
+    await visit("/admin/problem-checks");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/advanced/problem-checks/checks"
+    );
+
+    await visit("/admin/badges");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/recognition/badges/badges"
+    );
+  });
+
   test("the Users tab keeps its list and filter in the URL", async function (assert) {
     ["new", "staff"].forEach((list) =>
       pretender.get(`/admin/users/list/${list}.json`, (request) => {

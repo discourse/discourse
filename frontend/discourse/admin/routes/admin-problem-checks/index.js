@@ -1,13 +1,16 @@
-import { ajax } from "discourse/lib/ajax";
-import DiscourseRoute from "discourse/routes/discourse";
-import { i18n } from "discourse-i18n";
+import Route from "@ember/routing/route";
+import { service } from "@ember/service";
 
-export default class AdminProblemChecksIndexRoute extends DiscourseRoute {
-  titleToken() {
-    return i18n("admin.config.problem_checks.title");
-  }
+// The checks list lives in Advanced › Problem checks › Checks.
+export default class AdminProblemChecksIndexRoute extends Route {
+  @service router;
 
-  async model() {
-    return await ajax("/admin/problem_checks.json");
+  beforeModel() {
+    this.router.replaceWith(
+      "adminFeatures.item.tab",
+      "advanced",
+      "problem-checks",
+      "checks"
+    );
   }
 }
