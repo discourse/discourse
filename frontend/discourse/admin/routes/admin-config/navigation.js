@@ -1,8 +1,4 @@
-import { i18n } from "discourse-i18n";
-import AdminConfigWithSettingsRoute from "../admin-config-with-settings-route.js";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminConfigNavigationRoute extends AdminConfigWithSettingsRoute {
-  titleToken() {
-    return i18n("admin.config.navigation.title");
-  }
-}
+// The settings live in the feature tab that covers this page.
+export default class AdminConfigNavigationRoute extends FeatureTabRedirectRoute {}

@@ -1,9 +1,11 @@
+import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { tabSettings } from "discourse/admin/lib/admin-ia-registry";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
   @service router;
+  @service siteSettingChangeTracker;
 
   queryParams = {
     asc: { replace: true },
@@ -62,6 +64,21 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
         created_through: null,
         uses_default: null,
       });
+    }
+  }
+
+  // Leaving a tab with unsaved settings asks first.
+  @action
+  async willTransition(transition) {
+    if (this.siteSettingChangeTracker.hasUnsavedChanges) {
+      transition.abort();
+      if (this.siteSettingChangeTracker.isSaving) {
+        return;
+      }
+
+      await this.siteSettingChangeTracker.confirmTransition();
+
+      transition.retry();
     }
   }
 

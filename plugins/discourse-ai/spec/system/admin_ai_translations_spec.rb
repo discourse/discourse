@@ -107,7 +107,7 @@ describe "Admin AI translations" do
       screenshot_marker(label: "ai-admin-translations", only: "desktop")
 
       find(".ai-translations__more-settings").click
-      expect(page).to have_current_path("/admin/config/localization")
+      expect(page).to have_current_path("/admin/features/member-experience/localization/languages")
     end
 
     it "loads and reuses per-target locale details when a card is expanded" do

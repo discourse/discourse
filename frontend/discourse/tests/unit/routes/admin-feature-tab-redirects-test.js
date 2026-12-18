@@ -33,6 +33,27 @@ const REDIRECTS = [
   "adminWebHooks.index",
 ];
 
+// Settings pages that open the tab covering them in the registry.
+const COVERED_SETTINGS = [
+  "adminConfig.developer",
+  "adminConfig.experimental",
+  "adminConfig.files",
+  "adminConfig.gifs",
+  "adminConfig.groupPermissions",
+  "adminConfig.interface",
+  "adminConfig.legal",
+  "adminConfig.localization",
+  "adminConfig.navigation",
+  "adminConfig.notifications",
+  "adminConfig.onebox",
+  "adminConfig.rate-limits",
+  "adminConfig.search",
+  "adminConfig.security",
+  "adminConfig.spam",
+  "adminConfig.trustLevels",
+  "adminConfig.userDefaults",
+];
+
 function tabExists([sectionId, itemId, tabId]) {
   return adminIaSections()
     .find((section) => section.id === sectionId)
@@ -89,5 +110,23 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       "watched-words",
       "require-approval",
     ]);
+  });
+
+  test("settings pages open the tab that covers them", function (assert) {
+    for (const parent of COVERED_SETTINGS) {
+      const name = `${parent}.settings`;
+      const route =
+        this.owner.lookup(`route:${parent}`) instanceof FeatureTabRedirectRoute
+          ? this.owner.lookup(`route:${parent}`)
+          : this.owner.lookup(`route:${name}`);
+      const replaceWith = sinon.stub(route.router, "replaceWith");
+
+      route.beforeModel({
+        to: { name, params: {}, queryParams: {}, parent: { name: parent } },
+      });
+
+      assert.true(tabExists(replaceWith.firstCall.args.slice(1, 4)), name);
+      replaceWith.restore();
+    }
   });
 });
