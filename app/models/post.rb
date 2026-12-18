@@ -1078,7 +1078,7 @@ class Post < ActiveRecord::Base
 
   def reply_ids(guardian = nil, only_replies_to_single_post: true)
     edges = Hash.new { |hash, key| hash[key] = [] }
-    reply_counts = Hash.new(0)
+    reply_counts = {}
 
     DB
       .query(<<~SQL, post_id: id, topic_id: topic_id)
@@ -1091,15 +1091,23 @@ class Post < ActiveRecord::Base
             JOIN posts AS p ON p.id = r.reply_post_id
           WHERE r.post_id <> r.reply_post_id
             AND p.topic_id = :topic_id
+        ), reply_counts(id, count) AS (
+          SELECT r.reply_post_id, COUNT(*)
+          FROM post_replies AS r
+            JOIN reachable AS reached ON reached.id = r.reply_post_id
+          WHERE r.post_id <> r.reply_post_id
+          GROUP BY r.reply_post_id
         )
-        SELECT r.post_id, r.reply_post_id
+        SELECT r.post_id, r.reply_post_id, rc.count AS reply_count
         FROM post_replies AS r
-          JOIN reachable AS reached ON reached.id = r.reply_post_id
+          JOIN reachable AS parent ON parent.id = r.post_id
+          JOIN reachable AS child ON child.id = r.reply_post_id
+          JOIN reply_counts AS rc ON rc.id = r.reply_post_id
         WHERE r.post_id <> r.reply_post_id
       SQL
       .each do |row|
         edges[row.post_id] << row.reply_post_id
-        reply_counts[row.reply_post_id] += 1
+        reply_counts[row.reply_post_id] = row.reply_count
       end
 
     levels = {}

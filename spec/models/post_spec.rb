@@ -1075,6 +1075,14 @@ RSpec.describe Post do
       expect(p1.reply_ids(only_replies_to_single_post: false)).to include({ id: p1.id, level: 3 })
     end
 
+    it "counts incoming replies from unreachable parent posts when filtering single-post replies" do
+      other_post = Fabricate(:post, topic: topic)
+      PostReply.create!(post: other_post, reply: p2)
+
+      expect(p1.reply_ids).not_to include(a_hash_including(id: p2.id))
+      expect(p1.reply_ids(only_replies_to_single_post: false)).to include({ id: p2.id, level: 1 })
+    end
+
     it "does not return replies past MAX_REPLY_LEVEL" do
       chain_topic = Fabricate(:topic)
       chain = (1..4).map { |post_number| Fabricate(:post, topic: chain_topic, post_number:) }
