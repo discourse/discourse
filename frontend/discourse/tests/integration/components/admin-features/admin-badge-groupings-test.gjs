@@ -95,6 +95,23 @@ module("Integration | Component | AdminBadgeGroupings", function (hooks) {
     assert.dom(".admin-badge-groupings__save").isDisabled();
   });
 
+  // parity: badges.groupings.reorder
+  test("reordered groupings are saved in their new order", async function (assert) {
+    pretender.post("/admin/badges/badge_groupings", (request) => {
+      assert.step(decodeURIComponent(request.requestBody).replaceAll("+", " "));
+      const [first, ...rest] = this.groupings;
+      return response({ badge_groupings: [rest[0], first, rest[1]] });
+    });
+    await this.renderEditor();
+
+    await moveVia("grouping-1", "down");
+    await click(".admin-badge-groupings__save");
+
+    assert.verifySteps([
+      "ids[]=5&ids[]=1&ids[]=6&names[]=Other&names[]=Getting Started&names[]=Custom",
+    ]);
+  });
+
   test("a new grouping is saved with its name", async function (assert) {
     pretender.post("/admin/badges/badge_groupings", (request) => {
       assert.step(decodeURIComponent(request.requestBody).replaceAll("+", " "));

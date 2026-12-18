@@ -414,6 +414,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.dom(".site-text:not(.overridden)").doesNotExist();
   });
 
+  // parity: email.appearance.unsaved-changes
   test("email appearance edits in its tab and asks before leaving unsaved", async function (assert) {
     pretender.get("/admin/customize/email_style", () =>
       response({
