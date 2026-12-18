@@ -108,6 +108,50 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
     assert.strictEqual(this.tracker.count, 0);
   });
 
+  for (const [userCount, accept] of [
+    [5, true],
+    [5, false],
+    [0, false],
+  ]) {
+    // parity: user-defaults.backfill
+    test(`a default user preference affecting ${userCount} users ${userCount ? (accept ? "is backfilled when accepted" : "is not backfilled when declined") : "saves without asking"}`, async function (assert) {
+      let body;
+      pretender.put(
+        "/admin/site_settings/default_email_digest_frequency/user_count.json",
+        () => response({ user_count: userCount })
+      );
+      pretender.put("/admin/site_settings/bulk_update.json", (request) => {
+        body = new URLSearchParams(request.requestBody);
+        return response({ success: "OK" });
+      });
+      const show = sinon
+        .stub(this.tracker.modal, "show")
+        .callsFake(async (_, { model }) =>
+          model.setUpdateExistingUsers(accept)
+        );
+      const setting = stubHandle({
+        setting: "default_email_digest_frequency",
+        pendingValue: "10080",
+        affectsExistingUsers: true,
+      });
+      setting.setUpdateExistingUsers = (value) =>
+        (setting.updateExistingUsers = value);
+      this.tracker.add(setting);
+
+      await this.tracker.save();
+
+      assert.strictEqual(
+        show.called,
+        userCount > 0,
+        "asks only when users are affected"
+      );
+      assert.strictEqual(
+        body.get("settings[default_email_digest_frequency][backfill]"),
+        String(accept)
+      );
+    });
+  }
+
   test("a failed bulk update leaves settings dirty and uncommitted", async function (assert) {
     pretender.put("/admin/site_settings/bulk_update.json", () =>
       response(422, { errors: ["nope"] })
