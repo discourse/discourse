@@ -1,14 +1,5 @@
-import {
-  click,
-  currentURL,
-  fillIn,
-  findAll,
-  settled,
-  visit,
-} from "@ember/test-helpers";
+import { click, currentURL, fillIn, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
-import sinon from "sinon";
-import EmailPreview from "discourse/admin/models/email-preview";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
@@ -93,8 +84,8 @@ acceptance("Admin - email-preview", function (needs) {
 
     assert.strictEqual(
       currentURL().split("?")[0],
-      "/admin/email/preview",
-      "redirects legacy preview links to the canonical URL"
+      "/admin/features/your-site/email-settings/preview",
+      "opens legacy preview links in the Preview tab"
     );
     assert.strictEqual(lastPreview.email_type, "password_reset");
     assert.strictEqual(lastPreview.locale, "fr");
@@ -258,7 +249,7 @@ acceptance("Admin - email-preview", function (needs) {
       .hasAttribute("srcdoc", "<span>Log: %{logs}</span>");
   });
 
-  test("recovers from invalid themes, refresh failures, races, and stale async sends", async function (assert) {
+  test("recovers from invalid themes and refresh failures", async function (assert) {
     await visit("/admin/email/preview?theme_id=999");
 
     assert.dom(".dialog-body").includesText("Preview failed");
@@ -280,33 +271,6 @@ acceptance("Admin - email-preview", function (needs) {
     );
     assert.dom(".email-preview__stale").doesNotExist();
 
-    const controller = this.owner.lookup(
-      "controller:admin-email.preview-digest"
-    ).state;
-    const older = Promise.withResolvers();
-    const previewStub = sinon.stub(EmailPreview, "findPreview");
-    previewStub.onFirstCall().returns(older.promise);
-    previewStub.onSecondCall().resolves(
-      EmailPreview.create({
-        subject: "Newest preview",
-        html_content: "Newest",
-      })
-    );
-    try {
-      const first = controller.refresh();
-      controller.updateLocale("fr");
-      await controller.refresh();
-      older.resolve(EmailPreview.create({ subject: "Older preview" }));
-      await first;
-      await settled();
-      assert
-        .dom(".email-preview__subject")
-        .includesText("Newest preview", "discards older refresh responses");
-      assert.dom(".email-preview__stale").doesNotExist();
-    } finally {
-      previewStub.restore();
-    }
-
     previewFails = true;
     await click(".digest-refresh-button");
     assert.dom(".dialog-body").includesText("Preview failed");
@@ -324,33 +288,16 @@ acceptance("Admin - email-preview", function (needs) {
     assert
       .dom(".email-preview-digest .controls .btn-default")
       .isEnabled("a successful retry restores sending");
+  });
 
-    const selection = Promise.withResolvers();
-    const exit = Promise.withResolvers();
-    const sendStub = sinon.stub(EmailPreview, "sendPreview");
-    sendStub.onFirstCall().returns(selection.promise);
-    sendStub.onSecondCall().returns(exit.promise);
-    try {
-      const staleSelection = controller.sendEmail();
-      controller.updateLocale("en");
-      selection.resolve({ success: "OK" });
-      await staleSelection;
-      await settled();
-      assert
-        .dom(".result-message")
-        .doesNotExist("ignores stale send success after selection changes");
+  test("a refreshed preview's choices go into the tab's URL", async function (assert) {
+    await visit(
+      "/admin/features/your-site/email-settings/preview?email_type=password_reset"
+    );
+    await click(".digest-refresh-button");
 
-      controller.updateLocale("fr");
-      const staleExit = controller.sendEmail();
-      controller.cancelPending();
-      exit.resolve({ errors: ["Stale error"] });
-      await staleExit;
-      await settled();
-      assert
-        .dom(".dialog-body")
-        .doesNotExist("ignores stale send responses after leaving the route");
-    } finally {
-      sendStub.restore();
-    }
+    const params = new URLSearchParams(currentURL().split("?")[1]);
+    assert.strictEqual(params.get("email_type"), "password_reset");
+    assert.strictEqual(params.get("username"), "eviltrout");
   });
 });

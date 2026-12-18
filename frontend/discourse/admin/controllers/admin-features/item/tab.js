@@ -14,10 +14,12 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked created_by_id = null;
   @tracked created_from = null;
   @tracked created_through = null;
+  @tracked email_type = null;
   @tracked end_date = null;
   @tracked field = null;
   @tracked filter = null;
   @tracked filters = null;
+  @tracked last_seen_at = null;
   @tracked list = null;
   @tracked locale = null;
   @tracked onlySelectedLocale = null;
@@ -38,10 +40,12 @@ export default class AdminFeaturesItemTabController extends Controller {
     "created_by_id",
     "created_from",
     "created_through",
+    "email_type",
     "end_date",
     "field",
     "filter",
     "filters",
+    "last_seen_at",
     "list",
     "locale",
     "onlySelectedLocale",

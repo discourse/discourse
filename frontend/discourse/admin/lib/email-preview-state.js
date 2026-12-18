@@ -29,9 +29,8 @@ export async function loadEmailPreview(params, currentUser) {
   return { emailPreview, previewTypes, previewParams };
 }
 
-// The email preview form and its rendered preview. Shared by today's
-// /admin/email/preview (whose controller keeps the params in the URL) and
-// the Email › Preview tab.
+// The email preview form and its rendered preview, for the Email › Preview
+// tab. `onRefresh(params)` hears about each preview the admin asks for.
 export default class EmailPreviewState {
   @service currentUser;
   @service dialog;
@@ -69,8 +68,11 @@ export default class EmailPreviewState {
   #sentKey = tracked(null);
   #requestId = 0;
 
-  constructor(owner) {
+  #onRefresh;
+
+  constructor(owner, { onRefresh } = {}) {
     setOwner(this, owner);
+    this.#onRefresh = onRefresh;
   }
 
   get availableLocales() {
@@ -210,6 +212,7 @@ export default class EmailPreviewState {
     }
 
     const previewKey = this.#previewKey();
+    this.#onRefresh?.(this.#previewParams);
     try {
       const email = await EmailPreview.findPreview(this.#previewParams);
       if (requestId === this.#requestId) {

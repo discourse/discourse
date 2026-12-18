@@ -1,8 +1,5 @@
-import DiscourseRoute from "discourse/routes/discourse";
-import { i18n } from "discourse-i18n";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminEmailSettingsRoute extends DiscourseRoute {
-  titleToken() {
-    return i18n("admin.config.email.title");
-  }
+export default class AdminEmailSettingsRoute extends FeatureTabRedirectRoute {
+  featureTab = ["your-site", "email-settings", "settings"];
 }

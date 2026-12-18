@@ -1,17 +1,15 @@
 import Component from "@glimmer/component";
 import { Textarea } from "@ember/component";
+import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import EmailAdvancedTestState from "discourse/admin/lib/email-advanced-test-state";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
-// Parses a pasted email like incoming mail: today's
-// /admin/email/advanced-test (which passes its controller's `@state`) and the
-// Email › Advanced test tab.
+// Parses a pasted email like incoming mail.
 export default class AdminEmailAdvancedTest extends Component {
-  state = this.args.state ?? new EmailAdvancedTestState();
+  @service("email-advanced-test") state;
 
   <template>
     <DPageSubheader

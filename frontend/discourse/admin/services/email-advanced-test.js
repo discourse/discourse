@@ -1,11 +1,12 @@
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import Service from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 
-// The pasted email and its parsed result. Today's /admin/email/advanced-test
-// keeps it on its controller, so it survives navigating away and back.
-export default class EmailAdvancedTestState {
+// The pasted email and its parsed result in Email › Advanced test, kept
+// while the admin leaves the tab and comes back.
+export default class EmailAdvancedTest extends Service {
   /** @type {string | null} */
   @tracked email = null;
 
