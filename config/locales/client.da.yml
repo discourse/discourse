@@ -242,6 +242,8 @@ da:
         name: Polsk
       pt:
         name: Portugisisk
+      pt_BR:
+        name: Brasiliansk portugisisk
       ro:
         name: Rumænsk
       ru:
@@ -2917,6 +2919,16 @@ da:
         one: "%{count} svar"
         other: "%{count} svar"
       collapse: "Fold sammen"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fastgjort"
+        replies_count:
+          one: "%{count} svar"
+          other: "%{count} svar"
+        likes_count:
+          one: "%{count} Synes om"
+          other: "%{count} Synes om"
       no_replies: "Ingen svar, endnu."
       deleted_post_placeholder: "[slettet]"
       ignored_post_placeholder: "[ignorerede]"
@@ -3491,15 +3503,7 @@ da:
           edit_post: "Ret Indlæg"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Vis det renderede output med tilføjelser og ændringer indlejret"
-            button: "HTML"
-          side_by_side:
-            title: "Vis de renderede output-diffs ved siden af hinanden"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Vis forskellen på den rå kildekode side om side"
-            button: "Rå"
+          raw: "Rå"
       raw_email:
         displays:
           raw:
@@ -3597,8 +3601,6 @@ da:
       no_description: "Der er ingen beskrivelse for denne kategori."
       change_in_category_topic: "Rediger beskrivelse"
       latest_topics: "Seneste emner"
-      description_expand: "Vis mere"
-      description_collapse: "Vis mindre"
       already_used: "Denne farve er blevet brugt af en anden kategori"
       security: "Sikkerhed"
       security_add_group: "Tilføj en gruppe"
@@ -4350,6 +4352,42 @@ da:
         multi_tag:
           default: "Emner tagget %{tags}"
         categories: "Alle kategorier"
+    command_center:
+      clear_input: "Ryd søgning"
+      back_to_parent: "Tilbage"
+      groups:
+        recent: "Nye"
+        navigation: "Navigation"
+        user: "Konto"
+        categories: "kategorier"
+        tags: "tags"
+        users: "Brugere"
+        groups: "Grupper"
+        topics: "Emner"
+        admin: "Admin"
+        reports: "Rapporter"
+        search: "Søg"
+      scopes:
+        admin: "Admin"
+      actions:
+        insert_link: "Indsæt link"
+        upload_file: "Overfør en fil"
+        create_topic: "Nyt emne"
+        log_out: "Log ud"
+        reply_to_topic: "Besvar emne"
+        tracking_watching: "Overvåger"
+        tracking_tracking: "Følger"
+        tracking_regular: "Almindelig"
+        tracking_muted: "Stille!"
+      subtitles:
+        category: "Kategori"
+        tag: "Mærke"
+        user: "Bruger"
+        group: "Gruppe"
+        admin_page: "Admin"
+        admin_theme: "Tema"
+        admin_report: "Rapport"
+        active: "Aktiv"
   admin_js:
     type_to_filter: "Skriv for at filtrere…"
     settings: "Indstillinger"
@@ -4568,8 +4606,6 @@ da:
           title: "Spam"
         trust_levels:
           title: "Tillidsniveauer"
-        user_api:
-          title: "Bruger API"
         group_permissions:
           title: "Gruppetilladelser"
         dashboard:
@@ -4908,14 +4944,20 @@ da:
         impersonate_all_users: Efterlign enhver bruger
         user_placeholder: Indtast brugernavn
         description_placeholder: Hvad skal denne nøgle bruges til?
+        ip:
+          site: "Standard for websted"
+          default_label: "Standard for websted:"
         save: Gem
         revoked: Tilbagekaldt
-        not_shown_again: Denne nøgle vil ikke blive vist igen. Sørg for at tage en kopi før du fortsætter.
+        expires: Udløber
+        expired: Udløbet
+        never_expires: Aldrig
+        expiry:
+          title: Udløber
+          never: Aldrig
+          until: "Indtil %{date}"
         continue: Fortsæt
         scopes:
-          description: |
-            Når du bruger anvendelsesområder, kan du begrænse en API-nøgle til et bestemt sæt endepunkter.
-            Du kan også definere hvilke parametre der vil blive tilladt. Brug kommaer til at adskille flere værdier.
           title: Anvendelsesområder
           read_only: Læs kun
           global: Globalt
@@ -5455,6 +5497,7 @@ da:
             text: "Efter sidehoved"
           footer:
             text: "Sidefod"
+          email: "E-mail"
           embedded_scss:
             text: "Indlejret CSS"
           color_definitions:
@@ -5579,7 +5622,10 @@ da:
         test_email_address: "e-mail-adress der skal testes"
         send_test: "Send test e-mail"
         sent_test: "sendt!"
-        preview_digest_desc: "Forhåndsvis indholdet af de opsamlings-emails der sendes til inaktive brugere"
+        preview_types:
+          digest: "Statistik"
+        preview_default_theme: "Standard for websted"
+        preview_subject: "Emne"
         refresh: "Opdatér"
         send_digest_label: "Send dette resultat til:"
         send_digest: "Send"
@@ -5588,7 +5634,6 @@ da:
         html: "html"
         text: "text"
         html_preview: "Forhåndsvisning af E-mail"
-        no_result: "Ingen resultater for sammenfatning."
         reply_key: "Svar nøgle"
         incoming_emails:
           from_address: "Fra"
@@ -5662,6 +5707,8 @@ da:
           modal_title: "Detaljer"
           no_previous: "Der er ingen forrig værdi."
           deleted: "Ingen ny værdi. Rækken blev slettet."
+          api_key_allowed_ips_default: "Standard for websted"
+          api_key_allowed_ips_none: "Ingen"
           actions:
             delete_user: "slet bruger"
             change_trust_level: "skift tillidsniveau"
@@ -5891,6 +5938,15 @@ da:
             type:
               key: "type"
               type: "streng"
+        tabs:
+          template: "Skabelon"
+          translations: "Oversættelser"
+        translations:
+          kinds:
+            description: "Beskrivelse"
+            choice: "Mulighed"
+          save: "Gem oversættelse"
+          preview: "Forhåndsvisning"
         field_placeholders:
           id: "indtast-id-her"
           choices:
@@ -5902,6 +5958,13 @@ da:
         help: "Brug dette værktøj til at udgive dig for en anden bruger til brug for debugging. Du skal logge ud når du er færdig."
         not_found: "Den bruger findes ikke."
         invalid: "Beklager, du kan ikke udgive dig for den bruger."
+      bot_roles:
+        timeframe:
+          day: "1 dag"
+          week: "1 uge"
+          custom: "Brugerdefineret dato og tid"
+          forever: "Forevigt"
+        until: "Indtil %{date}"
       users:
         title: "Brugere"
         create: "Tilføj admin-bruger"

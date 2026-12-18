@@ -2,7 +2,6 @@
 import { EventDispatcher } from "@ember/-internals/views";
 import Component from "@ember/component";
 import EmberObject from "@ember/object";
-import { actionModifier } from "./ember-action-modifier.js";
 
 /**
  * Classic Ember components (i.e. "@ember/component") rely upon "event
@@ -34,19 +33,11 @@ import { actionModifier } from "./ember-action-modifier.js";
  *   component to add its own event listeners for standard event handlers (e.g.
  *   `click`, `mouseDown`, `submit`, etc.).
  *
- * - Configures an instance initializer that invokes
- *   `rewireActionModifier(appInstance)` to redefine the `action` modifier with
- *   a substitute that uses `addEventListener`.
- *
  * @param {Application} app
  */
 export function normalizeEmberEventHandling(app) {
   eliminateClassicEventDelegation();
   rewireClassicComponentEvents(app);
-  app.instanceInitializer({
-    name: "rewire-action-modifier",
-    initialize: (appInstance) => rewireActionModifier(appInstance),
-  });
 }
 
 /**
@@ -154,21 +145,6 @@ function rewireClassicComponentEvents(app) {
       this._super(...arguments);
     },
   });
-}
-
-/**
- * Registers Discourse's custom `action` modifier in the container so that
- * `{{action}}` in templates resolves to our `addEventListener`-based
- * implementation instead of Ember's removed built-in.
- *
- * @param {ApplicationInstance} appInstance
- */
-function rewireActionModifier(appInstance) {
-  // Ember's built-in `action` modifier was removed in Ember 6.0 (RFC #1006). When the Glimmer VM encounters
-  // `{{action}}` in a template, it calls `ResolverImpl.lookupModifier("action", owner)`. That method first checks
-  // `BUILTIN_MODIFIERS` (which no longer includes "action"), then falls back to `owner.factoryFor("modifier:action")`.
-  // By registering our custom modifier in the container, it gets picked up by that fallback path.
-  appInstance.register("modifier:action", actionModifier);
 }
 
 function setupComponentEventListeners(component, allEventMethods) {

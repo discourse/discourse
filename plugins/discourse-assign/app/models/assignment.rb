@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "../../lib/discourse_assign/assignment_permissions"
-
 class Assignment < ActiveRecord::Base
   VALID_TYPES = %w[topic post].freeze
 
@@ -123,7 +121,7 @@ class Assignment < ActiveRecord::Base
       update!(active: true)
       ActiveRecord.after_all_transactions_commit do
         Jobs.enqueue(:assign_notification, assignment_id: id)
-        publish_topic_assignment
+        DiscourseAssign::AssignmentPublisher.assigned(self)
       end
     end
   end
@@ -139,39 +137,6 @@ class Assignment < ActiveRecord::Base
         assignment_id: id,
       )
     end
-  end
-
-  def publish_topic_assignment
-    return if !assigned_to
-
-    allowed_user_ids =
-      DiscourseAssign::AssignmentPermissions.assignable_user_ids(target || topic).pluck(:id)
-    return if allowed_user_ids.blank?
-
-    if target_type == "Topic" && SiteSetting.assign_allow_multiple_topic_assignees
-      MessageBus.publish(
-        "/staff/topic-assignment",
-        { type: "changed", topic_id: },
-        user_ids: allowed_user_ids,
-      )
-      return
-    end
-
-    serializer_class = assigned_to_user? ? BasicUserSerializer : BasicGroupSerializer
-    MessageBus.publish(
-      "/staff/topic-assignment",
-      {
-        type: "assigned",
-        topic_id: topic_id,
-        post_id: target.is_a?(Post) && target.id,
-        post_number: target.is_a?(Post) && target.post_number,
-        assigned_type: assigned_to_type,
-        assigned_to: serializer_class.new(assigned_to, scope: Guardian.new, root: false).as_json,
-        assignment_note: note,
-        assignment_status: status,
-      },
-      user_ids: allowed_user_ids,
-    )
   end
 
   private

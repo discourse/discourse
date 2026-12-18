@@ -318,6 +318,8 @@ he:
         name: פולנית
       pt:
         name: פורטוגלית
+      pt_BR:
+        name: פורטוגלית ברזילאית
       ro:
         name: רומנית
       ru:
@@ -2871,7 +2873,6 @@ he:
       verify_button: "המשך"
       code_resent: "שלחנו קוד חדש."
       use_different_email: "להשתמש בכתובת דוא״ל חלופית"
-      use_password_instead: "להיכנס עם הסיסמה שלך במקום"
       signup_title: "יצירת חשבון משלך"
       account_ready_continue: "המשך"
       username_label: "שם משתמש"
@@ -3920,6 +3921,19 @@ he:
         other: "שתי תגובות"
       collapse: "צמצום"
       collapse_parent: "צמצום שרשור ההורה"
+      minimap:
+        aria_value_op: "פוסט מקורי"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "נעוץ"
+        replies_count:
+          one: "תגובה"
+          two: "שתי תגובות"
+          other: "שתי תגובות"
+        likes_count:
+          one: "לייק %{count}"
+          two: "%{count} לייקים"
+          other: "%{count} לייקים"
       no_replies: "עדיין אין תגובות."
       deleted_post_placeholder: "[נמחק]"
       ignored_post_placeholder: "[זכה להתעלמות]"
@@ -4661,15 +4675,8 @@ he:
           edit_post: "עריכת פוסט"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "הצג את הפלט עם תוספות והסרות בתוכו"
-            button: "HTML"
-          side_by_side:
-            title: "הצג את הפרשי הפלט אחד ליד השני"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "הצגת הבדלי המקור הגולמיים זה לצד זה"
-            button: "גולמי"
+          content: "תוכן"
+          raw: "גולמי"
       raw_email:
         displays:
           raw:
@@ -4804,8 +4811,6 @@ he:
       no_description: "אנא הוסיפו תיאור לקטגוריה זו."
       change_in_category_topic: "עריכת תיאור"
       latest_topics: "נושאים אחרונים"
-      description_expand: "להציג יותר"
-      description_collapse: "להציג פחות"
       already_used: "הצבע הזה בשימוש על ידי קטגוריה אחרת"
       color_palette: "ערכת צבעים"
       security: "אבטחה"
@@ -5894,6 +5899,49 @@ he:
         categories: "כל הקטגוריות"
     language_switcher:
       title: "החלפת שפת האתר"
+    command_center:
+      clear_input: "פינוי החיפוש"
+      back_to_parent: "חזרה"
+      groups:
+        recent: "לאחרונה"
+        navigation: "ניווט"
+        user: "חשבון"
+        categories: "קטגוריות"
+        tags: "תגיות"
+        users: "משתמשים"
+        groups: "קבוצות"
+        topics: "נושאים"
+        admin: "הנהלה"
+        reports: "דוחות"
+        admin_settings: "הגדרות האתר"
+        search: "חיפוש"
+      scopes:
+        admin: "הנהלה"
+      actions:
+        insert_link: "הוספת קישור"
+        upload_file: "העלאת קובץ"
+        create_topic: "נושא חדש"
+        edit_category: "עריכת קטגוריה"
+        color_mode: "מצב צבע"
+        log_out: "התנתקות"
+        reply_to_topic: "הגב לנושא"
+        bookmark_topic: "סימון נושא"
+        edit_topic_bookmark: "עריכת סימניית נושא"
+        share_topic: "שיתוף נושא"
+        tracking_watching: "צופים"
+        tracking_tracking: "מעקב"
+        tracking_regular: "רגילה"
+        tracking_muted: "בהשתקה"
+      subtitles:
+        category: "קטגוריה"
+        tag: "תגית"
+        user: "משתמש"
+        group: "קבוצה"
+        admin_page: "הנהלה"
+        admin_theme: "תמה"
+        admin_report: "דוח"
+        admin_upcoming_change: "שינוי צפוי"
+        active: "פעיל"
   admin_js:
     type_to_filter: "יש להקליד לסינון…"
     settings: "הגדרות"
@@ -6297,9 +6345,6 @@ he:
         trust_levels:
           title: "דרגות אמון"
           header_description: "הגדרת דרגות האימון מאפשרת לך לכוון את הדרישות וההתראות למערכת ההתקדמות של הקהילה שלך, שמקדמת משתמשים אוטומטית לדרגות אמון גבוהות יותר עקב הפגנת מעורבות עקבית וחיובית מול הפורום"
-        user_api:
-          title: "API של משתמש"
-          header_description: "להגדיר אילו קבוצות משתמשים יכולות לגשת ל־API, לרבות גבולות הרשאות"
         group_permissions:
           title: "הרשאות קבוצתיות"
           header_description: "כל הרשאות היישום הקבוצתיות מנוהלות כאן, הן שולטות בגישה למגוון יכולות ב־Discourse"
@@ -6424,9 +6469,6 @@ he:
             server_settings:
               title: "הגדרות שרת"
               header_description: "הגדרת תצורת הודעות דוא״ל שנשלחות לחברי הקהילה שלך"
-            preview_summary:
-              title: "תצוגה מקדימה של תמצית"
-              header_description: "תצוגה מקדימה של הודעת סיכום שנשלחת בדוא״ל למשתמשים לא פעילים"
             advanced_test:
               title: "בדיקה מתקדמת"
               header_description: "הצגה של האופן בו תהליכי Discourse קיבלו הודעות דוא״ל"
@@ -6477,7 +6519,6 @@ he:
           header_description: "תוספים מחזקים את הקהילה שלך עם יכולות נוספות. תוספים מותקנים מראש ומותאמים אישית מפורטים להלן."
         api_keys:
           title: "מפתחות API"
-          header_description: "יכולת מפתחות ה־API מאפשר לך לשלב את Discourse מול מערכות חיצוניות ולבצע פעולות אוטומטית. מנהלים יכולים ליצור מפתחות עם תחומי הרשאה מסוימים כדי לשלוט בגישה למשאבים ולנתונים רגישים. תחומי הרשאה מגבילים יכולות, כדי לשפר את אבטחת המידע."
           keywords: "אסימון|טווח|היקף"
         webhooks:
           title: "התליות (Webhooks)"
@@ -6769,7 +6810,6 @@ he:
         no_custom_groups: "יצירת קבוצה מותאמת אישית"
       api_keys:
         title: "מפתחות API"
-        description: "יכולת מפתחות ה־API מאפשר לך לשלב את Discourse מול מערכות חיצוניות ולבצע פעולות אוטומטית. מנהלים יכולים ליצור מפתחות עם תחומי הרשאה מסוימים כדי לשלוט בגישה למשאבים ולנתונים רגישים. תחומי הרשאה מגבילים יכולות, כדי לשפר את אבטחת המידע."
         add: "הוספת מפתח API"
         edit: "עריכה"
         save: "שמירה"
@@ -6782,6 +6822,8 @@ he:
         revoked: "נשל"
         delete: מחיקה לצמיתות
         no_api_keys: "עדיין אין לך מפתחות API עדיין."
+        ip_access:
+          any: "כלשהו"
       api:
         generate_master: "יצירת מפתח ראשי ל־API"
         none: "אין מפתחות API פעילים כרגע."
@@ -6810,15 +6852,21 @@ he:
         single_user: "משתמש בודד"
         user_placeholder: נא להקליד שם משתמש
         description_placeholder: למה ישמש המפתח הזה?
+        ip:
+          site: "ברירת המחדל של האתר"
+          default_label: "ברירת המחדל של האתר:"
         save: שמירה
         revoked: נשל
+        expires: תפוג
+        expired: לא בתוקף
+        never_expires: לעולם לא
+        expiry:
+          title: תפוג
+          never: לעולם לא
+          until: "עד %{date}"
         delete: מחיקה לצמיתות
-        not_shown_again: המפתח הזה לא יוצג עוד. נא לוודא שהעתקת אותו לפני המשך הפעילות שלך.
         continue: המשך
         scopes:
-          description: |
-            בעת שימוש בתחומים, ניתן להגביל מפתח API לקבוצה מסוימת של נקודות גישה.
-            ניתן גם להגדיר אילו משתנים יורשו. ניתן להשתמש בפסיקים כדי להפריד מגוון ערכים.
           title: תחומים
           one_or_more: יש לבחור לפחות תחום אחד.
           granular: נקודתי
@@ -7611,6 +7659,7 @@ he:
           footer:
             text: "תחתית"
             title: "HTML בסיסי שיעובד בתחתית העמוד."
+          email: "דוא״ל"
           embedded_scss:
             text: "CSS משולב"
             title: "CSS שיש לכלול כשההערות מ־Discourse מוטמעות באתר אחר"
@@ -7786,7 +7835,6 @@ he:
         settings: "הגדרות"
         templates: "תבניות"
         templates_title: "תבניות דוא״ל"
-        preview_digest: "תצוגה מקדימה של תמצית"
         advanced_test:
           title: "בדיקה מתקדמת"
           desc: "הצגה כיצד Discourse מעבד הודעות שהתקבלו. כדי לאפשר עיבוד נכון של הודעת הדוא״ל נא להדביק את הודעת הדוא״ל במלואה."
@@ -7812,7 +7860,10 @@ he:
         send_test: "שליחת הודעת דוא״ל בדיקה"
         sent_test: "נשלח!"
         delivery_method: "שיטת העברה"
-        preview_digest_desc: "תצוגה מקדימה של הודעת סיכום שנשלחת בדוא״ל למשתמשים לא פעילים. "
+        preview_types:
+          digest: "תקציר"
+        preview_default_theme: "ברירת המחדל של האתר"
+        preview_subject: "נושא"
         refresh: "רענן"
         send_digest_label: "שילחו תוצאה זו אל:"
         send_digest: "שליחה"
@@ -7822,7 +7873,6 @@ he:
         text: "טקסט"
         html_preview: "תצוגה מקדימה של תוכן הדוא״ל"
         last_seen_user: "משתמש שנראה לאחרונה:"
-        no_result: "לא נמצאו תוצאות לתמצית."
         reply_key: "מפתח תגובה"
         post_link_with_smtp: "הגדרות פרסום ו־SMTP"
         skipped_reason: "דילוג על סיבה"
@@ -7905,6 +7955,8 @@ he:
           no_previous: "אין ערך קודם."
           deleted: "אין ערך חדש. הרשומה נמחקה."
           filter_date_time: "סינון תאריך ושעה"
+          api_key_allowed_ips_default: "ברירת המחדל של האתר"
+          api_key_allowed_ips_none: "ללא"
           actions:
             permanently_delete_post_revisions: "מחיקת המהדורות של הפוסט לצמיתות"
             delete_user: "מחיקת משתמש"
@@ -8196,6 +8248,15 @@ he:
               description: "לשדות קלט, אפשר לציין את סוג הקלט הצפוי (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "תצוגה מקדימה של תבנית"
+        tabs:
+          template: "תבנית"
+          translations: "תרגומים"
+        translations:
+          kinds:
+            description: "תיאור"
+            choice: "אפשרות"
+          save: "שמירת תרגום"
+          preview: "תצוגה מקדימה"
         field_placeholders:
           validations: "נא למלא כאן אמצעי וידוא"
           id: "למלא-מזהה-כאן"
@@ -8219,6 +8280,12 @@ he:
         not_found: "לא ניתן למצוא את המשתמש הזה."
         invalid: "סליחה, אך אינך מורשה להתחזות למשתמש הזה."
         error: "אופס, אירעה שגיאה בלתי צפויה."
+      bot_roles:
+        timeframe:
+          day: "יום"
+          custom: "תאריך ושעה מותאמים אישית"
+          forever: "לנצח"
+        until: "עד %{date}"
       users:
         title: "משתמשים"
         description: "הצגת וניהול משתמשים."
@@ -8780,6 +8847,8 @@ he:
           modal_no: "לא, להחיל את השינוי מעתה ואילך"
         simple_list:
           add_item: "הוספת פריט…"
+        ip_address_list:
+          remove_entry: "הסרת %{entry}"
         json_schema:
           edit: הפעלת העורך
           modal_title: "עריכת %{name}"

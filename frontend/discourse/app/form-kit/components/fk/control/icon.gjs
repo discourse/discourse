@@ -3,8 +3,6 @@ import FKBaseControl from "discourse/form-kit/components/fk/control/base";
 import DIconGridPicker from "discourse/ui-kit/d-icon-grid-picker";
 
 export default class FKControlIcon extends FKBaseControl {
-  static controlType = "icon";
-
   @action
   handleInput(value) {
     this.args.field.set(value);

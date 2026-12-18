@@ -12,7 +12,7 @@ Live adds lightweight WebRTC live rooms to Discourse without proxying audio/vide
   - `Live::RoomBroadcaster`: emits participant snapshots to `/live/rooms/:id` MessageBus channels so Ember clients can update sidebars in real time.
   - `Live::DirectoryBroadcaster`: keeps the sidebar list in sync across clients by broadcasting CRUD events to `/live/rooms/index`. Skips ephemeral rooms, which never appear in the directory.
   - `Live::EphemeralRoomManager`: the only entry point for creating ephemeral rooms, plus their TTL-based reaping (driven by a scheduled job). Contract in [ephemeral-rooms.md](./ephemeral-rooms.md).
-  - `Live::SignalRelay`: relays raw WebRTC SDP/ICE payloads between peers via MessageBus without touching media data (mesh rooms only).
+  - `Live::SignalRelay`: relays raw WebRTC SDP/ICE payloads between peers via MessageBus without touching media data (mesh rooms only). Signals go to `/live/rooms/:id/signal`, whose backlog expires two minutes after the last signal; clients subscribe from the position the join response returns.
   - `Live::Livekit`: mints short-lived, least-privilege LiveKit access tokens (HS256 JWT) and resolves whether a room is eligible for the SFU per `live_livekit_room_policy`. `Live::Livekit::RoomServiceClient` mirrors kicks, role changes, and room deletion to the LiveKit server best-effort via Twirp-JSON.
 - **Controllers**
   - `RoomsController` exposes CRUD, join/leave, participant, and signaling endpoints.
@@ -38,7 +38,7 @@ Live adds lightweight WebRTC live rooms to Discourse without proxying audio/vide
 2. Clients refresh presence with `POST /live/rooms/:id/heartbeat` every 10 seconds (TTL is 30 seconds) without re-broadcasting participants.
 3. On mesh calls, each participant receiving the broadcast spins up `RTCPeerConnection` objects (only lower user IDs send offers to avoid glare) and relays SDP/ICE payloads via `POST /live/rooms/:id/signal`. On LiveKit calls the client instead opens a single connection to the SFU and publishes/subscribes there; the `signal` endpoint rejects payloads for those rooms.
 4. Audio flows directly peer-to-peer (or through the site's own LiveKit server); Discourse only transports JSON signaling events.
-5. Sidebar avatars and the room screen update automatically as MessageBus notifications arrive — the roster is driven by Redis presence on both transports, never by media state.
+5. Sidebar avatars and the room screen update automatically as MessageBus notifications arrive — the roster is driven by Redis presence on both transports, never by media state. A member whose presence lapses while their participant session is still resumable stays on the roster flagged `reconnecting`: mesh media may still be flowing to them, so they must never become invisible listeners.
 
 ## Room chat
 

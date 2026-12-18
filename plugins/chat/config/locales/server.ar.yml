@@ -256,7 +256,6 @@ ar:
       notification_title_direct_message: "رسالة مع القناة %{channel_name}"
     personal_chat: "الدردشة الشخصية"
     onebox:
-      inline_to_message: "الرسالة #%{message_id} بواسطة %{username} - #%{chat_channel}"
       inline_to_channel: "الدردشة #%{chat_channel}"
       inline_to_topic_channel: "دردشة للموضوع %{topic_title}"
       inline_to_thread: "%{thread_title} - #%{chat_channel}"

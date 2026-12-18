@@ -152,9 +152,13 @@ class DirectoryItemsQuery
   def order_by_user_field(items, order, direction, default_order)
     user_field_scope = guardian.is_staff? ? UserField.all : UserField.public_fields
     user_field = user_field_scope.find_by(name: order)
-    return items.order(default_order => direction, :id => :asc) if user_field.blank?
+    if user_field.blank? || !guardian.public_can_see_profiles?
+      return items.order(default_order => direction, :id => :asc)
+    end
 
     field_name = "#{User::USER_FIELD_PREFIX}#{user_field.id}"
+    visible = guardian.can_see_profile_sql
+    visible = "(#{visible} AND users.trust_level > 0)" if guardian.anonymous?
     value_order =
       if user_field.number?
         value_sql = UserField.number_value_sql("user_custom_fields.value")
@@ -164,12 +168,13 @@ class DirectoryItemsQuery
       end
 
     items
+      .joins(:user)
       .joins(
         ActiveRecord::Base.sanitize_sql_array(
           [
             "LEFT OUTER JOIN user_custom_fields ON " \
               "user_custom_fields.user_id = directory_items.user_id AND " \
-              "user_custom_fields.name = ?",
+              "user_custom_fields.name = ? AND #{visible}",
             field_name,
           ],
         ),
@@ -180,6 +185,7 @@ class DirectoryItemsQuery
         ),
       )
       .order(value_order)
+      .order("directory_items.id ASC")
   end
 
   def prioritize_user!(items, period_type:, page:, group_name:, excluded_user_ids:)

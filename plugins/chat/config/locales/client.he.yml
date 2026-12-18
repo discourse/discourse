@@ -694,6 +694,9 @@ he:
         options:
           frequent: "תגובות הרגש הנפוצות ביותר בשיחה"
           custom: "תגובות רגש מותאמות אישית"
+      command_center:
+        group: "צ׳אט"
+        chat_with_group: "צ׳אט עם %{group}"
     notifications:
       chat_invitation: "נשלחה אליך הזמנה להצטרף לערוץ צ׳אט"
       chat_invitation_html: "<span>הוזמנת להצטרף לערוץ צ׳אט על ידי</span> <span>%{username}</span>"

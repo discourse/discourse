@@ -829,6 +829,16 @@ de:
         options:
           frequent: "Häufigste Chat-Reaktionen"
           custom: "Benutzerdefinierte Reaktionen"
+      command_center:
+        group: "Chat"
+        channel_subtitle: "Chat-Kanal"
+        dm_subtitle: "Direktnachricht"
+        new_message: "Neue Chat-Nachricht"
+        toggle_drawer: "Chat-Bereich öffnen/schließen"
+        chat_with_user: "Chatte mit @%{username}"
+        chat_with_group: "Chatte mit %{group}"
+        user_cannot_chat: "Der Chat ist für @%{username} nicht verfügbar."
+        group_cannot_chat: "Der Chat ist für die Gruppe %{group} nicht verfügbar."
     notifications:
       chat_invitation: "hat dich eingeladen, einem Chat-Kanal beizutreten"
       chat_invitation_html: "<span>%{username}</span> <span>hat dich eingeladen, einem Chat-Kanal beizutreten</span>"

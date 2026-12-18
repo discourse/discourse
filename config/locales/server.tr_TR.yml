@@ -55,6 +55,7 @@ tr_TR:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -674,21 +675,6 @@ tr_TR:
       body: |
         %{group_name} adlı gruba katılma talebiniz kabul edildi ve artık üyesiniz.
   education:
-    until_posts:
-      one: "%{count} gönderi"
-      other: "%{count} gönderi"
-    "new-topic": |
-      %{site_name}'a katkıda bulunduğunuz için teşekkürler!
-
-      Gönderi paylaşmadan önce lütfen bu konuyu ilgili tartışmalarla gruplandırmak için bir kategori veya etiket seçin, böylece başkalarının bu konuyu kolayca bulmasını sağlayabilirsiniz.
-
-      Topluluğumuza katılımla ilgili daha fazla ipucu ve tavsiye için [topluluk kurallarımıza göz atın](%{base_path}/guidelines).
-    "new-reply": |
-      %{site_name} sitesine katkıda bulunduğunuz için teşekkürler!
-
-      Unutmayın, hepimiz gerçek insanlarız. Lütfen diğer topluluk üyelerine karşı nazik olun.
-
-      Topluluğumuza katılımla ilgili daha fazla ipucu ve tavsiye için [topluluk kurallarımıza göz atın](%{base_path}/guidelines).
     dominating_topic: Bu konuda çok fazla gönderi paylaştınız! Başkalarına da katılma fırsatı vermeyi düşünün.
     get_a_room:
       one: '%{reply_username} adlı kullanıcıya kez yanıt verdiniz, bunun yerine ona bir kişisel mesaj gönderebileceğinizi biliyor muydunuz?'
@@ -806,6 +792,9 @@ tr_TR:
             linkable_type:
               invalid: "geçerli değil"
         api_key:
+          attributes:
+            expires_at:
+              in_the_past: "gelecekte olmalı."
           base:
             at_least_one_granular_scope: "en az bir tane seçilmeli"
       <<: *errors
@@ -837,8 +826,6 @@ tr_TR:
     invalid_date: "Tarih geçersiz bir formatta, DD-MM-YYYY kullanın"
   category:
     topic_prefix: "%{category} kategorisi hakkında"
-    replace_paragraph: "(Bu ilk paragrafı yeni kategorinizin kısa bir açıklaması ile değiştirin. Bu kılavuz kategori seçim alanında görünecek, bu nedenle 200 karakterin altında tutmaya çalışın)."
-    post_template: "%{replace_paragraph}\n\nDaha uzun bir açıklama için veya kategori yönergeleri ya da kuralları oluşturmak için aşağıdaki paragrafları kullanın:\n\n- İnsanlar neden bu kategoriyi kullanmalı? Bu kategori ne için?\n\n- Bu kategorinin halihazırda sahip olduğumuz diğer kategorilerden tam olarak farkı nedir?\n\n- Bu kategorideki konular genel olarak neleri içermelidir?\n\n- Bu kategoriye ihtiyacımız var mı? Başka bir kategori veya alt kategori ile birleştirebilir miyiz?\n"
     errors:
       not_found: "Kategori bulunamadı!"
       self_lockout: "Kendi erişiminizi kaldıracak şekilde kategori izinlerini değiştirmek üzeresiniz. Devam etmek istediğinizden emin misiniz?"
@@ -1772,7 +1759,6 @@ tr_TR:
     allow_uncategorized_topics: "Konuların kategorisiz oluşturulmasına izin verin. UYARI: Kategorize edilmemiş konular varsa bu özelliği kapatmadan önce bunları yeniden kategorize etmeniz gerekir."
     allow_duplicate_topic_titles: "Aynı, yinelenen başlıklara sahip konulara izin verin."
     unique_posts_mins: "Bir kullanıcının aynı içeriğe sahip bir gönderiyi tekrar yapabilmesi için kaç dakika geçmesi gerektiği"
-    educate_until_posts: "Kullanıcı ilk (n) yeni gönderisini yazmaya başladığında, oluşturucuda açılır yeni kullanıcı eğitim panelini gösterin."
     title: "Bu sitenin adı. Anonim kullanıcılar dahil tüm ziyaretçiler tarafından görülebilir. Bu başlığı değiştirdiğinizde, PWA kullanıcılarına uygulamayı güncellemeleri veya kaldırmaları istenen bir uyarı gönderilebileceğini unutmayın."
     site_description: "Bu siteyi bir cümleyle tanımlayın. Anonim kullanıcılar dahil tüm ziyaretçiler tarafından görülebilir."
     short_site_description: "Birkaç kelimelik kısa açıklama. Anonim kullanıcılar dahil tüm ziyaretçiler tarafından görülebilir."
@@ -2483,7 +2469,6 @@ tr_TR:
     show_preview_for_form_templates: "Form şablonları özelliği için ön izlemeyi etkinleştirin"
     lazy_load_categories_groups: "Kategori bilgilerini yalnızca bu gruplardaki kullanıcılar için tembel olarak yükleyin. Bu, çok sayıda kategoriye sahip sitelerde performansı artırır."
     enable_auto_grid_images: "Bestecide 3 veya daha fazla görüntü yüklendiğinde görüntüleri otomatik olarak [grid] etiketlerine sarar."
-    enable_new_checkbox_style: "FormKit onay kutuları için yeniden tasarlanan onay kutusu stilini etkinleştirin."
     experimental_impersonation_time_limit_minutes: "Taklit oturumu otomatik olarak sonlandırılmadan önce geçen süre."
     page_loading_indicator: "Discourse içinde sayfa geçişleri sırasında görünen yükleme göstergesini yapılandırın. \"Spinner\" bir tam sayfa göstergesidir. \"Slider\" ekranın üst kısmındaki dar bir çubuğu gösterir."
     show_user_menu_avatars: "Kullanıcı menüsünde kullanıcı avatarlarını göster"
@@ -2501,9 +2486,7 @@ tr_TR:
     nested_replies_default_sort: "İç içe geçmiş yanıtlar görünümü için varsayılan sıralama algoritması."
     nested_replies_max_depth: "İzleme dizisi içindeki yanıtlar için maksimum görüntüleme derinliği. Bu derinliği aşan gönderilerde \"Bu izleme dizisine devam et\" bağlantısı görüntülenir."
     nested_replies_cap_nesting_depth: "Yanıtların iç içe geçmesini maksimum görsel derinlikte sınırla. Bu özellik etkinleştirildiğinde, en alt düzeydeki yanıtlar alt öğeler yerine eş düzey öğeler olarak yeniden sınıflandırılır."
-    floating_dismiss_topics_on_mobile: "Daha kolay erişim ve konu listesinin üst kısmında yer açmak için mobil cihazlarda konu listesi üzerinde yüzen bir “Kapat...” düğmesi gösterir."
     enable_simplified_category_creation: "Daha az seçenek ve daha temiz bir arayüz ile basitleştirilmiş kategori oluşturma akışını etkinleştirir."
-    reporting_improvements: "Discourse'un yönetici raporlarının gezinme, tasarım ve kullanılabilirlik özelliklerinde iyileştirmeler."
     modernize_foundation_theme: "Bu değişiklik, Discourse'daki Foundation temasına tasarım değişiklikleri getiriyor."
     errors:
       invalid_css_color: "Geçersiz renk. Bir renk adı veya hex değeri girin."
@@ -3046,6 +3029,18 @@ tr_TR:
       (Bu indirme işlemini talep etmediyseniz ciddi şekilde endişelenmelisiniz; birinin sitenize yönetici erişimi var).
     no_token: |
       Üzgünüz, bu yedekleme indirme bağlantısı zaten kullanılmış veya süresi dolmuş.
+  bot_roles:
+    timeframes:
+      day: "1 gün"
+      week: "1 hafta"
+      forever: "sonsuza dek"
+    confirm:
+      grant: "Yönetici Erişimi Ver"
+      cancel: "İptal et"
+    audit:
+      active: "aktif mi"
+      revoked: "i̇ptal edildi"
+      expired: "süresi doldu"
   admin_confirmation_mailer:
     title: "Yönetici Onayı"
     subject_template: "[%{email_prefix}] Yeni Yönetici Hesabını Onaylayın"
@@ -3100,6 +3095,9 @@ tr_TR:
     spam: "Gönderinize **istenmeyen içerik** bayrağı eklendi: Topluluk, bunun bir reklam olduğunu düşünüyor, beklendiği gibi yararlı veya konuyla ilgili olmak yerine doğası gereği aşırı tanıtım amaçlı."
     notify_moderators: "Gönderinize **moderatörün dikkatine** bayrağı eklendi: Topluluk, gönderi hakkında bir personelin manuel müdahalesini gerektiren bir şey olduğunu düşünüyor."
     needs_approval: "Gönderiniz **onay için** işaretlendi: [topluluk kurallarımıza](%{base_path}/guidelines) uygunluğunu sağlamak için bir personel tarafından incelenmek üzere otomatik olarak sıraya alındı."
+    removal:
+      chat_message: "sohbet mesajı"
+      comment: "yorum"
     responder:
       off_topic: "Gönderiye **konu dışı** bayrağı eklendi: Topluluk, şu anda başlık ve ilk gönderi tarafından tanımlandığı şekliyle bunun konuya uygun olmadığını düşünüyor."
       inappropriate: "Gönderiye **uygunsuz** bayrağı eklendi: Topluluk, bunun saldırganca, taciz içerikli, nefret söylemli olduğunu veya [topluluk kılavuzumuzu] (%{base_path}/guidelines) ihlal ettiğini düşünüyor."
@@ -4869,13 +4867,6 @@ tr_TR:
                 label: "Kaydol"
               invite_only:
                 label: "Sadece davetliler"
-          must_approve_users:
-            description: "Üye hesaplarını onaylamak istiyor musunuz?"
-            choices:
-              "no":
-                label: "Hayır, yeni üyeler hemen katılabilir"
-              "yes":
-                label: "Evet, yeni üyelerin moderatörler tarafından onaylanması gerekiyor"
   search_logs:
     graph_title: "Arama Sayısı"
   onebox:

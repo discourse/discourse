@@ -7,43 +7,46 @@ module ::Documentation
     skip_before_action :check_xhr, only: %i[redirect_url]
 
     def redirect_url
-      # if there is a `topic` parameter provided. try to redirect to the corresponding topic
-      if params.include?(:topic)
-        topic = Topic.find_by(id: params[:topic].to_i)
-        begin
-          guardian.ensure_can_see!(topic)
-        rescue Discourse::InvalidAccess => ex
-          raise(SiteSetting.detailed_404 ? ex : Discourse::NotFound)
-        end
+      return redirect_to_homepage if params[:topic].blank?
+      raise Discourse::NotFound unless params[:topic].to_s.match?(/\A\d+\z/)
 
-        url = topic.relative_url
-        url += ".json" if request.format.json?
-
-        redirect_to "#{url}#{prepare_url_query_params}"
-        return
+      topic = Topic.find_by(id: params[:topic])
+      begin
+        guardian.ensure_can_see!(topic)
+      rescue Discourse::InvalidAccess => ex
+        raise(SiteSetting.detailed_404 ? ex : Discourse::NotFound)
       end
 
-      # if a topic was not provided try to redirect to the default homepage, if one was set
-      redirect_to_homepage
+      url = topic.relative_url
+      url += ".json" if request.format.json?
+      redirect_to with_query_params(url)
     end
 
     private
 
     def redirect_to_homepage
-      if SiteSetting.documentation_homepage.present?
-        redirect_to "#{SiteSetting.documentation_homepage}#{prepare_url_query_params}"
-        return
+      homepage = SiteSetting.documentation_homepage
+      raise Discourse::NotFound if homepage.blank?
+
+      allow_other_host = homepage.match?(%r{\A(?:https?:)?//}i)
+      if !allow_other_host && homepage.start_with?("/")
+        base_path = Discourse.base_path
+        local_path = homepage.split(/[?#]/, 2).first
+        unless local_path == base_path || local_path.start_with?("#{base_path}/")
+          homepage = path(homepage)
+        end
       end
 
-      # fallback to 404
-      raise Discourse::NotFound
+      redirect_to with_query_params(homepage), allow_other_host:
     end
 
-    def prepare_url_query_params
+    def with_query_params(url)
       query_parameters = request.query_parameters.except(:topic)
-      return "" if query_parameters.empty?
+      return url if query_parameters.empty?
 
-      "?#{Rack::Utils.build_nested_query(query_parameters)}"
+      base, marker, fragment = url.partition("#")
+      separator = base.include?("?") ? "&" : "?"
+      "#{base}#{separator}#{Rack::Utils.build_nested_query(query_parameters)}#{marker}#{fragment}"
     end
   end
 end

@@ -213,7 +213,6 @@ sk:
       notification_title_channel: "správa v %{channel_name}"
     personal_chat: "osobný chat"
     onebox:
-      inline_to_message: "Správa #%{message_id} od %{username} – #%{chat_channel}"
       inline_to_channel: "Chat #%{chat_channel}"
       inline_to_topic_channel: "Chat pre tému %{topic_title}"
       inline_to_thread: "%{thread_title} - #%{chat_channel}"

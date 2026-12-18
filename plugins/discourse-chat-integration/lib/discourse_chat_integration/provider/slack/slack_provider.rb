@@ -92,7 +92,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
 
   def self.verify_slack_access_token!(token)
     http = slack_api_http
-    req = Net::HTTP::Post.new(URI("https://slack.com/api/auth.test"))
+    req = FinalDestination::HTTP::Post.new(URI("https://slack.com/api/auth.test"))
     req.set_form_data(token: token)
     response = http.request(req)
 
@@ -272,7 +272,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
     # <!--SLACK_CHANNEL_ID=#{@channel_id};SLACK_TS=#{@requested_thread_ts}-->
     slack_thread_regex = /<!--SLACK_CHANNEL_ID=([^;.]+);SLACK_TS=([0-9]{10}.[0-9]{6})-->/
 
-    req = Net::HTTP::Post.new(URI("https://slack.com/api/chat.postMessage"))
+    req = FinalDestination::HTTP::Post.new(URI("https://slack.com/api/chat.postMessage"))
 
     data = {
       token: SiteSetting.chat_integration_slack_access_token,
@@ -337,7 +337,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
     http = FinalDestination::HTTP.new("hooks.slack.com", 443)
     http.use_ssl = true
     req =
-      Net::HTTP::Post.new(
+      FinalDestination::HTTP::Post.new(
         URI(SiteSetting.chat_integration_slack_outbound_webhook_url),
         "Content-Type" => "application/json",
       )
@@ -376,7 +376,6 @@ module DiscourseChatIntegration::Provider::SlackProvider
   def self.slack_api_http
     http = FinalDestination::HTTP.new("slack.com", 443)
     http.use_ssl = true
-    http.read_timeout = 5 # seconds
     http
   end
 

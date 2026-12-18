@@ -281,6 +281,8 @@ ug:
         name: پولەكچە
       pt:
         name: پورتۇگالچە
+      pt_BR:
+        name: بىرازىلىيە پورتۇگالچە
       ro:
         name: رۇمىنچە
       ru:
@@ -3694,6 +3696,17 @@ ug:
         one: "%{count} جاۋاب"
         other: "%{count} جاۋاب"
       collapse: "يىغ"
+      minimap:
+        aria_value_op: "ئەسلى يازما"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "چوققىلاندى"
+        replies_count:
+          one: "%{count} جاۋاب"
+          other: "%{count} جاۋاب"
+        likes_count:
+          one: "%{count} ياقتۇرۇش"
+          other: "%{count} ياقتۇرۇش"
       no_replies: "تېخى جاۋاب يوق."
       ignored_post_placeholder: "[پەرۋا قىلمايدىغان]"
       pinned_reply: "چوققىلاندى"
@@ -4365,15 +4378,8 @@ ug:
           edit_post: "يازما تەھرىر"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "قوشۇمچە ۋە ئۆچۈرۈش سىزىقى بار قىلىپ ھاسىللانغان بەتنى كۆرسىتىدۇ"
-            button: "HTML"
-          side_by_side:
-            title: "ھاسىللىغان چىقىرىش پەرقىنى يانمۇيان كۆرسىتىدۇ"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "ئەسلى كود پەرقىنى يانمۇيان كۆرسىتىدۇ"
-            button: "ئەسلى"
+          content: "مەزمۇن"
+          raw: "ئەسلى"
       raw_email:
         displays:
           raw:
@@ -4503,8 +4509,6 @@ ug:
       no_description: "بۇ سەھىپىنىڭ چۈشەندۈرۈشىنى قوشۇڭ."
       change_in_category_topic: "چۈشەندۈرۈش تەھرىر"
       latest_topics: "ئاخىرقى تېما"
-      description_expand: "تېخىمۇ كۆپ كۆرسەت"
-      description_collapse: "ئازراق كۆرسەت"
       already_used: "بۇ رەڭ باشقا بىر سەھىپىگە ئىشلىتىلگەن"
       color_palette: "رەڭ تاختا"
       security: "بىخەتەرلىك"
@@ -5516,6 +5520,44 @@ ug:
             bookmarks: "سىز %{category} دا خەتكۈچكە قوشقان بەلگىسىز تېما"
             default: "%{category} دىكى %{filter} بەلگىسىز تېما"
         categories: "ھەممە سەھىپە"
+    command_center:
+      clear_input: "ئىزدەشنى تازىلا"
+      back_to_parent: "كەينى"
+      groups:
+        recent: "يېقىنقى"
+        navigation: "يولباشچى"
+        user: "ھېساب"
+        categories: "سەھىپە"
+        tags: "بەلگە"
+        users: "ئىشلەتكۈچى"
+        groups: "گۇرۇپپا"
+        topics: "تېما"
+        admin: "باشقۇرغۇچى"
+        reports: "دوكلات"
+        admin_settings: "بېكەت تەڭشىكى"
+        search: "ئىزدە"
+      scopes:
+        admin: "باشقۇرغۇچى"
+      actions:
+        insert_link: "ئۇلانما قىستۇر"
+        upload_file: "ھۆججەت يۈكلە"
+        create_topic: "يېڭى تېما"
+        color_mode: "رەڭ ھالىتى"
+        log_out: "تىزىمدىن چىق"
+        reply_to_topic: "تېمىغا جاۋاب"
+        tracking_watching: "كۆزىتىۋاتىدۇ"
+        tracking_tracking: "ئىزلاۋاتىدۇ"
+        tracking_regular: "ئادەتتىكى"
+        tracking_muted: "ئۈنسىزلەندى"
+      subtitles:
+        category: "سەھىپە"
+        tag: "بەلگە"
+        user: "ئىشلەتكۈچى"
+        group: "گۇرۇپپا"
+        admin_page: "باشقۇرغۇچى"
+        admin_theme: "ئۆرنەك"
+        admin_report: "دوكلات"
+        active: "ئاكتىپ"
   admin_js:
     type_to_filter: "كىرگۈزۈلسە سۈزىدۇ…"
     settings: "تەڭشەكلەر"
@@ -5875,9 +5917,6 @@ ug:
         trust_levels:
           title: "ئىشەنچ دەرىجىسى"
           header_description: "ئىشەنچ دەرىجە تەڭشىكى جامائەت يېڭىلاش سىستېمىسىنىڭ تەلەپ ۋە ئۇقتۇرۇشىنى ئىنچىكىلىك بىلەن تەڭشىشىگە يول قويىدۇ، ئىشلەتكۈچى مۇنبەردە ئىزچىللىقنى ئىپادىلەپ، پائالىيەتلەرگە ئاكتىپ قاتناشسا، سىستېما ئۆزلۈكىدىن ئىشلەتكۈچىنىڭ ئىشەنچ دەرىجىسىنى ئۆستۈرىدۇ"
-        user_api:
-          title: "ئىشلەتكۈچى API"
-          header_description: "قايسى ئىشلەتكۈچى گۇرۇپپىسىنىڭ API زىيارەت قىلالايدىغانلىقى شۇنداقلا قانداق دائىرىگە يول قويۇلىدىغانلىقىنى سەپلەيدۇ"
         group_permissions:
           title: "گۇرۇپپا ئىجازىتى"
           header_description: "بارلىق گۇرۇپپا ئاساسىدىكى ئەپ ئىجازەتلىرى بۇ جايدا باشقۇرۇلىدۇ، ئۇلار Discourse تىكى ھەر خىل ئىقتىدارلارنىڭ زىيارەت ئىجازىتىنى تىزگىنلەيدۇ"
@@ -5999,9 +6038,6 @@ ug:
             server_settings:
               title: "مۇلازىمېتىر تەڭشىكى"
               header_description: "ئەزالارغا يوللايدىغان ئېلخەت تەڭشىكىنى سەپلەيدۇ"
-            preview_summary:
-              title: "ئالدىن كۆزىتىش خۇلاسىسى"
-              header_description: "ئاكتىپ بولمىغان ئىشلەتكۈچىگە يوللانغان خۇلاسە ئېلخەت مەزمۇنىنى ئالدىن كۆزىتىدۇ"
             advanced_test:
               title: "ئالىي سىناق"
               header_description: "Discourse نىڭ تاپشۇرۇۋالغان ئېلخەتنى قانداق بىر تەرەپ قىلىدىغانلىقىنى كۆرسىتىدۇ"
@@ -6052,7 +6088,6 @@ ug:
           title: "ئورنىتىلغان قىستۇرما"
         api_keys:
           title: "API ئاچقۇچى"
-          header_description: "API شىفىرلىق ئاچقۇچ ئىقتىدارى سىزنىڭ Discourse بىلەن سىرتقى سىستېمىنى توپلاشتۇرۇپ ھەمدە ئۆزلۈكىدىن مەشغۇلات ئىجرا قىلىشقا ئىمكانىيەت يارىتىدۇ. باشقۇرغۇچى مۇئەييەن دائىرىدىكى شىفىرلىق ئاچقۇچ ھاسىللاپ سىستېما مەنبەسى ۋە سەزگۈر ئۇچۇرلارنى زىيارەت قىلىشنى تىزگىنلىيەلەيدۇ. دائىرە چەكلەش ئىقتىدارى كۈچەيتىلگەن بىخەتەرلىككە كاپالەتلىك قىلىدۇ."
           keywords: "پەرمان تاختىسى|دائىرە"
         webhooks:
           title: "تور ئىلمىكى"
@@ -6308,7 +6343,6 @@ ug:
         no_custom_groups: "يېڭى ئىختىيارى توپ قۇرىدۇ"
       api_keys:
         title: "API ئاچقۇچى"
-        description: "API شىفىرلىق ئاچقۇچ ئىقتىدارى سىزنىڭ Discourse بىلەن سىرتقى سىستېمىنى توپلاشتۇرۇپ ھەمدە ئۆزلۈكىدىن مەشغۇلات ئىجرا قىلىشقا ئىمكانىيەت يارىتىدۇ. باشقۇرغۇچى مۇئەييەن دائىرىدىكى شىفىرلىق ئاچقۇچ ھاسىللاپ سىستېما مەنبەسى ۋە سەزگۈر ئۇچۇرلارنى زىيارەت قىلىشنى تىزگىنلىيەلەيدۇ. دائىرە چەكلەش ئىقتىدارى كۈچەيتىلگەن بىخەتەرلىككە كاپالەتلىك قىلىدۇ."
         add: "API ئاچقۇچى قوش"
         edit: "تەھرىر"
         save: "ساقلا"
@@ -6348,15 +6382,20 @@ ug:
         single_user: "يەككە ئىشلەتكۈچى"
         user_placeholder: ئىشلەتكۈچى ئاتى كىرگۈزۈلىدۇ
         description_placeholder: بۇ ئاچقۇچ نېمىگە ئىشلىتىلىدۇ؟
+        ip:
+          site: "بېكەت كۆڭۈلدىكى"
+          default_label: "بېكەت كۆڭۈلدىكى:"
         save: ساقلا
         revoked: بىكار قىلىندى
+        expires: ۋاقتى توشىدۇ
+        expired: ۋاقتى توشتى
+        never_expires: ھەرگىز
+        expiry:
+          title: ۋاقتى توشىدۇ
+          never: ھەرگىز
         delete: مەڭگۈلۈك ئۆچۈر
-        not_shown_again: بۇ ئاچقۇچ قايتا كۆرۈنمەيدۇ. داۋاملاشتۇرۇشتىن بۇرۇن بىر نۇسخا كۆچۈرۈۋېلىڭ.
         continue: داۋاملاشتۇر
         scopes:
-          description: |
-            دائىرە ئىشلەتكەندە، سىز بىر API ئاچقۇچىنى مۇئەييەن بىر ئاخىرقى ئۇچتا چەكلىيەلەيسىز.
-            سىز يەنە قايسى پارامېتىرلارنى ئىشلىتەلەيدىغانلىقىنى بەلگىلىيەلەيسىز. كۆپ قىممەت پەش بىلەن ئايرىلىدۇ.
           title: دائىرىسى
           one_or_more: كەم دېگەندە بىر دائىرىنى تاللاش كېرەك.
           granular: ئىنچىكە
@@ -7126,6 +7165,7 @@ ug:
           footer:
             text: "بەت ئاستى"
             title: "بەتنىڭ ئاستىدا كۆرسىتىدىغان ئاساسىي HTML"
+          email: "ئېلخەت"
           embedded_scss:
             text: "سىڭدۈرمە CSS"
             title: "Discourse ئىنكاسى باشقا تور بېكەتكە سىڭدۈرۈلگەندە CSS نى ئۆز ئىچىگە ئالىدۇ"
@@ -7295,7 +7335,6 @@ ug:
         settings: "تەڭشەكلەر"
         templates: "قېلىپ"
         templates_title: "ئېلخەت قېلىپى"
-        preview_digest: "ئالدىن كۆزىتىش خۇلاسىسى"
         advanced_test:
           title: "ئالىي سىناق"
           desc: "Discourse تاپشۇرۇۋالغان ئېلخەتنى قانداق بىر تەرەپ قىلىدىغانلىقىنى كۆرسىتىدۇ. ئېلخەتنى توغرا بىر تەرەپ قىلىش ئۈچۈن، پۈتكۈل ئېلخەتنىڭ ئەسلى ئۇچۇرىنى تۆۋەنگە چاپلاڭ."
@@ -7321,7 +7360,10 @@ ug:
         send_test: "سىناق ئېلخەت يوللا"
         sent_test: "يوللاندى!"
         delivery_method: "يەتكۈزۈش ئۇسۇلى"
-        preview_digest_desc: "ئاكتىپ بولمىغان ئىشلەتكۈچىگە يوللانغان خۇلاسە ئېلخەت مەزمۇنىنى ئالدىن كۆزىتىدۇ."
+        preview_types:
+          digest: "خۇلاسە"
+        preview_default_theme: "بېكەت كۆڭۈلدىكى"
+        preview_subject: "ماۋزۇ"
         refresh: "يېڭىلا"
         send_digest_label: "نەتىجىنى يوللاش نىشانى:"
         send_digest: "يوللا"
@@ -7331,7 +7373,6 @@ ug:
         text: "تېكىست"
         html_preview: "ئېلخەت مەزمۇنىنى ئالدىن كۆزىتىش"
         last_seen_user: "ئاخىرقى كۆرۈنگەن ئىشلەتكۈچى:"
-        no_result: "خۇلاسىنىڭ ھېچقانداق نەتىجىسى تېپىلمىدى."
         reply_key: "جاۋاب كۇنۇپكىسى"
         post_link_with_smtp: "Post ۋە SMTP تەپسىلاتى"
         skipped_reason: "ئاتلاش سەۋەبى"
@@ -7414,6 +7455,8 @@ ug:
           no_previous: "ئالدىنقى قىممىتى يوق."
           deleted: "يېڭى قىممەت يوق. خاتىرە ئۆچۈرۈلگەن."
           filter_date_time: "چېسلا ۋە ۋاقىت سۈزگۈچ"
+          api_key_allowed_ips_default: "بېكەت كۆڭۈلدىكى"
+          api_key_allowed_ips_none: "يوق"
           actions:
             permanently_delete_post_revisions: "يازما تۈزىتىلمىسىنى مەڭگۈلۈك ئۆچۈرىدۇ."
             delete_user: "ئىشلەتكۈچى ئۆچۈر"
@@ -7699,6 +7742,14 @@ ug:
               description: "كىرگۈزۈش بۆلىكىدە سىز كۈتكەن كىرگۈزۈش تىپىنى بەلگىلىيەلەيسىز (تېكىست|ئېخەت|چېسلا|سان|تور ئادرېس| تېلېفون|رەڭ)"
         preview_modal:
           title: "قېلىپنى ئالدىن كۆزەت"
+        tabs:
+          template: "قېلىپ"
+          translations: "تەرجىمە"
+        translations:
+          kinds:
+            description: "چۈشەندۈرۈش"
+          save: "تەرجىمە ساقلا"
+          preview: "ئالدىن كۆزەت"
         field_placeholders:
           validations: "بۇ يەرگە دەلىللەش كىرگۈزۈلىدۇ"
           id: "كىملىك كىرگۈزۈلىدۇ"
@@ -7722,6 +7773,10 @@ ug:
         not_found: "ئۇ ئىشلەتكۈچىنى تاپقىلى بولمايدۇ."
         invalid: "كەچۈرۈڭ، ئۇ ئىشلەتكۈچىنى تەقلىدلىيەلمەسلىكىڭىز مۇمكىن."
         error: "ئاپلا. كۈتۈلمىگەن خاتالىق كۆرۈلدى."
+      bot_roles:
+        timeframe:
+          custom: "ئىختىيارى چېسلا ۋە ۋاقىت"
+          forever: "مەڭگۈ"
       users:
         title: "ئىشلەتكۈچى"
         description: "ئىشلەتكۈچىنى كۆرسىتىدۇ ۋە باشقۇرىدۇ."
@@ -8260,6 +8315,8 @@ ug:
           modal_no: "ياق، ئۆزگىرىشنى بۇندىن كېيىنكىسىگىلا قوللان"
         simple_list:
           add_item: "تۈر قوش…"
+        ip_address_list:
+          remove_entry: "%{entry} نى چىقىرىۋەت"
         json_schema:
           edit: تەھرىرلىگۈچنى قوزغات
           modal_title: "%{name} تەھرىر"

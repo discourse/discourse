@@ -48,6 +48,7 @@ uk:
       topic_already_in_column: "У цій колонці вже є картка для цієї теми."
       invalid_assignee: "Не вдалося знайти користувача або групу з ім'ям '%{name}'."
       topic_does_not_match_constraints: "Ця тема не відповідає обмеженням категорії та тегу форуму."
+      topic_outside_column_retention_limit: "Колонка призначення містить лише останні активні теми, і ця тема виходить за межі цього обмеження."
       unknown_tag_name: "Невідома назва тегу: '%{tag_name}'"
       unknown_tag_names: "Невідомі назви тегів: %{tag_names}"
       cannot_assign: "У вас немає дозволу на призначення."

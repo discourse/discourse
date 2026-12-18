@@ -3067,6 +3067,13 @@ sq:
         one: "%{count} përgjigje"
         other: "%{count} përgjigje"
       collapse: "Zvogëloni"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "E përzgjedhur"
+        replies_count:
+          one: "%{count} përgjigje"
+          other: "%{count} përgjigje"
       no_replies: "Nuk ka ende përgjigje."
       ignored_post_placeholder: "[injoruar]"
       pinned_reply: "E përzgjedhur"
@@ -3502,15 +3509,6 @@ sq:
           previous: "Revizioni i shkuar"
           next: "Revizioni i ardhshëm"
           last: "Revizioni i fundit"
-        displays:
-          inline:
-            title: "Show the rendered output with additions and removals inline"
-            button: "HTML"
-          side_by_side:
-            title: "Show the rendered output diffs side-by-side"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Show the raw source diffs side-by-side"
       raw_email:
         displays:
           text_part:
@@ -3552,8 +3550,6 @@ sq:
       delete_error: "Pati një gabim gjatë fshirjes së kategorisë."
       no_description: "Shto një përshkrim për këtë kategori."
       latest_topics: "Temat e fundit"
-      description_expand: "Shfaq më shumë"
-      description_collapse: "Shfaq më pak"
       already_used: "Kjo ngjyrë është përdorur nga një kategori tjetër"
       security: "Siguria"
       permissions:
@@ -4001,6 +3997,37 @@ sq:
     discovery:
       headings:
         categories: "Të gjitha kategoritë"
+    command_center:
+      clear_input: "Pastro kërkimin"
+      back_to_parent: "Kthehu mbrapa"
+      groups:
+        recent: "Më të fundit"
+        navigation: "Shfletimi"
+        user: "Llogaria"
+        categories: "categories"
+        tags: "etiketat"
+        users: "Users"
+        groups: "Grupet"
+        topics: "Topics"
+        admin: "Admin"
+        search: "Kërko"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Temë e re"
+        log_out: "Shkëputu"
+        reply_to_topic: "Përgjigju temës"
+        tracking_watching: "Në vëzhgim"
+        tracking_tracking: "Në gjurmim"
+        tracking_regular: "I zakonshëm"
+        tracking_muted: "Të heshtur"
+      subtitles:
+        category: "Kategori"
+        user: "User"
+        group: "Grupi"
+        admin_page: "Admin"
+        admin_theme: "Tema"
+        active: "Aktiv"
   admin_js:
     settings: "Rregullimet"
     admin:
@@ -4147,8 +4174,6 @@ sq:
           title: "Siguria"
         spam:
           title: "Spam"
-        user_api:
-          title: "API e përdoruesit"
         dashboard:
           title: "Paneli i kontrollit"
         users:
@@ -4356,7 +4381,16 @@ sq:
         revoke: "Revoko"
         show_details: Detaje
         description: Përshkrimi
+        ip:
+          site: "Parazgjedhja e faqes"
+          default_label: "Parazgjedhja e faqes:"
         save: Ruaj
+        expires: Skadon
+        expired: Skaduar
+        never_expires: Asnjëherë
+        expiry:
+          title: Skadon
+          never: Asnjëherë
         scopes:
           action: Veprimi
       web_hooks:
@@ -4578,6 +4612,7 @@ sq:
             text: "CSS"
           footer:
             text: "Fundi i faqes"
+          email: "Email"
           embedded_scss:
             text: "CSS e ngjitur"
           all_filter: "Të Gjithë"
@@ -4638,6 +4673,10 @@ sq:
         user: "User"
         test_email_address: "email address to test"
         sent_test: "u dërgua!"
+        preview_types:
+          digest: "Përmbledhja"
+        preview_default_theme: "Parazgjedhja e faqes"
+        preview_subject: "Subjekti"
         refresh: "Rifresko"
         format: "Formati"
         html: "html"
@@ -4698,6 +4737,8 @@ sq:
           modal_title: "Detaje"
           no_previous: "Nuk ka vlerë të kaluar."
           deleted: "Nuk ka vlerë të re. E dhëna u fshi."
+          api_key_allowed_ips_default: "Parazgjedhja e faqes"
+          api_key_allowed_ips_none: "Asnjë"
           actions:
             delete_user: "fshi anëtarin"
             change_trust_level: "ndrysho nivelin e besimit"
@@ -4791,11 +4832,19 @@ sq:
               key: "i nevojshëm"
             type:
               key: "lloji"
+        translations:
+          kinds:
+            description: "Përshkrimi"
+          preview: "Parashikimi"
       impersonate:
         title: "Personifiko"
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished."
         not_found: "Ai përdorues nuk u gjet. "
         invalid: "Sorry, you may not impersonate that user."
+      bot_roles:
+        timeframe:
+          custom: "Data dhe ora e personalizuar"
+          forever: "Përgjithmonë"
       users:
         title: "Përdoruesit"
         create: "Shto një përdorues admin"

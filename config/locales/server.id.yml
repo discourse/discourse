@@ -46,6 +46,7 @@ id:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -473,8 +474,6 @@ id:
       body: |
         Permintaan Anda untuk memasukkan @%{group_name} telah diterima dan Anda sekarang menjadi anggota.
   education:
-    until_posts:
-      other: "%{count} post"
     get_a_room:
       other: Anda telah membalas ke @%{reply_username} %{count} kali, tahukah Anda bahwa Anda dapat mengirimkan pesan pribadi kepada mereka?
   activerecord:
@@ -584,6 +583,10 @@ id:
           attributes:
             linkable_type:
               invalid: "tidak valid"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "harus di masa depan."
       <<: *errors
   uncategorized_category_name: "Tidak dikategorikan"
   general_category_name: "Umum"
@@ -599,8 +602,6 @@ id:
     invalid_date: "Format tanggal tidak valid, gunakan YYYY-MM-DD"
   category:
     topic_prefix: "Tentang kategori %{category}"
-    replace_paragraph: "(Ganti paragraf pertama ini dengan deskripsi singkat tentang kategori baru Anda. Panduan ini akan muncul di area pemilihan kategori, jadi cobalah membuatnya di bawah 200 karakter.)"
-    post_template: "%{replace_paragraph}\n\nGunakan paragraf berikut untuk deskripsi yang lebih panjang, atau untuk menetapkan pedoman atau aturan kategori:\n\n- Mengapa orang harus menggunakan kategori ini? Untuk apa ini?\n\n- Bagaimana tepatnya ini berbeda dari kategori lain yang sudah kita miliki?\n\n- Topik apa yang harus ada dalam kategori ini secara umum?\n\n- Apakah kita membutuhkan kategori ini? Bisakah kita menggabungkan dengan kategori lain, atau subkategori?\n"
     errors:
       not_found: "Kategori tidak ditemukan!"
       uncategorized_parent: "Tidak dikategorikan tidak boleh memiliki kategori induk"
@@ -1360,6 +1361,17 @@ id:
       blank: "tidak boleh kosong."
       not_allowed: "tidak diijinkan dari penyedia layanan email ini. Silahkan gunakan alamat email yang lain."
       blocked: "tidak diperbolehkan."
+  bot_roles:
+    timeframes:
+      forever: "selamanya"
+    confirm:
+      grant: "Berikan Akses Admin"
+      cancel: "Batal"
+    audit:
+      active: "aktif"
+  flag_reasons:
+    removal:
+      chat_message: "pesan obrolan"
   system_messages:
     queued_by_staff:
       title: "Pesan Membutuhkan Persetujuan"

@@ -77,53 +77,51 @@ module Onebox
       raise Net::HTTPError.new("HTTP redirect too deep", location) if redirect_limit == 0
 
       uri = Addressable::URI.parse(location)
-      uri = Addressable::URI.join(domain, uri) if !uri.host
+      uri = Addressable::URI.join(domain, uri) if domain
       raise FinalDestination::SSRFError unless FinalDestination.new(uri.to_s).validate_uri
 
       result = StringIO.new
       FinalDestination::HTTP.start(
         uri.host,
         uri.port,
-        open_timeout: Onebox.options.connect_timeout,
         use_ssl: uri.normalized_scheme == "https",
       ) do |http|
-        http.read_timeout = Onebox.options.timeout
-
         headers ||= {}
 
         headers["User-Agent"] ||= user_agent if user_agent
         headers["Accept-Language"] ||= Oneboxer.accept_language
 
-        request = Net::HTTP::Get.new(uri.request_uri, headers)
-        start_time = Time.now
+        request = FinalDestination::HTTP::Get.new(uri.request_uri, headers)
 
         size_bytes = Onebox.options.max_download_kb * 1024
-        timeout = Onebox.options.timeout
         http.request(request) do |response|
           if set_cookies = response.get_fields("set-cookie")
             cookie_header =
               set_cookies.map { |c| c.split(";", 2).first.strip }.reject(&:empty?).join("; ")
 
             headers["Cookie"] = cookie_header if allow_cross_domain_cookies
-
-            if redirect_location = response["location"]
-              redirect_host = Addressable::URI.parse(redirect_location).host
-              if redirect_host.nil? || redirect_host == uri.host
-                redirect_header = { "Cookie" => cookie_header }
-              end
-            end
           end
 
           code = response.code.to_i
           unless code === 200
-            response.error! if [301, 302, 303, 307, 308].exclude?(code)
+            if [301, 302, 303, 307, 308].exclude?(code) || response["location"].blank?
+              response.error!
+            end
+
+            if cookie_header
+              redirect_host = Addressable::URI.parse(response["location"]).host
+              if redirect_host.nil? || redirect_host == uri.host
+                redirect_header = { "Cookie" => cookie_header }
+              end
+            end
 
             return(
               fetch_response(
                 response["location"],
                 redirect_limit: redirect_limit - 1,
-                domain: "#{uri.scheme}://#{uri.host}",
+                domain: uri.to_s,
                 headers: allow_cross_domain_cookies ? headers : redirect_header,
+                raise_error_when_response_too_large:,
                 allow_cross_domain_cookies: allow_cross_domain_cookies,
               )
             )
@@ -135,8 +133,6 @@ module Onebox
             if result.size > size_bytes
               raise_error_when_response_too_large ? raise(DownloadTooLarge.new) : break
             end
-
-            raise Timeout::Error.new if (Time.now - start_time) > timeout
           end
 
           return result.string
@@ -146,16 +142,7 @@ module Onebox
 
     def self.fetch_content_length(location)
       uri = URI(location)
-      connect_timeout = Onebox.options.connect_timeout
-      timeout = Onebox.options.timeout
-
-      FinalDestination::HTTP.start(
-        uri.host,
-        uri.port,
-        open_timeout: connect_timeout,
-        use_ssl: uri.is_a?(URI::HTTPS),
-      ) do |http|
-        http.read_timeout = timeout
+      FinalDestination::HTTP.start(uri.host, uri.port, use_ssl: uri.is_a?(URI::HTTPS)) do |http|
         http.request_head([uri.path, uri.query].join("?")) do |response|
           return response.code.to_i == 200 ? response.content_length.presence : nil
         end
@@ -183,6 +170,29 @@ module Onebox
     def self.truncate(string, length = 50)
       return string if string.nil?
       string.size > length ? string[0...(string.rindex(" ", length) || length)] + "..." : string
+    end
+
+    def self.count_lines(text)
+      return 0 if text.empty?
+      text.count("\n") + (text.end_with?("\n") ? 0 : 1)
+    end
+
+    def self.slice_lines(text, from:, to:)
+      return [] if from > to
+
+      start = line_start_offset(text, from)
+      finish = line_start_offset(text, to + 1)
+      text.byteslice(start, finish - start).lines
+    end
+
+    private_class_method def self.line_start_offset(text, line)
+      offset = 0
+      (line - 1).times do
+        newline = text.byteindex("\n", offset)
+        return text.bytesize if newline.nil?
+        offset = newline + 1
+      end
+      offset
     end
 
     def self.get(meta, attr)

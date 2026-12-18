@@ -97,13 +97,20 @@ vi:
             canned_reply:
               label: "Trả lời"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Rác"
+        outcome_inappropriate: "Không phù hợp"
       review_bulk:
         refresh: "Làm mới"
         columns:
           user: "Người dùng"
-          reason: "Báo cáo như"
+          reason: "Lý do"
           created: "Đã tạo"
           status: "Trạng thái"
+      review_scan:
+        pagination:
+          previous: "Trước"
+          next: "Kế tiếp"
       copied: "Đã sao chép"
       ai_decoded_transcript:
         type: "Loại"
@@ -329,8 +336,11 @@ vi:
           list_status:
             disabled: "Vô hiệu hóa"
             active: "Hoạt động"
-          notice:
-            no_one: "không ai"
+          setup:
+            roles:
+              title:
+                admin: "Quản trị viên"
+                moderator: "Điều hành"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
@@ -393,6 +403,8 @@ vi:
         name: "Tên"
         description: "Mô tả"
         summary: "Tóm tắt"
+        select_credential: "chọn"
+        done: "Hoàn tất"
         save: "Lưu lại"
         remove_parameter: "Xóa"
         parameter_required: "Bắt buộc"
@@ -436,6 +448,13 @@ vi:
           tag_name: "Tên thẻ"
         views:
           list: "Danh sách"
+        activity:
+          views: "Xem"
+          posts: "Số lượng bài viết"
+          topics: "Các chủ đề"
+          top_topics: "Top chủ đề"
+          participant_posts:
+            other: "%{count} tút"
         hierarchy:
           topics_count:
             other: "%{count} chủ đề"

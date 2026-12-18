@@ -45,6 +45,7 @@ nb_NO:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -329,10 +330,6 @@ nb_NO:
       staff: "Stab"
     request_membership_pm:
       title: "Ønske om medlemskap i gruppen @%{group_name}"
-  education:
-    until_posts:
-      one: "%{count} innlegg"
-      other: "%{count} innlegg"
   activerecord:
     attributes:
       category:
@@ -410,6 +407,10 @@ nb_NO:
           attributes:
             word:
               too_many: "For mange ord for den handlingen"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "må være i fremtiden."
       <<: *errors
   uncategorized_category_name: "Ukategorisert"
   general_category_name: "Generelt"
@@ -419,7 +420,6 @@ nb_NO:
   staff_category_description: "Privat kategori for diskusjoner blant staben. Emner er kun synlige for administratorer og moderatorer."
   category:
     topic_prefix: "Om kategorien %{category} "
-    post_template: "%{replace_paragraph}\n\nBruk de følgende avsnittene for en lengre beskrivelse, eller for å formulere retningslinjer eller regler for kategorien:\n\n- Hvorfor skal folk bruke denne kategorien? Hva er den ment for?\n\n- Hvordan skiller den seg fra de andre kategoriene vi allerede har?\n\n- Hva skal emner i denne kategorien generelt sett inneholde?\n\n- Trenger vi denne kategorien? Kan vi slå den sammen med en annen kategori eller underkategori?\n"
     errors:
       not_found: "Kategorien finnes ikke!"
       uncategorized_parent: "Ukategorisert kan ikke ha en foreldrekategori"
@@ -1022,7 +1022,6 @@ nb_NO:
     allow_uncategorized_topics: "Tillat opprettelse av ukategoriserte emner. ADVARSEL: Hvis det finnes ukategoriserte emner, må du sette en kategori på dem før du skrur denne instillingen av."
     allow_duplicate_topic_titles: "Tillat flere emner med identisk tittel."
     unique_posts_mins: "Hvor mange minutter før en bruker kan lage et innlegg med det samme innholdet igjen"
-    educate_until_posts: "Når brukeren begynner å skrive sine første (n) innlegg, vis pop-up med opplæringspanelet for nye brukere i redigeringspanelet."
     crawl_images: "Hent bilder fra ekstern URL for å sette inn korrekt høyde og bredde."
     download_remote_images_threshold: "Minimum ledig diskplass for å kunne laste ned eksterne bilder (i prosent)"
     editing_grace_period: "(n) sekunder etter publisering vil redigering ikke opprette en ny versjon i redigeringsloggen."
@@ -1167,6 +1166,15 @@ nb_NO:
       blank: "Må være til stede"
     email:
       blocked: "er ikke tillatt."
+  bot_roles:
+    timeframes:
+      forever: "for alltid"
+    confirm:
+      grant: "Tildel admin-tilgang"
+      cancel: "Avbryt"
+    audit:
+      active: "aktiv"
+      expired: "utløpt"
   flags_dispositions:
     agreed: "Takk for at du sier ifra. Vi er enig at det er et problem her og vi ser på saken."
     disagreed: "Takk for at du sier ifra. Vi skal se på det. "

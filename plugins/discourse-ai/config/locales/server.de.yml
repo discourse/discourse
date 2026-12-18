@@ -12,6 +12,10 @@ de:
         max_prompt_tokens: "Kontextfenster"
     errors:
       models:
+        ai_tool:
+          attributes:
+            tool_name:
+              reserved: "ist für ein integriertes Tool reserviert. Gib einen anderen Tool-Namen ein."
         ai_agent:
           attributes:
             tools:
@@ -83,7 +87,6 @@ de:
     ai_ask_ai_report_max_asks: "Maximale Anzahl an Fragen, die pro Bericht analysiert werden. Es werden alle Fragen im ausgewählten Zeitraum oder die neuesten Fragen bis zu diesem Limit verwendet, je nachdem, was weniger ist. Größere Berichte benötigen mehr Modellkontext und können höhere Kosten verursachen."
     ai_ask_ai_report_recipient_groups: "Gruppen, die automatische wöchentliche Bericht-PNs erhalten und in manuelle Bericht-PNs aufgenommen werden können. Berichte enthalten Fragen von Benutzern. Leer lassen, damit automatische Berichte nur im Dashboard verfügbar sind."
     discourse_ai_enabled: "Aktiviere das Discourse-KI-Plug-in."
-    enable_ai_bot_starred_conversations: "Ermögliche es Benutzern, Unterhaltungen mit KI-Bots mit einem Sternchen zu markieren und diese in einem dazugehörigen Bereich in der Seitenleiste anzuzeigen."
     ai_default_llm_model: "Das Standard-Sprachmodell für KI-Funktionen und Agenten, die kein eigenes festlegen"
     ai_artifact_security: "Das KI-Artefaktsystem generiert IFRAMEs mit ausführbarem Code. Der strikte Modus erfordert einen zusätzlichen Klick zum Ausführen des Codes. Der laxe Modus führt Code sofort aus. Im Hybridmodus kann der Benutzer data-ai-artifact-autorun angeben, um den Code sofort anzuzeigen. Der deaktivierte Modus deaktiviert das Artefaktsystem."
     ai_artifact_authoring_allowed_groups: "Vertrauenswürdige Gruppen, die KI-Artefakte in ihren eigenen bearbeitbaren Beiträgen erstellen und überarbeiten können. Wenn keine Gruppen ausgewählt sind, können nur Administratoren direkt Artefakte verfassen. Artefakt-Code kann angemeldete Betrachter identifizieren und den Artefakt-Speicher in deren Namen nutzen. Dies gewährt keine eigenständigen Freigaberechte. Setze {{setting:ai_artifact_security}} auf strict, damit für Vorschauen in Beiträgen ein Klick erforderlich ist."
@@ -206,8 +209,10 @@ de:
     ai_discord_allowed_guilds: "Discord-Gilden (Server), auf denen der Bot suchen darf"
     ai_translation_enabled: "KI-Übersetzungsfunktion aktivieren"
     ai_reviewable_action_suggestions_enabled: "Aktionsvorschläge für ausstehende Elemente der Warteschlange zur Überprüfung generieren."
-    ai_reviewable_action_decision_model: "Sende ausstehende Überprüfungselemente, einschließlich gemeldeter privater Inhalte, zur Aktionsempfehlung an dieses Entscheidungsmodell. Leer lassen, um die Funktion zu deaktivieren."
-    ai_reviewable_action_min_confidence: "Mindestkonfidenz, die erforderlich ist, um eine vorgeschlagene Überprüfungsaktion anzuzeigen, von 0 bis 1."
+    ai_reviewable_action_decision_model: "Das Modell erhält ausstehende Elemente, einschließlich gemeldeter privater Inhalte. Bei Antworten kann es auch öffentliche Auszüge aus demselben Thema erhalten. KI-Audit-Protokolle können diese Auszüge speichern. Leer lassen, um die Funktion zu deaktivieren."
+    ai_reviewable_detection_min_confidence: "Wie sicher sich die KI sein muss, dass das gemeldete Problem vorliegt oder nicht vorliegt. Beispielsweise bedeutet 0,85 eine Sicherheit von 85 %."
+    ai_reviewable_action_min_confidence: "Wie sicher sich die KI bei einer bestimmten Moderationsaktion sein muss, bevor sie diese empfiehlt."
+    ai_reviewable_action_custom_instructions: "Für zukünftige Prüfungen. Beispiel: Mitglieder fügen oft übersetzte Entwürfe ein. Schnelles Tippen allein ist kein Spam."
     ai_dsa_classification_decision_model: "Wähle das Modell aus, das bei der DSA-Klassifizierung zum Vorschlagen von Community-Regeln und Kategorien verwendet wird. Leer lassen, um Vorschläge zu deaktivieren."
     ai_translation_locale_detector_decision_model: "Entscheidungsmodell, das die Sprache von Inhalten erkennt, bevor sie übersetzt werden. Inhalte in einer Sprache, die es nicht sicher bestimmen kann, überlässt es dem Agenten für die Spracherkennung. Leer lassen, um alle Sprachen mit dem Agenten zu erkennen."
     ai_translation_category_scope: "Wähle aus, welche Kategorien die KI-Übersetzung verwenden darf. Mit den Optionen „include“ und „exclude“ kannst du {{setting:ai_translation_categories}} festlegen. Persönliche Nachrichten werden über {{setting:ai_translation_personal_messages}} gesteuert."
@@ -262,6 +267,9 @@ de:
       flagged_by_toxicity: Das KI-Plug-in meldete dies nach der Klassifizierung als toxisch.
       flagged_by_nsfw: Das KI-Plug-in meldete dies nach der Klassifizierung von mindestens einem der angehängten Bilder als NSFW.
   reports:
+    concept_activity:
+      title: "Konzeptaktivität"
+      description: "Welche abgeleiteten Konzepte im Zeitraum aufgerufen und in Beiträgen behandelt wurden, mit Beitragsstimmung, benachbarten Konzepten und den aktivsten Teilnehmern."
     sentiment_analysis:
       title: "Stimmungsanalyse"
       description: "Dieser Bericht enthält eine Stimmungsanalyse für Beiträge, gruppiert nach Kategorie, mit positiven, negativen und neutralen Bewertungen für jeden Beitrag und jede Kategorie."
@@ -355,6 +363,25 @@ de:
       title: "😲 Überraschung"
       description: "Beiträge, die mit dem ausgewählten Emotionsklassifizierungs-Backend der Emotion Überraschung zugeordnet wurden."
   discourse_ai:
+    review_queue:
+      approve_user: "Benutzer genehmigen"
+      fast_typing_time: "Schnelles Tippen (%{seconds} s)"
+      reasons:
+        fast_typer: "Schnelles Tippen"
+        suspect_user: "Verdächtiges Profil"
+        auto_silence_regex: "Muster im ersten Beitrag"
+        watched_word: "Beobachtetes Wort"
+        email_spam: "Spam-Kopfzeile der E-Mail"
+        email_auth_res_enqueue: "E-Mail-Authentifizierung"
+        post_count: "Erste Beiträge"
+        group: "Gruppengenehmigung"
+        new_topics_unless_allowed_groups: "Genehmigung neuer Themen"
+        category: "Kategoriegenehmigung"
+        staged: "Vorbereiteter Benutzer"
+        must_approve_users: "Kontogenehmigung"
+        invite_only: "Nur auf Einladung"
+        contains_media: "Eingebettete Medien"
+        queued_by_staff: "Vom Team eingereiht"
     ask_ai_reports:
       no_model: "Konfiguriere ein Standard-KI-Sprachmodell, bevor du Berichte erstellst."
       no_asks: "In diesem Zeitraum gibt es keine Fragen, die den Berichtseinstellungen entsprechen."
@@ -413,6 +440,7 @@ de:
         skipped: "Upload %{upload_id} (%{filename}) wurde nicht gesendet: %{message}"
     tools:
       custom_name: "%{name} (benutzerdefiniert)"
+      api_run_failed: "Das benutzerdefinierte KI-Tool konnte nicht abgeschlossen werden."
       catalog_names:
         change_topic_category: "Themenkategorie ändern"
         change_topic_tags: "Themen-Schlagwörter ändern"
@@ -423,7 +451,14 @@ de:
         edit_tag: "Schlagwort aktualisieren"
         find_category: "Kategorien finden"
         get_category: "Kategorie-Einstellungen abrufen"
+        get_setup_guide: "Einrichtungsleitfaden für die Website abrufen"
+        get_source_version: "Quellversion abrufen"
+        read_source: "Quelle lesen"
+        search_source: "Quelle durchsuchen"
+        list_authoring_guides: "Leitfäden zum Verfassen auflisten"
+        read_authoring_guide: "Leitfaden zum Verfassen lesen"
         list_categories: "Kategorien auflisten"
+        get_topic_view_stats: "Themenaufrufstatistiken abrufen"
         list_tags: "Schlagwörter auflisten"
         set_category_permissions: "Kategorieberechtigungen festlegen"
       presets:
@@ -445,8 +480,6 @@ de:
           name: "Nano Banana 2.1"
         image_generation_gemini_pro:
           name: "Nano Banana Pro"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -803,6 +836,7 @@ de:
       agents:
         forced_default_llm_required: "Wähle ein Standard-Sprachmodell aus, bevor du festlegst, dass dieser Agent es immer verwenden muss."
         interactive_bot_required: "Wähle einen aktiven interaktiven Bot ohne Team-Berechtigungen"
+        connected_bot_required: "Das verknüpfte Konto muss ein aktiver interaktiver Bot ohne nicht verwaltete Team-Rollen sein"
         bot_already_connected: "Dieser Bot ist bereits mit einem Agenten verbunden"
         api_key_description: "Externer KI-Agent: %{name}"
         bot_user_unsupported: "Dieser Agent wird intern von einer Funktion verwendet und kann keinen Bot-Benutzer haben"
@@ -983,21 +1017,33 @@ de:
           base_query:
             name: "Basissuchanfrage"
             description: "Basisanfrage, die bei der Suche verwendet werden soll. Beispiele: „site:example.com“ enthält nur Ergebnisse von example.com, „before:2022-01-01“ enthält nur Ergebnisse aus dem Jahr 2021 und früher. Dieser Text wird der Suchanfrage vorangestellt."
+        categories:
+          read_private:
+            name: "Privat lesen"
+            description: "Kategorien einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in gemeinsamen Unterhaltungen verwenden."
+        tags:
+          read_private:
+            name: "Private lesen"
+            description: "Schlagwörter und Anzahl der Themen aus Kategorien einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in gemeinsamen Unterhaltungen verwenden."
         read:
           read_private:
             name: "Privat lesen"
-            description: "Erlaube den Zugriff auf alle Themen, auf die der Nutzer Zugriff hat (standardmäßig sind nur öffentliche Themen verfügbar)"
+            description: "Themen einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in gemeinsamen Unterhaltungen verwenden."
         read_post:
           read_private:
             name: "Privat lesen"
-            description: "Zugriff auf Beiträge erlauben, die der anfragende Benutzer sehen kann (standardmäßig sind nur öffentliche Beiträge enthalten)"
+            description: "Beiträge einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in gemeinsamen Unterhaltungen verwenden."
           max_invocations:
             name: "Maximale Aufrufe"
             description: "Maximale Anzahl, wie oft dieses Tool während eines Agent-Durchgangs ausgeführt werden kann; leer lassen für unbegrenzt"
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "Privat lesen"
+            description: "Beziehe die Aufrufzahlen für Themen ein, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
         search:
           search_private:
             name: "Privat suchen"
-            description: "Alle Themen, auf die der Nutzer Zugriff hat, in die Suchergebnisse einbeziehen (standardmäßig werden nur öffentliche Themen einbezogen)"
+            description: "Themen durchsuchen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in gemeinsamen Unterhaltungen verwenden."
           max_results:
             name: "Maximale Anzahl von Ergebnissen"
             description: "Maximale Anzahl der Ergebnisse, die in die Suche einbezogen werden sollen – wenn leer, werden die Standardregeln verwendet und die Anzahl wird je nach verwendetem Modell skaliert. Der höchste Wert ist 100."
@@ -1087,6 +1133,7 @@ de:
         google: "Google-Suche"
         read: "Thema lesen"
         read_post: "Beitrag lesen"
+        discourse_get_topic_view_stats: "Themenaufrufstatistiken abrufen"
         setting_context: "Kontext der Website-Einstellung nachschlagen"
         schema: "Datenbankschema nachschlagen"
         search_settings: "Website-Einstellungen werden durchsucht"
@@ -1094,6 +1141,12 @@ de:
         read_site_setting: "Website-Einstellungen lesen"
         list_upcoming_changes: "Bevorstehende Änderungen auflisten"
         list_mcp_activity: "Deine KI-Agent-Aktivität auflisten"
+        discourse_get_setup_guide: "Einrichtungsanleitung der Website abrufen"
+        discourse_source_version: "Quellversion abrufen"
+        discourse_read_source: "Quellcode lesen"
+        discourse_search_source: "Quellcode durchsuchen"
+        discourse_list_authoring_guides: "Autorenleitfäden auflisten"
+        discourse_read_authoring_guide: "Autorenleitfaden lesen"
         change_site_setting: "Website-Einstellungen ändern"
         generate_appearance_change: "Paletten werden erstellt"
         save_appearance_change: "Darstellungsänderung speichern"
@@ -1166,6 +1219,7 @@ de:
         google: "Bei Google nach einer Anfrage suchen"
         read: "Öffentliches Thema im Forum lesen"
         read_post: "Einen bestimmten Beitrag im Forum lesen"
+        discourse_get_topic_view_stats: "Tägliche Aufrufzahlen für ein Thema abrufen"
         setting_context: "Kontext der Website-Einstellung nachschlagen"
         schema: "Datenbankschema nachschlagen"
         search_settings: "Website-Einstellungen durchsuchen"
@@ -1173,6 +1227,12 @@ de:
         read_site_setting: "Den aktuellen Wert einer Website-Einstellung lesen"
         list_upcoming_changes: "Verfügbare bevorstehende Änderungen und ihren Rollout-Status auflisten"
         list_mcp_activity: "Die über MCP verbundenen KI-Agenten und ihre letzten Aktionen auflisten"
+        discourse_get_setup_guide: "Die Anleitung zur Einrichtung dieser Website mit ihren aktuellen Einstellungen abrufen"
+        discourse_source_version: "Discourse-Version und Git-Revision dieser Website melden"
+        discourse_read_source: "Eine Quelldatei im Discourse-Checkout dieser Website lesen"
+        discourse_search_source: "Text in den Discourse-Quelldateien dieser Website finden"
+        discourse_list_authoring_guides: "Die Autorenfähigkeiten und Entwicklerleitfäden der Website auflisten"
+        discourse_read_authoring_guide: "Eine Autorenfähigkeit oder einen Entwicklerleitfaden lesen"
         change_site_setting: "Den Wert einer Website-Einstellung ändern"
         generate_appearance_change: "Gut lesbare Paletten erstellen und Schriftarten aus Markenfarben oder einer Website auswählen"
         save_appearance_change: "Paletten oder ein neues Theme speichern, ohne sie live zu schalten"
@@ -1227,6 +1287,7 @@ de:
         mark_as_solved: "Markieren des Beitrags %{post_id} als gelöst (gelöst: %{solved})"
         read: "Wird gelesen: <a href='%{url}'>%{title}</a>"
         read_post: "Beitrag wird gelesen: <a href='%{url}'>%{title}</a>"
+        discourse_get_topic_view_stats: "Tägliche Aufrufzahlen für das Thema %{topic_id} abgerufen"
         time: "Die Uhrzeit in %{timezone} ist %{time}"
         summarize: "<a href='%{url}'>%{title}</a> zusammengefasst"
         set_topic_summary: "Kurze Zusammenfassung des letzten Themas festlegen"
@@ -1271,6 +1332,12 @@ de:
           one: "%{count} Ziel gefunden"
           other: "%{count} Ziele gefunden"
         read_site_setting: "Website-Einstellung %{setting_name} lesen"
+        discourse_get_setup_guide: "Einrichtungsanleitung der Website gelesen"
+        discourse_source_version: "Discourse-Version der Website überprüft"
+        discourse_read_source: "Quelldatei %{path} gelesen"
+        discourse_search_source: "Quellcode nach „%{query}“ durchsucht"
+        discourse_list_authoring_guides: "Autorenleitfäden aufgelistet"
+        discourse_read_authoring_guide: "Autorenleitfaden %{path} gelesen"
         list_upcoming_changes: "Bevorstehende Änderungen werden aufgelistet"
         list_mcp_activity:
           one: "Liste deine KI-Agent-Aktivität des letzten Tages auf"
@@ -1523,6 +1590,18 @@ de:
       list_mcp_activity:
         errors:
           not_allowed: "Nur Administratoren können die Aktivität von KI-Agenten einsehen."
+      get_setup_guide:
+        errors:
+          not_allowed: "Nur Administratoren können die Einrichtungsanleitung der Website lesen."
+      get_source_version:
+        errors:
+          not_allowed: "Nur Administratoren können die Quellcode-Version der Website überprüfen."
+      source:
+        errors:
+          not_allowed: "Nur Administratoren können den Quellcode der Website lesen."
+      authoring_guides:
+        errors:
+          not_allowed: "Nur Administratoren können die Autorenleitfäden der Website lesen."
       list_upcoming_changes:
         errors:
           not_allowed: "Nur Administratoren können bevorstehende Änderungen aufrufen."
@@ -1758,6 +1837,11 @@ de:
       delete_failed:
         one: "Wir konnten dieses Modell nicht löschen, weil es von %{settings} verwendet wird. Aktualisiere die Einstellung und versuche es erneut."
         other: "Wir konnten dieses Modell nicht löschen, weil %{settings} es verwenden. Aktualisiere die Einstellungen und versuche es erneut."
+      delete_site_default: "Dies ist das Standardmodell deiner Website. Bestätige, dass du den Standard zurücksetzen und dieses Modell löschen möchtest."
+      delete_site_default_in_use: "Dies ist das Standardmodell deiner Website und wird noch benötigt. Wähle ein anderes Standardmodell, bevor du es löschst."
+      delete_site_default_changed: "Das Standardmodell der Website wurde geändert. Öffne den Dialog zum Löschen erneut, um zu überprüfen, was sich ändern wird."
+      delete_agent_update_failed: "%{agent} konnte nicht auf das Standardmodell der Website umgestellt werden. %{errors}"
+      cannot_delete_builtin: "Du kannst ein integriertes Modell nicht löschen."
       cannot_edit_builtin: "Du kannst ein integriertes Modell nicht bearbeiten."
     agents:
       malformed_examples: "Die angegebenen Beispiele haben das falsche Format."
@@ -1813,6 +1897,11 @@ de:
         disabled: "Die KI-Übersetzungsfunktion ist nicht vollständig konfiguriert."
         all_posts_translated: "Alle Beiträge in diesem Thema sind bereits übersetzt."
     concepts:
+      activity_report:
+        dashboard_label: "Konzepte"
+        metrics:
+          views: "Aufrufe"
+          posts: "Beiträge"
       filter:
         description: "Themen nach abgeleitetem Konzept filtern"
         concepts_any: "Themen einbeziehen, die zu einem dieser Konzepte passen"

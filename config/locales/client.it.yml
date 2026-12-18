@@ -250,6 +250,8 @@ it:
         name: Polacco
       pt:
         name: Portoghese
+      pt_BR:
+        name: Portoghese brasiliano
       ro:
         name: Rumeno
       ru:
@@ -3417,6 +3419,16 @@ it:
         one: "%{count} risposta"
         other: "%{count} risposte"
       collapse: "Comprimi"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Appuntato"
+        replies_count:
+          one: "%{count} risposta"
+          other: "%{count} risposte"
+        likes_count:
+          one: "%{count} \"Mi piace\""
+          other: "%{count} \"Mi piace\""
       no_replies: "Ancora nessuna risposta."
       deleted_post_placeholder: "[eliminato]"
       ignored_post_placeholder: "[ignorato]"
@@ -4062,15 +4074,8 @@ it:
           edit_post: "Modifica Messaggio"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Mostra il risultato con le aggiunte e le rimozioni in linea"
-            button: "HTML"
-          side_by_side:
-            title: "Mostra le differenze dei risultati affiancati"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Mostra le differenze nei sorgenti affiancati"
-            button: "Sorgente"
+          content: "Contenuto"
+          raw: "Sorgente"
       raw_email:
         displays:
           raw:
@@ -4185,8 +4190,6 @@ it:
       no_description: "Aggiungi una descrizione alla categoria."
       change_in_category_topic: "Modifica descrizione"
       latest_topics: "Argomenti più recenti"
-      description_expand: "Mostra altro"
-      description_collapse: "Mostra meno"
       already_used: "Questo colore è già stato usato in un'altra categoria."
       color_palette: "Schema di colori"
       security: "Sicurezza"
@@ -5148,6 +5151,43 @@ it:
             bookmarks: "Argomenti in %{category} senza etichette che hai aggiunto ai segnalibri"
             default: "Argomenti %{filter} in %{category} senza etichette"
         categories: "Tutte le categorie"
+    command_center:
+      clear_input: "Annulla ricerca"
+      back_to_parent: "Indietro"
+      groups:
+        recent: "Recenti"
+        navigation: "Navigazione"
+        user: "Account"
+        categories: "categorie"
+        tags: "etichette"
+        users: "Utenti"
+        groups: "Gruppi"
+        topics: "Argomenti"
+        admin: "Amministrazione"
+        reports: "Report"
+        admin_settings: "Impostazioni del sito"
+        search: "Cerca"
+      scopes:
+        admin: "Amministrazione"
+      actions:
+        insert_link: "Inserisci link"
+        upload_file: "Carica file"
+        create_topic: "Nuovo Argomento"
+        log_out: "Disconnetti"
+        reply_to_topic: "Rispondi all'argomento"
+        tracking_watching: "In osservazione"
+        tracking_tracking: "Contenuto seguito"
+        tracking_regular: "Abituale"
+        tracking_muted: "Silenziate"
+      subtitles:
+        category: "Categoria"
+        tag: "Etichetta"
+        user: "Utente"
+        group: "Gruppo"
+        admin_page: "Amministrazione"
+        admin_theme: "Tema"
+        admin_report: "Report"
+        active: "Attivi"
   admin_js:
     type_to_filter: "Digita per filtrare…"
     settings: "Impostazioni"
@@ -5460,9 +5500,6 @@ it:
         trust_levels:
           title: "Livelli di attendibilità"
           header_description: "Le impostazioni del livello di attendibilità ti consentono di perfezionare i requisiti e le notifiche per il sistema di progressione della tua community, che promuove automaticamente gli utenti a livelli di attendibilità più elevati man mano che dimostrano un coinvolgimento costante e positivo con il tuo forum."
-        user_api:
-          title: "API utente"
-          header_description: "Configura quali gruppi di utenti possono accedere all'API, nonché quali ambiti sono consentiti"
         group_permissions:
           title: "Autorizzazioni di gruppo"
           header_description: "Qui vengono gestite tutte le autorizzazioni delle app basate sui gruppi, che controllano l'accesso a varie funzionalità all'interno di Discourse"
@@ -5586,9 +5623,6 @@ it:
             server_settings:
               title: "Impostazioni del server"
               header_description: "Configura le impostazioni per le e-mail inviate ai tuoi membri"
-            preview_summary:
-              title: "Anteprima del riepilogo"
-              header_description: "Vedi in anteprima il contenuto delle e-mail di riepilogo inviate agli utenti inattivi"
             advanced_test:
               title: "Test avanzato"
               header_description: "Scopri come Discourse elabora le e-mail ricevute"
@@ -5640,7 +5674,6 @@ it:
           header_description: "I plugin arricchiscono la tua community con funzionalità aggiuntive. Di seguito sono elencati sia i plugin preinstallati che quelli personalizzati."
         api_keys:
           title: "Chiavi API"
-          header_description: "La funzionalità delle chiavi API consente di integrare in modo sicuro Discourse con sistemi esterni e automatizzare le azioni. Gli amministratori possono creare chiavi con ambiti specifici per controllare l'accesso alle risorse e ai dati sensibili. Gli ambiti limitano la funzionalità, garantendo una maggiore sicurezza."
           keywords: "token|ambito"
         webhooks:
           title: "Webhook"
@@ -5897,7 +5930,6 @@ it:
         no_custom_groups: "Crea un nuovo gruppo personalizzato"
       api_keys:
         title: "Chiavi API"
-        description: "La funzionalità delle chiavi API consente di integrare in modo sicuro Discourse con sistemi esterni e automatizzare le azioni. Gli amministratori possono creare chiavi con ambiti specifici per controllare l'accesso alle risorse e ai dati sensibili. Gli ambiti limitano la funzionalità, garantendo una maggiore sicurezza."
         add: "Aggiungi chiave API"
         edit: "Modifica"
         save: "Salva"
@@ -5909,6 +5941,8 @@ it:
         revoked: "Revocata"
         delete: Elimina definitivamente
         no_api_keys: "Non hai ancora alcuna chiave API."
+        ip_access:
+          any: "Qualsiasi"
       api:
         generate_master: "Genera una chiave API Master"
         none: "Non ci sono chiavi API attive al momento."
@@ -5937,15 +5971,21 @@ it:
         single_user: "Utente singolo"
         user_placeholder: Inserisci nome utente
         description_placeholder: A cosa servirà questa chiave?
+        ip:
+          site: "Predefinito del sito"
+          default_label: "Predefinito del sito:"
         save: Salva
         revoked: Revocata
+        expires: Scadenza
+        expired: Scaduto
+        never_expires: Mai
+        expiry:
+          title: Scadenza
+          never: Mai
+          until: "Fino a %{date}"
         delete: Elimina definitivamente
-        not_shown_again: Questa chiave non verrà più visualizzata. Assicurati di prenderne una copia prima di continuare.
         continue: Continua
         scopes:
-          description: |
-            Quando si utilizzano gli ambiti, è possibile limitare una chiave API a un set specifico di endpoint.
-            È inoltre possibile definire quali parametri saranno consentiti. Utilizzare le virgole per separare più valori.
           title: Ambiti
           one_or_more: È necessario selezionare almeno un ambito.
           granular: Granulare
@@ -6706,6 +6746,7 @@ it:
           footer:
             text: "Fondo pagina"
             title: "HTML di base da visualizzare in fondo alla pagina"
+          email: "E-mail"
           embedded_scss:
             text: "CSS incorporato"
             title: "CSS da includere quando i commenti di Discourse vengono incorporati in un altro sito"
@@ -6869,7 +6910,6 @@ it:
         settings: "Impostazioni"
         templates: "Modelli"
         templates_title: "Modelli di e-mail"
-        preview_digest: "Anteprima del riepilogo"
         advanced_test:
           title: "Test avanzato"
           desc: "Vedi come Discourse elabora le email ricevute. Per elaborare correttamente le email, devi incollare qui sotto l'intero messaggio email originale."
@@ -6895,7 +6935,10 @@ it:
         send_test: "Invia un'e-mail di prova"
         sent_test: "inviata!"
         delivery_method: "Metodo di consegna"
-        preview_digest_desc: "Vedi in anteprima il contenuto delle email riepilogative inviate agli utenti inattivi."
+        preview_types:
+          digest: "Riepilogo"
+        preview_default_theme: "Predefinito del sito"
+        preview_subject: "Oggetto"
         refresh: "Aggiorna"
         send_digest_label: "Invia questo risultato a:"
         send_digest: "Invia"
@@ -6905,7 +6948,6 @@ it:
         text: "testo"
         html_preview: "Anteprima Contenuto Email"
         last_seen_user: "Ultimo utente visto:"
-        no_result: "Nessun risultato trovato per il riepilogo. "
         reply_key: "Chiave di risposta"
         post_link_with_smtp: "Dettagli posta e SMTP"
         skipped_reason: "Salta il motivo"
@@ -6988,6 +7030,8 @@ it:
           no_previous: "Non c'è un valore precedente."
           deleted: "Nessun nuovo valore. Il registro è stato cancellato."
           filter_date_time: "Filtra data e ora"
+          api_key_allowed_ips_default: "Predefinito del sito"
+          api_key_allowed_ips_none: "Nessuna"
           actions:
             permanently_delete_post_revisions: "elimina definitivamente le revisioni dei messaggi"
             delete_user: "cancella l'utente"
@@ -7271,6 +7315,15 @@ it:
               description: "Per i campi di input, puoi specificare il tipo di input previsto (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Anteprima del modello"
+        tabs:
+          template: "Modello"
+          translations: "Traduzioni"
+        translations:
+          kinds:
+            description: "Descrizione"
+            choice: "Opzione"
+          save: "Salva la traduzione"
+          preview: "Anteprima"
         field_placeholders:
           validations: "inserisci le convalide qui"
           id: "inserisci-id-qui"
@@ -7290,6 +7343,13 @@ it:
         help: "Usa questo strumento per impersonare un account utente ai fini del debugging. Una volta finito dovrai disconnetterti."
         not_found: "Impossibile trovare questo utente."
         invalid: "Spiacenti, non puoi impersonare questo utente."
+      bot_roles:
+        timeframe:
+          day: "1 giorno"
+          week: "1 settimana"
+          custom: "Data e ora personalizzate"
+          forever: "Per sempre"
+        until: "Fino a %{date}"
       users:
         title: "Utenti"
         description: "Visualizza e gestisci gli utenti."

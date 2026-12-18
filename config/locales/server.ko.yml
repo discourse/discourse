@@ -47,6 +47,7 @@ ko:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "% B % Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -444,9 +445,6 @@ ko:
     request_accepted_pm:
       body: |
         @%{group_name} 가입 요청이 수락되었으며 이제 회원이 되었습니다.
-  education:
-    until_posts:
-      other: "%{count}개의 게시물"
   activerecord:
     attributes:
       category:
@@ -542,6 +540,10 @@ ko:
               too_many: "해당 작업을 위한 단어가 너무 많습니다"
             base:
               invalid_url: "대체 URL이 유효하지 않습니다."
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "미래값으로 설정되어야 합니다."
       <<: *errors
   uncategorized_category_name: "미분류"
   general_category_name: "일반"
@@ -551,8 +553,6 @@ ko:
   staff_category_description: "운영진 토론을 위한 비공개 카테고리입니다. 관리자 및 운영자에게만 보입니다."
   category:
     topic_prefix: "%{category} 카테고리 정보"
-    replace_paragraph: "(첫 문단을 새 카테고리에 대한 간단한 설명으로 대체하세요. 이 안내는 카테고리 선택 영역에 나타나므로 200자 미만으로 유지하세요.)"
-    post_template: "%{replace_paragraph}\n\n다음 문단을 긴 설명에 활용하세요. 또는 카테고리의 가이드라인이나 규칙을 적어도 좋습니다.\n\n- 왜 이 카테고리를 사용해야 하나요? 용도가 무엇인가요?\n\n- 기존의 다른 카테고리와 정확히 어떻게 다른가요?\n\n- 이 카테고리에 속한 주제들은 대체로 무엇을 다루나요?\n\n- 이 카테고리가 필요한가요? 다른 카테고리나 서브카테고리와 병합하면 안 되나요?\n"
     errors:
       not_found: "카테고리를 찾을수 없습니다!"
       uncategorized_parent: "미분류 카테고리는 상위 카테고리를 가질 수 없습니다"
@@ -1330,7 +1330,6 @@ ko:
     allow_uncategorized_topics: "카테고리 없이 주제 생성을 허용합니다. 경고: 카테고리가 없는 주제가 있을 경우 이 기능을 비활성화하기 전에 카테고리를 다시 지정해야 합니다."
     allow_duplicate_topic_titles: "동일한 중복 제목을 가진 주제를 허용합니다."
     unique_posts_mins: "사용자가 동일한 콘텐츠로 다시 게시물을 작성하기 위해 필요한 시간(분)"
-    educate_until_posts: "사용자가 첫 (n)개의 새 게시물을 작성하기 시작하면 작성기에 신규 사용자 교육 패널 팝업을 표시합니다."
     crawl_images: "원격 URL에서 이미지를 가져와 올바른 너비 및 높이 치수를 삽입합니다."
     download_remote_images_threshold: "원격 이미지를 로컬에 다운로드하기 위한 최소 디스크 공간(%)"
     editing_grace_period: "게시 후 (n)초 동안은 편집해도 게시 히스토리에 새 버전이 생성되지 않습니다."
@@ -2133,6 +2132,16 @@ ko:
       (이 다운로드를 요청하지 *않은* 경우 유의하세요. 누군가가 내 사이트의 관리자 액세스 권한을 가지고 있을 가능성이 있습니다.)
     no_token: |
       이 백업 다운로드 링크는 이미 사용되었거나 만료되었습니다.
+  bot_roles:
+    timeframes:
+      forever: "영원히"
+    confirm:
+      grant: "관리자 액세스 부여"
+      cancel: "취소"
+    audit:
+      active: "활성화 사용자"
+      revoked: "해지"
+      expired: "만료됨"
   admin_confirmation_mailer:
     title: "관리자 확인"
     subject_template: "[%{email_prefix}] 새 관리자 계정 확인"
@@ -2153,6 +2162,8 @@ ko:
     off_topic: "내 게시물이 **주제에 벗어남** 으로 신고되었습니다. 커뮤니티에서 이 게시물이 현재 제목 및 첫 게시물로 지정된 이 주제와 맞지 않는다고 생각하는 것 같습니다. "
     spam: "내 게시물이 **스팸** 으로 신고되었습니다. 커뮤니티에서 이 게시물이 유용하거나 주제와 관련되지 않고 생각보다 너무 프로모션 성격을 갖고 있어 광고라고 생각하는 것 같습니다."
     notify_moderators: "내 게시물이 **운영자 확인 필요** 로 신고되었습니다. 커뮤니티에서 이 게시물이 운영진의 직접적인 개입이 필요하다고 생각하는 것 같습니다."
+    removal:
+      chat_message: "채팅 메시지"
   flags_dispositions:
     agreed: "알려주셔서 감사합니다. 문제가 있음에 동의하며 자세히 확인해 보겠습니다."
     agreed_and_deleted: "알려주셔서 감사합니다. 문제가 있음에 동의하며 게시물을 제거했습니다."

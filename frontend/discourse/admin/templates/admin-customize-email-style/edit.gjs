@@ -3,10 +3,7 @@ import PluginOutlet from "discourse/components/plugin-outlet";
 import DButton from "discourse/ui-kit/d-button";
 
 export default <template>
-  <PluginOutlet
-    @connectorTagName="div"
-    @name="admin-customize-email-style-edit"
-  >
+  <PluginOutlet @name="admin-customize-email-style-edit">
     <EmailStylesEditor
       @fieldName={{@controller.fieldName}}
       @save={{@controller.save}}

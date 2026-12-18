@@ -636,6 +636,10 @@ ja:
         options:
           frequent: "チャットで最も頻繫に使用されるリアクション"
           custom: "カスタムリアクション"
+      command_center:
+        group: "チャット"
+        new_message: "新しいチャットメッセージ"
+        chat_with_group: "%{group} とチャット"
     notifications:
       chat_invitation: "があなたをチャットチャンネルに招待しました"
       chat_invitation_html: "<span>%{username}</span> <span>があなたをチャットチャンネルに招待しました</span>"

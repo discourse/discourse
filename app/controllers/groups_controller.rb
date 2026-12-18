@@ -275,7 +275,7 @@ class GroupsController < ApplicationController
         "(SELECT value FROM user_custom_fields ucf WHERE ucf.user_id = users.id AND ucf.name = #{ActiveRecord::Base.connection.quote(params[:order_field])}) #{dir} NULLS LAST"
     end
 
-    users = group.listed_users
+    users = group.listed_users(guardian)
     users = users.left_joins(:user_option, :user_stat) if order_by_activity
     total = users.count
 
@@ -475,12 +475,13 @@ class GroupsController < ApplicationController
 
     group_histories =
       GroupHistory
-        .with_filters(group, params[:filters])
+        .with_filters(group, params.permit(filters: GroupHistory.filters)[:filters])
         .preload(:group)
         .limit(page_size)
         .offset(offset * page_size)
 
     render_json_dump(
+      actions: GroupHistory.actions.keys,
       logs:
         serialize_data(
           group_histories,

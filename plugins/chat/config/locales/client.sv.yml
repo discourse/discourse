@@ -827,6 +827,10 @@ sv:
         options:
           frequent: "Mest använda chattreaktioner"
           custom: "Anpassade reaktioner"
+      command_center:
+        group: "Chatt"
+        channel_subtitle: "Chattkanal"
+        chat_with_group: "Chatta med %{group}"
     notifications:
       chat_invitation: "bjöd in dig att gå med i en chattkanal"
       chat_invitation_html: "<span>%{username}</span> <span>bjöd in dig att gå med i en chattkanal</span>"

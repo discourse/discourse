@@ -877,7 +877,7 @@ class UsersController < ApplicationController
       render json: { success: true, active: user.active?, message: activation.message }.merge(
                SiteSetting.hide_email_address_taken ? {} : { user_id: user.id },
              )
-    elsif SiteSetting.hide_email_address_taken &&
+    elsif SiteSetting.hide_email_address_taken && user.errors.size == 1 &&
           user.errors[:primary_email]&.include?(I18n.t("errors.messages.taken"))
       message = activation.success_message
       server_session["user_created_message"] = message
@@ -895,6 +895,10 @@ class UsersController < ApplicationController
       render json: { success: true, active: false, message: message }
     else
       taken_message = I18n.t("errors.messages.taken")
+      if SiteSetting.hide_email_address_taken && user.errors[:primary_email].include?(taken_message)
+        user.errors.delete(:primary_email)
+      end
+
       email_alias_taken =
         SiteSetting.normalize_emails? && user.errors[:primary_email]&.include?(taken_message) &&
           User.find_by_email(user.primary_email&.email).nil? &&
@@ -1525,7 +1529,31 @@ class UsersController < ApplicationController
           groups.where("lower(groups.name) IN (?)", usernames).limit(limit)
         end
 
-      to_render[:groups] = groups.map { |m| { name: m.name, full_name: m.full_name } }
+      if params[:include_groups] == "true" && params[:include_messageable_groups] == "true"
+        groups = groups.to_a
+        messageable_group_ids =
+          if groups.present?
+            Group.messageable(current_user).where(id: groups.map(&:id)).pluck(:id).to_set
+          else
+            Set.new
+          end
+
+        to_render[:groups] = groups.map do |m|
+          {
+            name: m.name,
+            full_name: m.full_name,
+            messageable:
+              messageable_group_ids.include?(m.id) && (!guardian.is_silenced? || m.staff?) &&
+                !!DiscoursePluginRegistry.apply_modifier(
+                  :guardian_can_send_private_message,
+                  target: m,
+                  user: current_user,
+                ),
+          }
+        end
+      else
+        to_render[:groups] = groups.map { |m| { name: m.name, full_name: m.full_name } }
+      end
     end
 
     render json: to_render
@@ -2437,7 +2465,7 @@ class UsersController < ApplicationController
     editable_custom_fields = User.editable_user_custom_fields(by_staff: current_user.try(:staff?))
     permitted << { custom_fields: editable_custom_fields } if editable_custom_fields.present?
     permitted.concat(
-      UserUpdater::OPTION_ATTR - %i[understood_languages hidden_composer_toolbar_buttons],
+      UserUpdater.editable_options - %i[understood_languages hidden_composer_toolbar_buttons],
     )
     permitted << UserUpdater::LEGACY_SHOW_ORIGINAL_CONTENT_ATTR
     permitted << { understood_languages: [] }
@@ -2517,11 +2545,11 @@ class UsersController < ApplicationController
     ).performed!
 
     if !params[:password].present? && !params[:publicKeyCredential].present? &&
-         !params[:email_code].present?
+         !params[:login_code].present?
       raise Discourse::InvalidParameters.new "Missing password, passkey, or email code"
     end
 
-    if params[:email_code].present?
+    if params[:login_code].present?
       raise Discourse::NotFound unless email_code_confirmation_allowed?
     end
 
@@ -2545,11 +2573,11 @@ class UsersController < ApplicationController
       return false if !passkey
     end
 
-    if params[:email_code].present?
+    if params[:login_code].present?
       unless Auth::SessionConfirmation.verify_email_code!(
                request,
                current_user,
-               params[:email_code],
+               params[:login_code],
                mark_confirmed: false,
              )
         @confirm_session_error = I18n.t("email_login_code.invalid_code")

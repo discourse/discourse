@@ -2485,6 +2485,20 @@ sl:
         few: "%{count} odgovori"
         other: "%{count} odgovorov"
       collapse: "Skrči"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Pripeto"
+        replies_count:
+          one: "%{count} odgovor"
+          two: "%{count} odgovora"
+          few: "%{count} odgovori"
+          other: "%{count} odgovorov"
+        likes_count:
+          one: "%{count} všeček"
+          two: "%{count} všečka"
+          few: "%{count} všečke"
+          other: "%{count} všečkov"
       no_replies: "Ni odgovorov."
       deleted_post_placeholder: "[izbrisano]"
       ignored_post_placeholder: "[prezrti]"
@@ -3044,15 +3058,7 @@ sl:
           edit_post: "Uredi prispevek"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Prikaži končno obliko z dodajanji in izbrisi"
-            button: "HTML"
-          side_by_side:
-            title: "Prikaži končno obliko z razlikami eno zraven druge"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Prikaži izvorno obliko z razlikami eno zraven druge"
-            button: "Izvorna oblika"
+          raw: "Izvorna oblika"
       raw_email:
         displays:
           raw:
@@ -3116,8 +3122,6 @@ sl:
       delete_error: "Prišlo je do napake pri brisanju kategorije."
       no_description: "Dodajte opis kategorije."
       latest_topics: "Zadnje teme"
-      description_expand: "Več"
-      description_collapse: "Manj"
       already_used: "Ta barva je že uporabljena na drugi kategoriji."
       security: "Varnost"
       security_add_group: "Dodaj skupino"
@@ -3766,6 +3770,39 @@ sl:
     discovery:
       headings:
         categories: "Vse kategorije"
+    command_center:
+      clear_input: "Počisti iskanje"
+      back_to_parent: "Nazaj"
+      groups:
+        recent: "Nedavno"
+        navigation: "Navigacija"
+        user: "Račun"
+        categories: "kategorije"
+        tags: "oznake"
+        users: "Uporabniki"
+        groups: "Skupine"
+        topics: "Tem"
+        admin: "Admin"
+        reports: "Poročila"
+        search: "Išči"
+      scopes:
+        admin: "Admin"
+      actions:
+        create_topic: "Nova tema"
+        log_out: "Odjava"
+        reply_to_topic: "Odgovori v temi"
+        tracking_watching: "Opazujem"
+        tracking_tracking: "Sledim"
+        tracking_regular: "Običajne"
+        tracking_muted: "Utišani"
+      subtitles:
+        category: "Kategorija"
+        user: "Uporabnik"
+        group: "Skupina"
+        admin_page: "Admin"
+        admin_theme: "Videz"
+        admin_report: "Poročilo"
+        active: "Aktivni"
   admin_js:
     settings: "Nastavitve"
     admin:
@@ -3929,8 +3966,6 @@ sl:
           title: "Varnost"
         spam:
           title: "Neželeno"
-        user_api:
-          title: "Uporabniški API"
         dashboard:
           title: "Nadzorna plošča"
         users:
@@ -4177,6 +4212,8 @@ sl:
         continue: "Nadaljuj"
         revoke: "Odstrani"
         revoked: "Preklican"
+        ip_access:
+          any: "Katerikoli"
       api:
         generate_master: "Ustvari glavni API ključ"
         user: "Uporabnik"
@@ -4186,9 +4223,18 @@ sl:
         revoke: "Prekliči"
         show_details: Podrobnosti
         description: Opis
+        ip:
+          site: "Privzeto za mesto"
+          default_label: "Privzeto za mesto:"
         save: Shrani
         revoked: Preklican
-        not_shown_again: Ta ključ ne bo več prikazan. Preden nadaljujete, si ustvarite kopijo.
+        expires: Poteče
+        expired: Poteklo
+        never_expires: Nikoli
+        expiry:
+          title: Poteče
+          never: Nikoli
+          until: "Do %{date}"
         continue: Nadaljuj
         scopes:
           action: Dejanje
@@ -4441,6 +4487,7 @@ sl:
           remote_theme_edits: "Če želite urediti to temo, morate <a href='%{repoURL}' target='_blank'>predlagati spremembo v njenem repozitoriju</a>"
           scss:
             text: "CSS"
+          email: "E-naslov"
           all_filter: "Vse"
           active_filter: "Aktivni"
           inactive_filter: "Nedejaven"
@@ -4482,6 +4529,10 @@ sl:
         time: "Čas"
         user: "Uporabnik"
         sent_test: "poslano!"
+        preview_types:
+          digest: "Povzetek"
+        preview_default_theme: "Privzeto za mesto"
+        preview_subject: "Naslov"
         refresh: "Osveži"
         text: "besedilo"
         incoming_emails:
@@ -4537,6 +4588,8 @@ sl:
           modal_title: "Podrobnosti"
           no_previous: "Ni prejšnje vrednosti."
           deleted: "Ni nove vsebine. Vsebina je bila izbrisana."
+          api_key_allowed_ips_default: "Privzeto za mesto"
+          api_key_allowed_ips_none: "Brez"
           actions:
             delete_user: "izbriši uporabnika"
             change_trust_level: "spremeni nivo zaupanja"
@@ -4665,10 +4718,21 @@ sl:
               key: "največ"
             type:
               key: "tip"
+        translations:
+          kinds:
+            description: "Opis"
+          preview: "Predogled"
       impersonate:
         title: "Poosebi uporabnika"
         help: "Uporabljajte to orodje za poosebljanje uporabnika za iskanje in odpravljanje napak. Ko končate se morate odjaviti."
         invalid: "Oprostite, ne morete poosebiti tega uporabnika."
+      bot_roles:
+        timeframe:
+          day: "1 dan"
+          week: "1 teden"
+          custom: "Izberi datum in čas"
+          forever: "Za vedno"
+        until: "Do %{date}"
       users:
         title: "Uporabniki"
         last_emailed: "Zadnja e-pošta"

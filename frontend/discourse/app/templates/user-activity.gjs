@@ -92,7 +92,6 @@ export default <template>
         {{/if}}
 
         <PluginOutlet
-          @connectorTagName="li"
           @name="user-activity-bottom"
           @outletArgs={{lazyHash model=@controller.model}}
         />

@@ -193,7 +193,7 @@ class TopicEmbed < ActiveRecord::Base
 
     begin
       response = FinalDestination::HTTP.get_response(uri)
-    rescue OpenURI::HTTPError, Net::OpenTimeout, FinalDestination::SSRFDetector::DisallowedIpError
+    rescue FinalDestination::RequestError
       return
     end
 

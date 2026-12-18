@@ -19,7 +19,6 @@ RSpec.describe "Review unindexed documentation topics" do
   before do
     SiteSetting.documentation_enabled = true
     SiteSetting.documentation_index_editor = true
-    SiteSetting.enable_simplified_category_creation = true
 
     index = Fabricate(:documentation_index, category: category, index_topic_id: -1)
     section = index.sidebar_sections.create!(title: "Start here", position: 0)

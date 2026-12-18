@@ -28,7 +28,7 @@ function initializeDiscourseReactions(api) {
       },
     ],
   ]) {
-    api.addUserNavSidebarLink(section, {
+    api.registerCommandCenterUserLink(section, {
       ...link,
       label: "discourse_reactions.reactions_title",
       icon: "far-face-smile",

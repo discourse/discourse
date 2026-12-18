@@ -1078,20 +1078,22 @@ class Search
   end
 
   def find_grouped_results
-    if @results.type_filter.present?
-      if Search.facets.exclude?(@results.type_filter)
-        raise Discourse::InvalidAccess.new("invalid type filter")
+    Topic::KeywordSearch.with_statement_timeout do
+      if @results.type_filter.present?
+        if Search.facets.exclude?(@results.type_filter)
+          raise Discourse::InvalidAccess.new("invalid type filter")
+        end
+        # calling protected methods
+        send("#{@results.type_filter}_search")
+      else
+        if @term.present? && !@search_context
+          user_search
+          category_search
+          tags_search
+          groups_search
+        end
+        topic_search
       end
-      # calling protected methods
-      send("#{@results.type_filter}_search")
-    else
-      if @term.present? && !@search_context
-        user_search
-        category_search
-        tags_search
-        groups_search
-      end
-      topic_search
     end
 
     @results
@@ -1178,7 +1180,11 @@ class Search
         .where(staged: false)
         .where("user_search_data.search_data @@ #{query}")
         .order("CASE WHEN username_lower = '#{@original_term.downcase}' THEN 0 ELSE 1 END")
-        .order("last_posted_at DESC")
+        .order(
+          Arel.sql(
+            "CASE WHEN #{@guardian.can_see_profile_sql} THEN users.last_posted_at END DESC NULLS LAST, users.id ASC",
+          ),
+        )
         .limit(limit)
 
     if !SiteSetting.enable_listing_suspended_users_on_search && !@guardian.user&.admin

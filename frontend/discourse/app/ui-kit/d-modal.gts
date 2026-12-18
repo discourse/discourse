@@ -41,7 +41,8 @@ export const CLOSE_INITIATED_BY_SWIPE_DOWN = "initiatedBySwipeDown";
 
 /**
  * Controls that do something with Enter of their own: activate, insert a
- * newline, follow a link, open a disclosure or a file picker.
+ * newline, follow a link, open a disclosure or a file picker, or pick a focused
+ * listbox option.
  *
  * Membership is by evidence, not by looking interactive. A plain text input and
  * a `select` both do nothing with Enter outside a form, and a form is matched
@@ -60,6 +61,7 @@ const ENTER_HANDLING_CONTROLS = [
   'input[type="reset"]',
   'input[type="submit"]',
   '[role="button"]',
+  '[role="option"]',
   '[contenteditable]:not([contenteditable="false"])',
 ].join(", ");
 
@@ -232,7 +234,9 @@ export default class DModal extends Component<DModalSignature> {
       }
     };
   });
-  #escapeLayer = new EscapeLayer(this, () => !this.args.hidden);
+  #escapeLayer = new EscapeLayer(this, () => !this.args.hidden, {
+    modal: true,
+  });
   #modalContainerElement?: HTMLElement;
   #lockedScrollY?: number;
   @tracked _wrapperElement?: HTMLElement;
@@ -441,18 +445,22 @@ export default class DModal extends Component<DModalSignature> {
       return;
     }
 
+    if (event.isComposing || event.keyCode === 229) {
+      return;
+    }
+
     if (event.key === "Escape" && !this.#escapeLayer.isTop(event)) {
       return;
     }
 
     // Prevent keyboard events from leaking to elements behind the modal.
     // Allow events when focus is inside another modal stacked above this one,
-    // or inside a float-kit portal (menu/tooltip) opened from this modal,
+    // or inside a menu, tooltip, or calendar popup opened from this modal,
     // since those render outside the modal DOM.
     if (
       !this._wrapperElement?.contains(document.activeElement) &&
       !document.activeElement?.closest(
-        ".d-modal, .fk-d-menu, .fk-d-menu-modal, .fk-d-tooltip"
+        ".d-modal, .fk-d-menu, .fk-d-menu-modal, .fk-d-tooltip, .pika-single"
       )
     ) {
       event.stopPropagation();
@@ -468,7 +476,13 @@ export default class DModal extends Component<DModalSignature> {
       this.closeModal(CLOSE_INITIATED_BY_ESC);
     }
 
-    if (event.key === "Enter" && this.#shouldTriggerClickOnEnter(event)) {
+    // A modal opened above this one owns Enter. Popups and tooltips don't, since
+    // the shortcut is the modal's own.
+    if (
+      event.key === "Enter" &&
+      this.#escapeLayer.isTopModal(event) &&
+      this.#shouldTriggerClickOnEnter(event)
+    ) {
       // The first primary is the modal's primary action, and stays so whether or
       // not it can currently act. Excluding unavailable ones in the selector
       // instead would not find nothing, it would find the NEXT primary along —

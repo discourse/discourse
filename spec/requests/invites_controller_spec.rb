@@ -1417,6 +1417,23 @@ RSpec.describe InvitesController do
         end
       end
 
+      context "when the invite was redeemed by another member" do
+        fab!(:redeemer) { Fabricate(:user, email: "redeemer@example.com") }
+        fab!(:link_invite) { Fabricate(:invite, invited_by: user, email: nil) }
+
+        it "refuses to change the email to the redeemer's address" do
+          sign_in(redeemer)
+          put "/invites/show/#{link_invite.invite_key}.json"
+          expect(response.status).to eq(200)
+
+          sign_in(user)
+          put "/invites/#{link_invite.id}.json", params: { email: redeemer.email }
+
+          expect(response.status).to eq(422)
+          expect(link_invite.reload.email).to be_blank
+        end
+      end
+
       context "when invite is linked to a PM topic the user no longer has access to" do
         it "returns an error when updating the email without providing topic_id" do
           sign_in(user)

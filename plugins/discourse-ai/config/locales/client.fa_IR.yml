@@ -64,12 +64,20 @@ fa_IR:
               label: "پاسخ کاربر"
     discourse_ai:
       title: "هوش مصنوعی"
+      review_assessment:
+        outcome_spam: "هرز‌نامه"
+        outcome_inappropriate: "نامناسب"
       review_bulk:
         refresh: "تازه‌سازی"
         columns:
           user: "کاربر"
+          reason: "دلیل"
           created: "ساخته شده"
           status: "وضعیت"
+      review_scan:
+        pagination:
+          previous: "پیشین"
+          next: "بعدی"
       copied: "کپی شد"
       ai_decoded_transcript:
         tool: "ابزار"
@@ -245,6 +253,11 @@ fa_IR:
           list_status:
             disabled: "ازکاراندازی"
             active: "فعال"
+          setup:
+            roles:
+              title:
+                admin: "مدیر کل"
+                moderator: "ناظر"
           instructions:
             username_placeholder: "<bot username>"
             user_id_placeholder: "<bot user ID>"
@@ -297,6 +310,8 @@ fa_IR:
         name: "نام"
         description: "توضیح"
         summary: "خلاصه"
+        select_credential: "انتخاب"
+        done: "انجام شد"
         save: "ذخیره"
         remove_parameter: "پاک کردن"
         parameter_required: "مورد نیاز"
@@ -343,6 +358,14 @@ fa_IR:
           tag_name: "نام برچسب"
         views:
           list: "فهرست"
+        activity:
+          views: "بازدید"
+          posts: "فرسته‌ها"
+          topics: "موضوعات"
+          top_topics: "برترین موضوعات"
+          participant_posts:
+            one: "%{count} فرسته"
+            other: "%{count} نوشته"
         hierarchy:
           topics_count:
             one: "%{count} موضوع"

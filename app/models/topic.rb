@@ -222,8 +222,9 @@ class Topic < ActiveRecord::Base
 
   validates :featured_link, allow_nil: true, url: true
   validate if: :featured_link do
+    next if errors[:category_id].present?
     if featured_link_changed? && !Guardian.new(user).can_edit_featured_link?(category_id)
-      errors.add(:featured_link)
+      errors.add(:featured_link, :not_allowed)
     end
   end
   validate :normalize_featured_link, if: -> { featured_link.present? && featured_link_changed? }
@@ -668,9 +669,9 @@ class Topic < ActiveRecord::Base
   end
 
   # Used when interpolating a topic title into a Markdown link label, where
-  # unescaped brackets or parentheses could change the resulting link.
+  # unescaped brackets or backslashes could change the resulting link.
   def markdown_link_title
-    title.gsub(/([\\\[\]()])/) { "\\#{$1}" }
+    title.gsub(/([\\\[\]])/) { "\\#{$1}" }
   end
 
   def fancy_title
@@ -1893,6 +1894,28 @@ class Topic < ActiveRecord::Base
     end
 
     candidates
+  end
+
+  # Format an alternative title while keeping the supplied suffix, the topic ID,
+  # and (when needed) a further collision number within the configured limit.
+  # The caller decides whether another attempt is justified by validation errors.
+  def title_with_disambiguating_suffix(base_title, base_suffix, attempt: 0)
+    raise ArgumentError, "attempt must be non-negative" if attempt.negative?
+
+    suffix =
+      if attempt.zero?
+        base_suffix
+      elsif attempt == 1
+        "#{base_suffix} ##{id}"
+      else
+        "#{base_suffix} ##{id}-#{attempt}"
+      end
+
+    max_length = SiteSetting.max_topic_title_length
+    return suffix[-max_length, max_length] if suffix.length >= max_length
+
+    base_length = max_length - suffix.length
+    "#{base_title.truncate(base_length, omission: "").rstrip}#{suffix}"
   end
 
   def secure_group_ids

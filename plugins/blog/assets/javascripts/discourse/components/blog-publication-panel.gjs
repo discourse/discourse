@@ -334,7 +334,6 @@ export default class BlogPublicationPanel extends Component {
 
   @action
   saveSettings(data) {
-    const current = this.publication.published_at;
     // The URL only previews the upload; the server stores its id.
     const settings = { ...data };
     delete settings.cover_url;
@@ -345,10 +344,7 @@ export default class BlogPublicationPanel extends Component {
           ...settings,
           // Form encoding drops empty arrays, so clearing the list needs a string.
           co_authors: (data.co_authors || []).join(","),
-          published_at:
-            data.published_at === current?.slice(0, 10)
-              ? current
-              : data.published_at || null,
+          author: data.author?.[0] || "",
         },
       },
       "PUT"
@@ -562,7 +558,7 @@ export default class BlogPublicationPanel extends Component {
               @action={{this.openSettings}}
               @disabled={{this.busy}}
               @icon="gear"
-              @label="blog.panel.settings_button"
+              @label="blog.panel.settings"
             />
             {{#if (eq this.status "scheduled")}}
               <a
@@ -571,7 +567,7 @@ export default class BlogPublicationPanel extends Component {
                 rel="noopener noreferrer"
                 target="_blank"
               >{{dIcon "eye"}}<span class="d-button-label">{{i18n
-                    "blog.panel.preview_scheduled"
+                    "blog.panel.preview"
                   }}</span></a>
               {{#if this.publication.can_publish}}
                 <DButton

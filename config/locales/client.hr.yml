@@ -275,6 +275,8 @@ hr:
         name: poljski
       pt:
         name: portugalski
+      pt_BR:
+        name: brazilski portugalski
       ro:
         name: rumunjski
       ru:
@@ -3590,6 +3592,18 @@ hr:
         few: "%{count} odgovora"
         other: "%{count} odgovora"
       collapse: "Sakrij"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Zakvačeno"
+        replies_count:
+          one: "%{count} odgovor"
+          few: "%{count} odgovora"
+          other: "%{count} odgovora"
+        likes_count:
+          one: "%{count} lajk"
+          few: "%{count} lajka"
+          other: "%{count} lajkova"
       no_replies: "Još nema odgovora."
       deleted_post_placeholder: "[izbrisao]"
       ignored_post_placeholder: "[ignorirano]"
@@ -4273,15 +4287,8 @@ hr:
           edit_post: "Izmjeni objavu"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Prikaži izvedeni ispis s dodavanjima i oduzimanjima u liniji."
-            button: "HTML"
-          side_by_side:
-            title: "Prikaži izračunate odlazne podatke s razlikama nasuprot."
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Prikaži razlike u sirovom izvoru jednu nasuprot druge."
-            button: "Sirovo"
+          content: "Sadržaj"
+          raw: "Sirovo"
       raw_email:
         displays:
           raw:
@@ -4394,8 +4401,6 @@ hr:
       delete_error: "Dogodila se greška pri brisanju kategrije."
       no_description: "Molimo dodajte opis ovoj kategoriji."
       latest_topics: "Posljednje teme"
-      description_expand: "Prikaži više"
-      description_collapse: "Prikaži manje"
       already_used: "Ova boja se koristi u drugoj kategoriji."
       security: "Sigurnost"
       security_add_group: "Dodajte grupu"
@@ -5393,6 +5398,41 @@ hr:
             bookmarks: "Teme u %{category} bez oznaka koje ste označili"
             default: "%{filter} teme u %{category} bez oznaka"
         categories: "Sve kategorije"
+    command_center:
+      clear_input: "Očisti pretragu"
+      back_to_parent: "Natrag"
+      groups:
+        navigation: "Navigacija"
+        user: "Račun"
+        categories: "kategorije"
+        tags: "oznake"
+        users: "Korisnika"
+        groups: "Grupe"
+        topics: "Tema"
+        admin: "Administrator"
+        reports: "Izvještaji"
+        admin_settings: "Postavke web-mjesta"
+        search: "Pretraživanje"
+      scopes:
+        admin: "Administrator"
+      actions:
+        insert_link: "Umetnite poveznicu"
+        upload_file: "Učitaj datoteku"
+        create_topic: "Nova tema"
+        log_out: "Odjava"
+        reply_to_topic: "Odgovori na temu"
+        tracking_watching: "Promatrano"
+        tracking_tracking: "Praćeno"
+        tracking_regular: "Stalni član"
+        tracking_muted: "Utišano"
+      subtitles:
+        category: "Kategorija"
+        tag: "Označiti"
+        user: "Korisnik"
+        group: "Grupa"
+        admin_page: "Administrator"
+        admin_theme: "Tema"
+        active: "Aktivno"
   admin_js:
     type_to_filter: "Upišite za filtriranje…"
     settings: "Postavke"
@@ -5698,8 +5738,6 @@ hr:
           title: "Sigurnost"
         spam:
           title: "Nepoželjno"
-        user_api:
-          title: "Korisnički API"
         group_permissions:
           title: "Dozvole grupe"
         dashboard:
@@ -5785,9 +5823,6 @@ hr:
           sub_pages:
             server_settings:
               title: "Postavke poslužitelja"
-            preview_summary:
-              title: "Pregled sažetka"
-              header_description: "Pregledajte sadržaj e-mail poruka sa sažetkom poslanih neaktivnim korisnicima"
             advanced_test:
               title: "Napredni test"
             templates:
@@ -6075,15 +6110,21 @@ hr:
         single_user: "Pojedinačni korisnik"
         user_placeholder: Unesite korisničko ime
         description_placeholder: Za što će se koristiti ovaj ključ?
+        ip:
+          site: "Zadana web lokacija"
+          default_label: "Zadana web lokacija:"
         save: Spremi
         revoked: Opoziv
+        expires: Istječe
+        expired: Isteklo
+        never_expires: nikada
+        expiry:
+          title: Istječe
+          never: nikada
+          until: "Do %{date}"
         delete: Trajno brisanje
-        not_shown_again: Ovaj ključ se više neće prikazati. Provjerite jeste li uzeti kopiju prije nastavka.
         continue: Nastavi
         scopes:
-          description: |
-            Prilikom korištenja opsega, API ključ možete ograničiti na određeni skup krajnjih točaka.
-            Također možete definirati koji će parametri biti dopušteni. Zarezima odvojite više vrijednosti.
           title: Opsezi
           granular: Granularni
           read_only: Samo za čitanje
@@ -6644,6 +6685,7 @@ hr:
             text: "Nakon zaglavlja"
           footer:
             text: "Podnožje"
+          email: "Email"
           embedded_scss:
             text: "Ugrađeni CSS"
           color_definitions:
@@ -6765,7 +6807,10 @@ hr:
         details_title: "Prikaži detalje e-mail poruke"
         test_email_address: "e-mail adresa za testiranje"
         sent_test: "poslano!"
-        preview_digest_desc: "Pregledajte sadržaj e-mail poruka sa sažetkom poslanih neaktivnim korisnicima."
+        preview_types:
+          digest: "Sažetak"
+        preview_default_theme: "Zadana web lokacija"
+        preview_subject: "predmet"
         refresh: "Osvježi"
         send_digest_label: "Pošalji ovaj rezultat na:"
         send_digest: "Pošalji"
@@ -6774,7 +6819,6 @@ hr:
         html: "hmtl"
         text: "tekst"
         html_preview: "Pregled sadržaja e-pošte"
-        no_result: "Nije pronađen rezultat za sažetak."
         incoming_emails:
           from_address: "Od"
           to_addresses: "Za"
@@ -6847,6 +6891,8 @@ hr:
           modal_title: "Detalji"
           no_previous: "Nema predhodne vrijednosti."
           deleted: "Nema nove vrijednosti. Zapis je obrisan."
+          api_key_allowed_ips_default: "Zadana web lokacija"
+          api_key_allowed_ips_none: "Ništa"
           actions:
             delete_user: "obriši korisnika"
             change_trust_level: "promijeni razinu povjerenja"
@@ -7059,11 +7105,24 @@ hr:
               key: "maksimum"
             type:
               key: "tip"
+        tabs:
+          template: "Predložak"
+          translations: "Prijevodi"
+        translations:
+          kinds:
+            description: "Opis"
+          save: "Spremite prijevod"
+          preview: "Pregled"
       impersonate:
         title: "Predstavi se kao"
         help: "Koristite ovaj alat da se predstavljate kao određeni korisnički račun za potrebe ispravljanja grešaka. Morat će te se odjaviti kad završite."
         not_found: "Taj se korisnik ne može pronaći."
         invalid: "Nažalost, ne smijete se lažno predstavljati kao taj korisnik."
+      bot_roles:
+        timeframe:
+          custom: "Prilagođeni datum i vrijeme"
+          forever: "Zauvijek"
+        until: "Do %{date}"
       users:
         title: "Korisnici"
         create: "Dodaj administratora"

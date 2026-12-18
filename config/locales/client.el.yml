@@ -275,6 +275,8 @@ el:
         name: Πολωνικά
       pt:
         name: Πορτογαλικά
+      pt_BR:
+        name: Πορτογαλικά Βραζιλίας
       ro:
         name: Ρουμάνικα
       ru:
@@ -3789,6 +3791,18 @@ el:
       collapse: "Σύμπτυξη"
       collapse_parent: "Σύμπτυξη γονικού νήματος"
       all_replies: "Όλες οι απαντήσεις"
+      minimap:
+        aria_value_op: "Πρωτότυπη ανάρτηση"
+        op: "OP"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Καρφιτσωμένο"
+        replies_count:
+          one: "%{count} απάντηση"
+          other: "%{count} απαντήσεις"
+        likes_count:
+          one: "%{count} «μου αρέσει»"
+          other: "%{count} «μου αρέσει»"
       category_settings:
         default_nested_view: "Χρήση ένθετης προβολής ως προεπιλογή για θέματα σε αυτήν την κατηγορία"
       no_replies: "Καμία απάντηση ακόμη."
@@ -4500,15 +4514,8 @@ el:
           edit_post: "Επεξεργασία Ανάρτησης"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Δείξε το φορμαρισμένο κείμενο με τις αλλαγές και προσθηκες ενσωματωμένες σε αυτό"
-            button: "HTML"
-          side_by_side:
-            title: "Δείξε τις αλλαγές στο φορμαρισμένο κείμενο δίπλα-δίπλα"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Δείξε τις αλλαγές στο αρχικό κείμενο δίπλα-δίπλα"
-            button: "Ακατέργαστο"
+          content: "Περιεχόμενο"
+          raw: "Ακατέργαστο"
       raw_email:
         displays:
           raw:
@@ -4650,9 +4657,6 @@ el:
       no_description: "Παρακαλώ πρόσθεσε μια περιγραφή στην κατηγορία"
       change_in_category_topic: "Επεξεργασία περιγραφής"
       latest_topics: "Τελευταία θέματα"
-      description_updated: "Η περιγραφή ενημερώθηκε"
-      description_expand: "Δείτε περισσότερα"
-      description_collapse: "Δείξε λιγότερα"
       already_used: "Αυτό το χρώμα έχει χρησιμοποιηθεί σε άλλη κατηγορία"
       color_palette: "Παλέτα χρωμάτων"
       security: "Ασφάλεια"
@@ -5712,6 +5716,49 @@ el:
         categories: "Όλες οι κατηγορίες"
     language_switcher:
       title: "Αλλαγή γλώσσας ιστότοπου"
+    command_center:
+      clear_input: "Εκκαθάριση αναζήτησης"
+      back_to_parent: "Πίσω"
+      groups:
+        recent: "Πρόσφατα"
+        navigation: "Πλοήγηση"
+        user: "Λογαριασμός"
+        categories: "κατηγορίες"
+        tags: "ετικέτες"
+        users: "Χρήστες"
+        groups: "Ομάδες"
+        topics: "Θέματα"
+        admin: "Διαχειριστής"
+        reports: "Αναφορές"
+        admin_settings: "Ρυθμίσεις ιστότοπου"
+        search: "Αναζήτηση"
+      scopes:
+        admin: "Διαχειριστής"
+      actions:
+        insert_link: "Εισαγωγή συνδέσμου"
+        create_topic: "Νέο Θέμα"
+        edit_category: "Επεξεργασία κατηγορίας"
+        toggle_bulk_select: "Εναλλαγή μαζικής επιλογής"
+        color_mode: "Λειτουργία χρώματος"
+        log_out: "Αποσύνδεση"
+        reply_to_topic: "Απάντηση στο θέμα"
+        bookmark_topic: "Προσθήκη σελιδοδείκτη στο θέμα"
+        edit_topic_bookmark: "Επεξεργασία σελιδοδείκτη θέματος"
+        share_topic: "Κοινοποίηση θέματος"
+        tracking_watching: "Επιτηρείται"
+        tracking_tracking: "Παρακολούθηση"
+        tracking_regular: "Τακτικός"
+        tracking_muted: "Σε σίγαση"
+      subtitles:
+        category: "Κατηγορία"
+        tag: "Ετικέτα"
+        user: "Χρήστης"
+        group: "Ομάδα"
+        admin_page: "Διαχειριστής"
+        admin_theme: "Θέμα"
+        admin_report: "Αναφορά"
+        admin_upcoming_change: "Επερχόμενη αλλαγή"
+        active: "Ενεργό"
   admin_js:
     type_to_filter: "Πληκτρολογήστε για φιλτράρισμα…"
     settings: "Ρυθμίσεις"
@@ -6078,8 +6125,6 @@ el:
         trust_levels:
           title: "Επίπεδα εμπιστοσύνης"
           header_description: "Οι ρυθμίσεις επιπέδου εμπιστοσύνης σάς επιτρέπουν να βελτιώσετε τις απαιτήσεις και τις ειδοποιήσεις για το σύστημα προόδου της κοινότητάς σας, το οποίο προωθεί αυτόματα τους χρήστες σε υψηλότερα επίπεδα εμπιστοσύνης καθώς επιδεικνύουν συνεπή, θετική αλληλεπίδραση με το φόρουμ σας"
-        user_api:
-          title: "User API"
         group_permissions:
           title: "Δικαιώματα ομάδας"
         dashboard:
@@ -6183,9 +6228,6 @@ el:
             server_settings:
               title: "Ρυθμίσεις διακομιστή"
               header_description: "Διαμορφώστε τις ρυθμίσεις για τα email που αποστέλλονται στα μέλη σας"
-            preview_summary:
-              title: "Προεπισκόπηση σύνοψης"
-              header_description: "Προεπισκόπηση του περιεχομένου των συνοπτικών email που στάλθηκαν στους χρήστες που δεν ήταν ενεργοί"
             templates:
               title: "Πρότυπα"
         email_logs:
@@ -6603,6 +6645,8 @@ el:
         revoked: "Ανακλήθηκε"
         delete: Μόνιμη διαγραφή
         no_api_keys: "Δεν έχετε ακόμη κανένα κλειδί API."
+        ip_access:
+          any: "Οποιοδήποτε"
       api:
         generate_master: "Δημιουργία Master API Key"
         none: "Δεν υπάρχουν ενεργά κλειδιά API αυτή την στιγμή."
@@ -6631,15 +6675,21 @@ el:
         single_user: "Μεμονωμένος χρήστης"
         user_placeholder: Εισαγωγή ονόματος χρήστη
         description_placeholder: Σε τι χρησιμεύει αυτό το κλειδί;
+        ip:
+          site: "Προεπιλογή ιστότοπου"
+          default_label: "Προεπιλογή ιστότοπου:"
         save: Αποθήκευση
         revoked: Ανακλήθηκε
+        expires: Λήγει
+        expired: Έληξε
+        never_expires: Ποτέ
+        expiry:
+          title: Λήγει
+          never: Ποτέ
+          until: "Έως %{date}"
         delete: Μόνιμη διαγραφή
-        not_shown_again: Αυτό το κλειδί δε θα εμφανιστεί ξανά. Βεβαιωθείτε ότι έχετε λάβει ένα αντίγραφο πριν συνεχίσετε.
         continue: Συνεχίστε
         scopes:
-          description: |
-            Όταν χρησιμοποιείτε πεδία εφαρμογής, μπορείτε να περιορίσετε ένα κλειδί API σε ένα συγκεκριμένο σύνολο τελικών σημείων.
-            Μπορείτε επίσης να ορίσετε ποιες παράμετροι θα επιτρέπονται. Χρησιμοποιήστε κόμματα για να διαχωρίσετε πολλές τιμές.
           title: Πεδία εφαρμογής
           one_or_more: Πρέπει να επιλεγεί τουλάχιστον ένα πεδίο εφαρμογής.
           granular: Κοκκώδης
@@ -7343,6 +7393,7 @@ el:
           footer:
             text: "Footer"
             title: "Βασική HTML που θα απεικονίζεται στο κάτω μέρος της σελίδας"
+          email: "Διεύθυνση Email"
           embedded_scss:
             text: "Embedded CSS"
             title: "CSS που θα συμπεριλαμβάνεται όταν τα σχόλια του Discourse ενσωματώνονται σε άλλον ιστότοπο"
@@ -7478,7 +7529,6 @@ el:
         settings: "Ρυθμίσεις"
         templates: "Πρότυπα"
         templates_title: "Πρότυπα email"
-        preview_digest: "Προεπισκόπηση σύνοψης"
         advanced_test:
           title: "Προχωρημένη δοκιμή"
           desc: "Δείτε πώς το Discourse επεξεργάζεται τα emails. Για να μπορείτε να επεξεργαστείτε σωστά το email, παρακαλώ επικολλήστε παρακάτω ολόκληρο το αρχικό μήνυμα email."
@@ -7504,7 +7554,10 @@ el:
         send_test: "Αποστολή δοκιμαστικού email"
         sent_test: "στάλθηκε!"
         delivery_method: "Τρόπος αποστολής"
-        preview_digest_desc: "Προεπισκόπηση του περιεχομένου των συνοπτικών email που στάλθηκαν στους χρήστες που δεν ήταν ενεργοί."
+        preview_types:
+          digest: "Περίληψη"
+        preview_default_theme: "Προεπιλογή ιστότοπου"
+        preview_subject: "Αντικείμενο"
         refresh: "Ανανέωση"
         send_digest_label: "Στείλε αυτό το αποτέλεσμα στον/στην:"
         send_digest: "Αποστολή"
@@ -7514,7 +7567,6 @@ el:
         text: "text"
         html_preview: "Προεπισκόπηση περιεχομένου email"
         last_seen_user: "Εμφανίστηκε τελευταία:"
-        no_result: "Δεν βρέθηκαν αποτελέσματα για περίληψη."
         reply_key: "Κλειδί απάντησης"
         post_link_with_smtp: "Λεπτομέρειες αποστολής και SMTP"
         skipped_reason: "Παράβλεψη λόγου"
@@ -7593,6 +7645,8 @@ el:
           no_previous: "Δεν υπάρχει προηγούμενη τιμή."
           deleted: "Δεν υπάρχει νέα τιμή. Η εγγραφή διεγράφη."
           filter_date_time: "Φιλτράρισμα ημερομηνίας και ώρας"
+          api_key_allowed_ips_default: "Προεπιλογή ιστότοπου"
+          api_key_allowed_ips_none: "Κανένα"
           actions:
             permanently_delete_post_revisions: "μόνιμη διαγραφή αναθεωρήσεων ανάρτησης"
             delete_user: "διαγραφή χρήστη"
@@ -7853,6 +7907,15 @@ el:
               key: "τύπος"
         preview_modal:
           title: "Προεπισκόπηση Προτύπου"
+        tabs:
+          template: "Πρότυπο"
+          translations: "Μεταφράσεις"
+        translations:
+          kinds:
+            description: "Περιγραφή"
+            choice: "Επιλογή"
+          save: "Αποθήκευση μετάφρασης"
+          preview: "Προεπισκόπηση"
         field_placeholders:
           none_label: "Επιλέξτε ένα στοιχείο"
           choices:
@@ -7870,6 +7933,13 @@ el:
         not_found: "Ο χρήστης δεν μπορεί να βρεθεί"
         invalid: "Συγγνώμη, δεν μπορείς να υποδυθείς αυτό τον χρήστη"
         error: "Ωχ. Παρουσιάστηκε ένα μη αναμενόμενο σφάλμα."
+      bot_roles:
+        timeframe:
+          day: "1 ημέρα"
+          week: "1 εβδομάδα"
+          custom: "Προσαρμοσμένη ημερομηνία και ώρα"
+          forever: "Για πάντα"
+        until: "Έως %{date}"
       users:
         title: "Χρήστες"
         description: "Προβολή και διαχείριση χρηστών."
@@ -8413,6 +8483,8 @@ el:
           modal_no: "Όχι, εφαρμόστε την αλλαγή μόνο προς τα εμπρός"
         simple_list:
           add_item: "Προσθήκη στοιχείου…"
+        ip_address_list:
+          remove_entry: "Αφαίρεση %{entry}"
         json_schema:
           edit: Εκκίνηση επεξεργαστή
           modal_title: "Επεξεργασία %{name}"

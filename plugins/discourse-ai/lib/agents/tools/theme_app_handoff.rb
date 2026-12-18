@@ -35,6 +35,10 @@ module DiscourseAi
           }
         end
 
+        def self.upfront?
+          true
+        end
+
         def self.custom_system_message
           <<~TEXT
             When an administrator wants a theme change you can't make yourself, such as changing the layout, adding HTML or JavaScript, or building a theme component, first suggest a built-in option from theme_app_handoff's built_in_options if one fits. Otherwise explain they can build it with their own AI app, such as Claude or ChatGPT, through this site's MCP server, and call theme_app_handoff. If setup_blocker is present, explain it and do not offer enable_mcp_theme_access. Otherwise, if setup_needed is present, explain what it lists and offer enable_mcp_theme_access, which needs approval. Ask which app they use before giving steps, then give only that app's steps exactly as returned. When they say they've connected, call theme_app_handoff again and confirm from connections. Offer the starter_message for them to paste into the app. Changes apps make are live straight away and aren't checked like yours, so remind them to work on a new theme and preview it before making it the default.

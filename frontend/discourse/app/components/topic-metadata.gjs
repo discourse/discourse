@@ -43,7 +43,6 @@ export default <template>
   {{/if}}
 
   <PluginOutlet
-    @connectorTagName="div"
     @name="edit-topic"
     @outletArgs={{lazyHash model=@model buffered=@buffered}}
   />
@@ -56,7 +55,7 @@ export default <template>
       @icon="check"
     />
     <DButton
-      class="btn-default cancel-edit"
+      class="btn-transparent cancel-edit"
       @action={{@onCancel}}
       @ariaLabel="composer.cancel"
       @icon="xmark"

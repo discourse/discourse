@@ -2,6 +2,7 @@
 
 class Admin::EmailController < Admin::AdminController
   allow_when_archived :handle_mail
+  skip_before_action :check_xhr, only: :preview_redirect
 
   def index
   end
@@ -12,25 +13,34 @@ class Admin::EmailController < Admin::AdminController
   end
 
   def test
-    params.require(:email_address)
+    recipient = test_email_recipient!(:email_address)
+    rate_limit_test_send!("admin-email-test-send")
     begin
-      message = TestMailer.send_test(params[:email_address])
+      message = TestMailer.send_test(recipient)
       Email::Sender.new(message, :test_message).send
 
       render json: { sent_test_email_message: I18n.t("admin.email.sent_test") }
     rescue => e
-      render json: { errors: [e.message] }, status: :unprocessable_entity
+      render_json_error(e.message)
     end
   end
 
-  def preview_digest
-    params.require(:last_seen_at)
-    params.require(:username)
-    user = User.find_by_username(params[:username])
-    raise Discourse::InvalidParameters unless user
+  def preview
+    render json: email_preview.render
+  end
 
-    renderer = Email::Renderer.new(UserNotifications.digest(user, since: params[:last_seen_at]))
-    render json: MultiJson.dump(html_content: renderer.html, text_content: renderer.text)
+  def preview_redirect
+    url = path("/admin/email/preview")
+    url = "#{url}?#{request.query_string}" if request.query_string.present?
+    redirect_to url, status: :moved_permanently
+  end
+
+  def preview_types
+    render json: {
+             message_types: Email::Preview.message_types,
+             email_templates: Email::Preview.email_templates,
+             branding_themes: Email::Preview.branding_themes,
+           }
   end
 
   def advanced_test
@@ -42,32 +52,21 @@ class Admin::EmailController < Admin::AdminController
     render json: success_json.merge!(text: text, elided: elided, format: format)
   end
 
-  def send_digest
-    params.require(:last_seen_at)
-    params.require(:username)
-    params.require(:email)
-    user = User.find_by_username(params[:username])
-    raise Discourse::InvalidParameters unless user
+  def send_preview
+    recipient = test_email_recipient!(:email)
+    preview = email_preview
+    rate_limit_test_send!("admin-email-preview-send")
+    return render_json_error(I18n.t("email_settings.preview_empty")) if preview.empty?
 
-    message, skip_reason =
-      UserNotifications.public_send(
-        :digest,
-        user,
-        since: params[:last_seen_at],
-        skip_unsubscribe_links: true,
-      )
-
-    if message
-      message.to = params[:email]
-
-      begin
-        Email::Sender.new(message, :digest).send
+    begin
+      delivery = preview.deliver_to(recipient)
+      if delivery.is_a?(EmailLog)
         render json: success_json
-      rescue => e
-        render json: { errors: [e.message] }, status: :unprocessable_entity
+      else
+        render_json_error(delivery&.reason || I18n.t("email_settings.preview_sends_disabled"))
       end
-    else
-      render json: { errors: skip_reason }
+    rescue => error
+      render_json_error(error.message)
     end
   end
 
@@ -109,6 +108,46 @@ class Admin::EmailController < Admin::AdminController
   end
 
   private
+
+  def rate_limit_test_send!(key)
+    RateLimiter.new(current_user, key, 10, 1.minute, apply_limit_to_staff: true).performed!
+  end
+
+  def test_email_recipient!(parameter)
+    recipient = params.require(parameter)
+    raise Discourse::InvalidParameters unless recipient.is_a?(String)
+    recipient = recipient.strip
+
+    if SiteSetting.restrict_admin_email_test_sends_to_self
+      if !current_user.user_emails.where("lower(email) = ?", recipient.downcase).exists?
+        raise Discourse::InvalidParameters.new(I18n.t("email_settings.test_email_restricted"))
+      end
+    end
+
+    # Mail sends to every address in a list or comma-separated string, but the send checks look at one.
+    raise Discourse::InvalidParameters unless Email.is_valid?(recipient)
+    recipient
+  end
+
+  def email_preview
+    %i[username email_type locale theme_id last_seen_at].each do |key|
+      value = params[key]
+      next if value.nil? || value.is_a?(String) || (key == :theme_id && value.is_a?(Integer))
+      raise Discourse::InvalidParameters.new(key)
+    end
+    user = User.find_by_username(params.require(:username))
+    unless user
+      raise Discourse::InvalidParameters.new(I18n.t("email_settings.invalid_preview_user"))
+    end
+
+    Email::Preview.new(
+      user:,
+      email_type: params[:email_type],
+      locale: params[:locale],
+      since: params[:last_seen_at],
+      theme_id: params[:theme_id],
+    )
+  end
 
   def delivery_settings
     action_mailer_settings.reject { |k, _| k == :password }.map { |k, v| { name: k, value: v } }

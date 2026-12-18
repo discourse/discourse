@@ -2799,6 +2799,16 @@ te:
         one: "%{count} ప్రత్యుత్తరం"
         other: "%{count} ప్రత్యుత్తరాలు"
       collapse: "కుదించండి"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "పిన్ చేయబడింది"
+        replies_count:
+          one: "%{count} ప్రత్యుత్తరం"
+          other: "%{count} ప్రత్యుత్తరాలు"
+        likes_count:
+          one: "%{count} ఇష్టం"
+          other: "%{count} ఇష్టాలు"
       no_replies: "ఇంకా ప్రత్యుత్తరాలు లేవు."
       ignored_post_placeholder: "[విస్మరించబడిన]"
       pinned_reply: "పిన్ చేయబడింది"
@@ -3385,15 +3395,7 @@ te:
           edit_post: "పోస్ట్‌ని సవరించండి"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "ఇన్‌లైన్‌లో చేర్పులు మరియు తీసివేతలతో రెండర్ చేయబడిన అవుట్‌పుట్‌ను చూపండి"
-            button: "HTML"
-          side_by_side:
-            title: "రెండర్ చేయబడిన అవుట్‌పుట్ తేడాలను పక్కపక్కనే చూపండి"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "ముడి మూలాల తేడాలను పక్కపక్కనే చూపండి"
-            button: "ముడి"
+          raw: "ముడి"
       raw_email:
         displays:
           raw:
@@ -3487,8 +3489,6 @@ te:
       delete_error: "ఈ వర్గం తొలగించేప్పుడు దొషం."
       no_description: "ఈ వర్గానికి వివరణ రాయండి"
       latest_topics: "తాజా విషయాలు"
-      description_expand: "మరిన్ని చూపించండి"
-      description_collapse: "తక్కువ చూపించండి"
       already_used: "ఈ రంగు వేరే వర్గం వాడింది"
       security: "సెక్యూరిటీ"
       security_add_group: "సమూహాన్ని జోడించండి"
@@ -4295,6 +4295,40 @@ te:
     discovery:
       headings:
         categories: "అన్ని వర్గాలు"
+    command_center:
+      clear_input: "శోధనను క్లియర్ చేయండి"
+      back_to_parent: "వెనుకకు"
+      groups:
+        recent: "తాజా"
+        navigation: "నావిగేషన్"
+        user: "ఖాతా"
+        categories: "వర్గాలు"
+        tags: "ట్యాగులు"
+        users: "సభ్యులు"
+        groups: "సమూహాలు"
+        topics: "విషయాలు"
+        admin: "నిర్వాహకుడు"
+        reports: "నివేదికలు"
+        search: "వెతుకు"
+      scopes:
+        admin: "నిర్వాహకుడు"
+      actions:
+        upload_file: "ఫైల్‌ని అప్‌లోడ్ చేయండి"
+        create_topic: "కొత్త విషయం"
+        log_out: "లాగవుట్"
+        reply_to_topic: "విషయానికి ప్రత్యుత్తరం ఇవ్వండి"
+        tracking_watching: "అనుసరిస్తున్నారు"
+        tracking_tracking: "ట్రాకింగ్"
+        tracking_regular: "రెగ్యులరు"
+        tracking_muted: "నిశ్శబ్దం చేయబడిన"
+      subtitles:
+        category: "వర్గం"
+        tag: "ట్యాగ్"
+        user: "సభ్యుడు"
+        group: "సమూహం"
+        admin_page: "నిర్వాహకుడు"
+        admin_theme: "థీమ్"
+        active: "క్రియాశీల"
   admin_js:
     type_to_filter: "ఫిల్టర్ చేయడానికి టైప్ చేయండి…"
     settings: "అమరికలు"
@@ -4471,8 +4505,6 @@ te:
           title: "సెక్యూరిటీ"
         spam:
           title: "స్పామ్"
-        user_api:
-          title: "సబ్యుల API"
         dashboard:
           title: "ప్రధాన పేజీ"
         users:
@@ -4772,12 +4804,14 @@ te:
         description_placeholder: ఈ కీ దేనికి ఉపయోగించబడుతుంది?
         save: సేవ్ చేయండి
         revoked: రద్దు చేయబడింది
-        not_shown_again: ఈ కీ మళ్లీ ప్రదర్శించబడదు. కొనసాగించడానికి ముందు మీరు కాపీని తీసుకున్నారని నిర్ధారించుకోండి.
+        expires: గడువు ముగుస్తుంది
+        expired: గడువు ముగిసింది
+        never_expires: ఎప్పటికీ వద్దు
+        expiry:
+          title: గడువు ముగుస్తుంది
+          never: ఎప్పటికీ వద్దు
         continue: కొనసాగించండి
         scopes:
-          description: |
-            స్కోప్‌లను ఉపయోగిస్తున్నప్పుడు, మీరు API కీని నిర్దిష్ట ముగింపు పాయింట్‌లకు పరిమితం చేయవచ్చు.
-            మీరు ఏ పారామితులు అనుమతించబడతారో కూడా నిర్వచించవచ్చు. బహుళ విలువలను వేరు చేయడానికి కామాలను ఉపయోగించండి.
           title: పరిధులు
           granular: కణిక
           read_only: చదవడానికి మాత్రమే
@@ -5327,6 +5361,7 @@ te:
             text: "శీర్షిక తర్వాత"
           footer:
             text: "ఫుటరు"
+          email: "ఈమెయిల్"
           embedded_scss:
             text: "ఎంబెడెడ్ CSS"
           embedded_header:
@@ -5440,7 +5475,9 @@ te:
         details_title: "ఇమెయిల్ వివరాలను చూపించండి"
         test_email_address: "పరీక్షించుటు ఈమెయిల్ "
         sent_test: "పంపబడింది!"
-        preview_digest_desc: "నిష్క్రియ సభ్యులకు పంపిన సారాంశ ఇమెయిల్‌ల కంటెంట్‌ను ప్రివ్యూ చేయండి."
+        preview_types:
+          digest: "సారాంశం"
+        preview_subject: "సబ్జెక్టు"
         refresh: "రిఫ్రెష్ చేయండి"
         send_digest_label: "ఈ ఫలితాన్ని వీరికి పంపండి:"
         send_digest: "పంపండి"
@@ -5449,7 +5486,6 @@ te:
         html: "html"
         text: "వచనం"
         html_preview: "ఇమెయిల్ కంటెంట్ ప్రివ్యూ"
-        no_result: "సారాంశం కోసం ఫలితాలు కనుగొనబడలేదు."
         incoming_emails:
           from_address: "నుండి"
           to_addresses: "కు"
@@ -5522,6 +5558,7 @@ te:
           modal_title: "వివరాలు"
           no_previous: "గత విలువ లేదు"
           deleted: "కొత్త విలువ లేదు. రికార్డు తొలగించబడింది"
+          api_key_allowed_ips_none: "ఏదీ లేదు"
           actions:
             permanently_delete_post_revisions: "పోస్ట్ పునర్విమర్శలను శాశ్వతంగా తొలగించండి"
             delete_user: "సభ్యుని తొలగించండి"
@@ -5768,6 +5805,14 @@ te:
               description: "ఇన్‌పుట్ ఫీల్డ్‌ల కోసం, మీరు ఆశించాల్సిన ఇన్‌పుట్ రకాన్ని పేర్కొనవచ్చు (టెక్స్ట్|ఇమెయిల్|తేదీ|సంఖ్య|url|టెల్|రంగు)"
         preview_modal:
           title: "ప్రివ్యూ టెంప్లేట్"
+        tabs:
+          template: "టెంప్లేట్"
+          translations: "అనువాదాలు"
+        translations:
+          kinds:
+            description: "వివరణ"
+            choice: "ఎంపిక"
+          preview: "ప్రివ్యూ"
         field_placeholders:
           validations: "ధృవీకరణలను ఇక్కడ నమోదు చేయండి"
           id: "id ఇక్కడ నమోదు చేయండి"
@@ -5785,6 +5830,10 @@ te:
         help: "అనుకరించిన వినియోగదారుని ఖాతా దోషవిశ్లేషణ ప్రయోజనాలకు ఈ ఉపకరణం వినియోగించండి.పూర్తి అయిన తర్వాత మీరు లాగవుట్ చేయండి."
         not_found: "ఆ సభ్యుడు కనుగొనబడలేదు."
         invalid: "క్షమించండి, మీరు ఆ సభ్యుడు వలె నటించకూడదు."
+      bot_roles:
+        timeframe:
+          custom: "అనుకూల తేదీ & సమయం"
+          forever: "ఎప్పటికీ"
       users:
         title: "సభ్యులు"
         create: "నిర్వాహకుడిని జోడించండి"

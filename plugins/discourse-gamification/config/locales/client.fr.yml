@@ -7,6 +7,13 @@
 fr:
   admin_js:
     admin:
+      api:
+        scopes:
+          descriptions:
+            gamification:
+              read_score_events: "Lire les événements de score de gamification."
+              create_score_events: "Créer des événements de score de gamification pour attribuer ou retirer des points."
+              update_score_events: "Mettre à jour les événements de score de gamification existants."
       site_settings:
         categories:
           discourse_gamification: "Gamification de Discourse"
@@ -14,6 +21,7 @@ fr:
     gamification_score: "Acclamations"
     gamification:
       score: "Acclamations"
+      profile_rank: "N° %{position} au total"
       you: "Vous"
       leaderboard:
         title: "Classements"
@@ -26,6 +34,8 @@ fr:
         name: "Nom"
         name_placeholder: "Nom…"
         new: "Nouveau classement"
+        edit: "Modifier le classement"
+        view: "Afficher le classement"
         create_success: "Classement créé"
         delete_success: "Classement supprimé"
         save_success: "Classement enregistré"
@@ -54,6 +64,7 @@ fr:
         scoring_configuration: "Configuration du calcul des scores"
         scoring_configuration_description: "Remplacez les règles globales de calcul des scores pour ce classement. Laissez les champs vides pour utiliser les valeurs globales par défaut."
         scorable_categories: "Catégories prises en compte dans le score"
+        scorable_categories_help: "Sélectionnez des catégories pour ne comptabiliser que l'activité liée aux catégories. Les visites, la lecture, les invitations, les signalements et le chat sont exclus, et les ajustements manuels de score ne comptent que s'ils sont attribués à l'une de ces catégories. Laissez vide pour utiliser les paramètres de score globaux."
         score_overrides: "Pondérations du score"
         score_overrides_help: "Remplacez la valeur en points de chaque action. Laissez ce champ vide pour utiliser la valeur globale par défaut. Définissez-la sur 0 pour désactiver l'attribution de points."
         weight:
@@ -85,6 +96,7 @@ fr:
       close: "Fermer"
       delete: "Supprimer"
       edit: "Modifier"
+      back_to_leaderboards: "Retour aux classements"
       save: "Enregistrer"
       recalculate: "Recalculer les scores"
       recalculating: "Recalcul des scores..."
@@ -107,8 +119,19 @@ fr:
         created_by: "Créé par "
         period: "Période"
     discourse_workflows:
+      node_unavailable:
+        requires_gamification: "Nécessite l'activation de l'extension Gamification"
+      nodes:
+        "action:gamification_score": "Attribuer un score"
+      node_descriptions:
+        "action:gamification_score": "Ajouter ou retirer des points de gamification à un utilisateur"
       gamification_score:
         username: "Utilisateur"
+        points: "Points"
+        points_description: "Nombre de points à attribuer. Utilisez une valeur négative pour retirer des points."
         date: "Date"
+        date_description: "Date à laquelle les points s'appliquent (AAAA-MM-JJ). Par défaut, la date du jour."
         description: "Description"
+        description_description: "Note facultative affichée avec l'événement de score."
         category_id: "Catégorie"
+        category_id_description: "Facultatif. Les points attribués à une catégorie comptent aussi dans les classements limités à cette catégorie."

@@ -3658,6 +3658,20 @@ sk:
         many: "%{count} odpovedí"
         other: "%{count} odpovedí"
       collapse: "Zbaliť"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Pripnutý"
+        replies_count:
+          one: "%{count} odpoveď"
+          few: "%{count} odpovede"
+          many: "%{count} odpovedí"
+          other: "%{count} odpovedí"
+        likes_count:
+          one: "%{count} lajk"
+          few: "%{count} lajkov"
+          many: "%{count} lajky"
+          other: "%{count} lajky"
       no_replies: "Zatiaľ žiadne odpovede."
       ignored_post_placeholder: "[ignorovať]"
       pinned_reply: "Pripnutý"
@@ -4384,15 +4398,8 @@ sk:
           edit_post: "Upraviť príspevok"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Zobraz výstup vrátane pridaného a zmazaného v riadku"
-            button: "HTML"
-          side_by_side:
-            title: "Zobraziť rozdiely v generovanom výstupe vedľa seba"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Zobraziť rozdiely v pôvodnom zdroji vedľa seba"
-            button: "Raw"
+          content: "Obsah"
+          raw: "Raw"
       raw_email:
         displays:
           raw:
@@ -4504,8 +4511,6 @@ sk:
       no_description: "Prosím, pridajte popis k tejto kategórii."
       change_in_category_topic: "Upraviť popis"
       latest_topics: "Najnovšie témy"
-      description_expand: "Zobraziť viac"
-      description_collapse: "Zobraziť menej"
       already_used: "Táto farba je už použitá inou kategóriou"
       color_palette: "Paleta farieb"
       security: "Bezpečnosť"
@@ -5551,6 +5556,43 @@ sk:
             bookmarks: "Témy na stránke %{category} bez záložiek, ktoré ste si pridali"
             default: "%{filter} tém v %{category} bez značiek"
         categories: "Všetky kategórie"
+    command_center:
+      clear_input: "Vymazať vyhľadávanie"
+      back_to_parent: "Späť"
+      groups:
+        recent: "Nedávne"
+        navigation: "Navigácia"
+        user: "Účet"
+        categories: "kategórie"
+        tags: "značky"
+        users: "Používatelia"
+        groups: "Skupiny"
+        topics: "Témy"
+        admin: "Admin"
+        reports: "Hlásení"
+        admin_settings: "Nastavenia stránky"
+        search: "Hľadať"
+      scopes:
+        admin: "Admin"
+      actions:
+        insert_link: "Vložiť odkaz"
+        upload_file: "Nahrať súbor"
+        create_topic: "Nová téma"
+        log_out: "Odhlásiť sa"
+        reply_to_topic: "Odpovedať na tému"
+        tracking_watching: "Sledovať"
+        tracking_tracking: "Pozorovať"
+        tracking_regular: "Bežné"
+        tracking_muted: "Ignorovaní"
+      subtitles:
+        category: "Kategória"
+        tag: "Značka"
+        user: "Používateľ"
+        group: "Skupina"
+        admin_page: "Admin"
+        admin_theme: "Téma"
+        admin_report: "Hlásenie"
+        active: "Aktívny"
   admin_js:
     type_to_filter: "Filtrovať..."
     settings: "Nastavenia"
@@ -5861,9 +5903,6 @@ sk:
         trust_levels:
           title: "Úrovne dôvery"
           header_description: "Nastavenia úrovne dôveryhodnosti vám umožnia doladiť požiadavky a oznámenia pre systém postupu vašej komunity, ktorý automaticky povyšuje používateľov na vyššie úrovne dôveryhodnosti, keď preukážu konzistentnú a pozitívnu angažovanosť na vašom fóre."
-        user_api:
-          title: "Používateľské rozhranie API"
-          header_description: "Konfigurácia skupín používateľov, ktoré majú prístup k rozhraniu API, ako aj povolených rozsahov"
         group_permissions:
           title: "Oprávnenia skupiny"
           header_description: "Tu sa spravujú všetky oprávnenia aplikácií založené na skupine, ktoré riadia prístup k rôznym funkciám v rámci Discourse."
@@ -5987,9 +6026,6 @@ sk:
             server_settings:
               title: "Nastavenia servera"
               header_description: "Konfigurácia nastavení pre e-maily odosielané členom"
-            preview_summary:
-              title: "Súhrn ukážky"
-              header_description: "Náhľad obsahu súhrnných emailov zaslaných neaktívnym používateľom"
             advanced_test:
               title: "Pokročilý test"
               header_description: "Pozrite sa, ako Discourse spracováva prijaté e-maily"
@@ -6041,7 +6077,6 @@ sk:
           header_description: "Pluginy vylepšujú vašu komunitu o ďalšie funkcie. Nižšie sú uvedené predinštalované aj vlastné pluginy."
         api_keys:
           title: "Kľúče API"
-          header_description: "Funkcia kľúčov API umožňuje bezpečne integrovať Discourse s externými systémami a automatizovať akcie. Správcovia môžu vytvárať kľúče so špecifickým rozsahom na kontrolu prístupu k zdrojom a citlivým údajom. Rozsahy obmedzujú funkčnosť, čím zabezpečujú zvýšenú bezpečnosť."
           keywords: "token|scope"
         webhooks:
           title: "Webhooky"
@@ -6317,7 +6352,6 @@ sk:
         no_custom_groups: "Vytvorte novú vlastnú skupinu"
       api_keys:
         title: "Kľúče API"
-        description: "Funkcia kľúčov API umožňuje bezpečne integrovať Discourse s externými systémami a automatizovať akcie. Správcovia môžu vytvárať kľúče so špecifickým rozsahom na kontrolu prístupu k zdrojom a citlivým údajom. Rozsahy obmedzujú funkčnosť, čím zabezpečujú zvýšenú bezpečnosť."
         add: "Pridanie kľúča API"
         edit: "Upraviť"
         save: "Uložiť"
@@ -6329,6 +6363,8 @@ sk:
         revoked: "Odvolané"
         delete: Natrvalo odstrániť
         no_api_keys: "Zatiaľ nemáte žiadne kľúče API."
+        ip_access:
+          any: "Akékoľvek"
       api:
         generate_master: "Vygenerovať Master API kľúč"
         none: "V súčasnosti neexistujú žiadne aktívne API kľúče."
@@ -6357,15 +6393,21 @@ sk:
         single_user: "Jediný používateľ"
         user_placeholder: Zadajte používateľské meno
         description_placeholder: Na čo sa bude tento kľúč používať?
+        ip:
+          site: "Predvolené nastavenie stránky"
+          default_label: "Predvolené nastavenie stránky:"
         save: Uložiť
         revoked: Odvolané
+        expires: Platnosť vyprší
+        expired: Vypršala platnosť
+        never_expires: Nikdy
+        expiry:
+          title: Platnosť vyprší
+          never: Nikdy
+          until: "Do %{date}"
         delete: Natrvalo odstrániť
-        not_shown_again: Tento kľúč sa už nezobrazí. Pred pokračovaním sa uistite, že ste si urobili kópiu.
         continue: Pokračovať
         scopes:
-          description: |
-            Pri používaní rozsahov môžete obmedziť kľúč API na konkrétnu sadu koncových bodov.
-            Môžete tiež definovať, ktoré parametre budú povolené. Na oddelenie viacerých hodnôt použite čiarky.
           title: Rozsahy
           one_or_more: Musí byť vybraný aspoň jeden rozsah.
           granular: Granulovaný
@@ -7133,6 +7175,7 @@ sk:
           footer:
             text: "Päta"
             title: "Základné HTML, ktoré sa má vykresliť v spodnej časti stránky"
+          email: "Email"
           embedded_scss:
             text: "Vnorené CSS"
             title: "CSS, ktorý sa má zahrnúť, keď sú komentáre Discourse vložené do inej stránky"
@@ -7303,7 +7346,6 @@ sk:
         settings: "Nastavenia"
         templates: "Šablóny"
         templates_title: "E-mailové šablóny"
-        preview_digest: "Súhrn ukážky"
         advanced_test:
           title: "Pokročilý test"
           desc: "Pozrite si, ako diskurz Discourse spracováva prijaté e-maily. Aby bolo možné e-mail správne spracovať, vložte nižšie celú pôvodnú e-mailovú správu."
@@ -7329,7 +7371,10 @@ sk:
         send_test: "Odoslať testovací e-mail"
         sent_test: "odoslané!"
         delivery_method: "Spôsob doručenia"
-        preview_digest_desc: "Náhľad obsahu súhrnných emailov zaslaných neaktívnym používateľom."
+        preview_types:
+          digest: "Zhrnutie"
+        preview_default_theme: "Predvolené nastavenie stránky"
+        preview_subject: "Predmet"
         refresh: "Obnoviť"
         send_digest_label: "Tento výsledok pošlite na adresu:"
         send_digest: "Odoslať"
@@ -7339,7 +7384,6 @@ sk:
         text: "text"
         html_preview: "Náhľad obsahu e-mailu"
         last_seen_user: "Naposledy videný používateľ:"
-        no_result: "Nenašli sa žiadne výsledky pre súhrn."
         reply_key: "Kľúč na odpoveď"
         post_link_with_smtp: "Podrobnosti o príspevkoch a SMTP"
         skipped_reason: "Preskočiť dôvod"
@@ -7421,6 +7465,8 @@ sk:
           modal_title: "Detaily"
           no_previous: "Neexistuje predchádzajúca hodnota"
           deleted: "Žiadna nová hodnota. Záznam bol vymazaný."
+          api_key_allowed_ips_default: "Predvolené nastavenie stránky"
+          api_key_allowed_ips_none: "Žiadny"
           actions:
             permanently_delete_post_revisions: "natrvalo odstrániť revízie príspevkov"
             delete_user: "odstrániť používateľa"
@@ -7706,6 +7752,15 @@ sk:
               description: "Pre vstupné polia môžete určiť typ vstupu, ktorý sa má očakávať (text|email|dátum|číslo|url|tel|farba)"
         preview_modal:
           title: "Šablóna náhľadu"
+        tabs:
+          template: "Šablóna"
+          translations: "Preklady"
+        translations:
+          kinds:
+            description: "Popis"
+            choice: "Možnosť"
+          save: "Uložiť preklad"
+          preview: "Náhľad"
         field_placeholders:
           validations: "tu zadajte overenia"
           id: "tu-zadajte-dentifikátor"
@@ -7725,6 +7780,11 @@ sk:
         help: "Použite tento nástroj na privlastnenie si používateľského účtu na účely debugovania. Po skončení sa budete musieť odhlásiť."
         not_found: "Tento používateľ sa nenašiel."
         invalid: "Ľutujeme, nesmiete si privlatniť tohto používateľa."
+      bot_roles:
+        timeframe:
+          custom: "Vlastný dátum a čas"
+          forever: "Vždy"
+        until: "Do %{date}"
       users:
         title: "Používatelia"
         description: "Zobrazenie a správa používateľov."

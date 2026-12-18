@@ -23,7 +23,7 @@ export default class FormTemplateRowItem extends Component {
   editTemplate() {
     this.router.transitionTo(
       "adminCustomizeFormTemplates.edit",
-      this.args.template
+      this.args.template.id
     );
   }
 

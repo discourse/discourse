@@ -6,6 +6,7 @@ import topicFixtures from "discourse/tests/fixtures/topic";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 
 const TOPIC_URL = "/t/internationalization-localization/280";
 const PANEL = ".blog-publication-panel";
@@ -15,8 +16,12 @@ const GENERATED_PATHS = {
   page: "/an-unfinished-story",
 };
 
+function openTab(tab) {
+  return click(`${SETTINGS}__form [data-d-tab="${tab}"]`);
+}
+
 function chooseKind(kind) {
-  return click(`${SETTINGS}__form input[type="radio"][value="${kind}"]`);
+  return formKit(`${SETTINGS}__form`).field("kind").select(kind);
 }
 
 acceptance("Blog publication panel", function (needs) {
@@ -463,6 +468,11 @@ acceptance("Blog publication panel", function (needs) {
         "co-authors are sent as one list of usernames"
       );
       assert.strictEqual(
+        data.get("publication[author]"),
+        "",
+        "an article with no author sends none"
+      );
+      assert.strictEqual(
         data.get("publication[page]"),
         "true",
         "the standalone page setting is saved"
@@ -474,12 +484,8 @@ acceptance("Blog publication panel", function (needs) {
     assert.dom(SETTINGS).doesNotExist("settings stay out of the topic");
     await click(`${PANEL}__settings`);
     assert
-      .dom(`${SETTINGS}__form [name="canonical_url"]`)
-      .hasAttribute(
-        "placeholder",
-        "https://blog.example.com/an-unfinished-story",
-        "a blank canonical URL shows the article's own address"
-      );
+      .dom(`${SETTINGS}__form [role="tab"][aria-selected="true"]`)
+      .hasText("General", "the settings open on the General tab");
     assert
       .dom(`${SETTINGS}__form [name="path"]`)
       .hasValue("an-unfinished-story", "the path is shown without its slash");
@@ -490,27 +496,84 @@ acceptance("Blog publication panel", function (needs) {
     await formKit(`${SETTINGS}__form`)
       .field("cover_alt")
       .fillIn("A lighthouse at dusk");
+    await openTab("seo");
+    assert
+      .dom(`${SETTINGS}__form [name="canonical_url"]`)
+      .hasAttribute(
+        "placeholder",
+        "https://blog.example.com/an-unfinished-story",
+        "a blank canonical URL shows the article's own address"
+      );
     await formKit(`${SETTINGS}__form`)
       .field("meta_description")
       .fillIn("A summary for search engines");
     await formKit(`${SETTINGS}__form`)
       .field("canonical_url")
       .fillIn("https://example.com/original");
+    await openTab("general");
     assert
-      .dom(`${SETTINGS}__form [name="published_at"]`)
-      .exists("an article has a publication date");
+      .dom(`${SETTINGS}__form [data-name="featured"]`)
+      .exists("an article can be featured");
+    assert
+      .dom(`${SETTINGS}__form [data-d-tab="authors"]`)
+      .exists("an article has authors");
     await chooseKind("page");
     assert
-      .dom(`${SETTINGS} .d-modal__title-text`)
-      .hasText("Page settings", "the title follows the type");
-    assert
-      .dom(`${SETTINGS}__form [name="published_at"]`)
+      .dom(`${SETTINGS}__form [data-name="featured"]`)
       .doesNotExist("a page hides the article-only settings");
+    assert
+      .dom(`${SETTINGS}__form [data-d-tab="authors"]`)
+      .doesNotExist("a page has no authors to set");
     await click(`${SETTINGS}__save`);
     assert.dom(SETTINGS).doesNotExist("saving closes the settings");
     assert
       .dom(`${PANEL}__badge`)
       .hasText("Draft", "saving settings does not publish");
+  });
+
+  test("credits someone else as the author from the settings", async function (assert) {
+    let savedAuthor, searched;
+    pretender.put("/blog-editor/publications/280.json", (request) => {
+      savedAuthor = new URLSearchParams(request.requestBody).get(
+        "publication[author]"
+      );
+      return response(publication);
+    });
+    pretender.get("/u/search/users", (request) => {
+      searched = request.queryParams;
+      return response({
+        users: [],
+        groups: [{ name: "team", full_name: "Discourse Team" }],
+      });
+    });
+    publication = { ...publication, author: "eviltrout" };
+
+    await visit(TOPIC_URL);
+    await click(`${PANEL}__settings`);
+    await openTab("authors");
+    const author = selectKit(`${SETTINGS}__form .email-group-user-chooser`);
+    assert.strictEqual(
+      author.header().value(),
+      "eviltrout",
+      "the article's writer is the author to begin"
+    );
+    await author.expand();
+    await author.deselectItemByValue("eviltrout");
+    await author.fillInFilter("tea");
+    await author.selectRowByValue("team");
+    await click(`${SETTINGS}__save`);
+
+    assert.strictEqual(
+      searched.include_groups,
+      "true",
+      "the search covers groups as well as people"
+    );
+    assert.strictEqual(
+      searched.blog_author_groups,
+      "true",
+      "the search leaves automatic groups out"
+    );
+    assert.strictEqual(savedAuthor, "team", "the author is saved by name");
   });
 
   test("shows the path a draft would get as it changes type", async function (assert) {
@@ -585,6 +648,29 @@ acceptance("Blog publication panel", function (needs) {
       .includesText("Discard your unsaved changes", "Cancel asks as well");
     await click(".dialog-footer .btn-primary");
     assert.dom(SETTINGS).doesNotExist("confirming closes the settings");
+  });
+
+  test("returns to the General tab when the URL is missing", async function (assert) {
+    pretender.put("/blog-editor/publications/280.json", () => {
+      assert.step("saved");
+      return response(publication);
+    });
+
+    await visit(TOPIC_URL);
+    await click(`${PANEL}__settings`);
+    await formKit(`${SETTINGS}__form`).field("path").fillIn("");
+    await openTab("seo");
+    await click(`${SETTINGS}__save`);
+
+    assert
+      .dom(`${SETTINGS}__form [role="tab"][aria-selected="true"]`)
+      .hasText("General", "the tab holding the missing field is shown");
+    assert
+      .dom(
+        `${SETTINGS}__form .form-kit__field[data-name="path"] .form-kit__errors`
+      )
+      .exists("the URL field explains what is wrong");
+    assert.verifySteps([], "nothing is saved");
   });
 
   test("still asks before discarding settings that failed to save", async function (assert) {
@@ -761,13 +847,16 @@ acceptance("Blog publication panel with several blogs", function (needs) {
     await click(`${PANEL}__settings`);
     assert
       .dom(`${SETTINGS}__form .form-kit__before-input`)
-      .hasText("blog.example.com/", "the path follows the blog's address");
+      .hasText(
+        "/",
+        "a blog on its own domain has no path before the article's"
+      );
     await formKit(`${SETTINGS}__form`).field("blog_id").select(2);
     assert
       .dom(`${SETTINGS}__form .form-kit__before-input`)
       .hasText(
-        "blog.example.com/blog/engineering/",
-        "choosing another blog shows that blog's address"
+        "/blog/engineering/",
+        "choosing another blog shows that blog's path"
       );
     await click(`${SETTINGS}__save`);
 

@@ -31,5 +31,10 @@ describe Jobs::UserEmail do
        )
     expect(email.subject).to include(post.topic.title)
     expect(email.parts[0].body.to_s).to include(post.url)
+
+    key = UnsubscribeKey.find_by!(user: user1, unsubscribe_key_type: "policy_email").key
+    unsubscribe_url = "#{Discourse.base_url}/email/unsubscribe/#{key}"
+    expect(email.parts[0].body.to_s.scan(unsubscribe_url).size).to eq(1)
+    expect(email.header["List-Unsubscribe"].to_s).to eq("<#{unsubscribe_url}>")
   end
 end

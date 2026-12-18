@@ -46,6 +46,7 @@ pt:
       date_only: "%-d %B , %Y"
       long: "%-d %B , %Y %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S , %Z"
   date:
     month_names:
     -
@@ -422,10 +423,6 @@ pt:
       staff: "Pessoal"
     request_membership_pm:
       title: "Pedido de Adesão para @%{group_name}"
-  education:
-    until_posts:
-      one: "%{count} mensagem"
-      other: "%{count} mensagens"
   activerecord:
     attributes:
       category:
@@ -500,6 +497,10 @@ pt:
               too_many: "Demasiadas palavras para essa ação"
             base:
               invalid_url: "A URL de substituição é inválida"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "deve estar no futuro."
       <<: *errors
   uncategorized_category_name: "Sem categoria"
   general_category_name: "Geral"
@@ -509,7 +510,6 @@ pt:
   staff_category_description: "Categoria privada para discussões do pessoal. Os tópicos estão apenas visíveis para administradores e moderadores."
   category:
     topic_prefix: "Acerca da categoria %{category}"
-    post_template: "%{replace_paragraph}\n\nUtilize os seguintes parágrafos para uma descrição mais longa, ou para estabelecer orientações ou regras da categoria:\n\n- Porque devem as pessoas utilizar esta categoria? Para que serve?\n\n- No que difere ao certo em relação às outras categorias que já temos?\n\n- O que devem conter, de maneira geral, os tópicos desta categoria?\n\n- Precisamos desta categoria? Podemos uni-la com outra categoria, ou subcategoria?\n"
     errors:
       uncategorized_parent: "Sem categoria não podem ter categorias de nível superior"
       self_parent: "Uma subcategoria não pode ser superior a ela própria"
@@ -1078,7 +1078,6 @@ pt:
     allow_uncategorized_topics: "Permitir a criação de tópicos sem categoria. AVISO: Se houver quaisquer tópicos não categorizados, tem que re-categorizá-los antes de desligar isto."
     allow_duplicate_topic_titles: "Permitir tópicos com títulos idênticos e duplicados."
     unique_posts_mins: "Quantos minutos antes que um utilizador possa criar uma mensagem com o mesmo conteúdo outra vez?"
-    educate_until_posts: "Quando um utilizador começar a escrever as primeiras (n) novas mensagens, mostrar o painel pop-up de educação do novo utilizador no editor."
     crawl_images: "Recuperar imagens de URLs remotos para inserir o comprimento e largura corretos."
     download_remote_images_threshold: "Espaço mínimo necessário em disco para transferir as imagens remotas localmente (em percentagem)"
     disabled_image_download_domains: "As imagens remotas nunca serão transferidas destes domínios."
@@ -1474,6 +1473,16 @@ pt:
       (se *não* solicitou esta transferência, deveria ficar muito preocupado -- alguém tem acesso de administrador ao seu ''site''.)
     no_token: |
       Desculpe, esta hiperligação de transferência da cópia de segurança já foi utilizada ou expirou.
+  bot_roles:
+    timeframes:
+      forever: "para Sempre"
+    confirm:
+      grant: "Conceder Acesso de Administrador"
+      cancel: "Cancelar"
+    audit:
+      active: "ativo"
+      revoked: "revogado"
+      expired: "expirado"
   admin_confirmation_mailer:
     subject_template: "[%{email_prefix}] Confirmar nova Conta de Administrador"
   new_version_mailer:

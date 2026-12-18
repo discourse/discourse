@@ -91,6 +91,8 @@ class PostsController < ApplicationController
             add_title: true,
             all_post_actions: counts,
             ignored_user_like_counts: PostAction.ignored_user_like_counts_for(posts, current_user),
+            post_ids_replying_to_non_visible_post_types:
+              guardian.post_ids_replying_to_non_visible_post_types(posts),
           ),
         )
       end
@@ -133,6 +135,8 @@ class PostsController < ApplicationController
             scope: guardian,
             add_excerpt: true,
             ignored_user_like_counts: PostAction.ignored_user_like_counts_for(posts, current_user),
+            post_ids_replying_to_non_visible_post_types:
+              guardian.post_ids_replying_to_non_visible_post_types(posts),
           ),
         )
       end
@@ -910,7 +914,8 @@ class PostsController < ApplicationController
 
     post_revision.post = post
     guardian.ensure_can_see!(post_revision)
-    guardian.ensure_can_view_post_version!(post, revision)
+    # revision + 1 holds this revision's text as the previous side of its diff
+    guardian.ensure_can_view_post_version!(post, revision + 1)
 
     post_revision
   end

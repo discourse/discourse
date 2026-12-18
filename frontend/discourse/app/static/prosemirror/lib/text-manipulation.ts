@@ -43,6 +43,7 @@ import type {
 } from "discourse/lib/composer/text-manipulation";
 import { bind } from "discourse/lib/decorators";
 import escapeRegExp from "discourse/lib/escape-regexp";
+import uploadingFilenamePattern from "discourse/lib/uploading-filename-pattern";
 import dAutocomplete from "discourse/ui-kit/modifiers/d-autocomplete";
 import { i18n } from "discourse-i18n";
 import { hasMark, inNode, isNodeActive } from "./plugin-utils.js";
@@ -619,6 +620,9 @@ export default class ProsemirrorTextManipulation implements TextManipulation {
     }
 
     const imagesToWrapGrid = new Set(consecutiveImages);
+    const filenamePattern = new RegExp(
+      `^${uploadingFilenamePattern("(.+?)")}$`
+    );
     const placeholderNodes: Array<{
       node: Node;
       pos: number;
@@ -635,22 +639,10 @@ export default class ProsemirrorTextManipulation implements TextManipulation {
         node.attrs.placeholder &&
         node.attrs.alt
       ) {
-        const uploadingText = i18n("uploading_filename", {
-          filename: "%placeholder%",
-        });
-        const uploadingTextMatch = uploadingText.match(
-          /^.*(?=: %placeholder%\s?…)/
-        );
+        const match = node.attrs.alt.match(filenamePattern);
 
-        if (uploadingTextMatch && uploadingTextMatch[0]) {
-          const pattern = new RegExp(
-            uploadingTextMatch[0].trim() + "\\s?: ([^…]+)"
-          );
-          const match = node.attrs.alt.match(pattern);
-
-          if (match && match[1] && imagesToWrapGrid.has(match[1])) {
-            placeholderNodes.push({ node, pos, filename: match[1] });
-          }
+        if (match && match[1] && imagesToWrapGrid.has(match[1])) {
+          placeholderNodes.push({ node, pos, filename: match[1] });
         }
       } else if (
         node.type === this.schema.nodes.upload_placeholder &&
@@ -1302,16 +1294,22 @@ class ProsemirrorPlaceholderHandler implements PlaceholderHandler {
           filename: file.name,
         });
 
-    this.view.dispatch(
-      this.view.state.tr
-        .insert(
-          this.view.state.selection.from,
-          isEmptyParagraph
-            ? node
-            : this.schema.nodes.paragraph.create(null, node)
-        )
-        .setMeta("addToHistory", false)
+    const tr = this.view.state.tr.insert(
+      this.view.state.selection.from,
+      isEmptyParagraph ? node : this.schema.nodes.paragraph.create(null, node)
     );
+
+    // A placeholder wrapped in a new paragraph lands after the cursor's
+    // block, leaving the cursor in front of it; the next file of the same
+    // upload would then be inserted above. Move the cursor past it.
+    const inserted = this.#findPlaceholder(file.id, tr.doc);
+    if (inserted) {
+      tr.setSelection(
+        Selection.near(tr.doc.resolve(inserted.pos + inserted.node.nodeSize))
+      );
+    }
+
+    this.view.dispatch(tr.setMeta("addToHistory", false));
   }
 
   progress(): void {}
@@ -1405,9 +1403,12 @@ class ProsemirrorPlaceholderHandler implements PlaceholderHandler {
     }
   }
 
-  #findPlaceholder(fileId: string): FoundPlaceholder | null {
+  #findPlaceholder(
+    fileId: string,
+    doc: Node = this.view.state.doc
+  ): FoundPlaceholder | null {
     let result: FoundPlaceholder | null = null;
-    this.view.state.doc.descendants((node, pos) => {
+    doc.descendants((node, pos) => {
       if (result) {
         return false;
       }

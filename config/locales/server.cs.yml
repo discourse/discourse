@@ -52,6 +52,7 @@ cs:
       date_only: "%-d %B %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -753,23 +754,6 @@ cs:
       body: |
         Vaše žádost o vstup do @%{group_name} byla přijata a nyní jste členem.
   education:
-    until_posts:
-      one: "příspěvek"
-      few: "%{count} příspěvky"
-      many: "%{count} příspěvků"
-      other: "%{count} příspěvků"
-    "new-topic": |
-      Děkujeme, že jste přispěli na %{site_name}!
-
-      Než začnete psát, vyberte prosím kategorii nebo štítek, abyste toto téma seskupili do souvisejících diskusí a ostatní ho snadno našli.
-
-      Další tipy a rady týkající se účasti v naší komunitě naleznete [v pokynech pro komunitu](%{base_path}/guidelines).
-    "new-reply": |
-      Děkujeme, že jste přispěli na %{site_name}!
-
-      Nezapomeňte, že všichni jsme skuteční lidé. Buďte prosím ke svým kolegům z komunity laskaví.
-
-      Další tipy a rady týkající se účasti v naší komunitě naleznete [v pokynech pro komunitu](%{base_path}/guidelines).
     dominating_topic: Do tohoto tématu jste toho hodně napsali! Zvažte, zda byste neměli dát i ostatním příležitost se zapojit.
     get_a_room:
       one: Již jste jednou odpověděli uživateli @%{reply_username}, věděli jste, že jim místo toho můžete poslat soukromou zprávu?
@@ -891,6 +875,9 @@ cs:
             linkable_type:
               invalid: "není platný"
         api_key:
+          attributes:
+            expires_at:
+              in_the_past: "musí být v budoucnosti."
           base:
             at_least_one_granular_scope: "musí být vybrán alespoň jeden"
       <<: *errors
@@ -922,8 +909,6 @@ cs:
     invalid_date: "Datum je v neplatném formátu, použijte RRRR-MM-DD"
   category:
     topic_prefix: "O kategorii %{category}"
-    replace_paragraph: "(Nahraďte tento první odstavec stručným popisem vaší nové kategorie. Tyto pokyny se zobrazí v oblasti pro výběr kategorie, takže se snažte držet pod délkou 200 znaků.)"
-    post_template: "%{replace_paragraph}\n\nPoužijte následující odstavce pro delší popis, nebo pro vytvoření pokynů nebo pravidel ke kategorii:\n\n- Proč by lidé měli používat tuto kategorii? K čemu slouží?\n\n- Jak přesně je tato kategorie odlišná od ostatních, které již máme?\n\n- Co by měla témata v této kategorii obvykle obsahovat?\n\n- Potřebujeme tuto kategorii? Můžeme ji sloučit s jinou kategorií nebo subkategorií?\n"
     errors:
       not_found: "Kategorie nebyla nalezena!"
       self_lockout: "Chystáte se změnit oprávnění kategorie tak, že odeberete svůj vlastní přístup. Opravdu chcete pokračovat?"
@@ -1888,7 +1873,6 @@ cs:
     allow_uncategorized_topics: "Povolit vytváření témat bez kategorie. VAROVÁNÍ: Pokud již existují témata bez přiřazené kategorie, musíte je před vypnutím překategorizovat."
     allow_duplicate_topic_titles: "Povolit témata se stejným, duplicitním názvem"
     unique_posts_mins: "Kolik minut musí uplynout, než může uživatel zaslat příspěvek se stejným obsahem"
-    educate_until_posts: "Když uživatel začne psát svých prvních (n) nových příspěvků, zobrazit v editoru vyskakovací panel pro vzdělávání nových uživatelů."
     site_description: "Popište tento web jednou větou. Viditelné pro všechny návštěvníky včetně anonymních uživatelů."
     short_site_description: "Stručný popis v několika slovech. Viditelný pro všechny návštěvníky včetně anonymních uživatelů."
     contact_email: "E-mailová adresa klíčové kontaktní osoby odpovědné za tento web. Používá se pro kritická oznámení a zobrazuje se také na <a href='%{base_path}/about' target='_blank'>/about</a>. Viditelná pro anonymní uživatele na veřejných stránkách."
@@ -2804,6 +2788,16 @@ cs:
       (Pokud jste si *nevyžádali* toto stažení, měli byste se vážně obávat – někdo má administrátorský přístup k vašim stránkám.)
     no_token: |
       Omlouváme se, ale tento odkaz pro stažení zálohy byl již použit nebo jeho platnost vypršela.
+  bot_roles:
+    timeframes:
+      forever: "navždy"
+    confirm:
+      grant: "Udělení přístupu správce"
+      cancel: "Zrušit"
+    audit:
+      active: "aktivní"
+      revoked: "zrušeno"
+      expired: "platnost vypršela"
   admin_confirmation_mailer:
     title: "Potvrzení správce"
     subject_template: "[%{email_prefix}] Potvrďte nový účet správce"
@@ -2842,6 +2836,9 @@ cs:
     illegal: "Váš příspěvek byl označen jako **nelegální**: komunita se domnívá, že by mohl porušovat zákon."
     spam: "Váš příspěvek byl označen jako **spam**: komunita má pocit, že se jedná o reklamu, něco, co má příliš propagační charakter, místo aby bylo užitečné nebo relevantní k tématu, jak se očekávalo."
     notify_moderators: "Váš příspěvek byl označen **pro kontrolu moderátorem**: komunita má pocit, že něco v tomto příspěvku vyžaduje ruční zásah člena redakce."
+    removal:
+      chat_message: "zpráva chatu"
+      comment: "komentář"
     responder:
       off_topic: "Příspěvek byl označen jako **mimo téma**: komunita se domnívá, že se nehodí k tématu, jak je v současné době definováno názvem a prvním příspěvkem."
       inappropriate: "Příspěvek byl označen jako **nevhodný**: komunita se domnívá, že je útočný, urážlivý, že se jedná o nenávistné chování nebo o porušení [našich komunitních zásad](%{base_path}/guidelines)."
@@ -4299,13 +4296,6 @@ cs:
                 label: "Registrace"
               invite_only:
                 label: "Pouze pro zvané"
-          must_approve_users:
-            description: "Chcete schvalovat členské účty?"
-            choices:
-              "no":
-                label: "Ne, noví členové se mohou připojit okamžitě"
-              "yes":
-                label: "Ano, noví členové musí být schváleni moderátory"
   onebox:
     discourse:
       recurrence:

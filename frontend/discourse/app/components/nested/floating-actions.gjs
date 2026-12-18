@@ -25,6 +25,16 @@ export default class NestedFloatingActions extends Component {
     return !this.currentUser || this.canCreatePost;
   }
 
+  // The minimap drawer hosts tracking whenever its trigger is shown.
+  get showNotificationsButton() {
+    return this.currentUser && !this.args.showMinimapTrigger;
+  }
+
+  @action
+  openMinimap() {
+    return this.args.onOpenMinimap?.();
+  }
+
   @action
   reply() {
     if (!this.currentUser) {
@@ -41,12 +51,58 @@ export default class NestedFloatingActions extends Component {
         (if this.composer.visible "--hidden")
       }}
     >
+      {{#if @showMinimapTrigger}}
+        <button
+          aria-label={{i18n "nested_replies.minimap.open_drawer"}}
+          class="btn btn-default nested-view__minimap-trigger"
+          title={{i18n "nested_replies.minimap.open_drawer"}}
+          type="button"
+          {{on "click" this.openMinimap}}
+        >
+          <svg
+            aria-hidden="true"
+            class="nested-view__minimap-trigger-icon"
+            height="14"
+            viewBox="0 0 16 14"
+            width="16"
+          >
+            <rect
+              fill="currentColor"
+              height="2.4"
+              rx="1"
+              width="12"
+              x="1"
+              y="1"
+            />
+            <rect
+              fill="currentColor"
+              height="2"
+              opacity="0.65"
+              rx="1"
+              width="9"
+              x="4"
+              y="5.8"
+            />
+            <rect
+              fill="currentColor"
+              height="2"
+              opacity="0.45"
+              rx="1"
+              width="7"
+              x="7"
+              y="10.4"
+            />
+          </svg>
+          <span>{{@minimapLabel}}</span>
+        </button>
+      {{/if}}
+
       <PluginOutlet
         @name="nested-view-floating-actions"
         @outletArgs={{lazyHash topic=@topic}}
       />
 
-      {{#if this.currentUser}}
+      {{#if this.showNotificationsButton}}
         <TopicNotificationsButton @expanded={{false}} @topic={{@topic}} />
       {{/if}}
 

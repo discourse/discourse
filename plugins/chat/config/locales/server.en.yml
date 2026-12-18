@@ -32,6 +32,25 @@ en:
       chat_upload_not_allowed_secure_uploads: "Chat uploads are not allowed when secure uploads site setting is enabled."
       allow_chat_in_anonymous_mode_invalid: "This setting requires the 'allow anonymous mode' setting to be enabled first."
   system_messages:
+    flagged_chat_message_removed:
+      title: "Flagged chat message removed by staff"
+      subject_template: "Flagged chat message removed by staff"
+      message_reference: "your chat message"
+      text_body_template: |
+        Hello,
+
+        This is an automated message from %{site_name} to let you know that %{message_reference} was removed.
+
+        %{flag_reason}
+
+        This chat message was flagged by the community and a staff member opted to remove it.
+
+        ``` markdown
+        %{flagged_post_raw_content}
+        ```
+
+        Please review our [community guidelines](%{base_url}/guidelines) for details.
+
     private_channel_title: "Channel %{id}"
     chat_channel_archive_complete:
       title: "Chat Channel Archive Complete"
@@ -230,7 +249,8 @@ en:
     personal_chat: "personal chat"
 
     onebox:
-      inline_to_message: "Message #%{message_id} by %{username} – #%{chat_channel}"
+      inline_to_message: "%{username} in #%{chat_channel}"
+      inline_to_direct_message: "%{username} in a direct message"
       inline_to_channel: "Chat #%{chat_channel}"
       inline_to_topic_channel: "Chat for Topic %{topic_title}"
       inline_to_thread: "%{thread_title} - #%{chat_channel}"
@@ -381,7 +401,6 @@ en:
         chat_channel_and_dm: "[%{site_name}] New messages in %{channel} and from %{name}"
         chat_channel_and_dm_improved: "New messages in %{channel} and from %{name}"
       unsubscribe: "This chat summary is sent from %{site_link} when you are away. Change your %{email_preferences_link}, or %{unsubscribe_link} to unsubscribe."
-      unsubscribe_no_link: "This chat summary is sent from %{site_link} when you are away. Change your %{email_preferences_link}."
       view_messages:
         one: "View message"
         other: "View %{count} messages"
@@ -391,10 +410,8 @@ en:
       your_chat_settings: "chat email preference"
 
   unsubscribe:
-    chat_summary:
-      select_title: "Set chat summary emails to:"
-      never: Never
-      when_away: Only when away
+    types:
+      chat_summary: "Don’t send me chat summary emails"
 
   category:
     cannot_delete:

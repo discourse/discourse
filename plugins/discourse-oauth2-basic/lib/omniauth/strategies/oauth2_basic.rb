@@ -29,12 +29,7 @@ class OmniAuth::Strategies::Oauth2Basic < ::OmniAuth::Strategies::OAuth2
     raise env["omniauth.error"] if env["omniauth.error"].is_a?(Faraday::Error)
     response
   rescue Faraday::Error => e
-    detail =
-      if e.is_a?(Faraday::TimeoutError)
-        "timed out after #{GlobalSetting.oauth2_request_timeout_seconds}s"
-      else
-        "failed"
-      end
+    detail = e.is_a?(Faraday::TimeoutError) ? "timed out" : "failed"
     Rails.logger.warn("OAuth2 Basic: token request #{detail}: #{e.class}")
     fail!(:oauth2_basic_request_failed, e)
   end

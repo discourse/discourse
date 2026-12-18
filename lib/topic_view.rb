@@ -163,13 +163,13 @@ class TopicView
 
     @limit ||= @chunk_size
 
-    @page = @page.to_i > 1 ? @page.to_i : calculate_page
-
     if @skip_post_loading
+      @page = @page.to_i > 1 ? @page.to_i : 1
       @filtered_posts = @topic.posts.none
       @predelete_filtered_posts = @filtered_posts
       @posts = []
     else
+      @page = @page.to_i > 1 ? @page.to_i : calculate_page
       setup_filtered_posts
       @filtered_posts = apply_default_scope(@filtered_posts)
       filter_posts(options)
@@ -744,6 +744,17 @@ class TopicView
 
   def ignored_user_like_counts
     PostAction.ignored_user_like_counts_for(@posts, @user)
+  end
+
+  def post_ids_replying_to_non_visible_post_types
+    @post_ids_replying_to_non_visible_post_types ||=
+      begin
+        post_numbers_on_page = @posts.map(&:post_number).to_set
+        replies_to_other_pages =
+          @posts.reject { |post| post_numbers_on_page.include?(post.reply_to_post_number) }
+
+        @guardian.post_ids_replying_to_non_visible_post_types(replies_to_other_pages)
+      end
   end
 
   def reviewable_counts

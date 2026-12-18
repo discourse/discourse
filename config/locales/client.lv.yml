@@ -2014,6 +2014,14 @@ lv:
         one: "%{count} atbilde"
         other: "%{count} atbildes"
       collapse: "Sakļaut"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Piesprausts"
+        replies_count:
+          zero: "%{count} atbildes"
+          one: "%{count} atbilde"
+          other: "%{count} atbildes"
       no_replies: "Vēl nav atbilžu."
       deleted_post_placeholder: "[dzēsts]"
       ignored_post_placeholder: "[ignorēts]"
@@ -2389,13 +2397,6 @@ lv:
           last: "Pēdējā versija"
           edit_wiki: "Rediģēt wiki"
           edit_post: "Rediģēt ierakstu"
-        displays:
-          inline:
-            button: "HTML"
-          side_by_side:
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Parādīt izejas koda atšķirības"
       raw_email:
         displays:
           text_part:
@@ -2917,6 +2918,35 @@ lv:
     discovery:
       headings:
         categories: "Visas sadaļas"
+    command_center:
+      back_to_parent: "Atpakaļ"
+      groups:
+        recent: "Neseni"
+        navigation: "Pārvietošanās"
+        user: "Konts"
+        categories: "sadaļas"
+        tags: "birkas"
+        users: "Lietotāji"
+        groups: "Grupas"
+        topics: "Tēmas"
+        admin: "Administrators"
+        search: "Meklēt"
+      scopes:
+        admin: "Administrators"
+      actions:
+        create_topic: "Jauna tēma"
+        log_out: "Iziet"
+        tracking_watching: "Novērošana"
+        tracking_tracking: "Sekot"
+        tracking_regular: "Regulārs"
+        tracking_muted: "Klusināts"
+      subtitles:
+        category: "Sadaļa"
+        user: "Lietotājs"
+        group: "Grupa"
+        admin_page: "Administrators"
+        admin_theme: "Tēma"
+        active: "Aktīvs"
   admin_js:
     settings: "Iestatījumi"
     admin:
@@ -3061,8 +3091,6 @@ lv:
           title: "Drošība"
         spam:
           title: "Spams"
-        user_api:
-          title: "Lietotāja API"
         dashboard:
           title: "Administrācijas panelis"
         users:
@@ -3104,8 +3132,6 @@ lv:
           title: "Dizaini"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Pārskatīt saturu e-pastam kas tiks sūtīts neaktīviem lietotājiem"
             templates:
               title: "Veidnes"
         email_logs:
@@ -3271,7 +3297,15 @@ lv:
         revoke: "Atsaukt"
         show_details: Detaļas
         description: Apraksts
+        ip:
+          site: "Vietnes noklusējums"
+          default_label: "Vietnes noklusējums:"
         save: Saglabāt
+        expires: Derīguma termiņš beidzas
+        never_expires: Nekad
+        expiry:
+          title: Derīguma termiņš beidzas
+          never: Nekad
         continue: Turpināt
         scopes:
           action: Darbība
@@ -3531,6 +3565,7 @@ lv:
           add: "Pievienot"
           scss:
             text: "CSS"
+          email: "E-pasts"
           all_filter: "Viss"
           active_filter: "Aktīvi"
           inactive_filter: "Neaktīvs"
@@ -3567,14 +3602,16 @@ lv:
         user: "Lietotājs"
         test_email_address: "E-pasta adreses testiem"
         sent_test: "nosūtīts!"
-        preview_digest_desc: "Pārskatīt saturu e-pastam kas tiks sūtīts neaktīviem lietotājiem."
+        preview_types:
+          digest: "Kopsavilkums"
+        preview_default_theme: "Vietnes noklusējums"
+        preview_subject: "Tēma"
         refresh: "Pārlādēt"
         send_digest_label: "Sūtīt rezultātus:"
         send_digest: "Sūtīt"
         format: "Formāts"
         html: "html"
         text: "teksts"
-        no_result: "Nav atrasts neviens paziņojums"
         incoming_emails:
           from_address: "No"
           to_addresses: "Kam"
@@ -3634,6 +3671,8 @@ lv:
           modal_title: "Detaļas"
           no_previous: "Nav iepriekšējās vērtības."
           deleted: "Nav jaunu vērtību. Atskaite tika dzēsta."
+          api_key_allowed_ips_default: "Vietnes noklusējums"
+          api_key_allowed_ips_none: "Nav"
           actions:
             delete_user: "Dzēst lietotāju"
             change_trust_level: "Mainīt uzticības pakāpi"
@@ -3739,11 +3778,18 @@ lv:
               key: "maksimums"
             type:
               key: "tips"
+        translations:
+          kinds:
+            description: "Apraksts"
+          preview: "Priekšskatījums"
       impersonate:
         title: "Izlikties (impersonate)"
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished.\nIzmanto šo rīku lai izkliktos (impersonate) par lietotāju priekš kļūdu (bugs) meklēšanas. Vajadzēs izlogoties pēc sesijas beigām."
         not_found: "Šāds lietotājs nav atrasts."
         invalid: "Piedod, tu nevari izlikties (impersonate) par šo lietotāju."
+      bot_roles:
+        timeframe:
+          custom: "Pielāgots datums un laiks"
       users:
         title: "Lietotāji"
         create: "Pievienot administratoru"

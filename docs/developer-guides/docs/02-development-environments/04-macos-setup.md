@@ -97,13 +97,13 @@ bin/dev # runs Pitchfork and the frontend bundler together
 
 :tada: You should now be able to navigate to [http://localhost:3000](http://localhost:3000) to see your local Discourse installation. (Note that the first load can take up to a minute as the server is warmed up.)
 
-You can also try running the specs:
+To check that your test setup works, run one spec file:
 
 ```sh
-bundle exec rake autospec
+bin/rspec spec/models/user_field_spec.rb
 ```
 
-All (or almost all) the tests should pass.
+All the tests in the file should pass. The full suite takes a long time, so run only the spec files you are working on.
 
 ## Create New Admin
 

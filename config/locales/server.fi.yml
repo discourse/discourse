@@ -656,21 +656,6 @@ fi:
       body: |
         Pyyntösi ryhmään @%{group_name} liittymiseksi on hyväksytty, ja olet nyt jäsen.
   education:
-    until_posts:
-      one: "ensimmäisen %{count} viestin"
-      other: "ensimmäisen %{count} viestin"
-    "new-topic": |
-      Kiitos osallistumisestasi sivustolle %{site_name}!
-
-      Ennen kuin lähetät viestin, valitse kategoria tai tunniste ryhmitelläksesi tämän aiheen siihen liittyvien keskustelujen kanssa, jotta muiden on helppo löytää se.
-
-      Lisää vinkkejä ja neuvoja yhteisöömme osallistumiseen saat [tutustumalla yhteisön sääntöihimme](%{base_path}/guidelines).
-    "new-reply": |
-      Kiitos osallistumisestasi sivustolle %{site_name}!
-
-      Muista, että olemme kaikki oikeita ihmisiä. Ole ystävällinen muille yhteisön jäsenille.
-
-      Lisää vinkkejä ja neuvoja yhteisöömme osallistumiseen saat [tutustumalla yhteisön sääntöihimme](%{base_path}/guidelines).
     dominating_topic: Olet kirjoittanut paljon tähän aiheeseen! Voisit antaa muillekin mahdollisuuden osallistua.
     get_a_room:
       one: Olet vastannut käyttäjälle @%{reply_username} kerran, tiesitkö, että voit lähettää hänelle henkilökohtaisen viestin?
@@ -788,6 +773,9 @@ fi:
             linkable_type:
               invalid: "ei ole kelvollinen"
         api_key:
+          attributes:
+            expires_at:
+              in_the_past: "täytyy olla tulevaisuudessa."
           base:
             at_least_one_granular_scope: "vähintään yksi on valittava"
       <<: *errors
@@ -819,8 +807,6 @@ fi:
     invalid_date: "Päivämäärä on väärässä muodossa, käytä muotoa VVVV-KK-PP"
   category:
     topic_prefix: "Tietoa alueesta %{category}"
-    replace_paragraph: "(Korvaa tämä kappale lyhyellä kuvauksella uudesta alueesta. Tämä kuvaus näytetään alueen valinnan yhteydessä, joten yritä pitää se alle 200 merkin pituisena.)"
-    post_template: "%{replace_paragraph}\n\nKäytä seuraavat kappaleet pidempään kuvaukseen tai selvittääksesi alueen säännöt ja ohjeet:\n\n– Miksi käyttäjät valitsisivat tämän alueen? Mitä varten se on?\n\n–Kuinka se tarkkaan ottaen eroaa muista olemassa olevista alueista?\n\n– Minkälaista sisältöä alueen ketjuissa tulisi yleensä olla?\n\n– Tarvitaanko tätä aluetta? Voisiko sen yhdistää toiseen alueeseen tai siirtää toisen alueen alle?\n"
     errors:
       not_found: "Aluetta ei löytynyt!"
       uncategorized_parent: "Alueettomilla ei voi olla ylätason aluetta"
@@ -1716,7 +1702,6 @@ fi:
     allow_uncategorized_topics: "Salli ketjujen aloittaminen valitsematta aluetta. VAROITUS: alueettomat ketjut täytyy siirtää jollekin alueelle ennen kuin poistat asetuksen käytöstä."
     allow_duplicate_topic_titles: "Salli ketjun aloittaminen identtisellä otsikolla."
     unique_posts_mins: "Kuinka monen minuutin kuluttua käyttäjä voi lähettää uudestaan samansisältöisen viestin"
-    educate_until_posts: "Näytä uuden käyttäjän ohje, kun käyttäjä alkaa kirjoittamaan ensimmäistä (n) viestiään viestikenttään."
     site_description: "Kuvaile tätä sivustoa yhdellä lauseella. Näkyy kaikille vierailijoille, mukaan lukien anonyymit käyttäjät."
     short_site_description: "Lyhyt muutaman sanan kuvaus. Näkyy kaikille vierailijoille, mukaan lukien anonyymit käyttäjät."
     contact_email: "Sivustosta vastaavan henkilön sähköpostiosoite. Siihen lähetetään kriittiset ilmoitukset, ja se näkyy myös <a href='%{base_path}/about' target='_blank'>/about</a>-sivulla. Näkyy anonyymeille käyttäjille julkisilla sivustoilla."
@@ -2894,6 +2879,18 @@ fi:
       (Jos *et* pyytänyt varmuuskopiota, on asia otettava vakavissaan -- jollakulla on ylläpitäjän oikeudet sivustoosi.)
     no_token: |
       Pahoittelut, tämä varmuuskopion latauslinkki on jo käytetty tai on vanhentunut.
+  bot_roles:
+    timeframes:
+      day: "1 päivä"
+      week: "1 viikko"
+      forever: "ikuisesti"
+    confirm:
+      grant: "Myönnä ylläpitäjäoikeudet"
+      cancel: "Peruuta"
+    audit:
+      active: "aktiivinen"
+      revoked: "peruttu"
+      expired: "vanhentunut"
   admin_confirmation_mailer:
     title: "Ylläpitäjän vahvistaminen"
     subject_template: "[%{email_prefix}] Vahvista uusi ylläpitäjätili"
@@ -2931,6 +2928,8 @@ fi:
     illegal: "Viestisi merkittiin **laittomaksi**: yhteisön mielestä se saattaa rikkoa lakia."
     spam: "Viestisi merkittiin **roskapostiksi**: sen koetaan olevan luonteeltaan mainostamista eikä hyödyllinen tai asiallinen lisä keskusteluun."
     notify_moderators: "Viestisi merkittiin **valvojien tiedoksi**: siinä koetaan olevan jotain, mihin henkilökunnan pitäisi puuttua."
+    removal:
+      chat_message: "chat-viesti"
     responder:
       off_topic: "Viestisi merkittiin **eksyvän aiheesta**: koetaan, ettei se ei kuulu ketjun aiheeseen, jonka määrittelevät sen aloitusviesti ja otsikko."
       inappropriate: "Viesti liputettiin **sopimattomaksi**: se koetaan loukkaavaksi, herjaavaksi, vihamieliseksi toiminnaksi tai [yhteisön sääntöjen](%{base_path}/guidelines) vastaiseksi."
@@ -4445,13 +4444,6 @@ fi:
                 label: "Rekisteröityminen"
               invite_only:
                 label: "Vain kutsusta"
-          must_approve_users:
-            description: "Haluatko hyväksyä jäsenten tilit?"
-            choices:
-              "no":
-                label: "En, uudet jäsenet voivat liittyä heti"
-              "yes":
-                label: "Kyllä, valvojien täytyy hyväksyä uudet jäsenet"
   search_logs:
     graph_title: "Hakujen määrä"
   onebox:

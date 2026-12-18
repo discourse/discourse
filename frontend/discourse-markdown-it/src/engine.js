@@ -128,35 +128,29 @@ function renderHoisted(tokens, idx, options) {
  */
 export function unhoistForCooked(hoisted, cooked) {
   const keys = Object.keys(hoisted);
-  if (keys.length) {
-    let found = true;
-
-    // guids are hexadecimal digits and dashes, so they need no escaping here
-    const keysRegExp = new RegExp(keys.join("|"), "g");
-
-    const unhoist = function (key) {
-      // A key is only safe to substitute where text may stand. The sanitizer
-      // escapes "<" and ">" in attribute values, so anything between a "<" and
-      // a ">" here is a tag, and raw HTML restored inside one would become
-      // attributes the allow-lister never saw. Earlier substitutions move the
-      // markup around the remaining keys, so where a key lands has to be
-      // re-checked before every substitution rather than once for the pass.
-      cooked = cooked.replace(/<[^>]*>/g, (tag) => tag.replace(keysRegExp, ""));
-
-      cooked = cooked.replace(new RegExp(key, "g"), function () {
-        found = true;
-        return hoisted[key];
-      });
-      delete hoisted[key];
-    };
-
-    while (found) {
-      found = false;
-      keys.forEach(unhoist);
-    }
+  if (!keys.length) {
+    return cooked;
   }
 
-  return cooked;
+  // guids are hexadecimal digits and dashes, so they need no escaping here
+  const keysRegExp = new RegExp(keys.join("|"), "g");
+
+  // A key inside a tag is dropped, not substituted: the raw HTML would become
+  // attributes the allow-lister never saw.
+  const tagOrKeyRegExp = new RegExp(`<[^>]*>|${keys.join("|")}`, "g");
+
+  const restore = (html) =>
+    html.replace(tagOrKeyRegExp, (match) =>
+      match.startsWith("<")
+        ? match.replace(keysRegExp, "")
+        : restore(hoisted[match])
+    );
+
+  const restored = restore(cooked);
+
+  keys.forEach((key) => delete hoisted[key]);
+
+  return restored;
 }
 
 // html_raw tokens, funnily enough, render raw HTML via renderHoisted and
@@ -181,20 +175,18 @@ export function extractDataAttribute(str) {
   return [key, value];
 }
 
-// videoHTML and audioHTML follow the same HTML syntax
-// as oneboxer.rb when dealing with these formats
-function videoHTML(token) {
-  const src = token.attrGet("src");
+// Match the video and audio markup in oneboxer.rb.
+function mediaHTML(token, type, escapeHtml) {
+  const src = escapeHtml(token.attrGet("src"));
   const origSrc = token.attrGet("data-orig-src");
-  const dataOrigSrcAttr = origSrc !== null ? `data-orig-src="${origSrc}"` : "";
-  return `<div class="video-placeholder-container" data-video-src="${src}" ${dataOrigSrcAttr}>
-  </div>`;
-}
+  const dataOrigSrcAttr =
+    origSrc !== null ? `data-orig-src="${escapeHtml(origSrc)}"` : "";
 
-function audioHTML(token) {
-  const src = token.attrGet("src");
-  const origSrc = token.attrGet("data-orig-src");
-  const dataOrigSrcAttr = origSrc !== null ? `data-orig-src="${origSrc}"` : "";
+  if (type === "video") {
+    return `<div class="video-placeholder-container" data-video-src="${src}" ${dataOrigSrcAttr}>
+  </div>`;
+  }
+
   return `<audio preload="metadata" controls>
     <source src="${src}" ${dataOrigSrcAttr}>
     <a href="${src}">${src}</a>
@@ -216,7 +208,7 @@ function isKnownImageSuffix(segment) {
   );
 }
 
-function renderImageOrPlayableMedia(tokens, idx, options, env, slf) {
+function renderImageOrPlayableMedia(md, tokens, idx, options, env, slf) {
   const token = tokens[idx];
   const alt = slf.renderInlineAsText(token.children, options, env);
   const split = alt.split("|");
@@ -234,8 +226,11 @@ function renderImageOrPlayableMedia(tokens, idx, options, env, slf) {
   // markdown-it supports returning HTML instead of continuing to render the current token
   // see https://github.com/markdown-it/markdown-it/blob/master/docs/architecture.md#renderer
   // handles |video and |audio alt transformations for image tags
-  if (suffixes[0] === "video") {
+  const type = suffixes[0];
+  if (type === "video" || type === "audio") {
+    const { escapeHtml } = md.utils;
     if (
+      type === "video" &&
       options.discourse.previewing &&
       !options.discourse.limitedSiteSettings.enableDiffhtmlPreview
     ) {
@@ -243,14 +238,12 @@ function renderImageOrPlayableMedia(tokens, idx, options, env, slf) {
       const origSrcId = origSrc
         .substring(origSrc.lastIndexOf("/") + 1)
         .split(".")[0];
-      return `<div class="onebox-placeholder-container" data-orig-src-id="${origSrcId}">
+      return `<div class="onebox-placeholder-container" data-orig-src-id="${escapeHtml(origSrcId)}">
         <span class="placeholder-icon video"></span>
       </div>`;
-    } else {
-      return videoHTML(token);
     }
-  } else if (suffixes[0] === "audio") {
-    return audioHTML(token);
+
+    return mediaHTML(token, type, escapeHtml);
   }
 
   // parsing ![myimage|500x300]() or ![myimage|75%]() or ![myimage|500x300, 75%]
@@ -315,7 +308,8 @@ function renderImageOrPlayableMedia(tokens, idx, options, env, slf) {
 // be able to render a video or audio URL as well as the
 // image using |video and |audio in the text inside []
 function setupImageAndPlayableMediaRenderer(engine) {
-  engine.renderer.rules.image = renderImageOrPlayableMedia;
+  engine.renderer.rules.image = (...args) =>
+    renderImageOrPlayableMedia(engine, ...args);
 }
 
 // discourse-encrypt wants this?

@@ -39,7 +39,19 @@ export default class MeshSignalHandler {
     this.#onOfferHandled = onOfferHandled;
   }
 
-  shouldMaintainPeerConnection(roomId, remoteUserId) {
+  /**
+   * @param {number} roomId
+   * @param {number} remoteUserId
+   * @param {object} [options]
+   * @param {boolean} [options.allowReconnecting=true] - Whether a member the
+   *   server lost contact with counts. They keep existing peers, but a new
+   *   peer needs confirmed presence, as before they were listed.
+   */
+  shouldMaintainPeerConnection(
+    roomId,
+    remoteUserId,
+    { allowReconnecting = true } = {}
+  ) {
     if (!this.#isActiveRoom(roomId)) {
       return false;
     }
@@ -53,7 +65,7 @@ export default class MeshSignalHandler {
       (entry) => Number(entry?.id) === Number(remoteUserId)
     );
 
-    if (!participant) {
+    if (!participant || (participant.reconnecting && !allowReconnecting)) {
       return false;
     }
 
@@ -103,8 +115,12 @@ export default class MeshSignalHandler {
 
   // Whether we should set up / keep a peer for a signal of the given type.
   // Falls back to the implicit-presence rule above for offers.
-  #shouldEngagePeer(roomId, remoteUserId, signalType) {
-    if (this.shouldMaintainPeerConnection(roomId, remoteUserId)) {
+  #shouldEngagePeer(roomId, remoteUserId, signalType, { hadPeer }) {
+    if (
+      this.shouldMaintainPeerConnection(roomId, remoteUserId, {
+        allowReconnecting: hadPeer,
+      })
+    ) {
       return true;
     }
     return (
@@ -140,7 +156,10 @@ export default class MeshSignalHandler {
       return;
     }
 
-    if (!hadPeer && !this.#shouldEngagePeer(roomId, remoteUserId, data?.type)) {
+    if (
+      !hadPeer &&
+      !this.#shouldEngagePeer(roomId, remoteUserId, data?.type, { hadPeer })
+    ) {
       return;
     }
 
@@ -150,14 +169,20 @@ export default class MeshSignalHandler {
       return;
     }
 
-    if (!this.#shouldEngagePeer(roomId, remoteUserId, data?.type)) {
+    if (
+      !this.#shouldEngagePeer(roomId, remoteUserId, data?.type, { hadPeer })
+    ) {
       this.#peerManager.destroy(roomId, remoteUserId);
       return;
     }
 
     if (data.type === "offer") {
       this.#peerManager.clearOfferRetry(roomId, remoteUserId);
-      if (!this.shouldMaintainPeerConnection(roomId, remoteUserId)) {
+      if (
+        !this.shouldMaintainPeerConnection(roomId, remoteUserId, {
+          allowReconnecting: hadPeer,
+        })
+      ) {
         this.#presencePending.mark(roomId, remoteUserId);
         // Media may flow before the roster broadcast lands; render the
         // server-serialized sender immediately so nobody receives audio while

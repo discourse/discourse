@@ -55,7 +55,7 @@ export default class ComposerToggles extends Component {
 
   <template>
     <div class={{dConcatClass "composer-controls" this.additionalClasses}}>
-      <PluginOutlet @connectorTagName="div" @name="before-composer-toggles" />
+      <PluginOutlet @name="before-composer-toggles" />
 
       {{#unless this.siteSettings.enable_composer_redesign}}
         {{#if this.showToolbarToggle}}

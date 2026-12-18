@@ -73,13 +73,25 @@ module("Unit | Lib | raw-event-helper", function (hooks) {
     const params = buildParams(
       "2026-09-30T20:15:00",
       "2026-09-30T22:15:00",
-      { timezone: "Europe/Madrid", showLocalTime: true },
+      {
+        timezone: "Europe/Madrid",
+        showLocalTime: true,
+        recurrenceUntil: "2026-10-05 23:59",
+      },
       { discourse_post_event_allowed_custom_fields: "" }
     );
 
     assert.deepEqual(
-      { start: params.start, end: params.end },
-      { start: "2026-09-30 20:15", end: "2026-09-30 22:15" },
+      {
+        start: params.start,
+        end: params.end,
+        recurrenceUntil: params.recurrenceUntil,
+      },
+      {
+        start: "2026-09-30 20:15",
+        end: "2026-09-30 22:15",
+        recurrenceUntil: "2026-10-05 23:59",
+      },
       "direct BBCode rewrites keep the event's wall-clock range"
     );
   });

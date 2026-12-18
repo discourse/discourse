@@ -14,6 +14,17 @@ RSpec.describe "Chat channel sidebar context menu" do
   end
 
   context "when using the channel menu" do
+    it "returns focus to the menu button on Escape" do
+      chat_page.visit_channel(channel_1)
+      menu = chat_sidebar_page.open_channel_hover_menu(channel_1)
+      expect(page).to have_css(menu.portal_with_identifier_selector)
+
+      page.send_keys(:escape)
+
+      expect(page).to have_no_css(menu.portal_with_identifier_selector)
+      expect(menu.component).to match_css(":focus")
+    end
+
     it "toggles the star and opens settings from the regular channel list" do
       chat_page.visit_channel(channel_1)
       chat_sidebar_page.toggle_star_channel(channel_1)
@@ -30,6 +41,68 @@ RSpec.describe "Chat channel sidebar context menu" do
 
       chat_sidebar_page.open_channel_settings(channel_1)
       expect(page).to have_current_path("/chat/c/#{channel_1.slug}/#{channel_1.id}/info/settings")
+    end
+  end
+
+  context "in the topic hamburger" do
+    fab!(:post)
+
+    before do
+      SiteSetting.mobile_footer_navigation = false
+      SiteSetting.chat_separate_sidebar_mode = "never"
+    end
+
+    def center_of(element)
+      wait_for_animation(element)
+      rect = element.native.bounding_box
+      { x: rect["x"] + rect["width"] / 2, y: rect["y"] + rect["height"] / 2 }
+    end
+
+    it "stars a channel with a long press on mobile", mobile: true do
+      visit(post.topic.url)
+      find("#toggle-hamburger-menu").click
+      row = chat_sidebar_page.channels_section.find(".channel-#{channel_1.id}")
+      row.native.scroll_into_view_if_needed
+      expect(row).to match_css(".sidebar-section-link", obscured: false)
+      point = center_of(row)
+      page.driver.with_browser_page do |browser|
+        browser
+          .touchscreen
+          .drag(from: point, to: point) do
+            expect(page).to have_css(".chat-channel-sidebar-link-menu__star-channel")
+          end
+      end
+      dialog = find('[role="dialog"][aria-label="Open channel menu"]')
+      star = center_of(dialog.find(".chat-channel-sidebar-link-menu__star-channel"))
+      tap_screen_at(star[:x], star[:y])
+
+      expect(chat_sidebar_page.starred_section).to have_css(".channel-#{channel_1.id}")
+      expect(page).to have_current_path(post.topic.relative_url)
+    end
+
+    it "dismisses the context menu when the same channel opens in the drawer" do
+      page.current_window.resize_to(700, 800)
+      visit(post.topic.url)
+      find(".btn-sidebar-toggle").click
+      link = chat_sidebar_page.channels_section.find(".channel-#{channel_1.id}")
+      link.right_click
+      expect(page).to have_css(".chat-channel-sidebar-link-menu")
+
+      link.click
+
+      expect(page).to have_css(".chat-drawer.is-expanded")
+      expect(page).to have_no_css(".chat-channel-sidebar-link-menu")
+    end
+
+    it "stars a channel with a right-click on narrow desktop" do
+      page.current_window.resize_to(700, 800)
+      visit(post.topic.url)
+      find(".btn-sidebar-toggle").click
+      chat_sidebar_page.channels_section.find(".channel-#{channel_1.id}").right_click
+      find(".chat-channel-sidebar-link-menu__star-channel").click
+
+      expect(chat_sidebar_page.starred_section).to have_css(".channel-#{channel_1.id}")
+      expect(page).to have_current_path(post.topic.relative_url)
     end
   end
 

@@ -108,6 +108,7 @@ lt:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -460,12 +461,6 @@ lt:
     request_accepted_pm:
       body: |
         Jūsų prašymas įstoti į @%{group_name} buvo priimtas ir dabar esate narys.
-  education:
-    until_posts:
-      one: "%{count} pranešimas"
-      few: "%{count} pranešimai"
-      many: "%{count} pranešimų"
-      other: "%{count} pranešimų"
   activerecord:
     attributes:
       category:
@@ -561,6 +556,10 @@ lt:
               too_many: "Per daug žodžių šiam veiksmui"
             base:
               invalid_url: "Pakeitimo URL neteisingas"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "turi būti ateityje."
       <<: *errors
   uncategorized_category_name: "Neklasifikuota"
   general_category_name: "Bendrieji"
@@ -570,7 +569,6 @@ lt:
   staff_category_description: "Privati kategorija personalo diskusijoms. Temos matomos tik administratoriams ir moderatoriams."
   category:
     topic_prefix: "Viskas apie %{category} kategoriją"
-    post_template: "%{replace_paragraph}\n\nNaudokite šias pastraipas ilgesniam aprašymui arba kategorijų gairėms ar taisyklėms nustatyti:\n\n– Kodėl žmonės turėtų naudoti šią kategoriją? Kam tai?\n\n– Kuo tai skiriasi nuo kitų jau turimų kategorijų?\n\n– Kas apskritai turėtų būti šios kategorijos temose?\n\n– Ar mums reikia šios kategorijos? Ar galime sujungti su kita kategorija ar subkategorija?\n"
     errors:
       not_found: "Kategorijos nėra!"
       self_lockout: "Ketinate pakeisti kategorijos leidimus taip, kad nebegalėsite pasiekti savo teisių. Ar tikrai norite tęsti?"
@@ -1713,6 +1711,16 @@ lt:
       Jei susidomėjote, spustelėkite žemiau esančią nuorodą:
 
       %{invite_link}
+  bot_roles:
+    timeframes:
+      forever: "amžinai"
+    confirm:
+      grant: "Svetainės valdytojo priėjimas"
+      cancel: "Atšaukti"
+    audit:
+      active: "aktyvus"
+      revoked: "atšauktas"
+      expired: "baigėsi galiojimo laikas"
   admin_confirmation_mailer:
     title: "Admino patvirtinimas"
     subject_template: "[%{email_prefix}] Patvirtinti naują administratorių"
@@ -1731,6 +1739,9 @@ lt:
   flag_reasons:
     spam: "Jūsų įrašas buvo pažymėtas kaip **šlamštas**: bendruomenė mano, kad tai reklama, kažkas, kas yra pernelyg reklaminio pobūdžio, o ne naudinga ar aktualu temai, kaip tikėtasi."
     notify_moderators: "Jūsų įrašas buvo pažymėtas **moderatoriaus dėmesiui**: bendruomenė mano, kad dėl įrašo reikia rankinio darbuotojo įsikišimo."
+    removal:
+      chat_message: "pokalbio žinutė"
+      comment: "komentaras"
     responder:
       off_topic: "Įrašas buvo pažymėtas kaip **ne į temą**: bendruomenė mano, kad jis nėra tinkamas temai, kaip šiuo metu apibrėžia pavadinimas ir pirmasis įrašas."
       spam: "Jūsų įrašas buvo pažymėtas kaip **šlamštas**: bendruomenė mano, kad tai reklama, kažkas, kas yra pernelyg reklaminio pobūdžio, o ne naudinga ar aktualu temai, kaip tikėtasi."

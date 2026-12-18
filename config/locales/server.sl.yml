@@ -44,6 +44,7 @@ sl:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -262,12 +263,6 @@ sl:
       admins: "Administratorji"
       moderators: "Moderatorji"
       staff: "Osebje"
-  education:
-    until_posts:
-      one: "%{count} prispevek"
-      two: "%{count} prispevka"
-      few: "%{count} prispevki"
-      other: "%{count} prispevkov"
   activerecord:
     attributes:
       category:
@@ -318,8 +313,6 @@ sl:
   staff_category_name: "Osebje"
   staff_category_description: "Privatna kategorija za diskusije osebja foruma. Teme so vidne samo administratorjem in moderatorjem."
   category:
-    replace_paragraph: "(Zamenjajte ta prvi odstavek s kratkim opisom vaše nove kategorije. Ta opis se bo pojavil v izbiri kategorije, tako da poskrbite, da je krajši od 200 znakov.)"
-    post_template: "%{replace_paragraph}\n\nUporabite naslednje odstavke za daljši opis and za določitev pravil in vodil te kategorije:\n\n- Zakaj naj uporabniku uporabljajo to kategorijo? Čemu je namenjena?\n\n- Kako se razlikuje od ostalih kategorij, ki jih že imamo?\n\n- Katere teme sodijo v to kategorijo?\n\n- Ali potrebujemo to kategorijo? Ali jo lahko združimo z drugo kategorijo ali podkategorijo?\n"
     errors:
       uncategorized_parent: "Nerazvrščeno ne more imeti nadrejene kategorije"
       description_incomplete: "Objava z opisom kategorije mora vsebovati vsaj en odstavek."
@@ -1029,10 +1022,23 @@ sl:
       %{base_url}/u/password-reset/%{email_token}
 
       (Če je zgornja povezava potekla, izberite "Pozabil sem geslo" pri prijavi z e-naslovom.)
+  bot_roles:
+    timeframes:
+      day: "1 dan"
+      week: "1 teden"
+      forever: "za vedno"
+    confirm:
+      cancel: "Prekliči"
+    audit:
+      active: "aktivni"
+      revoked: "preklican"
+      expired: "poteklo"
   flag_reasons:
     off_topic: "Vaš prispevek je prijavljen kot **ne ustreza**: skupnost je mnenja, da ne ustreza temi kakor je določena z naslovom in prvim prispevkom."
     spam: "Vaš prispevek je bil prijavljen kot **nezaželen**: skupnost meni da je prispevek oglas ali vsebuje preveč oglaševalske vsebine, da bi bil uporaben in bistven za temo."
     notify_moderators: "Vaš prispevek je bil prijavljen za **pregled osebja**: skupnost meni, da prispevek zahteva poseg člana osebja foruma."
+    removal:
+      chat_message: "sporočilo klepeta"
   flags_dispositions:
     disagreed: "Hvala za opozorilo. Bomo pregledali."
     ignored: "Hvala za opozorilo. Bomo pregledali."
