@@ -147,6 +147,17 @@ RSpec.describe BookmarkQuery do
           expect { bookmark_query(search_term: term).list_all }.not_to raise_error
         end
       end
+
+      it "rejects search terms exceeding the full-text length or operand limit" do
+        expect {
+          bookmark_query(search_term: "a" * (Search::MAX_SEARCH_TERM_LENGTH + 1)).list_all
+        }.to raise_error(Discourse::InvalidParameters)
+
+        too_many_operands = (1..17).map { |number| "word#{number}-part#{number}" }.join(" ")
+        expect { bookmark_query(search_term: too_many_operands).list_all }.to raise_error(
+          Discourse::InvalidParameters,
+        )
+      end
     end
 
     context "with whispered posts" do
