@@ -7,7 +7,7 @@ function addImage(uploads, token) {
   if (token.attrs) {
     for (let i = 0; i < token.attrs.length; i++) {
       const value = token.attrs[i][1];
-      if (value?.startsWith("upload://")) {
+      if (typeof value === "string" && value.startsWith("upload://")) {
         uploads.push({ token, srcIndex: i, origSrc: value });
         break;
       }
@@ -68,7 +68,7 @@ function processToken(uploads, token) {
     findUploadsInHtml(uploads, token);
   }
 
-  if (token.children) {
+  if (token.children && token.type !== "image") {
     for (let j = 0; j < token.children.length; j++) {
       const childToken = token.children[j];
       processToken(uploads, childToken);
@@ -86,7 +86,7 @@ function rule(state) {
   }
 
   if (uploads.length > 0) {
-    let srcList = uploads.map((u) => u.origSrc);
+    let srcList = [...new Set(uploads.map((u) => u.origSrc))];
 
     // In client-side cooking, this lookup returns nothing
     // This means we set data-orig-src, and let decorateCooked
