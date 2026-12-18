@@ -1120,42 +1120,69 @@ class Post < ActiveRecord::Base
   MAX_REPLY_LEVEL = 1000
 
   def reply_ids(guardian = nil, only_replies_to_single_post: true)
-    builder = DB.build(<<~SQL)
-      WITH RECURSIVE breadcrumb(id, level) AS (
-        SELECT :post_id, 0
-        UNION
-        SELECT reply_post_id, level + 1
-        FROM post_replies AS r
-          JOIN posts AS p ON p.id = reply_post_id
-          JOIN breadcrumb AS b ON (r.post_id = b.id)
-        WHERE r.post_id <> r.reply_post_id
-          AND b.level < :max_reply_level
-          AND p.topic_id = :topic_id
-      ), breadcrumb_with_count AS (
-          SELECT
-            id,
-            level,
-            COUNT(*) AS count
+    edges = Hash.new { |hash, key| hash[key] = [] }
+    reply_counts = {}
+
+    DB
+      .query(<<~SQL, post_id: id, topic_id: topic_id)
+        WITH RECURSIVE reachable(id) AS (
+          SELECT :post_id
+          UNION
+          SELECT r.reply_post_id
+          FROM reachable AS reached
+            JOIN post_replies AS r ON r.post_id = reached.id
+            JOIN posts AS p ON p.id = r.reply_post_id
+          WHERE r.post_id <> r.reply_post_id
+            AND p.topic_id = :topic_id
+        ), reply_counts(id, count) AS (
+          SELECT r.reply_post_id, COUNT(*)
           FROM post_replies AS r
-            JOIN breadcrumb AS b ON (r.reply_post_id = b.id)
-          WHERE r.reply_post_id <> r.post_id
-          GROUP BY id, level
-      )
-      SELECT id, MIN(level) AS level
-      FROM breadcrumb_with_count
-      /*where*/
-      GROUP BY id
-      ORDER BY id
-    SQL
+            JOIN reachable AS reached ON reached.id = r.reply_post_id
+          WHERE r.post_id <> r.reply_post_id
+          GROUP BY r.reply_post_id
+        )
+        SELECT r.post_id, r.reply_post_id, rc.count AS reply_count
+        FROM post_replies AS r
+          JOIN reachable AS parent ON parent.id = r.post_id
+          JOIN reachable AS child ON child.id = r.reply_post_id
+          JOIN reply_counts AS rc ON rc.id = r.reply_post_id
+        WHERE r.post_id <> r.reply_post_id
+      SQL
+      .each do |row|
+        edges[row.post_id] << row.reply_post_id
+        reply_counts[row.reply_post_id] = row.reply_count
+      end
 
-    builder.where("level > 0")
+    levels = {}
+    frontier = [id]
 
-    # ignore posts that aren't replies to exactly one post
-    # for example it skips a post when it contains 2 quotes (which are replies) from different posts
-    builder.where("count = 1") if only_replies_to_single_post
+    (1..MAX_REPLY_LEVEL).each do |level|
+      discovered = []
 
-    replies = builder.query_hash(post_id: id, max_reply_level: MAX_REPLY_LEVEL, topic_id: topic_id)
-    replies.each { |r| r.symbolize_keys! }
+      frontier.each do |parent|
+        next unless edges.key?(parent)
+        edges[parent].each do |reply_id|
+          next if levels.key?(reply_id)
+          levels[reply_id] = level
+          discovered << reply_id
+        end
+      end
+
+      break if discovered.empty?
+      frontier = discovered
+    end
+
+    replies =
+      levels
+        .sort_by { |reply_id, _| reply_id }
+        .filter_map do |reply_id, level|
+          # ignore posts that aren't replies to exactly one post
+          # for example it skips a post when it contains 2 quotes (which are replies) from different posts
+          next if only_replies_to_single_post && reply_counts[reply_id] != 1
+          { id: reply_id, level: level }
+        end
+
+    return [] if replies.empty?
 
     secured_ids = Post.secured(guardian).where(id: replies.map { |r| r[:id] }).pluck(:id).to_set
 
