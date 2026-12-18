@@ -139,7 +139,7 @@ RSpec.describe UserUpdater do
         )
       end
 
-      it "rejects a list whose total size exceeds the byte limit before querying tags" do
+      it "rejects a list whose total size exceeds the byte limit without querying tags" do
         SiteSetting.tagging_enabled = true
         value =
           Array.new(UserUpdater::MAX_LIST_SIZE) { "a" * UserUpdater::MAX_LIST_ITEM_BYTES }.join(",")
@@ -155,12 +155,14 @@ RSpec.describe UserUpdater do
         expect(TagUser.where(user_id: user.id)).to be_empty
       end
 
-      it "accepts form-encoded empty seen_popups and rejects non-empty string seen_popups" do
+      it "clears seen_popups for a form-encoded empty string" do
         user.user_option.update!(seen_popups: [1, 2])
 
         expect(UserUpdater.new(user, user).update(seen_popups: "")).to eq(true)
         expect(user.user_option.reload.seen_popups).to eq([])
+      end
 
+      it "rejects a non-empty string for seen_popups" do
         expect { UserUpdater.new(user, user).update(seen_popups: "1,2") }.to raise_error(
           Discourse::InvalidParameters,
         )
@@ -186,10 +188,10 @@ RSpec.describe UserUpdater do
         end
       end
 
-      it "allows shrinking a pre-existing string list when extra commas exceed MAX_LIST_BYTES + MAX_LIST_SIZE" do
+      it "allows saving a pre-existing string list whose separators push total bytes over MAX_LIST_BYTES" do
         stub_const(UserUpdater, :MAX_LIST_SIZE, 2) do
           stub_const(UserUpdater, :MAX_LIST_BYTES, 20) do
-            tags = Array.new(5) { |i| Fabricate(:tag, name: "t#{i}aa") }
+            tags = Array.new(5) { |index| Fabricate(:tag, name: "t#{index}aa") }
             tags.each do |tag|
               TagUser.create!(
                 user: user,
