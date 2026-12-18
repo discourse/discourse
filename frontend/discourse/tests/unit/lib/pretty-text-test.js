@@ -491,6 +491,44 @@ module("Unit | Utility | pretty-text", function (hooks) {
       ),
       "explicit url bbcode matching a reference destination stays clickable at zero remaining budget"
     );
+
+    const altBudgetCooked = build().cook(
+      `[a]: /u "${"x".repeat(9_998)}"\n[writer]: /writer\n\n${"![By [a]](/i.png) ".repeat(12)}\n\n[Writer][writer]\n\n![By [writer]](/portrait.png)`
+    );
+    assert.true(
+      altBudgetCooked.includes('<a href="/writer">Writer</a>'),
+      "references inside image alt text do not exhaust budget for visible links"
+    );
+    assert.true(
+      altBudgetCooked.includes('alt="By writer"'),
+      "image alt text keeps rendered plain text instead of collapsing nested references"
+    );
+
+    const collapsedWatchedCooked = build({
+      ...rawOpts,
+      watchedWordsLink: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(creditword)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "creditword",
+            replacement: "https://example.com/watched",
+            case_sensitive: false,
+          },
+      },
+    }).cook(
+      `[a]: /u "${"x".repeat(9_998)}"\n[credit]: /credit\n\n${"[a] ".repeat(10)}\n\n[creditword][credit]\n\n![creditword][credit]`
+    );
+    assert.false(
+      collapsedWatchedCooked.includes("https://example.com/watched"),
+      "collapsed reference labels do not get rewritten by watched word links"
+    );
+    assert.true(
+      collapsedWatchedCooked.includes("[creditword]"),
+      "collapsed reference link labels render as literal text"
+    );
+    assert.true(
+      collapsedWatchedCooked.includes("![creditword]"),
+      "collapsed reference image labels render as literal text"
+    );
   });
 
   test("simple quotes", function (assert) {
