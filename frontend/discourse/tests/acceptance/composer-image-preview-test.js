@@ -347,6 +347,50 @@ acceptance("Composer - Image Preview", function (needs) {
       .dom(".d-editor-input")
       .hasValue(/image_example_1/, "has the second image");
   });
+
+  test("Image delete button ignores preceding reference images and download links", async function (assert) {
+    await visit("/");
+    await click("#create-topic");
+
+    const title = "x".repeat(9_998);
+    const definitions = `[a]: /u "${title}"\n[peak]: upload://peak.png`;
+    const intro = `${"[a] ".repeat(10)}\n\n![first|320x200][peak]`;
+    const caption =
+      "![mountain|320x200][peak] Keep this sentence. [Download original](upload://download.pdf)";
+    const lake = "![lake|300x200](upload://lake.png)";
+
+    await fillIn(
+      ".d-editor-input",
+      `${definitions}\n\n${intro}\n\n${caption}\n\n${lake}`
+    );
+
+    assert
+      .dom(".button-wrapper")
+      .exists({ count: 1 }, "only the inline upload image gets controls");
+
+    await click(".button-wrapper[data-image-index='0'] .delete-image-button");
+
+    assert
+      .dom(".d-editor-input")
+      .hasValue(
+        `${definitions}\n\n${intro}\n\n${caption}\n\n`,
+        "removes only the selected inline upload image"
+      );
+
+    await fillIn(
+      ".d-editor-input",
+      `${definitions}\n\n${intro}\n\n![mountain|320x200][peak] Keep this sentence. ${lake}`
+    );
+
+    await click(".button-wrapper[data-image-index='0'] .delete-image-button");
+
+    assert
+      .dom(".d-editor-input")
+      .hasValue(
+        `${definitions}\n\n${intro}\n\n![mountain|320x200][peak] Keep this sentence. `,
+        "removes only the selected inline upload image when sharing a line with a reference image"
+      );
+  });
 });
 
 acceptance(

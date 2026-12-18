@@ -4,6 +4,18 @@ function isUpload(token) {
   return token.content.includes("upload://");
 }
 
+function isInlineUpload(token, blockToken) {
+  if (token.meta?.label || !isUpload(blockToken)) {
+    return false;
+  }
+
+  return (
+    token.attrIndex("data-orig-src") !== -1 ||
+    token.attrIndex("data-base62-sha1") !== -1 ||
+    Boolean(token.attrGet("src")?.startsWith("upload://"))
+  );
+}
+
 function hasMetadata(token) {
   return !!token.content
     .split("|")
@@ -45,7 +57,11 @@ function rule(state) {
     let blockToken = state.tokens[i];
     const blockTokenImage = blockToken.tag === "img";
 
-    if (blockTokenImage && isUpload(blockToken) && hasMetadata(blockToken)) {
+    if (
+      blockTokenImage &&
+      isInlineUpload(blockToken, blockToken) &&
+      hasMetadata(blockToken)
+    ) {
       appendMetaData(currentIndex, blockToken);
       currentIndex++;
     }
@@ -58,7 +74,11 @@ function rule(state) {
       let token = blockToken.children[j];
       const childrenImage = token.tag === "img";
 
-      if (childrenImage && isUpload(blockToken) && hasMetadata(token)) {
+      if (
+        childrenImage &&
+        isInlineUpload(token, blockToken) &&
+        hasMetadata(token)
+      ) {
         appendMetaData(currentIndex, token);
         currentIndex++;
       }
