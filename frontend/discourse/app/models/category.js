@@ -1005,50 +1005,21 @@ export default class Category extends RestModel {
 }
 
 const categoryMultiCache = new MultiCache(async (ids) => {
-<<<<<<< refs/backport/target
-  const categories = [];
-
-  for (let i = 0; i < ids.length; i += Category.MAX_FIND_IDS) {
-    try {
-      const { categories: batch } = await ajax("/categories/find", {
-        data: { ids: ids.slice(i, i + Category.MAX_FIND_IDS) },
-      });
-      categories.push(...batch);
-    } catch (error) {
-      if (error.jqXHR?.status !== HTTP_NOT_FOUND) {
-        throw error;
-      }
-    }
-=======
-  try {
-    const { categories } = await ajax("/categories/find", { data: { ids } });
-    return new Map(categories.map((category) => [category.id, category]));
-  } catch (error) {
-    if (error.jqXHR?.status === HTTP_NOT_FOUND) {
-      return new Map();
-    }
-=======
-const categoryMultiCache = new MultiCache(async (ids: number[]) => {
-  const batches: number[][] = [];
->>>>>>> refs/backport/source:frontend/discourse/app/models/category.ts
+  const batches = [];
 
   for (let i = 0; i < ids.length; i += Category.MAX_FIND_IDS) {
     batches.push(ids.slice(i, i + Category.MAX_FIND_IDS));
->>>>>>> refs/backport/source
   }
 
   const results = await Promise.all(
     batches.map(async (batchIds) => {
       try {
-        const { categories } = await ajax<{ categories: CategoryFields[] }>(
-          "/categories/find",
-          {
-            data: { ids: batchIds },
-          }
-        );
+        const { categories } = await ajax("/categories/find", {
+          data: { ids: batchIds },
+        });
         return categories;
       } catch (error) {
-        if ((error as AjaxError).jqXHR?.status === HTTP_NOT_FOUND) {
+        if (error.jqXHR?.status === HTTP_NOT_FOUND) {
           return [];
         }
         throw error;
