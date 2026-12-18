@@ -472,6 +472,7 @@ en:
         list_groups: "List groups"
         get_group: "Get group"
         list_group_members: "List group members"
+        list_group_membership_requests: "List group membership requests"
         list_group_posts: "List group posts"
         get_category: "Get category settings"
         get_user: "Get user"
@@ -1223,6 +1224,7 @@ en:
         discourse_list_groups: "List groups"
         discourse_get_group: "Get group"
         discourse_list_group_members: "List group members"
+        discourse_list_group_membership_requests: "List group membership requests"
         discourse_list_group_posts: "List group posts"
         mark_as_solved: "Mark as solved"
         search: "Search"
@@ -1329,6 +1331,7 @@ en:
         discourse_list_groups: "List the site's groups"
         discourse_get_group: "Read one group's details"
         discourse_list_group_members: "List the members of a group"
+        discourse_list_group_membership_requests: "List the pending requests to join a group you manage"
         discourse_list_group_posts: "List recent posts by a group's members"
         mark_as_solved: "Mark or unmark a post as the accepted solution"
         search: "Search all public topics on the forum"
@@ -1426,6 +1429,7 @@ en:
         discourse_list_groups: "Listed groups"
         discourse_get_group: "Read a group"
         discourse_list_group_members: "Listed the members of %{name}"
+        discourse_list_group_membership_requests: "Listed the requests to join %{name}"
         discourse_list_group_posts: "Listed posts by members of %{name}"
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
@@ -1802,6 +1806,9 @@ en:
       groups:
         errors:
           not_allowed: "This group information isn't available to the agent."
+      list_group_membership_requests:
+        errors:
+          not_allowed: "Only people who can manage this group can see its membership requests."
       list_upcoming_changes:
         errors:
           not_allowed: "Only administrators can view upcoming changes."

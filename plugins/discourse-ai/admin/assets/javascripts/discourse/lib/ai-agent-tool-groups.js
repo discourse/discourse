@@ -98,6 +98,7 @@ const TOOL_GROUPS = {
     "ListGroups",
     "GetGroup",
     "ListGroupMembers",
+    "ListGroupMembershipRequests",
     "ListGroupPosts",
   ],
   data: [

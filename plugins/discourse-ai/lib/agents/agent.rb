@@ -167,6 +167,7 @@ module DiscourseAi
             Tools::ListGroups,
             Tools::GetGroup,
             Tools::ListGroupMembers,
+            Tools::ListGroupMembershipRequests,
             Tools::ListGroupPosts,
             Tools::ListReviewables,
             Tools::GetReviewQueueCount,
