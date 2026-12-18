@@ -156,8 +156,6 @@ describe Jobs::DiscoursePostEventBulkInvite do
             end
           end
 
-          # Serialized Sidekiq args come back with string keys, which is what the
-          # group-visibility filter must handle (see filter_out_unavailable_groups).
           it "filters out the group even when invitee args use string keys" do
             Jobs::DiscoursePostEventBulkInvite.new.execute(
               event_id: mod_event.id,
@@ -166,6 +164,24 @@ describe Jobs::DiscoursePostEventBulkInvite do
             )
 
             expect(DiscourseEvents::Events::Invitee.where(post_id: mod_post.id)).to be_empty
+          end
+
+          it "filters out the group when the identifier is not a string" do
+            numeric_group =
+              Fabricate(
+                :group,
+                name: "20261127",
+                members_visibility_level: Group.visibility_levels[:owners],
+              ).tap { |g| g.add(hidden_member) }
+
+            Jobs::DiscoursePostEventBulkInvite.new.execute(
+              event_id: mod_event.id,
+              invitees: [{ "identifier" => numeric_group.name.to_i, "attendance" => "going" }],
+              current_user_id: moderator.id,
+            )
+
+            expect(DiscourseEvents::Events::Invitee.where(post_id: mod_post.id)).to be_empty
+            expect(mod_event.reload.raw_invitees).to be_nil
           end
         end
 
