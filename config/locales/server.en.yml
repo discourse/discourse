@@ -3399,6 +3399,11 @@ en:
 
   search:
     extreme_load_error: "Site is under extreme load, search is disabled, try again later"
+<<<<<<< refs/backport/target
+=======
+    keyword_search_timeout: "The search took too long. Try more specific keywords."
+    term_too_long: "Your search query is too long. Please shorten it and try again."
+>>>>>>> refs/backport/source
     within_post: "#%{post_number} by %{username}"
     types:
       category: "Categories"
