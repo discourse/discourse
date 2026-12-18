@@ -456,6 +456,9 @@ en:
       catalog_names:
         change_topic_category: "Change topic category"
         change_topic_tags: "Change topic tags"
+        search_tag_groups: "Search tag groups"
+        list_tag_groups: "List tag groups"
+        get_tag_group: "Get tag group"
         create_category: "Create category"
         create_tag: "Create tag"
         delete_category: "Delete category"
@@ -1090,6 +1093,10 @@ en:
           read_private:
             name: "Read private"
             description: "Include view counts for topics the requester can see. The agent can use private results in shared conversations."
+        discourse_search_tag_groups:
+          read_private:
+            name: "Read private"
+            description: "Include tag groups and tags the requester can see. The agent can use private results in shared conversations."
         discourse_list_latest_posts:
           read_private:
             name: "Read private"
@@ -1168,6 +1175,9 @@ en:
         delete_topic: "Delete topic"
         edit_post: "Edit post"
         change_topic_tags: "Edit topic tags"
+        discourse_search_tag_groups: "Search tag groups"
+        discourse_list_tag_groups: "List tag groups"
+        discourse_get_tag_group: "Get tag group"
         create_tag: "Create tag"
         edit_tag: "Edit tag"
         create_category: "Create category"
@@ -1267,6 +1277,9 @@ en:
         delete_topic: "Delete a topic"
         edit_post: "Edit the content of a post"
         change_topic_tags: "Edit the tags on a topic"
+        discourse_search_tag_groups: "Find tag groups by name, with their visible tags"
+        discourse_list_tag_groups: "List tag groups with their tags and permissions"
+        discourse_get_tag_group: "Read one tag group's tags and permissions"
         create_tag: "Create a new tag"
         edit_tag: "Rename a tag or change its description"
         create_category: "Create a new category"
@@ -1357,6 +1370,9 @@ en:
         delete_topic: "Deleting topic %{topic_id} (deleted: %{deleted})"
         edit_post: "Editing post %{post_id}"
         change_topic_tags: "Editing tags on topic %{topic_id}: %{tags}"
+        discourse_search_tag_groups: "Searched tag groups"
+        discourse_list_tag_groups: "Listed tag groups"
+        discourse_get_tag_group: "Read tag group %{tag_group_id}"
         create_tag: "Creating tag '%{name}'"
         edit_tag: "Editing tag '%{name}' (%{fields})"
         create_category: "Creating category '%{name}'"
@@ -1747,6 +1763,10 @@ en:
       themes:
         errors:
           not_allowed: "Only administrators can read the site's themes."
+      tag_groups:
+        errors:
+          not_allowed: "Only staff can read tag group settings."
+          unavailable: "Tags are turned off on this site."
       list_upcoming_changes:
         errors:
           not_allowed: "Only administrators can view upcoming changes."
