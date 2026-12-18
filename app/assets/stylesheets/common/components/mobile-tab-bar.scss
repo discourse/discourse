@@ -4,7 +4,8 @@ html.mobile-tab-bar-visible {
     var(--mobile-tab-bar-control-size) + var(--space-2)
   );
   --mobile-tab-bar-item-size: 2.25rem;
-  --mobile-tab-bar-views-gap: var(--space-1);
+  --mobile-tab-bar-views-gap: var(--space-2);
+  --mobile-tab-bar-fade-offset: var(--space-6);
   --mobile-tab-bar-views-height: calc(
     var(--mobile-tab-bar-item-size) + var(--space-1)
   );
@@ -40,6 +41,18 @@ html.mobile-tab-bar-visible {
     var(--footer-nav-height) + env(safe-area-inset-bottom)
   );
 
+  @media (height < 680px) {
+    --mobile-tab-bar-controls-height: calc(
+      var(--mobile-tab-bar-control-size) + var(--space-1)
+    );
+    --mobile-tab-bar-views-gap: var(--space-1);
+    --mobile-tab-bar-fade-offset: var(--space-4);
+    --mobile-tab-bar-bottom-inset: max(
+      var(--space-1),
+      env(safe-area-inset-bottom)
+    );
+  }
+
   @media (display-mode: standalone) {
     --mobile-tab-bar-side-inset: var(--space-5);
 
@@ -71,7 +84,9 @@ html.mobile-tab-bar-visible {
     );
   }
 
-  &.mobile-tab-bar-views-tucked {
+  &.mobile-tab-bar-views-tucked:not(
+      :has(.mobile-tab-bar__views :focus-visible)
+    ) {
     --mobile-tab-bar-current-height: calc(
       var(--mobile-tab-bar-controls-height) + var(--mobile-tab-bar-bottom-inset)
     );
@@ -115,14 +130,6 @@ html.mobile-tab-bar-visible {
   height: calc(var(--footer-nav-height) + env(safe-area-inset-bottom));
   padding: 0 var(--mobile-tab-bar-side-inset) var(--mobile-tab-bar-bottom-inset);
   box-sizing: border-box;
-  background: linear-gradient(
-    to bottom,
-    rgb(var(--secondary-rgb), 0),
-    rgb(var(--secondary-rgb), 0.2) 25%,
-    rgb(var(--secondary-rgb), 0.5) 50%,
-    rgb(var(--secondary-rgb), 0.75) 75%,
-    rgb(var(--secondary-rgb), 1)
-  );
   pointer-events: none;
 
   @include unselectable;
@@ -132,6 +139,22 @@ html.mobile-tab-bar-visible {
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
+  }
+
+  &:not(.--no-tabs)::before {
+    --fade-offset: var(--mobile-tab-bar-fade-offset);
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: calc(-1 * var(--fade-offset)) 0 0;
+    background: linear-gradient(
+      to bottom,
+      rgb(var(--secondary-rgb), 0),
+      rgb(var(--secondary-rgb), 0.65) var(--fade-offset),
+      var(--secondary)
+        calc(var(--fade-offset) + var(--mobile-tab-bar-views-height))
+    );
+    transition: inherit;
   }
 
   &.--with-hub:not(.--no-tabs) {
@@ -151,7 +174,6 @@ html.mobile-tab-bar-visible {
     align-items: center;
     justify-content: space-between;
     gap: var(--mobile-tab-bar-controls-gap);
-    background: none;
 
     .mobile-tab-bar__menu {
       flex: none;
@@ -261,22 +283,30 @@ html.mobile-tab-bar-visible {
     }
   }
 
-  &.--views-tucked &__views {
-    opacity: 0;
-    transform: translateY(100%);
-    pointer-events: none;
+  &.--views-tucked:not(:has(.mobile-tab-bar__views :focus-visible)) {
+    &:has(> .mobile-tab-bar__views > *)::before {
+      transform: translateY(
+        calc(
+          var(--mobile-tab-bar-views-height) + var(--mobile-tab-bar-views-gap)
+        )
+      );
+    }
+
+    .mobile-tab-bar__views {
+      opacity: 0;
+      transform: translateY(100%);
+      pointer-events: none;
+    }
   }
 
   &__views {
+    --mobile-tab-bar-radius: calc(var(--mobile-tab-bar-views-height) / 2);
     position: relative;
     display: flex;
     flex: none;
     align-items: center;
     box-sizing: border-box;
-    overflow: clip;
     pointer-events: auto;
-
-    @include mobile-tab-bar-floating;
     transition:
       transform 200ms ease,
       opacity 200ms ease,
@@ -289,6 +319,25 @@ html.mobile-tab-bar-visible {
     &:not(:has(> *)) {
       display: none;
     }
+
+    &:has(> .mobile-tab-bar__view-group) {
+      container: mobile-tab-bar-views / inline-size;
+      gap: var(--mobile-tab-bar-controls-gap);
+    }
+  }
+
+  &__view-group {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+  }
+
+  &__views:where(:not(:has(> .mobile-tab-bar__view-group))),
+  &__view-group {
+    overflow: clip;
+
+    @include mobile-tab-bar-floating;
 
     > * {
       flex: 0 1 auto;
@@ -316,7 +365,7 @@ html.mobile-tab-bar-visible {
       min-height: var(--mobile-tab-bar-views-height);
       padding: var(--space-1) var(--space-3);
       border-radius: var(--mobile-tab-bar-inner-radius);
-      color: var(--header_primary-high);
+      color: var(--header_primary-very-high);
       font-size: var(--font-down-1);
 
       &::after,
@@ -358,7 +407,8 @@ html.mobile-tab-bar-visible {
     }
   }
 
-  &__views > .nav-pills:last-child > li {
+  &__views > .nav-pills:last-child > li,
+  &__view-group > .nav-pills:last-child > li {
     flex: 1 0 auto;
 
     > a {
@@ -382,7 +432,7 @@ html.mobile-tab-bar-visible {
 
     .d-icon {
       margin: 0;
-      color: var(--header_primary-medium);
+      color: var(--header_primary-high);
     }
   }
 

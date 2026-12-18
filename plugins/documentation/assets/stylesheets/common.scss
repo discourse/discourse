@@ -88,6 +88,41 @@
   }
 }
 
+.doc-index-button.btn {
+  --d-button-default-bg-color: var(--header_background);
+  --d-button-default-bg-color--hover: var(--d-hover);
+  --d-button-default-text-color: var(--header_primary);
+  --d-button-default-text-color--hover: var(--header_primary);
+  --d-button-default-icon-color: var(--header_primary-high);
+  --d-button-default-icon-color--hover: var(--header_primary);
+  --d-button-default-border: 0;
+  --d-button-default-border--hover: 0;
+  flex: none;
+  max-width: 40%;
+  height: var(--mobile-tab-bar-views-height);
+  padding-inline: var(--space-3);
+  border-radius: var(--mobile-tab-bar-radius);
+  box-shadow: var(--mobile-tab-bar-shadow);
+  font-size: var(--font-down-1);
+
+  .d-button-label {
+    @include ellipsis;
+  }
+
+  @container mobile-tab-bar-views (width < 16rem) {
+    width: var(--mobile-tab-bar-views-height);
+    padding: 0;
+
+    .d-icon {
+      margin: 0;
+    }
+
+    .d-button-label {
+      display: none;
+    }
+  }
+}
+
 .discourse-docs-sidebar-panel {
   .sidebar-section-wrapper {
     border-block-end: 0;
