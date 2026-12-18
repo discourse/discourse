@@ -1,0 +1,50 @@
+import { setupTest } from "ember-qunit";
+import { module, test } from "qunit";
+import sinon from "sinon";
+import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+
+const REDIRECTS = [
+  "adminApiKeys.index",
+  "adminApiKeys.settings",
+  "adminBadges.index",
+  "adminEmojis.index",
+  "adminEmojis.settings",
+  "adminPermalinks.index",
+  "adminPermalinks.settings",
+  "adminProblemChecks.index",
+  "adminUserFields.index",
+  "adminWebHooks.index",
+];
+
+function tabExists([sectionId, itemId, tabId]) {
+  return adminIaSections()
+    .find((section) => section.id === sectionId)
+    ?.items.find((item) => item.id === itemId)
+    ?.tabs.some((tab) => tab.id === tabId);
+}
+
+module("Unit | Route | admin feature tab redirects", function (hooks) {
+  setupTest(hooks);
+
+  test("today's list pages open a feature tab that exists", function (assert) {
+    for (const name of REDIRECTS) {
+      const route = this.owner.lookup(`route:${name}`);
+      assert.true(tabExists(route.featureTab), name);
+    }
+  });
+
+  test("the query params come along", function (assert) {
+    const route = this.owner.lookup("route:adminApiKeys.index");
+    const replaceWith = sinon.stub(route.router, "replaceWith");
+
+    route.beforeModel({ to: { queryParams: { username: "bot" } } });
+
+    assert.deepEqual(replaceWith.firstCall.args, [
+      "adminFeatures.item.tab",
+      "developers",
+      "api-keys",
+      "api-keys",
+      { queryParams: { username: "bot" } },
+    ]);
+  });
+});
