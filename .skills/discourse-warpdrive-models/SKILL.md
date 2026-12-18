@@ -7,7 +7,7 @@ description: Use when creating a new WarpDrive-backed frontend model, or when re
 
 `service:warp-store` (`services/warp-store.js`) is a second data store alongside the legacy `service:store`, built on `@warp-drive/*` in LegacyMode with a JSON:API cache. Migrated models live in `frontend/discourse/app/data/`:
 
-- `schemas/` — one resource schema per type, registered in `schemas/index.ts`
+- `schemas/` — one resource schema per type, registered in `schemas/index.ts`. Files under `schemas/json-api/` (in core and plugins) are generated from `JsonApiKit::Resource` classes by `LOAD_PLUGINS=1 bin/rake json_api_kit:artifacts:generate`; do not edit them by hand.
 - `normalize.ts` + `jsonapi-utils.ts` — Discourse REST payloads → JSON:API documents
 - `builders/` — request objects, one file per resource
 - `handlers/discourse-rest.ts` — the sole network handler; routes through `ajax()`

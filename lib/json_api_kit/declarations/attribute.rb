@@ -5,7 +5,7 @@ module JsonApiKit
     class Attribute
       attr_reader :name, :type
 
-      delegate :readable_by?, :readable_for?, to: :readable
+      delegate :readable_by?, :readable_for?, :always_readable?, to: :readable
 
       def initialize(
         name,

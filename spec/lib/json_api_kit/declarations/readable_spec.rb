@@ -22,4 +22,20 @@ RSpec.describe JsonApiKit::Declarations::Readable do
       it { is_expected.to be_a(described_class::PerRecord) }
     end
   end
+
+  describe "#always_readable?" do
+    subject(:readable) { described_class.for(rule) }
+
+    context "when no rule is declared" do
+      let(:rule) { described_class::ALWAYS }
+
+      it { is_expected.to be_always_readable }
+    end
+
+    context "when a rule is declared" do
+      let(:rule) { ->(_user) { raise "unexpected evaluation" } }
+
+      it { is_expected.not_to be_always_readable }
+    end
+  end
 end
