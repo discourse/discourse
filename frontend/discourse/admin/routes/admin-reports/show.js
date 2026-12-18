@@ -1,10 +1,35 @@
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { findAdminIaItem } from "discourse/admin/lib/admin-ia-registry";
 import DiscourseRoute from "discourse/routes/discourse";
 
 // The dashboard a report was opened from, if any: /admin for moderators,
-// /admin/dashboard for admins.
+// /admin/dashboard or the feature tab showing it for admins.
 const DASHBOARD_ROUTES = ["admin.dashboard", "adminDashboard"];
+
+function dashboardTab(from) {
+  if (from?.name !== "adminFeatures.item.tab") {
+    return;
+  }
+  const { section_id, item_id } = from.parent?.params ?? {};
+  const tab = findAdminIaItem(section_id, item_id)?.tabs?.find(
+    ({ id }) => id === from.params.tab_id
+  );
+  const routes = [tab?.route, ...(tab?.covers ?? [])];
+  if (routes.some((route) => DASHBOARD_ROUTES.includes(route))) {
+    return [section_id, item_id, tab.id];
+  }
+}
+
+function backToDashboard(from) {
+  const label = "admin.reports.back_to_dashboard";
+  const query = from?.queryParams;
+  if (DASHBOARD_ROUTES.includes(from?.name)) {
+    return { route: from.name, query, label };
+  }
+  const models = dashboardTab(from);
+  return models && { route: from.name, models, query, label };
+}
 
 export default class AdminReportsShowRoute extends DiscourseRoute {
   @service router;
@@ -22,13 +47,7 @@ export default class AdminReportsShowRoute extends DiscourseRoute {
       return;
     }
 
-    this.backLink = DASHBOARD_ROUTES.includes(transition.from?.name)
-      ? {
-          route: transition.from.name,
-          query: transition.from.queryParams,
-          label: "admin.reports.back_to_dashboard",
-        }
-      : null;
+    this.backLink = backToDashboard(transition.from) ?? null;
   }
 
   setupController(controller, model) {

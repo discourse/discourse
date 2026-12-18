@@ -43,6 +43,17 @@ acceptance("Reports", function (needs) {
       .dom(".d-breadcrumbs__item a[href^='/admin/features/analytics/reports']")
       .exists();
   });
+
+  // parity: reports.back-to-dashboard
+  test("goes back to the Dashboard tab when opened from it", async function (assert) {
+    await visit("/admin/features/analytics/dashboard/highlights");
+    await visit("/admin/reports/admin_logins");
+
+    assert
+      .dom(".back-button")
+      .hasAttribute("href", "/admin/features/analytics/dashboard/highlights")
+      .includesText(i18n("admin.reports.back_to_dashboard"));
+  });
 });
 
 acceptance("Reports | Moderator related items", function (needs) {

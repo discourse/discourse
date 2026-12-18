@@ -8,6 +8,7 @@ export default <template>
     {{#if (or (not inFeature) @controller.returnsToDashboard)}}
       <BackButton
         @label={{@controller.backLink.label}}
+        @models={{@controller.backLink.models}}
         @query={{@controller.backLink.query}}
         @route={{@controller.backLink.route}}
       />
