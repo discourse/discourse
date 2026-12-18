@@ -495,6 +495,8 @@ function referenceExpansionCost(token, references) {
 }
 
 function limitReferenceExpansionInTokens(tokens, state, budgetState) {
+  let result = null;
+
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
 
@@ -509,11 +511,17 @@ function limitReferenceExpansionInTokens(tokens, state, budgetState) {
         budgetState.remaining = Math.max(0, budgetState.remaining - cost);
       } else if (cost > budgetState.remaining) {
         if (token.type === "image") {
-          tokens[i] = collapsedReferenceTextToken(
-            state,
-            `![${token.content ?? ""}]`,
-            token.level
-          );
+          if (!result) {
+            result = tokens.slice(0, i);
+          }
+          result.push(collapsedReferenceTextToken(state, "![", token.level));
+          if (token.content) {
+            result.push(
+              collapsedReferenceTextToken(state, token.content, token.level)
+            );
+          }
+          result.push(collapsedReferenceTextToken(state, "]", token.level));
+          continue;
         } else {
           const closeIndex = findMatchingLinkClose(tokens, i);
           tokens[i] = collapsedReferenceTextToken(state, "[", token.level);
@@ -534,17 +542,30 @@ function limitReferenceExpansionInTokens(tokens, state, budgetState) {
               tokens[closeIndex].level
             );
           }
+          if (result) {
+            result.push(tokens[i]);
+          }
+          continue;
         }
-        continue;
       } else {
         budgetState.remaining -= cost;
       }
     }
 
     if (token.children && token.type !== "image") {
-      limitReferenceExpansionInTokens(token.children, state, budgetState);
+      token.children = limitReferenceExpansionInTokens(
+        token.children,
+        state,
+        budgetState
+      );
+    }
+
+    if (result) {
+      result.push(token);
     }
   }
+
+  return result ?? tokens;
 }
 
 function limitReferenceExpansion(state) {
@@ -557,7 +578,11 @@ function limitReferenceExpansion(state) {
     seenLabels: new Set(),
   };
 
-  limitReferenceExpansionInTokens(state.tokens, state, budgetState);
+  state.tokens = limitReferenceExpansionInTokens(
+    state.tokens,
+    state,
+    budgetState
+  );
 }
 
 function setupLimitReferenceExpansion(engine) {
