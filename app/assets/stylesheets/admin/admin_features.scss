@@ -412,10 +412,13 @@
   font-size: var(--font-0);
   text-align: left;
   cursor: pointer;
+}
 
-  &:disabled {
-    cursor: default;
-  }
+.admin-all-settings__bulk {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5em;
+  margin-top: 0.5em;
 }
 
 .admin-all-settings__group-name {

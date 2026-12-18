@@ -8125,6 +8125,8 @@ en:
           back_to_tab: "Back to %{name}"
           classic_view: "Classic view"
           no_other_home: "No other home"
+          expand_all: "Expand all"
+          collapse_all: "Collapse all"
           hidden_legacy:
             one: "%{count} unchanged legacy setting only shows when you search for it."
             other: "%{count} unchanged legacy settings only show when you search for them."

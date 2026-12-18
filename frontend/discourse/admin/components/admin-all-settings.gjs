@@ -16,14 +16,18 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import getURL from "discourse/lib/get-url";
+import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 // Spike: every site setting, grouped by the tab it lives on. Without a
 // filter only the group headings render, and a group's settings render when
-// it's opened; a filter shows the groups with a match, open. Unchanged legacy
-// settings only show up in a search.
+// it's opened; a filter (two characters or more) shows the groups with a
+// match, open. Unchanged legacy settings only show up in a search.
+const MIN_FILTER_LENGTH = 2;
+const FILTER_DEBOUNCE_MS = 250;
+
 export default class AdminAllSettings extends Component {
   @service adminSiteSettingStore;
 
@@ -33,6 +37,8 @@ export default class AdminAllSettings extends Component {
   @tracked onlyOverridden = false;
 
   @tracked expanded = new Set(this.args.tab ? [this.args.tab] : []);
+  // Groups closed while filtering; a new filter opens them all again.
+  @tracked collapsed = new Set();
 
   changeFilter = ({ filter, onlyOverridden }) => {
     cancel(this.#debounce);
@@ -41,18 +47,28 @@ export default class AdminAllSettings extends Component {
       () => {
         this.filter = filter ?? "";
         this.onlyOverridden = !!onlyOverridden;
+        this.collapsed = new Set();
       },
-      100
+      FILTER_DEBOUNCE_MS
     );
   };
 
   toggle = (key) => {
-    const expanded = new Set(this.expanded);
-    if (!expanded.delete(key)) {
-      expanded.add(key);
+    const set = new Set(this.isFiltering ? this.collapsed : this.expanded);
+    if (!set.delete(key)) {
+      set.add(key);
     }
-    this.expanded = expanded;
+    if (this.isFiltering) {
+      this.collapsed = set;
+    } else {
+      this.expanded = set;
+    }
   };
+
+  expandAll = () => (this.collapsed = new Set());
+
+  collapseAll = () =>
+    (this.collapsed = new Set(this.groups.map((group) => group.nameKey)));
 
   #debounce;
 
@@ -70,8 +86,13 @@ export default class AdminAllSettings extends Component {
     return tabFilter(this.args.tab);
   }
 
+  get textFilter() {
+    const filter = this.filter.trim();
+    return filter.length >= MIN_FILTER_LENGTH ? filter : "";
+  }
+
   get isFiltering() {
-    return this.filter !== "" || this.onlyOverridden;
+    return this.textFilter !== "" || this.onlyOverridden;
   }
 
   get grouped() {
@@ -86,7 +107,7 @@ export default class AdminAllSettings extends Component {
     if (this.isFiltering) {
       const byKey = new Map(groups.map((group) => [group.nameKey, group]));
       groups = new SiteSettingFilter(groups)
-        .filterSettings(this.filter, {
+        .filterSettings(this.textFilter, {
           includeAllCategory: false,
           onlyOverridden: this.onlyOverridden,
         })
@@ -97,10 +118,12 @@ export default class AdminAllSettings extends Component {
       .map((group, index) => ({
         ...group,
         siteSettings: group.siteSettings.filter((setting) =>
-          this.adminSiteSettingStore.isVisible(setting, this.filter)
+          this.adminSiteSettingStore.isVisible(setting, this.textFilter)
         ),
         firstInSection: group.section !== groups[index - 1]?.section,
-        open: this.isFiltering || this.expanded.has(group.nameKey),
+        open: this.isFiltering
+          ? !this.collapsed.has(group.nameKey)
+          : this.expanded.has(group.nameKey),
       }))
       .filter((group) => group.siteSettings.length > 0);
   }
@@ -144,6 +167,22 @@ export default class AdminAllSettings extends Component {
       />
 
       <DConditionalLoadingSpinner @condition={{this.loading}}>
+        {{#if (and this.isFiltering this.groups.length)}}
+          <div class="admin-all-settings__bulk">
+            <DButton
+              class="btn-transparent btn-small admin-all-settings__expand-all"
+              @action={{this.expandAll}}
+              @icon="angles-down"
+              @label="admin.new_navigation.all_settings.expand_all"
+            />
+            <DButton
+              class="btn-transparent btn-small admin-all-settings__collapse-all"
+              @action={{this.collapseAll}}
+              @icon="angles-up"
+              @label="admin.new_navigation.all_settings.collapse_all"
+            />
+          </div>
+        {{/if}}
         <section
           class="content-body admin-detail admin-all-settings__list form-horizontal settings"
         >
@@ -158,7 +197,6 @@ export default class AdminAllSettings extends Component {
               <button
                 aria-expanded={{if group.open "true" "false"}}
                 class="admin-all-settings__group-toggle"
-                disabled={{this.isFiltering}}
                 type="button"
                 {{on "click" (fn this.toggle group.nameKey)}}
               >

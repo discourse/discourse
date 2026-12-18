@@ -69,6 +69,41 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     assert.dom(".admin-all-settings__empty").exists();
   });
 
+  test("filters from two characters", async function (assert) {
+    await render(<template><AdminAllSettings /></template>);
+
+    await fillIn(".admin-site-settings-filter-controls__input", "l");
+
+    assert.dom(".admin-all-settings__group").exists({ count: 2 });
+    assert.dom(".row.setting").doesNotExist();
+    assert.dom(".admin-all-settings__bulk").doesNotExist();
+
+    await fillIn(".admin-site-settings-filter-controls__input", "pr");
+
+    assert.dom(".admin-all-settings__group").exists({ count: 1 });
+    assert
+      .dom(`${group("discussion/posting")} [data-setting='title_prettify']`)
+      .exists();
+  });
+
+  test("expands and collapses all matches", async function (assert) {
+    await render(<template><AdminAllSettings /></template>);
+    assert.dom(".admin-all-settings__bulk").doesNotExist();
+
+    await fillIn(".admin-site-settings-filter-controls__input", "o");
+    await fillIn(".admin-site-settings-filter-controls__input", "logo");
+    await click(".admin-all-settings__collapse-all");
+
+    assert.dom(".row.setting").doesNotExist();
+    assert.dom(toggle("branding/logo")).hasAria("expanded", "false");
+
+    await click(".admin-all-settings__expand-all");
+    assert.dom(`${group("branding/logo")} [data-setting='logo']`).exists();
+
+    await click(toggle("branding/logo"));
+    assert.dom(".row.setting").doesNotExist("toggles one group too");
+  });
+
   test("opens on the tab it came from", async function (assert) {
     await render(
       <template><AdminAllSettings @tab="branding/logo" /></template>
