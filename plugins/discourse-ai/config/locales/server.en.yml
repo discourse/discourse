@@ -466,16 +466,25 @@ en:
         edit_tag: "Update tag"
         find_category: "Find categories"
         get_category: "Get category settings"
+        get_user: "Get user"
+        get_user_summary: "Get user summary"
+        list_user_posts: "List user posts"
         get_setup_guide: "Get site setup guide"
         get_source_version: "Get source version"
         read_source: "Read source"
         search_source: "Search source"
+        list_webhooks: "List webhooks"
+        get_webhook: "Get webhook"
+        list_webhook_deliveries: "List webhook deliveries"
         list_authoring_guides: "List authoring guides"
         read_authoring_guide: "Read authoring guide"
+        list_themes: "List themes"
+        get_theme: "Get theme"
         list_categories: "List categories"
         get_post_replies: "Get post replies"
         get_topic_view_stats: "Get topic view stats"
         list_latest_posts: "List latest posts"
+        list_topics: "List topics"
         list_tags: "List tags"
         set_category_permissions: "Set category permissions"
       presets:
@@ -1064,6 +1073,18 @@ en:
           read_private:
             name: "Read private"
             description: "Include replies the requester can see. The agent can use private results in shared conversations."
+        discourse_get_user:
+          read_private:
+            name: "Read private"
+            description: "Include profiles the requester can see. The agent can use private results in shared conversations."
+        discourse_get_user_summary:
+          read_private:
+            name: "Read private"
+            description: "Include activity the requester can see. The agent can use private results in shared conversations."
+        discourse_list_user_posts:
+          read_private:
+            name: "Read private"
+            description: "Include posts the requester can see. The agent can use private results in shared conversations."
         discourse_get_topic_view_stats:
           read_private:
             name: "Read private"
@@ -1076,6 +1097,10 @@ en:
           read_private:
             name: "Read private"
             description: "Include posts from categories the requester can see. The agent can use private results in shared conversations."
+        discourse_topic_list:
+          read_private:
+            name: "Read private"
+            description: "Include topics the requester can see. The agent can use private results in shared conversations."
         search:
           search_private:
             name: "Search Private"
@@ -1118,6 +1143,8 @@ en:
         theme_app_handoff: "Checking how to build themes with an AI app"
         connect_ai_app: "Checking how to connect your AI app"
         install_popular_theme: "Install theme"
+        discourse_list_themes: "List themes"
+        discourse_get_theme: "Get theme"
         enable_mcp_theme_access: "Let AI apps build themes"
         load_discourse_website_page: "Load Discourse website page"
         read_artifact: "Read a web artifact"
@@ -1158,6 +1185,9 @@ en:
         set_slow_mode: "Set slow mode"
         move_posts: "Move posts"
         grant_badge: "Grant badge"
+        discourse_get_user: "Get user"
+        discourse_get_user_summary: "Get user summary"
+        discourse_list_user_posts: "List user posts"
         list_reviewables: "List review queue"
         perform_reviewable_action: "Review queue action"
         add_reviewable_note: "Add review queue note"
@@ -1175,6 +1205,7 @@ en:
         discourse_get_post_replies: "Get post replies"
         discourse_get_topic_view_stats: "Get topic view stats"
         discourse_list_latest_posts: "List latest posts"
+        discourse_topic_list: "List topics"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Searching site settings"
@@ -1186,6 +1217,9 @@ en:
         discourse_source_version: "Get source version"
         discourse_read_source: "Read source"
         discourse_search_source: "Search source"
+        discourse_list_webhooks: "List webhooks"
+        discourse_get_webhook: "Get webhook"
+        discourse_list_webhook_events: "List webhook deliveries"
         discourse_list_authoring_guides: "List authoring guides"
         discourse_read_authoring_guide: "Read authoring guide"
         change_site_setting: "Change site setting"
@@ -1207,6 +1241,8 @@ en:
         theme_app_handoff: "Explain how to build themes with an AI app through the MCP server"
         connect_ai_app: "Explain how to connect your own AI app to this site through the MCP server"
         install_popular_theme: "Install a ready-made theme maintained by Discourse without making it live"
+        discourse_list_themes: "List this site's themes and theme components"
+        discourse_get_theme: "Read a theme's code, settings and translations"
         enable_mcp_theme_access: "Let AI apps build themes through the MCP server"
         load_discourse_website_page: "Load a named page from the official Discourse website"
         read_artifact: "Read a web artifact using the AI Bot"
@@ -1244,9 +1280,12 @@ en:
         delete_category: "Delete an empty category"
         change_topic_category: "Move a topic to a different category"
         set_topic_timer: "Set a timer on a topic to close, open, delete, or bump it"
-        set_slow_mode: "Enable or disable slow mode on a topic"
+        set_slow_mode: "Enable or disable slow mode on a topic, optionally limiting who can reply and showing a notice"
         move_posts: "Move posts to a new or existing topic"
         grant_badge: "Grant a badge to a user"
+        discourse_get_user: "Read a user's profile"
+        discourse_get_user_summary: "Read a user's activity summary"
+        discourse_list_user_posts: "List a user's topics and replies"
         list_reviewables: "List pending review queue items with optional filtering"
         perform_reviewable_action: "Perform an action on a review queue item"
         add_reviewable_note: "Add a note to a review queue item"
@@ -1266,6 +1305,7 @@ en:
         discourse_get_post_replies: "Get the replies to a post, or the posts it replies to"
         discourse_get_topic_view_stats: "Get daily view counts for a topic"
         discourse_list_latest_posts: "List the newest posts on the forum"
+        discourse_topic_list: "List the latest topics on the forum"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Search site settings"
@@ -1277,6 +1317,9 @@ en:
         discourse_source_version: "Report this site's Discourse version and Git revision"
         discourse_read_source: "Read a source file in this site's Discourse checkout"
         discourse_search_source: "Find text in this site's Discourse source files"
+        discourse_list_webhooks: "List this site's webhooks"
+        discourse_get_webhook: "Read one of this site's webhooks"
+        discourse_list_webhook_events: "List recent deliveries of a webhook"
         discourse_list_authoring_guides: "List the site's authoring skills and developer guides"
         discourse_read_authoring_guide: "Read an authoring skill or developer guide"
         change_site_setting: "Change the value of a site setting"
@@ -1329,6 +1372,9 @@ en:
         set_slow_mode: "Setting slow mode on topic %{topic_id} (%{slow_mode_seconds}s)"
         move_posts: "Moving posts %{post_ids} from topic %{topic_id}"
         grant_badge: "Granting badge '%{badge_name}' to %{username}"
+        discourse_get_user: "Read the profile of %{username}"
+        discourse_get_user_summary: "Read the activity summary of %{username}"
+        discourse_list_user_posts: "Listed the posts of %{username}"
         list_reviewables: "Listing review queue items (type: %{type})"
         perform_reviewable_action: "Performing %{action} on reviewable %{reviewable_id}"
         add_reviewable_note: "Adding note to reviewable %{reviewable_id}"
@@ -1339,6 +1385,7 @@ en:
         discourse_get_post_replies: "Got the replies around post %{post_id}"
         discourse_get_topic_view_stats: "Got daily view counts for topic %{topic_id}"
         discourse_list_latest_posts: "Listed the newest posts"
+        discourse_topic_list: "Listed the latest topics"
         time: "Time in %{timezone} is %{time}"
         summarize: "Summarized <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Set the final short topic summary"
@@ -1387,8 +1434,13 @@ en:
         discourse_source_version: "Checked the site's Discourse version"
         discourse_read_source: "Read the source file %{path}"
         discourse_search_source: "Searched the source for '%{query}'"
+        discourse_list_webhooks: "Listed the site's webhooks"
+        discourse_get_webhook: "Read webhook %{webhook_id}"
+        discourse_list_webhook_events: "Listed deliveries of webhook %{webhook_id}"
         discourse_list_authoring_guides: "Listed the authoring guides"
         discourse_read_authoring_guide: "Read the authoring guide %{path}"
+        discourse_list_themes: "Listed the site's themes"
+        discourse_get_theme: "Read theme %{theme_id}"
         list_upcoming_changes: "Listing upcoming changes"
         list_mcp_activity:
           one: "Listing your AI agent activity from the last day"
@@ -1584,6 +1636,9 @@ en:
           not_found: "Topic not found."
           not_allowed: "You are not allowed to set slow mode on this topic."
           no_reason: "A reason is required to set slow mode."
+          invalid_groups: "Unknown or unavailable groups: %{groups}."
+          invalid_duration: "Duration hours must be a positive integer."
+          failed: "Failed to update slow mode."
         success: "Slow mode updated successfully."
 
       move_posts:
@@ -1680,9 +1735,15 @@ en:
       source:
         errors:
           not_allowed: "Only administrators can read the site's source code."
+      webhooks:
+        errors:
+          not_allowed: "Only administrators can read the site's webhooks."
       authoring_guides:
         errors:
           not_allowed: "Only administrators can read the site's authoring guides."
+      themes:
+        errors:
+          not_allowed: "Only administrators can read the site's themes."
       tag_groups:
         errors:
           not_allowed: "Only staff can read tag group settings."

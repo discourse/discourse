@@ -12588,6 +12588,40 @@ ALTER SEQUENCE public.topic_search_data_topic_id_seq OWNED BY public.topic_searc
 
 
 --
+-- Name: topic_slow_modes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.topic_slow_modes (
+    id bigint NOT NULL,
+    topic_id bigint NOT NULL,
+    allowed_group_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
+    notice text,
+    cooked_notice text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: topic_slow_modes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.topic_slow_modes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: topic_slow_modes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.topic_slow_modes_id_seq OWNED BY public.topic_slow_modes.id;
+
+
+--
 -- Name: topic_tags; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -16983,6 +17017,13 @@ ALTER TABLE ONLY public.topic_localizations ALTER COLUMN id SET DEFAULT nextval(
 
 
 --
+-- Name: topic_slow_modes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.topic_slow_modes ALTER COLUMN id SET DEFAULT nextval('public.topic_slow_modes_id_seq'::regclass);
+
+
+--
 -- Name: topic_tags id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -20022,6 +20063,14 @@ ALTER TABLE ONLY public.topic_localizations
 
 ALTER TABLE ONLY public.topic_search_data
     ADD CONSTRAINT topic_search_data_pkey PRIMARY KEY (topic_id);
+
+
+--
+-- Name: topic_slow_modes topic_slow_modes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.topic_slow_modes
+    ADD CONSTRAINT topic_slow_modes_pkey PRIMARY KEY (id);
 
 
 --
@@ -25913,6 +25962,13 @@ CREATE INDEX index_topic_search_data_on_topic_id_and_version_and_locale ON publi
 
 
 --
+-- Name: index_topic_slow_modes_on_topic_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_topic_slow_modes_on_topic_id ON public.topic_slow_modes USING btree (topic_id);
+
+
+--
 -- Name: index_topic_tags_on_tag_id_and_topic_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27403,6 +27459,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261218021026'),
 ('20261217174640'),
 ('20261217162113'),
 ('20261216225114'),

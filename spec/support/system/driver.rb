@@ -58,7 +58,6 @@ module SystemDrivers
   def self.browser_options(example)
     mobile = !!example.metadata[:mobile]
     headless_shell = chromium_headless_shell?(example)
-    unthrottled_frames = headless_shell && ENV["DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES"] == "1"
     {
       mobile:,
       viewport: mobile ? { width: 390, height: 664 } : { width: 1400, height: 1400 },
@@ -73,9 +72,7 @@ module SystemDrivers
         apply_base_chrome_args(
           allow_network: allow_network_hosts(example),
           use_script_cache: headless_shell,
-          unthrottled_frames:,
         ),
-      preload_script: ("delete Document.prototype.startViewTransition;" if unthrottled_frames),
       block_service_workers: true,
       download_root: Downloads::FOLDER,
       track_network: (true if ENV["TAKE_SCREENSHOTS"] == "1"),
@@ -107,11 +104,7 @@ module SystemDrivers
     [ENV["CHROME_DEVICE_SCALE_FACTOR"].to_i, 1].max
   end
 
-  def self.apply_base_chrome_args(
-    allow_network: [],
-    use_script_cache: false,
-    unthrottled_frames: false
-  )
+  def self.apply_base_chrome_args(allow_network: [], use_script_cache: false)
     # A custom --disable-features replaces the generated list. Keep the browser
     # safeguards relevant to Chromium in our Linux test image alongside our flags.
     disabled_features = [
@@ -153,8 +146,6 @@ module SystemDrivers
       --disable-smooth-scrolling
       --js-flags=--no-enable-lazy-source-positions
     ]
-
-    base_args.push("--disable-gpu-vsync", "--disable-frame-rate-limit") if unthrottled_frames
 
     base_args << "--auto-open-devtools-for-tabs" if ENV["SELENIUM_DEVTOOLS"] == "1"
 
