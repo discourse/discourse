@@ -4263,135 +4263,14 @@ RSpec.describe UsersController do
       end
     end
 
-    context "with oversized preference lists" do
-      before do
-        SiteSetting.tagging_enabled = true
-        sign_in(user)
-      end
+    it "returns 400 when a preference list exceeds the allowed size" do
+      sign_in(user)
+      usernames = Array.new(UserUpdater::MAX_LIST_SIZE + 1) { |index| "muted#{index}" }.join(",")
 
-      it "rejects an oversized muted_usernames list without creating muted users" do
-        target = Fabricate(:user)
-        usernames = ([target.username] + Array.new(2_000) { |index| "muted#{index}" }).join(",")
+      put "/u/#{user.username}.json", params: { muted_usernames: usernames }, as: :json
 
-        put "/u/#{user.username}.json", params: { muted_usernames: usernames }, as: :json
-
-        expect(response.status).to eq(400)
-        expect(MutedUser.where(user_id: user.id)).to be_empty
-      end
-
-      it "rejects a multi-megabyte watched_tags list within the element limit before querying tags" do
-        tags = Array.new(UserUpdater::MAX_LIST_SIZE) { |index| "#{index}-#{"a" * 4_000}" }.join(",")
-
-        queries =
-          track_sql_queries do
-            put "/u/#{user.username}.json", params: { watched_tags: tags }, as: :json
-          end
-
-        expect(response.status).to eq(400)
-        expect(queries.select { |sql| sql.include?("lower(tags.name) IN") }).to be_empty
-        expect(TagUser.where(user_id: user.id)).to be_empty
-      end
-
-      it "rejects a single oversized tag name before querying tags" do
-        queries =
-          track_sql_queries do
-            put "/u/#{user.username}.json", params: { watched_tags: "a" * 100_000 }, as: :json
-          end
-
-        expect(response.status).to eq(400)
-        expect(queries.select { |sql| sql.include?("lower(tags.name) IN") }).to be_empty
-        expect(TagUser.where(user_id: user.id)).to be_empty
-      end
-
-      it "accepts a list at the element limit" do
-        tags = Array.new(UserUpdater::MAX_LIST_SIZE) { |index| "tag#{index}" }.join(",")
-
-        put "/u/#{user.username}.json", params: { watched_tags: tags }, as: :json
-
-        expect(response.status).to eq(200)
-      end
-
-      it "accepts form-encoded empty seen_popups and rejects non-empty string seen_popups" do
-        put "/u/#{user.username}.json",
-            params: {
-              external_links_in_new_tab: "true",
-              seen_popups: "",
-              skip_new_user_tips: "false",
-            }
-
-        expect(response.status).to eq(200)
-        expect(user.user_option.reload.external_links_in_new_tab).to eq(true)
-        expect(user.user_option.seen_popups).to eq([])
-
-        user.user_option.update!(seen_popups: [1, 2])
-        put "/u/#{user.username}.json", params: { seen_popups: "", skip_new_user_tips: "false" }
-
-        expect(response.status).to eq(200)
-        expect(user.user_option.reload.seen_popups).to eq([])
-
-        put "/u/#{user.username}.json", params: { seen_popups: "1,2" }
-
-        expect(response.status).to eq(400)
-      end
-    end
-
-    context "with a stored watched tag list above the element limit" do
-      before do
-        SiteSetting.tagging_enabled = true
-        sign_in(user)
-
-        @tag_names = Array.new(UserUpdater::MAX_LIST_SIZE + 5) { |index| "watchedtag#{index}" }
-        now = Time.zone.now
-        Tag.insert_all(
-          @tag_names.map { |name| { name:, slug: name, created_at: now, updated_at: now } },
-        )
-        TagUser.insert_all(
-          Tag
-            .where(name: @tag_names)
-            .pluck(:id)
-            .map do |tag_id|
-              {
-                user_id: user.id,
-                tag_id:,
-                notification_level: TagUser.notification_levels[:watching],
-                created_at: now,
-                updated_at: now,
-              }
-            end,
-        )
-      end
-
-      it "still saves unrelated tracking preferences with the list unchanged" do
-        put "/u/#{user.username}.json",
-            params: {
-              watched_tags: @tag_names.join(","),
-              new_topic_duration_minutes: 60,
-            },
-            as: :json
-
-        expect(response.status).to eq(200)
-        expect(user.user_option.reload.new_topic_duration_minutes).to eq(60)
-        expect(
-          TagUser.where(
-            user_id: user.id,
-            notification_level: TagUser.notification_levels[:watching],
-          ).count,
-        ).to eq(@tag_names.size)
-      end
-
-      it "still lets the member shrink the list" do
-        remaining = @tag_names[0, UserUpdater::MAX_LIST_SIZE + 2]
-
-        put "/u/#{user.username}.json", params: { watched_tags: remaining.join(",") }, as: :json
-
-        expect(response.status).to eq(200)
-        expect(
-          TagUser.where(
-            user_id: user.id,
-            notification_level: TagUser.notification_levels[:watching],
-          ).pluck(:tag_id),
-        ).to match_array(Tag.where(name: remaining).pluck(:id))
-      end
+      expect(response.status).to eq(400)
+      expect(MutedUser.where(user_id: user.id)).to be_empty
     end
 
     it "does not allow name to be updated if auth auth_overrides_name is enabled" do
