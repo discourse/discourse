@@ -1,0 +1,30 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: talk-together
+  after: chat
+  item:
+    id: live
+    icon: video
+    current_href: /admin/plugins/live
+    is_new: true
+    plugin: live
+    toggle_setting: live_enabled
+  tabs:
+  - id: live-rooms
+    route: adminPlugins.show.live-rooms
+    route_models:
+    - live
+    plugin: live
+  - id: recordings
+    route: adminPlugins.show.live-recordings
+    route_models:
+    - live
+    plugin: live
+  - id: reports
+    route: adminPlugins.show.live-dashboard
+    route_models:
+    - live
+    plugin: live
+  - id: settings

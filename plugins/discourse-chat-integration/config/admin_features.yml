@@ -1,0 +1,18 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: integrations
+  item:
+    id: chat-integrations
+    icon: comments
+    current_href: /admin/plugins/discourse-chat-integration
+    plugin: discourse-chat-integration
+    toggle_setting: chat_integration_enabled
+  tabs:
+  - id: providers
+    route: adminPlugins.show.discourse-chat-integration-providers
+    route_models:
+    - discourse-chat-integration
+    plugin: discourse-chat-integration
+  - id: settings

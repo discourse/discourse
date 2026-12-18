@@ -92,6 +92,59 @@ RSpec.describe ApplicationLayoutPreloader do
     end
   end
 
+  describe "admin features" do
+    fab!(:admin)
+    let(:guardian) { admin.guardian }
+    let(:plugin) { Plugin::Instance.new(Plugin::Metadata.parse("# name: sample-plugin")) }
+
+    before do
+      SiteSetting.admin_new_navigation = true
+      plugin.stubs(:admin_features).returns(
+        features: [
+          { section: "talk-together", item: { id: "chat", toggle_setting: "chat_enabled" } },
+        ],
+      )
+      Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
+    end
+
+    def admin_features = JSON.parse(preloader.preloaded_data["adminFeatures"])
+
+    it "preloads what plugins declare, camelCased, for staff" do
+      expect(admin_features).to eq(
+        "features" => [
+          {
+            "section" => "talk-together",
+            "item" => {
+              "id" => "chat",
+              "toggleSetting" => "chat_enabled",
+            },
+          },
+        ],
+        "tabs" => [],
+      )
+    end
+
+    it "preloads each tab's settings by level" do
+      tab_settings = JSON.parse(preloader.preloaded_data["adminTabSettings"])
+      expect(tab_settings["about-your-site/general"]["common"]).to include("title")
+    end
+
+    it "skips them without the upcoming change or for non-staff" do
+      SiteSetting.admin_new_navigation = false
+      expect(preloader.preloaded_data.keys).not_to include("adminFeatures", "adminTabSettings")
+
+      SiteSetting.admin_new_navigation = true
+      preloader =
+        described_class.new(
+          guardian: Fabricate(:user).guardian,
+          theme_id: nil,
+          theme_target: :desktop,
+          login_method: nil,
+        )
+      expect(preloader.preloaded_data).not_to have_key("adminFeatures")
+    end
+  end
+
   describe "plugin preloaded data" do
     let(:guardian) { Guardian.new }
     let(:plugin) { Plugin::Instance.new(Plugin::Metadata.parse("# name: sample-plugin")) }

@@ -1,0 +1,14 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: organize-and-publish
+  after: documentation
+  item:
+    id: solved
+    icon: square-check
+    current_href: /admin/plugins/discourse-solved
+    plugin: discourse-solved
+    toggle_setting: solved_enabled
+  tabs:
+  - id: settings

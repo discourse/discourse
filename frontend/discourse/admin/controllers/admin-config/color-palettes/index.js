@@ -1,9 +1,12 @@
 import { tracked } from "@glimmer/tracking";
 import Controller from "@ember/controller";
 import { action } from "@ember/object";
+import { trackedArray } from "@ember/reactive/collections";
 import { service } from "@ember/service";
 import ColorSchemeSelectBaseModal from "discourse/admin/components/modal/color-scheme-select-base";
 import { setDefaultColorScheme } from "discourse/admin/lib/color-scheme-manager";
+import ColorScheme from "discourse/admin/models/color-scheme";
+import Theme from "discourse/admin/models/theme";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import { currentThemeId } from "discourse/lib/theme-selector";
 import { i18n } from "discourse-i18n";
@@ -293,6 +296,21 @@ export default class AdminConfigColorPalettesIndexController extends Controller 
         },
       });
     });
+  }
+
+  /** @param {{ palettes: object[], extras: { default_theme?: object } }} data */
+  setPalettes({ palettes, extras }) {
+    this.set(
+      "model",
+      trackedArray(palettes.map((palette) => ColorScheme.create(palette)))
+    );
+    this.defaultTheme = extras.default_theme
+      ? Theme.create(extras.default_theme)
+      : null;
+
+    if (this.defaultTheme) {
+      this._captureInitialState();
+    }
   }
 
   _captureInitialState() {

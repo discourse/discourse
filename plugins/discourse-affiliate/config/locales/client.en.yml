@@ -1,6 +1,18 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            affiliate:
+              name: Affiliate
+              description: Add your affiliate codes to links to stores like Amazon.
+          tabs:
+            affiliate:
+              settings:
+                name: Settings
+      # END admin IA registry strings
       site_settings:
         categories:
           discourse_affiliate: "Discourse Affiliate"

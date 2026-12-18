@@ -165,4 +165,20 @@ module("Integration | Component | AdminAreaSettings", function (hooks) {
       .dom(".form-kit__section-title")
       .doesNotExist("the list has no section heading");
   });
+
+  test("loads only the named settings when given @names", async function (assert) {
+    let requested;
+    pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
+      requested = [
+        queryParams["filter_names[]"] ?? queryParams.filter_names,
+      ].flat();
+      return response({ site_settings: [] });
+    });
+
+    await render(
+      <template><AdminAreaSettings @names={{array "title" "logo"}} /></template>
+    );
+
+    assert.deepEqual(requested, ["title", "logo"]);
+  });
 });

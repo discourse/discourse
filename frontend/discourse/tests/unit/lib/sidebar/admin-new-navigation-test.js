@@ -1,0 +1,228 @@
+import { module, test } from "qunit";
+import {
+  addAdminFeature,
+  addAdminFeatureTab,
+} from "discourse/lib/admin-ia-plugin-features";
+import {
+  activeSectionId,
+  movedUrls,
+  newNavigationSections,
+  unplacedPluginLinks,
+} from "discourse/lib/sidebar/admin-new-navigation";
+import { chatFeature } from "discourse/tests/helpers/admin-ia-helpers";
+
+const route = (name, params = {}, parent = null) => ({ name, params, parent });
+
+module("Unit | Lib | Sidebar | admin new navigation", function () {
+  test("activeSectionId", function (assert) {
+    const item = route("adminFeatures.item", {
+      section_id: "appearance",
+      item_id: "branding",
+    });
+
+    assert.strictEqual(
+      activeSectionId(
+        route("adminFeatures.item.tab", { tab_id: "logo" }, item)
+      ),
+      "appearance",
+      "a feature page"
+    );
+    assert.strictEqual(
+      activeSectionId({
+        ...route("adminAllSettings"),
+        queryParams: { tab: "branding/logo" },
+      }),
+      "appearance",
+      "All settings filtered to a feature's tab"
+    );
+    assert.strictEqual(
+      activeSectionId(route("adminEmojis.settings")),
+      "writing",
+      "a page the section covers"
+    );
+    assert.strictEqual(
+      activeSectionId(
+        route(
+          "adminEmail.serverSettings.index",
+          {},
+          route("adminEmail.serverSettings")
+        )
+      ),
+      "your-site",
+      "a child of a covered page"
+    );
+    assert.strictEqual(
+      activeSectionId(
+        route(
+          "adminCustomizeThemes.show.index",
+          {},
+          route("adminCustomizeThemes.show", {}, route("adminCustomizeThemes"))
+        )
+      ),
+      "appearance",
+      "a detail page reached from an embedded tab"
+    );
+    assert.strictEqual(
+      activeSectionId(
+        route(
+          "adminPlugins.show.settings",
+          {},
+          route("adminPlugins.show", { plugin_id: "poll" })
+        )
+      ),
+      "writing",
+      "a plugin's page, in the section that places the plugin"
+    );
+    assert.strictEqual(
+      activeSectionId(route("admin.dashboard")),
+      undefined,
+      "Home"
+    );
+    assert.strictEqual(
+      activeSectionId(route("discovery.latest")),
+      undefined,
+      "anything else"
+    );
+  });
+
+  test("unplacedPluginLinks keeps plugin pages the IA doesn't place", function (assert) {
+    addAdminFeature(chatFeature());
+    addAdminFeatureTab({
+      section: "login-and-security",
+      item: "security",
+      tab: { id: "captcha-test", plugin: "discourse-captcha" },
+    });
+    const links = [
+      { name: "chat", routeModels: ["chat"] },
+      { name: "captcha", routeModels: ["discourse-captcha"] },
+      { name: "poll", routeModels: ["poll"] },
+      { name: "custom", routeModels: ["my-custom-plugin"] },
+    ];
+
+    assert.deepEqual(
+      unplacedPluginLinks(links).map((l) => l.name),
+      ["custom"]
+    );
+  });
+
+  test("moderators get pinned links and Moderation's features directly", function (assert) {
+    addAdminFeature({
+      section: "analytics",
+      item: { id: "insights", name: "Insights", icon: "eye" },
+      tabs: [{ id: "overview", route: "adminReports.index", moderator: true }],
+    });
+    const [pinned, features] = newNavigationSections({
+      router: { currentRoute: null },
+      moderator: true,
+    });
+
+    assert.deepEqual(
+      pinned.links.map((l) => [l.name, l.route]),
+      [
+        ["admin_ia_dashboard", "admin.dashboard"],
+        ["admin_ia_history", "adminHistory"],
+        ["admin_review", "adminFeatures.item"],
+        ["admin_ia_users", "adminFeatures.item"],
+        ["admin_ia_whats_new", "admin.whatsNew"],
+      ]
+    );
+    assert.deepEqual(
+      features.links.map((l) => l.routeModels),
+      [
+        ["moderation", "watched-words"],
+        ["moderation", "logs-and-screening"],
+        ["people", "groups"],
+        ["analytics", "reports"],
+        ["analytics", "insights"],
+      ],
+      "shortcuts open the feature's home; pinned ones aren't repeated"
+    );
+  });
+
+  test("Manage account is pinned once a plugin gives it tabs", function (assert) {
+    const account = () =>
+      newNavigationSections({ router: {} })[0].links.find(
+        (l) => l.name === "admin_ia_account"
+      );
+
+    assert.strictEqual(account(), undefined);
+
+    addAdminFeatureTab({
+      section: "your-site",
+      item: "manage-account",
+      tab: { id: "billing", href: "/admin/billing" },
+    });
+    assert.deepEqual(account().routeModels, ["your-site", "manage-account"]);
+  });
+
+  test("a section with one feature links to it; an empty one is left out", function (assert) {
+    const links = () =>
+      newNavigationSections({ router: {} }).find((s) => s.name === "features")
+        .links;
+    const link = (id) =>
+      links().find((l) => l.name === `admin_ia_section_${id}`);
+
+    assert.deepEqual(link("talk-together").routeModels, [
+      "talk-together",
+      "discussion",
+    ]);
+    assert.strictEqual(link("collaborate"), undefined);
+    assert.deepEqual(link("people").routeModels, ["people"]);
+
+    addAdminFeature(chatFeature());
+    assert.deepEqual(link("talk-together").routeModels, ["talk-together"]);
+  });
+
+  test("movedUrls", function (assert) {
+    const urls = ["/admin/a", "/admin/b", "/admin/c"];
+
+    assert.deepEqual(movedUrls(urls, "/admin/c", 0), [
+      "/admin/c",
+      "/admin/a",
+      "/admin/b",
+    ]);
+    assert.deepEqual(movedUrls(urls, "/admin/a", undefined), [
+      "/admin/b",
+      "/admin/c",
+      "/admin/a",
+    ]);
+    assert.strictEqual(movedUrls(urls, "/admin/b", 2), undefined, "no-op");
+    assert.strictEqual(movedUrls(urls, "/latest", 0), undefined, "not ours");
+  });
+
+  test("Favorites reorder by drag and take admin links dropped in", function (assert) {
+    const calls = [];
+    const favorites = {
+      pages: [
+        { url: "/admin/users", title: "Users", icon: "users" },
+        { url: "/admin/badges", title: "Badges", icon: "certificate" },
+      ],
+      reorder: (urls) => calls.push(["reorder", urls]),
+      add: (page) => calls.push(["add", page.url]),
+    };
+    const section = newNavigationSections({ router: {}, favorites }).find(
+      (s) => s.name === "favorites"
+    );
+    const dropped = (url) => ({
+      getURLs: () => [url],
+      getHTML: () => null,
+      getText: () => null,
+      getStringData: () => null,
+    });
+
+    section.onLinkMove({ value: "/admin/badges" }, 0);
+    section.onLinkDrop(dropped(`${window.location.origin}/admin/backups`));
+    section.onLinkDrop(dropped("https://example.com/admin/backups"));
+
+    assert.deepEqual(calls, [
+      ["reorder", ["/admin/badges", "/admin/users"]],
+      ["add", "/admin/backups"],
+    ]);
+    assert.true(
+      newNavigationSections({ router: {}, favorites, moderator: true }).some(
+        (s) => s.name === "favorites"
+      ),
+      "moderators too"
+    );
+  });
+});

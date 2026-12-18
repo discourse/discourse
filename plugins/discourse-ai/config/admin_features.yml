@@ -1,0 +1,204 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: moderation
+  after: spam
+  item:
+    id: posts-triage
+    icon: filter
+    current_href: /admin/plugins/discourse-ai/ai-features
+    ai: true
+    plugin: discourse-ai
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - '11'
+    plugin: discourse-ai
+- section: moderation
+  after: posts-triage
+  item:
+    id: review-queue-suggestions
+    icon: list-check
+    current_href: /admin/plugins/discourse-ai/ai-features
+    ai: true
+    plugin: discourse-ai
+    toggle_setting: ai_reviewable_action_suggestions_enabled
+  tabs:
+  - id: settings
+- section: analytics
+  after: data-explorer
+  item:
+    id: sentiment-analysis
+    icon: face-smile-beam
+    current_href: /admin/reports/sentiment_analysis
+    ai: true
+    plugin: discourse-ai
+  tabs:
+  - id: settings
+  - id: report
+    route: adminReports.show
+    route_models:
+    - sentiment_analysis
+    moderator: true
+- section: ai
+  item:
+    id: llms-and-usage
+    icon: microchip
+    current_href: /admin/plugins/discourse-ai/ai-llms
+    plugin: discourse-ai
+    toggle_setting: discourse_ai_enabled
+  tabs:
+  - id: models
+    route: adminPlugins.show.discourse-ai-models
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
+  - id: credentials
+    route: adminPlugins.show.discourse-ai-secrets
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
+  - id: tools
+    route: adminPlugins.show.discourse-ai-tools
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
+  - id: usage
+    route: adminPlugins.show.discourse-ai-usage
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
+  - id: logs
+    route: adminPlugins.show.discourse-ai-logs
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
+  - id: settings
+- section: ai
+  after: llms-and-usage
+  item:
+    id: ai-helper
+    icon: wand-magic-sparkles
+    current_href: /admin/plugins/discourse-ai/ai-features
+    plugin: discourse-ai
+    toggle_setting: ai_helper_enabled
+  tabs:
+  - id: settings
+- section: ai
+  after: ai-helper
+  item:
+    id: automated-reports
+    icon: file-invoice
+    current_href: /admin/site_settings/category/all_results?filter=ai_report
+    plugin: discourse-ai
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - '10'
+    plugin: discourse-ai
+- section: ai
+  after: automated-reports
+  item:
+    id: bot
+    icon: robot
+    current_href: /admin/plugins/discourse-ai/ai-personas
+    plugin: discourse-ai
+    toggle_setting: ai_bot_enabled
+  tabs:
+  - id: agents
+    route: adminPlugins.show.discourse-ai-agents
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
+  - id: settings
+- section: ai
+  after: bot
+  item:
+    id: concepts
+    icon: lightbulb
+    current_href: /admin/site_settings/category/all_results?filter=concept
+    is_new: true
+    plugin: discourse-ai
+    toggle_setting: inferred_concepts_enabled
+  tabs:
+  - id: settings
+- section: ai
+  after: concepts
+  item:
+    id: embeddings
+    icon: diagram-project
+    current_href: /admin/plugins/discourse-ai/ai-embeddings
+    plugin: discourse-ai
+    toggle_setting: ai_embeddings_enabled
+  tabs:
+  - id: settings
+- section: ai
+  after: embeddings
+  item:
+    id: image-caption
+    icon: image
+    current_href: /admin/site_settings/category/all_results?filter=ai_helper_image_caption
+    plugin: discourse-ai
+    toggle_setting: ai_post_image_captions_enabled
+  tabs:
+  - id: settings
+- section: ai
+  after: image-caption
+  item:
+    id: sentiment-and-emotion
+    icon: face-grin-beam
+    current_href: /admin/site_settings/category/all_results?filter=sentiment
+    plugin: discourse-ai
+    toggle_setting: ai_sentiment_enabled
+  tabs:
+  - id: settings
+- section: ai
+  after: sentiment-and-emotion
+  item:
+    id: summaries
+    icon: list-ul
+    current_href: /admin/site_settings/category/all_results?filter=summar
+    plugin: discourse-ai
+    toggle_setting: ai_summarization_enabled
+  tabs:
+  - id: settings
+- section: integrations
+  after: chat-integrations
+  item:
+    id: discord-integration
+    icon: discord
+    current_href: /admin/site_settings/category/all_results?filter=discord
+    ai: true
+    plugin: discourse-ai
+  tabs:
+  - id: settings
+tabs:
+- section: member-experience
+  item: localization
+  after: site-texts
+  tab:
+    id: ai-translation
+    ai: true
+    toggle_setting: ai_translation_enabled
+- section: member-experience
+  item: search
+  after: settings
+  tab:
+    id: ai-search
+    ai: true
+- section: moderation
+  item: spam
+  after: settings
+  tab:
+    id: ai-spam-detection
+    ai: true
+    route: adminPlugins.show.discourse-ai-spam
+    route_models:
+    - discourse-ai
+    toggle_setting: ai_spam_detection_enabled
+    plugin: discourse-ai

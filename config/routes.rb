@@ -10,6 +10,11 @@ USERNAME_ROUTE_FORMAT = /[%\w.\-]+?/ unless defined?(USERNAME_ROUTE_FORMAT)
 BACKUP_ROUTE_FORMAT = /.+\.(sql\.gz|tar\.gz|tgz)/i unless defined?(BACKUP_ROUTE_FORMAT)
 
 Discourse::Application.routes.draw do
+  # Admin app pages that share a path with a JSON endpoint, or that moderators
+  # reach too: serve the app only for HTML requests by staff. A route's own
+  # constraint replaces the admin namespace's StaffConstraint, so repeat it.
+  staff_html = ->(request) { request.format.html? && StaffConstraint.new.matches?(request) }
+
   def patch(*)
   end # Disable PATCH requests
 
@@ -168,6 +173,21 @@ Discourse::Application.routes.draw do
       get "" => "admin#index"
       get "search" => "search#index"
       get "menu" => "admin#index"
+      get "history" => "staff#index", :constraints => staff_html
+      get "all-settings" => "staff#index", :constraints => staff_html
+      get "recent-changes" => "staff#index", :constraints => staff_html
+      get "features" => "staff#index", :constraints => staff_html
+      get "features/explore" => "features#explore", :constraints => AdminConstraint.new
+      get "features/history" => "feature_pages#history"
+      post "features/history" => "feature_pages#record_visit"
+      delete "features/history" => "feature_pages#clear_history"
+      get "features/favorites" => "feature_pages#favorites"
+      post "features/favorites" => "feature_pages#add_favorite"
+      put "features/favorites" => "feature_pages#reorder_favorites"
+      delete "features/favorites" => "feature_pages#remove_favorite"
+      get "features/:section_id" => "staff#index", :constraints => staff_html
+      get "features/:section_id/:item_id" => "staff#index", :constraints => staff_html
+      get "features/:section_id/:item_id/:tab_id" => "staff#index", :constraints => staff_html
       get "schema/:setting_name" => "admin#index"
 
       get "plugins" => "plugins#index"
@@ -425,6 +445,7 @@ Discourse::Application.routes.draw do
 
       get "version_check" => "versions#show"
 
+      get "dashboard" => "staff#index", :constraints => staff_html
       get "dashboard" => "dashboard#index"
       get "dashboard/site-traffic-explorer" => "dashboard#traffic",
           :constraints => AdminConstraint.new

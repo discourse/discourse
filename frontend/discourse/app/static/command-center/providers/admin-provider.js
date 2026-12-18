@@ -61,15 +61,21 @@ async function loadAdminSearchData(userId, sessionCache) {
   return data;
 }
 
+function featureIndex(context) {
+  return context?.sessionCache?.get("adminFeatureIndex");
+}
+
 function getAsyncCatalog(data, context) {
+  const index = featureIndex(context);
   const cached = context?.sessionCache?.get("adminAsyncCatalog");
-  if (cached?.data === data) {
+  if (cached?.data === data && cached.index === index) {
     return cached;
   }
 
   const { settingPageMap, pluginsMap } = buildAdminNavIndex(context);
   const catalog = {
     data,
+    index,
     reports: (data?.reports || []).map(formatAdminReportItem),
     themesAndComponents: (data?.themes_and_components || []).map(
       formatAdminThemeOrComponentItem
@@ -82,6 +88,7 @@ function getAsyncCatalog(data, context) {
         router: context.router,
         pluginsMap,
         settingPageMap,
+        settingTitles: index?.settingTitles,
       })
     ),
   };
@@ -158,6 +165,41 @@ export const cachedAdminCatalogProvider = {
   },
 };
 
+// Spike: with the `admin_new_navigation` upcoming change, admin pages are
+// the features, in the new IA's words. The registry is admin-only, so it's
+// loaded on demand rather than bundled here.
+export function preloadAdminFeatureIndex(context) {
+  if (
+    !context?.currentUser?.staff ||
+    !context.siteSettings?.admin_new_navigation ||
+    featureIndex(context)
+  ) {
+    return Promise.resolve(null);
+  }
+
+  return import("discourse/admin/lib/admin-ia-actions")
+    .then(({ featureSearchIndex }) => {
+      const index = featureSearchIndex(context.currentUser, context.router);
+      context.sessionCache?.set("adminFeatureIndex", index);
+      return index;
+    })
+    .catch(() => null);
+}
+
+function newNavigationPages(context, index) {
+  const cached = context.sessionCache?.get("adminFeaturePages");
+  if (cached?.index === index) {
+    return cached.pages;
+  }
+
+  const todaysPages = buildAdminNavIndex(context).pages.filter(
+    (page) => !index.covered.has(page.url?.split("?")[0])
+  );
+  const pages = [...index.pages, ...todaysPages];
+  context.sessionCache?.set("adminFeaturePages", { index, pages });
+  return pages;
+}
+
 export const adminNavProvider = {
   id: "core-admin-nav",
   modes: ["default", "admin"],
@@ -168,7 +210,10 @@ export const adminNavProvider = {
       return [];
     }
 
-    return buildAdminNavIndex(context).pages;
+    const index = featureIndex(context);
+    return index
+      ? newNavigationPages(context, index)
+      : buildAdminNavIndex(context).pages;
   },
 };
 
@@ -204,5 +249,31 @@ export const adminProvider = {
     }
 
     return queryAdminCatalog(data, query, context);
+  },
+};
+
+// Spike: with the `admin_new_navigation` upcoming change, "Turn on/off …" and
+// "Search all settings for …". The feature registry is admin-only, so it's
+// loaded on demand rather than bundled here.
+export const adminFeatureActionsProvider = {
+  id: "core-admin-feature-actions",
+  modes: ["default", "admin", "commands"],
+  priority: 20,
+
+  async getItems(query, context) {
+    const term = query?.trim().replace(/^>\s*/, "") || "";
+    if (
+      !context?.currentUser?.admin ||
+      !context.siteSettings?.admin_new_navigation ||
+      term.length < 2
+    ) {
+      return [];
+    }
+
+    const { actionItems } =
+      await import("discourse/admin/lib/admin-ia-actions");
+    const toggles = context.owner.lookup("service:admin-feature-toggles");
+    await toggles.load();
+    return actionItems(term, toggles);
   },
 };

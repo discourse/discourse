@@ -1,6 +1,20 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            rss_polling:
+              name: RSS polling
+              description: Turn posts from RSS and Atom feeds into topics.
+          tabs:
+            rss_polling:
+              feeds:
+                name: Feeds
+              settings:
+                name: Settings
+      # END admin IA registry strings
       site_settings:
         categories:
           discourse_rss_polling: "Discourse RSS Polling"

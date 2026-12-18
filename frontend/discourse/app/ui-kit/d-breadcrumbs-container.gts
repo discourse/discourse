@@ -26,13 +26,28 @@ export default class DBreadcrumbsContainer extends Component<DBreadcrumbsContain
     return () => this.breadcrumbs.containers.delete(container);
   });
 
+  /**
+   * The registered items, skipping any whose label repeats an earlier one, so
+   * a trail added ahead of a page's own items doesn't show a crumb twice.
+   */
+  get items() {
+    const labels = new Set<string>();
+    return [...this.breadcrumbs.items].filter((item) => {
+      if (labels.has(item.args.label)) {
+        return false;
+      }
+      labels.add(item.args.label);
+      return true;
+    });
+  }
+
   get lastItemIndex() {
-    return this.breadcrumbs.items.size - 1;
+    return this.items.length - 1;
   }
 
   <template>
     <ul class="d-breadcrumbs" ...attributes {{this.registerContainer}}>
-      {{#each this.breadcrumbs.items as |item index|}}
+      {{#each this.items as |item index|}}
         {{#let item.templateForContainer as |Template|}}
           <Template
             aria-current={{if (eq index this.lastItemIndex) "page"}}

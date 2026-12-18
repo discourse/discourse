@@ -1,0 +1,231 @@
+// Spike: features plugins add to the admin IA, in config/admin_features.yml
+// or with `api.addAdminFeature`.
+// Lives in the app bundle so the sidebar can place them.
+import {
+  localizeAdminIaItem,
+  localizeAdminIaSection,
+} from "discourse/lib/admin-ia-i18n";
+import { ADMIN_IA_NAV_SECTIONS } from "discourse/lib/admin-ia-sections";
+import PreloadStore from "discourse/lib/preload-store";
+
+let added = { features: [], tabs: [] };
+let preloaded;
+
+// `settings` lists site setting names (shown as common) or is an object of
+// levels: `{ common, advanced, legacy }`.
+export function settingLevels(settings) {
+  return Array.isArray(settings) ? { common: settings } : (settings ?? {});
+}
+
+// Bundled plugins place settings with `admin_tab` in their settings.yml
+// (preloaded as `adminTabSettings`); the JS API can list them on the tab.
+function placedSettings(itemId, tab) {
+  return (
+    tab.settings ??
+    PreloadStore.get("adminTabSettings")?.[`${itemId}/${tab.id}`]
+  );
+}
+
+const pluginTab = (itemId, tab) => ({
+  ...tab,
+  hasSettings: Object.values(settingLevels(placedSettings(itemId, tab))).some(
+    (s) => s.length
+  ),
+});
+
+function feature({ section, after, item, tabs = [] }) {
+  const pluginTabs = tabs.map((tab) => pluginTab(item.id, tab));
+  return {
+    section,
+    after,
+    item: {
+      ...item,
+      moderator: item.moderator || pluginTabs.some((tab) => tab.moderator),
+      tabs: pluginTabs,
+    },
+  };
+}
+
+const featureTab = ({ section, item, after, tab }) => ({
+  section,
+  item,
+  after,
+  tab: pluginTab(item, tab),
+});
+
+// Features plugins declare in config/admin_features.yml (preloaded for staff,
+// enabled or not) and those added with the JS API.
+function registered() {
+  if (!preloaded) {
+    const data = PreloadStore.get("adminFeatures");
+    preloaded = {
+      features: (data?.features ?? []).map(feature),
+      tabs: (data?.tabs ?? []).map(featureTab),
+    };
+  }
+  return {
+    features: [...preloaded.features, ...added.features],
+    tabs: [...preloaded.tabs, ...added.tabs],
+  };
+}
+
+export function addAdminFeature(options) {
+  added.features.push(feature(options));
+}
+
+// A tab a plugin adds to an existing item, e.g. "Polls" on Writing › Composer.
+export function addAdminFeatureTab(options) {
+  added.tabs.push(featureTab(options));
+}
+
+export function resetAdminFeatures() {
+  added = { features: [], tabs: [] };
+  preloaded = undefined;
+}
+
+export function pluginFeatureTabs(itemId) {
+  return registered().tabs.filter(({ item }) => item === itemId);
+}
+
+// The setting a plugin named to switch its feature (or tab) on and off.
+export function pluginToggleSetting(itemId, tabId) {
+  const item = registered().features.find((f) => f.item.id === itemId)?.item;
+  if (!tabId) {
+    return item?.toggleSetting;
+  }
+  const tabs = [
+    ...(item?.tabs ?? []),
+    ...pluginFeatureTabs(itemId).map(({ tab }) => tab),
+  ];
+  return tabs.find((tab) => tab.id === tabId)?.toggleSetting;
+}
+
+// Every setting plugins named to switch a feature or tab on and off.
+export function pluginToggleSettings() {
+  const { features, tabs } = registered();
+  return [
+    ...features.flatMap(({ item }) => [item, ...item.tabs]),
+    ...tabs.map(({ tab }) => tab),
+  ]
+    .map((entry) => entry.toggleSetting)
+    .filter(Boolean);
+}
+
+// Places `{ after, entry }`s into `list` after the entry with id `after`,
+// following chains (b after a, a after core) whatever the order they come in;
+// the rest go at the end.
+export function placeAfter(list, entries) {
+  let pending = entries;
+  while (pending.length) {
+    const ready = pending.filter(
+      ({ after }) => !after || list.some((x) => x.id === after)
+    );
+    if (!ready.length) {
+      break;
+    }
+    ready.forEach(({ after, entry }) => {
+      const index = list.findIndex((x) => x.id === after);
+      index === -1 ? list.push(entry) : list.splice(index + 1, 0, entry);
+    });
+    pending = pending.filter((e) => !ready.includes(e));
+  }
+  pending.forEach(({ entry }) => list.push(entry));
+  return list;
+}
+
+const isPlaced = ({ section }) =>
+  ADMIN_IA_NAV_SECTIONS.some((s) => s.id === section);
+
+export function pluginFeatures(sectionId) {
+  return registered().features.filter(({ section }) => section === sectionId);
+}
+
+export function pluginFeatureItems(sectionId) {
+  return pluginFeatures(sectionId).map(({ item }) => item);
+}
+
+// Features whose section doesn't exist; the sidebar lists their first page
+// under "Other pages" so it stays reachable.
+export function unplacedFeatureLinks() {
+  return registered()
+    .features.filter((f) => !isPlaced(f))
+    .flatMap(({ item }) => {
+      const tab = item.tabs.find((t) => t.route || t.href);
+      if (!tab) {
+        return [];
+      }
+      return {
+        name: `admin_ia_feature_${item.id}`,
+        route: tab.route,
+        routeModels: tab.routeModels,
+        href: tab.href,
+        text: localizeAdminIaItem(item).name,
+        icon: item.icon,
+      };
+    });
+}
+
+// A nav section's items, with the features plugins add (in place) and the core
+// items that only plugins give tabs to (kept only when some do). A core item
+// with `after` is placed like a plugin's.
+function navItems(section, pluginTabs) {
+  const items = section.items.map((item) => {
+    const extra = pluginTabs.filter((t) => t.item === item.id);
+    return extra.length
+      ? {
+          ...item,
+          empty: false,
+          moderator: item.moderator || extra.some((t) => t.tab.moderator),
+        }
+      : item;
+  });
+  return placeAfter(
+    items.filter((item) => !item.after),
+    [
+      ...items
+        .filter((item) => item.after)
+        .map((item) => ({ after: item.after, entry: item })),
+      ...pluginFeatures(section.id).map(({ after, item }) => ({
+        after,
+        entry: item,
+      })),
+    ]
+  ).filter((item) => item.shortcut || (!item.empty && item.tabs?.length !== 0));
+}
+
+// The sidebar's sections, with their items, and the routes and plugins that
+// added features cover, for highlighting and for keeping placed plugins out of
+// "Other pages".
+export function adminIaNavSections() {
+  return ADMIN_IA_NAV_SECTIONS.map((navSection) => {
+    const section = localizeAdminIaSection(navSection);
+    const pluginTabs = registered().tabs.filter(
+      (t) => t.section === section.id
+    );
+    const items = navItems(section, pluginTabs);
+    const tabs = [
+      ...pluginFeatureItems(section.id).flatMap((item) => item.tabs),
+      ...pluginTabs.map((t) => t.tab),
+    ];
+    if (!tabs.length) {
+      return { ...section, items };
+    }
+
+    return {
+      ...section,
+      items,
+      moderator: section.moderator || tabs.some((tab) => tab.moderator),
+      routes: [
+        ...section.routes,
+        ...tabs.map((tab) => tab.route).filter(Boolean),
+      ],
+      plugins: [
+        ...section.plugins,
+        ...pluginFeatureItems(section.id)
+          .map((item) => item.plugin)
+          .filter(Boolean),
+        ...pluginTabs.map((t) => t.tab.plugin).filter(Boolean),
+      ],
+    };
+  });
+}

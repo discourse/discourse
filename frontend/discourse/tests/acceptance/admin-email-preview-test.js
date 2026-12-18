@@ -282,7 +282,7 @@ acceptance("Admin - email-preview", function (needs) {
 
     const controller = this.owner.lookup(
       "controller:admin-email.preview-digest"
-    );
+    ).state;
     const older = Promise.withResolvers();
     const previewStub = sinon.stub(EmailPreview, "findPreview");
     previewStub.onFirstCall().returns(older.promise);

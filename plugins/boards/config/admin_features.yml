@@ -1,0 +1,13 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: collaborate
+  item:
+    id: boards
+    icon: table-columns
+    current_href: /admin/plugins/boards
+    is_new: true
+    plugin: boards
+  tabs:
+  - id: boards

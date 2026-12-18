@@ -1,6 +1,22 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            blog:
+              name: Blog
+              description: Publish posts and announcements with discussion built in underneath.
+          tabs:
+            blog:
+              blogs:
+                name: Blogs
+              themes:
+                name: Themes
+              settings:
+                name: Settings
+      # END admin IA registry strings
       logs:
         staff_actions:
           actions:

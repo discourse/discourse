@@ -1,0 +1,9 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+tabs:
+- section: login-and-security
+  item: login-providers
+  tab:
+    id: apple
+    toggle_setting: sign_in_with_apple_enabled

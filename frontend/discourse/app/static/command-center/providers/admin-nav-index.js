@@ -515,8 +515,13 @@ export function formatAdminReportItem(report) {
 
 export function formatAdminSettingItem(
   setting,
-  { router, pluginsMap, settingPageMap }
+  { router, pluginsMap, settingPageMap, settingTitles }
 ) {
+  const home = settingTitles?.get(setting.setting);
+  if (home) {
+    return newNavigationSettingItem(setting, home);
+  }
+
   const dasherizedPluginName = setting.plugin?.replaceAll("_", "-");
   const plugin = dasherizedPluginName
     ? pluginsMap?.[dasherizedPluginName]
@@ -617,6 +622,37 @@ export function formatAdminSettingItem(
       setting.setting?.replaceAll("_", " "),
       setting.humanized_name,
       rootLabel,
+      description,
+      ...(setting.keywords || []),
+      "setting",
+      "site setting",
+    ].filter(Boolean),
+  };
+}
+
+// With the new admin navigation, a setting is named by its home in the new IA
+// and opens in All settings.
+function newNavigationSettingItem(setting, home) {
+  const settingName = setting.humanized_name || setting.setting;
+  const description = stripHtml(setting.description);
+
+  return {
+    id: `admin:setting:${setting.setting}`,
+    label: `${home} › ${settingName}`,
+    subtitle: description || i18n("command_center.subtitles.admin_setting"),
+    icon: "gear",
+    url: appendQueryParam(
+      getURL("/admin/all-settings"),
+      "filter",
+      setting.setting
+    ),
+    group: "admin_settings",
+    modes: ["default", "admin"],
+    keywords: [
+      setting.setting,
+      setting.setting?.replaceAll("_", " "),
+      setting.humanized_name,
+      home,
       description,
       ...(setting.keywords || []),
       "setting",

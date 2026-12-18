@@ -64,4 +64,43 @@ RSpec.describe Admin::AdminController do
       end
     end
   end
+
+  describe "new navigation pages" do
+    def status_for(user, path)
+      sign_in(user)
+      get path
+      response.status
+    end
+
+    it "serves admin-only pages to all staff, leaving the redirect to the app" do
+      %w[/admin/history /admin/recent-changes /admin/all-settings].each do |path|
+        expect(status_for(admin, path)).to eq(200), path
+        expect(status_for(moderator, path)).to eq(200), path
+      end
+    end
+
+    it "doesn't serve the new pages to non-staff" do
+      %w[/admin/history /admin/features/people/users /admin/dashboard].each do |path|
+        expect(status_for(Fabricate(:user), path)).to eq(404), path
+      end
+    end
+
+    it "serves feature pages to all staff, leaving what moderators can use to the app" do
+      %w[/admin/features /admin/features/people/users /admin/dashboard].each do |path|
+        expect(status_for(admin, path)).to eq(200), path
+        expect(status_for(moderator, path)).to eq(200), path
+      end
+    end
+
+    it "serves the app at /admin/dashboard while dashboard.json stays JSON" do
+      sign_in(admin)
+
+      get "/admin/dashboard"
+      expect(response.status).to eq(200)
+      expect(response.media_type).to eq("text/html")
+
+      get "/admin/dashboard.json"
+      expect(response.parsed_body).to be_a(Hash)
+    end
+  end
 end

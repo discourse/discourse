@@ -1,0 +1,246 @@
+// Spike: purpose-built forms and embedded pages for a tab, by `item/tab`.
+// `embedsPage`: today's page is rendered in place, replacing the "open
+// today's page" button. `ownsSettings`: the form shows the tab's settings, so
+// they are not listed as rows; the tab is then an editor, a section of the
+// feature's page. `count`: resolves to how many records a list holds, for
+// its tab's name.
+import AdminAboutYourSiteForm from "discourse/admin/components/admin-about-your-site-form";
+import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
+import Components from "discourse/admin/components/admin-config-areas/components";
+import EmojisList from "discourse/admin/components/admin-config-areas/emojis-list";
+import FlagsSwitch from "discourse/admin/components/admin-config-areas/flags-switch";
+import AdminEmailAdvancedTest from "discourse/admin/components/admin-email-advanced-test";
+import AdminEmailServerSettings from "discourse/admin/components/admin-email-server-settings";
+import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
+import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
+import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
+import AdminFeatureColorPalettes from "discourse/admin/components/admin-feature-color-palettes";
+import AdminFeatureDiscourseId from "discourse/admin/components/admin-feature-discourse-id";
+import AdminFeatureEmailPreview from "discourse/admin/components/admin-feature-email-preview";
+import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
+import AdminFeatureEmbedding from "discourse/admin/components/admin-feature-embedding";
+import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
+import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
+import AdminFeatureMcp from "discourse/admin/components/admin-feature-mcp";
+import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
+import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
+import AdminFeatureProblemChecks from "discourse/admin/components/admin-feature-problem-checks";
+import AdminFeatureReviewQueue from "discourse/admin/components/admin-feature-review-queue";
+import AdminFeatureReviewSettings from "discourse/admin/components/admin-feature-review-settings";
+import AdminFeatureRobotsTxt from "discourse/admin/components/admin-feature-robots-txt";
+import AdminFeatureSearchLogs from "discourse/admin/components/admin-feature-search-logs";
+import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-feature-staff-action-logs";
+import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes";
+import AdminFeatureUpcomingChanges from "discourse/admin/components/admin-feature-upcoming-changes";
+import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
+import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
+import AdminFeatureWatchedWords from "discourse/admin/components/admin-feature-watched-words";
+import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
+import AdminFeatureWhatsNew from "discourse/admin/components/admin-feature-whats-new";
+import AdminHeatPresets from "discourse/admin/components/admin-heat-presets";
+import AdminReports from "discourse/admin/components/admin-reports";
+import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
+import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
+import AdminScreenedUrls from "discourse/admin/components/admin-screened-urls";
+import AdminWelcomeBannerForm from "discourse/admin/components/admin-welcome-banner-form";
+import EmailLogsBounced from "discourse/admin/components/email-logs/bounced";
+import EmailLogsReceived from "discourse/admin/components/email-logs/received";
+import EmailLogsRejected from "discourse/admin/components/email-logs/rejected";
+import EmailLogsSent from "discourse/admin/components/email-logs/sent";
+import EmailLogsSkipped from "discourse/admin/components/email-logs/skipped";
+import ThemeSiteSettings from "discourse/admin/components/theme-site-settings";
+import Permalink from "discourse/admin/models/permalink";
+
+const areaForm = (area) => <template>
+  <AdminAreaSettings @area={{area}} @showBreadcrumb={{false}} />
+</template>;
+
+// Today's routes check these permissions; a tab renders the page only for
+// users who have them.
+const allowedIf = (permissions, Page) => <template>
+  <AdminFeatureAllowed @permissions={{permissions}}><Page
+    /></AdminFeatureAllowed>
+</template>;
+
+const watchedWords = (actionKey) => <template>
+  <AdminFeatureWatchedWords
+    @actionKey={{actionKey}}
+    @onChangeQueryParams={{@onChangeQueryParams}}
+    @queryParams={{@queryParams}}
+  />
+</template>;
+
+const embedding = (page) => <template>
+  <AdminFeatureEmbedding @page={{page}} />
+</template>;
+
+const mcp = (tab) => <template><AdminFeatureMcp @tab={{tab}} /></template>;
+
+const WATCHED_WORD_ACTIONS = [
+  "block",
+  "censor",
+  "require_approval",
+  "flag",
+  "replace",
+  "link",
+  "tag",
+  "silence",
+];
+
+const ADMIN_IA_FORMS = {
+  "about-your-site/general": {
+    component: AdminAboutYourSiteForm,
+    embedsPage: true,
+    ownsSettings: true,
+  },
+  "about-your-site/legal": {
+    component: areaForm("legal"),
+    embedsPage: true,
+    ownsSettings: true,
+  },
+  "about-your-site/site-admin": {
+    component: areaForm("site_admin"),
+    embedsPage: true,
+    ownsSettings: true,
+  },
+  "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
+  "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
+  "branding/color-palettes": {
+    component: AdminFeatureColorPalettes,
+    embedsPage: true,
+  },
+  "composer/form-templates": {
+    component: AdminFeatureFormTemplates,
+    embedsPage: true,
+  },
+  "discussion/posting": { component: AdminHeatPresets },
+  "email-logs/sent": { component: EmailLogsSent, embedsPage: true },
+  "email-logs/skipped": { component: EmailLogsSkipped, embedsPage: true },
+  "email-logs/bounced": { component: EmailLogsBounced, embedsPage: true },
+  "email-logs/received": { component: EmailLogsReceived, embedsPage: true },
+  "email-logs/rejected": { component: EmailLogsRejected, embedsPage: true },
+  "email-settings/advanced-test": {
+    component: AdminEmailAdvancedTest,
+    embedsPage: true,
+  },
+  "email-settings/preview": {
+    component: AdminFeatureEmailPreview,
+    embedsPage: true,
+  },
+  "email-settings/templates": {
+    component: AdminFeatureEmailTemplates,
+    embedsPage: true,
+  },
+  "email-settings/server": {
+    component: AdminEmailServerSettings,
+    embedsPage: true,
+  },
+  "embed-on-your-site/hosts": {
+    component: embedding("hosts"),
+    embedsPage: true,
+  },
+  "embed-on-your-site/posts-and-topics": {
+    component: embedding("posts-and-topics"),
+    embedsPage: true,
+  },
+  "embed-on-your-site/crawlers": {
+    component: embedding("crawlers"),
+    embedsPage: true,
+  },
+  "emoji-and-reactions/emoji": { component: EmojisList, embedsPage: true },
+  "login-and-authentication/discourse-id": {
+    component: AdminFeatureDiscourseId,
+    embedsPage: true,
+  },
+  "logs-and-screening/screened-emails": {
+    component: allowedIf(["can_see_emails"], AdminScreenedEmails),
+    embedsPage: true,
+  },
+  "logs-and-screening/screened-ips": {
+    component: allowedIf(["can_see_ip"], AdminScreenedIpAddresses),
+    embedsPage: true,
+  },
+  "logs-and-screening/staff-actions": {
+    component: AdminFeatureStaffActionLogs,
+    embedsPage: true,
+  },
+  "logs-and-screening/screened-urls": {
+    component: AdminScreenedUrls,
+    embedsPage: true,
+  },
+  "logs-and-screening/search-logs": {
+    component: AdminFeatureSearchLogs,
+    embedsPage: true,
+  },
+  ...Object.fromEntries(
+    [
+      "capabilities",
+      "access",
+      "oauth-clients",
+      "authorizations",
+      "activity",
+    ].map((tab) => [
+      `mcp-server/${tab}`,
+      { component: mcp(tab), embedsPage: true },
+    ])
+  ),
+  "moderation/flags": { component: FlagsSwitch, embedsPage: true },
+  "themes-and-components/components": {
+    component: Components,
+    embedsPage: true,
+  },
+  "themes-and-components/themes": {
+    component: AdminFeatureThemes,
+    embedsPage: true,
+  },
+  "themes-and-components/theme-site-settings": {
+    component: ThemeSiteSettings,
+    embedsPage: true,
+  },
+  "welcome-banner/settings": {
+    component: AdminWelcomeBannerForm,
+    embedsPage: true,
+  },
+  "groups/all-groups": { component: AdminFeatureGroups, embedsPage: true },
+  "webhooks/settings": { component: AdminFeatureWebhooks, embedsPage: true },
+  "users/all-users": { component: AdminFeatureUsers, embedsPage: true },
+  "users/user-fields": { component: AdminFeatureUserFields, embedsPage: true },
+  "updates/upcoming-changes": {
+    component: AdminFeatureUpcomingChanges,
+    embedsPage: true,
+  },
+  "updates/what-s-new": { component: AdminFeatureWhatsNew, embedsPage: true },
+  "plugins/settings": {
+    component: AdminFeaturePlugins,
+    embedsPage: true,
+  },
+  "reports/reports": { component: AdminReports, embedsPage: true },
+  "problem-checks/settings": {
+    component: AdminFeatureProblemChecks,
+    embedsPage: true,
+  },
+  "review/queue": { component: AdminFeatureReviewQueue, embedsPage: true },
+  "review/settings": {
+    component: AdminFeatureReviewSettings,
+    embedsPage: true,
+  },
+  "permalinks/permalinks": {
+    component: AdminFeaturePermalinks,
+    embedsPage: true,
+    count: async () => (await Permalink.findAll()).length,
+  },
+  "tracking-and-seo/robots-txt": {
+    component: AdminFeatureRobotsTxt,
+    embedsPage: true,
+  },
+  ...Object.fromEntries(
+    WATCHED_WORD_ACTIONS.map((actionKey) => [
+      `watched-words/${actionKey.replace("_", "-")}`,
+      { component: watchedWords(actionKey), embedsPage: true },
+    ])
+  ),
+};
+
+export function adminIaForm(item, tab) {
+  return ADMIN_IA_FORMS[`${item?.id}/${tab.id}`];
+}

@@ -2,22 +2,34 @@ plugins:
   discourse_narrative_bot_enabled:
     default: true
     client: true
+    admin_tab: discobot/settings
+    admin_level: common
   disable_discourse_narrative_bot_welcome_post:
     default: true
+    admin_tab: discobot/settings
+    admin_level: common
   discourse_narrative_bot_welcome_post_type:
     default: 'new_user_track'
     enum: 'DiscourseNarrativeBot::WelcomePostTypeSiteSetting'
+    admin_tab: discobot/settings
+    admin_level: common
   discourse_narrative_bot_skip_tutorials:
     default: ''
     type: list
     hidden: true
   discourse_narrative_bot_welcome_post_delay:
     default: 0
+    admin_tab: discobot/settings
+    admin_level: common
   discourse_narrative_bot_ignored_usernames:
     default: 'discourse'
     type: list
+    admin_tab: discobot/settings
+    admin_level: common
   discourse_narrative_bot_disable_public_replies:
     default: false
+    admin_tab: discobot/settings
+    admin_level: common
 
 uncategorized:
   send_welcome_message:

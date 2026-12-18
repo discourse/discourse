@@ -1,6 +1,20 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            patreon:
+              name: Patreon
+              description: Sync patrons into groups so supporters get access.
+          tabs:
+            patreon:
+              filters:
+                name: Filters
+              settings:
+                name: Settings
+      # END admin IA registry strings
       site_settings:
         categories:
           discourse_patreon: "Discourse Patreon"

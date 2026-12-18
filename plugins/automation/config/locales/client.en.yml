@@ -1,6 +1,20 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            automation:
+              name: Automation
+              description: Ready-made scripts that run on triggers, like auto-tagging or closing old topics.
+          tabs:
+            automation:
+              automations:
+                name: Automations
+              settings:
+                name: Settings
+      # END admin IA registry strings
       api:
         scopes:
           descriptions:

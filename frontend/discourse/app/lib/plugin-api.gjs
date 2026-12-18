@@ -45,6 +45,10 @@ import { registerCustomUserNavMessagesDropdownRow } from "discourse/controllers/
 import { addUsernameSelectorDecorator } from "discourse/helpers/decorate-username-selector";
 import { registerReviewableStatusName } from "discourse/helpers/reviewable-status";
 import { addBeforeAuthCompleteCallback } from "discourse/instance-initializers/auth-complete";
+import {
+  addAdminFeature,
+  addAdminFeatureTab,
+} from "discourse/lib/admin-ia-plugin-features";
 import { registerAdminPluginConfigNav } from "discourse/lib/admin-plugin-config-nav";
 import { registerPluginHeaderActionComponent } from "discourse/lib/admin-plugin-header-actions";
 import { registerReportModeComponent } from "discourse/lib/admin-report-additional-modes";
@@ -2943,6 +2947,81 @@ class _PluginApi {
    */
   addAdminSidebarSectionLink(sectionName, link) {
     addAdminSidebarSectionLink(sectionName, link);
+  }
+
+  /**
+   * EXPERIMENTAL. Do not use.
+   * Adds a feature to a section of the new admin navigation
+   * (`admin_new_navigation`). Tabs either list site settings to show in place
+   * or open an existing admin page. A feature whose section doesn't exist is
+   * listed under "Other pages" in the admin sidebar.
+   *
+   * Names and descriptions are looked up by id, like site settings: ship
+   * `admin_js.admin.new_navigation.registry.items.<item_id>.{name,description}`
+   * and `...registry.tabs.<item_id>.<tab_id>.name` in the plugin's
+   * client locale file (ids with `-` become `_`), or pass `name` and
+   * `description` strings, which win.
+   *
+   * ```javascript
+   * api.addAdminFeature({
+   *   section: "writing",
+   *   after: "composer",
+   *   item: {
+   *     id: "polls",
+   *     icon: "chart-bar",
+   *     plugin: "poll",
+   *     toggleSetting: "poll_enabled",
+   *   },
+   *   tabs: [
+   *     { id: "settings", settings: { common: ["poll_enabled"], advanced: ["poll_maximum_options"] } },
+   *     { id: "reports", route: "adminPlugins.show.poll-reports", routeModels: ["poll"] },
+   *   ],
+   * });
+   * ```
+   *
+   * @param {Object} feature
+   * @param {string} feature.section - The id of an admin IA section.
+   * @param {string} [feature.after] - The id of the item to follow; last if missing.
+   * @param {Object} feature.item - `id`, `icon`, the `plugin` id whose admin
+   * pages the feature covers, and optionally `name`, `description`,
+   * `toggleSetting` (the setting that switches it on), `isNew`, `ai`,
+   * `workspace` (`true` for a product with its own navigation: its card
+   * opens the product's admin page).
+   * @param {Object[]} feature.tabs - `id`, optionally `name`, `moderator`
+   * (moderators can use the tab; the feature then shows in Moderation),
+   * `toggleSetting`, and either `settings` (names, or `{ common, advanced,
+   * legacy }`) or a `route` (with `routeModels`, `covers`) or `href`.
+   * Settings become a section of the feature's page and a page of records
+   * stays a tab; set `kind` (`"settings"`, `"editor"` or `"list"`) when a
+   * tab is not what its options suggest.
+   */
+  addAdminFeature(feature) {
+    addAdminFeature(feature);
+  }
+
+  /**
+   * EXPERIMENTAL. Do not use.
+   * Adds a tab to an existing feature of the new admin navigation, e.g. a
+   * plugin's settings on a core feature. Strings and tab options as in
+   * `addAdminFeature`.
+   *
+   * ```javascript
+   * api.addAdminFeatureTab({
+   *   section: "writing",
+   *   item: "composer",
+   *   after: "formatting",
+   *   tab: { id: "polls", toggleSetting: "poll_enabled", settings: ["poll_enabled"] },
+   * });
+   * ```
+   *
+   * @param {Object} feature
+   * @param {string} feature.section - The id of the item's section.
+   * @param {string} feature.item - The id of the item.
+   * @param {string} [feature.after] - The id of the tab to follow; last if missing.
+   * @param {Object} feature.tab
+   */
+  addAdminFeatureTab(feature) {
+    addAdminFeatureTab(feature);
   }
 
   /**

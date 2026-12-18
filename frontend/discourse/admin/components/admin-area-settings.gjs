@@ -43,7 +43,7 @@ export default class AdminAreaSettings extends Component {
 
   @action
   adminSettingsFilterChangedCallback(filterData) {
-    this.args.adminSettingsFilterChangedCallback(filterData.filter);
+    this.args.adminSettingsFilterChangedCallback?.(filterData.filter);
   }
 
   @bind
@@ -55,6 +55,7 @@ export default class AdminAreaSettings extends Component {
           filter_area: this.args.area,
           plugin: this.args.plugin,
           categories: this.args.categories,
+          filter_names: this.args.names,
         },
       });
       const siteSettings = result.site_settings.map((setting) =>
@@ -125,10 +126,12 @@ export default class AdminAreaSettings extends Component {
       class="content-body admin-config-area__settings admin-detail pull-left"
       {{didUpdate this.reloadSettings @plugin}}
       {{didUpdate this.reloadSettings @area}}
+      {{didUpdate this.reloadSettings @names}}
     >
       {{#if this.showSettings}}
         <AdminFilteredSiteSettings
           @formKitRows={{@formKitRows}}
+          @hideFilter={{@hideFilter}}
           @initialFilter={{this.filter}}
           @onFilterChanged={{this.adminSettingsFilterChangedCallback}}
           @settings={{this.settings}}

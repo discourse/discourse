@@ -1,0 +1,14 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: collaborate
+  after: boards
+  item:
+    id: assign
+    icon: user-tag
+    current_href: /admin/plugins/discourse-assign
+    plugin: discourse-assign
+    toggle_setting: assign_enabled
+  tabs:
+  - id: settings

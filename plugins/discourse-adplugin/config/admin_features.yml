@@ -1,0 +1,23 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: monetization
+  item:
+    id: ads
+    icon: rectangle-ad
+    current_href: /admin/plugins/discourse-adplugin
+    plugin: discourse-adplugin
+    toggle_setting: discourse_adplugin_enabled
+  tabs:
+  - id: ad-slots
+  - id: house-ads
+    route: adminPlugins.show.houseAds
+    route_models:
+    - discourse-adplugin
+    plugin: discourse-adplugin
+  - id: dfp-gam
+    route: adminPlugins.show.dfpSettings
+    route_models:
+    - discourse-adplugin
+    plugin: discourse-adplugin

@@ -2,15 +2,27 @@ plugins:
   lti_enabled:
     default: false
     validator: "AuthProviderCredentialsValidator"
+    admin_tab: login-providers/lti
+    admin_level: common
   lti_authorization_endpoint:
     default: ""
+    admin_tab: login-providers/lti
+    admin_level: common
   lti_client_ids: 
     type: list
     default: ""
+    admin_tab: login-providers/lti
+    admin_level: common
   lti_platform_issuer_id:
     default: ""
+    admin_tab: login-providers/lti
+    admin_level: common
   lti_platform_public_key:
     default: ""
     textarea: true
+    admin_tab: login-providers/lti
+    admin_level: common
   lti_email_verified:
     default: false
+    admin_tab: login-providers/lti
+    admin_level: common

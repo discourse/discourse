@@ -4,8 +4,4 @@ export default class ReviewSettings extends DiscourseRoute {
   model() {
     return this.store.find("reviewable-settings");
   }
-
-  setupController(controller, model) {
-    controller.set("settings", model);
-  }
 }

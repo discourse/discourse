@@ -1,47 +1,9 @@
-import { tracked } from "@glimmer/tracking";
 import Controller from "@ember/controller";
-import { action } from "@ember/object";
-import { service } from "@ember/service";
-import { isEmpty } from "@ember/utils";
-import EmailPreview from "discourse/admin/models/email-preview";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import { i18n } from "discourse-i18n";
-
-const TEMPLATE_PREVIEW_PREFIX = "template:";
+import { dependentKeyCompat } from "@ember/object/compat";
+import { getOwner } from "@ember/owner";
+import EmailPreviewState from "discourse/admin/lib/email-preview-state";
 
 export default class AdminEmailPreviewDigestController extends Controller {
-  @service currentUser;
-  @service dialog;
-  @service siteSettings;
-
-  /** @type {EmailPreview | null} */
-  @tracked model = null;
-
-  /** @type {string | null | undefined} */
-  @tracked username = null;
-
-  /** @type {string | null} */
-  @tracked lastSeen = null;
-
-  /** @type {string | null} */
-  @tracked locale = null;
-
-  /** @type {string | null} */
-  @tracked email = null;
-  @tracked emailType = "digest";
-  @tracked themeId = "";
-  @tracked showHtml = true;
-  @tracked loading = false;
-  @tracked sendingEmail = false;
-
-  /** @type {import("discourse/admin/models/email-preview").EmailPreviewCatalog} */
-  @tracked
-  previewTypes = {
-    message_types: [],
-    email_templates: [],
-    branding_themes: [],
-  };
-
   queryParams = [
     "username",
     { lastSeen: "last_seen_at" },
@@ -50,203 +12,53 @@ export default class AdminEmailPreviewDigestController extends Controller {
     { themeId: "theme_id" },
   ];
 
-  #renderedKey = tracked(null);
-  #sentKey = tracked(null);
-  #requestId = 0;
+  state = new EmailPreviewState(getOwner(this));
 
-  get availableLocales() {
-    return this.siteSettings.available_locales;
+  /** @type {string | null | undefined} */
+  @dependentKeyCompat
+  get username() {
+    return this.state.username;
   }
 
-  get emailTypes() {
-    const types = this.previewTypes.message_types.map((type) => ({
-      name: type.title,
-      value: type.id,
-    }));
-    const selectedTemplate =
-      this.isTemplatePreview &&
-      this.previewTypes.email_templates.find(
-        (template) =>
-          `${TEMPLATE_PREVIEW_PREFIX}${template.id}` === this.emailType
-      );
-    if (selectedTemplate) {
-      types.push({
-        name: i18n("admin.email.preview_types.template", {
-          name: selectedTemplate.title,
-        }),
-        value: this.emailType,
-      });
-    }
-    return types;
+  set username(value) {
+    this.state.username = value;
   }
 
-  get brandingThemes() {
-    return this.previewTypes.branding_themes.map((theme) => ({
-      name: theme.title,
-      value: String(theme.id),
-    }));
+  /** @type {string | null} */
+  @dependentKeyCompat
+  get lastSeen() {
+    return this.state.lastSeen;
   }
 
-  get #previewParams() {
-    return {
-      username: this.username,
-      lastSeen: this.lastSeen,
-      emailType: this.emailType,
-      locale: this.locale,
-      themeId: this.themeId,
-    };
+  set lastSeen(value) {
+    this.state.lastSeen = value;
   }
 
-  get previewStale() {
-    return this.#renderedKey.value !== this.#previewKey();
+  @dependentKeyCompat
+  get emailType() {
+    return this.state.emailType;
   }
 
-  get sentEmail() {
-    return this.#sentKey.value === this.#sendKey();
+  set emailType(value) {
+    this.state.emailType = value;
   }
 
-  get isDigest() {
-    return this.emailType === "digest";
+  /** @type {string | null} */
+  @dependentKeyCompat
+  get locale() {
+    return this.state.locale;
   }
 
-  get isTemplatePreview() {
-    return this.emailType?.startsWith(TEMPLATE_PREVIEW_PREFIX);
+  set locale(value) {
+    this.state.locale = value;
   }
 
-  get htmlEmpty() {
-    return isEmpty(this.model?.html_content);
+  @dependentKeyCompat
+  get themeId() {
+    return this.state.themeId;
   }
 
-  get sendEmailDisabled() {
-    return (
-      isEmpty(this.email) ||
-      this.sendingEmail ||
-      this.loading ||
-      this.previewStale
-    );
-  }
-
-  get missingTranslationsWarning() {
-    const keys = this.model?.missing_translations;
-    if (!keys?.length) {
-      return null;
-    }
-    return i18n("admin.email.preview_missing_translations", {
-      count: keys.length,
-      keys: keys.join(", "),
-    });
-  }
-
-  cancelPending() {
-    ++this.#requestId;
-    this.loading = false;
-    this.sendingEmail = false;
-    this.#sentKey.value = null;
-  }
-
-  resetForPreview(previewParams, previewTypes, hasPreview) {
-    this.cancelPending();
-    Object.assign(this, previewParams);
-    this.previewTypes = previewTypes;
-    this.showHtml = true;
-    this.#renderedKey.value = hasPreview ? this.#previewKey() : null;
-  }
-
-  @action
-  toggleShowHtml(event) {
-    event?.preventDefault();
-    this.showHtml = !this.showHtml;
-  }
-
-  @action
-  updateEmailType(emailType) {
-    this.emailType = emailType;
-  }
-
-  @action
-  updateLocale(locale) {
-    this.locale = locale || null;
-  }
-
-  @action
-  updateUsername(selected) {
-    this.username = selected[0] ?? null;
-  }
-
-  @action
-  updateTheme(themeId) {
-    this.themeId = themeId ? String(themeId) : "";
-  }
-
-  @action
-  async refresh() {
-    this.cancelPending();
-    const requestId = this.#requestId;
-    this.loading = true;
-
-    if (!this.username) {
-      this.username = this.currentUser.username;
-    }
-
-    const previewKey = this.#previewKey();
-    try {
-      const email = await EmailPreview.findPreview(this.#previewParams);
-      if (requestId === this.#requestId) {
-        this.model = email;
-        this.#renderedKey.value = previewKey;
-      }
-    } catch (error) {
-      if (requestId === this.#requestId) {
-        this.#renderedKey.value = null;
-        popupAjaxError(error);
-      }
-    } finally {
-      if (requestId === this.#requestId) {
-        this.loading = false;
-      }
-    }
-  }
-
-  @action
-  async sendEmail() {
-    if (this.sendEmailDisabled) {
-      return;
-    }
-
-    const requestId = this.#requestId;
-    const sendKey = this.#sendKey();
-    this.sendingEmail = true;
-    this.#sentKey.value = null;
-
-    try {
-      const result = await EmailPreview.sendPreview({
-        ...this.#previewParams,
-        email: this.email,
-      });
-      if (requestId !== this.#requestId || sendKey !== this.#sendKey()) {
-        return;
-      }
-      if (result.errors) {
-        this.dialog.alert(result.errors);
-      } else {
-        this.#sentKey.value = sendKey;
-      }
-    } catch (error) {
-      if (requestId === this.#requestId && sendKey === this.#sendKey()) {
-        popupAjaxError(error);
-      }
-    } finally {
-      if (requestId === this.#requestId) {
-        this.sendingEmail = false;
-      }
-    }
-  }
-
-  #previewKey() {
-    return JSON.stringify(this.#previewParams);
-  }
-
-  #sendKey() {
-    return JSON.stringify([this.#previewParams, this.email]);
+  set themeId(value) {
+    this.state.themeId = value;
   }
 }

@@ -1,6 +1,15 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          tabs:
+            composer:
+              polls:
+                name: Polls
+                description: Let members add polls to their posts.
+      # END admin IA registry strings
       site_settings:
         categories:
           poll: "Discourse Poll"

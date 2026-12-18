@@ -1,0 +1,13 @@
+# Spike: this plugin's features in the new admin navigation (admin_new_navigation).
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+tabs:
+- section: login-and-security
+  item: login-providers
+  after: microsoft
+  tab:
+    id: oauth2
+    route: adminConfig.login.plugin-tab
+    route_models:
+    - oauth2
+    toggle_setting: oauth2_enabled

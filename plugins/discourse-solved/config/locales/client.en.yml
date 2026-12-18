@@ -1,6 +1,18 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            solved:
+              name: Solved
+              description: Mark the reply that answered a question, so the next person finds it fast.
+          tabs:
+            solved:
+              settings:
+                name: Settings
+      # END admin IA registry strings
       site_settings:
         categories:
           discourse_solved: "Discourse Solved"

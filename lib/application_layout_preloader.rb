@@ -123,6 +123,24 @@ class ApplicationLayoutPreloader
           end,
       )
     end
+
+    if preload_admin_features?
+      @preloaded["adminFeatures"] = MultiJson.dump(admin_features)
+      @preloaded["adminTabSettings"] = MultiJson.dump(SiteSetting.admin_tab_settings)
+    end
+  end
+
+  def preload_admin_features?
+    @guardian.is_staff? && SiteSetting.admin_new_navigation
+  end
+
+  # Features plugins add to the new admin navigation, for its registry.
+  def admin_features
+    files = Discourse.plugins_sorted_by_name(enabled_only: false).map(&:admin_features)
+    {
+      features: files.flat_map { _1[:features] || [] },
+      tabs: files.flat_map { _1[:tabs] || [] },
+    }.deep_transform_keys { _1.to_s.camelize(:lower) }
   end
 
   def preload_anonymous_data
