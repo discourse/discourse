@@ -50,6 +50,10 @@ class Upload < ActiveRecord::Base
 
   validates_with UploadValidator
 
+  def original_filename=(filename)
+    super(FileHelper.short_filename(filename))
+  end
+
   before_destroy do
     UserProfile.where(card_background_upload_id: id).update_all(card_background_upload_id: nil)
     UserProfile.where(profile_background_upload_id: id).update_all(

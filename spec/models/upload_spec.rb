@@ -322,6 +322,12 @@ RSpec.describe Upload do
     expect(created_upload.extension).to eq("png")
   end
 
+  it "shortens original filenames while preserving the extension" do
+    created_upload = Fabricate(:upload, original_filename: "#{"中" * 300}.png")
+
+    expect(created_upload.reload.original_filename).to eq("#{"中" * 251}.png")
+  end
+
   it "creates an invalid upload when the filename is blank" do
     SiteSetting.authorized_extensions = "*"
     created_upload = UploadCreator.new(attachment, nil).create_for(user_id)
