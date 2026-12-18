@@ -336,19 +336,6 @@ class NewPostManager
 
   private
 
-<<<<<<< refs/backport/target
-  def build_validation_post(raw:)
-    Post.new(
-      raw: raw,
-      topic_id: @args[:topic_id],
-      user: @user,
-      acting_user: @args[:acting_user] || @user,
-      skip_validation: @args[:skip_validations],
-    )
-  end
-
-=======
->>>>>>> refs/backport/source
   def oversized_raw_result
     return if @args[:skip_validations]
 

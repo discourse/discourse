@@ -6,22 +6,11 @@ class PostValidator < ActiveModel::Validator
       (record.acting_user&.admin? && Discourse.static_doc_topic_ids.include?(record.topic_id))
   end
 
-<<<<<<< refs/backport/target
-  def self.max_post_length_for(_record)
-    SiteSetting.max_post_length
-  end
-
-=======
->>>>>>> refs/backport/source
   def self.raw_exceeds_max_length?(record)
     return false if record.skip_validation
+    return false if record.raw.to_s.length <= SiteSetting.max_post_length
 
-    length = record.raw.to_s.length
-    return false if length <= SiteSetting.max_post_length
-    return false if skips_content_validation?(record)
-
-    overhead = record.system_generated_post_length_overhead_for_validation
-    length > SiteSetting.max_post_length + (overhead.positive? ? overhead : 0)
+    !skips_content_validation?(record)
   end
 
   def validate(record)

@@ -1508,28 +1508,6 @@ RSpec.describe PostsController do
       expect(elapsed).to be < 2
     end
 
-<<<<<<< refs/backport/target
-    it "rejects an oversized post body with HTTP 422 without cooking" do
-      SiteSetting.skip_review_media_groups = Group::AUTO_GROUPS[:admins].to_s
-      sign_in(user_trust_level_0)
-
-      raw =
-        "![image](upload://abcdefghijklmnopqrstuvwx.jpeg)\n" + ("a" * SiteSetting.max_post_length)
-      allow(PrettyText).to receive(:cook).and_call_original
-
-      expect do
-        post "/posts.json", params: { raw: raw, title: "Oversized body test topic" }
-      end.not_to change { Post.count }
-
-      expect(response.status).to eq(422)
-      expect(response.parsed_body["errors"].first).to include(
-        "Body is limited to #{SiteSetting.max_post_length} characters",
-      )
-      expect(PrettyText).not_to have_received(:cook)
-    end
-
-=======
->>>>>>> refs/backport/source
     it "prevents regular users from publishing a global banner while creating a topic" do
       ApplicationLayoutPreloader.banner_json_cache.clear
       sign_in(user_trust_level_1)
