@@ -309,14 +309,20 @@ after_initialize do
   # DISCOURSE POST EVENT
 
   require_relative "app/jobs/regular/discourse_post_event_bulk_invite"
-  require_relative "jobs/regular/discourse_post_event/bump_topic"
-  require_relative "jobs/regular/discourse_post_event/send_reminder"
-  require_relative "jobs/regular/discourse_post_event/warm_event_onebox"
-  require_relative "jobs/regular/discourse_post_event/warm_livestream_onebox"
-  require_relative "jobs/regular/discourse_post_event/warm_recording_onebox"
-  require_relative "jobs/regular/discourse_post_event/refresh_event_oneboxes"
-  require_relative "jobs/regular/discourse_post_event/publish_livestream_chat_transcript"
-  require_relative "jobs/onceoff/backfill_event_oneboxes"
+  reloadable_patch do
+    %w[
+      jobs/regular/discourse_post_event/bump_topic
+      jobs/regular/discourse_post_event/send_reminder
+      jobs/regular/discourse_post_event/warm_event_onebox
+      jobs/regular/discourse_post_event/warm_livestream_onebox
+      jobs/regular/discourse_post_event/warm_recording_onebox
+      jobs/regular/discourse_post_event/refresh_event_oneboxes
+      jobs/regular/discourse_post_event/publish_livestream_chat_transcript
+      jobs/onceoff/backfill_event_oneboxes
+    ].each do |file|
+      load "#{__dir__}/#{file}.rb" # rubocop:disable Discourse/Plugins/UseRequireRelative
+    end
+  end
   require_relative "lib/discourse_events/events/chat_channel_sync"
   require_relative "lib/discourse_events/events/email_renderer"
   require_relative "lib/discourse_events/events/excerpt"
@@ -649,10 +655,16 @@ after_initialize do
 
   # DISCOURSE CALENDAR
 
-  require_relative "jobs/scheduled/create_holiday_events"
-  require_relative "jobs/scheduled/delete_expired_event_posts"
-  require_relative "jobs/scheduled/monitor_event_dates"
-  require_relative "jobs/scheduled/update_holiday_usernames"
+  reloadable_patch do
+    %w[
+      jobs/scheduled/create_holiday_events
+      jobs/scheduled/delete_expired_event_posts
+      jobs/scheduled/monitor_event_dates
+      jobs/scheduled/update_holiday_usernames
+    ].each do |file|
+      load "#{__dir__}/#{file}.rb" # rubocop:disable Discourse/Plugins/UseRequireRelative
+    end
+  end
 
   register_post_custom_field_type(DiscourseEvents::CALENDAR_CUSTOM_FIELD, :string)
   register_post_custom_field_type(DiscourseEvents::GROUP_TIMEZONES_CUSTOM_FIELD, :json)
