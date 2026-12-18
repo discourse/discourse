@@ -9,7 +9,7 @@ documentation:
     hidden: true
     client: true
     upcoming_change:
-      status: "experimental"
+      status: "alpha"
       impact: "other,all_members"
       learn_more_url: "https://meta.discourse.org/t/-/403366"
   documentation_index_editor:

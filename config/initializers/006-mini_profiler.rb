@@ -83,6 +83,23 @@ if defined?(Rack::MiniProfiler) && defined?(Rack::MiniProfiler::Config)
 
   Rack::MiniProfiler.config.position = "right"
 
+  # Sit the badge below the header and match its colours. These travel with the
+  # profiler script, so visitors who can't see the profiler don't load them.
+  Rack::MiniProfiler.config.css_variables = {
+    top_offset: "var(--header-offset)",
+    # z("header") - 1, so header dropdowns stay on top
+    z_index: 999,
+    badge_background: "var(--header_background)",
+    badge_color: "var(--header_primary)",
+    # --header_primary-medium is too faint for small text on light headers
+    badge_muted_color: "color-mix(in srgb, var(--header_primary) 72%, var(--header_background))",
+    badge_border_color: "var(--header_primary-low)",
+    badge_accent_color: "var(--tertiary)",
+  }
+
+  # SQL backtrace capture is costly; opt in per session with pp=normal-backtrace or pp=full-backtrace
+  Rack::MiniProfiler.config.default_backtrace_level = :none
+
   Rack::MiniProfiler.config.backtrace_ignores ||= []
   Rack::MiniProfiler.config.backtrace_ignores << %r{lib/rack/message_bus.rb}
   Rack::MiniProfiler.config.backtrace_ignores << %r{config/initializers/silence_logger}

@@ -17,7 +17,6 @@ sv:
     unassign_on_close: "Ta automatiskt bort tilldelningen av ämnet när det stängs. OBS: Inget spårningsinlägg skapas."
     reassign_on_open: "När ett ämne öppnas, återanvisa till tidigare tilldelade användare/grupper"
     invite_on_assign: "När ett personligt meddelande tilldelas en användare eller grupp bjuds mottagaren in, om den inte redan deltar."
-    assign_mailer: "När ett e-postmeddelande om tilldelningar ska skickas"
     remind_assigns: "Påminn användare om väntande tilldelningar."
     remind_assigns_frequency: "Hur ofta användare påminns om tilldelade ämnen."
     pending_assign_reminder_threshold: "Antal väntande tilldelningar som utlöser en påminnelse."

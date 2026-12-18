@@ -168,7 +168,6 @@ zh_TW:
       email_frequency:
         description: "只有在過去 15 分鐘內沒有見到您，我們才會給您發送電子郵件。"
         never: "永不"
-        title: "當我收到聊天私信或群聊時向我發送電子郵件"
         when_away: "僅在離開時"
       header_indicator_preference:
         title: "在標題中顯示活動指示器"

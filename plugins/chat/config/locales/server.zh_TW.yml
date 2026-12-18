@@ -298,17 +298,11 @@ zh_TW:
         chat_channel_and_dm: "[%{site_name}] %{channel} 中和來自 %{name} 的新消息"
         chat_channel_and_dm_improved: "%{channel} 中來自 %{name} 的新消息"
       unsubscribe: "此聊天總結在您離開時從%{site_link}發送。更改您的%{email_preferences_link}，或者%{unsubscribe_link}以退訂。"
-      unsubscribe_no_link: "此聊天總結在您離開時從%{site_link}發送。更改您的%{email_preferences_link}。"
       view_messages:
         other: "查看 %{count} 則訊息"
       view_more:
         other: "再查看 %{count} 則訊息"
       your_chat_settings: "聊天電子郵件偏好設置"
-  unsubscribe:
-    chat_summary:
-      select_title: "將聊天摘要電子郵件設置為："
-      never: 永不
-      when_away: 僅在離開時
   category:
     cannot_delete:
       has_chat_channels: "無法刪除此分類，因為它有關聯的聊天頻道。"

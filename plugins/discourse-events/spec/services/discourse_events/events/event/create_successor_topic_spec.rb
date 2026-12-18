@@ -844,6 +844,11 @@ RSpec.describe DiscourseEvents::Events::Event::CreateSuccessorTopic do
     first_prefix = "#{I18n.t("js.post.continue_discussion", postLink: first_link)}\n\n"
 
     expect(first_prefix).to start_with("Continuing the discussion from ")
+    continuation_line = second_post.raw.lines.first
+    expect(continuation_line).to include("archived event on 2027-01-02")
+    expect(continuation_line).not_to include("\\(")
+    expect(continuation_line).not_to include("\\)")
+
     expect(second_post.raw).to include("\n\n[event")
     expect(second_post.raw).to start_with(first_prefix)
     expect(second_post.raw).to include("Original meeting notes.")

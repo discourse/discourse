@@ -18,11 +18,33 @@ es:
         providers: "Proveedores"
         providers_description: "Configura las integraciones con proveedores de chat"
       add_provider: "Añadir proveedor"
+      view_provider_settings: "Ver ajustes del proveedor"
       more_providers: "Más"
+      confirm_setup_provider: "¿Seguro que quieres activar el proveedor %{provider}? Puedes desactivarlo más tarde en la pestaña Ajustes."
+      setup_provider_modal:
+        title: "Configurar el proveedor %{provider}"
+        setup_instructions: "Proporciona los siguientes datos para configurar el proveedor %{provider}. %{additionalInstructions}"
+        confirm_setup: "Confirmar configuración"
+        success: "Proveedor %{provider} configurado correctamente"
+        slack:
+          instructions: "Se requiere el token de acceso o la URL del webhook saliente."
+          at_least_one_required: "Introduce un token de acceso o una URL de webhook saliente."
+          access_token:
+            title: "Token de acceso"
+            description: "El token de acceso OAuth del bot de Slack"
+          outbound_webhook_url:
+            title: "URL del webhook saliente"
+            description: "La URL del webhook saliente de Slack"
+        telegram:
+          instructions: "El token de acceso se validará al guardar."
+          access_token:
+            title: "Token de acceso"
+            description: "El token de acceso del bot de Telegram proporcionado por BotFather"
       empty_state:
         title: "Conecta tu plataforma de chat"
         body: "Envía notificaciones de Discourse al chat de tu equipo. Elige un proveedor para empezar."
       channels_title: "Canales"
+      channels_description: "Configura los canales del proveedor %{provider}."
       no_channels: "Aún no se ha configurado ningún canal."
       channel_actions: "Acciones del canal"
       add_first_channel: "Añade tu primer canal de %{provider}"
@@ -92,6 +114,8 @@ es:
               title: Canal
               help: "Por ejemplo, #canal o @nombredeusuario"
           errors:
+            at_least_one_required: "Introduce un token de acceso o una URL de webhook saliente."
+            invalid_webhook_url: "La URL del webhook saliente debe ser un enlace https://hooks.slack.com/services/... válido."
             auth_error: "El token de autenticación proporcionado no es válido"
             action_prohibited: "Este bot no tiene permiso para publicar en ese canal."
             channel_not_found: "El canal especificado no existe en Slack"
@@ -105,8 +129,12 @@ es:
               title: ID del chat
               help: Un número que el bot te ha dado o un identificador de canal de difusión en forma de @nombredelcanal
           errors:
+            access_token_required: "Se requiere un token de acceso del bot."
+            webhook_setup_failed: "No se ha podido registrar el webhook en Telegram. Comprueba el token e inténtalo de nuevo."
             channel_not_found: "El canal especificado no existe en Telegram"
             forbidden: "El bot no tiene permiso para publicar en este canal"
+            invalid_api_base_url: "El ajuste del sitio «Telegram API base URL» no es una URL HTTPS válida."
+            api_base_url_blocked: "Se han bloqueado las solicitudes a la URL base de la API de Telegram. Los anfitriones de redes privadas deben añadirse al ajuste del sitio «allowed internal hosts»."
         discord:
           title: "Discord"
           param:
@@ -245,6 +273,12 @@ es:
             provider:
               label: Proveedor
     discourse_workflows:
+      node_unavailable:
+        requires_chat_integration: "Requiere que el plugin Chat Integration esté activado"
+      nodes:
+        "action:send_chat_integration_message": "Enviar mensaje de Chat Integration"
+      node_descriptions:
+        "action:send_chat_integration_message": "Enviar una notificación a un canal de Chat Integration (Slack, Discord, Telegram, etc.)"
       send_chat_integration_message:
         channel_id: "Canal"
         configure: "Configurar"

@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
+import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { service } from "@ember/service";
@@ -79,6 +80,9 @@ export default class DocCategoryIndexTab extends Component {
       INDEX_FIELDS.map((name) => [name, this.args.transientData?.[name]])
     );
     this.router.on("routeWillChange", this.checkUnsavedIndex);
+    registerDestructor(this, () =>
+      this.router.off("routeWillChange", this.checkUnsavedIndex)
+    );
     this.args.registerValidator((data, { addError, removeError } = {}) => {
       if (this.isDestroying || this.#discarding) {
         return;
@@ -100,11 +104,6 @@ export default class DocCategoryIndexTab extends Component {
         this.modeState.reset();
       }
     });
-  }
-
-  willDestroy() {
-    super.willDestroy();
-    this.router.off("routeWillChange", this.checkUnsavedIndex);
   }
 
   get showEditorOption() {

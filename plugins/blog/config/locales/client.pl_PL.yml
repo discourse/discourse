@@ -27,7 +27,6 @@ pl_PL:
         go_to_editor: Przejdź do edytora
         view_blog: Zobacz blog
         open_blog: Otwórz blog
-        safe_mode: Otwórz bez kodu niestandardowego
         blog_title: Nazwa bloga
         tagline: Slogan
         accent: Kolor akcentowy
@@ -146,6 +145,8 @@ pl_PL:
         preview_short: Podgląd szkicu
         new_theme_short: Nowy motyw
         git_source: Źródło Git
+        theme_assets: Czcionki i obrazy
+        theme_assets_hint: "Te pliki zostały dołączone do motywu. Użyj ich w CSS jako %{css}lub w szablonie jako %{liquid}, ze ścieżką dostępu po folderze zasobów. Aby je zmienić, zaimportuj motyw ponownie lub pobierz go z Gita."
         themes: Motywy
         themes_description: Zachowaj wiele projektów i iteruj bez wprowadzania zmian w aktywnym blogu. Czytelnicy widzą ostatnią aktywowaną migawkę, a nie Twoje zmiany robocze ani aktualizacje Git.
         theme_name: Nazwa motywu
@@ -155,7 +156,6 @@ pl_PL:
         theme_actions: Działania związane z motywem
         local_edits_badge: Lokalne edycje
         preset_description: W zestawie z blogiem
-        customize: Wygląd
         customized_theme_name: "%{name} (niestandardowe)"
         new_theme_name: Nowy motyw bloga
         start_from: Zacznij od
@@ -168,11 +168,11 @@ pl_PL:
         import_file: Plik ZIP
         theme_file: Plik motywu
         choose_theme_file: Wybierz plik ZIP
-        import_file_description: "Wybierz wyeksportowany motyw bloga w formacie ZIP (do 2 MB). Eksport motywu forum dyskusyjnego nie jest obsługiwany."
+        import_file_description: "Wybierz wyeksportowany motyw bloga w formacie ZIP (do 10 MB). Eksport motywu forum dyskusyjnego nie jest obsługiwany."
         export: Eksport
         export_description: "Pobierz ostatnio zapisaną wersję w pliku ZIP. Zapisz zmiany przed eksportem."
         import_git: Repozytorium Git
-        git_description: "Zaimportuj publiczne repozytorium HTTPS zawierające blog-theme.json (wersja, nazwa, kolor akcentu, kolor papieru, kolor tuszu), opcjonalne blog.css i blog.js, a w przypadku wersji 2, opcjonalne nadpisania templates/*.liquid w katalogu głównym. Pliki są proste, bez etapu kompilacji. Importy tworzą tylko wersje robocze."
+        git_description: "Zaimportuj publiczne repozytorium HTTPS zawierające blog-theme.json (wersja, nazwa, kolor_akcentu, kolor_papieru, kolor_atramentu), opcjonalne blog.css i blog.js, a w wersji 2, opcjonalne nadpisania templates/*.liquid w katalogu głównym. Czcionki i obrazy znajdują się w folderze zasobów. Pliki są proste, bez etapu kompilacji. Importy tworzą tylko wersje robocze."
         repository: Publiczny adres URL repozytorium Git
         branch: Gałąź (domyślnie pozostaw puste)
         active_theme: "Aktywny projekt: %{name} · rewizja %{revision}"
@@ -219,7 +219,6 @@ pl_PL:
         last_published: "Ostatnio opublikowano %{date}"
         unpublished_notice: Dyskusja publiczna pozostaje otwarta
         preview: Podgląd
-        preview_scheduled: Podgląd zaplanowanej wersji
         share_for_review: Utwórz link do podglądu
         share_for_review_hint: Zbierz prywatne opinie na temat projektu
         publish_changes: Opublikuj zmiany
@@ -264,9 +263,7 @@ pl_PL:
         show_diff: Pokaż różnicę
         hide_diff: Ukryj różnice
         diff_error: Zmiana jest zbyt duża, aby wyświetlić ją jako różnicę. Zamiast tego użyj podglądu.
-        settings: Ustawienia artykułu
-        page_settings: Ustawienia strony
-        settings_button: Ustawienia
+        settings: Ustawienia
         feedback:
           none: Brak jeszcze prywatnych opinii
           show: Pokaż opinie
@@ -366,16 +363,16 @@ pl_PL:
       load_more: Załaduj więcej
       unpublish_confirm: Usunąć ten artykuł z bloga? Temat i odpowiedzi na niego pozostaną publiczne w społeczności. Istniejących kopii w kanałach i wyszukiwarkach nie da się przywrócić.
       article_settings:
+        kind: Typ
         kind_article: Artykuł
         kind_page: Strona
-        search: Wyszukiwarki
-        options: Autorzy i opcje
+        tab_general: Ogólne
+        tab_seo: SEO
+        tab_authors: Autorzy
         discard_confirm: Odrzucić niezapisane zmiany?
       blog_field: Blog
       blog_field_hint: Dopóki artykuł nie zostanie po raz pierwszy opublikowany, może zostać przeniesiony na inny blog.
-      path: Ścieżka artykułu
-      path_hint: Aktualizacje dostosowują się do tytułu do momentu opublikowania.
-      path_hint_dated: Aktualizacje mają na celu dopasowanie tytułu i daty do momentu publikacji.
+      path: Adres URL
       excerpt: Fragment
       excerpt_hint: Krótkie wprowadzenie do kart artykułów i podglądów wyszukiwania.
       cover: Obraz okładki
@@ -390,8 +387,6 @@ pl_PL:
       meta_description_hint: Wyświetlają się podsumowania wyszukiwarek i podglądy linków.
       canonical_url: Kanoniczny adres URL
       canonical_url_hint: Oryginalny adres URL, jeśli ten artykuł został opublikowany po raz pierwszy gdzie indziej.
-      date: Data publikacji
-      date_hint: Pozostaw puste, aby użyć daty pierwszej publikacji. Daty podane są w formacie UTC.
       featured: Funkcja na stronie głównej
       save: Zapisz ustawienia
       unpublish: Cofnij publikację

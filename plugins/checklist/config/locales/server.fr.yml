@@ -7,3 +7,7 @@
 fr:
   site_settings:
     checklist_enabled: "Activer l'extension de la liste de contrôle ?"
+  checklist:
+    checkboxes_changed: "Cette publication a été modifiée depuis son chargement. Actualisez la page et réessayez."
+    checkbox_locked: "Cet élément de la liste de contrôle ne peut pas être modifié."
+    revision_failed: "La case à cocher n'a pas pu être mise à jour."

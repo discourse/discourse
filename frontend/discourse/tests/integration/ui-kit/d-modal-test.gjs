@@ -927,6 +927,41 @@ module("Integration | ui-kit | DModal", function (hooks) {
     });
   });
 
+  test("enter on a focused listbox option is left to the listbox", async function (assert) {
+    let actionCalled = false;
+    const someAction = () => (actionCalled = true);
+
+    await render(
+      <template>
+        <DModal @inline={{true}}>
+          <:body>
+            <ul aria-label="Fruit" role="listbox">
+              <li aria-selected="false" role="option" tabindex="0">Apple</li>
+              <li
+                aria-selected="false"
+                class="body-option"
+                role="option"
+                tabindex="-1"
+              >Banana</li>
+            </ul>
+          </:body>
+          <:footer>
+            <DButton
+              class="btn-primary"
+              @action={{someAction}}
+              @translatedLabel="Perform action"
+            />
+          </:footer>
+        </DModal>
+      </template>
+    );
+
+    await focus(".body-option");
+    await triggerKeyEvent(".body-option", "keydown", "Enter");
+
+    assert.false(actionCalled, "the modal does not submit");
+  });
+
   module("Escape in the modal's own list search", function (innerHooks) {
     innerHooks.beforeEach(function () {
       this.closed = 0;
@@ -1342,6 +1377,237 @@ module("Integration | ui-kit | DModal", function (hooks) {
 
       assert.strictEqual(this.closed.upper, 1, "the top modal closes");
       assert.strictEqual(this.closed.lower, 0, "the modal below stays open");
+    });
+  });
+
+  module("Enter with stacked layers", function (innerHooks) {
+    innerHooks.beforeEach(function () {
+      this.upperOpen = tracked(false);
+      this.submitted = { lower: 0, upper: 0 };
+      this.submitLower = () => this.submitted.lower++;
+      this.submitUpper = () => this.submitted.upper++;
+    });
+
+    test("Enter on a modal opened over another acts only for the upper one", async function (assert) {
+      await render(
+        <template>
+          <DModal class="lower-modal" @inline={{true}}>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.submitLower}}
+                @translatedLabel="Lower action"
+              />
+            </:footer>
+          </DModal>
+          {{#if this.upperOpen.value}}
+            <DModal class="upper-modal" @inline={{true}}>
+              <:footer>
+                <DButton
+                  class="btn-primary"
+                  @action={{this.submitUpper}}
+                  @translatedLabel="Upper action"
+                />
+              </:footer>
+            </DModal>
+          {{/if}}
+        </template>
+      );
+      this.upperOpen.value = true;
+      await settled();
+
+      await focus(".upper-modal .d-modal__body");
+      await triggerKeyEvent(".upper-modal .d-modal__body", "keydown", "Enter");
+
+      assert.strictEqual(this.submitted.upper, 1, "the upper modal submits");
+      assert.strictEqual(
+        this.submitted.lower,
+        0,
+        "the lower modal does not submit"
+      );
+    });
+
+    test("Enter on a modal without a primary action leaves the modal below it alone", async function (assert) {
+      await render(
+        <template>
+          <DModal class="lower-modal" @inline={{true}}>
+            <:body>
+              <input class="lower-input" type="text" />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.submitLower}}
+                @translatedLabel="Lower action"
+              />
+            </:footer>
+          </DModal>
+          {{#if this.upperOpen.value}}
+            <DModal class="upper-modal" @inline={{true}} />
+          {{/if}}
+        </template>
+      );
+      this.upperOpen.value = true;
+      await settled();
+
+      await focus(".upper-modal .d-modal__body");
+      await triggerKeyEvent(".upper-modal .d-modal__body", "keydown", "Enter");
+
+      assert.strictEqual(
+        this.submitted.lower,
+        0,
+        "the lower modal does not submit while the upper one is open"
+      );
+
+      this.upperOpen.value = false;
+      await settled();
+      await focus(".lower-input");
+      await triggerKeyEvent(".lower-input", "keydown", "Enter");
+
+      assert.strictEqual(
+        this.submitted.lower,
+        1,
+        "the lower modal submits again once the upper one closes"
+      );
+    });
+
+    test("Enter on a modal nested in another acts only for the nested one", async function (assert) {
+      await render(
+        <template>
+          <DModal class="lower-modal" @inline={{true}}>
+            <:body>
+              <DModal class="upper-modal" @inline={{true}}>
+                <:footer>
+                  <DButton
+                    class="btn-primary"
+                    @action={{this.submitUpper}}
+                    @translatedLabel="Upper action"
+                  />
+                </:footer>
+              </DModal>
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.submitLower}}
+                @translatedLabel="Lower action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+
+      await focus(".upper-modal .d-modal__body");
+      await triggerKeyEvent(".upper-modal .d-modal__body", "keydown", "Enter");
+
+      assert.strictEqual(this.submitted.upper, 1, "the nested modal submits");
+      assert.strictEqual(this.submitted.lower, 0, "its parent does not");
+    });
+
+    test("Enter still submits a modal under an open tooltip", async function (assert) {
+      await render(
+        <template>
+          <DModal class="lower-modal" @inline={{true}}>
+            <:body>
+              <input class="lower-input" type="text" />
+              <DTooltip @content="Tip" @inline={{true}} @label="Help" />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.submitLower}}
+                @translatedLabel="Lower action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+      await triggerEvent(".fk-d-tooltip__trigger", "pointermove");
+      await focus(".lower-input");
+
+      assert.dom(".fk-d-tooltip__content").exists("the tooltip is open");
+
+      await triggerKeyEvent(".lower-input", "keydown", "Enter");
+
+      assert.strictEqual(this.submitted.lower, 1, "the modal submits");
+    });
+
+    test("Enter still submits a modal under an open popup menu", async function (assert) {
+      await render(
+        <template>
+          <DModal class="lower-modal" @inline={{true}}>
+            <:body>
+              <input class="lower-input" type="text" />
+              <DMenu
+                @content="Menu content"
+                @contentClass="popup-menu"
+                @inline={{true}}
+                @label="Options"
+                @triggerClass="popup-menu-trigger"
+              />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.submitLower}}
+                @translatedLabel="Lower action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+      await click(".popup-menu-trigger");
+      await focus(".lower-input");
+
+      assert.dom(".popup-menu").exists("the menu is open");
+
+      await triggerKeyEvent(".lower-input", "keydown", "Enter");
+
+      assert.strictEqual(this.submitted.lower, 1, "the modal submits");
+    });
+
+    test("Enter in a menu sheet opened over a modal leaves the modal alone", async function (assert) {
+      forceMobile();
+
+      await render(
+        <template>
+          <DModal class="lower-modal" @inline={{true}}>
+            <:body>
+              <DMenu
+                @content="Menu content"
+                @identifier="over-modal"
+                @inline={{true}}
+                @label="Options"
+                @modalForMobile={{true}}
+                @triggerClass="over-modal-trigger"
+              />
+            </:body>
+            <:footer>
+              <DButton
+                class="btn-primary"
+                @action={{this.submitLower}}
+                @translatedLabel="Lower action"
+              />
+            </:footer>
+          </DModal>
+        </template>
+      );
+      await click(".over-modal-trigger");
+
+      assert.dom(".fk-d-menu-modal").exists("the menu opens as a sheet");
+
+      await focus(".fk-d-menu-modal .d-modal__body");
+      await triggerKeyEvent(
+        ".fk-d-menu-modal .d-modal__body",
+        "keydown",
+        "Enter"
+      );
+
+      assert.strictEqual(
+        this.submitted.lower,
+        0,
+        "the modal under the sheet does not submit"
+      );
     });
   });
 

@@ -2,7 +2,6 @@
 
 class PushNotificationPusher
   TOKEN_VALID_FOR_SECONDS = 5 * 60
-  CONNECTION_TIMEOUT_SECONDS = 5
   DELIVERY_DEADLINE_SECONDS = 10
   SLOW_DELIVERY_SECONDS = 3
   MAX_SUBSCRIPTIONS_PER_USER = 10
@@ -257,9 +256,9 @@ class PushNotificationPusher
       return
     end
 
-    begin
-      started_at = monotonic_now
+    started_at = monotonic_now
 
+    begin
       WebPush.payload_send(
         endpoint: endpoint,
         message: message.to_json,
@@ -271,19 +270,8 @@ class PushNotificationPusher
           private_key: SiteSetting.vapid_private_key,
           expiration: TOKEN_VALID_FOR_SECONDS,
         },
-        open_timeout: CONNECTION_TIMEOUT_SECONDS,
-        read_timeout: CONNECTION_TIMEOUT_SECONDS,
-        ssl_timeout: CONNECTION_TIMEOUT_SECONDS,
         total_timeout: DELIVERY_DEADLINE_SECONDS,
       )
-
-      if monotonic_now - started_at > SLOW_DELIVERY_SECONDS && !trusted?(subscription)
-        record_error(subscription)
-      elsif subscription.first_error_at || subscription.error_count != 0
-        subscription.update_columns(error_count: 0, first_error_at: nil)
-      end
-
-      DiscourseEvent.trigger(:push_notification_sent, user, message)
     rescue WebPush::ExpiredSubscription
       subscription.destroy!
     rescue WebPush::ResponseError => e
@@ -292,13 +280,16 @@ class PushNotificationPusher
       else
         handle_generic_error(subscription, e, user, endpoint, message)
       end
-    rescue Timeout::Error => e
+    rescue FinalDestination::RequestError => e
       handle_generic_error(subscription, e, user, endpoint, message)
-    rescue OpenSSL::SSL::SSLError => e
-      handle_generic_error(subscription, e, user, endpoint, message)
-    rescue FinalDestination::SSRFDetector::LookupFailedError,
-           FinalDestination::SSRFDetector::DisallowedIpError => e
-      handle_generic_error(subscription, e, user, endpoint, message)
+    else
+      if monotonic_now - started_at > SLOW_DELIVERY_SECONDS && !trusted?(subscription)
+        record_error(subscription)
+      elsif subscription.first_error_at || subscription.error_count != 0
+        subscription.update_columns(error_count: 0, first_error_at: nil)
+      end
+
+      DiscourseEvent.trigger(:push_notification_sent, user, message)
     end
   end
 

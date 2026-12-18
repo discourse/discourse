@@ -39,6 +39,29 @@
           flex-wrap: wrap;
           flex-direction: column;
 
+          &:has(> .suffix) {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            column-gap: var(--space-3);
+            align-items: baseline;
+
+            .name {
+              white-space: normal;
+              overflow-wrap: anywhere;
+            }
+
+            .suffix {
+              white-space: nowrap;
+              color: var(--primary-high);
+              font-size: var(--font-down-1);
+              font-variant-numeric: tabular-nums;
+            }
+
+            .desc {
+              grid-column: 1 / -1;
+            }
+          }
+
           .name {
             flex: 1 1 auto;
             font-weight: bold;

@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import CategoryColorField from "discourse/admin/components/upsert-category/color-field";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import UppyImageUploader from "discourse/components/uppy-image-uploader";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -145,10 +146,7 @@ export default class UpsertCategoryAppearance extends Component {
   @action
   async onTextColorSet(value, { name, set }) {
     await set(name, value);
-    if (
-      this.args.category.id == null &&
-      !this.args.transientData.textColorEdited
-    ) {
+    if (!this.args.transientData.textColorEdited) {
       await set("textColorEdited", true);
     }
   }
@@ -217,16 +215,32 @@ export default class UpsertCategoryAppearance extends Component {
       />
     </@form.Container>
 
-    <@form.Field
-      @format="max"
-      @name="text_color"
-      @onSet={{this.onTextColorSet}}
-      @title={{i18n "category.foreground_color"}}
-      @type="color"
-      as |field|
-    >
-      <field.Control @colors={{CATEGORY_TEXT_COLORS}} />
-    </@form.Field>
+    <@form.Row as |row|>
+      <row.Col @size={{6}}>
+        <CategoryColorField
+          @category={{@category}}
+          @data={{@transientData}}
+          @form={{@form}}
+        />
+      </row.Col>
+      <row.Col @size={{6}}>
+        <@form.Field
+          @format="max"
+          @name="text_color"
+          @onSet={{this.onTextColorSet}}
+          @title={{i18n "category.foreground_color"}}
+          @type="color"
+          as |field|
+        >
+          <field.Control
+            @collapseSwatches={{true}}
+            @collapseSwatchesLabel={{i18n "category.text_color_palette"}}
+            @colors={{CATEGORY_TEXT_COLORS}}
+            @hideEditPresets={{true}}
+          />
+        </@form.Field>
+      </row.Col>
+    </@form.Row>
 
     <@form.Field
       @format="max"

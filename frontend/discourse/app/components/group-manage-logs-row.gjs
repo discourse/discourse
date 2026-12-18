@@ -1,10 +1,22 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { action, set } from "@ember/object";
+import { action } from "@ember/object";
 import DButton from "discourse/ui-kit/d-button";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import { i18n } from "discourse-i18n";
+
+const UserCell = <template>
+  <td class="d-table__cell --detail">
+    {{#if @user}}
+      <span class="d-table__mobile-label">{{@label}}</span>
+      <span class="d-table__value-wrapper">
+        {{dAvatar @user imageSize="tiny"}}
+        {{@user.username}}
+      </span>
+    {{/if}}
+  </td>
+</template>;
 
 export default class GroupManageLogsRow extends Component {
   @tracked expandDetails = false;
@@ -14,78 +26,51 @@ export default class GroupManageLogsRow extends Component {
     this.expandDetails = !this.expandDetails;
   }
 
-  @action
-  filter(params) {
-    set(this.args.filters, params.key, params.value);
-  }
-
   <template>
-    <tr class="group-manage-logs-row">
-      <td>
-        <DButton
-          class="btn-default"
-          @action={{fn this.filter (hash value=@log.action key="action")}}
-          @translatedLabel={{@log.actionTitle}}
-        />
-      </td>
-
-      <td>
-        <span>{{dAvatar @log.acting_user imageSize="tiny"}}</span>
-        <DButton
-          class="btn-default"
-          @action={{fn
-            this.filter
-            (hash value=@log.acting_user.username key="acting_user")
-          }}
-          @translatedLabel={{@log.acting_user.username}}
-        />
-      </td>
-
-      <td>
-        {{#if @log.target_user}}
-          <span>{{dAvatar @log.target_user imageSize="tiny"}}</span>
-          <DButton
-            class="btn-default"
-            @action={{fn
-              this.filter
-              (hash value=@log.target_user.username key="target_user")
-            }}
-            @translatedLabel={{@log.target_user.username}}
-          />
-        {{/if}}
-      </td>
-
-      <td>
+    <tr class="d-table__row">
+      <td class="d-table__cell --overview">{{@log.actionTitle}}</td>
+      <UserCell
+        @label={{i18n "groups.manage.logs.acting_user"}}
+        @user={{@log.acting_user}}
+      />
+      <UserCell
+        @label={{i18n "groups.manage.logs.target_user"}}
+        @user={{@log.target_user}}
+      />
+      <td class="d-table__cell --detail">
         {{#if @log.subject}}
-          <DButton
-            class="btn-default"
-            @action={{fn this.filter (hash value=@log.subject key="subject")}}
-            @translatedLabel={{@log.subject}}
-          />
+          <span class="d-table__mobile-label">{{i18n
+              "groups.manage.logs.subject"
+            }}</span>
+          {{@log.subject}}
         {{/if}}
       </td>
-
-      <td>{{dAgeWithTooltip @log.created_at format="medium"}}</td>
-
-      <td class="group-manage-logs-expand-details">
-        {{#if @log.prev_value}}
+      <td class="d-table__cell --detail">
+        <span class="d-table__mobile-label">{{i18n
+            "groups.manage.logs.when"
+          }}</span>
+        {{dAgeWithTooltip @log.created_at format="medium"}}
+      </td>
+      <td class="d-table__cell --controls">
+        {{#if (or @log.prev_value @log.new_value)}}
           <DButton
-            class="btn-default"
+            aria-expanded={{if this.expandDetails "true" "false"}}
+            class="btn-flat"
             @action={{this.toggleDetails}}
             @icon={{if this.expandDetails "angle-up" "angle-down"}}
+            @title="groups.manage.logs.details"
           />
         {{/if}}
       </td>
     </tr>
 
     {{#if this.expandDetails}}
-      <tr>
-        <td colspan="6">
+      <tr class="d-table__row group-manage-logs__details">
+        <td class="d-table__cell" colspan="6">
           <p>
             <strong>{{i18n "groups.manage.logs.from"}}</strong>:
             <code>{{@log.prev_value}}</code>
           </p>
-
           <p>
             <strong>{{i18n "groups.manage.logs.to"}}</strong>:
             <code>{{@log.new_value}}</code>

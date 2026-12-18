@@ -59,6 +59,9 @@ module("Integration | Component | CommandCenter", function (hooks) {
     assert
       .dom(".command-center__footer")
       .doesNotExist("does not render footer hints bar");
+    assert
+      .dom(".command-center__anon-cta")
+      .doesNotExist("hides anonymous sign-up CTA for logged-in users");
 
     await fillIn(".command-center__input", "cat");
 
@@ -432,8 +435,22 @@ module("Integration | Component | CommandCenter", function (hooks) {
       .dom('[data-command-id="sync:nav-2"]')
       .hasClass("is-selected", "highlights second sync item on ArrowDown");
 
+    const navGroupEl = find('[data-group="navigation"]');
+    const navItemEl = find('[data-command-id="sync:nav-2"]');
+
     resolveDelayedAsync();
     await settled();
+
+    assert.strictEqual(
+      find('[data-group="navigation"]'),
+      navGroupEl,
+      "preserves existing group DOM node when async results arrive"
+    );
+    assert.strictEqual(
+      find('[data-command-id="sync:nav-2"]'),
+      navItemEl,
+      "preserves existing item DOM node when async results arrive"
+    );
 
     const groupsAfterArrow = findAll(".command-center__group").map(
       (element) => element.dataset.group
@@ -454,7 +471,14 @@ module("Integration | Component | CommandCenter", function (hooks) {
     resolveDelayedAsync = null;
     await fillIn(".command-center__input", "helena");
 
-    await triggerEvent(".command-center__results", "pointermove");
+    await triggerEvent(".command-center__results", "pointermove", {
+      clientX: 10,
+      clientY: 10,
+    });
+    await triggerEvent(".command-center__results", "pointermove", {
+      clientX: 25,
+      clientY: 25,
+    });
     resolveDelayedAsync();
     await settled();
 
@@ -881,5 +905,213 @@ module("Integration | Component | CommandCenter", function (hooks) {
         '[data-command-id="topic:101"] .command-center__item-topic-meta .discourse-tags'
       )
       .doesNotExist("hides topic tags when tagging_enabled is false");
+  });
+
+  test("only updates selection on actual pointer movement, ignoring stationary or synthetic pointer events", async function (assert) {
+    registerCommandCenterProvider({
+      id: "pointer-selection-test",
+      modes: ["default"],
+      getItems(query) {
+        if (query.trim() !== "pointer") {
+          return [];
+        }
+
+        return [
+          {
+            id: "pointer:first",
+            label: "Pointer item A",
+            group: "actions",
+            url: "/pointer-first",
+          },
+          {
+            id: "pointer:second",
+            label: "Pointer item B",
+            group: "actions",
+            perform: () => {},
+          },
+          {
+            id: "pointer:third",
+            label: "Pointer item C",
+            group: "actions",
+            url: "/pointer-third",
+          },
+        ];
+      },
+    });
+
+    await render(<template><CommandCenter /></template>);
+    await fillIn(".command-center__input", "pointer");
+
+    assert
+      .dom('[data-command-id="pointer:first"]')
+      .hasClass("is-selected", "selects first item initially");
+
+    await triggerEvent('[data-command-id="pointer:second"]', "mouseenter");
+    await triggerEvent(".command-center", "pointerenter", {
+      clientX: 100,
+      clientY: 100,
+    });
+    await triggerEvent('[data-command-id="pointer:second"]', "pointermove", {
+      clientX: 100,
+      clientY: 100,
+    });
+    await triggerEvent('[data-command-id="pointer:second"]', "pointermove", {
+      clientX: 100.4,
+      clientY: 100.4,
+    });
+
+    assert
+      .dom('[data-command-id="pointer:first"]')
+      .hasClass(
+        "is-selected",
+        "keeps initial selection when pointer has not moved"
+      );
+    assert
+      .dom('[data-command-id="pointer:second"]')
+      .doesNotHaveClass(
+        "is-selected",
+        "does not select item under stationary cursor"
+      );
+
+    await triggerEvent('[data-command-id="pointer:second"]', "pointermove", {
+      clientX: 120,
+      clientY: 140,
+    });
+    assert
+      .dom('[data-command-id="pointer:second"]')
+      .hasClass(
+        "is-selected",
+        "selects button item once pointer moves to new coordinates"
+      );
+
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowDown");
+    assert
+      .dom('[data-command-id="pointer:third"]')
+      .hasClass("is-selected", "moves selection down with keyboard");
+
+    await triggerEvent('[data-command-id="pointer:second"]', "pointermove", {
+      clientX: 120,
+      clientY: 140,
+    });
+    assert
+      .dom('[data-command-id="pointer:third"]')
+      .hasClass(
+        "is-selected",
+        "ignores stationary synthetic pointermove after ArrowDown"
+      );
+
+    await triggerEvent('[data-command-id="pointer:second"]', "pointermove", {
+      clientX: 125,
+      clientY: 140,
+    });
+    assert
+      .dom('[data-command-id="pointer:second"]')
+      .hasClass(
+        "is-selected",
+        "re-selects item under cursor when pointer actually moves within it"
+      );
+
+    await triggerEvent('[data-command-id="pointer:third"]', "pointermove", {
+      pointerType: "touch",
+      clientX: 200,
+      clientY: 220,
+    });
+    assert
+      .dom('[data-command-id="pointer:second"]')
+      .hasClass(
+        "is-selected",
+        "ignores touch pointermove when tracking pointer hover"
+      );
+
+    await triggerEvent(".command-center", "pointerleave");
+    await triggerEvent('[data-command-id="pointer:third"]', "pointermove", {
+      clientX: 300,
+      clientY: 320,
+    });
+    assert
+      .dom('[data-command-id="pointer:second"]')
+      .hasClass(
+        "is-selected",
+        "treats first pointermove after pointerleave as seed without changing selection"
+      );
+
+    await triggerEvent('[data-command-id="pointer:third"]', "pointermove", {
+      clientX: 310,
+      clientY: 320,
+    });
+    assert
+      .dom('[data-command-id="pointer:third"]')
+      .hasClass(
+        "is-selected",
+        "selects link item when pointer moves after re-entry"
+      );
+  });
+});
+
+module("Integration | Component | CommandCenter | anonymous", function (hooks) {
+  setupRenderingTest(hooks, { anonymous: true });
+
+  test("renders sign-up and login CTAs based on site settings", async function (assert) {
+    this.siteSettings.allow_new_registrations = true;
+    this.siteSettings.invite_only = false;
+    this.siteSettings.enable_discourse_connect = false;
+
+    const closeSpy = sinon.spy();
+    const applicationRoute = this.owner.lookup("route:application");
+    const sendStub = sinon.stub(applicationRoute, "send");
+
+    await render(
+      <template><CommandCenter @closeModal={{closeSpy}} /></template>
+    );
+
+    assert
+      .dom(".command-center__anon-cta-text")
+      .hasText(
+        i18n("command_center.anon_signup_cta"),
+        "shows sign-up recommendation message for open registration"
+      );
+    assert
+      .dom(".command-center__anon-signup")
+      .exists("renders Sign up button when registration is open");
+    assert
+      .dom(".command-center__anon-login")
+      .exists("renders Log in button alongside Sign up");
+
+    await click(".command-center__anon-signup");
+    assert.true(closeSpy.calledOnce, "closes Command Center before sign-up");
+    assert.true(
+      sendStub.calledOnceWithExactly("showCreateAccount"),
+      "triggers showCreateAccount on application route"
+    );
+
+    this.siteSettings.invite_only = true;
+    await render(
+      <template><CommandCenter @closeModal={{closeSpy}} /></template>
+    );
+
+    assert
+      .dom(".command-center__anon-cta-text")
+      .hasText(
+        i18n("command_center.anon_login_cta"),
+        "shows login recommendation when sign-ups are closed"
+      );
+    assert
+      .dom(".command-center__anon-signup")
+      .doesNotExist("hides Sign up button when invite_only is true");
+    assert
+      .dom(".command-center__anon-login")
+      .exists("renders Log in button when sign-ups are closed");
+
+    await click(".command-center__anon-login");
+    assert.true(
+      sendStub.calledWithExactly("showLogin"),
+      "triggers showLogin on application route"
+    );
+
+    this.owner.lookup("service:site").set("isReadOnly", true);
+    await render(<template><CommandCenter /></template>);
+    assert
+      .dom(".command-center__anon-cta")
+      .doesNotExist("hides CTA in read-only mode");
   });
 });

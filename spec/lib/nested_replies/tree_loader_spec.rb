@@ -192,4 +192,64 @@ RSpec.describe NestedReplies::TreeLoader do
       expect(promoted.map(&:id)).to eq([first_root.id, deleted_pinned_root.id, last_root.id])
     end
   end
+
+  describe "#batch_preload_tree" do
+    it "flattens capped boundary descendants and hydrates tree posts in one query" do
+      SiteSetting.nested_replies_cap_nesting_depth = true
+      SiteSetting.nested_replies_max_depth = 3
+
+      root = create_root
+      depth_1 = create_child(root)
+      depth_2 = create_child(depth_1)
+      depth_3_low = create_child(depth_2, like_count: 1)
+      depth_4_high = create_child(depth_3_low, like_count: 10)
+      depth_5_mid = create_child(depth_4_high, like_count: 5)
+      depth_6_tiny = create_child(depth_5_mid, like_count: 0)
+
+      loader = described_class.new(topic: topic, guardian: user.guardian)
+
+      tree = nil
+      queries =
+        track_sql_queries do
+          tree = loader.batch_preload_tree([root], "top", max_depth: 3, starting_depth: 0)
+        end
+
+      expect(queries.grep(/\ASELECT "posts"\.\* FROM "posts"/).size).to eq(1)
+
+      expect(tree[:children_map][root.post_number].map(&:id)).to eq([depth_1.id])
+      expect(tree[:children_map][depth_1.post_number].map(&:id)).to eq([depth_2.id])
+      expect(tree[:children_map][depth_2.post_number].map(&:id)).to eq(
+        [depth_4_high.id, depth_5_mid.id, depth_3_low.id],
+      )
+      expect(tree[:children_map]).not_to have_key(depth_3_low.post_number)
+      expect(tree[:all_posts].map(&:id)).to include(
+        root.id,
+        depth_1.id,
+        depth_2.id,
+        depth_4_high.id,
+        depth_5_mid.id,
+        depth_3_low.id,
+      )
+      expect(tree[:all_posts].map(&:id)).not_to include(depth_6_tiny.id)
+    end
+
+    it "flattens through hidden direct replies at the cap, like loading children there does" do
+      SiteSetting.nested_replies_cap_nesting_depth = true
+      SiteSetting.nested_replies_max_depth = 3
+
+      root = create_root
+      depth_1 = create_child(root)
+      depth_2 = create_child(depth_1)
+      whisper = create_child(depth_2)
+      visible_below_whisper = create_child(whisper)
+      whisper.update_columns(post_type: Post.types[:whisper])
+
+      loader = described_class.new(topic: topic, guardian: user.guardian)
+      tree = loader.batch_preload_tree([root], "top", max_depth: 3, starting_depth: 0)
+      lazy_loaded = loader.flat_descendants_scope(depth_2.post_number, sort: "top").map(&:id)
+
+      expect(tree[:children_map][depth_2.post_number].map(&:id)).to eq([visible_below_whisper.id])
+      expect(lazy_loaded).to eq([visible_below_whisper.id])
+    end
+  end
 end

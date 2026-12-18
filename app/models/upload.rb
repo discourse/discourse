@@ -555,8 +555,9 @@ class Upload < ActiveRecord::Base
                   max_file_size: max_file_size_kb,
                   tmp_file_name: "discourse",
                   follow_redirect: true,
+                  total_timeout: 1.hour,
                 )
-            rescue OpenURI::HTTPError
+            rescue FinalDestination::HTTPError
               retry if (retries += 1) < 1
               next
             end

@@ -35,8 +35,15 @@ describe FinalDestination::HTTP do
     offered
   end
 
-  # A minimal HTTP server on `bind`:<ephemeral> that answers every request with "hi".
-  def with_http_server(bind = "127.0.0.1")
+  def gzip_bomb
+    compressed = ActiveSupport::Gzip.compress("0" * 1.megabyte)
+    ->(_req, res) do
+      res["Content-Encoding"] = "gzip"
+      res.body = compressed
+    end
+  end
+
+  def with_http_server(bind = "127.0.0.1", respond: ->(_req, res) { res.body = "hi" })
     started = Queue.new
     server =
       WEBrick::HTTPServer.new(
@@ -46,7 +53,7 @@ describe FinalDestination::HTTP do
         AccessLog: [],
         StartCallback: -> { started << true },
       )
-    server.mount_proc("/") { |_req, res| res.body = "hi" }
+    server.mount_proc("/", &respond)
     thread = Thread.new { server.start }
     started.pop
     yield server.config[:Port]
@@ -98,6 +105,19 @@ describe FinalDestination::HTTP do
       expect(offered.count { |ip| !ip.include?(":") }).to eq(cap)
     end
 
+    it "offers private addresses when the connection allows them" do
+      FinalDestination::SSRFDetector.stubs(:lookup_ips).returns(%w[169.254.169.254])
+
+      offered =
+        addresses_offered_to_socket do
+          http = FinalDestination::HTTP.new("metadata.test")
+          http.allow_private_addresses = true
+          http.start
+        end
+
+      expect(offered).to eq(%w[169.254.169.254])
+    end
+
     it "raises DisallowedIpError when every address is private" do
       stub_ip_lookup("example.com", %w[0.0.0.0 127.0.0.1])
 
@@ -142,10 +162,7 @@ describe FinalDestination::HTTP do
       with_http_server do |port|
         FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
 
-        body =
-          FinalDestination::HTTP.start("test.invalid", port, open_timeout: 5) do |http|
-            http.get("/").body
-          end
+        body = FinalDestination::HTTP.start("test.invalid", port) { |http| http.get("/").body }
 
         expect(body).to eq("hi")
       end
@@ -163,13 +180,11 @@ describe FinalDestination::HTTP do
         body = nil
         duration =
           elapsed do
-            FinalDestination::HTTP.start("test.invalid", port, open_timeout: 30) do |http|
-              body = http.get("/").body
-            end
+            FinalDestination::HTTP.start("test.invalid", port) { |http| body = http.get("/").body }
           end
 
         expect(body).to eq("hi")
-        expect(duration).to be < 10 # steps past the blackhole in ~250ms, nowhere near 30s
+        expect(duration).to be < 5 # steps past the blackhole in ~250ms
       end
     end
 
@@ -181,13 +196,11 @@ describe FinalDestination::HTTP do
       FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
 
       expect do
-        FinalDestination::HTTP.start("test.invalid", closed_port, open_timeout: 5) do |http|
-          http.get("/")
-        end
+        FinalDestination::HTTP.start("test.invalid", closed_port) { |http| http.get("/") }
       end.to raise_error(SystemCallError)
     end
 
-    it "forwards net-http's open_timeout to the socket as a connect deadline" do
+    it "forwards net-http's open_timeout to the socket as a deadline for the whole connect" do
       # Some Ruby/net-http versions call TCPSocket.open(..., open_timeout:) with no
       # Timeout.timeout wrapper, so we must pass that deadline on to Socket.tcp;
       # dropping it would let a blackholed address hang on the OS TCP timeout.
@@ -197,7 +210,7 @@ describe FinalDestination::HTTP do
         .stubs(:tcp)
         .with do |host, *_rest, **kwargs|
           next false unless FinalDestination::Connector.token?(host)
-          captured = kwargs[:connect_timeout]
+          captured = kwargs[:open_timeout]
           true
         end
         .raises(aborted)
@@ -206,6 +219,23 @@ describe FinalDestination::HTTP do
 
       expect { TCPSocket.open(token, 443, nil, nil, open_timeout: 7) }.to raise_error(aborted)
       expect(captured).to eq(7)
+    end
+
+    it "bounds the TCP connect and the TLS handshake by one open timeout" do
+      server = TCPServer.new("127.0.0.1", 0)
+      socket = TCPSocket.new("127.0.0.1", server.addr[1])
+      Socket.stubs(:tcp).with { sleep 1 }.returns(socket)
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
+      http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.use_ssl = true
+      http.open_timeout = 1.2
+
+      duration = elapsed { expect { http.start {} }.to raise_error(Net::OpenTimeout) }
+
+      expect(duration).to be < 1.8
+    ensure
+      socket&.close
+      server&.close
     end
   end
 
@@ -255,7 +285,7 @@ describe FinalDestination::HTTP do
 
         http = FinalDestination::HTTP.new("example.com", 443, "127.0.0.1", proxy_port)
         http.use_ssl = true
-        http.open_timeout = 2
+        http.total_timeout = 2
         begin
           http.start { |h| h.get("/") }
         rescue StandardError
@@ -267,8 +297,255 @@ describe FinalDestination::HTTP do
     end
   end
 
+  describe "FinalDestination#get" do
+    before { FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1]) }
+
+    it "lets a caller stop a redirected download before the body limit" do
+      respond =
+        lambda do |req, res|
+          if req.path == "/"
+            res.status = 302
+            res["Location"] = "http://test.invalid:#{req.addr[1]}/file"
+          else
+            res.body = "0123456789"
+          end
+        end
+
+      with_http_server(respond:) do |port|
+        url = "http://test.invalid:#{port}/"
+        fd = FinalDestination.new(url, validate_uri: false, max_body_bytes: 4)
+        body = +""
+        result =
+          fd.get do |_, chunk|
+            next unless chunk
+            body << chunk
+            throw :done if body.bytesize == 4
+          end
+
+        expect(result).to eq("#{url}file")
+        expect(body).to eq("0123")
+      end
+    end
+
+    it "gets nothing once the body exceeds max_body_bytes" do
+      received = 0
+
+      with_http_server(respond: ->(_req, res) { res.body = "0" * 200.kilobytes }) do |port|
+        fd =
+          FinalDestination.new(
+            "http://test.invalid:#{port}/",
+            validate_uri: false,
+            max_body_bytes: 100.kilobytes,
+          )
+
+        expect(fd.get { |_response, chunk, _uri| received += chunk.to_s.bytesize }).to be_nil
+      end
+
+      expect(received).to eq(100.kilobytes)
+    end
+
+    it "gets nothing when the body ends before its Content-Length" do
+      server = TCPServer.new("127.0.0.1", 0)
+      responder =
+        Thread.new do
+          client = server.accept
+          client.readpartial(4096)
+          client.write("HTTP/1.1 200 OK\r\nContent-Length: 12\r\n\r\nhello")
+          client.close
+        end
+      fd = FinalDestination.new("http://test.invalid:#{server.addr[1]}/", validate_uri: false)
+
+      expect(fd.get {}).to be_nil
+    ensure
+      responder&.kill
+      server&.close
+    end
+  end
+
+  describe "limits" do
+    def limits_of(http)
+      {
+        read_timeout: http.read_timeout,
+        total_timeout: http.total_timeout,
+        max_body_bytes: http.max_body_bytes,
+      }
+    end
+
+    def raise_limits(http)
+      http.read_timeout = 300
+      http.total_timeout = 300
+      http.max_body_bytes = 1.gigabyte
+      http
+    end
+
+    context "when outside a web request" do
+      it "applies the background limits" do
+        http = FinalDestination::HTTP.new("example.com")
+
+        expect(limits_of(http)).to eq(
+          read_timeout: 5,
+          total_timeout: 10,
+          max_body_bytes: 5.megabytes,
+        )
+        expect(http.max_retries).to eq(0)
+      end
+
+      it "lets the caller raise them" do
+        http = raise_limits(FinalDestination::HTTP.new("example.com"))
+
+        expect(limits_of(http)).to eq(
+          read_timeout: 300,
+          total_timeout: 300,
+          max_body_bytes: 1.gigabyte,
+        )
+      end
+    end
+
+    it "caps connect, write and continue timeouts at the defaults" do
+      http = FinalDestination::HTTP.new("example.com")
+      http.open_timeout = 300
+      http.write_timeout = 300
+      http.continue_timeout = 300
+
+      expect([http.open_timeout, http.write_timeout, http.continue_timeout]).to eq(
+        [
+          FinalDestination::HTTP::OPEN_TIMEOUT,
+          FinalDestination::HTTP::WRITE_TIMEOUT,
+          FinalDestination::HTTP::WRITE_TIMEOUT,
+        ],
+      )
+    end
+
+    it "keeps sending the body without waiting for a continue response by default" do
+      http = FinalDestination::HTTP.new("example.com")
+      http.continue_timeout = 2
+      http.continue_timeout = nil
+
+      expect(http.continue_timeout).to be_nil
+    end
+
+    it "never retries" do
+      http = FinalDestination::HTTP.new("example.com")
+      http.max_retries = 3
+
+      expect(http.max_retries).to eq(0)
+    end
+
+    context "when inside a web request" do
+      around do |example|
+        Thread.current[Middleware::ProcessingRequest::PROCESSING_REQUEST_THREAD_KEY] = true
+        example.run
+      ensure
+        Thread.current[Middleware::ProcessingRequest::PROCESSING_REQUEST_THREAD_KEY] = nil
+      end
+
+      it "applies the request limits" do
+        expect(limits_of(FinalDestination::HTTP.new("example.com"))).to eq(
+          read_timeout: 5,
+          total_timeout: 5,
+          max_body_bytes: 5.megabytes,
+        )
+      end
+
+      it "does not let the caller raise them" do
+        http = raise_limits(FinalDestination::HTTP.new("example.com"))
+
+        expect(limits_of(http)).to eq(
+          read_timeout: 5,
+          total_timeout: 5,
+          max_body_bytes: 5.megabytes,
+        )
+      end
+    end
+  end
+
+  describe "#max_body_bytes" do
+    before { FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1]) }
+
+    it "caps the decompressed body by default, however the caller reads it" do
+      stub_const(described_class, :MAX_BODY_BYTES, 100.kilobytes) do
+        with_http_server(respond: gzip_bomb) do |port|
+          http = FinalDestination::HTTP.new("test.invalid", port)
+
+          expect { http.start { |h| h.request(Net::HTTP::Get.new("/")) } }.to raise_error(
+            FinalDestination::ResponseTooLarge,
+          )
+          expect { http.start { |h| h.get("/") { |_chunk| } } }.to raise_error(
+            FinalDestination::ResponseTooLarge,
+          )
+        end
+      end
+    end
+
+    it "never hands a streaming caller bytes past the cap" do
+      with_http_server(respond: ->(_req, res) { res.body = "0123456789" }) do |port|
+        http = FinalDestination::HTTP.new("test.invalid", port)
+        http.max_body_bytes = 4
+        received = +""
+
+        expect { http.start { |h| h.get("/") { |chunk| received << chunk } } }.to raise_error(
+          FinalDestination::ResponseTooLarge,
+        )
+        expect(received).to eq("0123")
+      end
+    end
+
+    it "stops reading a response whose chunk framing runs past the cap" do
+      server = TCPServer.new("127.0.0.1", 0)
+      flooder =
+        Thread.new do
+          client = server.accept
+          client.readpartial(4096)
+          client.write("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhi\r\n0\r\n")
+          trailer = "X-Junk: #{"a" * 64.kilobytes}\r\n"
+          loop { client.write(trailer) }
+        rescue IOError, SystemCallError
+        ensure
+          client&.close
+        end
+      http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.max_body_bytes = 1.kilobyte
+
+      expect { http.start { |h| h.get("/") } }.to raise_error(FinalDestination::ResponseTooLarge)
+    ensure
+      flooder&.kill
+      server&.close
+    end
+
+    it "stops reading once a response is over its limit" do
+      io = Net::BufferedIO.new(StringIO.new("x" * 10)).extend(described_class::BoundedBufferedIO)
+      io.bytes_left = 3
+
+      expect { io.read(20) }.to raise_error(FinalDestination::ResponseTooLarge)
+      expect { io.read(20) }.to raise_error(FinalDestination::ResponseTooLarge)
+    end
+
+    it "gives each response on a reused connection its own byte allowance" do
+      body = "x" * 512.kilobytes
+      with_http_server(respond: ->(_req, res) { res.body = body }) do |port|
+        http = FinalDestination::HTTP.new("test.invalid", port)
+        http.max_body_bytes = body.bytesize
+
+        sizes = http.start { |h| Array.new(5) { h.get("/").body.bytesize } }
+
+        expect(sizes).to all(eq(body.bytesize))
+      end
+    end
+
+    it "reads a larger body when the caller raises the cap" do
+      stub_const(described_class, :MAX_BODY_BYTES, 100.kilobytes) do
+        with_http_server(respond: gzip_bomb) do |port|
+          http = FinalDestination::HTTP.new("test.invalid", port)
+          http.max_body_bytes = 2.megabytes
+
+          expect(http.start { |h| h.get("/").body.bytesize }).to eq(1.megabyte)
+        end
+      end
+    end
+  end
+
   describe "#total_timeout" do
-    it "stops reading a response that trickles in past the deadline" do
+    def with_trickling_server
       server = TCPServer.new("127.0.0.1", 0)
       trickler =
         Thread.new do
@@ -288,16 +565,288 @@ describe FinalDestination::HTTP do
       http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
       # The fixture serves only one connection; a retry would wait on an unanswered socket.
       http.max_retries = 0
-      http.read_timeout = 2
+      yield http
+    ensure
+      trickler&.kill
+      server&.close
+    end
+
+    it "stops reading a response that trickles in past the deadline" do
+      with_trickling_server do |http|
+        http.total_timeout = 0.5
+
+        duration =
+          elapsed { expect { http.start { |h| h.get("/") } }.to raise_error(Net::ReadTimeout) }
+
+        expect(duration).to be < 2
+      end
+    end
+
+    it "starts the deadline at the first request after a start without a block" do
+      server = TCPServer.new("127.0.0.1", 0)
+      responder =
+        Thread.new do
+          client = server.accept
+          client.readpartial(4096)
+          client.write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+          client.close
+        end
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
+      http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
       http.total_timeout = 0.5
+      http.start
+      sleep 0.6
+
+      expect(http.get("/").body).to eq("ok")
+    ensure
+      http&.finish if http&.started?
+      responder&.kill
+      server&.close
+    end
+
+    it "starts a fresh deadline when an earlier session made no request" do
+      server = TCPServer.new("127.0.0.1", 0)
+      responder =
+        Thread.new do
+          server.accept.close
+          client = server.accept
+          client.readpartial(4096)
+          client.write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+          client.close
+        end
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
+      http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.total_timeout = 0.5
+      http.start {}
+      sleep 0.6
+
+      expect(http.start { |h| h.get("/").body }).to eq("ok")
+    ensure
+      responder&.kill
+      server&.close
+    end
+
+    it "checks a reused connection for EOF without blocking" do
+      reader, writer = IO.pipe
+      io = Net::BufferedIO.new(reader).extend(described_class::DeadlineBufferedIO)
+      io.deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+
+      expect(elapsed { expect(io.eof?).to eq(false) }).to be < 1
+
+      writer.write("ok")
+      writer.close
+
+      expect(io.eof?).to eq(false)
+      expect(io.read(2)).to eq("ok")
+      expect(io.eof?).to eq(true)
+    ensure
+      reader&.close
+    end
+
+    it "stops reading past the deadline when data is always ready" do
+      io = Net::BufferedIO.new(StringIO.new("x" * 100)).extend(described_class::DeadlineBufferedIO)
+      io.deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) - 1
+
+      expect { io.read(10) }.to raise_error(Net::ReadTimeout)
+    end
+
+    it "stops writing when the socket waits for a read that never comes" do
+      reader, writer = IO.pipe
+      socket = Object.new
+      socket.define_singleton_method(:write_nonblock) { |*| :wait_readable }
+      socket.define_singleton_method(:to_io) { reader }
+      io = Net::BufferedIO.new(socket).extend(described_class::DeadlineBufferedIO)
+      io.deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+      io.idle_write_timeout = 0.2
+
+      duration = elapsed { expect { io.write("x") }.to raise_error(Net::WriteTimeout) }
+
+      expect(duration).to be < 2
+    ensure
+      reader&.close
+      writer&.close
+    end
+
+    it "stops writing past the deadline when the socket always accepts data" do
+      io = Net::BufferedIO.new(StringIO.new).extend(described_class::DeadlineBufferedIO)
+      io.deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) - 1
+
+      expect { io.write("x") }.to raise_error(Net::WriteTimeout)
+    end
+
+    it "stops waiting on a silent server before the deadline" do
+      server = TCPServer.new("127.0.0.1", 0)
+      acceptor = Thread.new { server.accept.tap { |client| client.readpartial(4096) } }
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
+      http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.read_timeout = 0.5
 
       duration =
         elapsed { expect { http.start { |h| h.get("/") } }.to raise_error(Net::ReadTimeout) }
 
       expect(duration).to be < 2
     ensure
-      trickler&.kill
+      acceptor&.kill
       server&.close
+    end
+
+    it "stops reading a TLS response whose bytes trickle in past the deadline" do
+      key = OpenSSL::PKey::RSA.new(2048)
+      cert = OpenSSL::X509::Certificate.new
+      cert.version = 2
+      cert.serial = 1
+      cert.subject = cert.issuer = OpenSSL::X509::Name.parse("/CN=test.invalid")
+      cert.public_key = key.public_key
+      cert.not_before = Time.now - 60
+      cert.not_after = Time.now + 3600
+      cert.sign(key, OpenSSL::Digest.new("SHA256"))
+      context = OpenSSL::SSL::SSLContext.new
+      context.cert = cert
+      context.key = key
+
+      server = TCPServer.new("127.0.0.1", 0)
+      threads = []
+      trickle = false
+      threads << Thread.new do
+        client = server.accept
+        tls_side, raw_side = UNIXSocket.pair
+        threads << Thread.new do
+          IO.copy_stream(client, raw_side)
+        rescue IOError, SystemCallError
+        end
+        threads << Thread.new do
+          loop do
+            data = raw_side.readpartial(4096)
+            next client.write(data) if !trickle
+
+            data.each_char do |byte|
+              client.write(byte)
+              sleep 0.05
+            end
+          end
+        rescue IOError, SystemCallError
+        end
+        tls = OpenSSL::SSL::SSLSocket.new(tls_side, context)
+        tls.accept
+        trickle = true
+        tls.gets("\r\n\r\n")
+        tls.write("HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\n" + "x" * 1000)
+        sleep 30
+      rescue IOError, SystemCallError, OpenSSL::SSL::SSLError
+      end
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
+
+      http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.use_ssl = true
+      http.allow_unverified_tls = true
+      http.verify_mode = OpenSSL::SSL::VERIFY_NONE
+      http.total_timeout = 1
+
+      duration =
+        elapsed { expect { http.start { |h| h.get("/") } }.to raise_error(Net::ReadTimeout) }
+
+      expect(duration).to be < 3
+    ensure
+      threads&.each(&:kill)
+      server&.close
+    end
+
+    it "stops writing a request body the server reads slowly" do
+      server = TCPServer.new("127.0.0.1", 0)
+      drainer =
+        Thread.new do
+          client = server.accept
+          loop do
+            client.readpartial(64.kilobytes)
+            sleep 0.01
+          end
+        rescue IOError, SystemCallError
+        end
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
+      http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.total_timeout = 0.5
+      request = Net::HTTP::Post.new("/")
+      request.body = "X" * 20.megabytes
+
+      duration =
+        elapsed do
+          expect { http.start { |h| h.request(request) } }.to raise_error(Net::WriteTimeout)
+        end
+
+      expect(duration).to be < 2
+    ensure
+      drainer&.kill
+      server&.close
+    end
+
+    it "stops writing a request body the server does not read" do
+      server = TCPServer.new("127.0.0.1", 0)
+      acceptor = Thread.new { server.accept }
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
+      http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.write_timeout = 0.5
+      request = Net::HTTP::Post.new("/")
+      request.body = "X" * 50.megabytes
+
+      duration =
+        elapsed do
+          expect { http.start { |h| h.request(request) } }.to raise_error(Net::WriteTimeout)
+        end
+
+      expect(duration).to be < 2
+    ensure
+      acceptor&.kill
+      server&.close
+    end
+
+    it "stops waiting for a continue response at the deadline" do
+      server = TCPServer.new("127.0.0.1", 0)
+      acceptor = Thread.new { server.accept }
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
+      http = FinalDestination::HTTP.new("test.invalid", server.addr[1])
+      http.total_timeout = 0.5
+      http.continue_timeout = 5
+      request = Net::HTTP::Post.new("/", "Expect" => "100-continue")
+      request.body = "payload"
+
+      duration =
+        elapsed { expect { http.start { |h| h.request(request) } }.to raise_error(Timeout::Error) }
+
+      expect(duration).to be < 2
+    ensure
+      acceptor&.kill
+      server&.close
+    end
+
+    it "counts DNS and connect time against the deadline" do
+      dns_timeout = nil
+      connect_timeout = nil
+      aborted = Class.new(StandardError)
+      FinalDestination::SSRFDetector
+        .expects(:lookup_and_filter_ips)
+        .with { |_name, timeout:, **| dns_timeout = timeout }
+        .returns(%w[203.0.113.1])
+      Socket
+        .stubs(:tcp)
+        .with { |*_args, **kwargs| connect_timeout = kwargs[:open_timeout] }
+        .raises(aborted)
+
+      expect { FinalDestination.resolve("http://test.invalid", total_timeout: 0.5) }.to raise_error(
+        aborted,
+      )
+      expect(dns_timeout).to be <= 0.5
+      expect(connect_timeout).to be <= 0.5
+    end
+
+    it "applies a deadline when the caller sets none" do
+      stub_const(described_class, :BACKGROUND_TIMEOUT, 0.5) do
+        with_trickling_server do |http|
+          duration =
+            elapsed { expect { http.start { |h| h.get("/") } }.to raise_error(Net::ReadTimeout) }
+
+          expect(duration).to be < 2
+        end
+      end
     end
   end
 
@@ -314,9 +863,22 @@ describe FinalDestination::HTTP do
   describe "certificate verification" do
     subject(:http) { FinalDestination::HTTP.new("example.com", 443) }
 
-    it "refuses to disable it" do
-      expect { http.verify_mode = OpenSSL::SSL::VERIFY_NONE }.to raise_error(ArgumentError)
-      expect { http.verify_hostname = false }.to raise_error(ArgumentError)
+    it "refuses to connect with certificate verification disabled" do
+      http.verify_mode = OpenSSL::SSL::VERIFY_NONE
+
+      expect { http.start {} }.to raise_error(ArgumentError, /certificate verification/)
+    end
+
+    it "refuses to connect with hostname verification disabled" do
+      http.verify_hostname = false
+
+      expect { http.start {} }.to raise_error(ArgumentError, /hostname verification/)
+    end
+
+    it "refuses to connect with a certificate verification callback" do
+      http.verify_callback = ->(*) { true }
+
+      expect { http.start {} }.to raise_error(ArgumentError, /certificate verification/)
     end
 
     it "accepts verifying modes" do
@@ -327,11 +889,14 @@ describe FinalDestination::HTTP do
       expect(http.verify_hostname).to eq(true)
     end
 
-    it "can be disabled with an explicit opt-in" do
-      http.allow_unverified_tls = true
+    it "can be disabled with an explicit opt-in set before or after the mode" do
+      FinalDestination::SSRFDetector.stubs(:lookup_and_filter_ips).returns(%w[127.0.0.1])
+      http = FinalDestination::HTTP.new("example.com", 1)
       http.verify_mode = OpenSSL::SSL::VERIFY_NONE
+      http.verify_hostname = false
+      http.allow_unverified_tls = true
 
-      expect(http.verify_mode).to eq(OpenSSL::SSL::VERIFY_NONE)
+      expect { http.start {} }.to raise_error(SystemCallError)
     end
   end
 end

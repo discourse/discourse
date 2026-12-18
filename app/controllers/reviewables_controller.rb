@@ -77,20 +77,15 @@ class ReviewablesController < ApplicationController
           types: meta_types,
           reviewable_types: reviewable_filter_types,
           unknown_reviewable_types_and_sources: Reviewable.unknown_types_and_sources,
-          score_types:
-            ReviewableScore
-              .types
-              .filter { |k, v| k != :notify_user }
-              .map { |k, v| { id: v, name: ReviewableScore.type_title(k) } }
-              .concat(
-                Reviewable.custom_reason_filter_options.map { |option| option.slice(:id, :name) },
-              ),
+          score_types: Reviewable.reason_filter_options(current_user),
           reviewable_count: current_user.reviewable_count,
           unseen_reviewable_count: Reviewable.unseen_reviewable_count(current_user),
         ),
     }
     if (offset + PER_PAGE) < total_rows
-      json[:meta][:load_more_reviewables] = review_path(filters.merge(offset: offset + PER_PAGE))
+      next_page = filters.merge(offset: offset + PER_PAGE)
+      next_page[:additional_filters] = additional_filters.to_json if additional_filters.present?
+      json[:meta][:load_more_reviewables] = review_path(next_page)
     end
     json.merge!(hash)
 
@@ -294,7 +289,10 @@ class ReviewablesController < ApplicationController
         end
       args.merge!(params.slice(*plugin_params.map { |pp| pp[:param] }).permit!)
 
-      result = reviewable.perform(current_user, params[:action_id].to_sym, args)
+      result =
+        reviewable.perform(current_user, params[:action_id].to_sym, args) do
+          DiscourseEvent.trigger(:before_reviewable_action, reviewable, guardian, params)
+        end
     rescue Reviewable::InvalidAction => e
       if reviewable.type == "ReviewableUser" && !reviewable.pending? && reviewable.target.blank?
         raise Discourse::NotFound.new(

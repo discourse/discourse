@@ -38,6 +38,15 @@ module Categories
           .map { |type| type.metadata(guardian:) }
       end
 
+      def default_permissions(type_ids)
+        type_ids.each do |id|
+          permissions =
+            get(id)&.configuration_schema&.dig(:general_category_settings, :permissions, :default)
+          return permissions if permissions
+        end
+        nil
+      end
+
       # Match the uniqueness validator in PostgreSQL. Browsers can display
       # translated names and apply different Unicode case folding rules.
       def name_conflicts(type_list, guardian:)

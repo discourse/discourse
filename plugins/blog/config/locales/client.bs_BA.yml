@@ -26,7 +26,6 @@ bs_BA:
         theme_name: Ime teme
         edit: Izmijeni
         preview: Pregled
-        customize: Customize
         export: Izvoz
         active: Active
   js:
@@ -39,7 +38,7 @@ bs_BA:
           title: naslov
           body: tijelo
           tags: oznake
-        settings_button: Postavke
+        settings: Postavke
       review:
         copy: Copy
         open: Otvori
@@ -56,4 +55,9 @@ bs_BA:
       all: Sve
       drafts: Skice
       preview: Pregled
+      article_settings:
+        kind: Tip
+        tab_general: General
+        tab_seo: SEO
+      path: URL
       appearance_link: Izgled

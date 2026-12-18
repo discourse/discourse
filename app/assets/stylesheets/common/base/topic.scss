@@ -103,6 +103,7 @@
 }
 
 .topic-footer-presence {
+  overflow-anchor: none;
   grid-column: 1;
   grid-row: 3;
   min-width: 0;
@@ -148,7 +149,6 @@
     padding: var(--below-topic-margin) 0;
   }
 
-  .slow-mode-remove,
   .topic-timer-modify {
     display: flex;
     margin-left: auto;

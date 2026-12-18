@@ -129,7 +129,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email:,
-               code:,
+               login_code: code,
                username: "chosen_username",
              }
       }.to change(User, :count).by(1)
@@ -145,7 +145,7 @@ RSpec.describe SessionController do
       post "/session/login-code.json", params: honeypot_magic(email:)
       code = emailed_code
 
-      post "/session/login-code/verify.json", params: { email:, code: }
+      post "/session/login-code/verify.json", params: { email:, login_code: code }
       signup_token = response.parsed_body["signup_token"]
 
       expect {
@@ -178,7 +178,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email:,
-               code:,
+               login_code: code,
                username: "chosen_username",
              }
 
@@ -193,7 +193,7 @@ RSpec.describe SessionController do
         post "/session/login-code.json", params: honeypot_magic(email:)
         code = emailed_code
 
-        post "/session/login-code/verify.json", params: { email:, code: }
+        post "/session/login-code/verify.json", params: { email:, login_code: code }
         post "/session/login-code/verify.json",
              params: {
                signup_token: response.parsed_body["signup_token"],
@@ -224,7 +224,7 @@ RSpec.describe SessionController do
       login_code = EmailLoginCode.generate!(email:)
 
       expect {
-        post "/session/login-code/verify.json", params: { email:, code: login_code.code }
+        post "/session/login-code/verify.json", params: { email:, login_code: login_code.code }
       }.not_to change(User, :count)
 
       expect(response.status).to eq(200)
@@ -241,7 +241,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email:,
-               code:,
+               login_code: code,
                username: "chosen_username",
              }
       }.not_to change(User, :count)
@@ -258,13 +258,18 @@ RSpec.describe SessionController do
       email = "new.person@example.com"
       login_code = EmailLoginCode.generate!(email:)
 
-      post "/session/login-code/verify.json", params: { email:, code: login_code.code }
+      post "/session/login-code/verify.json", params: { email:, login_code: login_code.code }
       username = response.parsed_body["username"]
 
       expect(response.parsed_body["generated_username"]).to eq(true)
       expect(User.find_by_email(email)).to be_nil
 
-      post "/session/login-code/verify.json", params: { email:, code: login_code.code, username: }
+      post "/session/login-code/verify.json",
+           params: {
+             email:,
+             login_code: login_code.code,
+             username:,
+           }
 
       expect(response.parsed_body["error"]).to eq(I18n.t("captcha_verification_failed"))
       expect(User.find_by_email(email)).to be_nil
@@ -295,7 +300,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email:,
-               code:,
+               login_code: code,
                username: "chosen_username",
              }
       }.to change(User, :count).by(1)
@@ -313,7 +318,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email: invite.email,
-               code:,
+               login_code: code,
                username: "invited_person",
                invite_key: invite.invite_key,
              }
@@ -326,7 +331,11 @@ RSpec.describe SessionController do
     it "logs in an existing account without CAPTCHA" do
       code = EmailLoginCode.generate!(email: existing_user.email).code
 
-      post "/session/login-code/verify.json", params: { email: existing_user.email, code: }
+      post "/session/login-code/verify.json",
+           params: {
+             email: existing_user.email,
+             login_code: code,
+           }
 
       expect(response.status).to eq(200)
       expect(response.parsed_body.dig("user", "username")).to eq(existing_user.username)
@@ -351,7 +360,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email:,
-               code: login_code.code,
+               login_code: login_code.code,
                username: "chosen_username",
              }
 
@@ -371,7 +380,7 @@ RSpec.describe SessionController do
         post "/session/login-code/verify.json",
              params: {
                email:,
-               code: login_code.code,
+               login_code: login_code.code,
                username: "chosen_username",
              }
 
@@ -385,7 +394,7 @@ RSpec.describe SessionController do
 
       it "stores the signup score on the account created after approval signup details" do
         SiteSetting.must_approve_users = true
-        post "/session/login-code/verify.json", params: { email:, code: login_code.code }
+        post "/session/login-code/verify.json", params: { email:, login_code: login_code.code }
         signup_token = response.parsed_body["signup_token"]
 
         post "/captcha/recaptcha_v3/create.json", params: { token: "captcha-token" }
@@ -434,7 +443,7 @@ RSpec.describe SessionController do
           ).to_return(status: 200, body: '{"success":true}')
 
         expect {
-          post "/session/login-code/verify.json", params: { email:, code: login_code.code }
+          post "/session/login-code/verify.json", params: { email:, login_code: login_code.code }
         }.not_to change(User, :count)
         signup_token = response.parsed_body["signup_token"]
 
@@ -454,7 +463,7 @@ RSpec.describe SessionController do
       end
 
       it "requires valid CAPTCHA on the final request before creating the approval account" do
-        post "/session/login-code/verify.json", params: { email:, code: login_code.code }
+        post "/session/login-code/verify.json", params: { email:, login_code: login_code.code }
         signup_token = response.parsed_body["signup_token"]
 
         expect {
@@ -499,10 +508,9 @@ RSpec.describe SessionController do
         email = "new.person@example.com"
         code = EmailLoginCode.generate!(email:).code
 
-        expect { post "/session/login-code/verify.json", params: { email:, code: } }.not_to change(
-          User,
-          :count,
-        )
+        expect {
+          post "/session/login-code/verify.json", params: { email:, login_code: code }
+        }.not_to change(User, :count)
         expect(response.parsed_body["user_fields_required"]).to eq(true)
 
         stub_request(:post, DiscourseCaptcha::HcaptchaProvider::CAPTCHA_VERIFICATION_URL).to_return(
@@ -515,7 +523,7 @@ RSpec.describe SessionController do
           post "/session/login-code/verify.json",
                params: {
                  email:,
-                 code:,
+                 login_code: code,
                  username: "chosen_username",
                  user_fields: {
                    user_field.id.to_s => "Developer",

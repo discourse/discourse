@@ -1189,6 +1189,19 @@ RSpec.describe UploadsController do
         expect(result["url"]).to include("dualstack")
       end
 
+      it "does not carry client supplied characters into the temporary upload key" do
+        post "/uploads/generate-presigned-put.json",
+             params: {
+               file_name: "a.#{"?" * 64}",
+               type: "card_background",
+               file_size: 1024,
+             },
+             as: :json
+
+        expect(response.status).to eq(200)
+        expect(File.basename(response.parsed_body["key"])).to match(/\A\h{32}\z/)
+      end
+
       it "includes accepted metadata in the response when provided" do
         post "/uploads/generate-presigned-put.json",
              **{

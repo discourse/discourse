@@ -306,7 +306,6 @@ tr_TR:
         chat_channel_and_dm: "[%{site_name}] %{channel} adlı kanalda ve %{name} adlı kişiden yeni mesajlar"
         chat_channel_and_dm_improved: "%{channel} kanalında ve %{name}'den gelen yeni mesajlar"
       unsubscribe: "Bu sohbet özeti siz yokken %{site_link} tarafından gönderildi. %{email_preferences_link} değiştirin veya abonelikten çıkmak için %{unsubscribe_link} bağlantısını kullanın."
-      unsubscribe_no_link: "Bu sohbet özeti, siz yokken %{site_link} tarafından gönderildi. %{email_preferences_link} değiştirin."
       view_messages:
         one: "Mesajı görüntüle"
         other: "%{count} mesajı görüntüle"
@@ -314,11 +313,6 @@ tr_TR:
         one: "%{count} mesaj daha görüntüle"
         other: "%{count} mesaj daha görüntüle"
       your_chat_settings: "sohbet e-posta tercihi"
-  unsubscribe:
-    chat_summary:
-      select_title: "Sohbet özeti e-postalarını şu şekilde ayarlayın:"
-      never: Asla
-      when_away: Sadece uzaktayken
   category:
     cannot_delete:
       has_chat_channels: "Sohbet kanalları olduğu için bu kategori silinemiyor."

@@ -15,6 +15,7 @@ es:
       create_zendesk_issue: "Crear una incidencia en Zendesk"
       view_zendesk_issue: "Ver en Zendesk"
     zendesk:
+      ticket_created: "Ticket de Zendesk creado"
       credentials_not_setup: No has configurado tus credenciales de Zendesk.
       url_not_set: Tu URL de Zendesk no está configurada actualmente.
       general_error: Algo salió mal.

@@ -20,7 +20,12 @@ fr:
     patreon_verbose_log: 'activer la journalisation détaillée des données Patreon'
     patreon_donation_prompt_enabled: "Activer l'invite de donation ?"
     patreon_donation_prompt_show_after_topics: "Afficher l'invite de donation après n sujets"
+    patreon_api_version: "Version de l'API Patreon. Patreon a mis fin à la version 1 : créez un nouveau client OAuth v2 sur Patreon et passez à la version 2."
     patreon_donation_prompt_campaign_url: "URL de la campagne d'incitation aux donations"
+  dashboard:
+    problem:
+      access_token_invalid: "Patreon a refusé le jeton d'accès du créateur. Patreon a mis fin à l'API v1. Si vos identifiants proviennent d'un client v1, <a href='https://www.patreon.com/portal/registration/register-clients'>créez un nouveau client OAuth v2 sur Patreon</a> et copiez son ID du client, son secret client, son jeton d'accès du créateur et son jeton d'actualisation du créateur dans les <a href='%{base_path}/admin/site_settings/category/all_results?filter=patreon'>paramètres du site</a>. Sinon, copiez de nouveaux jetons du créateur depuis votre client Patreon existant."
+      patreon_api_v1_deprecated: "Vous utilisez l'API Patreon v1, à laquelle Patreon a mis fin. La synchronisation et la connexion Patreon vont cesser de fonctionner. <a href='https://www.patreon.com/portal/registration/register-clients'>Créez un nouveau client OAuth v2 sur Patreon</a>, mettez à jour vos identifiants, puis passez à l'API v2 dans les <a href='%{base_path}/admin/site_settings/category/all_results?filter=patreon_api_version'>paramètres du site</a>."
   patreon:
     error:
       invalid_response: "Réponse invalide de l'API Patreon"

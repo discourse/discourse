@@ -16,7 +16,7 @@ class SiteSettingUpdateExistingUsers
       attrs = { user_option => new_value }
       attrs[:email_digests] = (new_value.to_i != 0) if id == "default_email_digest_frequency"
 
-      UserOption.human_users.where(user_option => previous_value).update_all(attrs)
+      user_options_on_default(user_option, previous_value).update_all(attrs)
     elsif id.start_with?("default_categories_")
       Jobs.enqueue(
         :site_setting_update_default_categories,
@@ -44,6 +44,16 @@ class SiteSettingUpdateExistingUsers
         previous_value: previous_value,
         new_value: new_value,
       )
+    end
+  end
+
+  def self.user_options_on_default(user_option, previous_value)
+    options = UserOption.human_users.where(user_option => previous_value)
+
+    if user_option == "digest_after_minutes" && previous_value.to_i > 0
+      options.where(email_digests: true)
+    else
+      options
     end
   end
 

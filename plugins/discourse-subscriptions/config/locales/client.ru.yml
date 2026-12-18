@@ -404,6 +404,8 @@ ru:
         confirm_payment: Подтвердить оплату
         success: Назад
       admin:
+        unconfigured: "Stripe настроен неправильно. Подробности — в <a href='%{url}' target='_blank'>документации на Discourse Meta</a>."
+        configure_stripe: Перейти к настройкам
         dashboard:
           title: Панель управления
           table:

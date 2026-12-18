@@ -33,7 +33,6 @@ vi:
         edit: Sửa
         activate: Kích hoạt
         preview: Xem trước
-        customize: Tùy biến
         import: Nhập
         export: Xuất
         active: Hoạt động
@@ -48,7 +47,7 @@ vi:
           body: thân
           author: tác giả
           tags: Thẻ
-        settings_button: Cài đặt
+        settings: Cài đặt
       review:
         create: Tạo link
         copy: Sao chép
@@ -70,6 +69,11 @@ vi:
       drafts: Nháp
       pages: Trang
       preview: Xem trước
+      article_settings:
+        kind: Loại
+        tab_general: Chung
+        tab_seo: SEO
+      path: Liên kết (URL)
       author: Tác giả
       unpublish: Hủy xuất bản
       appearance_link: Ngoại hình

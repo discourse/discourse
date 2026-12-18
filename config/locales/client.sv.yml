@@ -3050,7 +3050,6 @@ sv:
       resend_countdown: "Skicka verifieringskoden igen (%{count} s)"
       code_resent: "Vi har skickat en ny kod."
       use_different_email: "Använd en annan e-postadress"
-      use_password_instead: "Logga in med lösenord i stället"
       email_me_code: "Skicka mig en engångskod för inloggning via e-post"
       signup_title: "Skapa ditt konto"
       signup_email_instructions: "Ange din e-postadress för att gå med i den här gemenskapen."
@@ -3590,8 +3589,6 @@ sv:
       yourself_confirm:
         title: "Glömde du lägga till mottagare?"
         body: "Just nu skickas det här meddelandet bara till dig själv!"
-      slow_mode:
-        error: "Detta ämne är i långsamt läge. Du publicerade nyligen, och kan publicera igen om %{timeLeft}."
       user_not_seen_in_a_while:
         single: "Personen du skickar meddelanden till, <b>%{usernames}</b>, har inte setts här på väldigt länge – %{time_ago}. De kanske inte får ditt meddelande. Kanske vill du söka efter alternativa metoder för att kontakta %{usernames}?"
         multiple: "Följande personer du skickar meddelanden till, <b>%{usernames}</b>, har inte setts här på väldigt länge – %{time_ago}. De kanske inte får ditt meddelande. Kanske vill du söka efter alternativa metoder för att kontakta dem?"
@@ -4331,6 +4328,19 @@ sv:
       focused_path: "Sökväg till det valda svaret"
       return_to_branch: "Gå tillbaka till tråden med %{username}"
       all_replies: "Alla svar"
+      minimap:
+        aria_value_op: "Ursprungligt inlägg"
+        op: "OP"
+        bottom: "End"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fäst"
+        replies_count:
+          one: "%{count} svar"
+          other: "%{count} svar"
+        likes_count:
+          one: "%{count} gilla-markering"
+          other: "%{count} gilla-markeringar"
       category_settings:
         default_nested_view: "Använd trådad vy som standard för ämnen i den här kategorin"
         convert_existing: "Konvertera befintliga ämnen"
@@ -4467,29 +4477,44 @@ sv:
       deleted: "Ämnet har raderats"
       slow_mode_update:
         title: "Långsamt läge"
-        select: "Användare får bara publicera i detta ämne en gång varje:"
-        description: "För att främja tankeväckande diskussioner i snabba eller omtvistade diskussioner måste användarna vänta innan de publicerar i det här ämnet igen."
+        ends: "Slutar"
+        limit_groups_placeholder: "Välj grupper…"
         enable: "Aktivera"
         update: "Uppdatera"
-        enabled_until: "Aktiverat till:"
-        remove: "Inaktivera"
-        hours: "Timmar:"
-        minutes: "Minuter:"
-        seconds: "Sekunder:"
+        hours: "timmar"
+        minutes: "minuter"
         durations:
           10_minutes: "10 minuter"
           15_minutes: "15 minuter"
           30_minutes: "30 minuter"
-          45_minutes: "45 minuter"
           1_hour: "1 timme"
           2_hours: "2 timmar"
           4_hours: "4 timmar"
           8_hours: "8 timmar"
           12_hours: "12 timmar"
           24_hours: "24 timmar"
-          custom: "Anpassad varaktighet"
+          custom: "Anpassat…"
+        ends_options:
+          later_today: "Senare idag"
+          tomorrow: "Imorgon"
+          next_week: "Nästa vecka"
+          next_month: "Nästa månad"
       slow_mode_notice:
-        duration: "Vänta %{duration} mellan dina inlägg i det här ämnet"
+        edit: "Redigera"
+        ends_on: "Slutar %{date}"
+        units:
+          minute:
+            one: "minut"
+            other: "%{count} minuter"
+          hour:
+            one: "timme"
+            other: "%{count} timmar"
+          hours_label:
+            one: "%{count} timme"
+            other: "%{count} timmar"
+          minutes_label:
+            one: "%{count} minut"
+            other: "%{count} minuter"
       topic_status_update:
         title: "Ämnestidtagning"
         save: "Ställ in timer"
@@ -5126,15 +5151,8 @@ sv:
           edit_post: "Ändra inlägg"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Visa resultat med tillägg och borttagningar inbäddade"
-            button: "HTML"
-          side_by_side:
-            title: "Visa skillnader i renderad utmatning sida vid sida"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Visa skillnader i rådatan sida vid sida"
-            button: "Rå"
+          content: "Innehåll"
+          raw: "Rå"
       raw_email:
         displays:
           raw:
@@ -5314,9 +5332,6 @@ sv:
       change_in_category_topic: "Redigera beskrivning"
       latest_topics: "Aktuella ämnen"
       view_all_topics: "Visa alla ämnen (%{number})"
-      description_updated: "Beskrivningen har uppdaterats"
-      description_expand: "Visa mer"
-      description_collapse: "Visa mindre"
       already_used: "Den här färgen används redan av en annan kategori"
       color_palette: "Färgpalett"
       security: "Säkerhet"
@@ -6360,7 +6375,6 @@ sv:
         forum:
           label: Forum
       back_to_forum: "Tillbaka till forumet"
-      back_to_admin: "Tillbaka till adminområdet"
       filter_links: "Filtrera länkar..."
       clear_filter: "Rensa filter"
       no_results:
@@ -7324,9 +7338,6 @@ sv:
             server_settings:
               title: "Serverinställningar"
               header_description: "Konfigurera inställningar för e-postmeddelanden som skickas till medlemmarna"
-            preview_summary:
-              title: "Förhandsgranska sammanfattningen"
-              header_description: "Förhandsgranska innehållet i sammanfattningen som skickas via e-post till inaktiva användare"
             advanced_test:
               title: "Avancerat test"
               header_description: "Se hur Discourse behandlar inkommande e-post"
@@ -7378,7 +7389,6 @@ sv:
           header_description: "Insticksmoduler ger forumet fler funktioner. Både förinstallerade och egna insticksmoduler visas nedan."
         api_keys:
           title: "API-nycklar"
-          header_description: "Med API-nycklar kan du integrera Discourse säkert med externa system och automatisera åtgärder. Administratörer kan skapa nycklar med särskilda behörighetsområden som begränsar åtkomsten till resurser och känsliga uppgifter. Behörighetsområdena begränsar vad nyckeln kan göra och stärker säkerheten."
           keywords: "åtkomsttoken|behörighetsområde"
         webhooks:
           title: "Webhookar"
@@ -8030,7 +8040,6 @@ sv:
         no_custom_groups: "Skapa en egen grupp"
       api_keys:
         title: "API-nycklar"
-        description: "Med API-nycklar kan du integrera Discourse säkert med externa system och automatisera åtgärder. Administratörer kan skapa nycklar med särskilda behörighetsomfattningar som styr åtkomsten till resurser och känsliga data. Omfattningarna begränsar funktionerna och stärker säkerheten."
         add: "Lägg till API-nyckel"
         edit: "Redigera"
         save: "Spara"
@@ -8049,6 +8058,10 @@ sv:
         show_all: "Visa alla nycklar"
         no_keys_for_user: "Det finns inga API-nycklar för det här kontot."
         load_more: "Läs in fler nycklar"
+        ip_access:
+          any: "Valfri"
+          restricted: "Begränsad"
+          blocked: "Blockerad"
       api:
         generate_master: "Generera API-huvudnyckel"
         none: "Det finns inga aktiva API-nycklar just nu."
@@ -8077,6 +8090,9 @@ sv:
         single_user: "Enskild användare"
         user_placeholder: Ange användarnamn
         description_placeholder: Vad används denna nyckel till?
+        ip:
+          site: "Standard för webbplatsen"
+          default_label: "Standard för webbplatsen:"
         save: Spara
         new_key: Skapa ny nyckel
         revoked: Upphävd
@@ -8088,12 +8104,8 @@ sv:
           never: Aldrig
           until: "Tills %{date}"
         delete: Radera permanent
-        not_shown_again: Denna nyckel kommer inte att visas igen. Försäkra dig om att du har tagit en kopia innan du fortsätter.
         continue: Fortsätt
         scopes:
-          description: |
-            När du använder omfång kan du begränsa en API-nyckel till en specifik uppsättning slutpunkter.
-            Du kan också definiera vilka parametrar som ska tillåtas. Använd kommatecken för att separera flera värden.
           title: Omfattningar
           one_or_more: Minst ett behörighetsområde måste väljas.
           granular: Granulär
@@ -8921,6 +8933,7 @@ sv:
           footer:
             text: "Sidfot"
             title: "Grundläggande HTML som renderas längst ned på sidan"
+          email: "E-postadress"
           embedded_scss:
             text: "Inbäddad CSS"
             title: "CSS som används när Discourse-kommentarer bäddas in på en annan webbplats"
@@ -9097,7 +9110,6 @@ sv:
         settings: "Inställningar"
         templates: "Mallar"
         templates_title: "E-postmallar"
-        preview_digest: "Förhandsgranska sammanfattning"
         advanced_test:
           title: "Avancerat test"
           desc: "Se hur Discourse hanterar mottagen e-post. För att kunna hantera e-posten korrekt klistrar du in hela e-postmeddelandet i original nedanför."
@@ -9123,7 +9135,11 @@ sv:
         send_test: "Skicka testmejl"
         sent_test: "skickat!"
         delivery_method: "Leveransmetod"
-        preview_digest_desc: "Förhandsgranska innehållet i sammanfattningen som skickas via e-post till inaktiva användare."
+        preview_types:
+          digest: "Sammanfattning"
+          password_reset_code: "Kod för återställning av lösenord"
+        preview_default_theme: "Standard för webbplatsen"
+        preview_subject: "Ämne"
         refresh: "Uppdatera"
         send_digest_label: "Skicka detta resultat till:"
         send_digest: "Skicka"
@@ -9133,7 +9149,6 @@ sv:
         text: "text"
         html_preview: "Förhandsgranskning e-postinnehåll "
         last_seen_user: "Senast aktiv:"
-        no_result: "Hittade inga resultat för sammanfattning."
         reply_key: "Svarsnyckel"
         post_link_with_smtp: "Inläggs- och SMTP-information"
         skipped_reason: "Orsak till uteblivet utskick"
@@ -9211,7 +9226,7 @@ sv:
           details: "Detaljer"
           previous_value: "Föregående"
           new_value: "Ny"
-          show: "Visa"
+          show: "Visa information"
           scheduled_duration: "Planerad varaktighet"
           scheduled_expiry: "Planerat slutdatum"
           indefinite: "Utan slutdatum"
@@ -9219,9 +9234,12 @@ sv:
           no_previous: "Det finns inget tidigare värde."
           deleted: "Inget nytt värde. Registreringen raderades."
           filter_date_time: "Filtrera datum och tid"
+          api_key_allowed_ips_default: "Standard för webbplatsen"
+          api_key_allowed_ips_none: "Ingen"
           actions:
             permanently_delete_post_revisions: "radera inläggsversioner permanent"
             mcp_client_updated: "uppdatera MCP OAuth-klient"
+            create_user: "Skapa botkonto"
             delete_user: "radera användare"
             create_bot: "skapa botkonto"
             change_bot_interactivity: "ändra botkontots interaktivitet"
@@ -9531,6 +9549,16 @@ sv:
               description: "För inmatningsfält kan du ange vilken typ av inmatning som bör förväntas (text|e-post|datum|nummer|url|tel|färg)"
         preview_modal:
           title: "Förhandsgranskningsmall"
+        tabs:
+          template: "Mall"
+          translations: "Översättningar"
+        translations:
+          kinds:
+            label: "Text"
+            description: "Beskrivning"
+            choice: "Alternativ"
+          save: "Spara översättning"
+          preview: "Förhandsvisning"
         field_placeholders:
           validations: "ange valideringar här"
           id: "ange-id-här"
@@ -10104,6 +10132,7 @@ sv:
       site_settings:
         title: "Webbplatsinställningar"
         description: "Konfigurera inställningarna för Discourse och anpassa webbplatsens utseende, funktioner och användarupplevelse."
+        no_category: "Ingen kategori"
         depends_on_notice:
           one: "Den här inställningen tillämpas bara när %{dependencyLinks} är aktiverad."
           other: "Den här inställningen tillämpas bara när %{dependencyLinks} är aktiverade."
@@ -10236,6 +10265,8 @@ sv:
           modal_no: "Nej, tillämpa enbart ändringar fr.o.m. nu"
         simple_list:
           add_item: "Lägg till objekt…"
+        ip_address_list:
+          remove_entry: "Ta bort %{entry}"
         json_schema:
           edit: Öppna redigerare
           modal_title: "Redigera %{name}"

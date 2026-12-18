@@ -31,7 +31,6 @@ sk:
         edit: Upraviť
         activate: Aktivovať
         preview: Náhľad
-        customize: Upraviť
         customized_theme_name: "%{name} (vlastné)"
         import: Import
         export: Exportovať
@@ -47,7 +46,7 @@ sk:
           body: telo
           author: autor
           tags: značky
-        settings_button: Nastavení
+        settings: Nastavení
       review:
         create: Vytvorte odkaz
         copy: Kopírovať
@@ -71,7 +70,11 @@ sk:
       pages: Stránky
       preview: Náhľad
       article_settings:
+        kind: Typ
         kind_page: Stránka
+        tab_general: Všeobecné
+        tab_seo: SEO
+      path: URL
       author: Autor
       unpublish: Zrušenie zverejnenia
       appearance_link: Vzhľad

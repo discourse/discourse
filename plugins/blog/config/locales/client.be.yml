@@ -20,7 +20,6 @@ be:
         column_status: Статус
         edit: Рэдагаваць
         preview: Перадпрагляд
-        customize: Кастамізаваць
         export: Экспарт
         active: Актыўныя
   js:
@@ -32,7 +31,7 @@ be:
           body: тэкст
           author: аўтар
           tags: цэтлікі
-        settings_button: Налады
+        settings: Налады
       review:
         copy: Капіраваць
         status:
@@ -46,4 +45,9 @@ be:
       all: Усе
       drafts: Чарнавікі
       preview: Перадпрагляд
+      article_settings:
+        kind: Тып
+        tab_general: Агульныя
+        tab_seo: SEO
+      path: URL-адрас
       author: аўтар

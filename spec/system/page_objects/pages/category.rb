@@ -156,6 +156,11 @@ module PageObjects
         find("#create-topic")
       end
 
+      def create_first_topic
+        find(".empty-state__cta button").click
+        self
+      end
+
       def category_box(category)
         find(".category-boxes .category-box[data-category-id='#{category.id}']")
       end

@@ -38,11 +38,18 @@ sw:
             canned_reply:
               label: "Jibu"
     discourse_ai:
+      review_assessment:
+        show_details: "Taarifa"
+        action: "Kitendo"
+        outcome_spam: "Barua Taka"
+        outcome_inappropriate: "Haifai"
       review_bulk:
         refresh: "Rudisha Tena"
-        columns:
-          user: "Mtumiaji"
-          created: "Imetengenezwa"
+      review_scan:
+        all: "Yote"
+        pagination:
+          previous: "Uliopita"
+          next: "Ijayo"
       ai_decoded_transcript:
         type: "Aina"
         error: "Hitilafu"
@@ -254,6 +261,13 @@ sw:
         topic_columns:
           topic: "Mada"
           relevance: "Umuhimu"
+        activity:
+          posts: "Machapisho"
+          topics: "Mada"
+          top_topics: "Mada za juu"
+          participant_posts:
+            one: "%{count} chapisho"
+            other: "%{count} machapisho"
         hierarchy:
           topics_count:
             one: "%{count} topiki"

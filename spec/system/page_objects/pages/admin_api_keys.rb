@@ -95,9 +95,14 @@ module PageObjects
       end
 
       def edit_description(new_description)
-        page.find("button", text: I18n.t("admin_js.admin.api_keys.edit")).click
-        page.find(description_field_selector).fill_in(with: new_description)
-        page.find("button", text: I18n.t("admin_js.admin.api_keys.save")).click
+        row =
+          page.find(
+            ".api-key-show .label-area label",
+            exact_text: I18n.t("admin_js.admin.api.description"),
+          ).ancestor(".api-key-show > .row")
+        row.click_button(I18n.t("admin_js.admin.api_keys.edit"), exact: true)
+        row.find(description_field_selector).fill_in(with: new_description)
+        row.click_button(I18n.t("admin_js.admin.api_keys.save"), exact: true)
       end
 
       def click_back

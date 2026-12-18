@@ -25,7 +25,6 @@ sw:
         themes: Mandhari
         edit: Hariri
         preview: Kihakiki
-        customize: Geuza Kukufaa
         import: Imeingizwa kutoka sehemu nyingine
         export: Hamisha
         active: Amilifu
@@ -39,7 +38,7 @@ sw:
           title: kichwa cha Habari
           body: mwili
           tags: lebo
-        settings_button: Mipangilio
+        settings: Mipangilio
       review:
         copy: Nakili
         open: Fungua
@@ -54,3 +53,8 @@ sw:
         title: Kichwa cha Habari
       all: Yote
       preview: Kihakiki
+      article_settings:
+        kind: Aina
+        tab_general: Jumla
+        tab_seo: Uwezo wa Kupatikana kwenye Mitandao ya Utafutaji kama Google, Yahoo na Bing kwa urahisi
+      path: Anwani ya mtandao

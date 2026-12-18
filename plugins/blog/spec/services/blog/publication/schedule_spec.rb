@@ -99,6 +99,22 @@ RSpec.describe Blog::Publication::Schedule do
       it { is_expected.to fail_a_policy(:revision_is_approved) }
     end
 
+    context "when a release is already scheduled" do
+      let(:newer_revision) { submit_blog_draft(publication, writer) }
+      let(:revision_id) { newer_revision.id }
+
+      before do
+        schedule_blog_revision(publication, revision, publisher, at: 1.day.from_now)
+        approve_blog_revision(publication, newer_revision, publisher)
+      end
+
+      it "replaces the schedule" do
+        expect { result }.to change { publication.reload.schedule_token }
+        expect(publication).to have_attributes(scheduled_revision: newer_revision)
+        expect(publication.scheduled_at).to eq_time(scheduled_at)
+      end
+    end
+
     context "when everything's ok" do
       it { is_expected.to run_successfully }
 

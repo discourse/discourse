@@ -3321,7 +3321,6 @@ ar:
       resend_countdown: "إعادة إرسال الرمز (%{count} ث)"
       code_resent: "أرسلنا رمزًا جديدًا"
       use_different_email: "استخدام عنوان بريد إلكتروني مختلف"
-      use_password_instead: "تسجيل الدخول باستخدام كلمة مرورك بدلًا من ذلك"
       email_me_code: "إرسال رمز تسجيل دخول لمرة واحدة إلى بريدي الإلكتروني"
       signup_title: "عملية إنشاء حسابك"
       user_fields_title: "أوشكت على الانتهاء"
@@ -3858,8 +3857,6 @@ ar:
       yourself_confirm:
         title: "هل نسيت إضافة المستلمين؟"
         body: "هذه الرسالة يتم إرسالها إليك فقط في الوقت الحالي!"
-      slow_mode:
-        error: "هذا الموضوع في الوضع البطيء. لقد نشرت بالفعل مؤخرًا؛ يمكنك النشر مرة أخرى بعد %{timeLeft}."
       user_not_seen_in_a_while:
         single: "لم يظهر الشخص الذي تراسله، <b>%{usernames}</b>، هنا منذ فترة طويلة جدًا - %{time_ago}. وقد لا يتلقَّى رسالتك. قد ترغب في البحث عن طرق بديلة للتواصل مع %{usernames}."
         multiple: "لم يظهر الأشخاص الذين تراسلهم، <b>%{usernames}</b>، هنا منذ فترة طويلة جدًا - %{time_ago}. وقد لا يتلقون رسالتك. قد ترغب في البحث عن طرق بديلة للتواصل معهم."
@@ -4770,6 +4767,26 @@ ar:
       focused_path: "مسار الرد المركَّز"
       return_to_branch: "العودة إلى مسار ردود %{username}"
       all_replies: "جميع الردود"
+      minimap:
+        aria_value_op: "المنشور الأصلي"
+        op: "الناشر الأصلي"
+        thread_position: "%{current}/%{total}"
+        thread_position_more: "%{current}/%{total}+"
+        pinned: "مثبَّت"
+        replies_count:
+          zero: "%{count} من الردود"
+          one: "رد واحد (%{count})"
+          two: "%{count} من الردود"
+          few: "%{count} من الردود"
+          many: "%{count} من الردود"
+          other: "%{count} من الردود"
+        likes_count:
+          zero: "%{count} إعجاب"
+          one: "إعجاب واحد (%{count})"
+          two: "%{count} إعجاب"
+          few: "%{count} إعجاب"
+          many: "%{count} إعجاب"
+          other: "%{count} إعجاب"
       category_settings:
         default_nested_view: "استخدام العرض المتداخل كعرض افتراضي للموضوعات في هذه الفئة"
         convert_existing: "تحويل الموضوعات الحالية"
@@ -4936,29 +4953,59 @@ ar:
       deleted: "لقد تم حذف الموضوع"
       slow_mode_update:
         title: "الوضع البطيء"
-        select: "لا يمكن للمستخدمين النشر في هذا الموضوع إلا مرة كل:"
-        description: "لتعزيز المناقشة عميقة الفكر في المناقشات سريعة التطور أو المثيرة للجدل، يجب على المستخدمين الانتظار قبل النشر مرة أخرى في هذا الموضوع."
+        limit_groups_placeholder: "تحديد المجموعات…"
         enable: "تفعيل"
         update: "تحديث"
-        enabled_until: "مفعَّل حتى:"
-        remove: "إيقاف"
-        hours: "الساعات:"
-        minutes: "الدقائق:"
-        seconds: "الثواني:"
+        hours: "ساعات"
+        minutes: "دقائق"
         durations:
           10_minutes: "10 دقائق"
           15_minutes: "15 دقيقة"
           30_minutes: "30 دقيقة"
-          45_minutes: "45 دقيقة"
           1_hour: "ساعة واحدة"
           2_hours: "ساعتان"
           4_hours: "4 ساعات"
           8_hours: "8 ساعات"
           12_hours: "12 ساعة"
           24_hours: "24 ساعة"
-          custom: "المدة المخصَّصة"
+          custom: "مخصَّصة…"
+        ends_options:
+          later_today: "لاحقًا اليوم"
+          tomorrow: "غدًا"
+          next_week: "الأسبوع القادم"
+          next_month: "الشهر القادم"
       slow_mode_notice:
-        duration: "يُرجى الانتظار لمدة %{duration} بين المنشورات في هذا الموضوع"
+        edit: "تعديل"
+        ends_on: "ينتهي بعد %{date}"
+        units:
+          minute:
+            zero: "%{count} دقيقة"
+            one: "دقيقة واحدة"
+            two: "%{count} دقيقة"
+            few: "%{count} دقيقة"
+            many: "%{count} دقائق"
+            other: "%{count} دقيقة"
+          hour:
+            zero: "%{count} ساعة"
+            one: "ساعة واحدة"
+            two: "%{count} ساعة"
+            few: "%{count} ساعة"
+            many: "%{count} ساعات"
+            other: "%{count} ساعة"
+          hours_label:
+            zero: "%{count} ساعة"
+            one: "ساعة واحدة (%{count})"
+            two: "%{count} ساعة"
+            few: "%{count} ساعة"
+            many: "%{count} ساعات"
+            other: "%{count} ساعة"
+          minutes_label:
+            zero: "%{count} دقيقة"
+            one: "دقيقة واحدة (%{count})"
+            two: "%{count} دقيقة"
+            few: "%{count} دقيقة"
+            many: "%{count} دقائق"
+            other: "%{count} دقيقة"
       topic_status_update:
         title: "مؤقِّت الموضوع"
         save: "تعيين المؤقِّت"
@@ -5732,15 +5779,8 @@ ar:
           edit_post: "تعديل المنشور"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong>/%{total}"
         displays:
-          inline:
-            title: "إظهار النتيجة المعروضة مع وضع الإضافات والإزالات في سطر واحد"
-            button: "HTML"
-          side_by_side:
-            title: "إظهار الفروقات في النتيجة المعروضة جنبًا إلي جنب"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "إظهار الفروقات في المصدر الأولي جنبًا إلي جنب"
-            button: "النسخة الأولية"
+          content: "المحتوى"
+          raw: "النسخة الأولية"
       raw_email:
         displays:
           raw:
@@ -5906,9 +5946,6 @@ ar:
       no_description: "يُرجى إضافة وصف لهذه الفئة."
       change_in_category_topic: "عدّل الوصف"
       latest_topics: "أحدث الموضوعات"
-      description_updated: "تم تحديث الوصف"
-      description_expand: "عرض المزيد"
-      description_collapse: "عرض أقل"
       already_used: "هذا اللون مستخدم بالفعل في فئة أخرى"
       color_palette: "لوحة الألوان"
       security: "الأمان"
@@ -7856,9 +7893,6 @@ ar:
             server_settings:
               title: "إعدادات الخادم"
               header_description: "ضبط إعدادات البريد الإلكتروني المرسلة إلى أعضاء مجتمعك"
-            preview_summary:
-              title: "معاينة الملخص"
-              header_description: "معاينة محتوى الرسائل الإلكترونية التلخيصية المُرسَلة إلى الأعضاء غير النشطين"
             advanced_test:
               title: "الاختبار المتقدم"
               header_description: "انظر الطريقة التي يعالج بها نظام Discourse رسائل البريد الإلكتروني المستلمة"
@@ -7910,7 +7944,6 @@ ar:
           header_description: "تعمل المكوِّنات الإضافية على تعزيز مجتمعك من خلال توفير ميزات إضافية. فيما يلي قائمة بالمكوِّنات الإضافية المثبتة مسبقًا والمخصصة."
         api_keys:
           title: "مفاتيح API"
-          header_description: "تتيح لك ميزة مفاتيح API دمج Discourse بأمان مع الأنظمة الخارجية وأتمتة الإجراءات. يمكن للمسؤولين إنشاء مفاتيح ذات مجالات محدَّدة للتحكم في الوصول إلى الموارد والبيانات الحساسة. تحدّ المجالات من الوظائف، ما يضمن تعزيز مستوى الأمان."
           keywords: "الرمز|المجال"
         webhooks:
           title: "خطافات الويب"
@@ -8460,7 +8493,6 @@ ar:
         no_custom_groups: "إنشاء مجموعة مخصَّصة جديدة"
       api_keys:
         title: "مفاتيح واجهة برمجة التطبيقات"
-        description: "تتيح لك ميزة مفاتيح API دمج Discourse بأمان مع الأنظمة الخارجية وأتمتة الإجراءات. يمكن للمسؤولين إنشاء مفاتيح ذات مجالات محدَّدة للتحكم في الوصول إلى الموارد والبيانات الحساسة. تحدّ المجالات من الوظائف، ممّا يضمن تعزيز الأمان."
         add: "إضافة مفتاح API"
         edit: "تعديل"
         save: "حفظ"
@@ -8473,6 +8505,9 @@ ar:
         revoked: "تم الإلغاء"
         delete: الحذف بشكلٍ دائم
         no_api_keys: "ليس لديك أي مفاتيح API حتى الآن."
+        ip_access:
+          any: "أي"
+          restricted: "مقيَّد"
       api:
         generate_master: "إنشاء مفتاح API رئيسى"
         none: "لا توجد مفاتيح API نشطة حاليًا."
@@ -8501,6 +8536,9 @@ ar:
         single_user: "مستخدم فردي"
         user_placeholder: أدخِل اسم المستخدم
         description_placeholder: ما الذي سيتم استخدام هذا المفتاح فيه؟
+        ip:
+          site: "الوضع الافتراضي للموقع"
+          default_label: "الوضع الافتراضي للموقع:"
         save: حفظ
         revoked: تم الإلغاء
         expires: وقت الانتهاء
@@ -8511,12 +8549,8 @@ ar:
           never: أبدًا
           until: "حتى %{date}"
         delete: الحذف بشكلٍ دائم
-        not_shown_again: لن يتم عرض هذا المفتاح مرة أخرى. تأكَّد من أخذ نسخة قبل المتابعة.
         continue: متابعة
         scopes:
-          description: |
-            عند استخدام النطاقات، يمكنك تقييد مفتاح API على مجموعة محدَّدة من نقاط النهاية.
-            يمكنك أيضًا تحديد المعلمات التي سيتم السماح بها. استخدم الفاصلات للفصل بين القيم المتعددة.
           title: النطاقات
           one_or_more: يجب اختيار مجال واحد على الأقل.
           granular: متعددة المستويات
@@ -9356,6 +9390,7 @@ ar:
           footer:
             text: "التذييل"
             title: "كود HTML أساسي ليتم عرضه في أسفل الصفحة"
+          email: "البريد الإلكتروني"
           embedded_scss:
             text: "CSS المدمج"
             title: "ورقة أنماط CSS تُدرج عند تضمين تعليقات Discourse في موقع خارجي"
@@ -9544,7 +9579,6 @@ ar:
         settings: "الإعدادات"
         templates: "القوالب"
         templates_title: "قوالب البريد الإلكتروني"
-        preview_digest: "معاينة الملخص"
         advanced_test:
           title: "الاختبار المتقدم"
           desc: "استعرض كيف استقبلت عمليات Discourse الرسائل الإلكترونية. لتتمكن من معالجة الرسالة الإلكترونية بشكلٍ صحيح، يُرجى لصق الرسالة الإلكترونية الأصلية بالكامل أدناه."
@@ -9570,7 +9604,10 @@ ar:
         send_test: "إرسال رسالة إلكترونية للاختبار"
         sent_test: "تم الإرسال!"
         delivery_method: "طريقة التسليم"
-        preview_digest_desc: "معاينة محتوى الرسائل الإلكترونية التلخيصية المُرسَلة إلى الأعضاء غير النشطين."
+        preview_types:
+          digest: "الملخص"
+        preview_default_theme: "الوضع الافتراضي للموقع"
+        preview_subject: "الموضوع"
         refresh: "تحديث"
         send_digest_label: "إرسال هذه النتيجة إلى:"
         send_digest: "إرسال"
@@ -9580,7 +9617,6 @@ ar:
         text: "النص"
         html_preview: "معاينة محتوى الرسالة الإلكترونية"
         last_seen_user: "آخر ظهور لمستخدم:"
-        no_result: "لم يتم العثور على نتائج للملخص."
         reply_key: "مفتاح الرد"
         post_link_with_smtp: "تفاصيل المنشورات وSMTP"
         skipped_reason: "تخطي السبب"
@@ -9658,13 +9694,16 @@ ar:
           details: "التفاصيل"
           previous_value: "السابق"
           new_value: "جديد"
-          show: "إظهار"
+          show: "عرض التفاصيل"
           modal_title: "التفاصيل"
           no_previous: "لا توجد قيمة سابقة."
           deleted: "لا توجد قيمة جديدة. لقد تم حذف السجل."
           filter_date_time: "تصفية حسب التاريخ والوقت"
+          api_key_allowed_ips_default: "الوضع الافتراضي للموقع"
+          api_key_allowed_ips_none: "لا يوجد"
           actions:
             permanently_delete_post_revisions: "حذف مراجعات المنشور نهائيًا"
+            create_user: "إنشاء مستخدم"
             delete_user: "حذف المستخدم"
             change_trust_level: "تغيير مستوى الثقة"
             change_username: "تغيير اسم المستخدم"
@@ -9966,6 +10005,15 @@ ar:
               description: "بالنسبة إلى حقول الإدخال، يمكنك تحديد نوع الإدخال المتوقَّع (نص|بريد إلكتروني|تاريخ|رقم|عنوانurl|هاتف|لون)"
         preview_modal:
           title: "معاينة القالب"
+        tabs:
+          template: "قالب"
+          translations: "الترجمات"
+        translations:
+          kinds:
+            description: "الوصف"
+            choice: "الخيار"
+          save: "احفظ الترجمة"
+          preview: "معاينة"
         field_placeholders:
           validations: "أدخل قيم التحقق هنا"
           id: "أدخل المعرِّف هنا"
@@ -10526,6 +10574,7 @@ ar:
       site_settings:
         title: "إعدادات الموقع"
         description: "ضبط الإعدادات لموقع Discourse الخاص بك لتخصيص مظهره ووظائفه وتجربة المستخدم"
+        no_category: "بلا فئة"
         depends_on_notice:
           zero: "تطبيق هذا الإعداد فقط عند تفعيل %{dependencyLinks}"
           one: "تطبيق هذا الإعداد فقط عند تفعيل %{dependencyLinks}"
@@ -10713,6 +10762,8 @@ ar:
           modal_no: "لا، تطبيق التغيير من الآن فصاعدًا فقط"
         simple_list:
           add_item: "إضافة عنصر…"
+        ip_address_list:
+          remove_entry: "إزالة %{entry}"
         json_schema:
           edit: تشغيل المحرِّر
           modal_title: "تعديل %{name}"

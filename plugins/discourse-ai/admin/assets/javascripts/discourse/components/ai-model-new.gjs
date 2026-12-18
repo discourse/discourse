@@ -10,7 +10,7 @@ import { escapeExpression } from "discourse/lib/utilities";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import I18n, { i18n } from "discourse-i18n";
-import { modelTypes } from "./ai-models-list.gjs";
+import { llmPresetDescription, modelTypes } from "./ai-models-list.gjs";
 
 const LEARN_MORE_URLS = {
   llm: "https://meta.discourse.org/t/discourse-ai-large-language-model-llm-settings-page/319903",
@@ -59,7 +59,7 @@ export default class AiModelNew extends Component {
         id: "none",
         name: i18n("discourse_ai.llms.preconfigured.fake"),
         tagline: i18n("discourse_ai.llms.providers.fake"),
-        description: this.#llmPresetDescription("none"),
+        description: llmPresetDescription("none"),
       },
     ];
 
@@ -77,7 +77,7 @@ export default class AiModelNew extends Component {
           id,
           name: model.display_name,
           tagline: i18n(`discourse_ai.llms.providers.${preset.provider}`),
-          description: this.#llmPresetDescription(id),
+          description: llmPresetDescription(id),
         });
       });
     });
@@ -177,14 +177,6 @@ export default class AiModelNew extends Component {
 
   #translatedPresetDescription(scope, id) {
     const key = `discourse_ai.${scope}.preset_descriptions.${id}`;
-    return I18n.lookup(key, { ignoreMissing: true }) ? i18n(key) : "";
-  }
-
-  #llmPresetDescription(id) {
-    const key = `discourse_ai.llms.model_description.${id.replace(
-      /[.:\/]/g,
-      "-"
-    )}`;
     return I18n.lookup(key, { ignoreMissing: true }) ? i18n(key) : "";
   }
 
