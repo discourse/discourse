@@ -883,6 +883,7 @@ en:
         cached_results_notice: "Showing cached results from %{relative_time}."
         model_progress:
           loading: "Loading translation progress"
+          timeout: "Translation progress is taking longer than expected. Try again."
           overview_label: "Translation progress by content type"
           detail:
             loading: "Loading %{target} details..."
