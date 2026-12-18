@@ -20,17 +20,24 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        user = request_context.user or raise Discourse::InvalidAccess
         ToolHelpers.text_and_structured(
+          read!(user: request_context.user).merge(
+            scopes: request_context.scopes.to_a.sort,
+            resource: DiscourseMcp.resource_url,
+          ),
+        )
+      end
+
+      def self.read!(user:)
+        raise Discourse::InvalidAccess if user.blank?
+        {
           id: user.id,
           username: user.username,
           name: user.name,
           trust_level: user.trust_level,
           admin: user.admin,
           moderator: user.moderator,
-          scopes: request_context.scopes.to_a.sort,
-          resource: DiscourseMcp.resource_url,
-        )
+        }
       end
     end
 
