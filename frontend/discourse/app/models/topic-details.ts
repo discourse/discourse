@@ -96,7 +96,7 @@ export interface TopicDetailsAllowedGroupPayload {
 
 /**
  * TopicViewDetailsSerializer fields, all optional because a topic creates its details before they load.
- * Permissions are sent only when granted, except `can_edit`; client code may also set them to false.
+ * Permissions are sent only when granted, except `can_edit` and `can_create_post`; client code may also set them to false.
  */
 export interface TopicDetailsFields {
   can_edit?: boolean;

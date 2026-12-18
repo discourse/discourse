@@ -174,7 +174,13 @@ class NewPostManager
 
       unless manager.user.guardian.can_create_post_on_topic?(topic)
         result = NewPostResult.new(:created_post, false)
-        result.errors.add(:base, I18n.t(:topic_not_found))
+        message =
+          if manager.user.guardian.slow_mode_prevents_reply?(topic)
+            TopicSlowMode.restricted_error_message(topic, manager.user)
+          else
+            I18n.t(:topic_not_found)
+          end
+        result.errors.add(:base, message)
         return result
       end
     elsif manager.args[:category]

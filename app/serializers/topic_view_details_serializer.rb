@@ -10,7 +10,6 @@ class TopicViewDetailsSerializer < ApplicationSerializer
       can_remove_allowed_users
       can_invite_to
       can_invite_via_email
-      can_create_post
       can_reply_as_new_topic
       can_flag_topic
       can_convert_topic
@@ -28,10 +27,11 @@ class TopicViewDetailsSerializer < ApplicationSerializer
     ]
   end
 
-  # NOTE: `can_edit` is defined as an attribute because we explicitly want
-  # it returned even if it has a value of `false`
+  # NOTE: `can_edit` and `can_create_post` are defined as attributes because we
+  # explicitly want them returned even when `false` so live topic reloads update UI.
   attributes(
     :can_edit,
+    :can_create_post,
     :notification_level,
     :notifications_reason_id,
     *can_attributes,
@@ -100,6 +100,10 @@ class TopicViewDetailsSerializer < ApplicationSerializer
     scope.can_edit?(object.topic)
   end
 
+  def can_create_post
+    scope.can_create?(Post, object.topic)
+  end
+
   def include_can_review_topic?
     scope.can_review_topic?(object.topic)
   end
@@ -130,10 +134,6 @@ class TopicViewDetailsSerializer < ApplicationSerializer
 
   def include_can_invite_via_email?
     scope.can_invite_via_email?(object.topic)
-  end
-
-  def include_can_create_post?
-    scope.can_create?(Post, object.topic)
   end
 
   def include_can_reply_as_new_topic?

@@ -56,7 +56,7 @@ interface ExpectedTopicLink {
 /**
  * `TopicViewDetailsSerializer`. Every field is optional because the topic
  * creates its details before they load. Each `can_*` permission is sent only
- * when granted, except `can_edit`, which is always sent.
+ * when granted, except `can_edit` and `can_create_post`, which are always sent.
  */
 interface ExpectedTopicDetailsFields {
   can_edit?: boolean;

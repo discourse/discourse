@@ -23,6 +23,8 @@ import Topic, {
   type TopicFields,
   type TopicPendingPost,
   type TopicPublishedPage,
+  type TopicSlowModeGroup,
+  type TopicSlowModeResponse,
   type TopicTag,
   type TopicThumbnail,
   type TopicTimerData,
@@ -67,6 +69,23 @@ interface ExpectedPendingPost {
   id: number;
   created_at: string;
   raw?: string;
+}
+
+/** `TopicViewSerializer#slow_mode_allowed_groups`. */
+interface ExpectedSlowModeGroup {
+  id: number;
+  name: string;
+}
+
+/** `TopicsController#set_slow_mode` response payload. */
+interface ExpectedSlowModeResponse {
+  slow_mode_seconds: number;
+  slow_mode_enabled_until: string | null;
+  slow_mode_allowed_groups: ExpectedSlowModeGroup[];
+  slow_mode_notice: string | null;
+  slow_mode_notice_raw: string | null;
+  slow_mode_restricted: boolean;
+  can_create_post: boolean;
 }
 
 /** `PublishedPageSerializer`; `id` is the topic id. */
@@ -230,7 +249,11 @@ interface ExpectedTopicFields {
   reply_count?: number;
   requested_group_name?: string | null;
   show_read_indicator?: boolean;
+  slow_mode_allowed_groups?: ExpectedSlowModeGroup[];
   slow_mode_enabled_until?: string | null;
+  slow_mode_notice?: string | null;
+  slow_mode_notice_raw?: string | null;
+  slow_mode_restricted?: boolean;
   slow_mode_seconds?: number;
   slug?: string;
   suggested_group_name?: string | null;
@@ -420,6 +443,14 @@ expectTypeOf(Topic.NotificationLevel).toEqualTypeOf<{
 expectTypeOf(
   Topic.update(topic, { title: "New title", categoryId: 2 })
 ).resolves.toEqualTypeOf<void>();
+expectTypeOf<TopicSlowModeGroup>().toEqualTypeOf<ExpectedSlowModeGroup>();
+expectTypeOf<TopicSlowModeResponse>().toEqualTypeOf<ExpectedSlowModeResponse>();
+expectTypeOf(
+  Topic.setSlowMode(1, 3600, null, {
+    allowedGroupIds: [11],
+    notice: "Take a breath",
+  })
+).resolves.toEqualTypeOf<ExpectedSlowModeResponse>();
 
 // Module exports.
 expectTypeOf(ID_CONSTRAINT).toEqualTypeOf<RegExp>();
