@@ -2,28 +2,20 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import ColorPalettes from "discourse/admin/components/admin-config-areas/color-palettes";
-import AdminConfigColorPalettesIndexController from "discourse/admin/controllers/admin-config/color-palettes/index";
+import ColorPalettesList from "discourse/admin/lib/color-palettes-list";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
-// Spike: Branding › Color palettes is today's color palettes list, driven by
-// its own instance of today's controller.
+// Spike: Branding › Color palettes is today's color palettes list.
 export default class AdminFeatureColorPalettes extends Component {
   @tracked loaded = false;
 
-  palettes = AdminConfigColorPalettesIndexController.create(
-    getOwner(this).ownerInjection()
-  );
+  palettes = new ColorPalettesList(getOwner(this));
 
   constructor() {
     super(...arguments);
     this.load();
-  }
-
-  willDestroy() {
-    super.willDestroy(...arguments);
-    this.palettes.destroy();
   }
 
   async load() {
@@ -40,7 +32,7 @@ export default class AdminFeatureColorPalettes extends Component {
 
   <template>
     <DConditionalLoadingSpinner @condition={{if this.loaded false true}}>
-      <ColorPalettes @controller={{this.palettes}} />
+      <ColorPalettes @palettes={{this.palettes}} />
     </DConditionalLoadingSpinner>
   </template>
 }

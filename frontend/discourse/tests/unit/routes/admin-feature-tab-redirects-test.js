@@ -79,6 +79,7 @@ const COVERED_SETTINGS = [
 const COVERED_PAGES = [
   "adminConfig.about",
   "adminConfig.adminWelcomeBanner",
+  "adminConfig.colorPalettes.index",
   "adminConfig.fonts",
   "adminConfig.login.authenticators",
   "adminConfig.login.discourse-id",

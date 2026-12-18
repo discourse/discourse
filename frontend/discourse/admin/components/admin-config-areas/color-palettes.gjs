@@ -9,8 +9,8 @@ import { i18n } from "discourse-i18n";
 
 const FILTER_MINIMUM = 8;
 
-// Today's color palettes list. `@controller` is the color palettes index
-// controller (the route's, or the instance a feature tab creates).
+// Today's color palettes list. `@palettes` is its state (ColorPalettesList);
+// the new-button outlet still passes it as `controller`, as today.
 const ColorPalettes = <template>
   <DPageSubheader
     @descriptionLabel={{i18n "admin.config.color_palettes.header_description"}}
@@ -20,11 +20,11 @@ const ColorPalettes = <template>
     <:actions as |actions|>
       <PluginOutlet
         @name="admin-customize-colors-new-button"
-        @outletArgs={{lazyHash actions=actions controller=@controller}}
+        @outletArgs={{lazyHash actions=actions controller=@palettes}}
       >
         <actions.Primary
           class="create-new-palette"
-          @action={{@controller.newColorScheme}}
+          @action={{@palettes.newColorScheme}}
           @icon="plus"
           @label="admin.customize.new"
         />
@@ -32,13 +32,13 @@ const ColorPalettes = <template>
     </:actions>
   </DPageSubheader>
 
-  {{#if @controller.preferencesWarningMessage}}
+  {{#if @palettes.preferencesWarningMessage}}
     <p class="color-palette__warning">
-      {{#if @controller.preferencesWarningMessage.usingNonDefaultTheme}}
+      {{#if @palettes.preferencesWarningMessage.usingNonDefaultTheme}}
         {{trustHTML
           (i18n
             "admin.customize.colors.non_default_theme_warning"
-            themeName=@controller.preferencesWarningMessage.themeName
+            themeName=@palettes.preferencesWarningMessage.themeName
             link=(getUrl "/my/preferences/interface")
           )
         }}
@@ -46,7 +46,7 @@ const ColorPalettes = <template>
         {{trustHTML
           (i18n
             "admin.customize.colors.custom_schemes_warning"
-            colorModes=@controller.preferencesWarningMessage.colorModes
+            colorModes=@palettes.preferencesWarningMessage.colorModes
             link=(getUrl "/my/preferences/interface")
           )
         }}
@@ -55,28 +55,28 @@ const ColorPalettes = <template>
   {{/if}}
 
   <DFilterControls
-    @array={{@controller.displayedPalettes}}
+    @array={{@palettes.displayedPalettes}}
     @dropdownFilterQueryParam="type"
-    @dropdownOptions={{@controller.dropdownOptions}}
+    @dropdownOptions={{@palettes.dropdownOptions}}
     @inputPlaceholder={{i18n
       "admin.customize.colors.filters.search_placeholder"
     }}
     @minItemsForFilter={{FILTER_MINIMUM}}
     @noResultsMessage={{i18n "admin.customize.colors.filters.no_results"}}
-    @searchableProps={{@controller.searchableProps}}
+    @searchableProps={{@palettes.searchableProps}}
     @textFilterQueryParam="filter"
   >
     <:content as |schemes|>
       <ul class="color-palette__list">
         {{#each schemes as |scheme|}}
           <ColorPaletteListItem
-            @defaultTheme={{@controller.defaultTheme}}
-            @deleteColorScheme={{@controller.deleteColorScheme}}
-            @isDefaultThemeDarkColorScheme={{@controller.isDefaultThemeDarkColorScheme}}
-            @isDefaultThemeLightColorScheme={{@controller.isDefaultThemeLightColorScheme}}
+            @defaultTheme={{@palettes.defaultTheme}}
+            @deleteColorScheme={{@palettes.deleteColorScheme}}
+            @isDefaultThemeDarkColorScheme={{@palettes.isDefaultThemeDarkColorScheme}}
+            @isDefaultThemeLightColorScheme={{@palettes.isDefaultThemeLightColorScheme}}
             @scheme={{scheme}}
-            @setAsDefaultThemePalette={{@controller.setAsDefaultThemePalette}}
-            @toggleUserSelectable={{@controller.toggleUserSelectable}}
+            @setAsDefaultThemePalette={{@palettes.setAsDefaultThemePalette}}
+            @toggleUserSelectable={{@palettes.toggleUserSelectable}}
           />
         {{/each}}
       </ul>

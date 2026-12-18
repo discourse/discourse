@@ -1,6 +1,6 @@
 import { tracked } from "@glimmer/tracking";
-import Controller from "@ember/controller";
 import { action } from "@ember/object";
+import { setOwner } from "@ember/owner";
 import { trackedArray } from "@ember/reactive/collections";
 import { service } from "@ember/service";
 import ColorSchemeSelectBaseModal from "discourse/admin/components/modal/color-scheme-select-base";
@@ -11,7 +11,9 @@ import { removeValueFromArray } from "discourse/lib/array-tools";
 import { currentThemeId } from "discourse/lib/theme-selector";
 import { i18n } from "discourse-i18n";
 
-export default class AdminConfigColorPalettesIndexController extends Controller {
+// Today's color palettes list state (was the color palettes index
+// controller): Branding › Color palettes owns one per visit.
+export default class ColorPalettesList {
   @service router;
   @service modal;
   @service dialog;
@@ -21,6 +23,8 @@ export default class AdminConfigColorPalettesIndexController extends Controller 
 
   /** @type {import("discourse/admin/models/theme").default | null} */
   @tracked defaultTheme = null;
+
+  @tracked model = null;
 
   isDefaultThemeLightColorScheme = (scheme) => {
     return this.defaultTheme?.color_scheme_id === scheme.id;
@@ -41,6 +45,10 @@ export default class AdminConfigColorPalettesIndexController extends Controller 
 
   /** @type {number | null | undefined} */
   _initialDefaultThemeDarkColorSchemeId = null;
+
+  constructor(owner) {
+    setOwner(this, owner);
+  }
 
   get allBaseColorSchemes() {
     return this.model?.filter((scheme) => scheme.is_base) || [];
@@ -300,9 +308,8 @@ export default class AdminConfigColorPalettesIndexController extends Controller 
 
   /** @param {{ palettes: object[], extras: { default_theme?: object } }} data */
   setPalettes({ palettes, extras }) {
-    this.set(
-      "model",
-      trackedArray(palettes.map((palette) => ColorScheme.create(palette)))
+    this.model = trackedArray(
+      palettes.map((palette) => ColorScheme.create(palette))
     );
     this.defaultTheme = extras.default_theme
       ? Theme.create(extras.default_theme)
