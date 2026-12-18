@@ -673,9 +673,9 @@ export default class User extends RestModel.extend(Evented) {
                   currentIds,
                   Category.findByIds(currentIds).map((c) => c.id)
                 )
-              : this.get(`${camelize(categoryNotificationLevel)}Categories`)?.map(
-                  (c) => c.get("id")
-                );
+              : this.get(
+                  `${camelize(categoryNotificationLevel)}Categories`
+                )?.map((c) => c.get("id"));
 
           if (ids) {
             updatedState[idsKey] = ids;

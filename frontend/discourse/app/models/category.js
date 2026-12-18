@@ -188,9 +188,10 @@ export default class Category extends RestModel {
       );
     }
 
-    const categories = ids.map((id) =>
-      Site.current().updateCategory(result.get(id))
-    );
+    const categories = ids
+      .map((id) => result.get(id))
+      .filter(Boolean)
+      .map((category) => Site.current().updateCategory(category));
 
     // Update loadedCategoryIds list
     const loadedCategoryIds = Site.current().loadedCategoryIds || new Set();
