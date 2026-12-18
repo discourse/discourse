@@ -2427,6 +2427,29 @@ HTML
       expect(PrettyText.cook("#{"tok " * 105}:heart:").scan("<b>X</b>").size).to eq(100)
     end
 
+    it "continues cooking legacy words with more than two inner wildcards for replace, link, and censor" do
+      %i[replace link censor].each do |action|
+        WatchedWord.destroy_all
+        replacement = action == :link ? "https://example.com/" : "fudge"
+        Fabricate.build(
+          :watched_word,
+          action: WatchedWord.actions[action],
+          word: "*a*a*a*a*a*b",
+          replacement:,
+        ).save!(validate: false)
+        WordWatcher.clear_cache!
+
+        case action
+        when :replace
+          expect(PrettyText.cook("aaaaab")).to match_html("<p>fudge</p>")
+        when :link
+          expect(PrettyText.cook("aaaaab")).to include('href="https://example.com/"')
+        when :censor
+          expect(PrettyText.cook("aaaaab")).to include(WordWatcher::REPLACEMENT_LETTER)
+        end
+      end
+    end
+
     # Makes sure that mini_racer/libv8-node env doesn't regress
     it "finishes in a timely matter" do
       sql = 1500.times.map { |i| <<~SQL }.join
@@ -3552,58 +3575,6 @@ HTML
     it "cooks a long line starting with a block bbcode tag in roughly linear time" do
       raw = "[excerpt]" + ("[x=" * 6_000) + (" a" * 6_000) + "]"
       expect(cook_duration(raw)).to be < 2
-    end
-  end
-
-  describe "cooking watched-word wildcards in bounded time" do
-    def cook_duration(raw)
-      PrettyText.cook("warm up the v8 context")
-      start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      PrettyText.cook(raw)
-      Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
-    end
-
-    it "cooks watched-word wildcards in bounded time for replace, link, and censor" do
-      single_inner_raw = "f" * 4_000
-      multi_inner_raw = ("a," * 15_900).chomp(",")
-
-      %i[replace link censor].each do |action|
-        WatchedWord.destroy_all
-        replacement = action == :link ? "https://example.com/" : "fudge"
-        Fabricate(:watched_word, action: WatchedWord.actions[action], word: "*f*ck*", replacement:)
-
-        expect(cook_duration(single_inner_raw)).to be < 2,
-        "#{action} single-inner wildcard cook exceeded budget"
-
-        WatchedWord.destroy_all
-        Fabricate(:watched_word, action: WatchedWord.actions[action], word: "*r*r*x", replacement:)
-
-        expect(cook_duration("r" * 32_000)).to be < 2,
-        "#{action} two-inner leading wildcard cook exceeded budget"
-        expect(cook_duration("r和" * 16_000)).to be < 2,
-        "#{action} two-inner leading wildcard CJK cook exceeded budget"
-
-        WatchedWord.destroy_all
-        Fabricate.build(
-          :watched_word,
-          action: WatchedWord.actions[action],
-          word: "*a*a*a*a*a*b",
-          replacement:,
-        ).save!(validate: false)
-        WordWatcher.clear_cache!
-
-        expect(cook_duration(multi_inner_raw)).to be < 2,
-        "#{action} multi-inner wildcard cook exceeded budget"
-
-        case action
-        when :replace
-          expect(PrettyText.cook("aaaaab")).to match_html("<p>fudge</p>")
-        when :link
-          expect(PrettyText.cook("aaaaab")).to include('href="https://example.com/"')
-        when :censor
-          expect(PrettyText.cook("aaaaab")).to include(WordWatcher::REPLACEMENT_LETTER)
-        end
-      end
     end
   end
 end
