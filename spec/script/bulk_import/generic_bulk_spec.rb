@@ -2069,6 +2069,34 @@ if generic_import_dependencies_available
         expect(user.user_profile.location).to eq("Toronto")
       end
 
+      it "rewrites existing mentions and quotes before the import returns" do
+        stub_image_size
+        UserActionManager.enable
+        quoted = create_post(user: user, raw: "Original sandbox post")
+        raw = <<~RAW
+          Thanks @SandboxUser!
+
+          [quote="SandboxUser, post:1, topic:#{quoted.topic_id}"]
+          Original sandbox post
+          [/quote]
+        RAW
+        post = Jobs.with_immediate_jobs { create_post(raw: raw) }
+
+        stub_const(described_class, :UPDATE_EXISTING_USERS, true) { importer.import_users }
+
+        expect(post.reload.raw).to include("@OriginalUser", '[quote="OriginalUser,')
+        expect(post.cooked).to include('href="/u/OriginalUser"')
+        expect(quoted.reload.user_id).to eq(user.id)
+      end
+
+      it "keeps the existing username and imports other details if validation rejects a rename" do
+        SiteSetting.min_username_length = 5
+        source_db.execute("UPDATE users SET username = 'abc'")
+        stub_const(described_class, :UPDATE_EXISTING_USERS, true) { importer.import_users }
+
+        expect(user.reload).to have_attributes(username: "SandboxUser", name: "Original Name")
+      end
+
       it "retains a destination moderator and grants source admin privileges" do
         user.update_columns(admin: false, moderator: true)
         source_db.execute("UPDATE users SET admin = 1, moderator = 0")

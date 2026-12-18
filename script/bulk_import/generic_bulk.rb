@@ -327,7 +327,7 @@ class BulkImport::Generic < BulkImport::Base
     puts "  Merged #{merged_source_ids.length} alias accounts into their winners (source IDs: #{shown_ids.join(", ")}#{suffix})"
   end
 
-  def refresh_user_lookup_caches(user_ids, removed_users: [])
+  def refresh_user_lookup_caches(user_ids, removed_users: [], refresh_emails: true)
     removed_users.each do |user|
       @usernames_lower.delete(user.username_lower)
       @user_ids_by_username_lower.delete(user.username_lower)
@@ -347,7 +347,7 @@ class BulkImport::Generic < BulkImport::Base
           @user_full_names_by_id[id] = name if name.present?
         end
     end
-    @emails = UserEmail.pluck(:email, :user_id).to_h
+    @emails = UserEmail.pluck(:email, :user_id).to_h if refresh_emails
   end
 
   def delta_update_mapping(name)
@@ -1572,7 +1572,8 @@ class BulkImport::Generic < BulkImport::Base
       end
     external_id_counts = source_external_ids.values.compact.tally
     updates = []
-    renamed_users = []
+    renamed_ids = []
+    rename_seconds = 0.0
     User
       .unscoped
       .where(id: matches.keys)
@@ -1590,15 +1591,15 @@ class BulkImport::Generic < BulkImport::Base
 
         @matched_users[source_id] = user.id
         update = existing_user_update(user, row)
-        if update[:username_lower] && update[:username_lower] != user.username_lower
-          renamed_users << user
-        end
         updates << update
+        next if row["username"].blank? || row["username"] == user.username
+
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        renamed_ids << user.id if rename_existing_user(user, row)
+        rename_seconds += Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
       end
 
     columns = %i[
-      username
-      username_lower
       name
       title
       locale
@@ -1611,11 +1612,39 @@ class BulkImport::Generic < BulkImport::Base
       uploaded_avatar_id
     ]
     result = update_records(updates, "user", columns)
-    if result[:updated_keys].any?
-      refresh_user_lookup_caches(result[:updated_keys], removed_users: renamed_users)
+    updated_ids = result[:updated_keys] | renamed_ids
+    refresh_user_lookup_caches(updated_ids, refresh_emails: false) if updated_ids.any?
+    if renamed_ids.any?
+      # Saving a user can create a missing avatar before the importer's next COPY.
+      @last_user_avatar_id = last_id(UserAvatar)
+      puts "  Renamed #{renamed_ids.size} existing users in #{rename_seconds.round(2)} seconds"
     end
-    puts "  Existing users: #{matches.size} matched, #{result[:updated]} updated, " \
+    puts "  Existing users: #{matches.size} matched, #{updated_ids.size} updated, " \
            "#{matches.size - updates.size} skipped"
+  end
+
+  def rename_existing_user(user, row)
+    username = fix_name(row["username"])
+    return false if username.blank? || username == user.username
+
+    previous = user.username_lower
+    normalized = User.normalize_username(username)
+    if normalized != previous &&
+         (@usernames_lower.include?(normalized) || @group_names_lower.include?(normalized))
+      log_import_issue("existing username taken", "user #{row["id"]}")
+      return false
+    end
+
+    # Rewrite existing mentions and quotes before the import can be backed up.
+    unless UsernameChanger.new(user, username).change(asynchronous: false)
+      log_import_issue("existing username change rejected", "user #{row["id"]}")
+      return false
+    end
+
+    @usernames_lower.delete(previous)
+    @user_ids_by_username_lower.delete(previous)
+    @usernames_lower << user.username_lower
+    true
   end
 
   def conflicting_external_id?(external_id, user_id, destination_id)
@@ -1643,17 +1672,6 @@ class BulkImport::Generic < BulkImport::Base
       update[:uploaded_avatar_id] = upload_id_from_original_id(row["avatar_upload_id"])
     end
 
-    if (username = fix_name(row["username"]).presence)
-      normalized = User.normalize_username(username)
-      if normalized != user.username_lower &&
-           (@usernames_lower.include?(normalized) || @group_names_lower.include?(normalized))
-        log_import_issue("existing username taken", "user #{row["id"]}")
-      else
-        @usernames_lower << normalized
-        update[:username] = username
-        update[:username_lower] = normalized
-      end
-    end
     update
   end
 
