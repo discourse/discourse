@@ -109,6 +109,12 @@ acceptance(`Topic`, function (needs) {
       .exists("shows the Link Copied! message");
   });
 
+  test("keeps the classic class on the topic wrapper", async function (assert) {
+    await visit("/t/internationalization-localization/280");
+
+    assert.dom("#main-outlet > .ember-view.regular").exists();
+  });
+
   test("Showing and hiding the edit controls", async function (assert) {
     await visit("/t/internationalization-localization/280");
 
