@@ -1,11 +1,16 @@
 import { getOwner } from "@ember/owner";
-import { settled } from "@ember/test-helpers";
+import { settled, waitUntil } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import PreloadStore from "discourse/lib/preload-store";
+import Category, { resetCategoryCache } from "discourse/models/category";
+import Site from "discourse/models/site";
 import User from "discourse/models/user";
-import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import pretender, {
+  parsePostData,
+  response,
+} from "discourse/tests/helpers/create-pretender";
 
 module("Unit | Model | user", function (hooks) {
   setupTest(hooks);
@@ -253,4 +258,173 @@ module("Unit | Model | user", function (hooks) {
       "user is in one group (not the first one) and not allowed on the topic"
     );
   });
+<<<<<<< refs/backport/target
+=======
+
+  test("userApiKeys", function (assert) {
+    const store = getOwner(this).lookup("service:store");
+    const user = store.createRecord("user", { user_api_keys: [{ id: 1 }] });
+
+    assert.strictEqual(user.userApiKeys.length, 1, "wraps the serialized keys");
+
+    user.set("user_api_keys", [{ id: 1 }, { id: 2 }]);
+
+    assert.strictEqual(
+      user.userApiKeys.length,
+      2,
+      "follows keys loaded after the first read"
+    );
+  });
+
+  test("save() preserves lazy-loaded watched_category_ids while category batches are still pending", async function (assert) {
+    resetCategoryCache();
+    const site = Site.current();
+    const previousLazyLoad = site.lazy_load_categories;
+    site.set("lazy_load_categories", true);
+
+    const watchedIds = Array.from(
+      { length: Category.MAX_FIND_IDS + 1 },
+      (_, index) => 5000 + index
+    );
+    let batchRequests = 0;
+    let releaseSecondBatch;
+    let savedPayload;
+
+    pretender.get("/categories/find", async (request) => {
+      batchRequests += 1;
+      const requestedIds = request.queryParams.ids.map(Number);
+
+      if (batchRequests === 2) {
+        await new Promise((resolve) => (releaseSecondBatch = resolve));
+      }
+
+      return response({
+        categories: requestedIds.map((id) => ({
+          id,
+          name: `Category ${id}`,
+          slug: `category-${id}`,
+        })),
+      });
+    });
+
+    pretender.put("/u/eviltrout.json", (request) => {
+      savedPayload = parsePostData(request.requestBody);
+      return response({ user: {} });
+    });
+
+    try {
+      const store = getOwner(this).lookup("service:store");
+      const user = store.createRecord("user", {
+        username: "eviltrout",
+        watched_category_ids: watchedIds,
+        user_option: { new_topic_duration_minutes: 1440 },
+      });
+
+      assert.deepEqual(user.watchedCategories, []);
+      await waitUntil(() => releaseSecondBatch);
+
+      user.set("user_option.new_topic_duration_minutes", 60);
+      await user.save(["watched_category_ids", "new_topic_duration_minutes"]);
+
+      assert.deepEqual(
+        savedPayload["watched_category_ids[]"],
+        watchedIds.map(String),
+        "preserves all watched category IDs while the second batch is still pending"
+      );
+
+      releaseSecondBatch();
+      await settled();
+      assert.strictEqual(user.watchedCategories.length, watchedIds.length);
+    } finally {
+      releaseSecondBatch?.();
+      site.set("lazy_load_categories", previousLazyLoad);
+      resetCategoryCache();
+    }
+  });
+
+  test("editing watchedCategories while category batches are pending preserves unresolved IDs", async function (assert) {
+    resetCategoryCache();
+    const site = Site.current();
+    const previousLazyLoad = site.lazy_load_categories;
+    site.set("lazy_load_categories", true);
+
+    const watchedIds = Array.from(
+      { length: Category.MAX_FIND_IDS + 1 },
+      (_, index) => 6000 + index
+    );
+    const extraId = 6999;
+    site.updateCategory({
+      id: extraId,
+      name: "Extra",
+      slug: "extra",
+    });
+
+    let batchRequests = 0;
+    let releaseSecondBatch;
+    let savedPayload;
+
+    pretender.get("/categories/find", async (request) => {
+      batchRequests += 1;
+      const requestedIds = request.queryParams.ids.map(Number);
+
+      if (batchRequests === 2) {
+        await new Promise((resolve) => (releaseSecondBatch = resolve));
+      }
+
+      return response({
+        categories: requestedIds.map((id) => ({
+          id,
+          name: `Category ${id}`,
+          slug: `category-${id}`,
+        })),
+      });
+    });
+
+    pretender.put("/u/eviltrout.json", (request) => {
+      savedPayload = parsePostData(request.requestBody);
+      return response({ user: {} });
+    });
+
+    try {
+      const store = getOwner(this).lookup("service:store");
+      const user = store.createRecord("user", {
+        username: "eviltrout",
+        watched_category_ids: watchedIds,
+      });
+
+      assert.deepEqual(user.watchedCategories, []);
+      await waitUntil(() => releaseSecondBatch);
+
+      user.set("watchedCategories", [Category.findById(extraId)]);
+
+      releaseSecondBatch();
+      await settled();
+
+      await user.save(["watched_category_ids"]);
+
+      assert.deepEqual(
+        savedPayload["watched_category_ids[]"]
+          .map(Number)
+          .sort((a, b) => a - b),
+        [...watchedIds, extraId].sort((a, b) => a - b),
+        "retains all 26 unresolved watched IDs plus the newly selected category"
+      );
+
+      user.set(
+        "watchedCategories",
+        user.watchedCategories.filter((c) => c.id !== extraId)
+      );
+      assert.strictEqual(
+        user.watched_category_ids.length,
+        watchedIds.length,
+        "allows removing categories once they have loaded"
+      );
+      await settled();
+    } finally {
+      releaseSecondBatch?.();
+      site.set("lazy_load_categories", previousLazyLoad);
+      resetCategoryCache();
+    }
+  });
+>>>>>>> refs/backport/source
 });
