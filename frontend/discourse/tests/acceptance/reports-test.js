@@ -130,6 +130,23 @@ acceptance("Reports | Plugin groups sorted by display name", function (needs) {
     });
   });
 
+  // parity: sidebar.reports.links
+  test("the Reports tab's filter resets when coming back and ignores case", async function (assert) {
+    const items = ".admin-reports-list .admin-section-landing-item__content";
+    await visit("/admin/features/analytics/reports/reports");
+    assert.dom(items).exists({ count: 3 });
+
+    await fillIn(".d-filter-controls__input", "zebra");
+    assert.dom(items).exists({ count: 1 });
+
+    await click(".admin-feature-item__tab[data-tab-id='settings'] a");
+    await click(".admin-feature-item__tab[data-tab-id='reports'] a");
+    assert.dom(items).exists({ count: 3 }, "coming back resets the filter");
+
+    await fillIn(".d-filter-controls__input", "ALPHA");
+    assert.dom(items).exists({ count: 1 }, "the filter ignores case");
+  });
+
   test("plugin report groups are sorted alphabetically by display name", async function (assert) {
     await visit("/admin/reports");
 
