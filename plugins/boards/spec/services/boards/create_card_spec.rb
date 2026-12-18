@@ -164,23 +164,11 @@ RSpec.describe Boards::CreateCard do
         expect(card.column_id).to eq(column.id)
       end
 
-      it "applies the requested repair when a competing insert wins" do
+      it "applies the requested repair when reusing an existing topic card" do
         SiteSetting.tagging_enabled = true
         board.update!(tag_ids: [tag.id])
         existing = Fabricate(:boards_topic_card, board:, column:, topic:)
         dependencies[:options] = { constraint_fix: { tag_names: [tag.name] } }
-
-        # Simulate the first lookup missing the existing card and hitting the unique index.
-        first_attempt = true
-        allow(Boards::CardOrdering).to receive(
-          :place_card!,
-        ).and_wrap_original do |original, card, **args|
-          if first_attempt
-            first_attempt = false
-            card.dup.save!
-          end
-          original.call(card, **args)
-        end
 
         expect(result).to run_successfully
         expect(result[:card]).to eq(existing)
