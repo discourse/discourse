@@ -172,6 +172,10 @@ export default class CodeLoginForm extends Component {
     return this.step === "signup-details";
   }
 
+  get showOptionalSignupName() {
+    return this.site.full_name_visible_in_signup && !this.nameRequired;
+  }
+
   get isAccountDetailsStep() {
     return this.step === "account-details";
   }
@@ -398,7 +402,7 @@ export default class CodeLoginForm extends Component {
 
     const data = {
       email: this.email,
-      code: this.code,
+      login_code: this.code,
       timezone: moment.tz.guess(),
     };
 
@@ -427,6 +431,9 @@ export default class CodeLoginForm extends Component {
 
     if (this.isSignupDetailsStep) {
       data.username = this.username.trim();
+      if (this.name.trim()) {
+        data.name = this.name.trim();
+      }
     }
     if (this.isSignup && this.args.signupContext) {
       data.signup_context = this.args.signupContext;
@@ -1349,6 +1356,14 @@ export default class CodeLoginForm extends Component {
                 @value={{this.username}}
               />
             </div>
+
+            {{#if this.showOptionalSignupName}}
+              <CodeLoginNameField
+                @error={{this.nameError}}
+                @onInput={{this.nameChanged}}
+                @value={{this.name}}
+              />
+            {{/if}}
           {{/unless}}
 
           {{#unless this.isInvite}}

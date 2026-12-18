@@ -15,6 +15,10 @@ module DiscourseAi
           }
         end
 
+        def self.upfront?
+          true
+        end
+
         def self.custom_system_message
           "You were trained on OLD data, lean on search to get up to date information from the web"
         end

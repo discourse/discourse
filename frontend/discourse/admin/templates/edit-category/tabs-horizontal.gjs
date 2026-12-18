@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
-import { action } from "@ember/object";
 import EditCategoryTab from "discourse/admin/components/edit-category-tab";
 import BackButton from "discourse/components/back-button";
 import BreadCrumbs from "discourse/components/bread-crumbs";
@@ -33,11 +32,6 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
     });
   }
 
-  @action
-  selectTab(tab) {
-    this.args.controller.selectedTab = tab;
-  }
-
   <template>
     {{#if (and @controller.site.desktopView @controller.model.id)}}
       <BackButton
@@ -62,122 +56,45 @@ export default class EditCategoryTabsHorizontalTemplate extends Component {
         />
       </:actions>
       <:tabs>
-        {{#if @controller.showAdvancedTabs}}
-          <EditCategoryTab
-            @onSelect={{this.selectTab}}
-            @params={{@controller.parentParams}}
-            @selectedTab={{@controller.selectedTab}}
-            @tab="general"
-          />
-          {{#each registeredEditCategoryTabs as |pluginTab|}}
-            {{#if pluginTab.primary}}
-              {{#if (this.evaluateTabCondition pluginTab @controller)}}
-                <EditCategoryTab
-                  @onSelect={{this.selectTab}}
-                  @params={{@controller.parentParams}}
-                  @selectedTab={{@controller.selectedTab}}
-                  @tab={{pluginTab.id}}
-                  @tabTitle={{pluginTab.name}}
-                />
-              {{/if}}
+        {{#let
+          (component
+            EditCategoryTab
+            onSelect=@controller.navigateToTab
+            selectedTab=@controller.selectedTab
+          )
+          as |Tab|
+        }}
+          {{#if (or @controller.showAdvancedTabs this.hasPrimaryTabs)}}
+            <Tab @tab="general" />
+            {{#each this.visiblePrimaryTabs as |pluginTab|}}
+              <Tab @tab={{pluginTab.id}} @tabTitle={{pluginTab.name}} />
+            {{/each}}
+            {{#each @controller.dynamicCategoryTypeTabs as |dynamicTab|}}
+              <Tab @tab={{dynamicTab.id}} @tabTitle={{dynamicTab.name}} />
+            {{/each}}
+          {{/if}}
+
+          {{#if @controller.showAdvancedTabs}}
+            <Tab @tab="security" />
+            <Tab @tab="settings" />
+            <Tab @tab="moderation" />
+            <Tab @tab="images" />
+            <Tab @tab="topic-template" />
+            {{#if @controller.siteSettings.tagging_enabled}}
+              <Tab @tab="tags" />
             {{/if}}
-          {{/each}}
-          {{#each @controller.dynamicCategoryTypeTabs as |dynamicTab|}}
-            <EditCategoryTab
-              @onSelect={{this.selectTab}}
-              @params={{@controller.parentParams}}
-              @selectedTab={{@controller.selectedTab}}
-              @tab={{dynamicTab.id}}
-              @tabTitle={{dynamicTab.name}}
-            />
-          {{/each}}
-          <EditCategoryTab
-            @onSelect={{this.selectTab}}
-            @params={{@controller.parentParams}}
-            @selectedTab={{@controller.selectedTab}}
-            @tab="security"
-          />
-          <EditCategoryTab
-            @onSelect={{this.selectTab}}
-            @params={{@controller.parentParams}}
-            @selectedTab={{@controller.selectedTab}}
-            @tab="settings"
-          />
-          <EditCategoryTab
-            @onSelect={{this.selectTab}}
-            @params={{@controller.parentParams}}
-            @selectedTab={{@controller.selectedTab}}
-            @tab="moderation"
-          />
-          <EditCategoryTab
-            @onSelect={{this.selectTab}}
-            @params={{@controller.parentParams}}
-            @selectedTab={{@controller.selectedTab}}
-            @tab="images"
-          />
-          <EditCategoryTab
-            @onSelect={{this.selectTab}}
-            @params={{@controller.parentParams}}
-            @selectedTab={{@controller.selectedTab}}
-            @tab="topic-template"
-          />
-          {{#if @controller.siteSettings.tagging_enabled}}
-            <EditCategoryTab
-              @onSelect={{this.selectTab}}
-              @params={{@controller.parentParams}}
-              @selectedTab={{@controller.selectedTab}}
-              @tab="tags"
-            />
+            {{#if @controller.siteSettings.content_localization_enabled}}
+              <Tab @tab="localizations" />
+            {{/if}}
+            {{#each registeredEditCategoryTabs as |pluginTab|}}
+              {{#unless pluginTab.primary}}
+                {{#if (this.evaluateTabCondition pluginTab @controller)}}
+                  <Tab @tab={{pluginTab.id}} @tabTitle={{pluginTab.name}} />
+                {{/if}}
+              {{/unless}}
+            {{/each}}
           {{/if}}
-
-          {{#if @controller.siteSettings.content_localization_enabled}}
-            <EditCategoryTab
-              @onSelect={{this.selectTab}}
-              @params={{@controller.parentParams}}
-              @selectedTab={{@controller.selectedTab}}
-              @tab="localizations"
-            />
-          {{/if}}
-
-          {{#each registeredEditCategoryTabs as |pluginTab|}}
-            {{#unless pluginTab.primary}}
-              {{#if (this.evaluateTabCondition pluginTab @controller)}}
-                <EditCategoryTab
-                  @onSelect={{this.selectTab}}
-                  @params={{@controller.parentParams}}
-                  @selectedTab={{@controller.selectedTab}}
-                  @tab={{pluginTab.id}}
-                  @tabTitle={{pluginTab.name}}
-                />
-              {{/if}}
-            {{/unless}}
-          {{/each}}
-        {{else if this.hasPrimaryTabs}}
-          <EditCategoryTab
-            @onSelect={{this.selectTab}}
-            @params={{@controller.parentParams}}
-            @selectedTab={{@controller.selectedTab}}
-            @tab="general"
-          />
-          {{#each this.visiblePrimaryTabs as |pluginTab|}}
-            <EditCategoryTab
-              @onSelect={{this.selectTab}}
-              @params={{@controller.parentParams}}
-              @selectedTab={{@controller.selectedTab}}
-              @tab={{pluginTab.id}}
-              @tabTitle={{pluginTab.name}}
-            />
-          {{/each}}
-          {{#each @controller.dynamicCategoryTypeTabs as |dynamicTab|}}
-            <EditCategoryTab
-              @onSelect={{this.selectTab}}
-              @params={{@controller.parentParams}}
-              @selectedTab={{@controller.selectedTab}}
-              @tab={{dynamicTab.id}}
-              @tabTitle={{dynamicTab.name}}
-            />
-          {{/each}}
-        {{/if}}
+        {{/let}}
       </:tabs>
       <:drawer>
         {{#if @controller.model.id}}

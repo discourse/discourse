@@ -206,15 +206,10 @@ id:
         other: "Anda memiliki pesan obrolan baru"
       from: "%{site_name}"
       unsubscribe: "Ringkasan obrolan ini dikirim dari %{site_link} saat Anda pergi. Ubah %{email_preferences_link}, atau %{unsubscribe_link} Anda untuk berhenti berlangganan."
-      unsubscribe_no_link: "Ringkasan obrolan ini dikirim dari %{site_link} saat Anda pergi. Ubah %{email_preferences_link} Anda."
       view_messages:
         other: "Lihat %{count} pesan"
       view_more:
         other: "Lihat %{count} pesan lagi"
-  unsubscribe:
-    chat_summary:
-      never: Tidak pernah
-      when_away: Hanya saat pergi
   category:
     cannot_delete:
       has_chat_channels: "Tidak dapat menghapus kategori ini karena memiliki kanal obrolan."

@@ -62,7 +62,7 @@ export class IndexEditorSection extends Component {
 
   get hasDuplicateLinks() {
     return sectionLinks(this.args.section).some((link) =>
-      this.args.duplicateHrefs?.has(link.href)
+      this.args.isDuplicateHref(link.href)
     );
   }
 
@@ -266,7 +266,7 @@ export class IndexEditorSection extends Component {
     if (isIndexSection(link)) {
       return "doc-category-index-editor__section-row";
     }
-    return this.args.duplicateHrefs?.has(link.href)
+    return this.args.isDuplicateHref(link.href)
       ? "doc-category-index-editor__link --duplicate"
       : "doc-category-index-editor__link";
   }
@@ -480,11 +480,11 @@ export class IndexEditorSection extends Component {
                   @batchMode={{@batchMode}}
                   @categoryId={{@categoryId}}
                   @controls={{controls}}
-                  @duplicateHrefs={{@duplicateHrefs}}
                   @isBatchDraggingItems={{and
                     @isBatchDragging
                     (eq @batchDragType "items")
                   }}
+                  @isDuplicateHref={{@isDuplicateHref}}
                   @isSelected={{@isItemSelected item}}
                   @link={{item}}
                   @onBatchItemDrop={{@onBatchItemDrop}}

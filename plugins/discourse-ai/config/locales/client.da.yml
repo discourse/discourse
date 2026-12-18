@@ -47,15 +47,14 @@ da:
               label: "Svar"
     discourse_ai:
       review_assessment:
+        show_details: "Detaljer"
+        action: "Handling"
         outcome_spam: "Spam"
+        outcome_inappropriate: "Upassende"
       review_bulk:
         refresh: "Genindlæs"
-        columns:
-          user: "Bruger"
-          reason: "Begrundelse"
-          created: "Oprettet"
-          status: "Status"
       review_scan:
+        all: "Alle"
         pagination:
           previous: "Forrige"
           next: "Næste"
@@ -331,7 +330,6 @@ da:
         promote_to_tag:
           tag_name: "Mærke navn"
         activity:
-          views: "Visninger"
           posts: "Indlæg"
           topics: "Emner"
           neutral: "Neutral"

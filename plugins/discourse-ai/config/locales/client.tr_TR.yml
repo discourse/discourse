@@ -240,19 +240,17 @@ tr_TR:
     discourse_ai:
       title: "YZ"
       review_assessment:
-        custom_instructions: "Özel talimatlar"
+        show_details: "Detaylar"
+        action: "Eylem"
         outcome_not_spam: "İstenmeyen içerik değil"
         outcome_spam: "İstenmeyen İçerik"
+        outcome_inappropriate: "Uygunsuz"
       review_bulk:
         refresh: "Yenile"
-        columns:
-          user: "Kullanıcı"
-          reason: "Sebep"
-          created: "Oluşturulma"
-          status: "Durum"
       dsa_classification:
         suggest: "YZ ile öner"
       review_scan:
+        all: "Tümü"
         pagination:
           previous: "Önceki"
           next: "Sonraki"
@@ -918,7 +916,6 @@ tr_TR:
         views:
           list: "Liste"
         activity:
-          views: "Görüntülemeler"
           posts: "Gönderi"
           topics: "Konular"
           negative: "Negatif"

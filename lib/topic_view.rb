@@ -163,13 +163,13 @@ class TopicView
 
     @limit ||= @chunk_size
 
-    @page = @page.to_i > 1 ? @page.to_i : calculate_page
-
     if @skip_post_loading
+      @page = @page.to_i > 1 ? @page.to_i : 1
       @filtered_posts = @topic.posts.none
       @predelete_filtered_posts = @filtered_posts
       @posts = []
     else
+      @page = @page.to_i > 1 ? @page.to_i : calculate_page
       setup_filtered_posts
       @filtered_posts = apply_default_scope(@filtered_posts)
       filter_posts(options)

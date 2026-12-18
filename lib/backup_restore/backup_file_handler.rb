@@ -56,6 +56,7 @@ module BackupRestore
           skip_rate_limit: true,
           validate_uri: false,
           verbose: true,
+          total_timeout: 1.hour,
         )
 
       raise "Failed to download the backup archive." if tmpfile.nil?

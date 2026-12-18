@@ -65,17 +65,6 @@
             font-size: var(--font-up-1);
           }
         }
-
-        .fk-d-button-tooltip {
-          margin-right: 0;
-          margin-left: var(
-            --space-1
-          ); // pure visual correction for horizontal alignment
-
-          &:has(#create-topic) {
-            order: 1;
-          }
-        }
       }
 
       #navigation-bar,

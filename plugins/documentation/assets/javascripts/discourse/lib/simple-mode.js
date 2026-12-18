@@ -25,12 +25,16 @@ export function getState(postStream) {
   return postStream[STATE];
 }
 
-export function isDocCategory(category) {
-  return !!category?.doc_index_topic_id;
-}
-
 export function inDocSimpleMode(siteSettings, category) {
-  return siteSettings.documentation_simple_mode && isDocCategory(category);
+  const fields = category?.custom_fields;
+  const isDocumentation =
+    fields?.doc_categories_documentation ?? !!category?.doc_index_topic_id;
+
+  return (
+    siteSettings.documentation_simple_mode &&
+    isDocumentation &&
+    fields?.doc_simple_mode !== false
+  );
 }
 
 // Collapses the postStream to OP only. Records the IDs we removed in state

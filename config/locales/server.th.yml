@@ -220,14 +220,6 @@ th:
       title: "ป้ายหัวข้อ"
   unsubscribe:
     log_out: "ออกจากระบบ"
-    digest_frequency:
-      never: "ไม่เลย"
-      every_30_minutes: "ทุก 30 นาที"
-      every_hour: "ทุกชั่วโมง"
-      daily: "ทุกวัน"
-      weekly: "รายสัปดาห์"
-      every_month: "ทุกเดือน"
-      every_six_months: "ทุกหกเดือน"
   user_api_key:
     deny: "ยกเลิก"
     read: "อ่าน"

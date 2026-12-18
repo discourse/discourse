@@ -38,15 +38,14 @@ sq:
               label: "Përgjigju"
     discourse_ai:
       review_assessment:
+        show_details: "Detaje"
+        action: "Veprimi"
         outcome_spam: "Spam"
+        outcome_inappropriate: "I papërshtatshëm"
       review_bulk:
         refresh: "Rifresko"
-        columns:
-          user: "User"
-          reason: "Arsye"
-          created: "Krijuar"
-          status: "Status"
       review_scan:
+        all: "Të gjitha"
         pagination:
           previous: "I kaluar"
           next: "Vazhdo përpara"
@@ -281,7 +280,6 @@ sq:
           relevance: "Rëndësia"
         primary_badge: "Kryesor"
         activity:
-          views: "Shikimet"
           posts: "Postime"
           topics: "Topics"
           participant_posts:

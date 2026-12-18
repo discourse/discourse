@@ -41,15 +41,14 @@ te:
               label: "ప్రత్యుత్తరం ఇవ్వండి"
     discourse_ai:
       review_assessment:
+        show_details: "వివరాలు"
+        action: "చర్య"
         outcome_spam: "స్పామ్"
+        outcome_inappropriate: "అసమంజసమైనది"
       review_bulk:
         refresh: "రిఫ్రెష్ చేయండి"
-        columns:
-          user: "సభ్యుడు"
-          reason: "కారణం"
-          created: "సృష్టించిన"
-          status: "స్థితి"
       review_scan:
+        all: "అన్నీ"
         pagination:
           previous: "గత"
           next: "తదుపరి"
@@ -291,7 +290,6 @@ te:
         promote_to_tag:
           tag_name: "ట్యాగ్ పేరు"
         activity:
-          views: "వీక్షణలు"
           posts: "పోస్ట్‌లు"
           topics: "విషయాలు"
           neutral: "తటస్థ"

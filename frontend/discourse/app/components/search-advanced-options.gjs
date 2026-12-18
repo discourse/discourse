@@ -996,7 +996,7 @@ export default class SearchAdvancedOptions extends Component {
                   @valueProperty="value"
                 />
                 <DDateInput
-                  aria-label={{i18n "search.advanced.post.time.aria_label"}}
+                  @ariaLabel={{i18n "search.advanced.post.time.aria_label"}}
                   @date={{this.searchedTerms.time.days}}
                   @inputId="search-post-date"
                   @onChange={{this.onChangeWhenDate}}

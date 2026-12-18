@@ -16,7 +16,6 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
   before do
     SiteSetting.mobile_footer_navigation = true
     SiteSetting.chat_enabled = false if SiteSetting.respond_to?(:chat_enabled)
-    SiteSetting.sidebar_user_navigation = true
     SiteSetting.hide_new_user_profiles = false
     sign_in(current_user)
   end

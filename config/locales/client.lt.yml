@@ -3824,8 +3824,6 @@ lt:
       yourself_confirm:
         title: "Ar pamiršote pridėti gavėjų?"
         body: "Šiuo metu ši žinutė siunčiama tik sau!"
-      slow_mode:
-        error: "Ši tema veikia sulėtinto režimo režimu. Jau neseniai paskelbėte; galite vėl skelbti %{timeLeft}."
       user_not_seen_in_a_while:
         single: "Asmuo, kuriam rašote žinutę, <b>%{usernames}</b>, čia nebuvo nebuvo prisijungęs seniai – %{time_ago}. Jis gali negauti jūsų žinutės. Galbūt norėsite ieškoti kitų būdų susisiekti su %{usernames}."
         multiple: "Šie žmonės, kuriems rašote žinutes: <b>%{usernames}</b>, , nebuvo prisijungę seniai – %{time_ago}. Jie gali negauti jūsų žinutės. Galbūt norėsite paieškoti alternatyvių būdų su jais susisiekti."
@@ -4860,29 +4858,50 @@ lt:
       deleted: "Tema buvo ištrinta"
       slow_mode_update:
         title: "Lėtas režimas"
-        select: "Vartotojai šioje temoje gali skelbti tik vieną kartą:"
-        description: "Siekiant skatinti apgalvotas diskusijas sparčiai besivystančiose ar prieštaringose diskusijose, vartotojai turi palaukti, prieš vėl rašydami šioje temoje."
+        ends: "Pabaiga"
+        limit_groups_placeholder: "Pasirinkite grupes…"
         enable: "Įjungti"
         update: "Atnaujinti"
-        enabled_until: "Įjungta iki:"
-        remove: "Išjungti"
-        hours: "Valandos:"
-        minutes: "Minutės:"
-        seconds: "Sekundės:"
+        hours: "valandų"
+        minutes: "minučių"
         durations:
           10_minutes: "10 minučių"
           15_minutes: "15 minučių"
           30_minutes: "30 minučių"
-          45_minutes: "45 minutės"
           1_hour: "1 Valanda"
           2_hours: "2 Valandos"
           4_hours: "4 valandos"
           8_hours: "8 valandos"
           12_hours: "12 valandų"
           24_hours: "24 valandos"
-          custom: "Pasirinktinė trukmė"
+        ends_options:
+          later_today: "Vėliau šiandien"
+          tomorrow: "Rytoj"
+          next_week: "Kitą savaitę"
+          next_month: "Kitą mėnesį"
       slow_mode_notice:
-        duration: "Prašome palaukti %{duration} tarp savo įrašų šioje temoje"
+        edit: "Redaguoti"
+        units:
+          minute:
+            one: "minutė"
+            few: "%{count} minutės"
+            many: "%{count} minučių"
+            other: "%{count} minučių"
+          hour:
+            one: "valanda"
+            few: "%{count} valandos"
+            many: "%{count} valandų"
+            other: "%{count} valandų"
+          hours_label:
+            one: "%{count} valanda"
+            few: "%{count} valandos"
+            many: "%{count} valandų"
+            other: "%{count} valandų"
+          minutes_label:
+            one: "%{count} minutė"
+            few: "%{count} minutės"
+            many: "%{count} minučių"
+            other: "%{count} minučių"
       topic_status_update:
         title: "Temos laikmatis"
         save: "Nustatyti laikmatį"
@@ -5586,15 +5605,8 @@ lt:
           edit_post: "Redaguoti Įrašą"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> %{total}"
         displays:
-          inline:
-            title: "Rodyti suteiktas paslaugas su priedais ir panaikinimais"
-            button: "HTML"
-          side_by_side:
-            title: "Rodyti suteiktas paslaugas su tarpusavio skirtumais"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Rodyti pirminį šaltinį su tarpusavio skirtumais"
-            button: "Neapdorotas"
+          content: "Turinys"
+          raw: "Neapdorotas"
       raw_email:
         displays:
           raw:
@@ -5734,8 +5746,6 @@ lt:
         icon_required: "Pasirinkite ikoną."
         groups_required: "Pasirinkite bent vieną grupę šiam patvirtinimo režimui."
       name: "Kategorijos pavadinimas"
-      description_mode:
-        simple: "Paprastas režimas"
       icon_search_placeholder: "Paieška…"
       description: "Aprašymas"
       logo: "Kategorijos logotipo paveikslėlis"
@@ -6885,7 +6895,6 @@ lt:
         forum:
           label: Forumas
       back_to_forum: "Grįžti į forumą"
-      back_to_admin: "Grįžti į administratoriaus puslapį"
       filter_links: "Filtruoti nuorodas..."
       clear_filter: "Išvalyti filtrą"
       no_results:
@@ -9265,7 +9274,6 @@ lt:
           details: "Detalės"
           previous_value: "Buvęs"
           new_value: "Naujas"
-          show: "Rodyti"
           modal_title: "Detalės"
           no_previous: "There is no previous value."
           deleted: "No new value. The record was deleted."
@@ -9458,9 +9466,16 @@ lt:
               key: "maksimalus"
             type:
               key: "tipas"
-        localizations:
-          title: "Vertimai"
-          unknown_source_language: "Nežinoma"
+        tabs:
+          template: "Šablonas"
+          translations: "Vertimai"
+        translations:
+          kinds:
+            label: "Pavadinimas"
+            description: "Aprašymas"
+            choice: "Pasirinkimas"
+          save: "Išsaugoti vertimą"
+          preview: "Peržiūrėti"
       impersonate:
         title: "apsimesti kitu vartotoju"
         help: "Naudok šį įrankį, kad pavaizduotum kito vartotojo paskyrą dėl klaidų paieškos ir sistemos atstatymo. Kai tik baigsi procedūrą, turėsi atsijungti."
@@ -9782,6 +9797,7 @@ lt:
         save: "išsaugoti"
         cancel: "atšaukti"
       site_settings:
+        no_category: "Be kategorijos"
         emoji_list:
           invalid_input: "Jaustukų sąraše turi būti tik tinkami jaustukų pavadinimai, pvz.: apkabinimai"
           add_emoji_button:

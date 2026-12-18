@@ -244,19 +244,17 @@ ar:
     discourse_ai:
       title: "الذكاء الاصطناعي"
       review_assessment:
-        custom_instructions: "التعليمات المُخصَّصة"
+        show_details: "التفاصيل"
+        action: "الإجراء"
         outcome_not_spam: "غير عشوائي"
         outcome_spam: "عشوائي"
+        outcome_inappropriate: "غير لائق"
       review_bulk:
         refresh: "تحديث"
-        columns:
-          user: "المستخدم"
-          reason: "السبب"
-          created: "تاريخ الإنشاء"
-          status: "الحالة"
       dsa_classification:
         suggest: "الاقتراح باستخدام الذكاء الاصطناعي"
       review_scan:
+        all: "الكل"
         pagination:
           previous: "السابق"
           next: "التالي"
@@ -1118,7 +1116,6 @@ ar:
         views:
           list: "إدراج"
         activity:
-          views: "مرات العرض"
           posts: "المنشورات"
           topics: "الموضوعات"
           negative: "سلبية"

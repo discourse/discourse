@@ -86,10 +86,6 @@ ko:
     chat_summary:
       deleted_user: "삭제된 사용자"
       from: "%{site_name}"
-  unsubscribe:
-    chat_summary:
-      never: 알림 받지 않기
-      when_away: 자리를 비울 때만
   category:
     cannot_delete:
       has_chat_channels: "채팅 채널이 있기 때문에 이 카테고리를 삭제할 수 없습니다."

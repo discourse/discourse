@@ -1436,7 +1436,7 @@ module("Integration | Component | CodeLoginForm", function (hooks) {
         "account creation receives the chosen username"
       );
       assert.strictEqual(
-        creationParams.get("code"),
+        creationParams.get("login_code"),
         "123456",
         "the verified code accompanies account creation"
       );

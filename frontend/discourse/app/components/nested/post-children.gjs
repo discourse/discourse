@@ -51,7 +51,7 @@ export default class NestedPostChildren extends Component {
       this,
       this._onChildCreated
     );
-    this._reportToCache();
+    this._reportToCache(this._activeCacheKey, { notify: false });
   }
 
   get identityKey() {
@@ -242,7 +242,7 @@ export default class NestedPostChildren extends Component {
     }
   }
 
-  _reportToCache(cacheKey = this._activeCacheKey) {
+  _reportToCache(cacheKey = this._activeCacheKey, { notify = true } = {}) {
     if (!this.loaded || !cacheKey || !this.args.fetchedChildrenCache) {
       return;
     }
@@ -252,7 +252,9 @@ export default class NestedPostChildren extends Component {
       hasMore: this.hasMore,
       fetchedFromServer: this._fetchedFromServer,
     });
-    this.appEvents.trigger("nested-replies:tree-changed");
+    if (notify) {
+      this.appEvents.trigger("nested-replies:tree-changed");
+    }
   }
 
   _onChildCreated({ topicId, post, parentPostNumber }) {

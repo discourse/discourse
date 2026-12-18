@@ -1,5 +1,6 @@
 let externalProviders = [];
 let externalActions = [];
+const userLinks = new Map();
 
 /**
  * Registers a command center provider. Replaces any existing provider with the same `id`.
@@ -54,7 +55,19 @@ export function getExternalActions() {
   return externalActions;
 }
 
+export function registerCommandCenterUserLink(section, link) {
+  if (!userLinks.has(section)) {
+    userLinks.set(section, []);
+  }
+  userLinks.get(section).push(link);
+}
+
+export function getCommandCenterUserLinks(section) {
+  return userLinks.get(section) ?? [];
+}
+
 export function resetCommandCenterRegistry() {
   externalProviders = [];
   externalActions = [];
+  userLinks.clear();
 }

@@ -12,7 +12,3 @@ sq:
   user_notifications:
     policy_email:
       from: "%{site_name}"
-  unsubscribe:
-    policy_emails:
-      never: Asnjëherë
-      always: Gjithmonë

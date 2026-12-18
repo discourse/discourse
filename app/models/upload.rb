@@ -58,6 +58,7 @@ class Upload < ActiveRecord::Base
   end
 
   after_destroy { UserAvatar.remove_upload(id) }
+  after_destroy { VideoThumbnail.remove_upload(id) }
 
   scope :by_users, -> { where("uploads.id > ?", SEEDED_ID_THRESHOLD) }
 
@@ -555,6 +556,7 @@ class Upload < ActiveRecord::Base
                   max_file_size: max_file_size_kb,
                   tmp_file_name: "discourse",
                   follow_redirect: true,
+                  total_timeout: 1.hour,
                 )
             rescue FinalDestination::HTTPError
               retry if (retries += 1) < 1

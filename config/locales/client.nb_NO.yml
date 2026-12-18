@@ -2529,8 +2529,6 @@ nb_NO:
       yourself_confirm:
         title: "Glemte du å legge til mottakere?"
         body: "Nå sender du denne meldingen bare til deg selv!"
-      slow_mode:
-        error: "Dette emnet er i sakte modus. Du har allerede postet nylig; du kan legge ut igjen om %{timeLeft}."
       user_not_seen_in_a_while:
         single: "Personen du sender melding til, <b>%{usernames}</b>, har ikke vært sett her på veldig lenge – %{time_ago}. Det kan hende at vedkommende ikke mottar meldingen din. Du bør kanskje prøve andre metoder for å kontakte %{usernames}."
         multiple: "Følgende personer du sender meldinger til: <b>%{usernames}</b>, har ikke blitt sett her på veldig lenge – %{time_ago}. Det er ikke sikkert at de mottar meldingen din. Du bør kanskje finne andre måter å kontakte dem på."
@@ -3074,27 +3072,40 @@ nb_NO:
       jump_reply_button: "Gå til innlegg"
       deleted: "Emnet ble slettet"
       slow_mode_update:
-        select: "Brukere kan bare legge inn innlegg i dette emnet én gang hver:"
-        description: "For å fremme gjennomtenkte diskusjoner i rask bevegelse eller kontroversiell diskusjon, må brukerne vente før de posterer igjen på dette emnet."
         enable: "Aktiver"
         update: "Oppdater"
-        enabled_until: "Aktivert til:"
-        remove: "Deaktiver"
-        hours: "Timer:"
-        minutes: "Minutter:"
-        seconds: "Sekunder:"
+        hours: "timer"
+        minutes: "minutter"
         durations:
           10_minutes: "10 minutter"
           15_minutes: "15 minutter"
           30_minutes: "30 minutter"
-          45_minutes: "45 minutter"
           1_hour: "1 time"
           2_hours: "2 Timer"
           4_hours: "4 timer"
           8_hours: "8 timer"
           12_hours: "12 timer"
           24_hours: "24 timer"
-          custom: "Egendefinert varighet"
+        ends_options:
+          later_today: "Senere i dag"
+          tomorrow: "I morgen"
+          next_week: "Neste uke"
+          next_month: "Neste måned"
+      slow_mode_notice:
+        edit: "Rediger"
+        units:
+          minute:
+            one: "minutt"
+            other: "%{count} minutter"
+          hour:
+            one: "time"
+            other: "%{count} timer"
+          hours_label:
+            one: "%{count} time"
+            other: "%{count} timer"
+          minutes_label:
+            one: "%{count} minutt"
+            other: "%{count} minutter"
       topic_status_update:
         title: "Tidsbestemt handling for emne"
         save: "Sett opp tidsbestemt handling"
@@ -3600,15 +3611,7 @@ nb_NO:
           edit_post: "Rediger innlegg"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Vis endelig tekst med endringene der de er gjort"
-            button: "HTML"
-          side_by_side:
-            title: "Vis endringer i endelig tekst side ved side"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Vis diff for kilderåtekst side ved side"
-            button: "Rå"
+          raw: "Rå"
       raw_email:
         displays:
           raw:
@@ -3692,8 +3695,6 @@ nb_NO:
       save_error: Det oppstod en feil ved lagrinen av denne kategorien.
       validations:
         icon_required: "Velg et ikon."
-      description_mode:
-        simple: "Enkel modus"
       icon_search_placeholder: "Søk…"
       description: "Beskrivelse"
       background_color: "Farge"
@@ -5316,7 +5317,6 @@ nb_NO:
           details: "Detaljer"
           previous_value: "Forrige"
           new_value: "Ny"
-          show: "Vis"
           modal_title: "Detaljer"
           no_previous: "Det finnes ingen forrige verdi."
           deleted: "Ingen ny verdi. Posten ble slettet."
@@ -5489,9 +5489,13 @@ nb_NO:
               key: "største"
             type:
               key: "type"
-        localizations:
-          title: "Oversettelser"
-          unknown_source_language: "Ukjent"
+        tabs:
+          template: "Mal"
+          translations: "Oversettelser"
+        translations:
+          kinds:
+            description: "Beskrivelse"
+          preview: "Forhåndsvis"
       impersonate:
         title: "Fremstå som"
         help: "Bruk dette verktøyet for å fremstå som en annen bruker for feilsøking. Du må logge ut når du er ferdig."
@@ -5751,6 +5755,7 @@ nb_NO:
         save: "lagre"
         cancel: "avbryt"
       site_settings:
+        no_category: "Ingen kategori"
         nav_title: "Instillinger"
         no_results: "Ingen treff funnet."
         sections:

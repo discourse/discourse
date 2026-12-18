@@ -100,7 +100,7 @@ module Discourse
     end
 
     def self.atomic_ln_s(source, destination)
-      return if File.symlink?(destination) && File.readlink(destination) == source
+      return if linked_to?(destination, source)
 
       FileUtils.mkdir_p(Rails.root.join("tmp").to_s)
 
@@ -111,7 +111,7 @@ module Discourse
       ) do |lock|
         lock.flock(File::LOCK_EX)
 
-        next if File.symlink?(destination) && File.readlink(destination) == source
+        next if linked_to?(destination, source)
 
         temp_destination = Rails.root.join("tmp", SecureRandom.hex).to_s
         File.symlink(source, temp_destination)
@@ -130,6 +130,13 @@ module Discourse
 
       nil
     end
+
+    def self.linked_to?(destination, source)
+      File.readlink(destination) == source
+    rescue Errno::ENOENT, Errno::EINVAL
+      false
+    end
+    private_class_method :linked_to?
 
     class CommandError < RuntimeError
       attr_reader :status, :stdout, :stderr

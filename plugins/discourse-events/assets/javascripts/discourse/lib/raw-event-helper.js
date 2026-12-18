@@ -315,9 +315,10 @@ export function buildParams(startsAt, endsAt, event, siteSettings) {
   }
 
   if (event.recurrenceUntil) {
-    params.recurrenceUntil = moment(event.recurrenceUntil)
-      .tz(eventTz)
-      .format("YYYY-MM-DD HH:mm");
+    params.recurrenceUntil = eventDateInTimezone(
+      event.recurrenceUntil,
+      eventTz
+    ).format("YYYY-MM-DD HH:mm");
   }
 
   if (event.showLocalTime) {

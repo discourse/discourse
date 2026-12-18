@@ -260,14 +260,6 @@ lv:
       title: "Banera tēma"
   unsubscribe:
     log_out: "Iziet"
-    digest_frequency:
-      never: "nekad"
-      every_30_minutes: "katras 30 minūtes"
-      every_hour: "katru stundu"
-      daily: "katru dienu"
-      weekly: "katru nedēļu"
-      every_month: "katru mēnesi"
-      every_six_months: "katrus sešus mēnešus"
   user_api_key:
     deny: "Atcelt"
     read: "izlasīts"

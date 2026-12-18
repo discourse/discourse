@@ -3,8 +3,9 @@
 module Chat
   module UserNotificationsExtension
     def chat_summary(user, _ = nil)
-      guardian = Guardian.new(user)
+      guardian = user.guardian
       return unless guardian.can_chat?
+      return if user.user_option.send_chat_email_never?
 
       # TODO: handle muted & silenced users ?
 
@@ -12,8 +13,7 @@ module Chat
       return if user.last_seen_at > 15.minutes.ago
 
       allow_mentions = user.user_option.email_level != UserOption.email_level_types[:never]
-      allow_dms =
-        user.user_option.allow_private_messages && !user.user_option.send_chat_email_never?
+      allow_dms = user.user_option.allow_private_messages
       return if !allow_mentions && !allow_dms
 
       @grouped_channels = allow_mentions ? messages_for(unread_mentions(user), guardian) : {}
@@ -28,6 +28,7 @@ module Chat
 
       @user_tz = UserOption.user_tzinfo(user.id)
       @preferences_path = "#{Discourse.base_url}/my/preferences/emails"
+      @unsubscribe_link = UnsubscribeKey.create_url_for(user, "chat_summary")
 
       build_summary_for(user)
 
@@ -35,6 +36,8 @@ module Chat
         user.email,
         from_alias: chat_summary_from_alias,
         subject: chat_summary_subject(@grouped_channels, @grouped_dms, @grouped_threads, @count),
+        add_unsubscribe_link: true,
+        unsubscribe_url: @unsubscribe_link,
       )
     end
 

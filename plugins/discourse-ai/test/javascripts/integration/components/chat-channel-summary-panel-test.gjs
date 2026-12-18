@@ -300,8 +300,16 @@ module("Integration | Component | ChatChannelSummaryPanel", function (hooks) {
   });
 
   test("closes cleanly when switching channels and stays closed on return", async function (assert) {
-    const channelA = { id: 21, lastVisitMessageId: null };
-    const channelB = { id: 22, lastVisitMessageId: null };
+    const channelA = {
+      id: 21,
+      lastVisitMessageId: null,
+      messageListMeta: { can_summarize_chat: true },
+    };
+    const channelB = {
+      id: 22,
+      lastVisitMessageId: null,
+      messageListMeta: { can_summarize_chat: true },
+    };
     const activeChannel = tracked(channelA);
 
     pretender.post("/discourse-ai/summarization/channels/21.json", () => {

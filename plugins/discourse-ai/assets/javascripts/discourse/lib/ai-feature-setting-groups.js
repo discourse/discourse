@@ -49,6 +49,7 @@ export const AI_FEATURE_SETTING_GROUPS = {
       settings: [
         "ai_reviewable_action_suggestions_enabled",
         "ai_reviewable_action_decision_model",
+        "ai_reviewable_detection_min_confidence",
         "ai_reviewable_action_min_confidence",
         "ai_reviewable_action_custom_instructions",
       ],

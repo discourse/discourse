@@ -623,40 +623,47 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
       ).to be_blank
     end
 
-    it "skips posts already flagged by the scanner" do
-      post = post_with_uploaded_image
-      Fabricate(
-        :post_action,
-        post: post,
-        user: described_class.flagging_user,
-        post_action_type_id: PostActionType.types[:spam],
-      )
+    it "flags, hides and silences spam that another user already flagged" do
+      existing =
+        PostActionCreator.create(
+          Discourse.system_user,
+          post,
+          :inappropriate,
+          reason: :watched_word,
+        ).reviewable
 
       described_class.new_post(post)
 
       DiscourseAi::Completions::Llm.with_prepared_responses(
         [{ spam: true, reason: "spam detected" }],
-      ) do |_, _, _prompts|
-        # force a rebake so we actually scan
-        post.rebake!
-      end
+      ) { post.rebake! }
 
       log = AiSpamLog.find_by(post: post)
 
-      expect(log.reviewable).to be_nil
-      expect(log.error).to eq("skipped because post already has a flag")
-      expect(post.user.reload).not_to be_silenced
-      expect(post.topic.reload).to be_visible
+      expect(log).to have_attributes(is_spam: true, error: nil, reviewable: existing)
+      expect(
+        existing.reload.reviewable_scores.pluck(:user_id, :reviewable_score_type),
+      ).to contain_exactly(
+        [Discourse.system_user.id, PostActionType.types[:inappropriate]],
+        [described_class.flagging_user.id, PostActionType.types[:spam]],
+      )
+      expect(post.reload).to be_hidden
+      expect(post.topic.reload).not_to be_visible
+      expect(post.user.reload).to be_silenced
     end
 
-    it "skips posts that already have an active flag" do
-      flagger = Fabricate(:user)
-      Fabricate(
-        :post_action,
-        post: post,
-        user: flagger,
-        post_action_type_id: PostActionType.types[:spam],
-      )
+    it "does not act again on a post the scanner already flagged" do
+      existing =
+        PostActionCreator
+          .new(
+            described_class.flagging_user,
+            post,
+            PostActionType.types[:spam],
+            queue_for_review: true,
+          )
+          .perform
+          .reviewable
+      post.unhide!
 
       described_class.new_post(post)
 
@@ -668,10 +675,12 @@ RSpec.describe DiscourseAi::AiModeration::SpamScanner do
 
       log = AiSpamLog.find_by(post: post)
 
-      expect(log.reviewable).to be_nil
-      expect(log.error).to eq("skipped because post already has a flag")
+      expect(log).to have_attributes(
+        error: "skipped because the scanner already flagged this post",
+        reviewable: existing,
+      )
+      expect(post.reload).not_to be_hidden
       expect(post.user.reload).not_to be_silenced
-      expect(post.topic.reload).to be_visible
     end
 
     it "does not silence or hide when flag creation fails" do

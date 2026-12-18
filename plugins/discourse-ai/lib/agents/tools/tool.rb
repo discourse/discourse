@@ -49,6 +49,18 @@ module DiscourseAi
             nil
           end
 
+          # custom tools build their message from the reply's context
+          def system_message_for(_context)
+            custom_system_message
+          end
+
+          # Discovery loads the signature and system message on demand unless this is true.
+          # Return true when the system message tells the model when to use the tool.
+          # inject_prompt always runs upfront, so put context the model needs to pick a tool there.
+          def upfront?
+            false
+          end
+
           def allow_partial_tool_calls?
             false
           end
@@ -59,6 +71,11 @@ module DiscourseAi
 
           def mandatory_approval?
             false
+          end
+
+          # Approvals carry the tool's parameters, so admin-only tools keep them from moderators.
+          def reviewable_by_moderator?
+            true
           end
 
           # Tools that can take minutes, so conversations can tell the user it is still working.

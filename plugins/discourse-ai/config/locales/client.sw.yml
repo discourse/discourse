@@ -39,14 +39,14 @@ sw:
               label: "Jibu"
     discourse_ai:
       review_assessment:
+        show_details: "Taarifa"
+        action: "Kitendo"
         outcome_spam: "Barua Taka"
+        outcome_inappropriate: "Haifai"
       review_bulk:
         refresh: "Rudisha Tena"
-        columns:
-          user: "Mtumiaji"
-          reason: "Sababu"
-          created: "Imetengenezwa"
       review_scan:
+        all: "Yote"
         pagination:
           previous: "Uliopita"
           next: "Ijayo"
@@ -262,7 +262,6 @@ sw:
           topic: "Mada"
           relevance: "Umuhimu"
         activity:
-          views: "Imeonwa"
           posts: "Machapisho"
           topics: "Mada"
           top_topics: "Mada za juu"

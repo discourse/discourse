@@ -62,13 +62,11 @@ function nestedSections({ collapsedByDefault = false, active = false } = {}) {
   return [Guides];
 }
 
-function configurePanel(owner, sections, { filterableMinLinks = 0 } = {}) {
+function configurePanel(owner, sections) {
   const panel = new (class extends BaseCustomSidebarPanel {
     key = "test";
     displayHeader = true;
-    backLink = { href: "/" };
     filterable = true;
-    filterableMinLinks = filterableMinLinks;
   })();
   panel.sections = sections;
 
@@ -149,15 +147,10 @@ module("Integration | Component | Sidebar | ApiSections", function (hooks) {
   });
 
   test("filtering reveals matching descendants and restores collapse state when cleared", async function (assert) {
-    configurePanel(this.owner, nestedSections({ collapsedByDefault: true }), {
-      filterableMinLinks: 4,
-    });
+    configurePanel(this.owner, nestedSections({ collapsedByDefault: true }));
 
     await render(<template><ApiSections @collapsable={{true}} /></template>);
 
-    assert
-      .dom(".sidebar-filter__input")
-      .exists("links in collapsed descendants count toward the threshold");
     await fillIn(".sidebar-filter__input", "sidebar items");
 
     assert

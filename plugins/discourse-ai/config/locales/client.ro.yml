@@ -56,15 +56,14 @@ ro:
               description: "Permite etichetarea postărilor create de utilizatorul sistemului."
     discourse_ai:
       review_assessment:
+        show_details: "Detalii"
+        action: "Acțiune"
         outcome_spam: "Spam"
+        outcome_inappropriate: "Necorespunzător"
       review_bulk:
         refresh: "Reîmprospătează"
-        columns:
-          user: "Utilizator"
-          reason: "Motiv"
-          created: "Creat"
-          status: "Stare"
       review_scan:
+        all: "Toate"
         pagination:
           previous: "Precedent"
           next: "Următorul"
@@ -344,7 +343,6 @@ ro:
           topic: "Subiect"
           relevance: "Relevanță"
         activity:
-          views: "Afișări"
           posts: "Articole"
           topics: "Discuții"
           top_topics: "Subiecte fierbinți"

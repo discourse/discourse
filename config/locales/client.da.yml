@@ -2547,8 +2547,6 @@ da:
       yourself_confirm:
         title: "Glemte du at tilføje modtagere?"
         body: "Lige nu bliver denne besked kun sendt til dig selv!"
-      slow_mode:
-        error: "Dette emne er i langsom tilstand. Du skrev allerede for nyligt; du kan poste igen om %{timeLeft}."
       admin_options_title: "Valgfrie staff-indstillinger for dette emne"
       composer_actions:
         reply: Svar
@@ -2988,27 +2986,43 @@ da:
       jump_reply_button: "Hop til indlæg"
       deleted: "Emnet er blevet slettet"
       slow_mode_update:
-        select: "Brugere må kun skrive i dette emne en gang hver:"
-        description: "For at fremme tankevækkende diskussioner i hurtige eller omstridte diskussioner, skal brugerne vente, før de poster igen i dette emne."
+        limit_groups_placeholder: "Vælg grupper…"
         enable: "Aktivér"
         update: "Opdater"
-        enabled_until: "Aktiveret indtil:"
-        remove: "Deaktiver"
-        hours: "Timer:"
-        minutes: "Minutter:"
-        seconds: "Sekunder:"
+        hours: "timer"
+        minutes: "minutter"
         durations:
           10_minutes: "10 Minutter"
           15_minutes: "15 Minutter"
           30_minutes: "30 Minutter"
-          45_minutes: "45 Minutter"
           1_hour: "1 Time"
           2_hours: "2 Timer"
           4_hours: "4 Timer"
           8_hours: "8 Timer"
           12_hours: "12 Timer"
           24_hours: "24 Timer"
-          custom: "Brugerdefineret Varighed"
+          custom: "Brugerdefineret…"
+        ends_options:
+          later_today: "Senere i dag"
+          tomorrow: "I morgen"
+          next_week: "Næste uge"
+          next_month: "Næste måned"
+      slow_mode_notice:
+        edit: "Rediger"
+        ends_on: "Slutter %{date}"
+        units:
+          minute:
+            one: "minut"
+            other: "%{count} minutter"
+          hour:
+            one: "time"
+            other: "%{count} timer"
+          hours_label:
+            one: "%{count} time"
+            other: "%{count} timer"
+          minutes_label:
+            one: "%{count} minut"
+            other: "%{count} minutter"
       topic_status_update:
         title: "Emne Timer"
         save: "Indstil timerfunktion"
@@ -3503,15 +3517,7 @@ da:
           edit_post: "Ret Indlæg"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Vis det renderede output med tilføjelser og ændringer indlejret"
-            button: "HTML"
-          side_by_side:
-            title: "Vis de renderede output-diffs ved siden af hinanden"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Vis forskellen på den rå kildekode side om side"
-            button: "Rå"
+          raw: "Rå"
       raw_email:
         displays:
           raw:
@@ -3593,8 +3599,6 @@ da:
       save_error: Der opstod en fejl da kategorien skulle gemmes.
       validations:
         icon_required: "Vælg et ikon."
-      description_mode:
-        simple: "Enkel tilstand"
       icon_search_placeholder: "Søg…"
       description: "Beskrivelse"
       style: "Stil"
@@ -5713,7 +5717,6 @@ da:
           details: "Detaljer"
           previous_value: "Forrige"
           new_value: "Ny"
-          show: "Vis"
           modal_title: "Detaljer"
           no_previous: "Der er ingen forrig værdi."
           deleted: "Ingen ny værdi. Rækken blev slettet."
@@ -5948,9 +5951,15 @@ da:
             type:
               key: "type"
               type: "streng"
-        localizations:
-          title: "Oversættelser"
-          unknown_source_language: "Ukendt"
+        tabs:
+          template: "Skabelon"
+          translations: "Oversættelser"
+        translations:
+          kinds:
+            description: "Beskrivelse"
+            choice: "Mulighed"
+          save: "Gem oversættelse"
+          preview: "Forhåndsvisning"
         field_placeholders:
           id: "indtast-id-her"
           choices:
@@ -6300,6 +6309,7 @@ da:
         save: "gem"
         cancel: "annuller"
       site_settings:
+        no_category: "Ingen kategori"
         save:
           one: "Gem ændring"
           other: "Gem alle ændringer"

@@ -20,26 +20,47 @@ en:
         find_queries: "Found example queries for %{search}"
         run_sql: "Ran SQL query"
         submit_query: "Submitted generated query %{name}"
+    tools:
+      catalog_names:
+        get_query: "Get Data Explorer query"
+        run_query: "Run Data Explorer query"
+        create_query: "Create Data Explorer query"
+        update_query: "Update Data Explorer query"
+        delete_query: "Delete Data Explorer query"
   discourse_data_explorer:
     admin_assistant:
-      generating: "Generating and testing a query draft"
-      create_summary: "Save this Data Explorer query?"
-      not_allowed: "Only administrators can create Data Explorer queries."
+      generating: "Generating and testing a query"
+      not_allowed: "Only administrators can generate Data Explorer queries."
       invalid_request: "The query request is empty or too long. Please provide a shorter description."
-      invalid_draft: "This query draft reference is invalid, unavailable, or expired. Please generate a new draft."
-      incomplete_draft: "The generated query draft is missing its name or SQL. Please generate a new draft."
-      requester_not_admin: "The administrator who requested this query no longer has admin access. Please request a new draft from an admin account."
-      approval_required: "Saving this query requires human approval."
-      draft_used: "This query draft has already been used or is being saved. Please generate a new draft."
       generation_failed: "The query could not be generated. Please try again or refine your request."
-      creation_failed: "The query could not be saved. No query was created."
-      unavailable_prompt: "Data Explorer query creation is not available in this conversation. Reason: %{reason} When an administrator asks you to create a Data Explorer query, tell them this reason. Do not only say that you lack a tool or send them to Data Explorer without explaining why."
+      unavailable_prompt: "Data Explorer query generation is not available in this conversation. Reason: %{reason} When an administrator asks you to write a Data Explorer query, tell them this reason. Do not only say that you lack a tool or send them to Data Explorer without explaining why."
       availability:
-        available: "Data Explorer query creation is available. Saving requires explicit approval."
-        restricted: "Data Explorer query creation is unavailable on this site."
-        disabled: "Data Explorer or Discourse AI is disabled. An administrator needs to enable the required plugins before creating queries."
-        generation_disabled: "AI query generation is disabled. An administrator needs to enable it before creating queries through chat."
+        available: "Data Explorer query generation is available. Saving requires explicit approval."
+        restricted: "Data Explorer query generation is unavailable on this site."
+        disabled: "Data Explorer or Discourse AI is disabled. An administrator needs to enable the required plugins before generating queries."
+        generation_disabled: "AI query generation is disabled. An administrator needs to enable it before generating queries through chat."
         unconfigured: "Data Explorer's query-generation AI model is not configured or usable."
+    agent_tools:
+      not_allowed: "You are not allowed to do this with Data Explorer queries."
+      approval_required: "Changing a Data Explorer query requires a person's approval."
+      database_error: "Data Explorer could not complete this because of a database error."
+      no_groups: "None (removes group access)"
+      legacy_request: "This request was made before a Data Explorer update and can't be saved. Reject it and ask the assistant again."
+      discourse_get_query:
+        help: "Read a saved Data Explorer query"
+        summary: "Read a Data Explorer query"
+      discourse_run_query:
+        help: "Run a saved Data Explorer query"
+        summary: "Ran a Data Explorer query"
+      discourse_create_query:
+        help: "Save a new Data Explorer query"
+        summary: "Save this Data Explorer query?"
+      discourse_update_query:
+        help: "Change a saved Data Explorer query"
+        summary: "Change this Data Explorer query?"
+      discourse_delete_query:
+        help: "Delete a saved Data Explorer query"
+        summary: "Delete this Data Explorer query?"
     mcp:
       query_failed: "The query could not be run: %{message}"
       query_not_found: "Query not found"

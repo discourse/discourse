@@ -98,11 +98,13 @@ module DiscourseAi
           end
 
           if effort == "none"
-            if requires_thinking_level?
+            # These models can't disable thinking and reject thinkingBudget: 0,
+            # so use the lowest level they support.
+            if requires_thinking_level? || gemini_3_5_flash_lite?
               return(
                 DiscourseAi::Completions::ThinkingConfig.new(
                   canonical_effort: effort,
-                  provider_effort: "low",
+                  provider_effort: thinking_level_for_effort("minimal"),
                   enabled: true,
                   strip_temperature: true,
                 )
@@ -242,7 +244,11 @@ module DiscourseAi
 
         def supports_minimal_thinking_level?
           gemini_model_id.include?("gemini-3-flash") ||
-            gemini_model_id.include?("gemini-3.1-flash-lite")
+            gemini_model_id.include?("gemini-3.1-flash-lite") || gemini_3_5_flash_lite?
+        end
+
+        def gemini_3_5_flash_lite?
+          gemini_model_id.include?("gemini-3.5-flash-lite")
         end
 
         def gemini_3_model?

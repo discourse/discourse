@@ -27,7 +27,6 @@ sv:
         go_to_editor: Gå till bloggredigeraren
         view_blog: Visa bloggen
         open_blog: Öppna bloggen
-        safe_mode: Öppna utan anpassad kod
         blog_title: Bloggens namn
         tagline: Underrubrik
         accent: Accentfärg
@@ -152,7 +151,6 @@ sv:
         theme_actions: Temaåtgärder
         local_edits_badge: Lokala ändringar
         preset_description: Ingår i bloggen
-        customize: Anpassa
         customized_theme_name: "%{name} (anpassat)"
         new_theme_name: Nytt bloggtema
         start_from: Utgå från
@@ -213,7 +211,6 @@ sv:
         last_published: "Senast publicerad %{date}"
         unpublished_notice: Forumdiskussionen är fortfarande synlig för alla
         preview: Förhandsgranska
-        preview_scheduled: Förhandsvisa den schemalagda versionen
         share_for_review: Skapa förhandsvisningslänk
         share_for_review_hint: Samla in privat återkoppling om utkastet
         publish_changes: Publicera ändringar
@@ -256,9 +253,7 @@ sv:
         show_diff: Visa skillnader
         hide_diff: Dölj skillnader
         diff_error: Ändringen är för stor för att visas. Förhandsgranska i stället.
-        settings: Artikelinställningar
-        page_settings: Sidinställningar
-        settings_button: Inställningar
+        settings: Inställningar
         feedback:
           none: Ingen privat återkoppling ännu
           show: Visa återkoppling
@@ -356,16 +351,15 @@ sv:
       load_more: Läs in fler
       unpublish_confirm: Ta bort den här artikeln från bloggen? Ämnet och dess svar förblir offentliga i forumet. Kopior som redan finns i flöden och sökmotorer går inte att återkalla.
       article_settings:
+        kind: Typ
         kind_article: Artikel
         kind_page: Sida
-        search: Sökmotorer
-        options: Författare och alternativ
+        tab_general: Allmänt
+        tab_seo: Sökmotoroptimering
         discard_confirm: Vill du kasta bort ändringarna som inte har sparats?
       blog_field: Blogg
       blog_field_hint: Fram till första publiceringen kan artikeln flyttas till en annan blogg.
-      path: Artikelns sökväg
-      path_hint: Uppdateras efter rubriken tills du publicerar.
-      path_hint_dated: Uppdateras efter rubriken och datumet tills du publicerar.
+      path: URL
       excerpt: Ingress
       excerpt_hint: En kort introduktion som visas på artikelkort och i sökresultat.
       cover: Omslagsbild
@@ -379,8 +373,6 @@ sv:
       meta_description_hint: Sammanfattningen som visas i sökresultat och länkförhandsvisningar.
       canonical_url: Kanonisk webbadress
       canonical_url_hint: Den ursprungliga webbadressen, om artikeln först publicerades någon annanstans.
-      date: Publiceringsdatum
-      date_hint: Lämna tomt för att använda tidpunkten för den första publiceringen. Datum anges i UTC.
       featured: Lyft fram på startsidan
       save: Spara inställningar
       unpublish: Avpublicera

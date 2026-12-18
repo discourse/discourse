@@ -17,7 +17,7 @@ pt_BR:
     unassign_on_close: "Cancelar automaticamente a atribuição do tópico quando ele for fechado. OBSERVAÇÃO: Nenhuma postagem de rastreamento será criada."
     reassign_on_open: "Quando um tópico for aberto, reatribuir grupos/usuários(as) atribuídos anteriormente"
     invite_on_assign: "Quando uma mensagem pessoal for atribuída a um(a) usuário(a) ou grupo, convide para a MP caso ainda seja um(a) participante."
-    assign_mailer: "Quando enviar e-mail de notificação por atribuições"
+    assign_mailer: "Padrão para quando usuários recebem e-mails sobre tópicos e postagens atribuídos a eles. Os usuários podem substituir esta configuração nas preferências de e-mail."
     remind_assigns: "Lembrar usuários sobre atribuições pendentes."
     remind_assigns_frequency: "Frequência para lembrar usuários sobre tópicos atribuídos."
     pending_assign_reminder_threshold: "Quantidade de atribuições pendentes para acionar notificação de lembrete."
@@ -75,6 +75,9 @@ pt_BR:
     subject_template: "[%{email_prefix}] %{assignee_name} atribuiu \"%{topic_title}\" a você!"
     subject_template_improved: "%{email_prefix}: %{assignee_name} atribuiu \"%{topic_title}\" a você!"
     text_body_template: "Ei, %{assignee_name} **atribuiu ** uma discussão a você \n> **%{topic_title}**\n>\n> %{topic_excerpt}\n\nSe você tiver interesse, clique no link abaixo:\n[%{topic_link}](%{topic_link})\n"
+  unsubscribe:
+    types:
+      assignment: "Não me enviar e-mail quando um tópico ou uma postagem for atribuído a mim"
   pending_assigns_reminder:
     title: "Você tem %{pending_assignments} atribuições pendentes"
     body: |

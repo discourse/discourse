@@ -43,6 +43,7 @@ import type {
 } from "discourse/lib/composer/text-manipulation";
 import { bind } from "discourse/lib/decorators";
 import escapeRegExp from "discourse/lib/escape-regexp";
+import uploadingFilenamePattern from "discourse/lib/uploading-filename-pattern";
 import dAutocomplete from "discourse/ui-kit/modifiers/d-autocomplete";
 import { i18n } from "discourse-i18n";
 import { hasMark, inNode, isNodeActive } from "./plugin-utils.js";
@@ -619,6 +620,9 @@ export default class ProsemirrorTextManipulation implements TextManipulation {
     }
 
     const imagesToWrapGrid = new Set(consecutiveImages);
+    const filenamePattern = new RegExp(
+      `^${uploadingFilenamePattern("(.+?)")}$`
+    );
     const placeholderNodes: Array<{
       node: Node;
       pos: number;
@@ -635,22 +639,10 @@ export default class ProsemirrorTextManipulation implements TextManipulation {
         node.attrs.placeholder &&
         node.attrs.alt
       ) {
-        const uploadingText = i18n("uploading_filename", {
-          filename: "%placeholder%",
-        });
-        const uploadingTextMatch = uploadingText.match(
-          /^.*(?=: %placeholder%\s?…)/
-        );
+        const match = node.attrs.alt.match(filenamePattern);
 
-        if (uploadingTextMatch && uploadingTextMatch[0]) {
-          const pattern = new RegExp(
-            uploadingTextMatch[0].trim() + "\\s?: ([^…]+)"
-          );
-          const match = node.attrs.alt.match(pattern);
-
-          if (match && match[1] && imagesToWrapGrid.has(match[1])) {
-            placeholderNodes.push({ node, pos, filename: match[1] });
-          }
+        if (match && match[1] && imagesToWrapGrid.has(match[1])) {
+          placeholderNodes.push({ node, pos, filename: match[1] });
         }
       } else if (
         node.type === this.schema.nodes.upload_placeholder &&

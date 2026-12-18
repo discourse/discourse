@@ -414,6 +414,115 @@ module("Unit | Utility | pretty-text", function (hooks) {
     );
   });
 
+  test("bounds repeated reference links, images, and attachments", function (assert) {
+    const title = "x".repeat(15_900);
+    const linkCooked = build().cook(
+      `[a]: /u "${title}"\n\n${"[a] ".repeat(200)}[b]bold[/b]`
+    );
+    const imageCooked = build().cook(
+      `[a]: /i.png "${title}"\n\n${"![a] ".repeat(200)}`
+    );
+    const attachmentCooked = build().cook(
+      `[a]: /file.pdf "${title}"\n\n${"[file|attachment][a] ".repeat(200)}`
+    );
+
+    assert.true(
+      linkCooked.length < 200_000,
+      "repeated link reference uses stay bounded"
+    );
+    assert.true(
+      linkCooked.includes('href="/u"'),
+      "in-budget link references keep their href"
+    );
+    assert.true(
+      linkCooked.includes('<span class="bbcode-b">bold</span>'),
+      "inline bbcode sharing the paragraph with unexpanded references still cooks"
+    );
+    assert.true(
+      imageCooked.length < 200_000,
+      "repeated image reference uses stay bounded"
+    );
+    assert.true(
+      imageCooked.includes('src="/i.png"'),
+      "in-budget image references keep their src"
+    );
+    assert.true(
+      attachmentCooked.length < 200_000,
+      "repeated attachment reference links stay bounded"
+    );
+    assert.true(
+      attachmentCooked.includes('class="attachment"'),
+      "in-budget attachment reference link keeps its attachment class"
+    );
+    assert.true(
+      attachmentCooked.includes("[file|attachment][a]"),
+      "over-budget attachment reference links stay literal"
+    );
+  });
+
+  test("bounds reference links inside url bbcode while keeping explicit url bbcode clickable", function (assert) {
+    const exactTitle = "x".repeat(998);
+    const cooked = build().cook(
+      `[a]: /u "${exactTitle}"\n[guide]: https://example.com/guide\n\n${"[a] ".repeat(100)}\n\n[url]*[guide]*[/url] [url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]`
+    );
+
+    assert.true(
+      cooked.includes("<em>[guide]</em>"),
+      "repeated reference-derived url bbcode stays literal when budget reaches zero"
+    );
+    assert.true(
+      cooked.includes(
+        '<a href="https://example.com/guide" data-bbcode="true">Explicit guide</a>'
+      ),
+      "explicit url bbcode stays clickable when budget reaches zero"
+    );
+  });
+
+  test("does not count references inside image alt text against visible links", function (assert) {
+    const cooked = build().cook(
+      `[a]: /u "${"x".repeat(9_998)}"\n[writer]: /writer\n\n${"![By [a]](/i.png) ".repeat(12)}\n\n[Writer][writer]\n\n![By [writer]](/portrait.png)`
+    );
+
+    assert.true(
+      cooked.includes('<a href="/writer">Writer</a>'),
+      "visible links still expand after image alt references"
+    );
+    assert.true(
+      cooked.includes('alt="By writer"'),
+      "image alt text keeps rendered plain text"
+    );
+  });
+
+  test("still applies censorship to unexpanded reference labels", function (assert) {
+    const cooked = build({
+      ...rawOpts,
+      censoredRegexp: [{ "(secret)": { case_sensitive: false } }],
+    }).cook(
+      `[a]: /u "${"x".repeat(9_998)}"\n[credit]: /credit\n\n${"[a] ".repeat(10)}\n\n[credit]\n\n[By secret][credit]\n\n![By secret][credit]`
+    );
+
+    assert.false(cooked.includes("secret"), "censored word is masked");
+    assert.true(
+      cooked.includes("[By ■■■■■■][credit]"),
+      "unexpanded link label is censored"
+    );
+    assert.true(
+      cooked.includes("![By ■■■■■■][credit]"),
+      "unexpanded image label is censored"
+    );
+  });
+
+  test("charges HTML-escaped length against the reference expansion budget", function (assert) {
+    const title = "&".repeat(4_000);
+    const cooked = build().cook(`[a]: /u "${title}"\n\n${"[a] ".repeat(20)}`);
+
+    assert.true(
+      cooked.length < 150_000,
+      "HTML-escaped title expansion stays within budget"
+    );
+    assert.true(cooked.includes("[a]"), "over-budget repeats stay literal");
+  });
+
   test("simple quotes", function (assert) {
     assert.cooked(
       "> nice!",
@@ -1939,6 +2048,42 @@ var bar = 'bar';
 
     assert.cookedOptions("test fun funny", opts, "<p>test times funny</p>");
     assert.cookedOptions("constructor", opts, "<p>constructor</p>");
+  });
+
+  test("watched words replace every match in a token-dense paragraph", function (assert) {
+    const opts = {
+      watchedWordsReplace: {
+        "(?:\\W|^)(fun)(?=\\W|$)": {
+          word: "fun",
+          replacement: "times",
+          case_sensitive: false,
+        },
+      },
+    };
+
+    const segments = Array.from({ length: 100 }, () => "**fun**");
+    const expected = Array.from(
+      { length: 100 },
+      () => "<strong>times</strong>"
+    );
+
+    assert.cookedOptions(
+      segments.join(" "),
+      opts,
+      `<p>${expected.join(" ")}</p>`
+    );
+  });
+
+  test("quote headers use the display name captured by the last username attribute", function (assert) {
+    assert.cooked(
+      '[quote="A, post:2, username:x, post:3, username:y"]\nhello\n[/quote]',
+      '<aside class="quote no-group" data-username="y" data-display-name="A, post:2, username:x" data-post="3">\n<div class="title">\n<div class="quote-controls"></div>\n A, post:2, username:x:</div>\n<blockquote>\n<p>hello</p>\n</blockquote>\n</aside>'
+    );
+
+    assert.cooked(
+      '[quote="A, post:2, username:x, post:3"]\nhello\n[/quote]',
+      '<aside class="quote no-group" data-username="x" data-display-name="A" data-post="3">\n<div class="title">\n<div class="quote-controls"></div>\n A:</div>\n<blockquote>\n<p>hello</p>\n</blockquote>\n</aside>'
+    );
   });
 
   test("watched words link", function (assert) {

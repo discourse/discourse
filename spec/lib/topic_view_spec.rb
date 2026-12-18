@@ -104,12 +104,22 @@ RSpec.describe TopicView do
     it "skips post loading when skip_post_loading is true" do
       tv = TopicView.new(topic.id, evil_trout, skip_post_loading: true)
 
+      expect(tv.page).to eq(1)
       expect(tv.posts).to eq([])
       expect(tv.filtered_posts.count).to eq(0)
       expect(tv.topic).to eq(topic)
 
       tv.reset_post_collection(posts: [post1, post2])
       expect(tv.posts).to eq([post1, post2])
+    end
+
+    it "does not count posts to work out the page when skip_post_loading is true" do
+      queries =
+        track_sql_queries do
+          TopicView.new(topic.id, evil_trout, skip_post_loading: true, post_number: 3)
+        end
+
+      expect(queries.grep(/SELECT COUNT\(\*\) FROM "posts"/)).to be_empty
     end
 
     it "skips post loading for skip_post_loading_if_nested only when topic is nested" do

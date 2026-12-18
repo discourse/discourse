@@ -51,7 +51,6 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
   hooks.beforeEach(function () {
     forceMobile();
     this.siteSettings.mobile_footer_navigation = true;
-    this.siteSettings.sidebar_user_navigation = true;
     this.currentUser.set("admin", false);
   });
 

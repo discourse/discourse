@@ -18,6 +18,7 @@ import {
 } from "discourse/lib/constants";
 import { bind } from "discourse/lib/decorators";
 import getURL, { withoutPrefix } from "discourse/lib/get-url";
+import { deepEqual } from "discourse/lib/object";
 import { runOnBeforeCategoryTypesChange } from "discourse/lib/on-before-category-types-change";
 import {
   applyBehaviorTransformer,
@@ -27,11 +28,12 @@ import Category from "discourse/models/category";
 import PermissionType from "discourse/models/permission-type";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
+import DInterpolatedTranslation from "discourse/ui-kit/d-interpolated-translation";
 import DMultiSelect from "discourse/ui-kit/d-multi-select";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dEmoji from "discourse/ui-kit/helpers/d-emoji";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import { i18n } from "discourse-i18n";
+import I18n, { i18n } from "discourse-i18n";
 
 const DISCUSSION_TYPE_ID = "discussion";
 const RICH_EDITOR_MODE = USER_OPTION_COMPOSITION_MODES.rich;
@@ -61,28 +63,24 @@ export default class UpsertCategoryGeneral extends Component {
     }));
   }
 
-  // This needs to be dynamic because the name of the everyone group can be changed by admins
-  get #everyoneFullPermission() {
-    return {
-      group_id: AUTO_GROUPS.everyone.id,
-      group_name: this.site.groupsById[AUTO_GROUPS.everyone.id].name,
-      permission_type: PermissionType.FULL,
-    };
+  get #permissionDefaults() {
+    return this.categoryTypeChooser.permissionDefaultsFor(
+      this.isEditingExistingCategory
+        ? []
+        : this.args.transientData.category_type_ids
+    );
+  }
+
+  get #parentPermissions() {
+    const parentId = this.args.transientData.parent_category_id;
+    return parentId ? Category.findById(parentId)?.permissions : undefined;
   }
 
   get isParentRestricted() {
-    const parentId = this.args.transientData.parent_category_id;
-    if (!parentId) {
-      return false;
-    }
-
-    const parentCategory = Category.findById(parentId);
-    if (!parentCategory?.permissions?.length) {
-      return false;
-    }
-
-    return !parentCategory.permissions.some(
-      (p) => p.group_id === AUTO_GROUPS.everyone.id
+    const permissions = this.#parentPermissions;
+    return (
+      !!permissions?.length &&
+      !permissions.some((p) => p.group_id === AUTO_GROUPS.everyone.id)
     );
   }
 
@@ -115,14 +113,8 @@ export default class UpsertCategoryGeneral extends Component {
       return groups;
     }
 
-    const parentId = this.args.transientData.parent_category_id;
-    const parentCategory = Category.findById(parentId);
-    if (!parentCategory?.permissions) {
-      return groups;
-    }
-
     const parentGroupIds = new Set(
-      parentCategory.permissions.map((p) => p.group_id)
+      this.#parentPermissions.map((p) => p.group_id)
     );
 
     return groups.filter((g) => parentGroupIds.has(g.id));
@@ -172,6 +164,16 @@ export default class UpsertCategoryGeneral extends Component {
     return trustHTML(i18n(key));
   }
 
+  get publicPermissionHintKey() {
+    const { typeId, permissions } = this.#permissionDefaults;
+    if (!typeId || !deepEqual(this.permissions, permissions)) {
+      return;
+    }
+
+    const key = `category_types.${typeId}.permission_hint`;
+    return I18n.findTranslationWithFallback(key, {}) ? key : undefined;
+  }
+
   get #currentPermissionsArePrivate() {
     const currentPermissions = this.permissions || [];
     return (
@@ -182,6 +184,20 @@ export default class UpsertCategoryGeneral extends Component {
 
   get isEditingExistingCategory() {
     return this.args.category.id != null;
+  }
+
+  get descriptionModeHelp() {
+    if (this.args.transientData.description_mode !== "topic") {
+      return;
+    }
+
+    if (this.args.category.topic_url) {
+      return i18n("category.description_mode.topic_help");
+    }
+
+    return this.isEditingExistingCategory
+      ? i18n("category.description_mode.topic_after_save")
+      : i18n("category.description_mode.topic_after_create");
   }
 
   get #typeDefaults() {
@@ -284,8 +300,9 @@ export default class UpsertCategoryGeneral extends Component {
       return;
     }
 
+    const previousPermissions = this.#permissionDefaults.permissions;
     await field.set(nextTypes.map((type) => type.id));
-    await this.#updateTypeDefaults();
+    await this.#updateTypeDefaults(previousPermissions);
   }
 
   @action
@@ -294,53 +311,12 @@ export default class UpsertCategoryGeneral extends Component {
   }
 
   @action
-  async onParentCategoryChange(parentCategoryId) {
-    if (!parentCategoryId) {
-      this.args.form.set("visibility", null);
-      if (!this.isEditingExistingCategory) {
-        this.#setFormPermissions([this.#everyoneFullPermission]);
-      }
-      return;
-    }
-
-    try {
-      const result = await Category.reloadById(parentCategoryId);
-      const parentCategory = this.site.updateCategory(result.category);
-      parentCategory.setupGroupsAndPermissions();
-      const parentPermissions = parentCategory?.permissions;
-
-      if (parentPermissions?.length > 0) {
-        const parentIsPublic =
-          this.#parentPermissionsAllowEveryone(parentPermissions);
-
-        if (!parentIsPublic) {
-          this.args.form.set("visibility", null);
-        }
-
-        if (this.#shouldRetainPermissionsForParent(parentPermissions)) {
-          return;
-        }
-
-        if (parentIsPublic) {
-          this.#setFormPermissions([this.#everyoneFullPermission]);
-          return;
-        }
-
-        const newPermissions = parentPermissions.map((p) => ({
-          group_name: p.group_name,
-          group_id: p.group_id,
-          permission_type: p.permission_type,
-        }));
-
-        this.#setFormPermissions(newPermissions);
-      }
-    } catch (error) {
-      popupAjaxError(error);
-    }
-  }
-
-  @action
   async onParentCategorySet(value, { set, name, index }) {
+    const wasInheritingPermissions =
+      !this.isEditingExistingCategory &&
+      this.isParentRestricted &&
+      deepEqual(this.permissions, this.#parentPermissions);
+
     await set(name, value, { index });
     if (
       !this.isEditingExistingCategory &&
@@ -348,7 +324,31 @@ export default class UpsertCategoryGeneral extends Component {
     ) {
       await set("name", this.#typeDefaults.name);
     }
-    await this.onParentCategoryChange(value);
+
+    if (value) {
+      try {
+        const result = await Category.reloadById(value);
+        this.site.updateCategory(result.category).setupGroupsAndPermissions();
+      } catch (error) {
+        popupAjaxError(error);
+        return;
+      }
+    }
+
+    if (!this.isParentRestricted) {
+      if (wasInheritingPermissions) {
+        this.#setFormPermissions(this.#permissionDefaults.permissions);
+      }
+      return;
+    }
+
+    this.args.form.set("visibility", null);
+    const permissions = this.#parentPermissions;
+    if (!this.#shouldRetainPermissionsForParent(permissions)) {
+      this.#setFormPermissions(
+        permissions.map((permission) => ({ ...permission }))
+      );
+    }
   }
 
   @action
@@ -356,6 +356,9 @@ export default class UpsertCategoryGeneral extends Component {
     if (event.target.tagName === "A") {
       event.preventDefault();
       this.args.setSelectedTab?.("security");
+      if (!this.isEditingExistingCategory) {
+        this.router.transitionTo("newCategory.tabs", "security");
+      }
     }
   }
 
@@ -370,7 +373,7 @@ export default class UpsertCategoryGeneral extends Component {
     this.args.form.set("visibility", value);
 
     if (value === "public") {
-      this.#setFormPermissions([this.#everyoneFullPermission]);
+      this.#setFormPermissions(this.#permissionDefaults.permissions);
     } else if (value === "group_restricted") {
       if (this.#previousPermissions?.length) {
         this.#setFormPermissions(this.#previousPermissions);
@@ -379,12 +382,6 @@ export default class UpsertCategoryGeneral extends Component {
         this.#setFormPermissions([]);
       }
     }
-  }
-
-  #parentPermissionsAllowEveryone(parentPermissions) {
-    return parentPermissions.some(
-      (p) => p.group_id === AUTO_GROUPS.everyone.id
-    );
   }
 
   #currentPermissionsAreSubsetOf(parentPermissions) {
@@ -399,10 +396,6 @@ export default class UpsertCategoryGeneral extends Component {
       return false;
     }
 
-    if (this.#parentPermissionsAllowEveryone(parentPermissions)) {
-      return true;
-    }
-
     return (
       this.#currentPermissionsArePrivate &&
       this.#currentPermissionsAreSubsetOf(parentPermissions)
@@ -413,7 +406,7 @@ export default class UpsertCategoryGeneral extends Component {
     this.args.form.set("permissions", permissions);
   }
 
-  #updateTypeDefaults() {
+  #updateTypeDefaults(previousPermissions) {
     const next = this.#typeDefaults;
     if (!next) {
       return;
@@ -421,6 +414,10 @@ export default class UpsertCategoryGeneral extends Component {
 
     const data = this.args.transientData;
     const changes = {};
+    if (deepEqual(this.permissions, previousPermissions)) {
+      changes.permissions = this.#permissionDefaults.permissions;
+    }
+
     if (!data.nameEdited && data.name !== next.name) {
       changes.name = next.name;
     }
@@ -532,30 +529,34 @@ export default class UpsertCategoryGeneral extends Component {
 
       {{#unless @category.isUncategorizedCategory}}
         <@form.Field
+          class="edit-category-page__description-mode"
           @format="max"
+          @helpText={{this.descriptionModeHelp}}
           @name="description_mode"
           @showOptional={{false}}
           @title={{i18n "category.description"}}
           @type="radio-group"
           as |field|
         >
-          <field.Control as |group|>
-            <group.Radio @value="topic" as |radio|>
-              <radio.Title>{{i18n
-                  "category.description_mode.topic"
-                }}</radio.Title>
-              <radio.Description>{{i18n
-                  "category.description_mode.topic_help"
-                }}</radio.Description>
-            </group.Radio>
-            <group.Radio @value="simple" as |radio|>
-              <radio.Title>{{i18n
-                  "category.description_mode.simple"
-                }}</radio.Title>
-              <radio.Description>{{i18n
-                  "category.description_mode.simple_help"
-                }}</radio.Description>
-            </group.Radio>
+          <field.Control
+            aria-labelledby={{field.labelId}}
+            class="--radio-cards"
+            as |group|
+          >
+            <div class="form-kit__inline-radio">
+              <group.Radio @value="simple" as |radio|>
+                <radio.Title>
+                  {{dIcon "check"}}
+                  {{i18n "category.description_mode.simple"}}
+                </radio.Title>
+              </group.Radio>
+              <group.Radio @value="topic" as |radio|>
+                <radio.Title>
+                  {{dIcon "check"}}
+                  {{i18n "category.description_mode.topic"}}
+                </radio.Title>
+              </group.Radio>
+            </div>
           </field.Control>
         </@form.Field>
 
@@ -563,7 +564,7 @@ export default class UpsertCategoryGeneral extends Component {
           <@form.Field
             @format="max"
             @name="simple_description"
-            @showOptional={{false}}
+            @showTitle={{false}}
             @title={{i18n "category.description_mode.editor_label"}}
             @type="composer"
             as |field|
@@ -580,16 +581,6 @@ export default class UpsertCategoryGeneral extends Component {
             @icon="pencil"
             @label="category.description_mode.edit_topic"
           />
-        {{else}}
-          <@form.Alert @icon="circle-info">
-            {{i18n
-              (if
-                this.isEditingExistingCategory
-                "category.description_mode.topic_after_save"
-                "category.description_mode.topic_after_create"
-              )
-            }}
-          </@form.Alert>
         {{/if}}
 
         <@form.Field
@@ -676,6 +667,23 @@ export default class UpsertCategoryGeneral extends Component {
             </cc.Conditions>
 
             <cc.Contents as |Content|>
+              {{#if this.publicPermissionHintKey}}
+                <Content @name="public">
+                  <span class="category-permission-hint">
+                    <DInterpolatedTranslation
+                      @key={{this.publicPermissionHintKey}}
+                      as |Placeholder|
+                    >
+                      <Placeholder @name="settings">
+                        <a
+                          href={{getURL "/new-category/security"}}
+                          {{on "click" this.goToSecurityTab}}
+                        >{{i18n "category.show_advanced"}}</a>
+                      </Placeholder>
+                    </DInterpolatedTranslation>
+                  </span>
+                </Content>
+              {{/if}}
               <Content @name="group_restricted">
                 <@form.Container
                   @format="max"

@@ -213,19 +213,17 @@ ja:
     discourse_ai:
       title: "AI"
       review_assessment:
-        custom_instructions: "カスタム指示"
+        show_details: "詳細"
+        action: "操作"
         outcome_not_spam: "迷惑ではない"
         outcome_spam: "迷惑"
+        outcome_inappropriate: "不適切"
       review_bulk:
         refresh: "更新"
-        columns:
-          user: "ユーザー"
-          reason: "理由"
-          created: "作成"
-          status: "ステータス"
       dsa_classification:
         suggest: "AI で提案"
       review_scan:
+        all: "すべて"
         pagination:
           previous: "変更前"
           next: "次へ"
@@ -800,7 +798,6 @@ ja:
         views:
           list: "リスト"
         activity:
-          views: "ビュー"
           posts: "投稿"
           topics: "トピック"
           negative: "ネガティブ"
