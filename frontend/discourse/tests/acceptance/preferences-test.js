@@ -7,6 +7,7 @@ import {
   visit,
 } from "@ember/test-helpers";
 import { test } from "qunit";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 import {
   acceptance,
   updateCurrentUser,
@@ -66,7 +67,7 @@ acceptance("User Preferences", function (needs) {
     await savePreferences();
 
     await click(".user-nav__preferences-emails a");
-    await click(".pref-activity-summary input[type=checkbox]");
+    await formKit().field("digest_frequency").select("0");
     await savePreferences();
 
     await click(".user-nav__preferences-tracking a");

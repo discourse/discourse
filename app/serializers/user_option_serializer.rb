@@ -21,6 +21,7 @@ class UserOptionSerializer < ApplicationSerializer
              :new_topic_duration_minutes,
              :email_previous_replies,
              :email_in_reply_to,
+             :plugin_email_options,
              :like_notification_frequency,
              :notify_on_linked_posts,
              :push_notification_level,
@@ -53,6 +54,10 @@ class UserOptionSerializer < ApplicationSerializer
              :automatically_translate,
              :understood_languages,
              :hidden_composer_toolbar_buttons
+
+  def digest_after_minutes
+    object.digest_after_minutes || SiteSetting.default_email_digest_frequency
+  end
 
   def auto_track_topics_after_msecs
     object.auto_track_topics_after_msecs || SiteSetting.default_other_auto_track_topics_after_msecs

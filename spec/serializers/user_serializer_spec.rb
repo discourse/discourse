@@ -217,9 +217,14 @@ RSpec.describe UserSerializer do
       SiteSetting.default_other_auto_track_topics_after_msecs = 0
       SiteSetting.default_other_notification_level_when_replying = 3
       SiteSetting.default_other_new_topic_duration_minutes = 60 * 24
+      SiteSetting.default_email_digest_frequency = 1440
 
       user = Fabricate(:user)
-      user.user_option.update(dynamic_favicon: true, skip_new_user_tips: true)
+      user.user_option.update(
+        digest_after_minutes: nil,
+        dynamic_favicon: true,
+        skip_new_user_tips: true,
+      )
 
       json = UserSerializer.new(user, scope: Guardian.new(user), root: false).as_json
 
@@ -228,6 +233,7 @@ RSpec.describe UserSerializer do
       expect(json[:user_option][:new_topic_duration_minutes]).to eq(60 * 24)
       expect(json[:user_option][:auto_track_topics_after_msecs]).to eq(0)
       expect(json[:user_option][:notification_level_when_replying]).to eq(3)
+      expect(json[:user_option][:digest_after_minutes]).to eq(1440)
       expect(json[:group_users]).to eq([])
       expect(json[:second_factor_enabled]).to eq(false)
     end

@@ -830,6 +830,12 @@
             "email_in_reply_to": {
               "type": "boolean"
             },
+            "plugin_email_options": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
             "like_notification_frequency": {
               "type": "integer"
             },
@@ -960,6 +966,7 @@
             "new_topic_duration_minutes",
             "email_previous_replies",
             "email_in_reply_to",
+            "plugin_email_options",
             "like_notification_frequency",
             "notify_on_linked_posts",
             "push_notification_level",

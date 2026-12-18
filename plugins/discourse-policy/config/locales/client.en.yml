@@ -59,11 +59,8 @@ en:
           label: Add users to group
           description: Add users to the following group when they accept this policy
       preferences:
-        title: Policies
         policy_emails:
-          always_description: We'll only email you if you've also opted in for new activity emails.
-          away_description: We'll only email you if we haven't seen you in the last 10 minutes when the policy status changes, and only if you've also opted in for new activity emails.
-          label: Email me when a policy needs my review
+          label: A policy needs my review
           email_frequency_options:
             never: Never
             when_away: Only when away
