@@ -297,15 +297,25 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(
+          list!(
+            guardian: request_context.guardian,
+            offset: arguments["offset"],
+            limit: arguments["limit"],
+            private_messages: ModerationSupport.private_messages?(request_context),
+          ),
+        )
+      end
+
+      def self.list!(guardian:, private_messages:, offset: nil, limit: nil)
         ModerationSupport.ensure_queue_access!(guardian)
-        offset = arguments.fetch("offset", 0)
-        limit = arguments.fetch("limit", 100)
+        offset ||= 0
+        limit ||= 100
         reviewable_scope =
           ModerationSupport
             .without_private_messages(
-              Reviewable.viewable_by(request_context.user, preload: false),
-              ModerationSupport.private_messages?(request_context),
+              Reviewable.viewable_by(guardian.user, preload: false),
+              private_messages,
             )
             .pending
             .where("score >= ?", Reviewable.min_score_for_priority)
@@ -345,7 +355,7 @@ module DiscourseMcp
           end
         has_more = offset + serialized_topics.length < total
 
-        ToolHelpers.text_and_structured(
+        {
           topics: ModerationSupport.bounded(serialized_topics),
           meta: {
             exhaustive: false,
@@ -357,7 +367,7 @@ module DiscourseMcp
             next_offset: has_more ? offset + serialized_topics.length : nil,
             scope: "pending topics at or above the review priority threshold",
           },
-        )
+        }
       end
     end
 
