@@ -14,6 +14,7 @@ import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowe
 import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureColorPalettes from "discourse/admin/components/admin-feature-color-palettes";
+import AdminFeatureDashboard from "discourse/admin/components/admin-feature-dashboard";
 import AdminFeatureDiscourseId from "discourse/admin/components/admin-feature-discourse-id";
 import AdminFeatureEmailPreview from "discourse/admin/components/admin-feature-email-preview";
 import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
@@ -109,6 +110,10 @@ const ADMIN_IA_FORMS = {
   },
   "composer/form-templates": {
     component: AdminFeatureFormTemplates,
+    embedsPage: true,
+  },
+  "dashboard/highlights": {
+    component: AdminFeatureDashboard,
     embedsPage: true,
   },
   "discussion/posting": { component: AdminHeatPresets },

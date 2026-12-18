@@ -29,8 +29,5 @@ export default class AdminDashboardRoute extends DiscourseRoute {
     super.setupController(...arguments);
 
     controller.set("showsHome", this.showsHome);
-    if (!this.showsHome) {
-      controller.fetchSections();
-    }
   }
 }

@@ -10,20 +10,34 @@ import { service } from "@ember/service";
 export default class AdminFeaturesItemTabController extends Controller {
   @service router;
 
+  @tracked end_date = null;
   @tracked filter = null;
   @tracked filters = null;
   @tracked list = null;
+  @tracked range = null;
+  @tracked start_date = null;
   @tracked type = null;
 
-  queryParams = ["filter", "filters", "list", "type"];
+  queryParams = [
+    "end_date",
+    "filter",
+    "filters",
+    "list",
+    "range",
+    "start_date",
+    "type",
+  ];
 
   get tabQueryParams() {
-    const { filter, filters, list, type } = this;
+    const { end_date, filter, filters, list, range, start_date, type } = this;
     return {
       ...this.router.currentRoute?.queryParams,
+      end_date,
       filter,
       filters,
       list,
+      range,
+      start_date,
       type,
     };
   }

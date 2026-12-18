@@ -156,7 +156,10 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .hasClass("active", "/admin is Home");
 
     await click(".sidebar-section-link[data-link-name='admin_ia_dashboard']");
-    assert.strictEqual(currentURL(), "/admin/dashboard");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/analytics/dashboard/highlights"
+    );
   });
 
   test("section page lists that section's features", async function (assert) {
@@ -241,10 +244,19 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.dom(".d-page-header__title").hasText("Polls");
   });
 
-  test("a feature whose first tab is a page elsewhere opens that page", async function (assert) {
-    await visit("/admin/features/analytics/dashboard");
+  test("today's dashboard opens in the Dashboard tab", async function (assert) {
+    await visit("/admin/dashboard");
 
-    assert.strictEqual(currentURL(), "/admin/dashboard");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/analytics/dashboard/highlights"
+    );
+    assert.dom(".d-page-header").exists({ count: 1 });
+    assert.dom(".d-page-header__title").hasText("Dashboard");
+    assert
+      .dom(".db-actions .db-date-range__trigger")
+      .exists("the date range is the tab's action");
+    assert.dom(".db-main").exists();
   });
 
   test("today's reports list opens in the Reports tab", async function (assert) {

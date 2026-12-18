@@ -16,7 +16,13 @@ import { i18n } from "discourse-i18n";
 
 const PINNED = [
   ["admin_ia_home", "admin.dashboard", "home", "house"],
-  ["admin_ia_dashboard", "adminDashboard", "dashboard", "gauge-high"],
+  [
+    "admin_ia_dashboard",
+    "adminFeatures.item",
+    "dashboard",
+    "gauge-high",
+    ["analytics", "dashboard"],
+  ],
   ["admin_ia_history", "adminHistory", "history", "clock-rotate-left"],
   [
     "admin_ia_recent_changes",

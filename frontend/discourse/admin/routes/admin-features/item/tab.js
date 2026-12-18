@@ -6,8 +6,11 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
   @service router;
 
   queryParams = {
+    end_date: { replace: true },
     filter: { replace: true },
     filters: { replace: true },
+    range: { replace: true },
+    start_date: { replace: true },
     type: { replace: true },
   };
 

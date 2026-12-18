@@ -17,11 +17,6 @@ const NOT_IN_PLACE_YET = [
   "all-settings/settings",
   "backups/backups",
   "backups/logs",
-  "dashboard/engagement",
-  "dashboard/highlights",
-  "dashboard/search",
-  "dashboard/system",
-  "dashboard/traffic",
   "email-settings/appearance",
   "localization/site-texts",
 ];

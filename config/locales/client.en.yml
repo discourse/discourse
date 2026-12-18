@@ -8465,14 +8465,6 @@ en:
             dashboard:
               highlights:
                 name: "Highlights"
-              traffic:
-                name: "Traffic"
-              engagement:
-                name: "Engagement"
-              search:
-                name: "Search"
-              system:
-                name: "System"
             reports:
               reports:
                 name: "Reports"

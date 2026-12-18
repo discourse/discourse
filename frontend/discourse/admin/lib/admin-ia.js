@@ -690,26 +690,6 @@ export const ADMIN_IA_SECTIONS = [
             covers: ["admin.dashboard"],
             moderator: true,
           },
-          {
-            id: "traffic",
-            route: "adminDashboard",
-            moderator: true,
-          },
-          {
-            id: "engagement",
-            route: "adminDashboard",
-            moderator: true,
-          },
-          {
-            id: "search",
-            route: "adminDashboard",
-            moderator: true,
-          },
-          {
-            id: "system",
-            route: "adminDashboard",
-            moderator: true,
-          },
         ],
         moderator: true,
       },
