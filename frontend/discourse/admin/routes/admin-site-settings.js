@@ -16,7 +16,10 @@ import { i18n } from "discourse-i18n";
  */
 export default class AdminSiteSettingsRoute extends DiscourseRoute {
   @service adminSiteSettingStore;
+  @service currentUser;
+  @service router;
   @service siteSettingChangeTracker;
+  @service siteSettings;
 
   queryParams = {
     filter: {
@@ -40,6 +43,24 @@ export default class AdminSiteSettingsRoute extends DiscourseRoute {
 
   titleToken() {
     return i18n("admin.config.site_settings.title");
+  }
+
+  // Spike: with the `admin_new_navigation` upcoming change, links to a setting
+  // here (setting descriptions, the plugins list) open All settings with the
+  // same filter. The Classic view, opened from All settings, still filters
+  // in place.
+  beforeModel(transition) {
+    const { filter, onlyOverridden, dependsOn } = transition.to.queryParams;
+    if (
+      filter &&
+      !onlyOverridden &&
+      !dependsOn &&
+      this.siteSettings.admin_new_navigation &&
+      this.currentUser?.admin &&
+      !transition.from?.name.startsWith("adminSiteSettings")
+    ) {
+      this.router.replaceWith("adminAllSettings", { queryParams: { filter } });
+    }
   }
 
   async model(params) {

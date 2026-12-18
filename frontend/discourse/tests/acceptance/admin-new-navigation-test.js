@@ -501,6 +501,23 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.dom(".admin-home").includesText("Branding › Logo");
   });
 
+  test("links to a setting open All settings, the Classic view filters in place", async function (assert) {
+    await visit("/admin/site_settings/category/plugins?filter=plugin:chat");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/all-settings?filter=plugin%3Achat"
+    );
+
+    await click(".d-page-header__actions .btn");
+    await fillIn("#setting-filter", "logo");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/site_settings/category/all_results?filter=logo"
+    );
+  });
+
   test("admin search is the command center, not the sidebar", async function (assert) {
     await visit("/admin");
     assert.dom(".sidebar-search").doesNotExist();
@@ -530,6 +547,15 @@ acceptance("Admin - new navigation (spike) - change off", function (needs) {
     await visit("/admin/users/1/eviltrout");
 
     assert.strictEqual(currentURL(), "/admin/users/1/eviltrout");
+  });
+
+  test("links to a setting open today's settings page", async function (assert) {
+    await visit("/admin/site_settings/category/all_results?filter=logo");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/site_settings/category/all_results?filter=logo"
+    );
   });
 });
 
