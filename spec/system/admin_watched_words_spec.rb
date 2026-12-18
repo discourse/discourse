@@ -46,4 +46,22 @@ describe "Admin Watched Words" do
     expect(watched_word.action).to eq(WatchedWord.actions[:tag])
     expect(watched_word.replacement).to eq("greeting")
   end
+
+  it "displays escaped validation errors when uploading a CSV with rejected words" do
+    csv =
+      file_from_contents(
+        "validword,good,false\n<img src=x class=injected-probe>*one*two*three,bad,false\n",
+        "words.csv",
+      )
+
+    ww_page.visit(action: "replace")
+    ww_page.upload_csv(csv.path)
+
+    expect(ww_page).to have_error(
+      "<img src=x class=injected-probe>*one*two*three: Word has too many wildcards inside the word (maximum is 2)",
+    )
+    expect(page).to have_no_css(".dialog-container .dialog-body .injected-probe")
+    expect(ww_page).to have_word
+    expect(WatchedWord.where(word: "validword", action: WatchedWord.actions[:replace])).to exist
+  end
 end
