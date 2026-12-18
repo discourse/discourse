@@ -3408,6 +3408,7 @@ pl_PL:
     results_page: "Wyniki wyszukiwania dla '%{term}'"
     audio: "[dźwięk]"
     video: "[wideo]"
+    term_too_long: "Twoje zapytanie jest za długie. Skróć je i spróbuj ponownie."
   posts_filter:
     description:
       category: "Pokaż wpisy w określonej kategorii"
