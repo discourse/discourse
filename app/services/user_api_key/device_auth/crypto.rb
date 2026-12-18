@@ -4,6 +4,7 @@ class UserApiKey::DeviceAuth::Crypto
   PUBLIC_KEY_PEM_REGEX =
     %r{\A[ \t\r\n]*-----BEGIN ((?:RSA )?PUBLIC KEY)-----\r?\n([A-Za-z0-9+/=\r\n]+)-----END \1-----[ \t\r\n]*\z}
   RSA_ENCRYPTION_OID = "1.2.840.113549.1.1.1"
+  MAX_RSA_EXPONENT_BITS = 32
 
   def self.parse_public_key!(value)
     # OpenSSL::PKey::RSA.new(Integer) generates a keypair of that bit length
@@ -80,7 +81,7 @@ class UserApiKey::DeviceAuth::Crypto
 
     max_bits = UserApiKey::DeviceAuth::MAX_DEVICE_RSA_BITS
     modulus.value > 0 && modulus.value.num_bits <= max_bits && exponent.value > 0 &&
-      exponent.value.num_bits <= max_bits
+      exponent.value.num_bits <= MAX_RSA_EXPONENT_BITS
   end
   private_class_method :valid_rsa_public_key_sequence?
 
