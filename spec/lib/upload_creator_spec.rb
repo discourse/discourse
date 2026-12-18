@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "chunky_png"
 require "file_store/s3_store"
 
 RSpec.describe UploadCreator do
