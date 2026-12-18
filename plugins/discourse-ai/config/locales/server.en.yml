@@ -462,6 +462,10 @@ en:
         edit_category: "Update category"
         edit_tag: "Update tag"
         find_category: "Find categories"
+        list_groups: "List groups"
+        get_group: "Get group"
+        list_group_members: "List group members"
+        list_group_posts: "List group posts"
         get_category: "Get category settings"
         get_setup_guide: "Get site setup guide"
         get_source_version: "Get source version"
@@ -1057,6 +1061,22 @@ en:
           max_invocations:
             name: "Maximum invocations"
             description: "Maximum number of times this tool can run during one agent turn; leave blank for no limit"
+        discourse_list_groups:
+          read_private:
+            name: "Read private"
+            description: "Include groups the requester can see. The agent can use private results in shared conversations."
+        discourse_get_group:
+          read_private:
+            name: "Read private"
+            description: "Include groups the requester can see. The agent can use private results in shared conversations."
+        discourse_list_group_members:
+          read_private:
+            name: "Read private"
+            description: "Include group members the requester has permission to see. The agent can use private results in shared conversations."
+        discourse_list_group_posts:
+          read_private:
+            name: "Read private"
+            description: "Include posts the requester can see. The agent can use private results in shared conversations."
         discourse_get_post_replies:
           read_private:
             name: "Read private"
@@ -1152,6 +1172,10 @@ en:
         perform_reviewable_action: "Review queue action"
         add_reviewable_note: "Add review queue note"
         assign: "Assign topic"
+        discourse_list_groups: "List groups"
+        discourse_get_group: "Get group"
+        discourse_list_group_members: "List group members"
+        discourse_list_group_posts: "List group posts"
         mark_as_solved: "Mark as solved"
         search: "Search"
         tags: "List tags"
@@ -1238,6 +1262,10 @@ en:
         perform_reviewable_action: "Perform an action on a review queue item"
         add_reviewable_note: "Add a note to a review queue item"
         assign: "Assign or unassign a topic to a user or group"
+        discourse_list_groups: "List the site's groups"
+        discourse_get_group: "Read one group's details"
+        discourse_list_group_members: "List the members of a group"
+        discourse_list_group_posts: "List recent posts by a group's members"
         mark_as_solved: "Mark or unmark a post as the accepted solution"
         search: "Search all public topics on the forum"
         tags: "List all tags on the forum"
@@ -1317,6 +1345,10 @@ en:
         perform_reviewable_action: "Performing %{action} on reviewable %{reviewable_id}"
         add_reviewable_note: "Adding note to reviewable %{reviewable_id}"
         assign: "Assigning topic %{topic_id} (assigned: %{assigned})"
+        discourse_list_groups: "Listed groups"
+        discourse_get_group: "Read a group"
+        discourse_list_group_members: "Listed the members of %{name}"
+        discourse_list_group_posts: "Listed posts by members of %{name}"
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
         read_post: "Reading post: <a href='%{url}'>%{title}</a>"
@@ -1667,6 +1699,9 @@ en:
       authoring_guides:
         errors:
           not_allowed: "Only administrators can read the site's authoring guides."
+      groups:
+        errors:
+          not_allowed: "This group information isn't available to the agent."
       list_upcoming_changes:
         errors:
           not_allowed: "Only administrators can view upcoming changes."
