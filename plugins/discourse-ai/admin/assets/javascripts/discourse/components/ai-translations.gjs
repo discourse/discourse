@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { action } from "@ember/object";
+import willDestroy from "@ember/render-modifiers/modifiers/will-destroy";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
@@ -34,6 +35,28 @@ import AiTranslationModelProgressOverviewSkeleton from "./ai-translation-model-p
 export const PROGRESS_POLL_INTERVAL_MS = 15_000;
 export const MAX_PROGRESS_POLL_ATTEMPTS = 20;
 
+class ProgressPoll {
+  #timer;
+  #attempts = 0;
+
+  schedule(callback) {
+    if (this.#attempts >= MAX_PROGRESS_POLL_ATTEMPTS) {
+      return false;
+    }
+
+    this.#timer = setTimeout(() => {
+      this.#attempts++;
+      callback();
+    }, PROGRESS_POLL_INTERVAL_MS);
+    return true;
+  }
+
+  reset() {
+    clearTimeout(this.#timer);
+    this.#attempts = 0;
+  }
+}
+
 export default class AiTranslations extends Component {
   @service aiCredits;
   @service router;
@@ -44,10 +67,8 @@ export default class AiTranslations extends Component {
   @tracked overviewGeneration = 0;
   @tracked overviewPollExhausted = false;
   @tracked expandedTargetType = null;
-  @tracked targetDetails = {};
-  @tracked loadingTargetDetails = {};
-  @tracked computingTargetDetails = {};
-  @tracked targetDetailErrors = {};
+  @tracked isLoadingExpandedTargetDetails = false;
+  @tracked hasExpandedTargetDetailError = false;
   @tracked displayedTargetDetails = null;
   @tracked optimisticState = null;
   @tracked formData;
@@ -55,25 +76,17 @@ export default class AiTranslations extends Component {
   @tracked creditStatus = null;
 
   settingGroups = TRANSLATION_SETTING_GROUPS;
-  targetDetailRequests = new Map();
-  targetDetailGeneration = 0;
   #formApi;
-  #overviewPollTimer = null;
-  #overviewPollAttempts = 0;
-  #targetDetailPollTimers = new Map();
-  #targetDetailPollAttempts = new Map();
+  #overviewPoll = new ProgressPoll();
+  #detailPoll = new ProgressPoll();
+  #targetDetails = new Map();
+  #detailRequest;
 
   constructor() {
     super(...arguments);
     // Preserve drafts and inline errors when readiness refreshes replace the route model.
     this.formData = this.args.model.formData;
     this._checkCredits();
-  }
-
-  willDestroy() {
-    super.willDestroy(...arguments);
-    this.#cancelOverviewPoll();
-    this.#cancelAllTargetDetailPolls();
   }
 
   // Readiness is the server's call (AI enabled, a model is available, locales
@@ -171,17 +184,6 @@ export default class AiTranslations extends Component {
     );
   }
 
-  get isLoadingExpandedTargetDetails() {
-    return (
-      this.loadingTargetDetails[this.expandedTargetType] ||
-      this.computingTargetDetails[this.expandedTargetType]
-    );
-  }
-
-  get hasExpandedTargetDetailError() {
-    return this.targetDetailErrors[this.expandedTargetType];
-  }
-
   get isDetailStateOverlay() {
     return Boolean(
       this.displayedTargetDetails &&
@@ -210,9 +212,11 @@ export default class AiTranslations extends Component {
     }
 
     if (response?.status === "computing") {
-      this.#scheduleOverviewPoll();
+      this.overviewPollExhausted = !this.#overviewPoll.schedule(() => {
+        this.overviewGeneration++;
+      });
     } else {
-      this.#resetOverviewPolling();
+      this.#overviewPoll.reset();
     }
 
     return response;
@@ -294,12 +298,10 @@ export default class AiTranslations extends Component {
     // Some settings save even when others fail.
     await this.#refreshModel();
 
-    const expandedTargetType = this.expandedTargetType;
-    this.#resetOverviewPolling();
-    this._invalidateTargetDetails({ keepDisplayed: this.enabled });
-    this.overviewGeneration += 1;
-    if (expandedTargetType) {
-      await this._loadTargetDetails(expandedTargetType, { retry: true });
+    this.retryOverviewProgress();
+    this.#targetDetails.clear();
+    if (this.enabled && this.expandedTargetType) {
+      this.retryTargetDetails();
     }
   }
 
@@ -320,11 +322,8 @@ export default class AiTranslations extends Component {
         translationEnabled: value,
         enabled: false,
       };
-      this.#resetOverviewPolling();
-      this.overviewGeneration += 1;
       if (!value) {
-        this.expandedTargetType = null;
-        this._invalidateTargetDetails();
+        this.resetProgress();
       }
       await this.#refreshModel();
     } catch (error) {
@@ -382,31 +381,40 @@ export default class AiTranslations extends Component {
 
   @action
   toggleTarget(targetType) {
+    this.#detailPoll.reset();
+    this.#detailRequest = null;
     if (this.expandedTargetType === targetType) {
-      this.#cancelTargetDetailPoll(targetType);
       this.expandedTargetType = null;
       this.displayedTargetDetails = null;
       return;
     }
 
-    if (this.expandedTargetType) {
-      this.#cancelTargetDetailPoll(this.expandedTargetType);
-    }
-
     this.expandedTargetType = targetType;
-    this._loadTargetDetails(targetType);
+    this.#loadTargetDetails();
   }
 
   @action
   retryOverviewProgress() {
-    this.#resetOverviewPolling();
-    this.overviewGeneration += 1;
+    this.#overviewPoll.reset();
+    this.overviewPollExhausted = false;
+    this.overviewGeneration++;
   }
 
   @action
   retryTargetDetails() {
-    this.#resetTargetDetailPoll(this.expandedTargetType);
-    this._loadTargetDetails(this.expandedTargetType, { retry: true });
+    this.#detailPoll.reset();
+    this.#loadTargetDetails();
+  }
+
+  @action
+  resetProgress() {
+    this.#overviewPoll.reset();
+    this.#detailPoll.reset();
+    this.#detailRequest = null;
+    this.#targetDetails.clear();
+    this.expandedTargetType = null;
+    this.displayedTargetDetails = null;
+    this.overviewPollExhausted = false;
   }
 
   async #refreshModel() {
@@ -427,107 +435,41 @@ export default class AiTranslations extends Component {
     }
   }
 
-  #scheduleOverviewPoll() {
-    this.#cancelOverviewPoll();
-
-    if (this.#overviewPollAttempts >= MAX_PROGRESS_POLL_ATTEMPTS) {
-      this.overviewPollExhausted = true;
+  async #loadTargetDetails() {
+    const targetType = this.expandedTargetType;
+    this.hasExpandedTargetDetailError = false;
+    if (this.#targetDetails.has(targetType)) {
+      this.displayedTargetDetails = this.#targetDetails.get(targetType);
+      this.isLoadingExpandedTargetDetails = false;
       return;
     }
 
-    this.overviewPollExhausted = false;
-    this.#overviewPollTimer = setTimeout(() => {
-      this.#overviewPollTimer = null;
-      if (this.isDestroying || !this.enabled) {
+    this.isLoadingExpandedTargetDetails = true;
+    const request = ajax(
+      `/admin/plugins/discourse-ai/ai-translations/progress/${targetType}.json`
+    );
+    this.#detailRequest = request;
+    try {
+      const response = await request;
+      if (this.#detailRequest !== request) {
         return;
       }
-      this.#overviewPollAttempts += 1;
-      this.overviewGeneration += 1;
-    }, PROGRESS_POLL_INTERVAL_MS);
-  }
-
-  #cancelOverviewPoll() {
-    if (this.#overviewPollTimer) {
-      clearTimeout(this.#overviewPollTimer);
-      this.#overviewPollTimer = null;
-    }
-  }
-
-  #resetOverviewPolling() {
-    this.#cancelOverviewPoll();
-    this.#overviewPollAttempts = 0;
-    this.overviewPollExhausted = false;
-  }
-
-  #scheduleTargetDetailPoll(targetType, generation) {
-    this.#clearTargetDetailPollTimer(targetType);
-
-    if (this.expandedTargetType !== targetType) {
-      this.#setTargetDetailComputing(targetType, false);
-      return;
-    }
-
-    const attempts = this.#targetDetailPollAttempts.get(targetType) ?? 0;
-    if (attempts >= MAX_PROGRESS_POLL_ATTEMPTS) {
-      this.#setTargetDetailComputing(targetType, false);
-      this.targetDetailErrors = {
-        ...this.targetDetailErrors,
-        [targetType]: true,
-      };
-      return;
-    }
-
-    this.#setTargetDetailComputing(targetType, true);
-    const timer = setTimeout(() => {
-      this.#targetDetailPollTimers.delete(targetType);
-      if (
-        this.isDestroying ||
-        !this.enabled ||
-        generation !== this.targetDetailGeneration ||
-        this.expandedTargetType !== targetType
-      ) {
+      if (response.status === "computing") {
+        if (this.#detailPoll.schedule(() => this.#loadTargetDetails())) {
+          return;
+        }
+        this.hasExpandedTargetDetailError = true;
+      } else {
+        this.#targetDetails.set(targetType, response);
+        this.displayedTargetDetails = response;
+      }
+    } catch {
+      if (this.#detailRequest !== request) {
         return;
       }
-      this.#targetDetailPollAttempts.set(targetType, attempts + 1);
-      this._loadTargetDetails(targetType, { retry: true });
-    }, PROGRESS_POLL_INTERVAL_MS);
-    this.#targetDetailPollTimers.set(targetType, timer);
-  }
-
-  #clearTargetDetailPollTimer(targetType) {
-    const timer = this.#targetDetailPollTimers.get(targetType);
-    if (timer) {
-      clearTimeout(timer);
-      this.#targetDetailPollTimers.delete(targetType);
+      this.hasExpandedTargetDetailError = true;
     }
-  }
-
-  #cancelTargetDetailPoll(targetType) {
-    this.#clearTargetDetailPollTimer(targetType);
-    this.#setTargetDetailComputing(targetType, false);
-  }
-
-  #resetTargetDetailPoll(targetType) {
-    this.#cancelTargetDetailPoll(targetType);
-    this.#targetDetailPollAttempts.delete(targetType);
-  }
-
-  #cancelAllTargetDetailPolls() {
-    for (const timer of this.#targetDetailPollTimers.values()) {
-      clearTimeout(timer);
-    }
-    this.#targetDetailPollTimers.clear();
-    this.#targetDetailPollAttempts.clear();
-  }
-
-  #setTargetDetailComputing(targetType, value) {
-    if (Boolean(this.computingTargetDetails[targetType]) === value) {
-      return;
-    }
-    this.computingTargetDetails = {
-      ...this.computingTargetDetails,
-      [targetType]: value,
-    };
+    this.isLoadingExpandedTargetDetails = false;
   }
 
   async _checkCredits() {
@@ -536,93 +478,6 @@ export default class AiTranslations extends Component {
         await this.aiCredits.getFeatureCreditStatus("locale_detector");
     } catch {
       this.creditStatus = null;
-    }
-  }
-
-  async _loadTargetDetails(targetType, { retry = false } = {}) {
-    if (this.targetDetails[targetType] && !retry) {
-      this.displayedTargetDetails = this.targetDetails[targetType];
-      return;
-    }
-
-    if (retry) {
-      this.#clearTargetDetailPollTimer(targetType);
-    }
-
-    const generation = this.targetDetailGeneration;
-    let request = this.targetDetailRequests.get(targetType);
-    if (!request || retry) {
-      request = ajax(
-        `/admin/plugins/discourse-ai/ai-translations/progress/${targetType}.json`
-      );
-      this.targetDetailRequests.set(targetType, request);
-    }
-
-    this.loadingTargetDetails = {
-      ...this.loadingTargetDetails,
-      [targetType]: true,
-    };
-    this.targetDetailErrors = {
-      ...this.targetDetailErrors,
-      [targetType]: false,
-    };
-
-    try {
-      const response = await request;
-      if (
-        generation === this.targetDetailGeneration &&
-        this.enabled &&
-        !this.isDestroying
-      ) {
-        if (response?.status === "computing") {
-          this.#scheduleTargetDetailPoll(targetType, generation);
-        } else {
-          this.#resetTargetDetailPoll(targetType);
-          this.targetDetails = {
-            ...this.targetDetails,
-            [targetType]: response,
-          };
-          if (this.expandedTargetType === targetType) {
-            this.displayedTargetDetails = response;
-          }
-        }
-      }
-    } catch {
-      if (
-        generation === this.targetDetailGeneration &&
-        this.enabled &&
-        !this.isDestroying
-      ) {
-        this.#cancelTargetDetailPoll(targetType);
-        this.targetDetailErrors = {
-          ...this.targetDetailErrors,
-          [targetType]: true,
-        };
-      }
-    } finally {
-      if (generation === this.targetDetailGeneration) {
-        if (this.targetDetailRequests.get(targetType) === request) {
-          this.targetDetailRequests.delete(targetType);
-        }
-        this.loadingTargetDetails = {
-          ...this.loadingTargetDetails,
-          [targetType]: false,
-        };
-      }
-    }
-  }
-
-  _invalidateTargetDetails({ keepDisplayed = false } = {}) {
-    this.targetDetailGeneration += 1;
-    this.#cancelAllTargetDetailPolls();
-    this.targetDetails = {};
-    this.loadingTargetDetails = {};
-    this.computingTargetDetails = {};
-    this.targetDetailErrors = {};
-    this.targetDetailRequests.clear();
-
-    if (!keepDisplayed) {
-      this.displayedTargetDetails = null;
     }
   }
 
@@ -788,7 +643,10 @@ export default class AiTranslations extends Component {
       </Form>
 
       {{#if this.enabled}}
-        <div class="ai-translations__overview">
+        <div
+          class="ai-translations__overview"
+          {{willDestroy this.resetProgress}}
+        >
           <DAsyncContent
             @asyncData={{this.loadProgress}}
             @context={{this.overviewGeneration}}
@@ -804,7 +662,11 @@ export default class AiTranslations extends Component {
                   <div class="ai-translations__progress-meta">
                     <span class="ai-translations__computing-notice">
                       {{i18n
-                        "discourse_ai.translations.model_progress.loading"
+                        (if
+                          this.overviewPollExhausted
+                          "discourse_ai.translations.model_progress.timeout"
+                          "discourse_ai.translations.model_progress.loading"
+                        )
                       }}
                     </span>
                     {{#if this.overviewPollExhausted}}

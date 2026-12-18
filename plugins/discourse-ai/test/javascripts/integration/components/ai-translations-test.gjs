@@ -9,7 +9,6 @@ import {
   waitUntil,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
-import sinon from "sinon";
 import SiteSetting from "discourse/admin/models/site-setting";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { forceMobile } from "discourse/lib/mobile";
@@ -17,6 +16,7 @@ import { extraConnectorComponent } from "discourse/lib/plugin-connectors";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import form from "discourse/tests/helpers/form-kit-helper";
+import { fakeTime } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import { i18n } from "discourse-i18n";
 import AiTranslations, {
@@ -982,228 +982,120 @@ module("Integration | Component | AiTranslations", function (hooks) {
       );
   });
 
-  test("polls overview progress while the server reports computing", async function (assert) {
-    const originalSetTimeout = window.setTimeout.bind(window);
-    const timers = [];
-    sinon.stub(window, "setTimeout").callsFake((fn, delay) => {
-      if (delay === PROGRESS_POLL_INTERVAL_MS) {
-        const id = timers.length + 1;
-        timers.push({ id, fn, delay });
-        return id;
-      }
-      return originalSetTimeout(fn, delay);
+  module("progress polling", function (pollHooks) {
+    const progressPath = "/admin/plugins/discourse-ai/ai-translations/progress";
+    const postCard =
+      ".ai-translation-model-progress-overview-card[data-target-type='post']";
+    const computing = { status: "computing" };
+    let clock;
+
+    pollHooks.beforeEach(function () {
+      clock = fakeTime(new Date(), null, true);
     });
-    sinon.stub(window, "clearTimeout").callsFake(() => {});
 
-    let progressRequests = 0;
-    pretender.get(
-      "/admin/plugins/discourse-ai/ai-translations/progress.json",
-      () => {
-        progressRequests += 1;
-        if (progressRequests === 1) {
-          return response({
-            status: "computing",
-            cached_at: null,
-            targets: [],
-          });
-        }
-        return response({ status: "ready", ...overview });
-      }
-    );
-
-    await render(<template><AiTranslations @model={{this.model}} /></template>);
-
-    assert
-      .dom(".ai-translations__computing-notice")
-      .hasText(
-        i18n("discourse_ai.translations.model_progress.loading"),
-        "shows the computing loading copy"
-      );
-    assert
-      .dom(".ai-translation-model-progress-overview-skeleton")
-      .exists("renders the overview skeleton while computing");
-    assert
-      .dom(".ai-translation-model-progress-overview-card")
-      .doesNotExist("does not render empty cards while computing");
-    assert
-      .dom(".ai-translation-model-progress-detail-state.--error")
-      .doesNotExist("does not render an error state while computing");
-    assert.strictEqual(timers.length, 1, "schedules an overview poll");
-
-    timers[0].fn();
-    await settled();
-
-    assert.strictEqual(
-      progressRequests,
-      2,
-      "re-fetches overview progress on poll"
-    );
-    assert
-      .dom(".ai-translation-model-progress-overview-card")
-      .exists({ count: 4 }, "renders overview cards once ready");
-    assert
-      .dom(".ai-translations__computing-notice")
-      .doesNotExist("clears the computing notice once ready");
-    assert.strictEqual(timers.length, 1, "stops polling once ready");
-  });
-
-  test("stops polling overview progress after the max attempt cap and offers retry", async function (assert) {
-    const originalSetTimeout = window.setTimeout.bind(window);
-    const timers = [];
-    sinon.stub(window, "setTimeout").callsFake((fn, delay) => {
-      if (delay === PROGRESS_POLL_INTERVAL_MS) {
-        const id = timers.length + 1;
-        timers.push({ id, fn, delay });
-        return id;
-      }
-      return originalSetTimeout(fn, delay);
+    pollHooks.afterEach(function () {
+      clock.restore();
     });
-    sinon.stub(window, "clearTimeout").callsFake(() => {});
 
-    let progressRequests = 0;
-    pretender.get(
-      "/admin/plugins/discourse-ai/ai-translations/progress.json",
-      () => {
-        progressRequests += 1;
-        return response({
-          status: "computing",
-          cached_at: null,
-          targets: [],
-        });
-      }
-    );
-
-    await render(<template><AiTranslations @model={{this.model}} /></template>);
-
-    for (let index = 0; index < MAX_PROGRESS_POLL_ATTEMPTS; index += 1) {
-      timers[index].fn();
+    async function poll() {
+      clock.tick(PROGRESS_POLL_INTERVAL_MS);
       await settled();
     }
 
-    assert.strictEqual(
-      timers.length,
-      MAX_PROGRESS_POLL_ATTEMPTS,
-      "stops scheduling polls once the attempt cap is reached"
-    );
-    assert.strictEqual(
-      progressRequests,
-      MAX_PROGRESS_POLL_ATTEMPTS + 1,
-      "issues initial request plus capped poll attempts"
-    );
-    assert
-      .dom(".ai-translations__computing-state .btn-default")
-      .exists("offers a manual retry button after polling caps out");
+    test("shows the overview once progress is ready", async function (assert) {
+      let data = computing;
+      pretender.get(`${progressPath}.json`, () => response(data));
 
-    await click(".ai-translations__computing-state .btn-default");
-    assert.strictEqual(
-      progressRequests,
-      MAX_PROGRESS_POLL_ATTEMPTS + 2,
-      "manual retry triggers a fresh overview request"
-    );
-  });
+      await render(
+        <template><AiTranslations @model={{this.model}} /></template>
+      );
+      assert
+        .dom(".ai-translation-model-progress-overview-skeleton")
+        .exists("shows loading placeholders");
 
-  test("polls target detail progress while the server reports computing", async function (assert) {
-    const originalSetTimeout = window.setTimeout.bind(window);
-    const timers = [];
-    sinon.stub(window, "setTimeout").callsFake((fn, delay) => {
-      if (delay === PROGRESS_POLL_INTERVAL_MS) {
-        const id = timers.length + 1;
-        timers.push({ id, fn, delay });
-        return id;
-      }
-      return originalSetTimeout(fn, delay);
+      data = overview;
+      await poll();
+      assert.dom(postCard).exists("shows the overview when ready");
     });
-    sinon.stub(window, "clearTimeout").callsFake(() => {});
 
-    let detailRequests = 0;
-    pretender.get(
-      "/admin/plugins/discourse-ai/ai-translations/progress/post.json",
-      () => {
-        detailRequests += 1;
-        if (detailRequests === 1) {
-          return response({
-            status: "computing",
-            cached_at: null,
-            target_type: "post",
-            locales: [],
-          });
-        }
-        return response({ status: "ready", ...detail("post", 6) });
+    test("offers a manual retry when polling times out", async function (assert) {
+      let data = computing;
+      pretender.get(`${progressPath}.json`, () => response(data));
+      await render(
+        <template><AiTranslations @model={{this.model}} /></template>
+      );
+
+      for (let i = 0; i < MAX_PROGRESS_POLL_ATTEMPTS; i++) {
+        await poll();
       }
-    );
+      data = overview;
+      await poll();
+      assert
+        .dom(".ai-translations__computing-notice")
+        .hasText(
+          i18n("discourse_ai.translations.model_progress.timeout"),
+          "stops automatic polling"
+        );
 
-    await render(<template><AiTranslations @model={{this.model}} /></template>);
-    await click(
-      ".ai-translation-model-progress-overview-card[data-target-type='post']"
-    );
-
-    assert.dom(".ai-translation-model-progress-detail-state").hasText(
-      i18n("discourse_ai.translations.model_progress.detail.loading", {
-        target: i18n(
-          "discourse_ai.translations.model_progress.targets.post.title"
-        ),
-      }),
-      "keeps the detail loading state while computing"
-    );
-    assert
-      .dom(".ai-translation-model-progress-detail-state.--error")
-      .doesNotExist("does not show an error state while computing");
-    assert
-      .dom(".ai-translation-model-progress-detail")
-      .doesNotExist("does not render an empty detail table while computing");
-    assert.strictEqual(timers.length, 1, "schedules a detail poll");
-
-    timers[0].fn();
-    await settled();
-
-    assert.strictEqual(detailRequests, 2, "re-fetches detail on poll");
-    assert
-      .dom(".ai-translation-locale-progress__translated-value")
-      .hasText("6", "renders the detail table once ready");
-    assert.strictEqual(timers.length, 1, "stops polling detail once ready");
-  });
-
-  test("cancels pending progress polls when destroyed", async function (assert) {
-    const originalSetTimeout = window.setTimeout.bind(window);
-    const timers = [];
-    sinon.stub(window, "setTimeout").callsFake((fn, delay) => {
-      if (delay === PROGRESS_POLL_INTERVAL_MS) {
-        const id = timers.length + 1;
-        timers.push({ id, fn, delay });
-        return id;
-      }
-      return originalSetTimeout(fn, delay);
+      await click(".ai-translations__computing-state .btn-default");
+      assert.dom(postCard).exists("manual retry loads the overview");
     });
-    const clearTimeoutSpy = sinon.stub(window, "clearTimeout");
 
-    let progressRequests = 0;
-    pretender.get(
-      "/admin/plugins/discourse-ai/ai-translations/progress.json",
-      () => {
-        progressRequests += 1;
-        return response({
-          status: "computing",
-          cached_at: null,
-          targets: [],
-        });
-      }
-    );
+    test("shows the selected detail once it is ready", async function (assert) {
+      let data = computing;
+      pretender.get(`${progressPath}/post.json`, () => response(data));
+      await render(
+        <template><AiTranslations @model={{this.model}} /></template>
+      );
+      await click(postCard);
+      assert
+        .dom(".ai-translation-model-progress-detail-state[role='status']")
+        .exists("keeps loading while computing");
 
-    await render(<template><AiTranslations @model={{this.model}} /></template>);
-    assert.strictEqual(timers.length, 1, "schedules a poll while mounted");
+      data = detail("post", 6);
+      await poll();
+      assert
+        .dom(".ai-translation-locale-progress__translated-value")
+        .hasText("6", "shows translated counts");
+    });
 
-    await clearRender();
-    assert.true(
-      clearTimeoutSpy.calledWith(timers[0].id),
-      "clears the scheduled overview poll timer on destroy"
-    );
+    test("stops detail polling when the model disables progress", async function (assert) {
+      const model = tracked(this.model);
+      let requests = 0;
+      pretender.get(`${progressPath}/post.json`, () => {
+        requests++;
+        return response(requests === 1 ? computing : detail("post", 8));
+      });
+      await render(
+        <template><AiTranslations @model={{model.value}} /></template>
+      );
+      await click(postCard);
+      model.value = { ...this.model, enabled: false };
+      await settled();
+      await poll();
+      assert.strictEqual(requests, 1, "no further requests while disabled");
 
-    timers[0].fn();
-    await settled();
-    assert.strictEqual(
-      progressRequests,
-      1,
-      "firing a stale callback after destroy issues no further requests"
-    );
+      model.value = this.model;
+      await settled();
+      await click(postCard);
+      assert
+        .dom(".ai-translation-locale-progress__translated-value")
+        .hasText("8", "reopening starts a fresh request");
+    });
+
+    test("stops polling when the page closes", async function (assert) {
+      let requests = 0;
+      pretender.get(`${progressPath}.json`, () => {
+        requests++;
+        return response(computing);
+      });
+
+      await render(
+        <template><AiTranslations @model={{this.model}} /></template>
+      );
+      await clearRender();
+      await poll();
+      assert.strictEqual(requests, 1, "no requests after closing the page");
+    });
   });
 });
