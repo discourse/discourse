@@ -1,24 +1,5 @@
-import Route from "@ember/routing/route";
-import { service } from "@ember/service";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminPluginsIndexRoute extends Route {
-  @service adminPluginNavManager;
-
-  queryParams = {
-    filter: { replace: true },
-  };
-
-  afterModel() {
-    this.adminPluginNavManager.viewingPluginsList = true;
-  }
-
-  deactivate() {
-    this.adminPluginNavManager.viewingPluginsList = false;
-  }
-
-  resetController(controller, isExiting) {
-    if (isExiting) {
-      controller.set("filter", null);
-    }
-  }
+export default class AdminPluginsIndexRoute extends FeatureTabRedirectRoute {
+  queryParams = { filter: { replace: true } };
 }

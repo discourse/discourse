@@ -26,10 +26,7 @@ export default class AdminPluginsController extends Controller {
   }
 
   get showBreadcrumbs() {
-    return (
-      !this.adminPluginNavManager.viewingPluginsList &&
-      !this.adminPluginNavManager.currentPlugin
-    );
+    return !this.adminPluginNavManager.currentPlugin;
   }
 
   // Plugins on the show route get their name breadcrumb from
