@@ -7,6 +7,7 @@ import {
   activeSectionId,
   movedUrls,
   newNavigationSections,
+  unplacedExtraLinks,
   unplacedPluginLinks,
 } from "discourse/lib/sidebar/admin-new-navigation";
 import { chatFeature } from "discourse/tests/helpers/admin-ia-helpers";
@@ -102,6 +103,28 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.deepEqual(
       unplacedPluginLinks(links).map((l) => l.name),
       ["custom"]
+    );
+  });
+
+  test("links plugins add to today's sections leave Other once a feature covers them", function (assert) {
+    addAdminFeature(chatFeature());
+    const links = [
+      { name: "sentiment", route: "adminReports.show", moderator: true },
+      { name: "chat", route: "adminPlugins.show.x", routeModels: ["chat"] },
+      { name: "custom", route: "adminPlugins.show.y", routeModels: ["mine"] },
+    ];
+
+    assert.deepEqual(
+      unplacedExtraLinks(links).map((l) => l.name),
+      ["custom"]
+    );
+    assert.false(
+      newNavigationSections({
+        router: {},
+        moderator: true,
+        extraLinks: links,
+      }).some((s) => s.name === "other"),
+      "no empty Other for moderators"
     );
   });
 

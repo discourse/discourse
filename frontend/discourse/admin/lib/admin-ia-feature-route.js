@@ -50,6 +50,28 @@ export function featureTabUrl({ section, item, tab }) {
   return `/admin/features/${section.id}/${item.id}/${tab.id}`;
 }
 
+// A plugin's own settings page (/admin/plugins/<id>/settings) no tab opens
+// belongs to the plugin's feature: its Settings tab, or its first. A plugin
+// with several features gets the first in the section holding most of them.
+function pluginSettingsTab(route, sections) {
+  const plugin = route.parent?.params?.plugin_id;
+  if (route.name !== "adminPlugins.show.settings" || !plugin) {
+    return;
+  }
+  const candidates = sections.flatMap((section) =>
+    section.items.flatMap((item) => {
+      const all = item.tabs ?? [];
+      const tabs =
+        item.plugin === plugin ? all : all.filter((t) => t.plugin === plugin);
+      const tab = tabs.find((t) => t.id === "settings") ?? tabs[0];
+      return tab ? [{ section, item, tab, route }] : [];
+    })
+  );
+  const count = (section) =>
+    candidates.filter((c) => c.section === section).length;
+  return candidates.toSorted((a, b) => count(b.section) - count(a.section))[0];
+}
+
 // The feature tab whose page (or one of its parents) is the given route.
 export function featureTabForRoute(routeInfo, sections = adminIaSections()) {
   for (const route of routeInfos(routeInfo)) {
@@ -61,6 +83,7 @@ export function featureTabForRoute(routeInfo, sections = adminIaSections()) {
       return found;
     }
   }
+  return pluginSettingsTab(routeInfo, sections);
 }
 
 function isTabPage(tab, routeInfo) {

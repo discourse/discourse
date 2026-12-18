@@ -134,13 +134,20 @@ class ApplicationLayoutPreloader
     @guardian.is_staff? && SiteSetting.admin_new_navigation
   end
 
-  # Features plugins add to the new admin navigation, for its registry.
+  # Features plugins add to the new admin navigation, for its registry, each
+  # naming the plugin that declares it unless it names one itself.
   def admin_features
-    files = Discourse.plugins_sorted_by_name(enabled_only: false).map(&:admin_features)
+    plugins = Discourse.plugins_sorted_by_name(enabled_only: false)
     {
-      features: files.flat_map { _1[:features] || [] },
-      tabs: files.flat_map { _1[:tabs] || [] },
+      features: plugins.flat_map { declared_admin_features(_1, :features, :item) },
+      tabs: plugins.flat_map { declared_admin_features(_1, :tabs, :tab) },
     }.deep_transform_keys { _1.to_s.camelize(:lower) }
+  end
+
+  def declared_admin_features(plugin, kind, key)
+    (plugin.admin_features[kind] || []).map do |entry|
+      entry.merge(key => { plugin: plugin.name }.merge(entry[key]))
+    end
   end
 
   def preload_anonymous_data

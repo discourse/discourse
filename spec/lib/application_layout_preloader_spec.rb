@@ -103,24 +103,35 @@ RSpec.describe ApplicationLayoutPreloader do
         features: [
           { section: "talk-together", item: { id: "chat", toggle_setting: "chat_enabled" } },
         ],
+        tabs: [{ section: "writing", item: "composer", tab: { id: "polls" } }],
       )
       Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
     end
 
     def admin_features = JSON.parse(preloader.preloaded_data["adminFeatures"])
 
-    it "preloads what plugins declare, camelCased, for staff" do
+    it "preloads what plugins declare, camelCased, naming the plugin, for staff" do
       expect(admin_features).to eq(
         "features" => [
           {
             "section" => "talk-together",
             "item" => {
+              "plugin" => "sample-plugin",
               "id" => "chat",
               "toggleSetting" => "chat_enabled",
             },
           },
         ],
-        "tabs" => [],
+        "tabs" => [
+          {
+            "section" => "writing",
+            "item" => "composer",
+            "tab" => {
+              "plugin" => "sample-plugin",
+              "id" => "polls",
+            },
+          },
+        ],
       )
     end
 

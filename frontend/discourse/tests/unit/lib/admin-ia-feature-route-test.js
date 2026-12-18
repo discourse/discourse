@@ -129,4 +129,43 @@ module("Unit | Lib | admin IA feature route", function () {
     );
     assert.strictEqual(featureTabForRoute(page("other"), sections), undefined);
   });
+
+  test("a plugin's settings page belongs to its feature's Settings tab", function (assert) {
+    const settings = (pluginId) =>
+      route(
+        "adminPlugins.show.settings",
+        {},
+        route("adminPlugins.show", { plugin_id: pluginId })
+      );
+    const sections = [
+      {
+        id: "ai",
+        items: [
+          { id: "models", plugin: "ai", tabs: [{ id: "list" }] },
+          { id: "bot", plugin: "ai", tabs: [{ id: "a" }, { id: "settings" }] },
+        ],
+      },
+      {
+        id: "writing",
+        items: [
+          { id: "spam", plugin: "ai", tabs: [{ id: "settings" }] },
+          {
+            id: "composer",
+            tabs: [{ id: "editor" }, { id: "polls", plugin: "poll" }],
+          },
+        ],
+      },
+    ];
+    const found = (pluginId) => {
+      const { item, tab } = featureTabForRoute(settings(pluginId), sections);
+      return `${item.id}/${tab.id}`;
+    };
+
+    assert.strictEqual(found("ai"), "models/list", "most features' section");
+    assert.strictEqual(found("poll"), "composer/polls", "a tab it adds");
+    assert.strictEqual(
+      featureTabForRoute(settings("other"), sections),
+      undefined
+    );
+  });
 });
