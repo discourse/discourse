@@ -2151,6 +2151,27 @@ RSpec.describe SessionController do
         expect(login_code.reload.consumed_at).to be_nil
       end
 
+      context "when only optional signup fields exist" do
+        fab!(:user_field) { Fabricate(:user_field, requirement: "optional") }
+
+        it "asks for the fields, then continues when they are left empty" do
+          post "/session/login-code/verify.json", params: { email: "newuser@example.com", code: }
+
+          expect(response.parsed_body["user_fields_required"]).to eq(true)
+
+          post "/session/login-code/verify.json",
+               params: {
+                 email: "newuser@example.com",
+                 code:,
+                 user_fields: {
+                   user_field.id.to_s => "",
+                 },
+               }
+
+          expect(response.parsed_body["username_required"]).to eq(true)
+        end
+      end
+
       context "when required signup fields exist" do
         fab!(:user_field)
 
