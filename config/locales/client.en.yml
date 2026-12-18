@@ -8132,7 +8132,10 @@ en:
         not_found_error: Sorry, this report doesn’t exist
         custom_date_range: Custom date range
         loading: "Loading dashboard…"
+        loading_section: "Loading %{section}…"
         fetch_error: "Couldn't load the dashboard. Try refreshing the page."
+        section_fetch_error: "Couldn't load %{section}."
+        retry_section: "Retry"
         stable: "stable"
 
         sections:
@@ -8415,7 +8418,6 @@ en:
             previous_period: "vs previous period"
 
         site_traffic:
-          fetch_error: "Couldn't load site traffic. Try refreshing the page."
           headline:
             last_7_days:
               one: "%{formatted_count} pageview in the last 7 days"
@@ -8457,15 +8459,15 @@ en:
           top_countries:
             title: "Top countries"
             empty: "No country data for this period."
-            error: "Couldn't load top countries. Try refreshing the page."
+            error: "Couldn't load top countries."
           top_referrers:
             title: "Top referrers"
             empty: "No referrer data for this period."
-            error: "Couldn't load top referrers. Try refreshing the page."
+            error: "Couldn't load top referrers."
           top_entry_urls:
             title: "Top entry URLs"
             empty: "No entry URL data for this period."
-            error: "Couldn't load top entry URLs. Try refreshing the page."
+            error: "Couldn't load top entry URLs."
           series:
             logged_in: "Logged in"
             anonymous: "Anonymous"

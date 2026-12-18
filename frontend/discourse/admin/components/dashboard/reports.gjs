@@ -127,7 +127,6 @@ export default class DashboardReports extends Component {
   @service siteSettings;
 
   @tracked cards = [];
-  @tracked loading = false;
 
   /** @type {{ key: string, rows: number, cols: number } | null} */
   @tracked liveResize = null;
@@ -155,6 +154,8 @@ export default class DashboardReports extends Component {
     const innerCornerIsLeft = isDocumentRTL() ? column === 0 : column === 1;
     return [innerCornerIsLeft ? "sw" : "se"];
   };
+
+  #lastRequest;
 
   constructor() {
     super(...arguments);
@@ -217,6 +218,17 @@ export default class DashboardReports extends Component {
 
   @action
   async loadPayloads() {
+    const { items, filters } = this;
+    if (
+      this.#lastRequest?.items === items &&
+      this.#lastRequest.filters.start_date === filters.start_date &&
+      this.#lastRequest.filters.end_date === filters.end_date
+    ) {
+      return;
+    }
+
+    const request = { items, filters };
+    this.#lastRequest = request;
     if (!this.items.length) {
       this.cards = [];
       return;
@@ -229,12 +241,14 @@ export default class DashboardReports extends Component {
       isLoading: true,
     }));
 
-    this.loading = true;
     try {
       const results = await loadDashboardReports({
         items: this.layoutItems,
-        filters: this.filters,
+        filters,
       });
+      if (this.isDestroying || request !== this.#lastRequest) {
+        return;
+      }
       this.cards = this.items.map((item) => {
         const result = results.get(item.key);
         return {
@@ -245,6 +259,9 @@ export default class DashboardReports extends Component {
         };
       });
     } catch (e) {
+      if (this.isDestroying || request !== this.#lastRequest) {
+        return;
+      }
       this.cards = this.items.map((item) => ({
         ...item,
         payload: null,
@@ -252,8 +269,6 @@ export default class DashboardReports extends Component {
         isLoading: false,
       }));
       popupAjaxError(e);
-    } finally {
-      this.loading = false;
     }
   }
 

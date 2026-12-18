@@ -3,19 +3,61 @@
 class Admin::DashboardController < Admin::StaffController
   BULK_REPORTS_FILTER_KEYS = %i[start_date end_date].freeze
 
+  skip_before_action :check_xhr, only: :show
+
   before_action :ensure_admin,
                 only: %i[
                   available_reports
                   mount_report
                   traffic
+                  traffic_card
                   unmount_report
                   update_reports_section
                   update_configuration
                   update_section_settings
                 ]
 
+  def show
+    store_preloaded("adminDashboard", MultiJson.dump(dashboard_sections_payload))
+    render "default/empty"
+  end
+
   def index
     render json: dashboard_sections_payload
+  end
+
+  def section
+    section_id = params.require(:section_id)
+    if AdminDashboardSectionConfiguration.visible_section_ids.exclude?(section_id)
+      raise Discourse::NotFound
+    end
+
+    result =
+      AdminDashboardSectionLoader.build(
+        section_id: section_id,
+        current_user: current_user,
+        start_date: params[:start_date],
+        end_date: params[:end_date],
+      )
+
+    render_json_dump(result, status: result[:error] ? :internal_server_error : :ok)
+  end
+
+  def traffic_card
+    if AdminDashboardSectionConfiguration.visible_section_ids.exclude?("traffic")
+      raise Discourse::NotFound
+    end
+
+    traffic =
+      AdminDashboardSiteTraffic.new(
+        start_date: params[:start_date],
+        end_date: params[:end_date],
+        guardian: guardian,
+      )
+    card = traffic.fetch_card(params.require(:card_id))
+    raise Discourse::NotFound unless card
+
+    render_json_dump(card, status: card[:error] ? :service_unavailable : :ok)
   end
 
   def update_configuration
@@ -190,22 +232,31 @@ class Admin::DashboardController < Admin::StaffController
   end
 
   def dashboard_sections_payload
-    visible_ids = AdminDashboardSectionConfiguration.visible_section_ids
+    sections = AdminDashboardSectionConfiguration.sections
+    visible = sections.filter_map { |section| { id: section[:id] } if section[:visible] }
     data = {
-      sections:
-        AdminDashboardSectionLoader.build(
-          section_ids: visible_ids,
-          current_user: current_user,
-          start_date: params[:start_date],
-          end_date: params[:end_date],
-          parallel: !mini_profiler_flamegraph_request?,
-        ),
+      sections: visible,
       problems: serialized_problems,
+      layout: dashboard_layout(visible.pluck(:id)),
     }
-    if current_user.admin?
-      data[:configuration] = { sections: AdminDashboardSectionConfiguration.sections }
-    end
+    data[:configuration] = { sections: } if current_user.admin?
     data
+  end
+
+  def dashboard_layout(visible_ids)
+    layout = {}
+    if visible_ids.include?("highlights")
+      layout[:highlights] = AdminDashboardHighlights.enabled_kpis.pluck(:type)
+    end
+    if visible_ids.include?("reports")
+      layout[:reports] = AdminDashboard::Reports::Section.new(
+        guardian: current_user.guardian,
+      ).layout
+    end
+    layout
+  rescue StandardError => e
+    Discourse.warn_exception(e, message: "Failed to estimate dashboard layout")
+    layout
   end
 
   def release_notes_link
