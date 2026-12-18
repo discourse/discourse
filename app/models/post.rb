@@ -70,6 +70,7 @@ class Post < ActiveRecord::Base
   has_many :post_hotlinked_media, dependent: :destroy, class_name: "PostHotlinkedMedia"
   has_many :reviewables, as: :target, dependent: :destroy
 
+  before_validation :reject_oversized_raw
   validates_with PostValidator, unless: :skip_validation
   validates :edit_reason, length: { maximum: 1000 }
 
@@ -1282,6 +1283,13 @@ class Post < ActiveRecord::Base
     writer_ids = [user_id, last_editor_id, *post_revisions.pluck(:user_id), extra_writer_id]
 
     User.where(id: writer_ids).filter_map { |writer| embedded_media_limit(writer) }.min
+  end
+
+  def reject_oversized_raw
+    return unless PostValidator.raw_exceeds_max_length?(self)
+
+    PostValidator.new.validate(self)
+    throw :abort
   end
 
   def access_control_post_id_for_upload
