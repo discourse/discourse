@@ -3500,7 +3500,6 @@ en:
   search:
     extreme_load_error: "Site is under extreme load, search is disabled, try again later"
     keyword_search_timeout: "The search took too long. Try more specific keywords."
-    term_too_long: "Your search query is too long. Please shorten it and try again."
     within_post: "#%{post_number} by %{username}"
     types:
       category: "Categories"
@@ -3509,6 +3508,7 @@ en:
     results_page: "Search results for '%{term}'"
     audio: "[audio]"
     video: "[video]"
+    term_too_long: "Your search query is too long. Please shorten it and try again."
 
   posts_filter:
     description:
