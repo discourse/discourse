@@ -437,6 +437,7 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
     };
   }
 
+  /** @returns {BaseCustomSidebarSection[]} */
   @cached
   get sections() {
     const owner = getOwnerWithFallback(this);

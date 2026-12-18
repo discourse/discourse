@@ -140,26 +140,26 @@ acceptance("Admin - Users List", function (needs) {
     });
   });
 
-  test("shows Bots without Groups in the users tabs", async function (assert) {
-    await visit("/admin/users/list/active");
+  test("shows Bots without Groups in the users lists", async function (assert) {
+    await visit("/admin/features/people/users/all-users");
 
     assert
-      .dom(".admin-users-tabs__groups")
-      .doesNotExist("omits the Groups tab");
+      .dom(".admin-feature-users__lists input[value='groups']")
+      .doesNotExist("omits the Groups list");
     assert
-      .dom(".admin-users-tabs__bots a")
-      .hasText(i18n("admin.users.nav.bots"), "labels the tab Bots");
+      .dom(".admin-feature-users__lists")
+      .includesText(i18n("admin.users.nav.bots"), "labels the list Bots");
 
-    await click(".admin-users-tabs__bots a");
+    await click(".admin-feature-users__lists input[value='bots']");
 
     assert.strictEqual(
       currentURL(),
-      "/admin/users/list/bots",
+      "/admin/features/people/users/all-users?list=bots",
       "opens the bots list"
     );
     assert
-      .dom(".admin-users-tabs__bots a")
-      .hasClass("active", "selects the Bots tab");
+      .dom(".admin-feature-users__lists input[value='bots']")
+      .isChecked("selects the Bots list");
     assert
       .dom(".users-list .user .username")
       .includesText("helper_bot", "lists bot accounts");
@@ -419,9 +419,9 @@ acceptance("Admin - Users List", function (needs) {
   test("hides human activity columns on Bots and keeps the grid aligned", async function (assert) {
     this.siteSettings.must_approve_users = false;
 
-    await visit("/admin/users/list/active");
+    await visit("/admin/features/people/users/all-users");
     await click(".admin-users__subheader-show-emails");
-    await visit("/admin/users/list/bots");
+    await click(".admin-feature-users__lists input[value='bots']");
 
     assert
       .dom(".admin-users-list__source-header")
@@ -471,7 +471,7 @@ acceptance("Admin - Users List", function (needs) {
       .dom(".users-list")
       .hasAttribute("style", /repeat\(9,/, "adds the approval grid column");
 
-    await visit("/admin/users/list/active");
+    await click(".admin-feature-users__lists input[value='active']");
 
     assert
       .dom(".admin-users__subheader-hide-emails")
@@ -558,41 +558,37 @@ acceptance("Admin - Users List", function (needs) {
       .hasNoText("hides the emails");
   });
 
-  test("switching tabs", async function (assert) {
+  test("switching lists", async function (assert) {
     const activeUser = "eviltrout";
     const suspectUser = "sam";
-    const activeTitle = i18n("admin.users.titles.active");
-    const suspectTitle = i18n("admin.users.titles.new");
+    const list = (name) => `.admin-feature-users__lists input[value='${name}']`;
 
-    await visit("/admin/users/list/active");
+    await visit("/admin/features/people/users/all-users");
 
-    assert.dom(".d-page-subheader__title").hasText(activeTitle);
     assert
       .dom(".users-list .user:nth-child(1) .username")
       .includesText(activeUser);
 
-    await click('a[href="/admin/users/list/new"]');
+    await click(list("new"));
 
-    assert.dom(".d-page-subheader__title").hasText(suspectTitle);
     assert
       .dom(".users-list .user:nth-child(1) .username")
       .includesText(suspectUser);
 
     await click(".users-list .sortable:nth-child(4)");
 
-    assert.dom(".d-page-subheader__title").hasText(suspectTitle);
+    assert.dom(list("new")).isChecked();
     assert
       .dom(".users-list .user:nth-child(1) .username")
       .includesText(suspectUser);
 
-    await click('a[href="/admin/users/list/active"]');
+    await click(list("active"));
 
-    assert.dom(".d-page-subheader__title").hasText(activeTitle);
     assert
       .dom(".users-list .user:nth-child(1) .username")
       .includesText(activeUser);
 
-    await click('a[href="/admin/users/list/silenced"]');
+    await click(list("silenced"));
     assert.dom(".silence_reason").hasAttribute("title", "spam");
     assert
       .dom(".silence_reason .directory-table__value")
@@ -699,7 +695,7 @@ acceptance("Admin - Users List - pagination", function (needs) {
         .trigger();
 
     try {
-      await visit("/admin/users/list/active");
+      await visit("/admin/features/people/users/all-users");
       await scrollToBottom();
 
       assert.strictEqual(requestCount, 1, "fetches the complete list once");
@@ -1025,13 +1021,13 @@ acceptance("Admin - Users List - bulk search", function (needs) {
     assert.strictEqual(lastFilter, "sam", "sends the filter from the URL");
   });
 
-  test("clears the search when switching tabs", async function (assert) {
-    await visit("/admin/users/list/active");
+  test("clears the search when switching lists", async function (assert) {
+    await visit("/admin/features/people/users/all-users");
 
     await fillIn(".d-filter-controls__input", "sam");
     assert.dom(".users-list .user").exists({ count: 1 });
 
-    await click('a[href="/admin/users/list/new"]');
+    await click(".admin-feature-users__lists input[value='new']");
 
     assert.dom(".d-filter-controls__input").hasValue("");
     assert.strictEqual(
@@ -1040,11 +1036,11 @@ acceptance("Admin - Users List - bulk search", function (needs) {
       "does not filter the new tab results"
     );
 
-    await click('a[href="/admin/users/list/active"]');
+    await click(".admin-feature-users__lists input[value='active']");
 
     assert
       .dom(".d-filter-controls__input")
-      .hasValue("", "does not restore the search when returning to the tab");
+      .hasValue("", "does not restore the search when returning to the list");
     assert.false(
       currentURL().includes("filter="),
       "does not restore the search in the URL"
