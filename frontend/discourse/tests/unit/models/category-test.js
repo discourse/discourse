@@ -540,6 +540,155 @@ module("Unit | Model | category", function (hooks) {
     stub.restore();
   });
 
+<<<<<<< refs/backport/target
+=======
+  test("asyncFindByIds batches requests concurrently to the server id limit", async function (assert) {
+    sinon.stub(Category, "MAX_FIND_IDS").value(2);
+
+    const requestedIds = [];
+    let inFlight = 0;
+    let maxInFlight = 0;
+    let releaseFirstBatch;
+
+    pretender.get("/categories/find", async (request) => {
+      const ids = request.queryParams.ids.map((id) => parseInt(id, 10));
+      requestedIds.push(ids);
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+
+      if (requestedIds.length === 1) {
+        await new Promise((resolve) => (releaseFirstBatch = resolve));
+      } else {
+        releaseFirstBatch?.();
+      }
+
+      inFlight -= 1;
+      return response({
+        categories: ids.map((id) => ({ id, slug: `category-${id}` })),
+      });
+    });
+
+    this.owner.lookup("service:site").set("lazy_load_categories", true);
+
+    const ids = [10000, 10001, 10002];
+    const categories = await Category.asyncFindByIds(ids);
+
+    assert.deepEqual(
+      requestedIds,
+      [[10000, 10001], [10002]],
+      "requests are split into batches"
+    );
+    assert.strictEqual(maxInFlight, 2, "batches are fetched concurrently");
+    assert.deepEqual(
+      categories.map((category) => category.id),
+      ids,
+      "all categories across batches are returned"
+    );
+  });
+
+  test("asyncFindByIds keeps categories from other batches when a batch is missing", async function (assert) {
+    sinon.stub(Category, "MAX_FIND_IDS").value(2);
+
+    const notFoundStatus = 404;
+    const site = this.owner.lookup("service:site");
+    site.set("lazy_load_categories", true);
+
+    const existingIds = [10000, 10001];
+    const missingIds = [20000];
+    const requests = [];
+
+    pretender.get("/categories/find", (request) => {
+      const ids = request.queryParams.ids.map((id) => parseInt(id, 10));
+      requests.push(ids);
+      const found = ids.filter((id) => existingIds.includes(id));
+      if (found.length === 0) {
+        return response(notFoundStatus, {});
+      }
+      return response({
+        categories: found.map((id) => ({ id, slug: `category-${id}` })),
+      });
+    });
+
+    const categories = await Category.asyncFindByIds([
+      ...existingIds,
+      ...missingIds,
+    ]);
+
+    assert.deepEqual(requests, [existingIds, missingIds]);
+    assert.deepEqual(
+      categories.map((category) => category.id),
+      existingIds,
+      "categories from successful batches are kept"
+    );
+
+    assert.deepEqual(
+      (await Category.asyncFindByIds(existingIds)).map(
+        (category) => category.id
+      ),
+      existingIds,
+      "the successful batches stay in the cache"
+    );
+    assert.deepEqual(requests, [existingIds, missingIds], "no new request");
+  });
+
+  test("asyncFindByIds preserves request order and skips missing categories", async function (assert) {
+    const missingId = 12345;
+    const categoryIds = [12346, 12347];
+    const site = this.owner.lookup("service:site");
+    site.set("lazy_load_categories", true);
+    site.updateCategory({ id: missingId, name: "Stale category" });
+    pretender.get("/categories/find", () =>
+      response({
+        categories: categoryIds.map((id) => ({ id, name: `Category ${id}` })),
+      })
+    );
+
+    const ids = [missingId, ...categoryIds.toReversed()];
+    const categories = await Category.asyncFindByIds(ids);
+    assert.deepEqual(
+      categories.map((category) => category.id),
+      categoryIds.toReversed(),
+      "available categories keep their requested order"
+    );
+    assert.deepEqual(
+      (await Category.asyncFindByIds(ids)).map((category) => category.id),
+      categoryIds.toReversed(),
+      "cached results match"
+    );
+  });
+
+  test("asyncFindByIds caches entirely missing categories", async function (assert) {
+    const notFoundStatus = 404;
+    const missingId = 12345;
+    this.owner.lookup("service:site").set("lazy_load_categories", true);
+    const request = sinon.spy(() => response(notFoundStatus, {}));
+    pretender.get("/categories/find", request);
+
+    assert.deepEqual(
+      await Category.asyncFindByIds([missingId]),
+      [],
+      "missing categories are omitted"
+    );
+    assert.strictEqual(
+      await Category.asyncFindById(missingId),
+      undefined,
+      "single lookup returns undefined"
+    );
+    assert.true(request.calledOnce, "missing IDs are cached");
+  });
+
+  test("asyncFindByIds propagates server errors", async function (assert) {
+    const serverErrorStatus = 500;
+    this.owner.lookup("service:site").set("lazy_load_categories", true);
+    pretender.get("/categories/find", () => response(serverErrorStatus, {}));
+
+    await assert.rejects(
+      Category.asyncFindByIds([12345]),
+      "server errors are not treated as missing categories"
+    );
+  });
+
+>>>>>>> refs/backport/source
   test("registerCategorySaveProperty includes property in save request", async function (assert) {
     const done = assert.async();
 
