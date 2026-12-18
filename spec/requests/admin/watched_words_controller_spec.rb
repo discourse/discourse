@@ -10,6 +10,7 @@ RSpec.describe Admin::WatchedWordsController do
     context "when logged in as non-staff user" do
       before { sign_in(user) }
 
+      # parity: watched-words.access.non-staff-404
       it "does not return watched words" do
         get "/admin/customize/watched_words.json"
 
@@ -25,6 +26,7 @@ RSpec.describe Admin::WatchedWordsController do
 
       before { sign_in(admin) }
 
+      # parity: watched-words.access.staff
       it "returns all watched words" do
         get "/admin/customize/watched_words.json"
 
@@ -228,6 +230,7 @@ RSpec.describe Admin::WatchedWordsController do
         Fabricate(:tag, name: "tag3")
       end
 
+      # parity: watched-words.upload
       it "imports flagged words from the CSV file" do
         post "/admin/customize/watched_words/upload.json",
              params: {
