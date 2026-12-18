@@ -3,6 +3,7 @@
 describe "CAPTCHA admin configuration" do
   fab!(:admin)
 
+  # parity: plugin-captcha.settings.v2-labels
   it "labels the v2 key settings explicitly" do
     SiteSetting.discourse_captcha_enabled = true
     sign_in(admin)
@@ -19,6 +20,7 @@ describe "CAPTCHA admin configuration" do
     )
   end
 
+  # parity: plugin-captcha.test.v3
   it "reports working keys and a low score without asking the admin to solve a challenge" do
     SiteSetting.discourse_captcha_enabled = true
     SiteSetting.discourse_captcha_provider = "recaptcha_v3"
