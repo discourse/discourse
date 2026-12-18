@@ -183,6 +183,8 @@ module DiscourseAi
             Tools::RevertAppearanceChange,
             Tools::ListAppearanceChanges,
             Tools::InstallPopularTheme,
+            Tools::ListThemes,
+            Tools::GetTheme,
             Tools::ThemeAppHandoff,
             Tools::EnableMcpThemeAccess,
             Tools::RandomPicker,

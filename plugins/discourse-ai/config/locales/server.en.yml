@@ -469,6 +469,8 @@ en:
         search_source: "Search source"
         list_authoring_guides: "List authoring guides"
         read_authoring_guide: "Read authoring guide"
+        list_themes: "List themes"
+        get_theme: "Get theme"
         list_categories: "List categories"
         get_post_replies: "Get post replies"
         get_topic_view_stats: "Get topic view stats"
@@ -1111,6 +1113,8 @@ en:
         theme_app_handoff: "Checking how to build themes with an AI app"
         connect_ai_app: "Checking how to connect your AI app"
         install_popular_theme: "Install theme"
+        discourse_list_themes: "List themes"
+        discourse_get_theme: "Get theme"
         enable_mcp_theme_access: "Let AI apps build themes"
         load_discourse_website_page: "Load Discourse website page"
         read_artifact: "Read a web artifact"
@@ -1197,6 +1201,8 @@ en:
         theme_app_handoff: "Explain how to build themes with an AI app through the MCP server"
         connect_ai_app: "Explain how to connect your own AI app to this site through the MCP server"
         install_popular_theme: "Install a ready-made theme maintained by Discourse without making it live"
+        discourse_list_themes: "List this site's themes and theme components"
+        discourse_get_theme: "Read a theme's code, settings and translations"
         enable_mcp_theme_access: "Let AI apps build themes through the MCP server"
         load_discourse_website_page: "Load a named page from the official Discourse website"
         read_artifact: "Read a web artifact using the AI Bot"
@@ -1373,6 +1379,8 @@ en:
         discourse_search_source: "Searched the source for '%{query}'"
         discourse_list_authoring_guides: "Listed the authoring guides"
         discourse_read_authoring_guide: "Read the authoring guide %{path}"
+        discourse_list_themes: "Listed the site's themes"
+        discourse_get_theme: "Read theme %{theme_id}"
         list_upcoming_changes: "Listing upcoming changes"
         list_mcp_activity:
           one: "Listing your AI agent activity from the last day"
@@ -1667,6 +1675,9 @@ en:
       authoring_guides:
         errors:
           not_allowed: "Only administrators can read the site's authoring guides."
+      themes:
+        errors:
+          not_allowed: "Only administrators can read the site's themes."
       list_upcoming_changes:
         errors:
           not_allowed: "Only administrators can view upcoming changes."

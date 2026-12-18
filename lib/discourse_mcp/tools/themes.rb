@@ -319,11 +319,17 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(theme: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
-        ThemeSupport.ensure_admin!(request_context.guardian)
-        theme = ::Theme.include_relations.find_by(id: arguments.fetch("theme_id"))
+        ToolHelpers.text_and_structured(
+          read!(arguments.fetch("theme_id"), guardian: request_context.guardian),
+        )
+      end
+
+      def self.read!(theme_id, guardian:)
+        ThemeSupport.ensure_admin!(guardian)
+        theme = ::Theme.include_relations.find_by(id: theme_id)
         raise ToolError, I18n.t("mcp.errors.theme_not_found") if theme.blank?
 
-        ToolHelpers.text_and_structured(theme: ThemeSupport.theme_json(theme))
+        { theme: ThemeSupport.theme_json(theme) }
       end
     end
 
