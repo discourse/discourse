@@ -181,9 +181,11 @@ export async function subscribe(callback, applicationServerKey) {
 
   try {
     const { pushManager } = await navigator.serviceWorker.ready;
-    const existing = await pushManager.getSubscription();
-    if (existing && hasOtherServerKey(existing, applicationServerKey)) {
-      await existing.unsubscribe();
+    // Before permission is granted there is nothing to replace, and the prompt
+    // has to open right after the user's tap.
+    if (Notification.permission === "granted") {
+      const existing = await pushManager.getSubscription();
+      await existing?.unsubscribe();
     }
     const registered = await createSubscription(
       pushManager,

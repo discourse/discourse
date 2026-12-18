@@ -81,6 +81,7 @@ class SubscribeUserNotificationsInit {
         "message",
         this.onServiceWorkerMessage
       );
+      document.addEventListener("visibilitychange", this.onVisibilityChange);
 
       if (isPushNotificationsEnabled(this.currentUser)) {
         disableDesktopNotifications();
@@ -128,6 +129,14 @@ class SubscribeUserNotificationsInit {
       "message",
       this.onServiceWorkerMessage
     );
+    document.removeEventListener("visibilitychange", this.onVisibilityChange);
+  }
+
+  @bind
+  onVisibilityChange() {
+    if (document.visibilityState === "visible") {
+      this.desktopNotifications.recheckPush();
+    }
   }
 
   @bind

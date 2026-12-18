@@ -86,6 +86,39 @@ module("Unit | Service | desktop-notifications", function (hooks) {
     assert.strictEqual(keyValueStore.getItem(this.choiceKey), "false");
   });
 
+  test("a resumed app checks push again at most once an hour", async function (assert) {
+    sinon.stub(console, "error");
+    const clock = sinon.useFakeTimers({ now: Date.now(), toFake: ["Date"] });
+    const service = this.owner.lookup("service:desktop-notifications");
+    await service.restorePush();
+    assert.true(service.isPushRestorePending);
+
+    this.pushManager.subscribe.resolves({
+      endpoint: "https://push.example.com/new",
+      toJSON: () => ({ endpoint: "https://push.example.com/new" }),
+    });
+    pretender.post("/push_notifications/subscribe", () =>
+      response({ success: "OK", registered: true })
+    );
+
+    await service.recheckPush();
+    assert.true(this.pushManager.subscribe.calledOnce);
+
+    clock.tick(61 * 60 * 1000);
+    await service.recheckPush();
+    assert.true(this.pushManager.subscribe.calledTwice);
+    assert.true(service.isEnabledPush);
+  });
+
+  test("a resumed app does not check push without an opt-in", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "false");
+    const service = this.owner.lookup("service:desktop-notifications");
+
+    await service.recheckPush();
+
+    assert.true(this.pushManager.getSubscription.notCalled);
+  });
+
   test("push stays on when turning it off fails", async function (assert) {
     pretender.post("/push_notifications/unsubscribe", () => response(500, {}));
     const service = this.owner.lookup("service:desktop-notifications");

@@ -127,16 +127,13 @@ module("Unit | Lib | push-notifications", function (hooks) {
     );
   });
 
-  test("a subscription made with the current server key is kept", async function (assert) {
-    const existing = fakeSubscription("https://push.example.com/existing");
-    existing.options = {
-      applicationServerKey: new Uint8Array([1, 2, 3]).buffer,
-    };
-    this.pushManager.getSubscription.resolves(existing);
+  test("subscribe replaces a subscription left in the browser", async function (assert) {
+    const leftover = fakeSubscription("https://push.example.com/leftover");
+    this.pushManager.getSubscription.resolves(leftover);
 
     assert.true(await subscribe(null, VAPID_KEY));
 
-    assert.true(existing.unsubscribe.notCalled);
+    assert.true(leftover.unsubscribe.calledBefore(this.pushManager.subscribe));
   });
 
   test("register continues when another tab never releases the lock", async function (assert) {
@@ -225,7 +222,7 @@ module("Unit | Lib | push-notifications", function (hooks) {
     );
   });
 
-  test("register keeps the existing subscription when the server can't be reached", async function (assert) {
+  test("register keeps the existing subscription when the server fails", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "subscribed");
     const existing = fakeSubscription("https://push.example.com/existing");
     this.pushManager.getSubscription.resolves(existing);

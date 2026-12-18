@@ -23,6 +23,7 @@ const keyValueStore = new KeyValueStore(context);
 const DISABLED = "disabled";
 const ENABLED = "enabled";
 const SUBSCRIBED = "subscribed";
+const PUSH_CHECK_INTERVAL = 60 * 60 * 1000;
 
 @disableImplicitInjections
 export default class DesktopNotificationsService extends Service {
@@ -33,6 +34,8 @@ export default class DesktopNotificationsService extends Service {
 
   @tracked isEnabledBrowser = false;
   @tracked isEnabledPush = false;
+
+  #lastPushCheck = 0;
 
   constructor() {
     super(...arguments);
@@ -100,7 +103,19 @@ export default class DesktopNotificationsService extends Service {
     return !!this.currentUser && hasPushChoice(this.currentUser);
   }
 
+  // Installed apps can be resumed for days without loading the page again.
+  async recheckPush() {
+    if (
+      this.#hasPushChoice &&
+      Date.now() - this.#lastPushCheck > PUSH_CHECK_INTERVAL
+    ) {
+      await this.restorePush();
+    }
+  }
+
   async restorePush() {
+    this.#lastPushCheck = Date.now();
+
     if (this.isGrantedPermission) {
       const registered = await registerPushNotifications(
         this.currentUser,
