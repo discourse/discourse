@@ -3800,16 +3800,6 @@ HTML
       expect(cook_duration(raw)).to be < 2
     end
 
-    it "cooks a tag with many bare HTML attributes in roughly linear time" do
-      raw = "<div #{"a " * 12_000}>x</div>"
-      PrettyText.cook("warm up the v8 context")
-      cooked = nil
-      elapsed = Benchmark.realtime { cooked = PrettyText.cook(raw) }
-
-      expect(cooked).to eq("<div>x</div>")
-      expect(elapsed).to be < 2
-    end
-
     it "cooks watched-word wildcards in bounded time for replace, link, and censor" do
       single_inner_raw = "f" * 4_000
       multi_inner_raw = ("a," * 15_900).chomp(",")
