@@ -171,6 +171,7 @@ module DiscourseAi
             Tools::ListReviewables,
             Tools::GetReviewQueueCount,
             Tools::GetReviewable,
+            Tools::ListReviewableTopics,
             Tools::GetPostRevision,
             Tools::GetUserModerationSummary,
             Tools::PerformReviewableAction,
