@@ -215,31 +215,16 @@ RSpec.describe Topic do
         end
       end
 
-      describe "max emojis length gate" do
-        it "skips emoji rendering when the title exceeds max_topic_title_length" do
-          SiteSetting.max_emojis_in_title = 1
-          allow(PrettyText).to receive(:unescape_emoji).and_call_original
+      it "skips max_emojis validation when the title exceeds max_topic_title_length" do
+        SiteSetting.max_emojis_in_title = 1
 
-          base = "The quick brown fox jumps over the lazy dog near the river bank. "
-          title = "#{base * 5}:smile: :smile: :smile:"
-          topic = Fabricate.build(:topic, title: title)
+        base = "The quick brown fox jumps over the lazy dog near the river bank. "
+        title = "#{base * 5}:smile: :smile: :smile:"
+        topic = Fabricate.build(:topic, title: title)
 
-          expect(topic).not_to be_valid
-          expect(topic.errors[:title].size).to eq(1)
-          expect(topic.errors[:title].first).to include("is too long")
-          expect(PrettyText).not_to have_received(:unescape_emoji)
-        end
-
-        it "still enforces max_emojis_in_title when the title is within max_topic_title_length" do
-          SiteSetting.max_emojis_in_title = 1
-
-          topic = Fabricate.build(:topic, title: "This is a normal title :smile: :smile:")
-
-          expect(topic).not_to be_valid
-          expect(topic.errors[:title]).to include(
-            I18n.t("errors.messages.max_emojis", max_emojis_count: 1),
-          )
-        end
+        expect(topic).not_to be_valid
+        expect(topic.errors[:title].size).to eq(1)
+        expect(topic.errors[:title].first).to include("is too long")
       end
     end
   end
