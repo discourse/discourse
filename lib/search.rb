@@ -1496,9 +1496,6 @@ class Search
   end
 
   def ts_rank_cd(weight_filter:, prefix_match: true)
-    # Cover-density ranking becomes expensive when many terms repeat in a post.
-    validate_search_term!
-
     <<~SQL
       TS_RANK_CD(
         #{SiteSetting.search_ranking_weights.present? ? "'#{SiteSetting.search_ranking_weights}'," : ""}
@@ -1517,12 +1514,7 @@ class Search
     @validated_ts_configs ||= Set.new
     return if @validated_ts_configs.include?(cache_key)
 
-    Search.validate_tsquery_term!(
-      unaccented_term,
-      param: :term,
-      ts_config: ts_config,
-      unaccented: true,
-    )
+    ts_query(ts_config)
     @validated_ts_configs << cache_key
   end
 
@@ -1530,7 +1522,7 @@ class Search
     return @term if @term.blank?
 
     @unaccented_term_cache ||= {}
-    @unaccented_term_cache[@term] ||= Search.unaccent(Search.ensure_bounded_tsquery!(@term))
+    @unaccented_term_cache[@term] ||= Search.send(:normalize_tsquery_term!, @term)
   end
 
   def categories_ignored(posts)
@@ -1553,36 +1545,29 @@ class Search
     joiner: nil,
     weight_filter: nil,
     prefix_match: true,
-    unaccented: false
+    param: :term,
+    extra_term: nil,
+    extra_weight_filter: nil
   )
-    to_tsquery(
-      ts_config: ts_config,
-      term:
-        set_tsquery_weight_filter(
-          term,
-          weight_filter,
-          prefix_match: prefix_match,
-          unaccented: unaccented,
-        ),
-      unaccented: true,
+    normalized = normalize_tsquery_term!(term, param:)
+    build_validated_tsquery(
+      normalized,
+      ts_config:,
+      joiner:,
+      weight_filter:,
+      prefix_match:,
+      param:,
+      extra_term:,
+      extra_weight_filter:,
     )
   end
 
-  def self.to_tsquery(ts_config: nil, term:, joiner: nil, unaccented: false)
-    ts_config = ActiveRecord::Base.connection.quote(ts_config) if ts_config
-    normalized = unaccented ? term.to_s : unaccent(term).to_s
-    escaped_term = "'#{escape_string(normalized.gsub("?", " "))}'"
-    tsquery = "TO_TSQUERY(#{ts_config || default_ts_config}, #{escaped_term})"
-    # PG 14 and up default to using the followed by operator
-    # this restores the old behavior
-    tsquery = "REGEXP_REPLACE(#{tsquery}::text, '<->|<\\d+>', '&', 'g')::tsquery"
-    tsquery = "REPLACE(#{tsquery}::text, '&', '#{escape_string(joiner)}')::tsquery" if joiner
-    tsquery
+  def self.to_tsquery(ts_config: nil, term:, joiner: nil)
+    build_tsquery_sql(unaccent(term).to_s.gsub("?", " "), ts_config:, joiner:)
   end
 
-  def self.set_tsquery_weight_filter(term, weight_filter, prefix_match: true, unaccented: false)
-    term = unaccent(ensure_bounded_tsquery!(term)) unless unaccented
-    "'#{escape_string(term.to_s.gsub("?", " "))}':#{prefix_match ? "*" : ""}#{weight_filter}"
+  def self.set_tsquery_weight_filter(term, weight_filter, prefix_match: true)
+    format_weighted_tsquery_term(normalize_tsquery_term!(term), weight_filter, prefix_match:)
   end
 
   def self.bound_tsquery_term(term)
@@ -1595,21 +1580,7 @@ class Search
     term
   end
 
-  SIMPLE_ASCII_WORDS_REGEX = /\A[A-Za-z0-9\s]+\z/
   SIMPLE_RAW_TSQUERY_REGEX = /\A[A-Za-z0-9]+(?:\s*\|\s*[A-Za-z0-9]+)*\z/
-
-  def self.validate_tsquery_term!(term, param: :term, ts_config: nil, unaccented: false)
-    return if term.blank?
-
-    ensure_bounded_tsquery!(term, param:) unless unaccented
-    normalized = unaccented ? term : unaccent(term)
-    upper_bound = max_ascii_tsquery_operands(normalized)
-    return if upper_bound && upper_bound <= MAX_SEARCH_TERM_WORDS
-
-    operand_count =
-      ts_query_operand_count(ts_query(term: normalized, ts_config: ts_config, unaccented: true))
-    raise Discourse::InvalidParameters.new(param) if operand_count > MAX_SEARCH_TERM_WORDS
-  end
 
   def self.validate_plainto_tsquery!(term, param: :term)
     return if term.blank?
@@ -1648,49 +1619,142 @@ class Search
     ts_query
   end
 
+  def self.normalize_tsquery_term!(term, param: :term)
+    unaccent(ensure_bounded_tsquery!(term, param:)).to_s.gsub("?", " ")
+  end
+  private_class_method :normalize_tsquery_term!
+
+  def self.format_weighted_tsquery_term(normalized, weight_filter, prefix_match: true)
+    "'#{escape_string(normalized)}':#{prefix_match ? "*" : ""}#{weight_filter}"
+  end
+  private_class_method :format_weighted_tsquery_term
+
+  def self.build_tsquery_sql(term, ts_config: nil, joiner: nil)
+    ts_config = ActiveRecord::Base.connection.quote(ts_config) if ts_config
+    escaped_term = "'#{escape_string(term)}'"
+    tsquery = "TO_TSQUERY(#{ts_config || default_ts_config}, #{escaped_term})"
+    # PG 14 and up default to using the followed by operator
+    # this restores the old behavior
+    tsquery = "REGEXP_REPLACE(#{tsquery}::text, '<->|<\\d+>', '&', 'g')::tsquery"
+    tsquery = "REPLACE(#{tsquery}::text, '&', '#{escape_string(joiner)}')::tsquery" if joiner
+    tsquery
+  end
+  private_class_method :build_tsquery_sql
+
+  def self.build_validated_tsquery(
+    normalized,
+    ts_config: nil,
+    joiner: nil,
+    weight_filter: nil,
+    prefix_match: true,
+    param: :term,
+    extra_term: nil,
+    extra_weight_filter: nil,
+    validated: false
+  )
+    weighted = format_weighted_tsquery_term(normalized, weight_filter, prefix_match:)
+    tsquery = build_tsquery_sql(weighted, ts_config:, joiner:)
+    validate_tsquery_operands!(tsquery, normalized, param:) if !validated && normalized.present?
+
+    if extra_term.present?
+      tsquery =
+        append_bounded_tsquery_term(
+          base_tsquery: tsquery,
+          base_weighted: weighted,
+          base_term: normalized,
+          term: extra_term,
+          weight_filter: extra_weight_filter,
+          ts_config:,
+          joiner:,
+          prefix_match:,
+        )
+    end
+
+    tsquery
+  end
+  private_class_method :build_validated_tsquery
+
+  def self.validate_tsquery_operands!(tsquery, normalized, param: :term)
+    upper_bound = max_ascii_tsquery_operands(normalized)
+    return if upper_bound && upper_bound <= MAX_SEARCH_TERM_WORDS
+
+    if ts_query_operand_count(tsquery) > MAX_SEARCH_TERM_WORDS
+      raise Discourse::InvalidParameters.new(param)
+    end
+  end
+  private_class_method :validate_tsquery_operands!
+
   def self.append_bounded_tsquery_term(
     base_tsquery:,
+    base_weighted:,
+    base_term:,
     term:,
     weight_filter:,
+    ts_config: nil,
     joiner: nil,
-    base_term: nil
+    prefix_match: true
   )
     bounded = bound_tsquery_term(unaccent(bound_tsquery_term(term)))
-    candidate =
-      "#{base_tsquery} & #{set_tsquery_weight_filter(bounded, weight_filter, unaccented: true)}"
+    return base_tsquery if bounded.blank?
 
-    if base_term
-      base_bound = max_ascii_tsquery_operands(base_term)
-      term_bound = max_ascii_tsquery_operands(bounded)
-      if base_bound && term_bound && base_bound + term_bound <= MAX_SEARCH_TERM_WORDS
-        return candidate
+    base_bound = max_ascii_tsquery_operands(base_term)
+    term_bound = max_ascii_tsquery_operands(bounded)
+
+    if base_bound && term_bound
+      remaining_budget = MAX_SEARCH_TERM_WORDS - base_bound
+      if remaining_budget >= term_bound
+        combined =
+          "#{base_weighted} & #{format_weighted_tsquery_term(bounded, weight_filter, prefix_match:)}"
+        return build_tsquery_sql(combined, ts_config:, joiner:)
+      elsif remaining_budget > 0
+        kept = take_ascii_words_within_budget(bounded, remaining_budget)
+        if kept.present?
+          combined =
+            "#{base_weighted} & #{format_weighted_tsquery_term(kept, weight_filter, prefix_match:)}"
+          return build_tsquery_sql(combined, ts_config:, joiner:)
+        end
       end
     end
 
-    combined_operands =
-      ts_query_operand_count(to_tsquery(term: candidate, joiner: joiner, unaccented: true))
-    return candidate if combined_operands <= MAX_SEARCH_TERM_WORDS
+    candidate =
+      "#{base_weighted} & #{format_weighted_tsquery_term(bounded, weight_filter, prefix_match:)}"
+    candidate_sql = build_tsquery_sql(candidate, ts_config:, joiner:)
+    combined_operands = ts_query_operand_count(candidate_sql)
+    return candidate_sql if combined_operands <= MAX_SEARCH_TERM_WORDS
 
     words = bounded.split
     remaining = words.length - (combined_operands - MAX_SEARCH_TERM_WORDS)
     return base_tsquery if remaining <= 0
 
     trimmed =
-      "#{base_tsquery} & #{set_tsquery_weight_filter(words.first(remaining).join(" "), weight_filter, unaccented: true)}"
-    if ts_query_operand_count(to_tsquery(term: trimmed, joiner: joiner, unaccented: true)) <=
-         MAX_SEARCH_TERM_WORDS
-      trimmed
-    else
-      base_tsquery
-    end
+      "#{base_weighted} & #{format_weighted_tsquery_term(words.first(remaining).join(" "), weight_filter, prefix_match:)}"
+    trimmed_sql = build_tsquery_sql(trimmed, ts_config:, joiner:)
+    ts_query_operand_count(trimmed_sql) <= MAX_SEARCH_TERM_WORDS ? trimmed_sql : base_tsquery
   end
+  private_class_method :append_bounded_tsquery_term
+
+  def self.take_ascii_words_within_budget(term, budget)
+    used = 0
+    kept = []
+
+    term.split.each do |word|
+      word_bound = max_ascii_tsquery_operands(word)
+      break if used + word_bound > budget
+
+      used += word_bound
+      kept << word
+    end
+
+    kept.join(" ")
+  end
+  private_class_method :take_ascii_words_within_budget
 
   def self.max_ascii_tsquery_operands(term)
     str = term.to_s
     return 0 if str.empty?
     return nil if !str.ascii_only?
 
-    SIMPLE_ASCII_WORDS_REGEX.match?(str) ? str.split.size : str.length
+    str.scan(/[A-Za-z0-9]+/).size + str.count("-")
   end
   private_class_method :max_ascii_tsquery_operands
 
@@ -1705,16 +1769,25 @@ class Search
   end
 
   def ts_query(ts_config = nil, weight_filter: nil, prefix_match: true)
+    config_key = ts_config || Search.ts_config
+    cache_key = [config_key, @term]
+    @validated_ts_configs ||= Set.new
     @ts_query_cache ||= {}
     @ts_query_cache[
       "#{ts_config || default_ts_config} #{@term} #{weight_filter} #{prefix_match}"
-    ] ||= Search.ts_query(
-      term: unaccented_term,
-      ts_config: ts_config,
-      weight_filter: weight_filter,
-      prefix_match: prefix_match,
-      unaccented: true,
-    )
+    ] ||= begin
+      sql =
+        Search.send(
+          :build_validated_tsquery,
+          unaccented_term.to_s,
+          ts_config: ts_config,
+          weight_filter: weight_filter,
+          prefix_match: prefix_match,
+          validated: @validated_ts_configs.include?(cache_key),
+        )
+      @validated_ts_configs << cache_key
+      sql
+    end
   end
 
   def wrap_rows(query)
