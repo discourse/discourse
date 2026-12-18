@@ -19,7 +19,7 @@ describe "Admin Site Setting Category Bulk Action" do
 
     PageObjects::Components::NavigationMenu::Sidebar
       .new
-      .find_section_link("admin_ia_section_login-and-security")
+      .find_section_link("admin_ia_section_moderation")
       .click
 
     expect(settings_page).to have_current_path("/admin/features/site/notifications/settings")
@@ -29,6 +29,6 @@ describe "Admin Site Setting Category Bulk Action" do
 
     dialog.click_no
 
-    expect(settings_page).to have_current_path("/admin/features/login-and-security")
+    expect(settings_page).to have_current_path("/admin/features/moderation")
   end
 end

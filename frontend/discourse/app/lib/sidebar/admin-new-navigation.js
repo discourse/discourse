@@ -222,8 +222,11 @@ export function activeItemId(routeInfo) {
       return route.params.item_id;
     }
   }
-  if (routeInfo.name === "adminAllSettings") {
-    return routeInfo.queryParams?.tab?.split("/")[0];
+  const tabItem =
+    routeInfo.name === "adminAllSettings" &&
+    routeInfo.queryParams?.tab?.split("/")[0];
+  if (tabItem) {
+    return tabItem;
   }
 
   const items = adminIaNavSections()

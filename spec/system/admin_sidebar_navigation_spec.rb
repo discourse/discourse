@@ -56,31 +56,29 @@ describe "Admin | Sidebar Navigation" do
     end
   end
 
-  it "shows a panel header, the pinned links and the feature sections, which can be collapsed" do
+  it "shows a panel header, the pinned links and the feature groups, which can be collapsed" do
     visit("/admin")
     expect(sidebar).to have_panel_header
 
-    expect(link_names("root")).to eq(
+    expect(link_names("root")).to eq(%w[admin_ia_home admin_ia_dashboard])
+    expect(link_names("favorites")).to eq(
       %w[
-        admin_ia_home
-        admin_ia_dashboard
-        admin_ia_history
-        admin_ia_recent_changes
-        admin_review
-        admin_ia_reports
+        admin_ia_favorite_/admin/features/moderation/review
+        admin_ia_favorite_/admin/features/members/users
+        admin_ia_favorite_/admin/features/members/groups
       ],
     )
-    expect(link_names("features")).to include(
-      "admin_ia_all_features",
-      "admin_ia_section_your-site",
-      "admin_ia_section_advanced",
+    expect(link_names("ia_group_community")).to include(
+      "admin_ia_section_moderation",
+      "admin_ia_section_spaces",
+      "admin_ia_feature_composer",
     )
 
     sidebar.toggle_all_sections
-    expect(sidebar).to have_section_collapsed("admin-features")
+    expect(sidebar).to have_section_collapsed("admin-ia_group_community")
 
     sidebar.toggle_all_sections
-    expect(sidebar).to have_section_expanded("admin-features")
+    expect(sidebar).to have_section_expanded("admin-ia_group_community")
   end
 
   context "when on mobile" do
@@ -103,23 +101,20 @@ describe "Admin | Sidebar Navigation" do
     end
   end
 
-  it "highlights Appearance on the themes, components and theme site settings pages" do
+  it "highlights Themes & components on its pages" do
     %w[themes components theme-site-settings].each do |page_name|
       visit("/admin/config/customize/#{page_name}")
 
       expect(page).to have_current_path(
         "/admin/features/appearance/themes-and-components/#{page_name}",
       )
-      expect(page).to have_css(active_link("admin_ia_section_appearance"))
+      expect(page).to have_css(active_link("admin_ia_feature_themes-and-components"))
     end
   end
 
-  it "highlights Advanced on the all settings pages" do
-    visit("/admin/site_settings/category/all_results")
-    expect(page).to have_css(active_link("admin_ia_section_advanced"))
-
+  it "highlights All settings on its page" do
     visit("/admin/all-settings")
-    expect(page).to have_css(active_link("admin_ia_section_advanced"))
+    expect(page).to have_css(active_link("admin_ia_feature_all-settings"))
   end
 
   it "does not show the button to customize sidebar sections, that is only supported in the main panel" do

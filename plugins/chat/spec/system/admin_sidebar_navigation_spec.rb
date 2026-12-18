@@ -12,18 +12,10 @@ describe "Admin Revamp | Sidebar Navigation | Plugin Links" do
 
   it "shows a single link to Chat's section before and after toggling the sidebar" do
     visit("/admin")
-    expect(sidebar).to have_section_link(
-      "Talk together",
-      href: "/admin/features/talk-together",
-      count: 1,
-    )
+    expect(sidebar).to have_section_link("Spaces", href: "/admin/features/spaces", count: 1)
     find(".header-sidebar-toggle").click
     find(".header-sidebar-toggle").click
-    expect(sidebar).to have_section_link(
-      "Talk together",
-      href: "/admin/features/talk-together",
-      count: 1,
-    )
+    expect(sidebar).to have_section_link("Spaces", href: "/admin/features/spaces", count: 1)
   end
 
   it "does not show plugin links in the admin sidebar in safe mode" do

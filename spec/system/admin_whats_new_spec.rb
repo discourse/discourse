@@ -47,13 +47,12 @@ describe "Admin What's New Page" do
       ],
     )
     visit "/admin"
-    expect(sidebar.find_section_link("admin_ia_section_your-site")).to have_css(
+    expect(sidebar.find_section_link("admin_ia_home")).to have_css(
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
     )
-    sidebar.find_section_link("admin_ia_section_your-site").click
-    find(".admin-feature-card[data-feature-id='updates'] .admin-feature-card__link").click
+    visit "/admin/features/site/updates"
     expect(page).to have_css(".admin-feature-item__tab[data-tab-id='what-s-new'] a.active")
-    expect(sidebar.find_section_link("admin_ia_section_your-site")).to have_no_css(
+    expect(sidebar.find_section_link("admin_ia_home")).to have_no_css(
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
     )
   end

@@ -5,19 +5,19 @@ describe "Admin new navigation" do
   let(:settings_page) { PageObjects::Pages::AdminSiteSettings.new }
 
   def section_link(id) = ".sidebar-section-link[data-link-name='admin_ia_section_#{id}']"
+  def feature_link(id) = ".sidebar-section-link[data-link-name='admin_ia_feature_#{id}']"
 
   before { sign_in(admin) }
 
   it "finds a feature from the sidebar and changes one of its settings" do
     visit "/admin"
-    find(section_link("your-site")).click
-    find(".admin-feature-card[data-feature-id='about-your-site'] .admin-feature-card__link").click
+    find(feature_link("about-your-site")).click
     find(".admin-feature-item__tab[data-tab-id='legal'] a").click
 
     settings_page.submit_setting_with_keyboard("tos_url", "https://example.com/tos")
 
     expect(page).to have_current_path("/admin/features/site/about-your-site/legal")
-    expect(page).to have_css("#{section_link("your-site")}.active")
+    expect(page).to have_css("#{feature_link("about-your-site")}.active")
     try_until_success { expect(SiteSetting.tos_url).to eq("https://example.com/tos") }
   end
 
@@ -30,7 +30,7 @@ describe "Admin new navigation" do
     expect(page).to have_css(".admin-all-settings__tab", text: "About your site")
     expect(page).to have_css("[data-setting='site_contact_group_name']")
     expect(page).to have_no_css("[data-setting='tos_url']")
-    expect(page).to have_css("#{section_link("your-site")}.active")
+    expect(page).to have_css("#{feature_link("about-your-site")}.active")
 
     find(".admin-all-settings__back").click
     expect(page).to have_current_path("/admin/features/site/about-your-site/general")
@@ -55,8 +55,8 @@ describe "Admin new navigation" do
 
     expect(page).to have_current_path("/admin/users/#{user.id}/#{user.username}")
     expect(page).to have_css(".display-row.username")
-    expect(page).to have_css("#{section_link("people")}.active")
-    expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/people']")
+    expect(page).to have_css("#{feature_link("users")}.active")
+    expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/members']")
 
     page.go_back
     expect(page).to have_current_path("#{users_tab}?list=new")
@@ -74,7 +74,7 @@ describe "Admin new navigation" do
 
     expect(page).to have_css(".edit-site-text__key")
     expect(page).to have_current_path(%r{\A/admin/customize/site_texts/})
-    expect(page).to have_css("#{section_link("member-experience")}.active")
+    expect(page).to have_css("#{feature_link("localization")}.active")
     expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/site/localization']")
   end
 
@@ -168,6 +168,7 @@ describe "Admin new navigation" do
   end
 
   it "reorders Favorites by dragging them in the sidebar" do
+    admin.upsert_custom_fields(AdminFavoritePage::SEEDED_CUSTOM_FIELD => true)
     AdminFavoritePage.create!(user: admin, url: "/admin/backups", title: "Backups", position: 1)
     AdminFavoritePage.create!(user: admin, url: "/admin/badges", title: "Badges", position: 2)
     visit "/admin"
@@ -207,7 +208,9 @@ describe "Admin new navigation" do
   it "reviews flagged posts without leaving the admin" do
     Fabricate(:reviewable_flagged_post)
     visit "/admin"
-    find(".sidebar-section-link[data-link-name='admin_review']").click
+    find(
+      ".sidebar-section-link[data-link-name='admin_ia_favorite_/admin/features/moderation/review']",
+    ).click
 
     expect(page).to have_current_path("/admin/features/moderation/review/queue")
     expect(page).to have_css(".admin-feature-tab__page-embed .review-item")

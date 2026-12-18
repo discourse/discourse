@@ -3,18 +3,18 @@
 module PageObjects
   module Pages
     class AdminLoginAndAuthentication < PageObjects::Pages::Base
-      SECTION = "/admin/features/login-and-security"
+      SECTION = "/admin/features/login-and-authentication"
 
       # Today's tab names → [feature, tab] in the admin navigation.
       TABS = {
-        "authenticators" => %w[login-and-authentication social-logins],
-        "discourseconnect" => %w[login-and-authentication discourseconnect],
-        "oauth2" => %w[login-providers oauth2],
-        "oidc" => %w[login-providers openid-connect],
+        "authenticators" => %w[social-login google],
+        "discourseconnect" => %w[single-sign-on discourseconnect],
+        "oauth2" => %w[single-sign-on oauth2],
+        "oidc" => %w[single-sign-on openid-connect],
       }
 
       def visit(tab = nil)
-        page.visit(tab ? tab_path(tab) : "#{SECTION}/login-and-authentication")
+        page.visit(tab ? tab_path(tab) : "#{SECTION}/sign-up-and-login")
         self
       end
 

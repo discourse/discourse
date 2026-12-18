@@ -15,6 +15,6 @@ describe "Admin search for chat pages" do
     send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "/"])
     command_center.fill_query("incoming webhooks")
 
-    expect(command_center).to have_item("admin:feature:talk-together/chat/incoming-webhooks")
+    expect(command_center).to have_item("admin:feature:spaces/chat/incoming-webhooks")
   end
 end

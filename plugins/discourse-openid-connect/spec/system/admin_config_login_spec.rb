@@ -24,11 +24,11 @@ describe "Admin Config Login and Authentication OIDC tab" do
     send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "/"])
     command_center.fill_query("openid connect")
     find(
-      ".command-center-modal [data-command-id='admin:feature:login-and-security/login-providers/openid-connect']",
+      ".command-center-modal [data-command-id='admin:feature:login-and-authentication/single-sign-on/openid-connect']",
     ).click
 
     expect(page).to have_current_path(
-      "/admin/features/login-and-security/login-providers/openid-connect",
+      "/admin/features/login-and-authentication/single-sign-on/openid-connect",
     )
   end
 end

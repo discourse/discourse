@@ -18,7 +18,7 @@ describe "Admin Customize Themes" do
   describe "when visiting the page to customize a single theme" do
     it "keeps the sidebar link active and lets admins update both color schemes" do
       theme_page.visit(theme)
-      expect(sidebar).to have_active_link("admin_ia_section_appearance")
+      expect(sidebar).to have_active_link("admin_ia_feature_themes-and-components")
 
       light_settings = find(".theme-settings__light-color-scheme")
       dark_settings = find(".theme-settings__dark-color-scheme")
