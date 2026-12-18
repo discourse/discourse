@@ -277,12 +277,14 @@ module DiscourseAi
           user_ids | allowed_chat.pluck(:user_id)
         end
 
-        Oneboxer.register_local_handler(
-          "discourse_ai/ai_bot/shared_ai_conversations",
-        ) do |url, route|
-          if route[:action] == "show" && share_key = route[:share_key]
-            if conversation = SharedAiConversation.find_by(share_key: share_key)
-              conversation.onebox if conversation.publicly_visible?
+        plugin.reloadable_patch do
+          Oneboxer.register_local_handler(
+            "discourse_ai/ai_bot/shared_ai_conversations",
+          ) do |url, route|
+            if route[:action] == "show" && share_key = route[:share_key]
+              if conversation = SharedAiConversation.find_by(share_key: share_key)
+                conversation.onebox if conversation.publicly_visible?
+              end
             end
           end
         end

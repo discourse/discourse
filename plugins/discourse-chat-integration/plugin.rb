@@ -30,6 +30,11 @@ after_initialize do
   require_relative "app/services/problem_check/channel_errors"
   require_relative "app/services/problem_check/telegram_webhook_secret_missing"
 
+  register_topic_custom_field_type(
+    DiscourseChatIntegration::Provider::SlackProvider::THREAD_LEGACY,
+    :string,
+  )
+
   register_problem_check ProblemCheck::ChannelErrors
   register_problem_check ProblemCheck::TelegramWebhookSecretMissing
 
