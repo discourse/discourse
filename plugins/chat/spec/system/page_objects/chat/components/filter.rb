@@ -8,20 +8,12 @@ module PageObjects
           locator(".chat-channel__filter-bar")
         end
 
-        def available?
-          filter = locator(".c-navbar__filter")
-          filter.wait_for(state: "visible")
-          filter.visible?
-        end
-
         def not_available?
-          filter = locator(".c-navbar__filter")
-          filter.wait_for(state: "hidden")
-          filter.hidden?
+          PageObjects::Pages::ChatChannel.new.has_no_navbar_action?("search")
         end
 
         def toggle
-          locator(".c-navbar__filter").click(position: { x: 0, y: 25 }) # avoid mini profiler
+          PageObjects::Pages::ChatChannel.new.click_navbar_action("search")
           self
         end
 

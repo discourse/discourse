@@ -1,4 +1,8 @@
 import { withPluginApi } from "discourse/lib/plugin-api";
+import {
+  registerChatChannelNavbarAction,
+  resetChatChannelNavbarActions,
+} from "discourse/plugins/chat/discourse/lib/chat-channel-navbar-actions";
 import { registerChatComposerButton } from "discourse/plugins/chat/discourse/lib/chat-composer-buttons";
 import {
   registerTranscriptSourceType,
@@ -83,6 +87,30 @@ import { addChatDrawerStateCallback } from "discourse/plugins/chat/discourse/ser
  *   displayed() {
  *     return this.site.mobileView && this.canAttachUploads;
  *   }
+ * });
+ */
+
+/**
+ * Register an action in the chat channel navbar. A single visible action renders as an
+ * icon button, two or more are grouped in a menu.
+ *
+ * @memberof PluginApi
+ * @instance
+ * @function registerChatChannelNavbarAction
+ * @param {Object} options
+ * @param {string} options.id - The id of the action
+ * @param {string} options.icon - A valid icon name, eg: "discourse-sparkles"
+ * @param {string} options.label - A translatable key, used as the menu label or the button title, eg: "foo.bar"
+ * @param {function} options.action - Called with the channel when the action is triggered
+ * @param {function} [options.displayed] - Called with the channel, return false to hide the action
+ * @example
+ *
+ * api.registerChatChannelNavbarAction({
+ *   id: "foo",
+ *   icon: "star",
+ *   label: "foo.bar",
+ *   displayed: (channel) => channel.isOpen,
+ *   action: (channel) => console.log(channel.id),
  * });
  */
 
@@ -223,6 +251,14 @@ export default {
         });
       }
 
+      if (!apiPrototype.hasOwnProperty("registerChatChannelNavbarAction")) {
+        Object.defineProperty(apiPrototype, "registerChatChannelNavbarAction", {
+          value(navbarAction) {
+            registerChatChannelNavbarAction(navbarAction);
+          },
+        });
+      }
+
       if (!apiPrototype.hasOwnProperty("addChatDrawerStateCallback")) {
         Object.defineProperty(apiPrototype, "addChatDrawerStateCallback", {
           value(callback) {
@@ -297,5 +333,6 @@ export default {
   teardown() {
     resetTranscriptSourceTypes();
     resetChatSounds();
+    resetChatChannelNavbarActions();
   },
 };

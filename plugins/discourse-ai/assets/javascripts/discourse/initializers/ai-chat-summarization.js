@@ -1,5 +1,4 @@
 import { apiInitializer } from "discourse/lib/api";
-import ChatChannelSummaryButton from "../components/chat-channel-summary-button.gjs";
 import ChatChannelSummaryPanel from "../components/chat-channel-summary-panel.gjs";
 
 export default apiInitializer((api) => {
@@ -15,6 +14,17 @@ export default apiInitializer((api) => {
     return;
   }
 
-  api.renderInOutlet("chat-channel-navbar-actions", ChatChannelSummaryButton);
+  const chatChannelSummary = api.container.lookup(
+    "service:chat-channel-summary"
+  );
+
+  api.registerChatChannelNavbarAction({
+    id: "ai-summary",
+    icon: "discourse-sparkles",
+    label: "discourse_ai.summarization.chat.title",
+    displayed: (channel) =>
+      Boolean(channel?.messageListMeta?.can_summarize_chat),
+    action: (channel) => chatChannelSummary.toggle(channel.id),
+  });
   api.renderInOutlet("chat-channel-above-messages", ChatChannelSummaryPanel);
 });

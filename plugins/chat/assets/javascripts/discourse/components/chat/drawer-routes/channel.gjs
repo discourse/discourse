@@ -46,19 +46,15 @@ export default class ChatDrawerRoutesChannel extends Component {
           <navbar.BackButton @route={{this.backBtnRoute}} />
           <navbar.ChannelTitle @channel={{@model.channel}} />
           <navbar.Actions as |a|>
-            {{#if this.canSearchChat}}
-              <a.Filter
-                @channel={{@model.channel}}
-                @isFiltering={{this.isFiltering}}
-                @onToggleFilter={{this.toggleIsFiltering}}
-              />
-            {{/if}}
-
-            <a.PinnedMessagesButton @channel={{@model.channel}} />
             <a.ThreadsListButton @channel={{@model.channel}} />
             <PluginOutlet
               @name="chat-channel-navbar-actions"
               @outletArgs={{lazyHash channel=@model.channel}}
+            />
+            <a.ChannelMenu
+              @canSearchChat={{this.canSearchChat}}
+              @channel={{@model.channel}}
+              @onToggleFilter={{this.toggleIsFiltering}}
             />
             <a.ToggleDrawerButton />
             <a.FullPageButton />

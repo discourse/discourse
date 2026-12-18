@@ -290,11 +290,24 @@ module PageObjects
       end
 
       def has_no_search_button?
-        has_no_css?(".c-navbar__filter")
+        has_no_navbar_action?("search")
       end
 
-      def has_no_star_button?
-        has_no_css?(".c-navbar__star-channel-button")
+      def click_navbar_action(id)
+        target = find(".c-navbar__#{id}-btn, .c-navbar__channel-menu-trigger")
+        target.click
+        if target[:class].include?("c-navbar__channel-menu-trigger")
+          find(".c-navbar__channel-menu .c-navbar__#{id}-btn").click
+        end
+        self
+      end
+
+      def has_no_navbar_action?(id)
+        if has_css?(".c-navbar__channel-menu-trigger", wait: 0)
+          find(".c-navbar__channel-menu-trigger").click
+          return has_no_css?(".c-navbar__channel-menu .c-navbar__#{id}-btn")
+        end
+        has_no_css?(".c-navbar__#{id}-btn")
       end
 
       def has_onboarding_banner_below_header?

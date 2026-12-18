@@ -241,13 +241,11 @@ RSpec.describe "Chat pinned messages" do
     find(".chat-pinned-bar__dismiss").click
     expect(page).to have_no_css(".chat-pinned-bar")
 
-    # the navbar button reappears as the way back to the pins panel
-    find(".c-navbar__pinned-messages-btn").click
+    channel_page.click_navbar_action("pins")
     find(".chat-pinned-messages-list__show").click
 
     expect(page).to have_no_css(".c-routes.--channel-pins")
     expect(page).to have_css(".chat-pinned-bar")
-    expect(page).to have_no_css(".c-navbar__pinned-messages-btn")
   end
 
   it "lets a user who can manage pins hide the bar without unpinning" do
@@ -260,11 +258,10 @@ RSpec.describe "Chat pinned messages" do
     # the message stays pinned for everyone else
     expect(channel.pinned_messages.count).to eq(1)
 
-    find(".c-navbar__pinned-messages-btn").click
+    channel_page.click_navbar_action("pins")
     find(".chat-pinned-messages-list__show").click
 
     expect(page).to have_css(".chat-pinned-bar")
-    expect(page).to have_no_css(".c-navbar__pinned-messages-btn")
   end
 
   it "toggles the pins panel from the bar and hides the bar without unpinning" do
