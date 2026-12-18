@@ -100,6 +100,19 @@ RSpec.describe UserApiKey::DeviceAuth::Crypto do
         )
       end
     end
+
+    it "rejects RSA keys whose public exponent exceeds MAX_RSA_EXPONENT_BITS" do
+      oversized_exponent_der =
+        OpenSSL::ASN1::Sequence.new(
+          [OpenSSL::ASN1::Integer.new(key.public_key.n), OpenSSL::ASN1::Integer.new((2**33) + 1)],
+        ).to_der
+      oversized_exponent_pem =
+        "-----BEGIN RSA PUBLIC KEY-----\n#{[oversized_exponent_der].pack("m")}-----END RSA PUBLIC KEY-----\n"
+
+      expect { described_class.parse_public_key!(oversized_exponent_pem) }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+    end
   end
 
   describe ".validate_payload_size!" do
