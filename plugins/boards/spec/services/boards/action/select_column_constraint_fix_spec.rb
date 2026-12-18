@@ -67,7 +67,25 @@ RSpec.describe Boards::Action::SelectColumnConstraintFix do
       hidden = Fabricate(:private_category, group: Fabricate(:group))
       board.update!(category_ids: [hidden.id])
 
-      expect { fix }.to raise_error(Discourse::InvalidParameters)
+      expect(fix).to be_nil
+    end
+
+    context "when the editor cannot assign topics" do
+      fab!(:acting_user, :trust_level_4)
+
+      it "keeps an eligible active assignee when choosing between categories" do
+        skip("requires discourse-assign") unless defined?(Assignment)
+
+        SiteSetting.assign_enabled = true
+        SiteSetting.assign_allowed_on_groups = ""
+        assignee = Fabricate(:admin)
+        Fabricate(:topic_assignment, topic:, assigned_to: assignee)
+        first = Fabricate(:category)
+        board.update!(category_ids: [first.id, Fabricate(:category).id])
+        column.update!(move_to_assigned: assignee.username)
+
+        expect(fix).to eq(category_id: first.id)
+      end
     end
   end
 end

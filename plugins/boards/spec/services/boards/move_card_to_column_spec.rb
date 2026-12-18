@@ -28,93 +28,6 @@ RSpec.describe Boards::MoveCardToColumn do
     end
   end
 
-  describe described_class::Source do
-    subject(:result) { described_class.call(column:, params:, guardian: acting_user.guardian) }
-
-    fab!(:acting_user, :user)
-    fab!(:board, :boards_board)
-    fab!(:column) { Fabricate(:boards_column, board:) }
-    fab!(:topic)
-
-    let(:params) do
-      Boards::MoveCardToColumn::Contract.new(board_id: board.id, column_id: column.id, topic_id:)
-    end
-    let(:topic_id) { topic.id }
-
-    before { enable_current_plugin }
-
-    it "returns no source card when the topic has no cards on the board" do
-      Fabricate(:boards_topic_card, topic:)
-
-      expect(result).to eq(card: nil, topic:)
-    end
-
-    it "selects the only card on the board when it is in another column" do
-      source_card = Fabricate(:boards_topic_card, board:, topic:)
-
-      expect(result).to eq(card: source_card, topic:)
-    end
-
-    it "prefers a card in the destination even when the topic has other cards" do
-      Fabricate(:boards_topic_card, board:, topic:)
-      destination_card = Fabricate(:boards_topic_card, column:, topic:)
-
-      expect(result).to eq(card: destination_card, topic:)
-    end
-
-    it "rejects an ambiguous topic when no card is in the destination" do
-      Fabricate(:boards_topic_card, board:, topic:)
-      Fabricate(:boards_topic_card, board:, topic:)
-
-      expect { result }.to raise_error(
-        Discourse::InvalidParameters,
-        I18n.t("boards.errors.ambiguous_topic_card"),
-      )
-    end
-
-    it "rejects another user's unlisted topic" do
-      topic.update!(visible: false)
-
-      expect { result }.to raise_error(Discourse::NotFound)
-    end
-
-    context "when the requested topic is a private message the actor can read" do
-      fab!(:private_message) { Fabricate(:private_message_topic, user: acting_user) }
-
-      let(:topic_id) { private_message.id }
-
-      it "rejects the source" do
-        expect { result }.to raise_error(Discourse::NotFound)
-      end
-    end
-
-    context "with a card ID" do
-      fab!(:card) { Fabricate(:boards_card, board:) }
-
-      let(:params) do
-        Boards::MoveCardToColumn::Contract.new(board_id: board.id, column_id: column.id, card_id:)
-      end
-      let(:card_id) { card.id }
-
-      it "selects a floater by its ID" do
-        expect(result).to eq(card:, topic: nil)
-      end
-
-      it "rejects a card from another board" do
-        params.card_id = Fabricate(:boards_card).id
-
-        expect { result }.to raise_error(ActiveRecord::RecordNotFound)
-      end
-
-      it "rejects a card pointing to a deleted topic" do
-        params.card_id = Fabricate(:boards_topic_card, board:, topic:).id
-        topic.update_columns(deleted_at: Time.current)
-
-        expect { result }.to raise_error(Discourse::NotFound)
-      end
-    end
-  end
-
   describe ".call" do
     subject(:result) { described_class.call(params:, **dependencies) }
 
@@ -161,6 +74,27 @@ RSpec.describe Boards::MoveCardToColumn do
       it { is_expected.to fail_a_policy(:can_write_board) }
     end
 
+    context "when a board editor was silenced after their guardian was created" do
+      fab!(:acting_user, :user)
+
+      before do
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+      end
+
+      it "rejects the move after checking the actor again under the lock" do
+        expect(dependencies[:guardian].can_write_board?(board)).to be(true)
+        User.find(acting_user.id).update_columns(silenced_till: 1.day.from_now)
+
+        expect(result).to fail_a_policy(:can_write_board)
+        expect(destination.cards).to be_empty
+      end
+    end
+
     context "when the destination belongs to another board" do
       fab!(:other_column, :boards_column)
 
@@ -169,10 +103,66 @@ RSpec.describe Boards::MoveCardToColumn do
       it { is_expected.to fail_to_find_a_model(:column) }
     end
 
-    context "when the topic has been deleted" do
-      fab!(:topic, :deleted_topic)
+    context "when the requested card belongs to another board" do
+      fab!(:other_card, :boards_card)
 
-      it { is_expected.to fail_to_find_a_model(:source) }
+      let(:params) { super().except(:topic_id).merge(card_id: other_card.id) }
+
+      it { is_expected.to fail_to_find_a_model(:requested_card) }
+    end
+
+    context "when the requested card points to a deleted topic" do
+      fab!(:card) { Fabricate(:boards_topic_card, column: source, topic:) }
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id) }
+
+      before { topic.update_columns(deleted_at: Time.current) }
+
+      it { is_expected.to fail_to_find_a_model(:topic) }
+    end
+
+    context "when the requested topic is a private message the actor can read" do
+      fab!(:private_message) { Fabricate(:private_message_topic, user: acting_user) }
+
+      let(:params) { super().merge(topic_id: private_message.id) }
+
+      it { is_expected.to fail_to_find_a_model(:topic) }
+    end
+
+    context "when a board editor requests another user's unlisted topic" do
+      fab!(:acting_user, :user)
+
+      before do
+        topic.update!(visible: false)
+        Fabricate(
+          :access_control_list_with_users,
+          target: board,
+          permission: "edit",
+          users: [acting_user],
+        )
+      end
+
+      it { is_expected.to fail_a_policy(:can_discover_topic) }
+    end
+
+    context "when several cards match the topic and none is in the destination" do
+      fab!(:card) { Fabricate(:boards_topic_card, column: source, topic:) }
+      fab!(:other_card) { Fabricate(:boards_topic_card, board:, topic:) }
+
+      it "rejects the ambiguous move" do
+        expect(result).to fail_to_find_a_model(:source_card)
+        expect(destination.cards).to be_empty
+        expect(board.cards.where(topic:)).to contain_exactly(card, other_card)
+      end
+
+      it "moves the selected card when given its ID" do
+        params.delete(:topic_id)
+        params[:card_id] = card.id
+
+        expect(result).to run_successfully
+        expect(result[:card]).to eq(card)
+        expect(destination.cards).to contain_exactly(card)
+      end
     end
 
     context "when an administrator moves an unlisted topic to a tagged column" do
@@ -196,7 +186,7 @@ RSpec.describe Boards::MoveCardToColumn do
         board.update!(tag_ids: [source.tag_id])
       end
 
-      it { is_expected.to fail_to_find_a_model(:constraint_fix) }
+      it { is_expected.to fail_a_policy(:can_fix_constraints) }
     end
 
     context "when an older card is evicted from a full tagged column" do
@@ -216,6 +206,29 @@ RSpec.describe Boards::MoveCardToColumn do
         expect(destination.cards).to contain_exactly(card)
         expect(messages.sole.data).to include(type: "board_updated")
       end
+    end
+
+    it "returns the topic with its public assignment post after moving an existing card" do
+      skip("requires discourse-assign") unless defined?(Assignment)
+
+      assignee = Fabricate(:user)
+      group = Fabricate(:group)
+      group.add(assignee)
+      SiteSetting.assign_enabled = true
+      SiteSetting.assign_allowed_on_groups = group.id
+      SiteSetting.assigns_public = true
+      destination.update!(move_to_assigned: assignee.username)
+      card = Fabricate(:boards_topic_card, column: source, topic:)
+
+      post_number = topic.highest_post_number + 1
+
+      expect(result).to run_successfully
+      expect(result[:card]).to eq(card)
+      expect(topic.reload.posts.find_by(post_number:)).to have_attributes(
+        action_code: "assigned",
+        post_type: Post.types[:small_action],
+      )
+      expect(result[:card].topic.highest_post_number).to eq(topic.highest_post_number)
     end
 
     context "when a rejected move would make a private topic public and assign it" do
@@ -258,8 +271,8 @@ RSpec.describe Boards::MoveCardToColumn do
 
       it "rolls back the move and assignment without notifying anyone when the caller commits" do
         expect { messages }.not_to change { ActionMailer::Base.deliveries.size }
-        expect(result).to fail_to_find_a_model(:card)
-        expect(result["result.model.card"].exception.message).to include(
+        expect(result).to fail_with_exception(Discourse::InvalidParameters)
+        expect(result["result.try.default"].exception.message).to include(
           I18n.t("boards.errors.topic_outside_column_retention_limit"),
         )
         expect(board.reload.name).to eq("Renamed by the caller")
@@ -310,7 +323,9 @@ RSpec.describe Boards::MoveCardToColumn do
     end
 
     context "when the topic has no card on the board" do
-      it "records the creation and refreshes the board for its owners" do
+      fab!(:other_board_card) { Fabricate(:boards_topic_card, topic:) }
+
+      it "creates a card even if the topic has a card on another board" do
         expect(messages.sole.user_ids).to include(board.created_by_id)
         expect(result).to run_successfully
         expect(result[:changed]).to be(true)
@@ -324,12 +339,14 @@ RSpec.describe Boards::MoveCardToColumn do
 
     context "when the card is already in the destination" do
       fab!(:card) { Fabricate(:boards_topic_card, column: destination, topic:) }
+      fab!(:other_card) { Fabricate(:boards_topic_card, column: source, topic:) }
 
       let(:params) { super().merge(constraint_fix: true) }
 
-      it "reports an unchanged placement without broadcasting" do
+      it "prefers the destination card and reports an unchanged placement without broadcasting" do
         expect(messages).to be_empty
         expect(result).to run_successfully
+        expect(result[:card]).to eq(card)
         expect(result[:changed]).to be(false)
         expect(Boards::CardHistory.where(card:)).to be_empty
       end
@@ -349,7 +366,67 @@ RSpec.describe Boards::MoveCardToColumn do
       end
     end
 
-    context "when the card moves again before the caller commits" do
+    context "when a tagged destination still contains a card outside the retention limit" do
+      fab!(:tag)
+      fab!(:topic) { Fabricate(:topic_with_op, tags: [tag], bumped_at: 1.day.ago) }
+      fab!(:older_topic) { Fabricate(:topic_with_op, tags: [tag], bumped_at: 2.days.ago) }
+      fab!(:card) { Fabricate(:boards_topic_card, column: destination, topic:) }
+      fab!(:older_card) { Fabricate(:boards_topic_card, column: destination, topic: older_topic) }
+
+      let(:messages) do
+        MessageBus.track_publish do
+          stub_const(Boards::TopicSync, :MAX_CARDS_PER_COLUMN, 1) { result }
+        end
+      end
+
+      before { destination.update!(tag:) }
+
+      it "replays a valid placement without pruning the older card or publishing any messages" do
+        expect(messages).to be_empty
+        expect(result).to run_successfully
+        expect(result[:changed]).to be(false)
+        expect(destination.cards).to contain_exactly(card, older_card)
+      end
+
+      it "rejects a replay of the stale placement without publishing any messages" do
+        params[:topic_id] = older_topic.id
+
+        expect(messages).to be_empty
+        expect(result).to fail_with_exception(Discourse::InvalidParameters)
+        expect(destination.cards).to contain_exactly(card, older_card)
+      end
+    end
+
+    context "when a floater is already in the destination" do
+      fab!(:card) { Fabricate(:boards_card, column: destination) }
+      fab!(:tag)
+
+      let(:params) { super().except(:topic_id).merge(card_id: card.id) }
+
+      before { destination.update!(tag:) }
+
+      it "adds the column tag without moving the card" do
+        position = card.position
+
+        events = DiscourseEvent.track_events(:boards_card_moved) { result }
+
+        expect(result).to run_successfully
+        expect(result[:changed]).to be(true)
+        expect(result[:card]).to eq(card)
+        expect(card.reload).to have_attributes(position:, tag_ids: [tag.id])
+        expect(events).to be_empty
+      end
+
+      it "reports an unchanged placement when the floater already has the column tag" do
+        card.update!(tag_ids: [tag.id])
+
+        expect(messages).to be_empty
+        expect(result).to run_successfully
+        expect(result[:changed]).to be(false)
+      end
+    end
+
+    context "when moving a floater inside a caller transaction" do
       fab!(:card) { Fabricate(:boards_card, column: source) }
 
       let(:params) { super().except(:topic_id).merge(card_id: card.id) }
@@ -364,6 +441,19 @@ RSpec.describe Boards::MoveCardToColumn do
           end
 
         expect(events).to be_empty
+      end
+
+      it "keeps the card payload off the board channel when the caller clears access grants" do
+        published =
+          MessageBus.track_publish(channel) do
+            Boards::Card.transaction(requires_new: true) do
+              expect(result).to run_successfully
+              board.access_control_lists.delete_all
+            end
+          end
+
+        expect(card.reload.column).to eq(destination)
+        expect(published).to be_empty
       end
     end
   end

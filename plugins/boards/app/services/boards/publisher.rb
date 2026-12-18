@@ -36,7 +36,7 @@ module Boards
       previous_column_id:,
       acting_user:
     )
-      DB.after_commit do
+      after_commit do
         board = Board.open.find_by(id: board_id)
         card = board&.cards&.find_by(id: card_id, column_id:)
         next unless card
@@ -52,11 +52,6 @@ module Boards
         if card.topic
           publish_topic_memberships_changed!(card.topic, client_id: nil, refresh_stream: true)
         end
-      rescue StandardError => error
-        Discourse.warn_exception(
-          error,
-          message: "Boards: failed to publish placement of card #{card_id}",
-        )
       end
     end
 

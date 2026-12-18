@@ -29,8 +29,9 @@ module Boards
     end
 
     def reconcile!
-      apply_category_and_tags!
+      changed = apply_category_and_tags!
       apply_assignment! if @assigner && @changes.new_category
+      changed
     end
 
     private
@@ -46,13 +47,14 @@ module Boards
       editing_tags = missing_tags || selection&.changed?
       @guardian.ensure_can_edit_tags!(@topic) if editing_tags
       constraint_error! unless @column.board.matches_constraints?(@changes)
-      return unless @changes.new_category || editing_tags
+      return false unless @changes.new_category || editing_tags
 
       if missing_tags || (selection && !selection.valid?)
         raise Discourse::InvalidParameters.new(I18n.t("boards.errors.column_tags_not_applied"))
       end
 
       @changes.new_category ? revise_category! : selection.apply
+      true
     end
 
     def revise_category!
@@ -89,7 +91,7 @@ module Boards
         return @assigner.unassign_all
       end
 
-      assignee = User.find_by_username(name) || Group.find_by(name:)
+      assignee = @column.configured_assignee
       return if !@changes.new_category && @assigner.assigned_to?(assignee)
 
       @guardian.ensure_can_edit!(@topic) unless @changes.new_category

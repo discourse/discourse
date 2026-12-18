@@ -3,6 +3,7 @@
 module Boards
   class MoveCardToColumn
     include Service::Base
+    include BoardWriteLock
 
     options { attribute :skip_workflows, :boolean, default: false }
 
@@ -14,70 +15,26 @@ module Boards
       attribute :constraint_fix, :boolean, default: false
 
       validates :board_id, :column_id, presence: true
-      validate :validate_ids
-      validate :validate_source
+      validate :positive_ids, :single_source
 
       private
 
-      def validate_ids
+      def positive_ids
+        # Integer attributes coerce values like "3x" and 3.5 to valid record IDs.
         raw_attributes
           .slice("board_id", "column_id", "card_id", "topic_id")
           .each do |name, value|
             next if value.nil? || value == ""
 
-            if (value.is_a?(Integer) || value.is_a?(String)) &&
-                 Integer(value.to_s, 10, exception: false)&.positive?
-              next
-            end
-
-            errors.add(name, :invalid)
+            id = Integer(value.to_s, 10, exception: false)
+            errors.add(name, :invalid) unless id&.positive?
           end
       end
 
-      def validate_source
+      def single_source
         if card_id.present? == topic_id.present?
           errors.add(:base, I18n.t("boards.errors.move_card_source_required"))
         end
-      end
-    end
-
-    class Source < Service::ActionBase
-      option :column
-      option :params
-      option :guardian
-
-      def call
-        cards = column.board.cards
-        if params.card_id
-          card = cards.find(params.card_id)
-          return { card:, topic: nil } if card.floater?
-
-          return { card:, topic: discoverable_topic!(card.topic) }
-        end
-
-        topic = discoverable_topic!(Topic.find_by(id: params.topic_id))
-        { card: select_topic_card(cards.where(topic:)), topic: }
-      end
-
-      private
-
-      def discoverable_topic!(topic)
-        if !topic || topic.trashed? || topic.private_message? ||
-             !guardian.can_discover_topic?(topic)
-          raise Discourse::NotFound
-        end
-        topic
-      end
-
-      def select_topic_card(cards)
-        destination_card = cards.find_by(column:)
-        return destination_card if destination_card
-
-        matches = cards.limit(2).to_a
-        if matches.size > 1
-          raise Discourse::InvalidParameters.new(I18n.t("boards.errors.ambiguous_topic_card"))
-        end
-        matches.first
       end
     end
 
@@ -92,12 +49,15 @@ module Boards
         step :lock_board
         policy :can_write_board
         model :column
-        model :source
+        model :requested_card, optional: true
+        model :topic, optional: true
+        policy :can_discover_topic
+        model :source_card, :resolve_source_card, optional: true
         only_if(:tagged_topic?) { step :verify_column_visibility }
-        model :constraint_fix, optional: true
-        model :card, :place_card
+        model :constraint_fix, :select_constraint_fix, optional: true
+        policy :can_fix_constraints
+        only_if(:changing_column?) { step :place_card }
         only_if(:same_column?) { step :reconcile_card }
-        only_if(:topic_card?) { step :verify_placement }
       end
     end
 
@@ -111,129 +71,133 @@ module Boards
     end
 
     def can_write_board(board:, guardian:)
-      guardian.authenticated? && !guardian.is_silenced? && !board.archived? &&
-        Board.with_any_acl_permissions(guardian, %w[edit manage]).exists?(board.id)
-    end
-
-    def lock_board(board:)
-      board.lock_for_card_changes!
+      guardian.authenticated? && guardian.can_write_board?(board)
     end
 
     def fetch_column(board:, params:)
       board.columns.find_by(id: params.column_id)
     end
 
-    def fetch_source(column:, params:, guardian:)
-      Source.call(column:, params:, guardian:)
+    def fetch_requested_card(board:, params:)
+      board.cards.find(params.card_id) if params.card_id
     end
 
-    def tagged_topic?(column:, source:)
-      column.tag_id && source[:topic]
+    def fetch_topic(params:, requested_card:)
+      return if requested_card&.floater?
+
+      Topic.listable_topics.find(requested_card&.topic_id || params.topic_id)
     end
 
-    def verify_column_visibility(column:, source:)
-      fail!(I18n.t("boards.errors.unlisted_topic_in_tagged_column")) unless source[:topic].visible?
-      unless SiteSetting.tagging_enabled || source[:topic].tag_ids.include?(column.tag_id)
+    def can_discover_topic(topic:, guardian:)
+      !topic || guardian.can_discover_topic?(topic)
+    end
+
+    def resolve_source_card(board:, column:, requested_card:, topic:)
+      return requested_card if requested_card
+
+      matches =
+        board.cards.where(topic:).in_order_of(:column_id, [column.id], filter: false).limit(2).to_a
+      if matches.many? && matches.first.column_id != column.id
+        raise Discourse::InvalidParameters.new(I18n.t("boards.errors.ambiguous_topic_card"))
+      end
+      matches.first
+    end
+
+    def tagged_topic?(column:, topic:)
+      column.tag_id && topic
+    end
+
+    def verify_column_visibility(column:, topic:)
+      fail!(I18n.t("boards.errors.unlisted_topic_in_tagged_column")) unless topic.visible?
+      unless SiteSetting.tagging_enabled || column.matches_topic?(topic)
         fail!(I18n.t("boards.errors.column_tags_not_applied"))
       end
     end
 
-    def fetch_constraint_fix(params:, column:, source:, guardian:)
-      if params.constraint_fix && source[:topic]
-        Action::SelectColumnConstraintFix.call(topic: source[:topic], column:, guardian:)
-      end
+    def select_constraint_fix(params:, column:, topic:, guardian:)
+      return {} unless params.constraint_fix && topic
+
+      Action::SelectColumnConstraintFix.call(topic:, column:, guardian:)
     end
 
-    def same_column?(source:, column:)
-      source[:card]&.column_id == column.id
+    def can_fix_constraints(constraint_fix:)
+      !constraint_fix.nil?
     end
 
-    def place_card(source:, column:, guardian:, constraint_fix:, options:)
-      return source[:card] if same_column?(source:, column:)
+    def changing_column?(source_card:, column:)
+      !same_column?(source_card:, column:)
+    end
 
-      params = { board_id: column.board_id, column_id: column.id }
+    def place_card(params:, source_card:, guardian:, constraint_fix:, options:)
+      destination = params.slice(:board_id, :column_id)
       # The placement publishes a single board refresh, including any evictions.
       move_options = {
         constraint_fix:,
         skip_workflows: options.skip_workflows,
         publish_evictions: false,
       }
-      result =
-        if source[:card]
-          UpdateCard.call(
-            guardian:,
-            params: params.merge(id: source[:card].id),
-            options: move_options,
-          )
-        else
-          CreateCard.call(
-            guardian:,
-            params: params.merge(topic_id: source[:topic].id),
-            options: move_options,
-          )
-        end
+      if source_card
+        destination[:id] = source_card.id
+        result = UpdateCard.call(guardian:, params: destination, options: move_options)
+      else
+        destination[:topic_id] = params.topic_id
+        result = CreateCard.call(guardian:, params: destination, options: move_options)
+      end
+      fail!(I18n.t("boards.errors.move_card_failed")) unless result.success?
+
+      context[:card] = result[:card]
       context[:changed] = true
-      result[:card] if result.success?
+    end
+
+    def same_column?(source_card:, column:)
+      source_card&.column_id == column.id
     end
 
     # Replaying a move shouldn't change the card's position or reapply the column's status.
-    def reconcile_card(card:, column:, guardian:, constraint_fix:, options:)
-      if card.floater?
-        LooseCardTagMutator.apply_to_card!(card:, column:)
-        context[:changed] = card.tag_ids_changed?
-        card.update!(updated_by_id: guardian.user.id) if card.tag_ids_changed?
+    def reconcile_card(source_card:, topic:, column:, guardian:, constraint_fix:, options:, params:)
+      context[:card] = source_card
+      if source_card.floater?
+        LooseCardTagMutator.apply_to_card!(card: source_card, column:)
+        changed = source_card.tag_ids_changed?
+        source_card.update!(updated_by_id: guardian.user.id) if changed
       else
-        topic = card.topic
         changes =
           ColumnTopicChanges.new(
             topic:,
             column:,
             guardian:,
             constraint_fix:,
-            apply_category: !constraint_fix.nil?,
+            apply_category: params.constraint_fix,
           )
-        original = [topic.category_id, topic.tag_ids.sort]
-        TopicMutator.new(
-          topic:,
+        changed =
+          TopicMutator.new(
+            topic:,
+            column:,
+            guardian:,
+            changes:,
+            skip_workflows: options.skip_workflows,
+          ).reconcile!
+        TopicSync.ensure_placement!(
+          card: source_card,
           column:,
           guardian:,
-          changes:,
-          skip_workflows: options.skip_workflows,
-        ).reconcile!
-        context[:changed] = original != [topic.reload.category_id, topic.tag_ids.sort]
+          prune: changed,
+          publish_evictions: false,
+        )
       end
-    end
-
-    def topic_card?(card:)
-      card.topic_id.present?
-    end
-
-    def verify_placement(card:, column:, source:, guardian:, changed:)
-      card.reload
-      raise Discourse::NotFound unless guardian.can_discover_topic?(card.topic)
-
-      if column.tag_id && changed
-        # New and moved cards have already been checked by CreateCard or UpdateCard.
-        if same_column?(source:, column:)
-          TopicSync.enforce_column_retention!(card:, column:, publish_update: false)
-        end
-      elsif !TopicSync.retains_card?(card)
-        raise Discourse::InvalidParameters.new(
-                I18n.t("boards.errors.topic_does_not_match_constraints"),
-              )
-      end
+      context[:changed] = changed
     end
 
     def placement_changed?(changed:)
       changed
     end
 
-    def publish_placement(card:, source:, guardian:)
+    def publish_placement(card:, source_card:, guardian:)
       Publisher.publish_placement_after_commit(
         board_id: card.board_id,
         column_id: card.column_id,
         card_id: card.id,
-        previous_column_id: source[:card]&.column_id,
+        previous_column_id: source_card&.column_id,
         acting_user: guardian.user,
       )
     end

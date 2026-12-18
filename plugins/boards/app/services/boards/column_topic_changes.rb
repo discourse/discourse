@@ -14,24 +14,22 @@ module Boards
       end
 
       @current_tag_ids = topic.tag_ids
-      requested_ids =
-        ColumnTagResolver.resolve_tag_ids(
-          current_tag_ids: @current_tag_ids | extra_tag_ids,
-          column:,
-        )
+      candidate_ids = @current_tag_ids | extra_tag_ids
+      requested_ids = ColumnTagResolver.resolve_tag_ids(current_tag_ids: candidate_ids, column:)
 
-      # A tag removed with a sibling column may also be the required parent of
-      # a destination tag. Prefer an explicit repair over the previous parent.
-      if ((@current_tag_ids | extra_tag_ids) - requested_ids).any?
+      # TagSelection adds mandatory parents implicitly. Only choose between alternatives
+      # when removing a sibling column tag would otherwise add every possible parent.
+      if (candidate_ids - requested_ids).any?
         parents =
           DiscourseTagging.missing_tag_parents(
             requested_ids,
             category: new_category || topic.category,
           )
         requested_ids |=
-          parents.values.flat_map do |ids|
-            (ids & extra_tag_ids).presence || (ids & @current_tag_ids)
-          end
+          parents
+            .values
+            .select(&:many?)
+            .flat_map { |ids| (ids & extra_tag_ids).presence || (ids & @current_tag_ids) }
       end
 
       tags_changed = requested_ids.sort != @current_tag_ids.sort
