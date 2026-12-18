@@ -1,0 +1,6 @@
+name: Measure test CPU time
+description: Record cumulative CPU time after checkout and after cache cleanup
+runs:
+  using: node24
+  main: read.cjs
+  post: read.cjs

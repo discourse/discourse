@@ -113,7 +113,11 @@ jobs:
 
     steps:
       - name: Set working directory owner
-        run: chown root:root .
+        run: |
+          echo "CI clock $(getconf CLK_TCK)"
+          grep '^cpu ' /proc/stat
+          echo "CI CPUs $(grep -c '^cpu[0-9]' /proc/stat)"
+          chown root:root .
 
       - name: Set RSpec worker counts
         if: matrix.build_type != 'frontend'
@@ -137,6 +141,10 @@ jobs:
           # Fail stalled fetches so checkout retries them
           GIT_HTTP_LOW_SPEED_LIMIT: 1000
           GIT_HTTP_LOW_SPEED_TIME: 30
+
+      - name: Measure CPU after checkout and cache cleanup
+        uses: ./.github/actions/test-cpu
+        continue-on-error: true
 
       - name: Log Ruby version and YJIT status
         run: |
@@ -208,7 +216,7 @@ jobs:
           done
 
       - name: Pull compatible versions of plugins
-        if: (matrix.target == 'official-plugins' || matrix.target == 'plugins') && (github.ref_name != 'main' && github.base_ref != 'main')
+        if: (matrix.target == 'official-plugins' || matrix.target == 'plugins') && (github.ref_name != 'main' && github.base_ref != 'main' && github.ref_name != 'tgxworld/measure-tests-cpu')
         run: LOAD_PLUGINS=0 bin/rake plugin:pull_compatible_all
 
       # Plugins with a Gemfile get their gems installed into vendor/plugin-gems
@@ -341,6 +349,10 @@ jobs:
         if: matrix.build_type == 'backend' || matrix.build_type == 'system'
         run: find . -name node_modules -type d -prune -not -path './tmp/*' -print0 | xargs -0 rm -rf
 
+      - name: Measure CPU before tests
+        run: node .github/actions/test-cpu/read.cjs
+        continue-on-error: true
+
       - name: Core RSpec
         if: matrix.build_type == 'backend' && matrix.target == 'core'
         run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --use-runtime-info --format=progress
@@ -430,6 +442,11 @@ jobs:
           CHECKOUT_TIMEOUT: 10
         run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --use-runtime-info --format documentation tmp/themes/*/spec/system themes/*/spec/system
 
+      - name: Measure CPU after tests
+        if: always()
+        run: node .github/actions/test-cpu/read.cjs
+        continue-on-error: true
+
       - name: Prepare JS deprecation reports
         if: always() && env.PUBLISH_JS_DEPRECATION_REPORT == '1' && (matrix.build_type == 'frontend' || matrix.build_type == 'system')
         run: |
@@ -462,7 +479,7 @@ jobs:
 
       - name: Check for flaky tests report
         id: check-flaky-spec-report
-        if: github.repository == 'discourse/discourse' && github.ref_name == 'main' && env.DISCOURSE_TURBO_RSPEC_RETRY_AND_LOG_FLAKY_TESTS == '1'
+        if: github.repository == 'discourse/discourse' && (github.ref_name == 'main' || (github.head_ref || github.ref_name) == 'tgxworld/measure-tests-cpu') && env.DISCOURSE_TURBO_RSPEC_RETRY_AND_LOG_FLAKY_TESTS == '1'
         run: |
           if [ -f tmp/turbo_rspec_flaky_tests.json ]; then
             echo "exists=true" >> $GITHUB_OUTPUT
@@ -525,10 +542,16 @@ jobs:
           overwrite: true
 
   merge:
-    if: github.event_name == 'push' && github.repository == 'discourse/discourse' && github.ref == 'refs/heads/main'
+    if: github.repository == 'discourse/discourse' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.head_ref || github.ref_name) == 'tgxworld/measure-tests-cpu')
     runs-on: ubuntu-latest
     needs: build
     steps:
+      - name: Measure runner CPU before reporting
+        run: |
+          echo "CI clock $(getconf CLK_TCK)"
+          grep '^cpu ' /proc/stat
+          echo "CI CPUs $(grep -c '^cpu[0-9]' /proc/stat)"
+
       - name: Check for artifacts to merge
         id: check-artifacts
         env:
@@ -557,3 +580,10 @@ jobs:
           name: flaky-test-reports
           pattern: flaky-test-reports-*
           delete-merged: true
+
+      - name: Measure runner CPU after reporting
+        if: always()
+        run: |
+          echo "CI clock $(getconf CLK_TCK)"
+          grep '^cpu ' /proc/stat
+          echo "CI CPUs $(grep -c '^cpu[0-9]' /proc/stat)"
