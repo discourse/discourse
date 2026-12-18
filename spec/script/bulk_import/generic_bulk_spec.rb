@@ -2117,10 +2117,10 @@ if generic_import_dependencies_available
         source_db.execute("UPDATE users SET username = ?, name = ?", [user.username, user.name])
         user.user_profile.update!(bio_raw: "Source bio")
         source_db.execute("UPDATE users SET location = 'Toronto'")
-        expect(UsernameChanger).not_to receive(:new)
-        expect(Jobs::ChangeDisplayName).not_to receive(:new)
-        expect(Post).not_to receive(:rebake_all_quoted_posts)
-        expect(importer).not_to receive(:pre_cook)
+        allow(UsernameChanger).to receive(:new).and_call_original
+        allow(Jobs::ChangeDisplayName).to receive(:new).and_call_original
+        allow(Post).to receive(:rebake_all_quoted_posts).and_call_original
+        allow(importer).to receive(:pre_cook).and_call_original
 
         stub_const(described_class, :UPDATE_EXISTING_USERS, true) do
           importer.import_users
@@ -2128,6 +2128,10 @@ if generic_import_dependencies_available
         end
 
         expect(user.user_profile.reload.location).to eq("Toronto")
+        expect(UsernameChanger).not_to have_received(:new)
+        expect(Jobs::ChangeDisplayName).not_to have_received(:new)
+        expect(Post).not_to have_received(:rebake_all_quoted_posts)
+        expect(importer).not_to have_received(:pre_cook)
       end
 
       it "replaces bio upload references without losing the profile background" do
