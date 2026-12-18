@@ -8,6 +8,7 @@ describe "Admin User Fields" do
   let(:user_fields_page) { PageObjects::Pages::AdminUserFields.new }
   let(:page_header) { PageObjects::Components::DPageHeader.new }
 
+  # parity: user-fields.happy-path
   it "correctly saves user fields" do
     user_fields_page.visit
     expect(page_header).to be_visible
@@ -20,6 +21,7 @@ describe "Admin User Fields" do
     expect(user_fields_page).to have_user_field("Occupation")
   end
 
+  # parity: user-fields.validation
   it "displays an error when missing required fields" do
     user_fields_page.visit
 
@@ -28,6 +30,7 @@ describe "Admin User Fields" do
     expect(user_fields_page.form.field("description")).to have_errors("Required")
   end
 
+  # parity: user-fields.required.editable-after-signup
   it "makes sure new required fields are editable after signup" do
     user_fields_page.visit
     user_fields_page.click_add_field
@@ -46,6 +49,7 @@ describe "Admin User Fields" do
     expect(form).to have_field(editable_label, checked: true, disabled: false, visible: :all)
   end
 
+  # parity: user-fields.signup
   it "makes sure fields are available on signup when they have to" do
     user_fields_page.visit
     user_fields_page.click_add_field
@@ -72,6 +76,7 @@ describe "Admin User Fields" do
     expect(form).to have_field(show_on_signup_label, checked: true, disabled: true, visible: :all)
   end
 
+  # parity: user-fields.required.retroactive-confirm
   it "requires confirmation when applying required fields retroactively" do
     user_fields_page.visit
     user_fields_page.add_field(
@@ -88,6 +93,7 @@ describe "Admin User Fields" do
   context "when editing an existing user field" do
     fab!(:user_field) { Fabricate(:user_field, requirement: "for_all_users") }
 
+    # parity: user-fields.required.no-confirm-when-all
     it "does not require confirmation if the field already applies to all users" do
       user_fields_page.visit
       user_fields_page.click_edit
@@ -110,6 +116,7 @@ describe "Admin User Fields" do
 
     before { SiteSetting.enable_new_reordering_controls = true }
 
+    # parity: user-fields.mobile.row-controls
     it "keeps each row's controls anchored to its own row on mobile", mobile: true do
       user_fields_page.visit
 
@@ -124,6 +131,7 @@ describe "Admin User Fields" do
       expect(escaped).to eq(0)
     end
 
+    # parity: user-fields.reorder.handle
     it "sizes the drag handle column to the handle" do
       user_fields_page.visit
 
