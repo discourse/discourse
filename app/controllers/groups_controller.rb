@@ -327,7 +327,8 @@ class GroupsController < ApplicationController
     render json: success_json.merge!(usernames: result[:usernames], emails: result[:emails])
   rescue GroupMemberAdder::EmailsNotAllowed,
          GroupMemberAdder::TooManyUsers,
-         GroupMemberAdder::AlreadyMembers => error
+         GroupMemberAdder::AlreadyMembers,
+         Invite::UserExists => error
     render_json_error(error.message)
   rescue RateLimiter::LimitExceeded => error
     render_json_error(

@@ -76,6 +76,17 @@ describe GroupMemberAdder do
       expect(group.reload.users).to include(user)
     end
 
+    it "invites staged addresses without resolving the account for a group owner" do
+      owner.update!(trust_level: TrustLevel[2])
+      Group.refresh_automatic_groups_for_user!(owner)
+      staged_user = Fabricate(:staged)
+
+      result = described_class.add(owner.guardian, group, emails: staged_user.email)
+
+      expect(result[:usernames]).to be_empty
+      expect(Invite.find_by!(email: staged_user.email, invited_by: owner).groups).to eq([group])
+    end
+
     it "invites unknown email addresses to the forum with the group preassigned" do
       result = described_class.add(admin.guardian, group, emails: "newcomer@example.com")
 
