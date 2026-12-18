@@ -79,6 +79,8 @@ const COVERED_SETTINGS = [
 const COVERED_PAGES = [
   "adminConfig.about",
   "adminConfig.adminWelcomeBanner",
+  "adminConfig.categoryManagement.index",
+  "adminConfig.categoryManagement.settings",
   "adminConfig.colorPalettes.index",
   "adminConfig.fonts",
   "adminConfig.login.authenticators",
@@ -244,5 +246,23 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       ["/admin/features/login-and-security/login-providers/openid-connect"],
     ]);
     resetAdminFeatures();
+  });
+
+  test("all categories open the Categories tab; a category type stays", function (assert) {
+    const route = this.owner.lookup(
+      "route:adminConfig.categoryManagement.type"
+    );
+    const replaceWith = sinon.stub(route.router, "replaceWith");
+    const to = (category_type_id) => ({
+      ...routeInfo("adminConfig.categoryManagement.type"),
+      params: { category_type_id },
+    });
+
+    route.beforeModel({ to: to("all") });
+    route.beforeModel({ to: to("support") });
+
+    assert.deepEqual(replaceWith.args, [
+      ["/admin/features/talk-together/discussion/categories"],
+    ]);
   });
 });

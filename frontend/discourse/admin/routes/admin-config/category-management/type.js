@@ -1,10 +1,14 @@
 import { service } from "@ember/service";
 import { allCategoriesType } from "discourse/admin/lib/category-management-types";
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 import { i18n } from "discourse-i18n";
 
-export default class AdminConfigCategoryManagementTypeRoute extends DiscourseRoute {
+// All categories open Talk together › Discussion › Categories; a category
+// type's list (no tab shows it) stays on today's page.
+export default class AdminConfigCategoryManagementTypeRoute extends FeatureTabRedirectRoute {
   @service site;
+
+  ownPageOnly = true;
 
   model(params) {
     if (params.category_type_id === "all") {

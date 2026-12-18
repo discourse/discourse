@@ -1,21 +1,26 @@
-import Route from "@ember/routing/route";
 import { service } from "@ember/service";
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
+import DiscourseRoute from "discourse/routes/discourse";
 
 // Today's pages live in feature tabs: their routes only send the URL, with
 // its query string, to the tab named by `featureTab` (section, item, tab),
 // or else to the tab that covers the route in the registry. Going by URL
 // keeps params only the tab's lists read (e.g. a status filter) and opens
 // the tab as the URL says, not with filters left from an earlier visit.
-export default class FeatureTabRedirectRoute extends Route {
+export default class FeatureTabRedirectRoute extends DiscourseRoute {
   @service router;
 
   featureTab = [];
 
+  // For routes with pages no tab shows (a third-party login provider, a
+  // category type): open a tab only if it shows this page, not one that
+  // covers a parent route.
+  ownPageOnly = false;
+
   beforeModel(transition) {
     const featureTab = this.featureTab.length
       ? this.featureTab
-      : coveringTab(transition.to);
+      : coveringTab(transition.to, this.ownPageOnly);
     if (!featureTab) {
       return;
     }
@@ -34,7 +39,10 @@ export default class FeatureTabRedirectRoute extends Route {
   }
 }
 
-function coveringTab(routeInfo) {
+function coveringTab(routeInfo, ownPageOnly) {
   const found = featureTabForRoute(routeInfo);
-  return found && [found.section.id, found.item.id, found.tab.id];
+  if (!found || (ownPageOnly && found.route !== routeInfo)) {
+    return;
+  }
+  return [found.section.id, found.item.id, found.tab.id];
 }
