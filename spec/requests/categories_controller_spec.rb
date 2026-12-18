@@ -2256,7 +2256,7 @@ RSpec.describe CategoriesController do
         )
       end
 
-      it "rejects a nested ids param that would bypass the limit" do
+      it "returns 400 when ids contains non-scalar values" do
         ids = 3.times.map { |index| Fabricate(:category, name: "Find nested #{index}").id }
 
         stub_const(CategoriesController, "MAX_CATEGORIES_LIMIT", 2) do
