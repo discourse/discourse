@@ -92,15 +92,25 @@ RSpec.describe "Anonymous public chat channels" do
     expect(sidebar).to have_no_section("community")
   end
 
-  context "when flagging messages" do
+  context "when using message actions" do
     let(:anonymous_flag_modal) { PageObjects::Modals::AnonymousFlag.new }
+    let(:cdp) { PageObjects::CDP.new }
 
-    it "doesn't offer visitors a flag action by default" do
+    it "shows only the Copy link button by default and copies the message URL" do
       chat_page.visit_channel(public_channel)
-      channel_page.expand_message_actions(existing_message)
+      cdp.allow_clipboard
+      message = channel_page.hover_message(existing_message)
 
-      expect(page).to have_css("[data-value='copyLink']")
-      expect(page).to have_no_css("[data-value='flag']")
+      within(message.find(".chat-message-actions")) do
+        expect(page).to have_no_css(".more-buttons")
+        expect(page).to have_no_button(I18n.t("js.chat.flag"))
+        click_button(I18n.t("js.chat.copy_link"))
+      end
+
+      cdp.clipboard_has_text?(
+        "/chat/c/-/#{public_channel.id}/#{existing_message.id}",
+        strict: false,
+      )
     end
 
     let(:expected_description) do
@@ -120,7 +130,12 @@ RSpec.describe "Anonymous public chat channels" do
       SiteSetting.allow_all_users_to_flag_illegal_content = true
 
       chat_page.visit_channel(public_channel)
-      channel_page.messages.flag(existing_message)
+      message = channel_page.hover_message(existing_message)
+      within(message.find(".chat-message-actions")) do
+        expect(page).to have_no_css(".more-buttons")
+        expect(page).to have_button(I18n.t("js.chat.copy_link"))
+        click_button(I18n.t("js.chat.flag"))
+      end
 
       expect(anonymous_flag_modal.body).to have_content(expected_description)
     end
