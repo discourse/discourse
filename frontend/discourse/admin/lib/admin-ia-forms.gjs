@@ -36,6 +36,7 @@ import AdminFeatureRobotsTxt from "discourse/admin/components/admin-feature-robo
 import AdminFeatureSearchLogs from "discourse/admin/components/admin-feature-search-logs";
 import AdminFeatureSiteTexts from "discourse/admin/components/admin-feature-site-texts";
 import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-feature-staff-action-logs";
+import AdminFeatureTagGroups from "discourse/admin/components/admin-feature-tag-groups";
 import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes";
 import AdminFeatureUpcomingChanges from "discourse/admin/components/admin-feature-upcoming-changes";
 import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
@@ -144,6 +145,7 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureCategories,
     embedsPage: true,
   },
+  "discussion/tags": { component: AdminFeatureTagGroups, embedsPage: true },
   "dashboard/highlights": {
     component: AdminFeatureDashboard,
     embedsPage: true,

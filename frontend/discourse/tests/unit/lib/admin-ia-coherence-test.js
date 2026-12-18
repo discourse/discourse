@@ -17,10 +17,6 @@ const OUTSIDE_ADMIN = [
 // All settings is its own page by design: every setting, filtered by tab.
 const OWN_PAGE = ["all-settings/settings"];
 
-// Tabs that still send you to today's page with a "Manage …" button; each
-// should fold into its tab, so this list only shrinks.
-const MANAGE_NOT_FOLDED_YET = ["discussion/tags"];
-
 const items = ADMIN_IA_SECTIONS.flatMap((section) => section.items);
 
 module("Unit | Lib | admin IA coherence", function () {
@@ -36,7 +32,7 @@ module("Unit | Lib | admin IA coherence", function () {
     assert.deepEqual(leaving, [...OUTSIDE_ADMIN, ...OWN_PAGE].sort());
   });
 
-  test("no tab sends you to today's page with a Manage button, apart from the listed ones", function (assert) {
+  test("no tab sends you to today's page with a Manage button", function (assert) {
     const jumping = items
       .flatMap((item) =>
         (item.tabs ?? [])
@@ -45,6 +41,6 @@ module("Unit | Lib | admin IA coherence", function () {
       )
       .sort();
 
-    assert.deepEqual(jumping, MANAGE_NOT_FOLDED_YET);
+    assert.deepEqual(jumping, []);
   });
 });
