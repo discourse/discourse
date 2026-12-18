@@ -217,6 +217,162 @@ RSpec.describe Admin::BackupsController do
         expect(response.headers["Content-Disposition"]).to match(/attachment; filename/)
       end
 
+      it "rejects null and blank tokens when no emailed token exists" do
+        EmailBackupToken.del(admin.id)
+        create_backup_files(backup_filename)
+
+        [nil, "", " "].each do |token|
+          get "/admin/backups/#{backup_filename}.json", params: { token: token }, as: :json
+
+          expect(response.status).to eq(422)
+        end
+      end
+
+      it "rejects a null token when no backup resume grant exists" do
+        EmailBackupToken.set(admin.id)
+        create_backup_files(backup_filename)
+
+        Discourse.redis.del(BackupDownloadResumeToken.key(admin.id, backup_filename))
+
+        get "/admin/backups/#{backup_filename}.json",
+            params: {
+              token: nil,
+            },
+            headers: {
+              "Range" => "bytes=5-",
+            },
+            as: :json
+
+        expect(response.status).to eq(422)
+      end
+
+      it "rejects a malformed Range header when using a resume grant" do
+        token = EmailBackupToken.set(admin.id)
+        create_backup_files(backup_filename)
+
+        get "/admin/backups/#{backup_filename}.json", params: { token: token }
+        expect(response.status).to eq(200)
+
+        get "/admin/backups/#{backup_filename}.json",
+            params: {
+              token: token,
+            },
+            headers: {
+              "Range" => "not-a-byte-range",
+            }
+
+        expect(response.status).to eq(422)
+      end
+
+      it "does not allow reusing a token for another full backup download" do
+        token = EmailBackupToken.set(admin.id)
+        create_backup_files(backup_filename)
+
+        get "/admin/backups/#{backup_filename}.json", params: { token: token }
+        expect(response.status).to eq(200)
+
+        get "/admin/backups/#{backup_filename}.json", params: { token: token }
+
+        expect(response.status).to eq(422)
+      end
+
+      it "does not allow resuming a different backup with the same token" do
+        token = EmailBackupToken.set(admin.id)
+        create_backup_files(backup_filename, backup_filename2)
+
+        get "/admin/backups/#{backup_filename}.json", params: { token: token }
+        expect(response.status).to eq(200)
+
+        get "/admin/backups/#{backup_filename2}.json",
+            params: {
+              token: token,
+            },
+            headers: {
+              "Range" => "bytes=5-",
+            }
+
+        expect(response.status).to eq(422)
+      end
+
+      it "allows resuming a local backup download with a range request" do
+        token = EmailBackupToken.set(admin.id)
+        create_backup_files(backup_filename)
+
+        get "/admin/backups/#{backup_filename}.json", params: { token: token }
+        expect(response.status).to eq(200)
+
+        get "/admin/backups/#{backup_filename}.json",
+            params: {
+              token: token,
+            },
+            headers: {
+              "Range" => "bytes=5-",
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.headers["Content-Disposition"]).to match(/attachment; filename/)
+      end
+
+      it "logs a resumed backup download only once" do
+        token = EmailBackupToken.set(admin.id)
+        create_backup_files(backup_filename)
+
+        expect do
+          get "/admin/backups/#{backup_filename}.json", params: { token: token }
+        end.to change { UserHistory.where(action: UserHistory.actions[:backup_download]).count }.by(
+          1,
+        )
+
+        expect do
+          get "/admin/backups/#{backup_filename}.json",
+              params: {
+                token: token,
+              },
+              headers: {
+                "Range" => "bytes=5-",
+              }
+        end.not_to change { UserHistory.where(action: UserHistory.actions[:backup_download]).count }
+
+        expect(response.status).to eq(200)
+      end
+
+      it "does not create a resume grant for a remote backup" do
+        setup_s3
+        SiteSetting.s3_backup_bucket = "test-backup-bucket"
+        SiteSetting.backup_location = BackupLocationSiteSetting::S3
+        token = EmailBackupToken.set(admin.id)
+        source = "https://example.com/backups/#{backup_filename}?presigned=true"
+        backup =
+          BackupFile.new(
+            filename: backup_filename,
+            size: 11,
+            last_modified: Time.zone.now,
+            source: source,
+          )
+
+        store = instance_double(BackupRestore::BackupStore, remote?: true)
+        allow(store).to receive(:file).with(
+          backup_filename,
+          include_download_source: true,
+        ).and_return(backup)
+        allow(BackupRestore::BackupStore).to receive(:create).and_return(store)
+
+        get "/admin/backups/#{backup_filename}.json", params: { token: token }
+
+        expect(response).to redirect_to(source)
+        expect(BackupDownloadResumeToken.compare(admin.id, backup_filename, token)).to eq(false)
+
+        get "/admin/backups/#{backup_filename}.json",
+            params: {
+              token: token,
+            },
+            headers: {
+              "Range" => "bytes=5-",
+            }
+
+        expect(response.status).to eq(422)
+      end
+
       it "returns 422 when token is bad" do
         get "/admin/backups/#{backup_filename}.json", params: { token: "bad_value" }
 
@@ -998,13 +1154,34 @@ RSpec.describe Admin::BackupsController do
           Jobs::DownloadBackupEmail.jobs.size
         }.by(1)
 
-        job_args = Jobs::DownloadBackupEmail.jobs.last["args"].first
+        job = Jobs::DownloadBackupEmail.jobs.last
+        expect(job["queue"]).to eq("default")
+
+        job_args = job["args"].first
         expect(job_args["user_id"]).to eq(admin.id)
+        expect(job_args["backup_filename"]).to eq(backup_filename)
         expect(job_args["backup_file_path"]).to eq(
           "http://www.example.com/admin/backups/#{backup_filename}",
         )
 
         expect(response.status).to eq(200)
+      end
+
+      it "keeps remote backup emails on the critical queue" do
+        backup = BackupFile.new(filename: backup_filename, size: 11, last_modified: Time.zone.now)
+
+        store = instance_double(BackupRestore::BackupStore, remote?: true)
+
+        allow(store).to receive(:file).with(backup_filename).and_return(backup)
+        allow(BackupRestore::BackupStore).to receive(:create).and_return(store)
+
+        put "/admin/backups/#{backup_filename}.json"
+
+        expect(response.status).to eq(200)
+
+        job = Jobs::DownloadBackupEmail.jobs.last
+        expect(job["queue"]).to eq("critical")
+        expect(job["args"].first["backup_filename"]).to be_nil
       end
 
       it "works even when backups are disabled" do
