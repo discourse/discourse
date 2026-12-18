@@ -110,6 +110,18 @@ module("Unit | Service | desktop-notifications", function (hooks) {
     assert.true(service.isEnabledPush);
   });
 
+  test("a resumed page without a service worker keeps push on", async function (assert) {
+    sinon.restore();
+    sinon.stub(Notification, "permission").get(() => "granted");
+    sinon.stub(navigator.serviceWorker, "controller").get(() => null);
+    const service = this.owner.lookup("service:desktop-notifications");
+
+    await service.recheckPush();
+
+    assert.true(service.isEnabledPush);
+    assert.false(service.isPushRestorePending, "alerts are not shown twice");
+  });
+
   test("a resumed app does not check push without an opt-in", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "false");
     const service = this.owner.lookup("service:desktop-notifications");

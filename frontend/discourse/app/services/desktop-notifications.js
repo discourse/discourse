@@ -10,6 +10,7 @@ import KeyValueStore from "discourse/lib/key-value-store";
 import {
   consentPromptDismissedKey,
   hasPushChoice,
+  isPushNotificationsEnabled,
   isPushNotificationsSupported,
   keyValueStore as pushNotificationKeyValueStore,
   register as registerPushNotifications,
@@ -106,7 +107,7 @@ export default class DesktopNotificationsService extends Service {
   // Installed apps can be resumed for days without loading the page again.
   async recheckPush() {
     if (
-      this.#hasPushChoice &&
+      isPushNotificationsEnabled(this.currentUser) &&
       Date.now() - this.#lastPushCheck > PUSH_CHECK_INTERVAL
     ) {
       await this.restorePush();
