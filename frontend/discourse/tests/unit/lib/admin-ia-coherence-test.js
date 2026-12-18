@@ -13,11 +13,7 @@ const OUTSIDE_ADMIN = [
 
 // Admin pages that still open on their own, with their own breadcrumb and
 // URL. Remove a tab from here once it renders inside its feature page.
-const NOT_IN_PLACE_YET = [
-  "all-settings/settings",
-  "email-settings/appearance",
-  "localization/site-texts",
-];
+const NOT_IN_PLACE_YET = ["all-settings/settings", "email-settings/appearance"];
 
 const items = ADMIN_IA_SECTIONS.flatMap((section) => section.items);
 

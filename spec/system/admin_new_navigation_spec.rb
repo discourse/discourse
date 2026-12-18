@@ -65,11 +65,18 @@ describe "Admin new navigation" do
     expect(page).to have_current_path("#{users_tab}?list=new")
   end
 
-  it "opens today's page for tabs it doesn't embed, keeping its section active" do
-    visit "/admin/features/member-experience/localization"
-    find(".admin-feature-item__tab[data-tab-id='site-texts'] a").click
+  it "searches site texts in their tab and edits one under the feature's breadcrumbs" do
+    site_texts = PageObjects::Pages::AdminSiteTexts.new
+    visit "/admin/features/member-experience/localization/site-texts"
+    site_texts.search("js.skip_to_main_content")
 
-    expect(page).to have_current_path(%r{\A/admin/customize/site_texts})
+    expect(site_texts).to have_translation_key("js.skip_to_main_content")
+    expect(page).to have_current_path(/q=js.skip_to_main_content/)
+
+    first(".site-text-edit").click
+
+    expect(page).to have_css(".edit-site-text__key")
+    expect(page).to have_current_path(%r{\A/admin/customize/site_texts/})
     expect(page).to have_css("#{section_link("member-experience")}.active")
     expect(page).to have_css(
       ".d-breadcrumbs__item a[href='/admin/features/member-experience/localization']",

@@ -14,32 +14,40 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked filter = null;
   @tracked filters = null;
   @tracked list = null;
+  @tracked locale = null;
+  @tracked onlySelectedLocale = null;
+  @tracked outdated = null;
+  @tracked overridden = null;
+  @tracked q = null;
   @tracked range = null;
   @tracked start_date = null;
+  @tracked theme_id = null;
   @tracked type = null;
+  @tracked untranslated = null;
 
   queryParams = [
     "end_date",
     "filter",
     "filters",
     "list",
+    "locale",
+    "onlySelectedLocale",
+    "outdated",
+    "overridden",
+    "q",
     "range",
     "start_date",
+    "theme_id",
     "type",
+    "untranslated",
   ];
 
   get tabQueryParams() {
-    const { end_date, filter, filters, list, range, start_date, type } = this;
-    return {
-      ...this.router.currentRoute?.queryParams,
-      end_date,
-      filter,
-      filters,
-      list,
-      range,
-      start_date,
-      type,
-    };
+    const params = { ...this.router.currentRoute?.queryParams };
+    for (const name of this.queryParams) {
+      params[name] = this[name];
+    }
+    return params;
   }
 
   @action

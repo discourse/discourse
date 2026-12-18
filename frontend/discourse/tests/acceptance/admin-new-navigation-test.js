@@ -280,6 +280,22 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .hasAttribute("data-backup-filename", "backup.tar.gz");
   });
 
+  test("site texts search in their tab, filters in the tab's URL", async function (assert) {
+    await visit("/admin/customize/site_texts");
+
+    const tabUrl = "/admin/features/member-experience/localization/site-texts";
+    assert.strictEqual(currentURL(), tabUrl);
+    assert.dom(".d-page-header").exists({ count: 1 });
+    assert.dom(".admin-feature-item .site-text").exists();
+
+    await fillIn(".admin-feature-item .site-text-search", "Test");
+    await click(".d-filter-controls__toggle-filters");
+    await click("#toggle-overridden");
+
+    assert.strictEqual(currentURL(), `${tabUrl}?overridden=true&q=Test`);
+    assert.dom(".site-text:not(.overridden)").doesNotExist();
+  });
+
   test("today's reports list opens in the Reports tab", async function (assert) {
     pretender.get("/admin/reports", () =>
       response({ reports: [{ type: "signups", title: "Signups" }] })

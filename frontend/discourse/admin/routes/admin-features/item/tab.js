@@ -9,9 +9,16 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
     end_date: { replace: true },
     filter: { replace: true },
     filters: { replace: true },
+    locale: { replace: true },
+    onlySelectedLocale: { replace: true },
+    outdated: { replace: true },
+    overridden: { replace: true },
+    q: { replace: true },
     range: { replace: true },
     start_date: { replace: true },
+    theme_id: { replace: true },
     type: { replace: true },
+    untranslated: { replace: true },
   };
 
   model(params) {

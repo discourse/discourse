@@ -30,6 +30,7 @@ import AdminFeatureReviewQueue from "discourse/admin/components/admin-feature-re
 import AdminFeatureReviewSettings from "discourse/admin/components/admin-feature-review-settings";
 import AdminFeatureRobotsTxt from "discourse/admin/components/admin-feature-robots-txt";
 import AdminFeatureSearchLogs from "discourse/admin/components/admin-feature-search-logs";
+import AdminFeatureSiteTexts from "discourse/admin/components/admin-feature-site-texts";
 import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-feature-staff-action-logs";
 import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes";
 import AdminFeatureUpcomingChanges from "discourse/admin/components/admin-feature-upcoming-changes";
@@ -158,6 +159,10 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   "emoji-and-reactions/emoji": { component: EmojisList, embedsPage: true },
+  "localization/site-texts": {
+    component: AdminFeatureSiteTexts,
+    embedsPage: true,
+  },
   "login-and-authentication/discourse-id": {
     component: AdminFeatureDiscourseId,
     embedsPage: true,
