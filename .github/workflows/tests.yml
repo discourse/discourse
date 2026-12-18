@@ -88,6 +88,8 @@ jobs:
       QUNIT_REUSE_BUILD: 1
       DEPRECATION_REPORT_GROUP: ${{ matrix.build_type }}-${{ matrix.target }}
       TEST_IMPACT_RECORD: ${{ (contains(github.event.pull_request.labels.*.name, 'test-impact-record') || github.event_name == 'push' && github.ref == 'refs/heads/main') && '1' || '' }}
+      TEST_IMPACT_SHADOW: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
+      TEST_IMPACT_CSS_SELECT: ${{ contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
       # test-impact-full runs a pull request's whole suite.
       TEST_IMPACT_SELECT: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'test-impact-full') && !contains(github.event.pull_request.labels.*.name, 'test-impact-record') && '1' || '' }}
 
@@ -139,7 +141,7 @@ jobs:
         timeout-minutes: 5
         with:
           # A pull request's merge commit and the base it merges into.
-          fetch-depth: ${{ env.TEST_IMPACT_SELECT == '1' && 2 || 1 }}
+          fetch-depth: ${{ (env.TEST_IMPACT_SELECT == '1' || env.TEST_IMPACT_SHADOW == '1') && 2 || 1 }}
         env:
           # Fail stalled fetches so checkout retries them
           GIT_HTTP_LOW_SPEED_LIMIT: 1000
@@ -158,7 +160,8 @@ jobs:
       # request merges into or its own, from runs of this repository: forks can
       # upload one too.
       - name: Find the newest test impact map
-        if: env.TEST_IMPACT_SELECT == '1'
+        if: (env.TEST_IMPACT_SELECT == '1' || env.TEST_IMPACT_SHADOW == '1')
+        continue-on-error: ${{ env.TEST_IMPACT_SHADOW == '1' }}
         env:
           GH_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
@@ -179,7 +182,8 @@ jobs:
           echo "TEST_IMPACT_MAP_RUN=$run_id" >> $GITHUB_ENV
 
       - uses: actions/download-artifact@v8
-        if: env.TEST_IMPACT_SELECT == '1' && env.TEST_IMPACT_MAP_RUN != ''
+        if: (env.TEST_IMPACT_SELECT == '1' || env.TEST_IMPACT_SHADOW == '1') && env.TEST_IMPACT_MAP_RUN != ''
+        continue-on-error: ${{ env.TEST_IMPACT_SHADOW == '1' }}
         with:
           name: test-impact-map
           path: tmp
@@ -261,12 +265,17 @@ jobs:
       # official plugins and themes are cloned, since their specs are selected
       # too.
       - name: Select tests by test impact
-        if: env.TEST_IMPACT_SELECT == '1'
+        if: (env.TEST_IMPACT_SELECT == '1' || env.TEST_IMPACT_SHADOW == '1')
+        continue-on-error: ${{ env.TEST_IMPACT_SHADOW == '1' }}
         run: |
           mkdir -p tmp
           mode=$(script/test_impact/ci_select --map tmp/test-impact-map.json.gz --base HEAD^1 \
             --job ${{ matrix.build_type }}/${{ matrix.target }} --out tmp/test-impact-files.txt)
-          echo "TEST_IMPACT_MODE=$mode" >> $GITHUB_ENV
+          if [[ "$TEST_IMPACT_SHADOW" == 1 ]]; then
+            echo "TEST_IMPACT_PREDICTION=$mode" >> "$GITHUB_ENV"
+          else
+            echo "TEST_IMPACT_MODE=$mode" >> "$GITHUB_ENV"
+          fi
           cat tmp/test-impact-files.txt
 
       - name: Add hosts to /etc/hosts, otherwise Chrome cannot reach minio
@@ -472,6 +481,21 @@ jobs:
         env:
           CHECKOUT_TIMEOUT: 10
         run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --use-runtime-info --format documentation ${{ env.TEST_IMPACT_MODE == 'list' && '$(cat tmp/test-impact-files.txt)' || 'tmp/themes/*/spec/system themes/*/spec/system' }}
+
+      - name: Compare predicted files with full-suite failures
+        if: always() && env.TEST_IMPACT_SHADOW == '1'
+        continue-on-error: true
+        run: ruby script/test_impact/shadow.rb "${{ job.status }}" "${{ matrix.build_type }}/${{ matrix.target }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test impact comparison
+        if: always() && env.TEST_IMPACT_SHADOW == '1'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-impact-shadow-${{ matrix.build_type }}-${{ matrix.target }}
+          path: tmp/test-impact-shadow.json
+          overwrite: true
+          retention-days: 30
 
       - name: Prepare JS deprecation reports
         if: always() && env.PUBLISH_JS_DEPRECATION_REPORT == '1' && (matrix.build_type == 'frontend' || matrix.build_type == 'system')

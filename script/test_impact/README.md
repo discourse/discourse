@@ -196,3 +196,19 @@ rule qualify. The selector keeps both sets of callers, whole-file readers and
 browser tests without any CSS observations. Insertions, deletions, Sass
 expressions and unverified edits retain broad selection. Use full runs for
 changes that may affect unobserved states.
+
+## Shadow runs
+
+Add the `test-impact-shadow` label before triggering a pull request run. Each
+job predicts its selection (including experimental CSS selection when the map
+supports it), then runs the full suite. The prediction never sets
+`TEST_IMPACT_MODE`. The job summary and `test-impact-shadow-*` artifacts record
+the map run, prediction, failing files and any RSpec retries that cleared.
+
+For failing jobs, `caught` means every observed failing file was selected,
+`partial` means some were selected and `missed` means none were selected.
+Inspect misses for flakes and unrelated failures. Keep full-suite fallbacks,
+passing jobs, missing reports and inconclusive results out of recall estimates.
+A file match cannot establish that the failure reproduces in isolation.
+Count independent changes, keeping deliberate regressions separate from
+ordinary pull requests.

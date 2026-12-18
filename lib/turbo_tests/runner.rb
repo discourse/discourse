@@ -100,6 +100,7 @@ module TurboTests
 
       @threads.each(&:join)
 
+      record_shadow_failures if ENV["TEST_IMPACT_SHADOW"] == "1"
       @telemetry&.record_first_pass(failed_examples: @reporter.failed_examples, error: @error)
 
       if @retry_and_log_flaky_tests && @reporter.failed_examples.present?
@@ -120,6 +121,17 @@ module TurboTests
     end
 
     protected
+
+    def record_shadow_failures
+      return if @reporter.failed_examples.empty?
+      File.open("tmp/test-impact-failures-#{Process.pid}.jsonl", "a") do |out|
+        @reporter.failed_examples.each do |example|
+          out.puts(JSON.generate(location: example.location_rerun_argument))
+        end
+      end
+    rescue SystemCallError => e
+      warn "Failed to write shadow results: #{e.message}"
+    end
 
     def check_for_migrations
       ActiveRecord::Tasks::DatabaseTasks.migrations_paths = %w[db/migrate db/post_migrate]

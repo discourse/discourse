@@ -5,7 +5,19 @@ const BINDING_WAIT_MS = 10000;
 // waits at the start of each top-level module for the coverage of the one
 // before to be taken, handing over where the module's first test is defined.
 export async function setupTestImpact(QUnit) {
-  if (!new URLSearchParams(window.location.search).has("test_impact")) {
+  const params = new URLSearchParams(window.location.search);
+  if (params.has("test_impact_shadow") && window.Testem) {
+    QUnit.testDone((test) => {
+      if (test.failed && !test.todo) {
+        window.Testem.useCustomAdapter((socket) => {
+          socket.emit("test-metadata", "test-impact-failure", {
+            stack: test.source,
+          });
+        });
+      }
+    });
+  }
+  if (!params.has("test_impact")) {
     return;
   }
 
