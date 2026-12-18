@@ -1073,6 +1073,74 @@ RSpec.describe Post do
       expect(p1.reply_ids.size).to eq(4)
     end
 
+    it "returns the lowest level when a post is reachable at multiple depths" do
+      PostReply.create!(post: p1, reply: p4)
+
+      expect(p1.reply_ids(only_replies_to_single_post: false)).to include(
+        { id: p4.id, level: 1 },
+        { id: p5.id, level: 2 },
+      )
+    end
+
+    it "preserves minimum depth for cycles back to the starting post" do
+      PostReply.create!(post: p4, reply: p1)
+
+      expect(p1.reply_ids(only_replies_to_single_post: false)).to include({ id: p1.id, level: 3 })
+    end
+
+    it "does not return replies past MAX_REPLY_LEVEL" do
+      chain_topic = Fabricate(:topic)
+      chain = (1..4).map { |post_number| Fabricate(:post, topic: chain_topic, post_number:) }
+      chain.each_cons(2) { |quoted, reply| PostReply.create!(post: quoted, reply:) }
+
+      result = stub_const(Post, :MAX_REPLY_LEVEL, 2) { chain.first.reply_ids }
+
+      expect(result).to eq([{ id: chain[1].id, level: 1 }, { id: chain[2].id, level: 2 }])
+    end
+
+    it "walks a deep reply chain without spilling the traversal to temp storage" do
+      now = Time.zone.now
+      chain_topic = Fabricate(:topic)
+      root = Fabricate(:post, topic: chain_topic, post_number: 1)
+      depth = 400
+
+      chain =
+        Post
+          .insert_all(
+            (2..(depth + 1)).map do |post_number|
+              {
+                topic_id: chain_topic.id,
+                user_id: root.user_id,
+                post_number: post_number,
+                raw: "post #{post_number}",
+                cooked: "<p>post #{post_number}</p>",
+                created_at: now,
+                updated_at: now,
+                last_version_at: now,
+              }
+            end,
+            returning: %w[id post_number],
+          )
+          .to_a
+          .sort_by { |row| row["post_number"] }
+          .map { |row| row["id"] }
+
+      PostReply.insert_all(
+        ([root.id] + chain)
+          .each_cons(2)
+          .map do |post_id, reply_post_id|
+            { post_id: post_id, reply_post_id: reply_post_id, created_at: now, updated_at: now }
+          end,
+      )
+
+      DB.exec("SET LOCAL work_mem = '64kB'")
+      DB.exec("SET LOCAL temp_file_limit = '64kB'")
+
+      expect(root.reply_ids).to eq(
+        chain.map.with_index { |post_id, index| { id: post_id, level: index + 1 } },
+      )
+    end
+
     it "does not skip any replies" do
       expect(p1.reply_ids(only_replies_to_single_post: false)).to eq(
         [
