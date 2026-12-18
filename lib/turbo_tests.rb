@@ -2,12 +2,21 @@
 
 require "bundler/setup"
 
-require "open3"
+require "active_support/core_ext/hash/keys"
+require "active_support/core_ext/object/blank"
+require "digest"
+require "etc"
 require "fileutils"
 require "json"
+require "open3"
 require "rspec"
-require "rails"
-require File.expand_path("../../config/environment", __FILE__)
+
+module TurboTests
+  ROOT = Pathname.new(__dir__).parent
+  MIGRATIONS_CHECKED = ENV["DISCOURSE_TURBO_RSPEC_MIGRATIONS_CHECKED"] == "1"
+end
+
+require_relative "../config/environment" unless TurboTests::MIGRATIONS_CHECKED
 
 require "parallel_tests"
 require "parallel_tests/rspec/runner"
@@ -16,7 +25,12 @@ require "./lib/turbo_tests/reporter"
 require "./lib/turbo_tests/runner"
 require "./lib/turbo_tests/telemetry"
 require "./lib/turbo_tests/json_rows_formatter"
+require "./lib/turbo_tests/base_formatter"
+require "./lib/turbo_tests/progress_formatter"
 require "./lib/turbo_tests/documentation_formatter"
+require "./lib/turbo_tests/flaky/failed_example"
+require "./lib/turbo_tests/flaky/manager"
+require "./lib/turbo_tests/flaky/failures_logger_formatter"
 
 RSpec.configure do |config|
   # this is an unusual config option because it is used by the formatter, not just the runner

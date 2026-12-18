@@ -85,13 +85,12 @@ module TurboTests
         end
 
       group = js_deprecation_report_group
-      dir =
-        ENV["DEPRECATION_REPORT_DIR"].presence || Rails.root.join("tmp/deprecation-reports").to_s
+      dir = ENV["DEPRECATION_REPORT_DIR"].presence || ROOT.join("tmp/deprecation-reports").to_s
       FileUtils.mkdir_p(dir)
       report_path = File.join(dir, "#{group}-#{Process.pid}.json")
 
       payload = { entries:, totals: totals_by_id, totalsByOrigin: totals_by_origin }
-      cli = Rails.root.join("frontend/discourse/lib/deprecation-report-cli.js").to_s
+      cli = ROOT.join("frontend/discourse/lib/deprecation-report-cli.js").to_s
       summary, stderr, status =
         Open3.capture3("node", cli, "build", report_path, group, stdin_data: payload.to_json)
 
@@ -130,7 +129,7 @@ module TurboTests
       return nil unless example_file_path
 
       expanded_example_file_path = Pathname.new(example_file_path).expand_path
-      return nil unless expanded_example_file_path.to_s.start_with?(Rails.root.to_s)
+      return nil unless expanded_example_file_path.to_s.start_with?(ROOT.to_s)
 
       extension_match = example_file_path.match(%r{/(plugins|themes)/([^/]+)/})
       if extension_match

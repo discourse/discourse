@@ -246,6 +246,7 @@ jobs:
                 bin/rake db:migrate
               else
                 bin/rake db:migrate db:abort_if_pending_migrations parallel:clone
+                echo "DISCOURSE_TURBO_RSPEC_MIGRATIONS_CHECKED=1" >> "$GITHUB_ENV"
               fi
 
           - name: Ember Build

@@ -59,7 +59,7 @@ module TurboTests
     end
 
     def run
-      check_for_migrations
+      check_for_migrations unless MIGRATIONS_CHECKED
 
       @num_processes = ParallelTests.determine_number_of_processes(nil)
 
