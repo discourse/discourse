@@ -2770,15 +2770,15 @@ HTML
 
         image_queries =
           track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n#{"![a] " * 200}") }
-        expect(image_queries.count { |query| query.include?("original_filename LIKE") }).to eq(1)
+        expect(image_queries.count { |query| query.include?("video_thumbnails") }).to eq(1)
 
         link_queries =
           track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n#{"[a] " * 200}") }
-        expect(link_queries.count { |query| query.include?("original_filename LIKE") }).to eq(1)
+        expect(link_queries.count { |query| query.include?("video_thumbnails") }).to eq(1)
 
         alt_queries =
           track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n![#{"[a] " * 200}](/i.png)") }
-        expect(alt_queries.count { |query| query.include?("original_filename LIKE") }).to eq(0)
+        expect(alt_queries.count { |query| query.include?("video_thumbnails") }).to eq(0)
       end
     end
   end
