@@ -447,18 +447,17 @@ function setupLimitReferenceExpansion(engine) {
   const originalInlineParse = engine.inline.parse;
   engine.inline.parse = function (src, md, env, outTokens) {
     const budget = env?._referenceExpansionBudget;
-    if (!budget || budget.inImageRule === 0) {
+    if (!budget || !budget.inImageRule) {
       return originalInlineParse.call(this, src, md, env, outTokens);
     }
 
-    const savedInImageRule = budget.inImageRule;
-    budget.inImageRule = 0;
+    budget.inImageRule = false;
     budget.altDepth++;
     try {
       return originalInlineParse.call(this, src, md, env, outTokens);
     } finally {
       budget.altDepth--;
-      budget.inImageRule = savedInImageRule;
+      budget.inImageRule = true;
     }
   };
 
@@ -486,16 +485,17 @@ function setupLimitReferenceExpansion(engine) {
           }
         }
 
-        if (ruleName === "image") {
-          budget.inImageRule++;
-          try {
-            return original(state, silent);
-          } finally {
-            budget.inImageRule--;
-          }
+        if (ruleName !== "image") {
+          return original(state, silent);
         }
 
-        return original(state, silent);
+        const prev = budget.inImageRule;
+        budget.inImageRule = true;
+        try {
+          return original(state, silent);
+        } finally {
+          budget.inImageRule = prev;
+        }
       },
       { alt: rule.alt }
     );
@@ -513,7 +513,7 @@ function setupLimitReferenceExpansion(engine) {
       seenLabels: new Set(),
       silentDepth: 0,
       altDepth: 0,
-      inImageRule: 0,
+      inImageRule: false,
     };
 
     state.env._referenceExpansionBudget = budget;
@@ -533,24 +533,19 @@ function setupLimitReferenceExpansion(engine) {
         }
 
         const cost = (ref.href?.length ?? 0) + (ref.title?.length ?? 0);
+        const overBudget =
+          budget.seenLabels.has(prop) && cost > budget.remaining;
+
         if (budget.silentDepth > 0) {
-          if (budget.seenLabels.has(prop) && cost > budget.remaining) {
-            return undefined;
-          }
-          return ref;
+          return overBudget ? undefined : ref;
         }
 
-        if (!budget.seenLabels.has(prop)) {
-          budget.seenLabels.add(prop);
-          budget.remaining = Math.max(0, budget.remaining - cost);
-          return ref;
-        }
-
-        if (cost > budget.remaining) {
+        if (overBudget) {
           return undefined;
         }
 
-        budget.remaining -= cost;
+        budget.seenLabels.add(prop);
+        budget.remaining = Math.max(0, budget.remaining - cost);
         return ref;
       },
     });

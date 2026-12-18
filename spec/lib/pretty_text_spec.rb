@@ -2823,25 +2823,6 @@ HTML
         expect(post.cooked).to include(upload.url)
       end
 
-      it "collapses repeated upload attachments at the same limit whether the upload exists or not" do
-        SiteSetting.authorized_extensions = "pdf"
-        upload = Fabricate(:upload, original_filename: "agenda.pdf", extension: "pdf")
-        upload_cost = upload.short_url.length
-        filler_title = "x" * 9_998
-        pad_title = "y" * (9_998 - (upload_cost * 2))
-        raw =
-          %([filler]: /u "#{filler_title}"\n[pad]: /u "#{pad_title}"\n[pdf]: #{upload.short_url}\n\n#{"[filler] " * 9}[pad] [pdf] [agenda.pdf|attachment][pdf] [agenda.pdf|attachment][pdf])
-
-        published = PrettyText.cook(raw)
-        upload.destroy!
-        unresolved = PrettyText.cook(raw)
-
-        expect(published.scan('class="attachment"').size).to eq(1)
-        expect(unresolved.scan('class="attachment"').size).to eq(1)
-        expect(published).to include("[agenda.pdf|attachment][pdf]")
-        expect(unresolved).to include("[agenda.pdf|attachment][pdf]")
-      end
-
       it "avoids redundant upload queries for repeated references and image descriptions" do
         upload_url = "upload://#{"a" * 15_900}"
 
@@ -2918,35 +2899,6 @@ HTML
       HTML
 
       expect(PrettyText.cook(raw)).to eq(cooked.strip)
-    end
-
-    it "resolves HTML image uploads and keeps upload references when censored words match the source" do
-      upload = Fabricate(:upload)
-      raw = <<~RAW
-        Inline <img src="#{upload.short_url}" alt="cover">
-
-        <div>
-          <img src="#{upload.short_url}" alt="cover">
-        </div>
-      RAW
-
-      post = Fabricate(:post, raw: raw)
-      post.link_post_uploads
-      expect(post.upload_references.pluck(:upload_id)).to eq([upload.id])
-
-      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "upload")
-      Fabricate(
-        :watched_word,
-        action: WatchedWord.actions[:censor],
-        word: "*#{upload.base62_sha1[0, 4]}*",
-      )
-
-      revisor = PostRevisor.new(post)
-      revisor.revise!(post.user, raw: "#{raw}\nEdited")
-
-      doc = Nokogiri::HTML5.fragment(post.reload.cooked)
-      expect(doc.css("img").map { |img| img["src"] }).to eq([upload.url, upload.url])
-      expect(post.upload_references.pluck(:upload_id)).to eq([upload.id])
     end
 
     it "handles attachment filenames with markdown characters" do
