@@ -410,14 +410,14 @@ acceptance(
     });
 
     test("shows error for invalid regex on main page", async function (assert) {
-      await visit("/admin/customize/watched_words/action/block");
+      await visit("/admin/features/moderation/watched-words/block");
 
-      assert.dom(".admin-watched-words .alert-error").exists({ count: 1 });
+      assert.dom(".alert-error").exists({ count: 1 });
       assert
-        .dom(".admin-watched-words .alert-error")
+        .dom(".alert-error")
         .containsText("test[[", "Shows the invalid word in error message");
       assert
-        .dom(".admin-watched-words .alert-error")
+        .dom(".alert-error")
         .containsText(
           "Unterminated character class",
           "Shows the error description"

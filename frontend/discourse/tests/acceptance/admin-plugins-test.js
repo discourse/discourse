@@ -129,17 +129,9 @@ acceptance("Admin - Plugins", function (needs) {
 
 acceptance("Admin - Plugins - new navigation (spike)", function (needs) {
   needs.user({ admin: true });
-  needs.settings({ admin_new_navigation: true });
   setupPluginFeatures(needs.hooks);
 
   needs.pretender((server, helper) => {
-    server.get("/admin/features/history.json", () =>
-      helper.response({ visits: [] })
-    );
-    server.post("/admin/features/history.json", () => helper.response({}));
-    server.get("/admin/features/favorites.json", () =>
-      helper.response({ pages: [] })
-    );
     server.get("/admin/plugins/chat.json", () =>
       helper.response({
         id: "chat",

@@ -6,10 +6,7 @@ describe "Admin new navigation" do
 
   def section_link(id) = ".sidebar-section-link[data-link-name='admin_ia_section_#{id}']"
 
-  before do
-    SiteSetting.admin_new_navigation = true
-    sign_in(admin)
-  end
+  before { sign_in(admin) }
 
   it "finds a feature from the sidebar and changes one of its settings" do
     visit "/admin"

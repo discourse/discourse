@@ -12,13 +12,11 @@ import AdminFeatureItemHeader from "discourse/admin/components/admin-feature-ite
 export default class AdminFeatureShell extends Component {
   @service currentUser;
   @service router;
-  @service siteSettings;
 
   get feature() {
     return currentFeatureTrail({
       currentUser: this.currentUser,
       router: this.router,
-      siteSettings: this.siteSettings,
     });
   }
 

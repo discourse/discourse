@@ -161,7 +161,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
     );
     assert.strictEqual(
       currentURL(),
-      "/admin/config/customize/components?filter=air",
+      "/admin/features/appearance/themes-and-components/components?filter=air",
       "reflects the search in the URL"
     );
     assert.dom(".admin-config-components__component-row").exists({ count: 1 });

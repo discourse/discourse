@@ -16,7 +16,6 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   needs.user({ admin: true, visibleGroups: [AUTO_GROUPS.admins] });
   setupTabSettings(needs.hooks);
   needs.settings({
-    admin_new_navigation: true,
     enable_command_center: false,
     navigation_menu: "sidebar",
   });
@@ -34,16 +33,6 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     );
     server.get("/admin/site_settings.json", () =>
       helper.response({ site_settings: [] })
-    );
-    server.get("/admin/features/explore.json", () =>
-      helper.response({ suggestions: [] })
-    );
-    server.get("/admin/features/history.json", () =>
-      helper.response({ visits: [] })
-    );
-    server.post("/admin/features/history.json", () => helper.response({}));
-    server.get("/admin/features/favorites.json", () =>
-      helper.response({ pages: [] })
     );
     server.post("/admin/features/favorites.json", (request) => {
       const page = Object.fromEntries(new URLSearchParams(request.requestBody));
@@ -533,35 +522,9 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   });
 });
 
-acceptance("Admin - new navigation (spike) - change off", function (needs) {
-  needs.user({ admin: true });
-  needs.settings({ admin_new_navigation: false });
-
-  test("the new pages go to the dashboard", async function (assert) {
-    await visit("/admin");
-
-    assert.strictEqual(currentURL(), "/admin");
-  });
-
-  test("detail pages keep today's URLs", async function (assert) {
-    await visit("/admin/users/1/eviltrout");
-
-    assert.strictEqual(currentURL(), "/admin/users/1/eviltrout");
-  });
-
-  test("links to a setting open today's settings page", async function (assert) {
-    await visit("/admin/site_settings/category/all_results?filter=logo");
-
-    assert.strictEqual(
-      currentURL(),
-      "/admin/site_settings/category/all_results?filter=logo"
-    );
-  });
-});
-
 acceptance("Admin - new navigation for moderators", function (needs) {
   needs.user({ admin: false, moderator: true });
-  needs.settings({ admin_new_navigation: true, navigation_menu: "sidebar" });
+  needs.settings({ navigation_menu: "sidebar" });
   needs.pretender((server, helper) => {
     const page = (url, title) => ({ url, title, icon: "link", at: new Date() });
     server.get("/admin/features/history.json", () =>

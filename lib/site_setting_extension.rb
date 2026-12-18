@@ -160,7 +160,7 @@ module SiteSettingExtension
 
   ADMIN_LEVELS = %w[common advanced form legacy].freeze
 
-  # Spike (admin_new_navigation): where a setting shows in the new admin
+  # Spike: where a setting shows in the new admin
   # navigation, from its `admin_tab: item/tab` and `admin_level:` attributes.
   def admin_placements
     @admin_placements ||= {}

@@ -577,7 +577,7 @@ acceptance("Sidebar - Logged on user - Tags section", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/site_settings/category/all_results?filter=default_navigation_menu_tags",
+      "/admin/all-settings?filter=default_navigation_menu_tags",
       "it links to the admin site settings page correctly"
     );
   });

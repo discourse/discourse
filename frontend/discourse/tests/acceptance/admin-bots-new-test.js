@@ -44,6 +44,15 @@ acceptance("Admin - New bot", function (needs) {
       server.get(`${prefix}/session/csrf`, () =>
         helper.response({ csrf: "test-csrf-token" })
       );
+      server.get(`${prefix}/admin/features/history.json`, () =>
+        helper.response({ visits: [] })
+      );
+      server.post(`${prefix}/admin/features/history.json`, () =>
+        helper.response({})
+      );
+      server.get(`${prefix}/admin/features/favorites.json`, () =>
+        helper.response({ pages: [] })
+      );
 
       server.get(`${prefix}/admin/users/bots/new.json`, () =>
         helper.response({

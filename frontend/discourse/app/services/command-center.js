@@ -13,12 +13,10 @@ export default class CommandCenter extends Service {
   #opening = false;
   #runtimePromise = null;
 
-  // Spike: the `admin_new_navigation` upcoming change moves admin search into
-  // the command center, so it's on for the staff who get the new navigation.
+  // Admin search lives in the command center, so it's always on for staff.
   get enabled() {
     const turnedOn =
-      this.siteSettings.enable_command_center ||
-      (this.siteSettings.admin_new_navigation && this.currentUser?.staff);
+      this.siteSettings.enable_command_center || this.currentUser?.staff;
 
     return Boolean(
       turnedOn && (this.currentUser || !this.siteSettings.login_required)

@@ -6,7 +6,6 @@ import { currentFeatureTrail } from "discourse/admin/components/admin-feature-br
 export default class AdminPluginsShowSettings extends Component {
   @service currentUser;
   @service router;
-  @service siteSettings;
 
   // Spike: a feature tab's settings have no filter; All settings does that.
   get inFeature() {
@@ -14,7 +13,6 @@ export default class AdminPluginsShowSettings extends Component {
       currentFeatureTrail({
         currentUser: this.currentUser,
         router: this.router,
-        siteSettings: this.siteSettings,
       })
     );
   }

@@ -130,7 +130,6 @@ module("Integration | Component | AdminPluginConfigPage", function (hooks) {
 
   test("renders in the feature's header when a feature tab opens it", async function (assert) {
     this.currentUser.admin = true;
-    this.siteSettings.admin_new_navigation = true;
     registerAdminPluginConfigNav(PLUGIN_ID, [
       { route: "adminPlugins.show.settings", label: "admin.title" },
       {
@@ -185,7 +184,6 @@ module("Integration | Component | AdminPluginConfigPage", function (hooks) {
 
   test("its settings page marks the feature's Settings tab", async function (assert) {
     this.currentUser.admin = true;
-    this.siteSettings.admin_new_navigation = true;
     addAdminFeature({
       section: "talk-together",
       item: {

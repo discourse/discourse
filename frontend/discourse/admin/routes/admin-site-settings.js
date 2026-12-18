@@ -19,7 +19,6 @@ export default class AdminSiteSettingsRoute extends DiscourseRoute {
   @service currentUser;
   @service router;
   @service siteSettingChangeTracker;
-  @service siteSettings;
 
   queryParams = {
     filter: {
@@ -45,8 +44,7 @@ export default class AdminSiteSettingsRoute extends DiscourseRoute {
     return i18n("admin.config.site_settings.title");
   }
 
-  // Spike: with the `admin_new_navigation` upcoming change, links to a setting
-  // here (setting descriptions, the plugins list) open All settings with the
+  // Links to a setting here (setting descriptions, the plugins list) open All settings with the
   // same filter. The Classic view, opened from All settings, still filters
   // in place.
   beforeModel(transition) {
@@ -55,7 +53,6 @@ export default class AdminSiteSettingsRoute extends DiscourseRoute {
       filter &&
       !onlyOverridden &&
       !dependsOn &&
-      this.siteSettings.admin_new_navigation &&
       this.currentUser?.admin &&
       !transition.from?.name.startsWith("adminSiteSettings")
     ) {

@@ -146,7 +146,7 @@ acceptance("Reports | Filter query params", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/reports?filter=signups",
+      "/admin/features/analytics/reports/reports?filter=signups",
       "writes the text filter to the URL"
     );
     assert.dom(".admin-section-landing-item__content").exists({ count: 1 });
@@ -161,7 +161,7 @@ acceptance("Reports | Filter query params", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/reports",
+      "/admin/features/analytics/reports/reports",
       "clearing the search removes the param"
     );
     assert.dom(".admin-section-landing-item__content").exists({ count: 3 });
@@ -174,7 +174,7 @@ acceptance("Reports | Filter query params", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/reports?group=moderation_and_security",
+      "/admin/features/analytics/reports/reports?group=moderation_and_security",
       "writes the group to the URL"
     );
     assert.dom(".admin-reports-group").exists({ count: 1 });
@@ -184,7 +184,7 @@ acceptance("Reports | Filter query params", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/reports",
+      "/admin/features/analytics/reports/reports",
       "selecting all groups removes the param"
     );
     assert.dom(".admin-reports-group").exists({ count: 3 });
@@ -238,7 +238,7 @@ acceptance("Reports | Filter query params", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/reports?filter=signups&group=engagement",
+      "/admin/features/analytics/reports/reports?filter=signups&group=engagement",
       "both filters are in the URL"
     );
 
@@ -246,7 +246,7 @@ acceptance("Reports | Filter query params", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/reports",
+      "/admin/features/analytics/reports/reports",
       "clears both params in one write"
     );
     assert.dom(".d-filter-controls__input").hasValue("");

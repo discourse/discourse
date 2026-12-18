@@ -149,10 +149,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
   });
 
   test("renders setting links in the description and rewrites their href via the modifier", async function (assert) {
-    const rewrittenURL = "/admin/config/category/settings?filter=other_setting";
-    const dataSource = this.owner.lookup("service:admin-search-data-source");
-    dataSource.urlForSetting = ({ setting }) =>
-      setting === "other_setting" ? rewrittenURL : null;
+    const rewrittenURL = "/admin/all-settings?filter=other_setting";
 
     const change = buildChange({
       description:
@@ -174,7 +171,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
       .hasAttribute(
         "href",
         rewrittenURL,
-        "rewrites the href to the setting's config page via the modifier"
+        "rewrites the href to All settings via the modifier"
       );
 
     assert

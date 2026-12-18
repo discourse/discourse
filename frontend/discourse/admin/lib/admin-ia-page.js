@@ -31,6 +31,11 @@ async function reportTitle(type) {
   return (await reportTitles)?.get(type);
 }
 
+// For testing.
+export function resetReportTitles() {
+  reportTitles = null;
+}
+
 const DETAIL_TITLES = {
   "adminReports.show": (route) => reportTitle(route.params.type),
 };

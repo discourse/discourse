@@ -12,7 +12,7 @@ import { withoutPrefix } from "discourse/lib/get-url";
 import { extractDroppedWebLink } from "discourse/lib/sidebar/link-drop";
 import { i18n } from "discourse-i18n";
 
-// Spike: the admin sidebar for the `admin_new_navigation` upcoming change.
+// Spike: the admin sidebar (registry-driven).
 
 const PINNED = [
   ["admin_ia_home", "admin.dashboard", "home", "house"],

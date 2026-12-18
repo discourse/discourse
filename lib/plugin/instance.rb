@@ -735,7 +735,7 @@ class Plugin::Instance
     File.dirname(path)
   end
 
-  # Spike (admin_new_navigation): the features and tabs this plugin adds to
+  # Spike: the features and tabs this plugin adds to
   # the new admin navigation, from config/admin_features.yml. Read whether or
   # not the plugin is enabled, so a disabled feature can be switched back on.
   def admin_features

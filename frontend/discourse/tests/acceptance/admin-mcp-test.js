@@ -810,7 +810,7 @@ acceptance("Admin - MCP", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/access",
+      "/admin/features/developers/mcp-server/access",
       "the access route loads directly"
     );
     assert
@@ -1519,7 +1519,7 @@ acceptance("Admin - MCP", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/access",
+      "/admin/features/developers/mcp-server/access",
       "restoring the saved value allows navigation without a dirty-form warning"
     );
   });

@@ -15,7 +15,6 @@ module("Integration | Component | admin feature actions", function (hooks) {
 
   hooks.beforeEach(function () {
     this.currentUser.admin = true;
-    this.siteSettings.admin_new_navigation = true;
     pretender.get("/u/search/users", () => response({ users: [], groups: [] }));
     pretender.get("/admin/search/all.json", () => response({}));
     pretender.get("/admin/config/site_settings.json", () =>
@@ -69,14 +68,5 @@ module("Integration | Component | admin feature actions", function (hooks) {
     assert
       .dom("[data-command-id='admin:page:admin_badges']")
       .doesNotExist("today's page for the feature isn't listed twice");
-  });
-
-  test("offers nothing without the change", async function (assert) {
-    this.siteSettings.admin_new_navigation = false;
-
-    await render(<template><CommandCenter /></template>);
-    await fillIn(".command-center__input", "chat");
-
-    assert.dom(toggle).doesNotExist();
   });
 });

@@ -134,7 +134,7 @@ acceptance("Admin - email-preview", function (needs) {
 
   test("renders previews, guards stale sends, and sends refreshed selections", async function (assert) {
     previewMissingTranslations = ["header_cta", "footer_note"];
-    await visit("/admin/email/preview");
+    await visit("/admin/features/your-site/email-settings/preview");
 
     assert
       .dom(".email-preview__subject")

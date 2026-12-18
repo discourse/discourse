@@ -116,7 +116,10 @@ acceptance("Admin - Upcoming Changes - URL filters", function (needs) {
     assert.dom(".upcoming-change-row").exists({ count: 1 });
     await click(".d-filter-controls__reset");
 
-    assert.strictEqual(currentURL(), "/admin/config/upcoming-changes");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/your-site/updates/upcoming-changes"
+    );
     assert.dom(".d-filter-controls__input").hasValue("");
     assert.dom(".d-filter-controls__dropdown--status").hasValue("all");
     assert.dom(".upcoming-change-row").exists({ count: 3 });
@@ -316,14 +319,14 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
   });
 
   test("keeps selected filters when the sort changes", async function (assert) {
-    await visit("/admin/config/upcoming-changes");
+    await visit("/admin/features/your-site/updates/upcoming-changes");
     await fillIn(".d-filter-controls__dropdown--status", "beta");
 
     await chooseSort("name");
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/upcoming-changes?status=beta&sort=name"
+      "/admin/features/your-site/updates/upcoming-changes?status=beta&sort=name"
     );
     assert.dom(".d-filter-controls__dropdown--status").hasValue("beta");
     assert.deepEqual(rowOrder(), ["beta_old"]);

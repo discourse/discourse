@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Spike (admin_new_navigation): a bundled plugin's admin page that no feature
+# Spike: a bundled plugin's admin page that no feature
 # or tab places lands in the sidebar's "Other", which is for third-party
 # plugins only.
 RSpec.describe "Bundled plugins' admin features" do

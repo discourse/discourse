@@ -38,7 +38,7 @@ export default class AdminPluginConfigPage extends Component {
   }
 
   <template>
-    {{! Spike: with admin_new_navigation, a plugin page a feature tab opens
+    {{! A plugin page a feature tab opens
         renders in that feature's header and tabs instead of its own. }}
     <AdminFeatureShell
       @headerActionComponent={{this.headerActionComponent}}

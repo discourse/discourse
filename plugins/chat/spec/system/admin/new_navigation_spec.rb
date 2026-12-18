@@ -5,7 +5,6 @@ describe "Chat in the new admin navigation" do
 
   before do
     chat_system_bootstrap
-    SiteSetting.admin_new_navigation = true
     sign_in(admin)
   end
 

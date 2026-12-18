@@ -165,15 +165,10 @@ export const cachedAdminCatalogProvider = {
   },
 };
 
-// Spike: with the `admin_new_navigation` upcoming change, admin pages are
-// the features, in the new IA's words. The registry is admin-only, so it's
+// Admin pages are the features, in the navigation's words. The registry is admin-only, so it's
 // loaded on demand rather than bundled here.
 export function preloadAdminFeatureIndex(context) {
-  if (
-    !context?.currentUser?.staff ||
-    !context.siteSettings?.admin_new_navigation ||
-    featureIndex(context)
-  ) {
+  if (!context?.currentUser?.staff || featureIndex(context)) {
     return Promise.resolve(null);
   }
 
@@ -252,8 +247,7 @@ export const adminProvider = {
   },
 };
 
-// Spike: with the `admin_new_navigation` upcoming change, "Turn on/off …" and
-// "Search all settings for …". The feature registry is admin-only, so it's
+// "Turn on/off …" and "Search all settings for …". The feature registry is admin-only, so it's
 // loaded on demand rather than bundled here.
 export const adminFeatureActionsProvider = {
   id: "core-admin-feature-actions",
@@ -262,11 +256,7 @@ export const adminFeatureActionsProvider = {
 
   async getItems(query, context) {
     const term = query?.trim().replace(/^>\s*/, "") || "";
-    if (
-      !context?.currentUser?.admin ||
-      !context.siteSettings?.admin_new_navigation ||
-      term.length < 2
-    ) {
+    if (!context?.currentUser?.admin || term.length < 2) {
       return [];
     }
 

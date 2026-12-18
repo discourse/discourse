@@ -131,7 +131,7 @@ class ApplicationLayoutPreloader
   end
 
   def preload_admin_features?
-    @guardian.is_staff? && SiteSetting.admin_new_navigation
+    @guardian.is_staff?
   end
 
   # Features plugins add to the new admin navigation, for its registry, each

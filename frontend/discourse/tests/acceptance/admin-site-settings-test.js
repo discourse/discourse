@@ -98,21 +98,6 @@ acceptance("Admin - Site Settings", function (needs) {
       .doesNotExist("setting isn't marked as overridden after undo");
   });
 
-  test("always shows filtered site settings if a filter is set", async function (assert) {
-    await visit("/admin/site_settings");
-    await fillIn("#setting-filter", "title");
-    assert.dom(".row.setting").exists({ count: 1 });
-
-    // navigate away to the "Dashboard" page
-    await click(".sidebar-section-link-wrapper:nth-child(1) a");
-    assert.dom(".row.setting").exists({ count: 0 });
-
-    // navigate back to the "Settings" page, the title filter
-    // has been removed from navigation
-    await click(".sidebar-section-link-wrapper:nth-child(4) a");
-    assert.dom(".row.setting").exists({ count: 6 });
-  });
-
   test("filtering overridden settings", async function (assert) {
     await visit("/admin/site_settings");
     assert.dom(".row.setting").exists({ count: 4 });
@@ -368,14 +353,6 @@ acceptance("Admin - Site Settings", function (needs) {
     );
   });
 
-  test("category name is preserved", async function (assert) {
-    await visit("/admin/site_settings/category/basic?filter=menu");
-    assert.strictEqual(
-      currentURL(),
-      "/admin/site_settings/category/basic?filter=menu"
-    );
-  });
-
   test("labels the MCP settings category and client policies", async function (assert) {
     pretender.get("/admin/site_settings", () => {
       return [
@@ -415,7 +392,7 @@ acceptance("Admin - Site Settings", function (needs) {
       ];
     });
 
-    await visit("/admin/site_settings?filter=mcp%20client%20id%20metadata");
+    await visit("/admin/site_settings/category/mcp");
 
     assert
       .dom(".admin-site-settings-category-nav__item.mcp a")

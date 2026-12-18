@@ -13,10 +13,9 @@ const OWN_TRAIL =
  * The feature trail for today's admin page at the current route, or nothing
  * when the page has its own (feature pages) or no feature owns it.
  */
-export function currentFeatureTrail({ currentUser, router, siteSettings }) {
+export function currentFeatureTrail({ currentUser, router }) {
   const route = router.currentRoute;
   if (
-    !siteSettings.admin_new_navigation ||
     !currentUser?.staff ||
     !route ||
     OWN_TRAIL.test(route.name) ||
@@ -52,13 +51,11 @@ export function currentFeatureTrail({ currentUser, router, siteSettings }) {
 export default class AdminFeatureBreadcrumbs extends Component {
   @service currentUser;
   @service router;
-  @service siteSettings;
 
   get trail() {
     return currentFeatureTrail({
       currentUser: this.currentUser,
       router: this.router,
-      siteSettings: this.siteSettings,
     });
   }
 

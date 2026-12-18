@@ -155,6 +155,23 @@ export function applyDefaultHandlers() {
     return response(cloneJSON(fixturesByUrl["/admin/search/all.json"]));
   });
 
+  // Every staff admin page records a visit and loads History + Favorites.
+  pretender.get("/admin/features/history.json", () => response({ visits: [] }));
+  pretender.post("/admin/features/history.json", () => response({}));
+  pretender.get("/admin/features/favorites.json", () =>
+    response({ pages: [] })
+  );
+  pretender.get("/admin/site_settings.json", () =>
+    response({ site_settings: [] })
+  );
+  // Feature toggles read their settings.
+  pretender.get("/admin/config/site_settings.json", () =>
+    response({ site_settings: [] })
+  );
+  pretender.get("/admin/features/explore.json", () =>
+    response({ suggestions: [] })
+  );
+
   pretender.get("/composer_messages", () =>
     response({ composer_messages: [] })
   );

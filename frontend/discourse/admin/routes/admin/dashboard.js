@@ -5,14 +5,10 @@ import { i18n } from "discourse-i18n";
 
 export default class AdminDashboardRoute extends DiscourseRoute {
   @service currentUser;
-  @service siteSettings;
 
-  // With the `admin_new_navigation` upcoming change, /admin is Home and the
-  // dashboard moves to /admin/dashboard.
+  // For admins, /admin is Home and the dashboard moves to /admin/dashboard.
   get showsHome() {
-    return Boolean(
-      this.siteSettings.admin_new_navigation && this.currentUser?.admin
-    );
+    return Boolean(this.currentUser?.admin);
   }
 
   titleToken() {

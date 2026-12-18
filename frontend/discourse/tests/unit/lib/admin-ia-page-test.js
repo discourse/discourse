@@ -1,6 +1,9 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
+import {
+  pageForRoute,
+  resetReportTitles,
+} from "discourse/admin/lib/admin-ia-page";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 const route = (name, params = {}, parent = null, attributes) => ({
@@ -16,6 +19,7 @@ const item = route("adminFeatures.item", {
 
 module("Unit | Lib | admin IA page", function (hooks) {
   setupTest(hooks);
+  hooks.beforeEach(() => resetReportTitles());
 
   test("names pages for history and favorites", async function (assert) {
     assert.deepEqual(

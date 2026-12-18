@@ -15,15 +15,13 @@ export default class AdminRoute extends DiscourseRoute {
   @service adminSidebarStateManager;
   @service currentUser;
   @service router;
-  @service siteSettings;
   @service keyboardShortcuts;
   @service modal;
 
   @tracked initialSidebarState;
 
-  // Spike: History and Favorites for the `admin_new_navigation` upcoming change.
   get #usesNewNavigation() {
-    return this.siteSettings.admin_new_navigation && this.currentUser?.staff;
+    return this.currentUser?.staff;
   }
 
   titleToken() {
