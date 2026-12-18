@@ -200,7 +200,6 @@ class Admin::DashboardController < Admin::StaffController
           end_date: params[:end_date],
           parallel: !mini_profiler_flamegraph_request?,
         ),
-      problems: serialized_problems,
     }
     if current_user.admin?
       data[:configuration] = { sections: AdminDashboardSectionConfiguration.sections }

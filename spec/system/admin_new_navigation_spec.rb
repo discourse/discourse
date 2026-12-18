@@ -114,6 +114,28 @@ describe "Admin new navigation" do
     expect(Badge.find_by(name: "Party starter").badge_grouping.name).to eq("Events")
   end
 
+  it "lists problems on Problem checks, linked from Home, and dismisses one" do
+    ProblemCheck.stubs(:realtime).returns(stub(run_all: nil))
+    Fabricate(:admin_notice, identifier: "host_names", priority: "low")
+    Fabricate(:admin_notice, identifier: "starttls_disabled", priority: "high")
+
+    visit "/admin"
+    find(".admin-home__health-item[data-health='problems']").click
+
+    expect(page).to have_current_path("/admin/features/advanced/problem-checks/problems")
+    expect(page).to have_css(
+      "[data-test-site-advice-problem]:first-child",
+      text: "STARTTLS disabled",
+    )
+
+    find("[data-test-site-advice-problem]", text: "default localhost hostname").find(
+      "[data-test-site-advice-ignore]",
+    ).click
+
+    expect(page).to have_no_css("[data-test-site-advice-problem]", text: "localhost hostname")
+    expect(AdminNotice.problem.count).to eq(1)
+  end
+
   it "switches a feature off from its card, once confirmed" do
     visit "/admin/features"
     toggle =

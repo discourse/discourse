@@ -29,6 +29,7 @@ import AdminFeatureMcp from "discourse/admin/components/admin-feature-mcp";
 import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
 import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
 import AdminFeatureProblemChecks from "discourse/admin/components/admin-feature-problem-checks";
+import AdminFeatureProblems from "discourse/admin/components/admin-feature-problems";
 import AdminFeatureReviewQueue from "discourse/admin/components/admin-feature-review-queue";
 import AdminFeatureReviewSettings from "discourse/admin/components/admin-feature-review-settings";
 import AdminFeatureRobotsTxt from "discourse/admin/components/admin-feature-robots-txt";
@@ -267,7 +268,11 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   "reports/reports": { component: AdminReports, embedsPage: true },
-  "problem-checks/settings": {
+  "problem-checks/problems": {
+    component: AdminFeatureProblems,
+    embedsPage: true,
+  },
+  "problem-checks/checks": {
     component: AdminFeatureProblemChecks,
     embedsPage: true,
   },

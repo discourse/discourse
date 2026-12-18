@@ -8129,6 +8129,8 @@ en:
           empty: "No badges. Drag one here."
           saved: "Groupings saved"
           save: "Save groupings"
+        problems:
+          empty: "Nothing needs your attention right now."
         # BEGIN admin IA registry strings
         # Generated from the admin IA handoff (gen2.py); don't edit by hand.
         registry:
@@ -8590,8 +8592,10 @@ en:
               rejected:
                 name: "Rejected"
             problem_checks:
-              settings:
-                name: "Settings"
+              problems:
+                name: "Problems"
+              checks:
+                name: "Checks"
         # END admin IA registry strings
 
       new_features:

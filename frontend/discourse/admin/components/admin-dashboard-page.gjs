@@ -13,7 +13,6 @@ import {
 import AdminDashboard from "discourse/admin/models/admin-dashboard";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import { autoTrackedArray } from "discourse/lib/tracked-tools";
 
 /**
  * @typedef {Object} LoadedDashboardSections
@@ -25,7 +24,7 @@ import { autoTrackedArray } from "discourse/lib/tracked-tools";
  */
 
 /**
- * The dashboard with its data: sections, problems and the section
+ * The dashboard with its data: sections and the section
  * configuration. The date range lives in the caller's query params (`range`,
  * `start_date`, `end_date`), so today's /admin route and the Analytics ›
  * Dashboard feature tab share it.
@@ -43,7 +42,6 @@ export default class AdminDashboardPage extends Component {
   @tracked loadedSections = null;
   @tracked loadingSections = false;
   @tracked sectionsFetchError = false;
-  @autoTrackedArray problems;
 
   _sectionsLoadId = 0;
   _sectionsLoadingCount = 0;
@@ -157,7 +155,6 @@ export default class AdminDashboardPage extends Component {
         sections: model.sections,
         configuration: model.configuration,
       };
-      this.problems = model.problems;
     } catch {
       if (id !== this._sectionsLoadId || this.isDestroying) {
         return;
@@ -172,28 +169,6 @@ export default class AdminDashboardPage extends Component {
       if (id === this._sectionsLoadId && !this.isDestroying) {
         this.loadingSections = false;
       }
-    }
-  }
-
-  @action
-  async refreshSiteAdvice() {
-    try {
-      const model = await AdminDashboard.fetchProblems();
-      this.problems = model.problems;
-    } catch (error) {
-      popupAjaxError(error);
-    }
-  }
-
-  @action
-  async ignoreProblem(problem) {
-    try {
-      await ajax(`/admin/admin_notices/${problem.id}`, { type: "DELETE" });
-      this.problems = this.problems.filter(
-        (candidate) => candidate.id !== problem.id
-      );
-    } catch (error) {
-      popupAjaxError(error);
     }
   }
 
@@ -245,9 +220,6 @@ export default class AdminDashboardPage extends Component {
       @embedded={{@embedded}}
       @loadedSections={{this.loadedSections}}
       @loadingSections={{this.loadingSections}}
-      @onIgnoreProblem={{this.ignoreProblem}}
-      @onRefreshProblems={{this.refreshSiteAdvice}}
-      @problems={{this.problems}}
       @refreshSections={{this.fetchSections}}
       @reorderSections={{this.reorderSections}}
       @requestedEndDate={{this.endDate}}

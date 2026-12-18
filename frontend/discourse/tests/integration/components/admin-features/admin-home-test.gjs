@@ -40,7 +40,7 @@ module("Integration | Component | AdminHome", function (hooks) {
     assert
       .dom("[data-health='problems']")
       .hasText(i18n("admin.new_navigation.home.problems", { count: 2 }))
-      .hasAttribute("href", "/admin/dashboard");
+      .hasAttribute("href", "/admin/features/advanced/problem-checks");
     assert
       .dom("[data-health='review']")
       .hasText(i18n("admin.new_navigation.home.review", { count: 1 }))

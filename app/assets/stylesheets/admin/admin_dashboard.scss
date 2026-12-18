@@ -76,8 +76,18 @@ $db-bar-height: var(--space-2);
     }
   }
 
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
   &__message {
     overflow-wrap: anywhere;
+  }
+
+  &__error {
+    margin: 0;
   }
 }
 

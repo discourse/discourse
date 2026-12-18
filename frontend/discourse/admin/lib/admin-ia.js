@@ -938,10 +938,14 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "problem-checks",
         icon: "heart-pulse",
-        currentHref: "/admin/dashboard",
+        currentHref: "/admin/problem-checks",
         tabs: [
           {
-            id: "settings",
+            id: "problems",
+            href: "/admin/problem-checks",
+          },
+          {
+            id: "checks",
             route: "adminProblemChecks",
           },
         ],

@@ -74,7 +74,7 @@ export default class AdminHome extends Component {
     return [
       problems && {
         id: "problems",
-        url: "/admin/dashboard",
+        url: "/admin/features/advanced/problem-checks",
         icon: "triangle-exclamation",
         label: i18n("admin.new_navigation.home.problems", { count: problems }),
       },

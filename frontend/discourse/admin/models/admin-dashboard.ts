@@ -48,7 +48,6 @@ export default class AdminDashboard extends EmberObject {
     model.setProperties({
       sections: json.sections,
       configuration: json.configuration,
-      problems: json.problems,
     });
 
     return model;

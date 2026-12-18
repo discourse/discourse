@@ -6,7 +6,6 @@ import DashboardHeaderActions from "discourse/admin/components/dashboard/header-
 import DashboardHighlights from "discourse/admin/components/dashboard/highlights";
 import DashboardReports from "discourse/admin/components/dashboard/reports";
 import DashboardSearch from "discourse/admin/components/dashboard/search";
-import DashboardSiteAdvice from "discourse/admin/components/dashboard/site-advice";
 import DashboardSkeleton from "discourse/admin/components/dashboard/skeleton";
 import DashboardSystem from "discourse/admin/components/dashboard/system";
 import DashboardTraffic from "discourse/admin/components/dashboard/traffic";
@@ -80,12 +79,6 @@ export default class RedesignedAdminDashboard extends Component {
           {{i18n "admin.dashboard.fetch_error"}}
         </div>
       {{else if @loadedSections}}
-        <DashboardSiteAdvice
-          @onIgnore={{@onIgnoreProblem}}
-          @onRefresh={{@onRefreshProblems}}
-          @problems={{@problems}}
-        />
-
         {{#each @loadedSections.sections key="id" as |section|}}
           {{#if (eq section.id "highlights")}}
             <DashboardHighlights

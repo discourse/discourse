@@ -8,7 +8,6 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 const DASHBOARD = {
   sections: [],
   configuration: { sections: [] },
-  problems: [{ id: 1, message: "Houston...", priority: "low" }],
 };
 
 module("Integration | Component | AdminDashboardPage", function (hooks) {
@@ -37,7 +36,9 @@ module("Integration | Component | AdminDashboardPage", function (hooks) {
       { start_date: "2026-03-01", end_date: "2026-03-31" },
     ]);
     assert.dom(".d-page-header").exists();
-    assert.dom(".db-site-advice").includesText("Houston...");
+    assert
+      .dom(".db-site-advice")
+      .doesNotExist("problems are on Advanced › Problem checks");
   });
 
   test("picking a period writes it to the URL and reloads", async function (assert) {
@@ -95,7 +96,7 @@ module("Integration | Component | AdminFeatureDashboard", function (hooks) {
 
     assert.dom(".d-page-header").doesNotExist();
     assert.dom(".db-actions .db-date-range__trigger").exists();
-    assert.dom(".db-site-advice").exists();
+    assert.dom(".db-main").exists();
 
     await click(".db-date-range__trigger");
     await click(".d-date-range-picker__preset:nth-child(2)");
