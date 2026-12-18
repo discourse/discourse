@@ -95,6 +95,10 @@ const TOOL_GROUPS = {
     "GetUser",
     "GetUserSummary",
     "ListUserPosts",
+    "ListGroups",
+    "GetGroup",
+    "ListGroupMembers",
+    "ListGroupPosts",
   ],
   data: [
     "DbSchema",
