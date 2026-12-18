@@ -1,4 +1,4 @@
-import { textReplace } from "pretty-text/text-replace";
+import { applyReplacements, textReplace } from "pretty-text/text-replace";
 import { cloneJSON } from "discourse/lib/object";
 import makeEngine, { cook } from "./engine.js";
 
@@ -144,7 +144,7 @@ class Setup {
       delete options[key];
     }
 
-    discourse.helpers = { textReplace };
+    discourse.helpers = { textReplace, applyReplacements };
 
     discourse.limitedSiteSettings = {
       secureUploads: siteSettings.secure_uploads,
