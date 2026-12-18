@@ -42,6 +42,7 @@ gl:
     discourse_ai:
       review_assessment:
         outcome_spam: "Lixo"
+        outcome_inappropriate: "Inapropiado"
       review_bulk:
         refresh: "Actualizar"
         columns:

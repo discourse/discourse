@@ -4076,15 +4076,8 @@ fi:
           edit_post: "Muokkaa viestiä"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Näytä lisäykset ja poistot tekstin osana"
-            button: "HTML"
-          side_by_side:
-            title: "Näytä muokkauksen versiot vierekkäin"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Näytä viestien lähdekoodit erot vierekkäin"
-            button: "Raaka"
+          content: "Sisältö"
+          raw: "Raaka"
       raw_email:
         displays:
           raw:
@@ -4180,8 +4173,6 @@ fi:
       save_error: Alueen tallennuksessa tapahtui virhe.
       validations:
         icon_required: "Valitse kuvake."
-      description_mode:
-        simple: "Piilota lisäasetukset"
       icon_search_placeholder: "Hae…"
       description: "Kuvaus"
       logo_description: "Suositeltu kuvasuhde on 1:1 ja vähimmäiskoko 200 pikseliä. Jos tämä jätetään tyhjäksi, kuvaa ei näytetä."
@@ -7332,9 +7323,15 @@ fi:
               description: "Voit määrittää syöttökentille odotettavan syötteen tyypin (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Mallin esikatselu"
-        localizations:
-          title: "Käännökset"
-          unknown_source_language: "Tuntematon"
+        tabs:
+          template: "Malli"
+          translations: "Käännökset"
+        translations:
+          kinds:
+            description: "Kuvaus"
+            choice: "Vaihtoehto"
+          save: "Tallenna käännös"
+          preview: "Esikatselu"
         field_placeholders:
           validations: "anna validoinnit tässä"
           id: "syötä-tunnus-tähän"

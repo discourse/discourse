@@ -12,10 +12,7 @@ import pretender, {
   fixturesByUrl,
   response,
 } from "discourse/tests/helpers/create-pretender";
-import {
-  acceptance,
-  publishToMessageBus,
-} from "discourse/tests/helpers/qunit-helpers";
+import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Watched Words", function (needs) {
@@ -249,27 +246,6 @@ acceptance("Admin - Watched Words", function (needs) {
     await click(".show-words-checkbox");
 
     assert.dom(".watched-word").doesNotExist();
-  });
-
-  test("displays escaped validation errors when a CSV upload rejects rows", async function (assert) {
-    await visit("/admin/customize/watched_words/action/replace");
-
-    await publishToMessageBus("/watched_words/upload", {
-      words_updated: 0,
-      errors: [
-        '<img src=x class="injected-probe">astra*one*two*three: Word has too many wildcards inside the word (maximum is 2)',
-      ],
-    });
-
-    assert
-      .dom(".dialog-body")
-      .containsText(
-        '<img src=x class="injected-probe">astra*one*two*three: Word has too many wildcards inside the word (maximum is 2)',
-        "displays the escaped rejected row validation error in the dialog"
-      );
-    assert
-      .dom(".dialog-body .injected-probe")
-      .doesNotExist("does not inject raw HTML from CSV validation errors");
   });
 });
 

@@ -13,7 +13,6 @@ import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
-import { escapeExpression } from "discourse/lib/utilities";
 
 const MESSAGE_BUS_UPLOAD_PATH = "/watched_words/upload";
 
@@ -34,8 +33,6 @@ export default class AdminWatchedWordsController extends Controller {
 
   showWords = false;
 
-  uploadMessageBusLastId = null;
-
   get showMenuToggle() {
     return !this.capabilities.viewport.sm;
   }
@@ -47,11 +44,7 @@ export default class AdminWatchedWordsController extends Controller {
 
   @bind
   subscribe() {
-    this.messageBus.subscribe(
-      MESSAGE_BUS_UPLOAD_PATH,
-      this._onUploadMessage,
-      this.uploadMessageBusLastId
-    );
+    this.messageBus.subscribe(MESSAGE_BUS_UPLOAD_PATH, this._onUploadMessage);
   }
 
   @bind
@@ -120,16 +113,12 @@ export default class AdminWatchedWordsController extends Controller {
 
   @bind
   async _onUploadMessage(message) {
-    if (message.errors?.length) {
-      popupAjaxError({
-        responseJSON: {
-          errors: message.errors.map((error) => escapeExpression(error)),
-        },
-      });
-    }
-
     if (message.words_updated > 0) {
       await this.updateAllWords();
+    }
+
+    if (message.errors?.length) {
+      popupAjaxError(message.errors[0]);
     }
   }
 }

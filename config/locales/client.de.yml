@@ -5196,15 +5196,15 @@ de:
           edit_post: "Beitrag bearbeiten"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Zeige die Änderungen inline an"
-            button: "HTML"
-          side_by_side:
-            title: "Zeige die Änderungen nebeneinander an"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Zeige die Quelltexte zum Vergleich nebeneinander an"
-            button: "Quelltext"
+          content: "Inhalt"
+          layout: "Layout"
+          current_layout: "Layout: %{layout}"
+          rendered: "Formatiert"
+          raw: "Quelltext"
+          unified: "Vereinheitlicht"
+          split: "Nebeneinander"
+          before: "Vorher"
+          after: "Nachher"
       raw_email:
         displays:
           raw:
@@ -5350,15 +5350,14 @@ de:
       name: "Name der Kategorie"
       name_and_style: "Name und Stil der Kategorie"
       description_mode:
-        topic: "Themenmodus"
-        simple: "Einfacher Modus"
-        topic_help: "Verwende ein eigenes „Über“-Thema als Kategoriebeschreibung. Am besten geeignet für längere Beschreibungen, bei denen du Diskussionen und andere Themenfunktionen nutzen möchtest."
-        simple_help: "Schreibe eine Kategoriebeschreibung direkt in diesen Einstellungen. Am besten geeignet für kurze Beschreibungen, die kein eigenes Thema benötigen."
-        topic_after_create: "Nachdem du diese Kategorie erstellt hast, wirst du zum „Über“-Thema weitergeleitet, um deine Beschreibung zu verfassen."
-        topic_after_save: "Ein „Über“-Thema wird erstellt, wenn du diese Kategorie speicherst."
+        topic: "Über das Thema"
+        simple: "Kurze Beschreibung"
+        topic_help: "Der erste Absatz deines „Über“-Themas dient als Kurzbeschreibung der Kategorie. Nutze den Rest für ausführliche Richtlinien, Bilder oder andere Themenfunktionen."
+        topic_after_create: "Nachdem du die Kategorie erstellt hast, öffnet sich ein neues angeheftetes Thema „Über diese Kategorie“, das du bearbeiten kannst. Der erste Absatz wird zur Kurzbeschreibung der Kategorie. Nutze den Rest für ausführliche Richtlinien, Bilder oder andere Themenfunktionen."
+        topic_after_save: "Wenn du die Kategorie speicherst, erstellt Discourse ein angeheftetes Thema „Über diese Kategorie“, das du bearbeiten kannst. Der erste Absatz wird zur Kurzbeschreibung der Kategorie. Nutze den Rest für ausführliche Richtlinien, Bilder oder andere Themenfunktionen."
         edit_topic: "„Über“-Thema bearbeiten"
         editor_label: "Kategoriebeschreibung"
-        placeholder: "Schreibe eine kurze Beschreibung deiner Kategorie sowie eventuelle Richtlinien zu ihrer Nutzung. Die Beschreibung wird im Bereich zur Kategorieauswahl angezeigt."
+        placeholder: "Schreibe eine kurze Beschreibung deiner Kategorie …"
       choose_style: "Kategoriestil auswählen (derzeit %{style})"
       choose_style_with_icon: "Kategoriestil auswählen (derzeit das Symbol „%{name}“)"
       choose_style_with_emoji: "Kategoriestil auswählen (derzeit das Emoji „%{name}“)"
@@ -5396,6 +5395,7 @@ de:
       view_all_topics: "Alle Themen anzeigen (%{number})"
       already_used: "Diese Farbe wird bereits für eine andere Kategorie verwendet."
       color_palette: "Farbpalette"
+      text_color_palette: "Textfarbpalette"
       security: "Sicherheit"
       security_add_group: "Eine Gruppe hinzufügen"
       permissions:
@@ -9684,6 +9684,10 @@ de:
       form_templates:
         nav_title: "Vorlagen"
         title: "Formularvorlagen"
+        back: "Zurück zu den Formularvorlagen"
+        translation_removal_confirm:
+          one: "Durch diese Änderung wird %{count} Übersetzung entfernt (%{languages}). Übersetzungen von entfernten Feldern, entfernten Auswahlmöglichkeiten und umbenannten Auswahlmöglichkeiten können nicht beibehalten werden. Trotzdem speichern?"
+          other: "Durch diese Änderung werden %{count} Übersetzungen entfernt (%{languages}). Übersetzungen von entfernten Feldern, entfernten Auswahlmöglichkeiten und umbenannten Auswahlmöglichkeiten können nicht beibehalten werden. Trotzdem speichern?"
         help: "Erstelle eine Formularvorlagenstruktur, die zum Erstellen neuer Themen verwendet werden kann."
         new_template: "Neue Vorlage"
         list_table:
@@ -9754,20 +9758,33 @@ de:
               description: "Für Eingabefelder kannst du die Art der Eingabe angeben, die erwartet wird (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Vorschau der Vorlage"
-        localizations:
-          title: "Übersetzungen"
-          description: "Übersetze den Text, den Benutzer beim Ausfüllen dieses Formulars sehen. Die Struktur des Formulars und der daraus entstehende Beitrag verwenden weiterhin die Ausgangsvorlage."
-          source_language: "Ausgangssprache"
-          source_language_description: "Wähle die Sprache der obigen Formularvorlage aus, bevor du Übersetzungen hinzufügst."
-          unknown_source_language: "Unbekannt"
+        tabs:
+          template: "Vorlage"
+          translations: "Übersetzungen"
+        translations:
+          description: "Übersetze den Text, den Benutzer beim Ausfüllen dieses Formulars sehen. Jede Kategorie, die dieses Formular verwendet, zeigt die Übersetzungen an."
+          source_language: "Originalsprache"
           language: "Zielsprache"
-          translation_text: "Übersetzter Text (JSON)"
-          instructions: "Neue Übersetzungen beginnen mit dem Text aus der Ausgangsvorlage. Ersetze die Textwerte durch deine Übersetzungen, lass aber die Feld-IDs und Auswahlschlüssel unverändert. Entferne alle Einträge, die in der Ausgangssprache bleiben sollen."
-          add: "Übersetzung hinzufügen"
-          remove: "Übersetzung entfernen"
-          invalid_language: "Wähle eine Zielsprache, die sich von der Ausgangssprache unterscheidet."
-          duplicate_language: "Für diese Sprache gibt es bereits eine Übersetzung."
-          invalid_translations: "Gib ein JSON-Objekt mit Feld-IDs und nicht leerem übersetztem Text ein. Verwende „Übersetzung entfernen“, um eine vorhandene Übersetzung zu löschen."
+          choose_language: "Sprache auswählen"
+          locale_progress: "%{language} (%{translated} von %{total} übersetzt)"
+          locale_needs_review:
+            one: "%{language} (%{count} Übersetzung muss überprüft werden)"
+            other: "%{language} (%{count} Übersetzungen müssen überprüft werden)"
+          hint: "Lass eine Übersetzung leer, um den Originaltext anzuzeigen."
+          name_section: "Formularname"
+          kinds:
+            label: "Beschriftung"
+            description: "Beschreibung"
+            placeholder: "Platzhalter"
+            none_label: "Text, wenn nichts ausgewählt ist"
+            choice: "Option"
+          original_changed: "Das Original wurde nach dieser Übersetzung geändert. Das vorherige Original lautete „%{previous}“. Aktualisiere die Übersetzung oder behalte sie bei."
+          keep: "Übersetzung beibehalten"
+          save: "Übersetzung speichern"
+          saved: "Übersetzung gespeichert"
+          preview: "Vorschau"
+          delete: "Übersetzung löschen"
+          delete_confirm: "Die Übersetzung dieses Formulars in %{language} löschen?"
         field_placeholders:
           validations: "Validierungen hier eingeben"
           id: "id-hier-eingeben"

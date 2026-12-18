@@ -243,6 +243,7 @@ nl:
         custom_instructions: "Aangepaste instructies"
         outcome_not_spam: "Geen spam"
         outcome_spam: "Spam"
+        outcome_inappropriate: "Ongepast"
       review_bulk:
         refresh: "Vernieuwen"
         columns:

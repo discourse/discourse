@@ -39,13 +39,6 @@ export interface WatchedWordListPayload {
   compiled_regular_expressions: Partial<
     Record<WatchedWordAction, WatchedWordRegularExpressions>
   >;
-  message_bus_last_id: number;
-}
-
-/** Parsed index payload with the upload channel cursor. */
-export interface WatchedWordList {
-  groups: WatchedWordGroup[];
-  messageBusLastId?: number;
 }
 
 /** The add form builds unsaved records from camelCase form fields. */
@@ -70,7 +63,7 @@ export default interface WatchedWord extends WatchedWordFields {}
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export default class WatchedWord extends EmberObject {
-  static async fetchList(): Promise<WatchedWordList> {
+  static async findAll(): Promise<WatchedWordGroup[]> {
     const list = await ajax<WatchedWordListPayload>(
       "/admin/customize/watched_words.json"
     );
@@ -84,24 +77,15 @@ export default class WatchedWord extends EmberObject {
       actions[watchedWord.action].push(WatchedWord.create(watchedWord));
     });
 
-    const groups = (Object.keys(actions) as WatchedWordAction[]).map(
-      (nameKey) => {
-        // EmberObject.create's inferred keys exclude these group properties.
-        return EmberObject.create({
-          nameKey,
-          name: i18n("admin.watched_words.actions." + nameKey),
-          words: trackedArray(actions[nameKey]),
-          compiledRegularExpression: list.compiled_regular_expressions[nameKey],
-        } as object) as WatchedWordGroup;
-      }
-    );
-
-    return { groups, messageBusLastId: list.message_bus_last_id };
-  }
-
-  static async findAll(): Promise<WatchedWordGroup[]> {
-    const { groups } = await this.fetchList();
-    return groups;
+    return (Object.keys(actions) as WatchedWordAction[]).map((nameKey) => {
+      // EmberObject.create's inferred keys exclude these group properties.
+      return EmberObject.create({
+        nameKey,
+        name: i18n("admin.watched_words.actions." + nameKey),
+        words: trackedArray(actions[nameKey]),
+        compiledRegularExpression: list.compiled_regular_expressions[nameKey],
+      } as object) as WatchedWordGroup;
+    });
   }
 
   save(): Promise<WatchedWordListPayload> {

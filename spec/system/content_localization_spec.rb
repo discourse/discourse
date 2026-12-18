@@ -381,6 +381,7 @@ describe "Content Localization" do
         expect(edit_localized_post_dialog).to be_open
         expect(page).to have_no_css("#fast-edit-input")
 
+        expect(topic_page).to have_no_selection_toolbar
         page.send_keys(:escape)
         expect(edit_localized_post_dialog).to be_closed
 

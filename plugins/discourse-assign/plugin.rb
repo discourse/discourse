@@ -47,7 +47,8 @@ after_initialize do
       ]
     end
   end
-  UserUpdater::OPTION_ATTR.push(:notification_level_when_assigned)
+  register_editable_user_option(:notification_level_when_assigned)
+  register_editable_user_option(:email_level_when_assigned)
 
   reloadable_patch do |plugin|
     Guardian.prepend(DiscourseAssign::GuardianExtensions)
@@ -63,6 +64,12 @@ after_initialize do
   add_to_serializer(:user_option, :notification_level_when_assigned) do
     object.notification_level_when_assigned
   end
+
+  # Unresolved on purpose: the preferences page saves every field it was sent,
+  # so a resolved default would be stored as if the user had chosen it.
+  add_to_serializer(:user_option, :email_level_when_assigned) { object.email_level_when_assigned }
+
+  register_email_unsubscribe_option("assignment", :email_level_when_assigned)
 
   add_to_serializer(:current_user_option, :notification_level_when_assigned) do
     object.notification_level_when_assigned

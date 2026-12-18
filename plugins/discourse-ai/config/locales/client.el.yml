@@ -100,6 +100,7 @@ el:
     discourse_ai:
       review_assessment:
         outcome_spam: "Ανεπιθύμητα"
+        outcome_inappropriate: "Ανάρμοστο"
       review_bulk:
         refresh: "Ανανέωση"
         columns:

@@ -95,6 +95,7 @@ id:
       title: "AI"
       review_assessment:
         outcome_spam: "Spam"
+        outcome_inappropriate: "Tidak pantas"
       review_bulk:
         refresh: "Segarkan"
         columns:

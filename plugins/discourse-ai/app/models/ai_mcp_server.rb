@@ -197,18 +197,67 @@ class AiMcpServer < ActiveRecord::Base
     )
   end
 
+  def oauth_trust_target_changed?(discovery)
+    existing = oauth_discovery_result
+    return false if existing.nil?
+
+    existing.trust_target != discovery.trust_target
+  end
+
   def store_oauth_discovery!(discovery)
-    update_columns(
-      oauth_authorization_endpoint: discovery.authorization_endpoint,
-      oauth_token_endpoint: discovery.token_endpoint,
-      oauth_revocation_endpoint: discovery.revocation_endpoint,
-      oauth_registration_endpoint: discovery.registration_endpoint,
-      oauth_issuer: discovery.issuer,
-      oauth_resource_metadata_url: discovery.resource_metadata_url,
-      oauth_token_endpoint_auth_methods_supported:
-        Array(discovery.token_endpoint_auth_methods_supported),
-      oauth_last_error: nil,
-    )
+    transaction do
+      clear_oauth_credentials! if oauth_trust_target_changed?(discovery) && has_oauth_credentials?
+      update_columns(oauth_discovery_columns(discovery))
+    end
+  end
+
+  def complete_oauth_authorization!(
+    discovery:,
+    access_token:,
+    refresh_token:,
+    token_type:,
+    expires_in:,
+    granted_scopes:,
+    dynamic_registration: nil
+  )
+    transaction do
+      columns =
+        oauth_discovery_columns(discovery).merge(
+          oauth_status: "connected",
+          oauth_token_type: token_type.presence || "Bearer",
+          oauth_access_token_expires_at:
+            expires_in.present? ? Time.zone.now + expires_in.to_i.seconds : nil,
+          oauth_granted_scopes: granted_scopes.presence || oauth_granted_scopes,
+          oauth_last_authorized_at: Time.zone.now,
+          oauth_last_refreshed_at: Time.zone.now,
+          oauth_last_error: nil,
+          last_health_status: "unknown",
+          last_health_error: nil,
+        )
+
+      destroy_secret = false
+      if oauth_client_registration != "manual" && dynamic_registration.present?
+        client_id =
+          dynamic_registration["client_id"].presence || dynamic_registration[:client_id].presence
+        client_secret =
+          dynamic_registration["client_secret"].presence ||
+            dynamic_registration[:client_secret].presence
+        columns[:oauth_client_id] = client_id
+        if client_secret.present?
+          columns[:oauth_client_secret_ai_secret_id] = upsert_dynamic_oauth_client_secret!(
+            client_secret,
+          ).id
+        else
+          columns[:oauth_client_secret_ai_secret_id] = nil
+          destroy_secret = true
+        end
+      end
+
+      oauth_token_store.write!(access_token: access_token, refresh_token: refresh_token)
+      update_columns(columns)
+      association(:oauth_client_secret).reset
+      destroy_dynamic_oauth_client_secret! if destroy_secret
+    end
   end
 
   def update_oauth_tokens!(access_token:, refresh_token:, token_type:, expires_in:, granted_scopes:)
@@ -227,18 +276,19 @@ class AiMcpServer < ActiveRecord::Base
   end
 
   def store_dynamic_registration!(client_id:, client_secret: nil)
-    columns = { oauth_client_id: client_id }
-    if client_secret.present?
-      secret =
-        AiSecret
-          .find_or_initialize_by(name: "mcp_dynamic_#{id}_client_secret")
-          .tap do |s|
-            s.secret = client_secret
-            s.save!
-          end
-      columns[:oauth_client_secret_ai_secret_id] = secret.id
+    transaction do
+      columns = { oauth_client_id: client_id }
+      if client_secret.present?
+        columns[:oauth_client_secret_ai_secret_id] = upsert_dynamic_oauth_client_secret!(
+          client_secret,
+        ).id
+      else
+        columns[:oauth_client_secret_ai_secret_id] = nil
+      end
+      update_columns(columns)
+      association(:oauth_client_secret).reset
+      destroy_dynamic_oauth_client_secret! if client_secret.blank?
     end
-    update_columns(columns)
   end
 
   def mark_oauth_authorized!
@@ -289,26 +339,42 @@ class AiMcpServer < ActiveRecord::Base
     update_columns(oauth_status: "error", oauth_last_error: message.to_s.truncate(1000))
   end
 
+  def record_oauth_error!(message)
+    if oauth_connected?
+      update_columns(oauth_last_error: message.to_s.truncate(1000))
+    else
+      mark_oauth_error!(message)
+    end
+  end
+
   def clear_oauth_credentials!
-    oauth_token_store.clear!
-    columns = {
-      oauth_status: "disconnected",
-      oauth_token_type: nil,
-      oauth_access_token_expires_at: nil,
-      oauth_granted_scopes: nil,
-      oauth_authorization_endpoint: nil,
-      oauth_token_endpoint: nil,
-      oauth_revocation_endpoint: nil,
-      oauth_registration_endpoint: nil,
-      oauth_token_endpoint_auth_methods_supported: [],
-      oauth_issuer: nil,
-      oauth_resource_metadata_url: nil,
-      oauth_last_error: nil,
-      oauth_last_authorized_at: nil,
-      oauth_last_refreshed_at: nil,
-    }
-    columns[:oauth_client_id] = nil if oauth_client_registration != "manual"
-    update_columns(columns)
+    transaction do
+      oauth_token_store.clear!
+      clear_dynamic_secret =
+        oauth_client_registration != "manual" ||
+          oauth_client_secret&.name == dynamic_oauth_client_secret_name
+      columns = {
+        oauth_status: "disconnected",
+        oauth_token_type: nil,
+        oauth_access_token_expires_at: nil,
+        oauth_granted_scopes: nil,
+        oauth_authorization_endpoint: nil,
+        oauth_token_endpoint: nil,
+        oauth_revocation_endpoint: nil,
+        oauth_registration_endpoint: nil,
+        oauth_token_endpoint_auth_methods_supported: [],
+        oauth_issuer: nil,
+        oauth_resource_metadata_url: nil,
+        oauth_last_error: nil,
+        oauth_last_authorized_at: nil,
+        oauth_last_refreshed_at: nil,
+      }
+      columns[:oauth_client_id] = nil if oauth_client_registration != "manual"
+      columns[:oauth_client_secret_ai_secret_id] = nil if clear_dynamic_secret
+      update_columns(columns)
+      association(:oauth_client_secret).reset if clear_dynamic_secret
+      destroy_dynamic_oauth_client_secret! if clear_dynamic_secret
+    end
   end
 
   def oauth_token_store
@@ -470,6 +536,48 @@ class AiMcpServer < ActiveRecord::Base
 
   def clear_oauth_tokens
     oauth_token_store.clear!
+    destroy_dynamic_oauth_client_secret!
+  end
+
+  def oauth_discovery_columns(discovery)
+    {
+      oauth_authorization_endpoint: discovery.authorization_endpoint,
+      oauth_token_endpoint: discovery.token_endpoint,
+      oauth_revocation_endpoint: discovery.revocation_endpoint,
+      oauth_registration_endpoint: discovery.registration_endpoint,
+      oauth_issuer: discovery.issuer,
+      oauth_resource_metadata_url: discovery.resource_metadata_url,
+      oauth_token_endpoint_auth_methods_supported:
+        Array(discovery.token_endpoint_auth_methods_supported),
+      oauth_last_error: nil,
+    }
+  end
+
+  def has_oauth_credentials?
+    oauth_token_store.access_token.present? || oauth_token_store.refresh_token.present? ||
+      oauth_status != "disconnected" ||
+      (
+        oauth_client_registration != "manual" &&
+          (oauth_client_id.present? || oauth_client_secret_ai_secret_id.present?)
+      )
+  end
+
+  def dynamic_oauth_client_secret_name
+    "mcp_dynamic_#{id}_client_secret"
+  end
+
+  def upsert_dynamic_oauth_client_secret!(client_secret)
+    AiSecret
+      .find_or_initialize_by(name: dynamic_oauth_client_secret_name)
+      .tap do |secret|
+        secret.secret = client_secret
+        secret.save!
+      end
+  end
+
+  def destroy_dynamic_oauth_client_secret!
+    secret = AiSecret.find_by(name: dynamic_oauth_client_secret_name)
+    secret.destroy! if secret.present? && !secret.in_use?
   end
 
   def normalize_oauth_params(value)

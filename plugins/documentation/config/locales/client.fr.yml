@@ -18,6 +18,9 @@ fr:
         categories:
           documentation: "Documentation"
   js:
+    category_types:
+      documentation:
+        permission_hint: "Par défaut, seuls les responsables peuvent créer de nouveaux sujets de documentation. Utilisez %{settings} pour modifier ce comportement."
     documentation:
       placement:
         section_unavailable: "La section sélectionnée est pleine ou n'est plus disponible. Votre sujet sera publié sans être ajouté à la barre latérale."
@@ -47,6 +50,7 @@ fr:
         add_all: "Ajouter tous les sujets"
         later: "Organiser plus tard"
       simple_mode:
+        label: "Simplifier la liste des sujets, utiliser des avatars plus petits dans les publications et réduire les commentaires par défaut."
         show_comments:
           one: "Afficher %{count} commentaire"
           other: "Afficher %{count} commentaires"

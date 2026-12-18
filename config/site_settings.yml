@@ -2071,6 +2071,13 @@ nested_replies:
     depends_on:
       - "nested_replies_enabled"
     depends_behavior: "hidden"
+  nested_replies_minimap_enabled:
+    default: true
+    client: true
+    area: "posts_and_topics"
+    depends_on:
+      - "nested_replies_enabled"
+    depends_behavior: "hidden"
   nested_replies_hot_sort_enabled:
     default: false
     client: true
@@ -5007,14 +5014,6 @@ experimental:
     default: true
     hidden: true
     client: true
-  enable_simplified_category_creation:
-    default: false
-    hidden: true
-    client: true
-    upcoming_change:
-      status: "permanent"
-      impact: "feature,staff"
-      learn_more_url: "https://meta.discourse.org/t/-/394971"
   experimental_topic_category_change_notification:
     default: false
     hidden: true
@@ -5113,14 +5112,6 @@ experimental:
       permanent_warning: false
       allow_enabled_for:
         - everyone
-  sidebar_user_navigation:
-    default: false
-    hidden: true
-    client: true
-    upcoming_change:
-      status: "experimental"
-      impact: "feature,all_members"
-      learn_more_url: "https://meta.discourse.org/t/-/413150"
   mobile_footer_navigation:
     default: false
     hidden: true

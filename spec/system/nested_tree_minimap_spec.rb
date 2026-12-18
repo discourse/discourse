@@ -51,6 +51,42 @@ RSpec.describe "Nested view structural tree minimap" do
     sign_in(admin)
   end
 
+  context "when the minimap is disabled" do
+    before do
+      SiteSetting.nested_replies_minimap_enabled = false
+      topic.add_small_action(admin, "closed.enabled")
+    end
+
+    it "keeps topic controls available without the desktop rail" do
+      SiteSetting.content_localization_enabled = true
+      topic.update!(locale: "ja")
+      Fabricate(:topic_localization, topic:, locale: "en")
+
+      nested_view.visit_nested(topic)
+
+      expect(nested_view).to have_controls_bar
+      expect(page).to have_no_css(".nested-minimap-rail")
+      expect(nested_view).to have_floating_reply_button
+      expect(nested_view).to have_admin_menu_button
+      expect(page).to have_css(".nested-view__controls .topic-content-language-preferences")
+      expect(page).to have_no_css("#topic-footer-button-activity-log")
+
+      nested_view.click_sort("new")
+      expect(nested_view).to have_sort_active("new")
+      find(".nested-view__controls .nested-view__activity-link").click
+      expect(PageObjects::Components::NestedActivityLog.new).to be_open
+    end
+
+    it "keeps sorting, activity and tracking accessible without the mobile drawer", mobile: true do
+      nested_view.visit_nested(topic)
+
+      expect(page).to have_css(".nested-view__controls .nested-sort-selector__trigger")
+      expect(page).to have_css(".nested-view__controls .nested-view__activity-link")
+      expect(page).to have_no_css(".nested-view__minimap-trigger")
+      expect(nested_view).to have_notification_button
+    end
+  end
+
   it "renders desktop minimap rail with indented bars, hover tooltip, jump, and collapse reactivity" do
     nested_view.visit_nested(topic)
 

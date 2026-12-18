@@ -28,7 +28,6 @@ ko:
         theme_name: 테마명
         edit: 편집
         preview: 미리 보기
-        customize: 사용자 지정
         import: 가져오기
         export: 내보내기
         active: 활성화 사용자
@@ -43,7 +42,7 @@ ko:
           body: 바디
           author: 저자
           tags: 태그
-        settings_button: 설정
+        settings: 설정
       review:
         create: 링크 만들기
         copy: 복사
@@ -65,6 +64,11 @@ ko:
       drafts: 임시저장
       pages: 페이지
       preview: 미리 보기
+      article_settings:
+        kind: 형식
+        tab_general: 일반
+        tab_seo: 검색엔진최적화(SEO)
+      path: URL
       author: 저자
       unpublish: 게시 취소
       appearance_link: 외관

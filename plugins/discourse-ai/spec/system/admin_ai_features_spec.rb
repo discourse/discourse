@@ -246,12 +246,27 @@ RSpec.describe "Admin AI features configuration" do
     form.submit
     expect(PageObjects::Components::Toasts.new).to have_success(I18n.t("js.saved"))
 
-    ai_features_page.visit
+    click_link I18n.t("js.discourse_ai.features.back")
     ai_features_page.toggle_enabled
     ai_features_page.expand_module("review_queue")
     expect(ai_features_page).to have_feature_decision_model("reviewable_action", model)
     expect(SiteSetting.ai_reviewable_detection_min_confidence).to eq(0.9)
     expect(SiteSetting.ai_reviewable_action_min_confidence).to eq(0.75)
+  end
+
+  it "returns to filtered AI suggestions after saving review instructions" do
+    SiteSetting.ai_reviewable_action_decision_model = Fabricate(:decision_model).id
+    SiteSetting.ai_reviewable_action_suggestions_enabled = true
+    queue = "/review/bulk?outcome=spam&score_type=reason%3Afast_typer"
+    visit(queue)
+    find(".ai-scan-summary__instructions").click
+
+    form.field("ai_reviewable_action_custom_instructions").fill_in("Allow links to our docs.")
+    form.submit
+    expect(PageObjects::Components::Toasts.new).to have_success(I18n.t("js.saved"))
+
+    click_link I18n.t("js.review.back_to_queue")
+    expect(page).to have_current_path(queue)
   end
 
   it "lets admins discover mixed sentiment backends without workflows" do

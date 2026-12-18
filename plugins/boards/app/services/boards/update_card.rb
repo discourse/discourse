@@ -3,6 +3,7 @@
 module Boards
   class UpdateCard
     include Service::Base
+    include BoardWriteLock
 
     options do
       attribute :raw_card_params, default: -> { {} }
@@ -39,7 +40,7 @@ module Boards
       step :resolve_promotion
       step :update_attributes
       step :place_and_save
-      only_if(:placed_topic_card) { step :enforce_column_retention }
+      only_if(:placed_topic_card) { step :ensure_topic_placement }
       step :log_history
     end
 
@@ -53,16 +54,12 @@ module Boards
       guardian.can_write_board?(board)
     end
 
-    def lock_board(board:)
-      board.lock_for_card_changes!
-    end
-
     def fetch_card(board:, params:)
       board.cards.find_by(id: params.id)
     end
 
     def can_see_card_topic(card:, guardian:)
-      !card.topic? || card.topic.blank? || guardian.can_see?(card.topic)
+      !card.topic? || card.topic.blank? || guardian.can_discover_topic?(card.topic)
     end
 
     # Notes are always sent with an edit, so only new notes are held to the limit,
@@ -91,52 +88,39 @@ module Boards
 
       topic = Topic.find_by(id: params.topic_id)
       raise Discourse::NotFound if topic.nil?
-      raise Discourse::InvalidAccess.new unless guardian.can_see?(topic)
+      raise Discourse::InvalidAccess.new unless guardian.can_discover_topic?(topic)
       if Category.exists?(topic_id: topic.id)
         raise Discourse::InvalidParameters.new(I18n.t("boards.errors.category_definition_topic"))
-      end
-
-      constraint_fix = options.constraint_fix.presence || context[:constraint_fix]
-
-      if constraint_fix.present?
-        ConstraintFixer.apply!(fix: constraint_fix, board:, topic:, guardian:)
-      end
-
-      unless board.topic_will_match_after_mutation?(topic, column)
-        raise Discourse::InvalidParameters.new(
-                I18n.t("boards.errors.topic_does_not_match_constraints"),
-              )
       end
 
       card_assignee = card.assigned_to
       validate_assignment_carry_over!(card_assignee, column, guardian)
 
-      existing = board.cards.find_by(topic_id: topic.id, column_id: column.id)
+      apply_column_changes!(topic, column, guardian, options)
+
+      existing = board.cards.find_by(topic:, column:)
       if existing
-        context[:card] = adopt_existing_topic_card!(
-          card,
-          existing,
-          column,
-          params,
-          guardian,
-          options:,
+        adopt_existing_topic_card!(card, existing, guardian)
+      else
+        card.assign_attributes(
+          topic_id: topic.id,
+          title: nil,
+          inline_onebox_data: nil,
+          notes: nil,
+          tag_ids: [],
+          assigned_to: nil,
+          updated_by_id: guardian.user.id,
         )
-        context[:promoted] = true
-        assign_card_assignee_to_topic(card_assignee, topic, column, guardian)
-        return
       end
 
-      card.topic_id = topic.id
-      card.title = nil
-      card.inline_onebox_data = nil
-      card.notes = nil
-      card.tag_ids = []
-      card.assigned_to_id = nil
-      card.assigned_to_type = nil
-      card.updated_by_id = guardian.user.id
-      TopicMutator.apply!(topic:, column:, guardian:)
       assign_card_assignee_to_topic(card_assignee, topic, column, guardian)
       context[:promoted] = true
+    end
+
+    def apply_column_changes!(topic, column, guardian, options)
+      constraint_fix = options.constraint_fix.presence || context[:constraint_fix]
+      changes = ColumnTopicChanges.new(topic:, column:, guardian:, constraint_fix:)
+      TopicMutator.apply!(topic:, column:, guardian:, changes:)
     end
 
     def update_attributes(card:, params:, guardian:, options:)
@@ -185,68 +169,34 @@ module Boards
       raw = options.raw_card_params.presence || context[:raw_card_params] || {}
       tags_changed = raw.key?("tag_ids") || raw.key?("tag_names")
       position_first = raw.key?("after_card_id") && raw["after_card_id"].blank?
-      needs_placement =
-        context[:promoted] || column.id != card.column_id || raw.key?("after_card_id")
+      column_changed = !context[:promoted] && column.id != card.column_id
+      column_changed_for_topic_card = column_changed && card.topic? && card.topic.present?
 
-      Card.transaction(requires_new: true) do
-        column_changed = !context[:promoted] && column.id != card.column_id
-        column_changed_for_topic_card = column_changed && card.topic? && card.topic.present?
+      if column_changed_for_topic_card &&
+           board.cards.exists?(topic_id: card.topic_id, column_id: column.id)
+        raise Discourse::InvalidParameters.new(I18n.t("boards.errors.topic_already_in_column"))
+      end
 
-        if column_changed_for_topic_card
-          constraint_fix = options.constraint_fix.presence || context[:constraint_fix]
+      if context[:promoted] || column_changed || raw.key?("after_card_id")
+        CardOrdering.place_card!(
+          card,
+          column:,
+          after_card_id: params.after_card_id,
+          position_first:,
+        )
+      end
 
-          if constraint_fix.present?
-            ConstraintFixer.apply!(fix: constraint_fix, board:, topic: card.topic, guardian:)
-          end
+      if card.floater? && (column.id != original_column_id || tags_changed)
+        LooseCardTagMutator.apply_to_card!(card:, column:)
+      end
+      apply_column_changes!(card.topic, column, guardian, options) if column_changed_for_topic_card
 
-          unless board.topic_will_match_after_mutation?(card.topic, column)
-            raise Discourse::InvalidParameters.new(
-                    I18n.t("boards.errors.topic_does_not_match_constraints"),
-                  )
-          end
-        end
-
-        if needs_placement
-          CardOrdering.place_card!(
-            card,
-            column:,
-            after_card_id: params.after_card_id,
-            position_first:,
-          )
-        end
-
-        if card.floater? && (column.id != original_column_id || tags_changed)
-          LooseCardTagMutator.apply_to_card!(card:, column:)
-        end
-        TopicMutator.apply!(topic: card.topic, column:, guardian:) if column_changed_for_topic_card
-
-        card.save!
-        context[:column_changed] = column_changed
+      card.save!
+      if column_changed
         context[:column_changed_details] = {
-          from: Boards::Column.find_by(id: original_column_id)&.title,
+          from: board.columns.find_by(id: original_column_id)&.title,
           to: column.title,
         }
-      end
-    rescue ActiveRecord::RecordNotUnique, ActiveRecord::StatementInvalid => error
-      raise unless unique_topic_card_violation?(error)
-
-      if context[:promoted] && params.topic_id.present?
-        existing =
-          board
-            .cards
-            .where(topic_id: params.topic_id, column_id: column.id)
-            .where.not(id: card.id)
-            .first!
-        context[:card] = adopt_existing_topic_card!(
-          card,
-          existing,
-          column,
-          params,
-          guardian,
-          options:,
-        )
-      else
-        raise Discourse::InvalidParameters.new(I18n.t("boards.errors.topic_already_in_column"))
       end
     end
 
@@ -254,8 +204,8 @@ module Boards
       card.topic? && (context[:promoted] || card.column_id != original_column_id)
     end
 
-    def enforce_column_retention(card:, column:)
-      TopicSync.enforce_column_retention!(card:, column:)
+    def ensure_topic_placement(card:, column:, guardian:)
+      TopicSync.ensure_placement!(card:, column:, guardian:)
     end
 
     # TODO (martin) These are very light on details for now,
@@ -273,7 +223,7 @@ module Boards
         )
       end
 
-      if context[:column_changed]
+      if context[:column_changed_details]
         Boards::CardHistory.create!(
           card:,
           board: card.board,
@@ -284,39 +234,12 @@ module Boards
       end
     end
 
-    def adopt_existing_topic_card!(floater, existing, column, params, guardian, options:)
-      floater.reload if floater.changed?
-      floater_id = floater.id
-
-      raw = options.raw_card_params.presence || context[:raw_card_params] || {}
-      position_first = raw.key?("after_card_id") && raw["after_card_id"].blank?
-
-      Card.transaction do
-        existing = existing.lock!
-        context[:original_column_id] = existing.column_id
-        existing.updated_by_id = guardian.user.id
-        topic = existing.topic || Topic.find_by(id: params.topic_id)
-        raise Discourse::NotFound if topic.nil?
-        TopicMutator.apply!(topic:, column:, guardian:)
-        CardOrdering.place_card!(
-          existing,
-          column:,
-          after_card_id: params.after_card_id,
-          position_first:,
-        )
-        existing.save!
-        floater.destroy!
-      end
-
-      context[:adopted_floater_id] = floater_id
-      existing
-    end
-
-    def unique_topic_card_violation?(error)
-      [error, error.cause, error.cause&.cause].compact.any? do |candidate|
-        candidate.message.include?("idx_kanban_cards_unique_topic_per_column") ||
-          topic_card_constraint_name(candidate) == "idx_kanban_cards_unique_topic_per_column"
-      end
+    def adopt_existing_topic_card!(floater, existing, guardian)
+      existing.updated_by_id = guardian.user.id
+      floater.destroy!
+      context[:original_column_id] = existing.column_id
+      context[:adopted_floater_id] = floater.id
+      context[:card] = existing
     end
 
     def validate_assignment_carry_over!(assignee, column, guardian)
@@ -349,13 +272,6 @@ module Boards
         ids = Card.normalize_visible_tag_ids!(ids + tags.map(&:id), guardian)
       end
       ids
-    end
-
-    def topic_card_constraint_name(error)
-      return unless defined?(PG::Result)
-      return unless error.respond_to?(:result)
-
-      error.result&.error_field(PG::Result::PG_DIAG_CONSTRAINT_NAME)
     end
   end
 end

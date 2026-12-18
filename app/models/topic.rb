@@ -197,7 +197,9 @@ class Topic < ActiveRecord::Base
             quality_title: {
               unless: :private_message?,
             },
-            max_emojis: true,
+            max_emojis: {
+              unless: :title_over_max_length?,
+            },
             unique_among: {
               unless:
                 Proc.new { |t| SiteSetting.duplicate_topic_titles.allowed? || t.private_message? },
@@ -669,9 +671,9 @@ class Topic < ActiveRecord::Base
   end
 
   # Used when interpolating a topic title into a Markdown link label, where
-  # unescaped brackets or parentheses could change the resulting link.
+  # unescaped brackets or backslashes could change the resulting link.
   def markdown_link_title
-    title.gsub(/([\\\[\]()])/) { "\\#{$1}" }
+    title.gsub(/([\\\[\]])/) { "\\#{$1}" }
   end
 
   def fancy_title
@@ -878,22 +880,21 @@ class Topic < ActiveRecord::Base
 
     return [] if search_data.blank?
 
-    tsquery = Search.set_tsquery_weight_filter(search_data, "A")
-
-    if raw.present?
-      cooked =
-        SearchIndexer::HtmlScrubber.scrub(PrettyText.cook(raw[0...MAX_SIMILAR_BODY_LENGTH].strip))
-
-      prepared_data = cooked.present? && Search.prepare_data(cooked)
-
-      if prepared_data.present?
-        raw_tsquery = Search.set_tsquery_weight_filter(prepared_data, "B")
-
-        tsquery = "#{tsquery} & #{raw_tsquery}"
+    prepared_data =
+      if raw.present?
+        cooked =
+          SearchIndexer::HtmlScrubber.scrub(PrettyText.cook(raw[0...MAX_SIMILAR_BODY_LENGTH].strip))
+        cooked.present? ? Search.prepare_data(cooked) : nil
       end
-    end
 
-    tsquery = Search.to_tsquery(term: tsquery, joiner: "|")
+    tsquery =
+      Search.ts_query(
+        term: search_data,
+        weight_filter: "A",
+        joiner: "|",
+        extra_term: prepared_data,
+        extra_weight_filter: "B",
+      )
 
     guardian = Guardian.new(user)
 
@@ -2467,6 +2468,10 @@ class Topic < ActiveRecord::Base
 
   def apply_per_day_rate_limit_for(key, method_name)
     RateLimiter.new(user, "#{key}-per-day", SiteSetting.get(method_name), 1.day.to_i)
+  end
+
+  def title_over_max_length?
+    title.to_s.length > SiteSetting.max_topic_title_length
   end
 end
 

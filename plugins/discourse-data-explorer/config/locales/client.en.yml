@@ -189,6 +189,7 @@ en:
           descriptions:
             data_explorer:
               run_queries: "Run Data Explorer queries. Restrict the API key to a set of queries by specifying queries IDs."
+              manage_queries: "Create, edit and delete Data Explorer queries, and run arbitrary read-only SQL against the whole database by previewing queries. Cannot be restricted to specific queries."
     discourse_workflows:
       node_unavailable:
         requires_data_explorer: "Requires the Data Explorer plugin to be enabled"

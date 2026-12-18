@@ -3509,15 +3509,6 @@ sq:
           previous: "Revizioni i shkuar"
           next: "Revizioni i ardhshëm"
           last: "Revizioni i fundit"
-        displays:
-          inline:
-            title: "Show the rendered output with additions and removals inline"
-            button: "HTML"
-          side_by_side:
-            title: "Show the rendered output diffs side-by-side"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Show the raw source diffs side-by-side"
       raw_email:
         displays:
           text_part:
@@ -4841,8 +4832,10 @@ sq:
               key: "i nevojshëm"
             type:
               key: "lloji"
-        localizations:
-          unknown_source_language: "I panjohur"
+        translations:
+          kinds:
+            description: "Përshkrimi"
+          preview: "Parashikimi"
       impersonate:
         title: "Personifiko"
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished."

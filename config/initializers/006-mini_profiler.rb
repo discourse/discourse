@@ -83,6 +83,9 @@ if defined?(Rack::MiniProfiler) && defined?(Rack::MiniProfiler::Config)
 
   Rack::MiniProfiler.config.position = "right"
 
+  # SQL backtrace capture is costly; opt in per session with pp=normal-backtrace or pp=full-backtrace
+  Rack::MiniProfiler.config.default_backtrace_level = :none
+
   Rack::MiniProfiler.config.backtrace_ignores ||= []
   Rack::MiniProfiler.config.backtrace_ignores << %r{lib/rack/message_bus.rb}
   Rack::MiniProfiler.config.backtrace_ignores << %r{config/initializers/silence_logger}

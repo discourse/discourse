@@ -2465,7 +2465,7 @@ class UsersController < ApplicationController
     editable_custom_fields = User.editable_user_custom_fields(by_staff: current_user.try(:staff?))
     permitted << { custom_fields: editable_custom_fields } if editable_custom_fields.present?
     permitted.concat(
-      UserUpdater::OPTION_ATTR - %i[understood_languages hidden_composer_toolbar_buttons],
+      UserUpdater.editable_options - %i[understood_languages hidden_composer_toolbar_buttons],
     )
     permitted << UserUpdater::LEGACY_SHOW_ORIGINAL_CONTENT_ATTR
     permitted << { understood_languages: [] }
@@ -2545,11 +2545,11 @@ class UsersController < ApplicationController
     ).performed!
 
     if !params[:password].present? && !params[:publicKeyCredential].present? &&
-         !params[:email_code].present?
+         !params[:login_code].present?
       raise Discourse::InvalidParameters.new "Missing password, passkey, or email code"
     end
 
-    if params[:email_code].present?
+    if params[:login_code].present?
       raise Discourse::NotFound unless email_code_confirmation_allowed?
     end
 
@@ -2573,11 +2573,11 @@ class UsersController < ApplicationController
       return false if !passkey
     end
 
-    if params[:email_code].present?
+    if params[:login_code].present?
       unless Auth::SessionConfirmation.verify_email_code!(
                request,
                current_user,
-               params[:email_code],
+               params[:login_code],
                mark_confirmed: false,
              )
         @confirm_session_error = I18n.t("email_login_code.invalid_code")

@@ -24,7 +24,6 @@ bg:
           custom: По избор
         edit: Редактирай
         preview: Преглед
-        customize: Персонализация
         import: Импорт
         export: Изнасяне
         active: Активни
@@ -38,7 +37,7 @@ bg:
           title: заглавие
           body: тяло
           tags: етикети
-        settings_button: Настройки
+        settings: Настройки
       review:
         copy: Копирай
         open: Отвори
@@ -57,5 +56,9 @@ bg:
       drafts: Чернови
       preview: Преглед
       article_settings:
+        kind: Тип
         kind_page: Страница
+        tab_general: Основни
+        tab_seo: SEO
+      path: URL
       unpublish: Прекратяване на публикуването

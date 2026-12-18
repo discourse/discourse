@@ -40,6 +40,7 @@ bs_BA:
     discourse_ai:
       review_assessment:
         outcome_spam: "Spam"
+        outcome_inappropriate: "Inappropriate"
       review_bulk:
         refresh: "Refresh"
         columns:

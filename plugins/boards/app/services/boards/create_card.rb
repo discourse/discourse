@@ -3,6 +3,7 @@
 module Boards
   class CreateCard
     include Service::Base
+    include BoardWriteLock
 
     options { attribute :constraint_fix }
 
@@ -43,18 +44,14 @@ module Boards
       guardian.can_write_board?(board)
     end
 
-    def lock_board(board:)
-      board.lock_for_card_changes!
-    end
-
     def fetch_column(board:, params:)
       board.columns.find_by(id: params.column_id)
     end
 
     def create_card(board:, column:, params:, guardian:, options:)
       context[:card] = if params.topic_id.present?
-        card = build_topic_card(board, column, params, guardian, options:)
-        TopicSync.enforce_column_retention!(card:, column:)
+        card = build_topic_card(column, params, guardian, options:)
+        TopicSync.ensure_placement!(card:, column:, guardian:)
         card
       else
         build_floater_card(board, column, params, guardian)
@@ -70,64 +67,24 @@ module Boards
       )
     end
 
-    def build_topic_card(board, column, params, guardian, options:)
+    def build_topic_card(column, params, guardian, options:)
       topic = Topic.find_by(id: params.topic_id)
-      raise Discourse::NotFound if topic.nil?
-      raise Discourse::NotFound unless guardian.can_see?(topic)
+      raise Discourse::NotFound unless guardian.can_discover_topic?(topic)
       if Category.exists?(topic_id: topic.id)
         raise Discourse::InvalidParameters.new(I18n.t("boards.errors.category_definition_topic"))
       end
 
-      Card.transaction(requires_new: true) do
-        constraint_fix = options.constraint_fix.presence || context[:constraint_fix]
-
-        if constraint_fix.present?
-          ConstraintFixer.apply!(fix: constraint_fix, board:, topic:, guardian:)
-        end
-
-        unless board.topic_will_match_after_mutation?(topic, column)
-          raise Discourse::InvalidParameters.new(
-                  I18n.t("boards.errors.topic_does_not_match_constraints"),
-                )
-        end
-
-        card = board.cards.find_or_initialize_by(topic_id: topic.id, column_id: column.id)
-        card.card_type = :topic
-        card.updated_by_id = guardian.user.id
-        card.created_by_id ||= guardian.user.id
-
-        if card.new_record?
-          CardOrdering.append_to_column!(card, column)
-        else
-          CardOrdering.place_card!(card, column:, after_card_id: params.after_card_id)
-        end
-
-        card.save!
-        apply_column_mutations!(topic, column, guardian)
-        card
-      end
-    rescue ActiveRecord::RecordNotUnique, ActiveRecord::StatementInvalid => error
-      unless unique_topic_card_violation?(error) ||
-               board.cards.where(topic_id: topic.id, column_id: column.id).exists?
-        raise
-      end
-
-      card = board.cards.find_by!(topic_id: topic.id, column_id: column.id)
-      card.updated_by_id = guardian.user.id
-      card.created_by_id ||= guardian.user.id
-      CardOrdering.place_card!(card, column:, after_card_id: params.after_card_id)
-      card.save!
-      apply_column_mutations!(topic, column, guardian)
+      constraint_fix = options.constraint_fix.presence || context[:constraint_fix]
+      changes = ColumnTopicChanges.new(topic:, column:, guardian:, constraint_fix:)
+      card =
+        CardOrdering.place_topic_card!(
+          topic:,
+          column:,
+          acting_user: guardian.user,
+          after_card_id: params.after_card_id,
+        )
+      TopicMutator.apply!(topic:, column:, guardian:, changes:)
       card
-    end
-
-    def apply_column_mutations!(topic, column, guardian)
-      if column.tag_id.blank? && column.move_to_category_id.blank? &&
-           column.move_to_assigned.blank? && column.move_to_status.blank?
-        return
-      end
-      return unless guardian.can_edit?(topic)
-      TopicMutator.apply!(topic:, column:, guardian:)
     end
 
     def build_floater_card(board, column, params, guardian)
@@ -166,13 +123,6 @@ module Boards
       raise Discourse::InvalidParameters.new(I18n.t("boards.errors.invalid_assignee", name: name))
     end
 
-    def unique_topic_card_violation?(error)
-      [error, error.cause, error.cause&.cause].compact.any? do |candidate|
-        candidate.message.include?("idx_kanban_cards_unique_topic_per_column") ||
-          topic_card_constraint_name(candidate) == "idx_kanban_cards_unique_topic_per_column"
-      end
-    end
-
     def resolve_all_tag_ids(tag_ids, tag_names, guardian)
       ids = Card.normalize_visible_tag_ids!(tag_ids, guardian)
       names = Array(tag_names).compact_blank
@@ -181,13 +131,6 @@ module Boards
         ids = Card.normalize_visible_tag_ids!(ids + tags.map(&:id), guardian)
       end
       ids
-    end
-
-    def topic_card_constraint_name(error)
-      return unless defined?(PG::Result)
-      return unless error.respond_to?(:result)
-
-      error.result&.error_field(PG::Result::PG_DIAG_CONSTRAINT_NAME)
     end
   end
 end

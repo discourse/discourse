@@ -182,7 +182,7 @@ class PostCreator
 
     return true if skip_validations?
 
-    if @post.has_host_spam?
+    if !PostValidator.raw_exceeds_max_length?(@post) && @post.has_host_spam?
       @spam = true
       errors.add(:base, I18n.t(:spamming_host))
       return false

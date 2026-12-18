@@ -101,9 +101,13 @@ module("Integration | Component | SelectKit | SingleSelect", function (hooks) {
     setDefaultState(this);
 
     await render(
-      <template><SingleSelect @content={{this.content}} /></template>
+      <template>
+        <button type="button">Other</button>
+        <SingleSelect @content={{this.content}} />
+      </template>
     );
 
+    find("button").focus();
     await this.subject.expand();
 
     const content = this.subject.displayedContent();

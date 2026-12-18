@@ -7,7 +7,7 @@ module("Integration | Component | ChatChannelSummaryButton", function (hooks) {
   setupRenderingTest(hooks);
 
   test("toggles the inline summary panel and reflects active state", async function (assert) {
-    const channel = { id: 5, lastVisitMessageId: 10 };
+    const channel = { id: 5, messageListMeta: { can_summarize_chat: true } };
     const outletArgs = { channel };
     const summaryService = this.owner.lookup("service:chat-channel-summary");
 
@@ -46,7 +46,9 @@ module("Integration | Component | ChatChannelSummaryButton", function (hooks) {
     chatStateManager.didOpenDrawer();
     chatStateManager.didCollapseDrawer();
 
-    const outletArgs = { channel: { id: 5 } };
+    const outletArgs = {
+      channel: { id: 5, messageListMeta: { can_summarize_chat: true } },
+    };
 
     await render(
       <template>
@@ -54,6 +56,24 @@ module("Integration | Component | ChatChannelSummaryButton", function (hooks) {
       </template>
     );
 
-    assert.dom(".c-navbar__ai-summary-btn").doesNotExist();
+    assert
+      .dom(".c-navbar__ai-summary-btn")
+      .doesNotExist("the drawer is collapsed");
+  });
+
+  test("hides button when the channel is ineligible", async function (assert) {
+    const outletArgs = {
+      channel: { id: 5, messageListMeta: { can_summarize_chat: false } },
+    };
+
+    await render(
+      <template>
+        <ChatChannelSummaryButton @outletArgs={{outletArgs}} />
+      </template>
+    );
+
+    assert
+      .dom(".c-navbar__ai-summary-btn")
+      .doesNotExist("the channel does not have enough messages to summarize");
   });
 });

@@ -197,7 +197,8 @@ class ApplicationController < ActionController::Base
 
   rescue_from ActiveRecord::RecordInvalid do |e|
     if request.format && request.format.json?
-      render_json_error e, type: :record_invalid, status: 422
+      # Rescue handlers run outside the action's locale.
+      with_resolved_locale { render_json_error e, type: :record_invalid, status: 422 }
     else
       raise e
     end

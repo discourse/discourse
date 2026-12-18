@@ -210,7 +210,8 @@ pt_BR:
     ai_translation_enabled: "Ativar o recurso de tradução por IA"
     ai_reviewable_action_suggestions_enabled: "Gerar sugestões de ação para itens pendentes na fila de revisão."
     ai_reviewable_action_decision_model: "O modelo recebe os itens pendentes, incluindo conteúdo privado sinalizado. Para respostas, ele também pode receber trechos públicos do mesmo tópico. Os logs de auditoria de IA podem reter esses trechos. Deixe em branco para desativar."
-    ai_reviewable_action_min_confidence: "Em 0,90, qualquer um dos veredictos precisa de 90% de confiança. Uma penalidade deve atingir o mesmo mínimo de forma independente."
+    ai_reviewable_detection_min_confidence: "O nível de confiança que a IA deve ter de que o problema denunciado está presente ou ausente. Por exemplo, 0.85 significa 85% de confiança."
+    ai_reviewable_action_min_confidence: "O nível de confiança que a IA deve ter em uma ação de moderação específica antes de recomendá-la."
     ai_reviewable_action_custom_instructions: "Para análises futuras. Exemplo: membros costumam colar rascunhos traduzidos. Digitar rápido, por si só, não é spam."
     ai_dsa_classification_decision_model: "Escolher o modelo usado para sugerir regras da comunidade e categorias durante a classificação DSA. Deixe em branco para desativar as sugestões."
     ai_translation_locale_detector_decision_model: "Modelo de decisão que detecta o idioma do conteúdo antes de ele ser traduzido. O conteúdo em um idioma que ele não consegue identificar com confiança é deixado para o agente detector de idioma. Deixe em branco para detectar todos os idiomas com o agente."
@@ -450,10 +451,14 @@ pt_BR:
         edit_tag: "Atualizar tag"
         find_category: "Encontrar categorias"
         get_category: "Obter configurações da categoria"
+        get_setup_guide: "Obter guia de configuração do site"
         get_source_version: "Obter versão do código-fonte"
+        read_source: "Ler código-fonte"
+        search_source: "Pesquisar código-fonte"
         list_authoring_guides: "Listar guias de criação"
         read_authoring_guide: "Ler guia de criação"
         list_categories: "Listar categorias"
+        get_topic_view_stats: "Obter estatísticas de visualização do tópico"
         list_tags: "Listar etiquetas"
         set_category_permissions: "Definir permissões da categoria"
       presets:
@@ -1031,6 +1036,10 @@ pt_BR:
           max_invocations:
             name: "Máximo de invocações"
             description: "Número máximo de vezes que esta ferramenta pode ser executada durante um turno do agente; deixe em branco para não ter limite"
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "Ler conteúdo privado"
+            description: "Incluir contagens de visualizações de tópicos que a pessoa solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
         search:
           search_private:
             name: "Pesquisa de conteúdo privado"
@@ -1124,6 +1133,7 @@ pt_BR:
         google: "Pesquisar no Google"
         read: "Ler tópico"
         read_post: "Ler postagem"
+        discourse_get_topic_view_stats: "Obter estatísticas de visualização de tópicos"
         setting_context: "Procurar contexto de configuração do site"
         schema: "Procurar esquema de banco de dados"
         search_settings: "Pesquisando configurações do site"
@@ -1131,7 +1141,10 @@ pt_BR:
         read_site_setting: "Ler configuração do site"
         list_upcoming_changes: "Listar alterações previstas"
         list_mcp_activity: "Listar a atividade dos seus agentes de IA"
+        discourse_get_setup_guide: "Obter guia de configuração do site"
         discourse_source_version: "Obter versão do código-fonte"
+        discourse_read_source: "Ler código-fonte"
+        discourse_search_source: "Pesquisar código-fonte"
         discourse_list_authoring_guides: "Listar guias de criação"
         discourse_read_authoring_guide: "Ler guia de criação"
         change_site_setting: "Alterar configuração do site"
@@ -1206,6 +1219,7 @@ pt_BR:
         google: "Pesquisar uma consulta no Google"
         read: "Ler tópico público no fórum"
         read_post: "Ler uma postagem específica no fórum"
+        discourse_get_topic_view_stats: "Obter contagens diárias de visualizações de um tópico"
         setting_context: "Procurar contexto de configuração do site"
         schema: "Procurar esquema de banco de dados"
         search_settings: "Pesquisar configurações do site"
@@ -1213,7 +1227,10 @@ pt_BR:
         read_site_setting: "Ler o valor atual de uma configuração do site"
         list_upcoming_changes: "Listar as alterações previstas disponíveis e o status de implementação de cada uma"
         list_mcp_activity: "Listar os agentes de IA que você conectou via MCP e o que eles fizeram recentemente"
+        discourse_get_setup_guide: "Obter o guia de configuração deste site, com suas configurações atuais"
         discourse_source_version: "Informar a versão do Discourse e a revisão do Git deste site"
+        discourse_read_source: "Ler um arquivo de código-fonte no checkout do Discourse deste site"
+        discourse_search_source: "Encontrar texto nos arquivos de código-fonte do Discourse deste site"
         discourse_list_authoring_guides: "Listar as habilidades de criação e os guias para desenvolvedores do site"
         discourse_read_authoring_guide: "Ler uma habilidade de criação ou um guia para desenvolvedores"
         change_site_setting: "Alterar o valor de uma configuração do site"
@@ -1270,6 +1287,7 @@ pt_BR:
         mark_as_solved: "Marcando postagem %{post_id} como resolvida (resolvida: %{solved})"
         read: "Lendo: <a href='%{url}'>%{title}</a>"
         read_post: "Lendo postagem: <a href='%{url}'>%{title}</a>"
+        discourse_get_topic_view_stats: "Contagens diárias de visualizações obtidas para o tópico %{topic_id}"
         time: "A hora em %{timezone} é %{time}"
         summarize: "Resumo de <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Definir o resumo curto final do tópico"
@@ -1314,7 +1332,10 @@ pt_BR:
           one: "%{count} destino encontrado"
           other: "%{count} destinos encontrados"
         read_site_setting: "Lendo configuração do site %{setting_name}"
+        discourse_get_setup_guide: "Ler o guia de configuração do site"
         discourse_source_version: "Verificou a versão do Discourse do site"
+        discourse_read_source: "Leu o arquivo de código-fonte %{path}"
+        discourse_search_source: "Pesquisou \"%{query}\" no código-fonte"
         discourse_list_authoring_guides: "Listou os guias de criação"
         discourse_read_authoring_guide: "Leu o guia de criação %{path}"
         list_upcoming_changes: "Listando alterações previstas"
@@ -1569,9 +1590,15 @@ pt_BR:
       list_mcp_activity:
         errors:
           not_allowed: "Apenas administradores podem visualizar a atividade de agentes de IA."
+      get_setup_guide:
+        errors:
+          not_allowed: "Somente administradores podem ler o guia de configuração do site."
       get_source_version:
         errors:
           not_allowed: "Somente administradores podem verificar a versão do código-fonte do site."
+      source:
+        errors:
+          not_allowed: "Somente administradores podem ler o código-fonte do site."
       authoring_guides:
         errors:
           not_allowed: "Somente administradores podem ler os guias de criação do site."

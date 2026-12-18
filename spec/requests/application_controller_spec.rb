@@ -1938,6 +1938,19 @@ RSpec.describe ApplicationController do
     end
   end
 
+  it "renders RecordInvalid errors in the user's preferred locale" do
+    SiteSetting.allowed_user_locales = "all"
+    sign_in(Fabricate(:admin, locale: "de"))
+
+    post "/admin/customize/watched_words.json", params: { action_key: "block", words: ["a" * 101] }
+
+    expect(response.status).to eq(422)
+    expect(response.parsed_body["error_type"]).to eq("record_invalid")
+    expect(response.parsed_body["errors"].first).to include(
+      I18n.t("errors.messages.too_long", count: 100, locale: :de),
+    )
+  end
+
   describe "Discourse-Rate-Limit-Error-Code header" do
     fab!(:admin)
 
