@@ -377,10 +377,17 @@ RSpec.describe PostVoting::CommentsController do
       expect(body["cooked"]).to eq("<p>this is some new raw</p>")
     end
 
+<<<<<<< refs/backport/target
     it "rejects an over-limit comment update without cooking and reports normalized length" do
+=======
+<<<<<<< refs/backport/target
+    it "should allow users to update their own comment and publishes a MessageBus message" do
+=======
+    it "rejects an over-limit comment update without cooking" do
+>>>>>>> refs/backport/source
       sign_in(comment.user)
       SiteSetting.post_voting_comment_max_raw_length = 50
-      oversized = "#{"a" * 25}#{"\n" * 5}#{"b" * 25}"
+      oversized = "a" * 51
       allow(PrettyText).to receive(:cook).and_call_original
 
       put "/post_voting/comments.json", params: { comment_id: comment.id, raw: oversized }

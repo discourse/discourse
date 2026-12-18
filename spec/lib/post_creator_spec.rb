@@ -895,7 +895,7 @@ RSpec.describe PostCreator do
   describe "oversized body" do
     fab!(:topic) { Fabricate(:topic, user: user) }
 
-    it "skips host spam cooking when the canonical body exceeds max_post_length" do
+    it "skips host spam cooking when the body exceeds max_post_length" do
       new_user = Fabricate(:user, trust_level: TrustLevel[0])
       oversized = "https://example.com " + ("a" * SiteSetting.max_post_length)
       oversized_creator = PostCreator.new(new_user, raw: oversized, topic_id: topic.id)
