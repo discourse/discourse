@@ -108,9 +108,10 @@ class Recording {
     }));
 
     await this.#send("Profiler.enable");
-    // Whether each function ran is all the map needs.
+    // V8 binary coverage reports only the first hit per session. Counts reset
+    // on each take, so later QUnit modules also get credit for shared functions.
     await this.#send("Profiler.startPreciseCoverage", {
-      callCount: false,
+      callCount: true,
       detailed: false,
     });
     // Without the Runtime domain enabled, the binding is gone once the page
