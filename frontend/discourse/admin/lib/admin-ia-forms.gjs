@@ -12,6 +12,7 @@ import AdminEmailAdvancedTest from "discourse/admin/components/admin-email-advan
 import AdminEmailServerSettings from "discourse/admin/components/admin-email-server-settings";
 import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
 import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
+import AdminFeatureBackups from "discourse/admin/components/admin-feature-backups";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureColorPalettes from "discourse/admin/components/admin-feature-color-palettes";
 import AdminFeatureDashboard from "discourse/admin/components/admin-feature-dashboard";
@@ -73,6 +74,10 @@ const embedding = (page) => <template>
   <AdminFeatureEmbedding @page={{page}} />
 </template>;
 
+const backups = (tab) => <template>
+  <AdminFeatureBackups @tab={{tab}} />
+</template>;
+
 const mcp = (tab) => <template><AdminFeatureMcp @tab={{tab}} /></template>;
 
 const WATCHED_WORD_ACTIONS = [
@@ -103,6 +108,8 @@ const ADMIN_IA_FORMS = {
     ownsSettings: true,
   },
   "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
+  "backups/backups": { component: backups("backups"), embedsPage: true },
+  "backups/logs": { component: backups("logs"), embedsPage: true },
   "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
   "branding/color-palettes": {
     component: AdminFeatureColorPalettes,

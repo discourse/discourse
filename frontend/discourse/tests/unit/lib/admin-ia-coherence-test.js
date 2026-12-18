@@ -15,8 +15,6 @@ const OUTSIDE_ADMIN = [
 // URL. Remove a tab from here once it renders inside its feature page.
 const NOT_IN_PLACE_YET = [
   "all-settings/settings",
-  "backups/backups",
-  "backups/logs",
   "email-settings/appearance",
   "localization/site-texts",
 ];

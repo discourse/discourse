@@ -259,6 +259,27 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.dom(".db-main").exists();
   });
 
+  test("today's backups open in the Backups tab", async function (assert) {
+    pretender.get("/admin/backups/status.json", () =>
+      response({ is_operation_running: false, allow_restore: true })
+    );
+    pretender.get("/admin/backups.json", () =>
+      response([{ filename: "backup.tar.gz", size: 1024 }])
+    );
+
+    await visit("/admin/backups");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/advanced/backups/backups"
+    );
+    assert.dom(".d-page-header").exists({ count: 1 });
+    assert.dom(".admin-feature-item .admin-backups__start").exists();
+    assert
+      .dom(".admin-feature-item .backup-item-row")
+      .hasAttribute("data-backup-filename", "backup.tar.gz");
+  });
+
   test("today's reports list opens in the Reports tab", async function (assert) {
     pretender.get("/admin/reports", () =>
       response({ reports: [{ type: "signups", title: "Signups" }] })
