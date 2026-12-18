@@ -104,6 +104,64 @@ module("Unit | Lib | push-notifications", function (hooks) {
     assert.true(isPushNotificationsEnabled(this.currentUser));
   });
 
+  test("Do Not Disturb does not change the opt-in", function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    sinon.stub(this.currentUser, "isInDoNotDisturb").returns(true);
+
+    assert.true(isPushNotificationsEnabled(this.currentUser));
+  });
+
+  test("a subscription made with another server key is replaced", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    const outdated = fakeSubscription("https://push.example.com/outdated");
+    outdated.options = { applicationServerKey: new Uint8Array([9, 9]).buffer };
+    this.pushManager.getSubscription.resolves(outdated);
+
+    assert.true(await register(this.currentUser, VAPID_KEY));
+    assert.true(await subscribe(null, VAPID_KEY));
+
+    assert.true(outdated.unsubscribe.calledTwice);
+    assert.deepEqual(
+      this.subscribed.map((data) => data.subscription.endpoint),
+      [this.created.endpoint, this.created.endpoint]
+    );
+  });
+
+  test("a subscription made with the current server key is kept", async function (assert) {
+    const existing = fakeSubscription("https://push.example.com/existing");
+    existing.options = {
+      applicationServerKey: new Uint8Array([1, 2, 3]).buffer,
+    };
+    this.pushManager.getSubscription.resolves(existing);
+
+    assert.true(await subscribe(null, VAPID_KEY));
+
+    assert.true(existing.unsubscribe.notCalled);
+  });
+
+  test("register continues when another tab never releases the lock", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    const waiting = new AbortController();
+    sinon.stub(AbortSignal, "timeout").returns(waiting.signal);
+    let release;
+    await new Promise((locked) => {
+      navigator.locks.request("discourse-push-subscription", () => {
+        locked();
+        return new Promise((resolve) => (release = resolve));
+      });
+    });
+
+    try {
+      const registered = register(this.currentUser, VAPID_KEY);
+      setTimeout(() => waiting.abort(), 10);
+
+      assert.true(await registered);
+      assert.true(this.pushManager.subscribe.calledOnce);
+    } finally {
+      release();
+    }
+  });
+
   test("register restores a subscription the browser dropped", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "subscribed");
 

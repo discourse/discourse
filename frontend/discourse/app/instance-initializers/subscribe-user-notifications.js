@@ -85,7 +85,7 @@ class SubscribeUserNotificationsInit {
       if (isPushNotificationsEnabled(this.currentUser)) {
         disableDesktopNotifications();
         this.desktopNotifications.restorePush();
-      } else if (!this.currentUser.isInDoNotDisturb()) {
+      } else {
         unsubscribePushNotifications(this.currentUser);
       }
     }

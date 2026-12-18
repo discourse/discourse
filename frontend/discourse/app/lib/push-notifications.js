@@ -9,6 +9,7 @@ export function userSubscriptionKey(user) {
   return `subscribed-${user.get("id")}`;
 }
 
+const LOCK_TIMEOUT = 60000;
 // Settle when the request never reaches the server, instead of hanging.
 const requestOptions = { type: "POST", ignoreUnsent: false, timeout: 30000 };
 
@@ -41,12 +42,7 @@ export function isPushNotificationsSupported() {
 }
 
 export function isPushNotificationsEnabled(user) {
-  return (
-    user &&
-    !user.isInDoNotDisturb() &&
-    isPushNotificationsSupported() &&
-    hasPushChoice(user)
-  );
+  return user && isPushNotificationsSupported() && hasPushChoice(user);
 }
 
 export function hasPushChoice(user) {
@@ -64,6 +60,21 @@ function isRevoked(subscription) {
   }
 }
 
+function parseServerKey(applicationServerKey) {
+  return new Uint8Array(applicationServerKey.split("|"));
+}
+
+// Push services reject messages signed with another key, and browsers refuse to
+// subscribe with a new key until the old subscription is gone.
+function hasOtherServerKey(subscription, applicationServerKey) {
+  const currentKey = subscription.options?.applicationServerKey;
+  return (
+    !!currentKey &&
+    new Uint8Array(currentKey).join() !==
+      parseServerKey(applicationServerKey).join()
+  );
+}
+
 async function createSubscription(
   pushManager,
   applicationServerKey,
@@ -71,7 +82,7 @@ async function createSubscription(
 ) {
   const subscription = await pushManager.subscribe({
     userVisibleOnly: true,
-    applicationServerKey: new Uint8Array(applicationServerKey.split("|")),
+    applicationServerKey: parseServerKey(applicationServerKey),
   });
 
   let registered = false;
@@ -105,9 +116,20 @@ export async function register(user, applicationServerKey) {
   const restore = () => restorePush(user, pushManager, applicationServerKey);
 
   // Tabs opening together would otherwise replace each other's subscription.
-  return navigator.locks
-    ? navigator.locks.request("discourse-push-subscription", restore)
-    : restore();
+  if (!navigator.locks) {
+    return restore();
+  }
+
+  try {
+    return await navigator.locks.request(
+      "discourse-push-subscription",
+      { signal: AbortSignal.timeout(LOCK_TIMEOUT) },
+      restore
+    );
+  } catch {
+    // a stuck tab must not keep the others from restoring push
+    return restore();
+  }
 }
 
 async function restorePush(user, pushManager, applicationServerKey) {
@@ -119,6 +141,7 @@ async function restorePush(user, pushManager, applicationServerKey) {
     if (
       subscription &&
       !isRevoked(subscription) &&
+      !hasOtherServerKey(subscription, applicationServerKey) &&
       (await sendSubscriptionToServer(subscription, {
         known_endpoint: subscription.endpoint,
       }))
@@ -158,6 +181,10 @@ export async function subscribe(callback, applicationServerKey) {
 
   try {
     const { pushManager } = await navigator.serviceWorker.ready;
+    const existing = await pushManager.getSubscription();
+    if (existing && hasOtherServerKey(existing, applicationServerKey)) {
+      await existing.unsubscribe();
+    }
     const registered = await createSubscription(
       pushManager,
       applicationServerKey,
