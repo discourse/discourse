@@ -513,6 +513,24 @@ function referenceExpansionCost(token, references) {
   return referenceAttributeLength(token);
 }
 
+function preservesReferenceHref(token, state) {
+  const label = token.meta?.label;
+  const references = state.env.references;
+  if (!label || !Object.hasOwn(references, label)) {
+    return false;
+  }
+
+  if (!token.meta?.referenceDerived) {
+    return true;
+  }
+
+  const dest = token.attrGet(token.type === "image" ? "src" : "href");
+  return (
+    dest === references[label].href ||
+    dest === state.md.normalizeLink(references[label].href)
+  );
+}
+
 function limitReferenceExpansionInTokens(tokens, state, budgetState) {
   let result = null;
 
@@ -525,7 +543,11 @@ function limitReferenceExpansionInTokens(tokens, state, budgetState) {
     ) {
       const label = token.meta?.label;
       const cost = referenceExpansionCost(token, state.env.references);
-      if (label && !budgetState.seenLabels.has(label)) {
+      if (
+        label &&
+        !budgetState.seenLabels.has(label) &&
+        preservesReferenceHref(token, state)
+      ) {
         budgetState.seenLabels.add(label);
         budgetState.remaining = Math.max(0, budgetState.remaining - cost);
       } else if (cost > budgetState.remaining) {

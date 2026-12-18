@@ -3134,6 +3134,22 @@ HTML
       expect(post.cooked).to include(upload.url)
     end
 
+    it "preserves an upload reference image when preceded by a url bbcode tag using the same label" do
+      upload = Fabricate(:upload)
+      exact_title = "x" * 9_998
+      base = %([a]: /u "#{exact_title}"\n[photo]: #{upload.short_url}\n\n)
+      body = "[url]*[photo]*[/url]\n\n![Cover][photo]"
+      post = Fabricate(:post, raw: "#{base}#{"[a] " * 9}\n\n#{body}")
+      post.link_post_uploads
+      expect(post.upload_references.pluck(:upload_id)).to eq([upload.id])
+
+      revisor = PostRevisor.new(post)
+      revisor.revise!(post.user, raw: "#{base}#{"[a] " * 10}\n\n#{body}")
+
+      expect(post.reload.upload_references.pluck(:upload_id)).to eq([upload.id])
+      expect(post.cooked).to include(upload.url)
+    end
+
     it "collapses repeated upload attachments at the same limit whether the upload exists or not" do
       SiteSetting.authorized_extensions = "pdf"
       upload = Fabricate(:upload, original_filename: "agenda.pdf", extension: "pdf")
