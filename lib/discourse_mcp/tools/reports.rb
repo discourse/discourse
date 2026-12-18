@@ -23,9 +23,12 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(list!(guardian: request_context.guardian))
+      end
+
+      def self.list!(guardian:)
         guardian.ensure_is_staff!
-        ToolHelpers.text_and_structured(reports: Reports::ListQuery.call(guardian:))
+        { reports: Reports::ListQuery.call(guardian:) }
       end
     end
 
