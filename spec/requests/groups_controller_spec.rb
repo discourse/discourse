@@ -2682,6 +2682,18 @@ RSpec.describe GroupsController do
         expect(invite.groups).to eq([group])
       end
 
+      it "does not resolve existing email addresses for a non-staff group owner" do
+        owner = Fabricate(:user, trust_level: TrustLevel[2], refresh_auto_groups: true)
+        group.add_owner(owner)
+        sign_in(owner)
+
+        put "/groups/#{group.id}/members.json", params: { emails: other_user.email }
+
+        expect(response.status).to eq(422)
+        expect(response.body).not_to include(other_user.username)
+        expect(group.reload.users).not_to include(other_user)
+      end
+
       it "can make incremental adds" do
         expect do
           put "/groups/#{group.id}/members.json", params: { usernames: user2.username }
