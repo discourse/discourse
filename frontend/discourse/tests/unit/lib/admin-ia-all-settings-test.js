@@ -26,30 +26,29 @@ const settings = [
 module("Unit | Lib | admin IA all settings", function (hooks) {
   setupTabSettings(hooks);
 
-  test("groups settings by their home, in IA order, homeless last", function (assert) {
+  test("groups settings by their tab, in IA order, homeless last", function (assert) {
     assert.deepEqual(titles(groupAllSettings(settings)), [
-      ["Appearance › Branding › Logo", ["logo_small", "logo", "digest_logo"]],
-      ["Talk together › Discussion › Posting", ["allow_uppercase_posts"]],
+      ["Branding › Logo", ["logo_small", "logo", "digest_logo"]],
+      ["Discussion › Posting", ["allow_uppercase_posts"]],
       [
         i18n("admin.new_navigation.all_settings.no_other_home"),
         ["not_in_the_ia"],
       ],
     ]);
+    assert.deepEqual(
+      groupAllSettings(settings).groups.map((g) => g.section),
+      ["Appearance", "Talk together", null]
+    );
   });
 
-  test("hides unchanged legacy settings unless the Legacy level is picked", function (assert) {
+  test("leaves unchanged legacy settings out unless asked for", function (assert) {
     assert.strictEqual(groupAllSettings(settings).hiddenLegacy, 1);
-    assert.deepEqual(titles(groupAllSettings(settings, "legacy")), [
-      [
-        "Talk together › Discussion › Posting",
-        ["title_prettify", "allow_uppercase_posts"],
-      ],
-    ]);
-  });
 
-  test("filters by level", function (assert) {
-    assert.deepEqual(titles(groupAllSettings(settings, "common")), [
-      ["Appearance › Branding › Logo", ["logo_small", "logo"]],
+    const result = groupAllSettings(settings, { includeLegacy: true });
+    assert.strictEqual(result.hiddenLegacy, 0);
+    assert.deepEqual(titles(result)[1], [
+      "Discussion › Posting",
+      ["title_prettify", "allow_uppercase_posts"],
     ]);
   });
 
@@ -58,9 +57,14 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
 
     assert.strictEqual(tab.name, "Appearance › Branding › Logo");
     assert.strictEqual(tab.url, "/admin/features/appearance/branding/logo");
-    assert.deepEqual(titles(groupAllSettings(settings, "all", tab.names)), [
-      ["Appearance › Branding › Logo", ["logo_small", "logo", "digest_logo"]],
+    assert.deepEqual(titles(groupAllSettings(settings, { names: tab.names })), [
+      ["Branding › Logo", ["logo_small", "logo", "digest_logo"]],
     ]);
+    assert.strictEqual(
+      groupAllSettings(settings, { names: tab.names }).groups[0].nameKey,
+      "branding/logo",
+      "keyed like the tab param"
+    );
     assert.strictEqual(tabFilter("branding/nope"), undefined);
   });
 });

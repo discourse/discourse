@@ -1,0 +1,82 @@
+import { click, fillIn, render } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import AdminAllSettings from "discourse/admin/components/admin-all-settings";
+import { setupTabSettings } from "discourse/tests/helpers/admin-ia-helpers";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+
+const setting = (name, value = "", def = "") => ({
+  setting: name,
+  description: `${name} description`,
+  value,
+  default: def,
+  type: "string",
+  category: "required",
+});
+
+const group = (key) => `[data-group='${key}']`;
+const toggle = (key) => `${group(key)} .admin-all-settings__group-toggle`;
+
+module("Integration | Component | AdminAllSettings", function (hooks) {
+  setupRenderingTest(hooks);
+  setupTabSettings(hooks);
+
+  hooks.beforeEach(function () {
+    pretender.get("/admin/site_settings.json", () =>
+      response({
+        site_settings: [
+          setting("logo"),
+          setting("digest_logo"),
+          setting("title_prettify", "true", "true"),
+          setting("allow_uppercase_posts", "true", "false"),
+        ],
+      })
+    );
+  });
+
+  test("shows only group headings until one is opened", async function (assert) {
+    await render(<template><AdminAllSettings /></template>);
+
+    assert.dom(".admin-all-settings__section").exists({ count: 2 });
+    assert.dom(".admin-all-settings__group").exists({ count: 2 });
+    assert.dom(".row.setting").doesNotExist();
+    assert.dom(toggle("branding/logo")).hasAria("expanded", "false");
+    assert.dom(".admin-all-settings__hidden").exists("counts hidden legacy");
+
+    await click(toggle("branding/logo"));
+
+    assert.dom(toggle("branding/logo")).hasAria("expanded", "true");
+    assert.dom(`${group("branding/logo")} [data-setting='logo']`).exists();
+    assert.dom(`${group("discussion/posting")} .row.setting`).doesNotExist();
+
+    await click(toggle("branding/logo"));
+    assert.dom(".row.setting").doesNotExist();
+  });
+
+  test("a filter shows the matching groups, open", async function (assert) {
+    await render(<template><AdminAllSettings /></template>);
+
+    await fillIn(".admin-site-settings-filter-controls__input", "prettify");
+
+    assert.dom(".admin-all-settings__group").exists({ count: 1 });
+    assert
+      .dom(`${group("discussion/posting")} [data-setting='title_prettify']`)
+      .exists("finds unchanged legacy settings too");
+
+    await fillIn(".admin-site-settings-filter-controls__input", "nothing");
+
+    assert.dom(".admin-all-settings__group").doesNotExist();
+    assert.dom(".admin-all-settings__empty").exists();
+  });
+
+  test("opens on the tab it came from", async function (assert) {
+    await render(
+      <template><AdminAllSettings @tab="branding/logo" /></template>
+    );
+
+    assert.dom(".admin-all-settings__group").exists({ count: 1 });
+    assert
+      .dom(`${group("branding/logo")} [data-setting='digest_logo']`)
+      .exists();
+  });
+});

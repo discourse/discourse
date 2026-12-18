@@ -158,8 +158,15 @@ describe "Admin new navigation" do
   it "lists every setting by its new home in All settings" do
     visit "/admin/all-settings"
 
+    expect(page).to have_css(".admin-all-settings__section", text: "Appearance")
+    expect(page).to have_no_css(".admin-all-settings [data-setting='logo']")
+
+    find("[data-group='branding/logo'] .admin-all-settings__group-toggle").click
     expect(page).to have_css(".admin-all-settings [data-setting='logo']")
-    expect(page).to have_css(".admin-all-settings", text: "Appearance › Branding › Logo")
+
+    find(".admin-site-settings-filter-controls__input").fill_in(with: "logo_small")
+    expect(page).to have_css("[data-group='branding/logo'] [data-setting='logo_small']")
+    expect(page).to have_no_css("[data-group='branding/logo'] [data-setting='digest_logo']")
   end
 
   it "reviews flagged posts without leaving the admin" do

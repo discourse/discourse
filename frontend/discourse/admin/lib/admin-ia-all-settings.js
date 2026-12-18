@@ -6,29 +6,25 @@ import { i18n } from "discourse-i18n";
 
 // Spike: All settings, grouped by where each setting lives in the new IA.
 
-export function levelOptions() {
-  return ["all", "common", "advanced", "form", "legacy"].map((id) => ({
-    id,
-    name: i18n(`admin.new_navigation.all_settings.levels.${id}`),
-  }));
-}
-
 export function settingHomes() {
   const homes = new Map();
   for (const section of adminIaSections()) {
     for (const item of section.items) {
       for (const tab of item.tabs ?? []) {
         const levels = tabSettings(item, tab);
-        const title = [
-          section.name,
-          item.name,
-          item.tabs.length > 1 ? tab.name : null,
-        ]
+        const label = [item.name, item.tabs.length > 1 ? tab.name : null]
           .filter(Boolean)
           .join(" › ");
+        const key = `${item.id}/${tab.id}`;
         for (const [level, names] of Object.entries(levels)) {
           for (const name of names) {
-            homes.set(name, { level, title, order: homes.size });
+            homes.set(name, {
+              key,
+              level,
+              label,
+              section: section.name,
+              order: homes.size,
+            });
           }
         }
       }
@@ -55,10 +51,13 @@ export function tabFilter(key) {
   }
 }
 
-// Groups settings for AdminFilteredSiteSettings. With "all levels", legacy
-// settings only show when they've been changed from their default. `names`
-// limits the result to those settings (e.g. one tab's).
-export function groupAllSettings(settings, level = "all", names = null) {
+// Groups settings by their tab, in IA order, homeless last. Unchanged
+// legacy settings are left out (and counted) unless `includeLegacy`, as when
+// searching. `names` limits the result to those settings (e.g. one tab's).
+export function groupAllSettings(
+  settings,
+  { includeLegacy = false, names = null } = {}
+) {
   const groups = new Map();
   const homes = settingHomes();
   let hiddenLegacy = 0;
@@ -68,26 +67,26 @@ export function groupAllSettings(settings, level = "all", names = null) {
       continue;
     }
     const home = homes.get(setting.setting) ?? {
+      key: "no-other-home",
       level: "advanced",
-      title: i18n("admin.new_navigation.all_settings.no_other_home"),
+      label: i18n("admin.new_navigation.all_settings.no_other_home"),
+      section: null,
       order: Infinity,
     };
-    if (level !== "all" && home.level !== level) {
-      continue;
-    }
-    if (level === "all" && home.level === "legacy" && !isOverridden(setting)) {
+    if (home.level === "legacy" && !includeLegacy && !isOverridden(setting)) {
       hiddenLegacy++;
       continue;
     }
-    if (!groups.has(home.title)) {
-      groups.set(home.title, {
-        name: home.title,
-        nameKey: home.title,
+    if (!groups.has(home.key)) {
+      groups.set(home.key, {
+        nameKey: home.key,
+        name: home.label,
+        section: home.section,
         order: home.order,
         siteSettings: [],
       });
     }
-    groups.get(home.title).siteSettings.push(setting);
+    groups.get(home.key).siteSettings.push(setting);
   }
 
   return {

@@ -8056,14 +8056,11 @@ en:
           classic_view: "Classic view"
           no_other_home: "No other home"
           hidden_legacy:
-            one: '%{count} unchanged legacy setting is hidden. Pick "Legacy" to see it.'
-            other: '%{count} unchanged legacy settings are hidden. Pick "Legacy" to see them.'
-          levels:
-            all: "All levels"
-            common: "Common"
-            advanced: "Advanced"
-            form: "In a form"
-            legacy: "Legacy"
+            one: "%{count} unchanged legacy setting only shows when you search for it."
+            other: "%{count} unchanged legacy settings only show when you search for them."
+          setting_count:
+            one: "%{count} setting"
+            other: "%{count} settings"
         heat:
           title: "How hot is hot?"
           description: "When topics show as popular: view and like counts get highlighted."
