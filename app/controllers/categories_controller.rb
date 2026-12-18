@@ -413,7 +413,11 @@ class CategoriesController < ApplicationController
     serializer = params[:include_permissions] ? CategorySerializer : SiteCategorySerializer
 
     if params[:ids].present?
-      categories = Category.secured(guardian).where(id: params[:ids])
+      ids = Array.wrap(params[:ids]).first(MAX_CATEGORIES_LIMIT)
+      unless ids.all? { |id| id.is_a?(String) || id.is_a?(Integer) }
+        raise Discourse::InvalidParameters.new(:ids)
+      end
+      categories = Category.secured(guardian).where(id: ids)
     elsif params[:slug_path].present?
       category = Category.find_by_slug_path(params[:slug_path].split("/"))
       raise Discourse::NotFound if category.blank?
