@@ -563,13 +563,13 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
 
       expect(response.status).to eq(200)
       expect(concept_row(parent_concept.id)).to include(
-        "views" => 7,
+        "views" => 4,
         "posts" => 2,
         "classified" => 1,
         "positive" => 1,
         "topic_count" => 1,
       )
-      expect(concept_row(child_concept.id)["views"]).to eq(7)
+      expect(concept_row(child_concept.id)["views"]).to eq(4)
 
       get "/admin/reports/concept_activity.json",
           params: {
@@ -604,7 +604,7 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
 
       get "/admin/reports/concept_activity.json"
-      expect(concept_row(child_concept.id)["views"]).to eq(7)
+      expect(concept_row(child_concept.id)["views"]).to eq(4)
 
       SiteSetting.suppress_secured_categories_from_admin = true
       get "/admin/reports/concept_activity.json"
@@ -665,15 +665,30 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       expect(response.parsed_body["participants"]).to eq([])
     end
 
-    it "treats the everyone group as no group filter" do
-      get "/admin/reports/concept_activity.json",
-          params: {
-            filters: {
-              group: Group::AUTO_GROUPS[:everyone],
-            },
-          }
+    it "counts logged-in activity only and treats all-user groups as no group filter" do
+      get "/admin/reports/concept_activity.json"
+      expect(concept_row(child_concept.id)["views"]).to eq(4) # 3 anonymous views left out
 
-      expect(concept_row(child_concept.id)["views"]).to eq(7)
+      group_filter =
+        response.parsed_body.dig("report", "available_filters").find { |f| f["id"] == "group" }
+      expect(group_filter["default"]).to eq(Group::AUTO_GROUPS[:logged_in_users])
+      choice_ids = group_filter["choices"].map { |c| c["id"] }
+      expect(choice_ids.first).to eq(Group::AUTO_GROUPS[:logged_in_users])
+      expect(choice_ids).to include(group.id)
+      expect(choice_ids).not_to include(
+        Group::AUTO_GROUPS[:everyone],
+        Group::AUTO_GROUPS[:anonymous_users],
+      )
+
+      %i[everyone anonymous_users logged_in_users].each do |name|
+        get "/admin/reports/concept_activity.json",
+            params: {
+              filters: {
+                group: Group::AUTO_GROUPS[name],
+              },
+            }
+        expect(concept_row(child_concept.id)["views"]).to eq(4)
+      end
     end
 
     it "includes all levels of subcategories" do
@@ -690,7 +705,7 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
             },
           }
 
-      expect(concept_row(child_concept.id)["views"]).to eq(7)
+      expect(concept_row(child_concept.id)["views"]).to eq(4)
     end
 
     it "can be mounted on the admin dashboard with preset filters" do
@@ -710,7 +725,10 @@ RSpec.describe DiscourseAi::Admin::AiConceptsController do
       expect(payload[:metric]).to eq("posts")
       expect(payload[:concepts].find { |row| row[:id] == child_concept.id }[:views]).to eq(1)
       expect(
-        provider.resolve_many([identifier, "group=-999", "bogus=1"], guardian: admin.guardian).keys,
+        provider.resolve_many(
+          [identifier, "group=-999", "group=#{Group::AUTO_GROUPS[:anonymous_users]}", "bogus=1"],
+          guardian: admin.guardian,
+        ).keys,
       ).to eq([identifier])
     end
 

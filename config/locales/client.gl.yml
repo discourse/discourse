@@ -2778,15 +2778,7 @@ gl:
           edit_post: "Editar publicación"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Amosar o resultado coas adicións e eliminacións inseridas"
-            button: "HTML"
-          side_by_side:
-            title: "Amosar o resultado coas diferenzas comparadas"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Amosar a fonte crúa coas diferenzas comparadas"
-            button: "En bruto"
+          raw: "En bruto"
       raw_email:
         displays:
           raw:
@@ -2855,8 +2847,6 @@ gl:
       save_error: Produciuse un erro gardando a categoría.
       validations:
         icon_required: "Seleccionar unha icona."
-      description_mode:
-        simple: "Modo simple"
       description: "Descrición"
       background_color: "Cor"
       color_validations:
@@ -4711,9 +4701,12 @@ gl:
               key: "máximo"
             type:
               key: "tipo"
-        localizations:
-          title: "Traducións"
-          unknown_source_language: "Descoñecido"
+        tabs:
+          translations: "Traducións"
+        translations:
+          kinds:
+            description: "Descrición"
+          preview: "Visualizar"
       impersonate:
         title: "Suplantar"
         help: "Usar esta ferramenta para suplantar unha conta de usuario co obxecto de detectar e corrixir erros. Deberá saír da sesión ao rematar."

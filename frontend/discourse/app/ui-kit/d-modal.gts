@@ -455,12 +455,12 @@ export default class DModal extends Component<DModalSignature> {
 
     // Prevent keyboard events from leaking to elements behind the modal.
     // Allow events when focus is inside another modal stacked above this one,
-    // or inside a float-kit portal (menu/tooltip) opened from this modal,
+    // or inside a menu, tooltip, or calendar popup opened from this modal,
     // since those render outside the modal DOM.
     if (
       !this._wrapperElement?.contains(document.activeElement) &&
       !document.activeElement?.closest(
-        ".d-modal, .fk-d-menu, .fk-d-menu-modal, .fk-d-tooltip"
+        ".d-modal, .fk-d-menu, .fk-d-menu-modal, .fk-d-tooltip, .pika-single"
       )
     ) {
       event.stopPropagation();

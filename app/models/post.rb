@@ -70,6 +70,7 @@ class Post < ActiveRecord::Base
   has_many :post_hotlinked_media, dependent: :destroy, class_name: "PostHotlinkedMedia"
   has_many :reviewables, as: :target, dependent: :destroy
 
+  before_validation :reject_oversized_raw
   validates_with PostValidator, unless: :skip_validation
   MAX_EDIT_REASON_LENGTH = 1000
   validates :edit_reason, length: { maximum: MAX_EDIT_REASON_LENGTH }
@@ -903,9 +904,7 @@ class Post < ActiveRecord::Base
   end
 
   def unsubscribe_url(user)
-    key_value = UnsubscribeKey.create_key_for(user, UnsubscribeKey::TOPIC_TYPE, post: self)
-
-    "#{Discourse.base_url}/email/unsubscribe/#{key_value}"
+    UnsubscribeKey.create_url_for(user, UnsubscribeKey::TOPIC_TYPE, post: self)
   end
 
   def self.url(slug, topic_id, post_number, opts = nil)
@@ -1433,6 +1432,13 @@ class Post < ActiveRecord::Base
     return if edit_reason.blank? || edit_reason.length <= MAX_EDIT_REASON_LENGTH
 
     errors.add(:edit_reason, :too_long, count: MAX_EDIT_REASON_LENGTH)
+    throw :abort
+  end
+
+  def reject_oversized_raw
+    return unless PostValidator.raw_exceeds_max_length?(self)
+
+    PostValidator.new.validate(self)
     throw :abort
   end
 

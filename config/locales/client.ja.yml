@@ -4034,15 +4034,8 @@ ja:
           edit_post: "投稿を編集"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "追加・削除箇所をインラインで表示"
-            button: "HTML"
-          side_by_side:
-            title: "出力の差分を横に並べて表示"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "ソースの差分を横に並べて表示"
-            button: "Raw"
+          content: "コンテンツ"
+          raw: "ソース"
       raw_email:
         displays:
           raw:
@@ -4153,8 +4146,6 @@ ja:
       validations:
         icon_required: "アイコンを選択する."
       name: "カテゴリ名"
-      description_mode:
-        simple: "シンプルモード"
       icon_search_placeholder: "検索…"
       description: "説明"
       logo: "カテゴリのロゴ画像"
@@ -7424,9 +7415,15 @@ ja:
               description: "入力フィールドの場合、予期される入力のタイプを指定できます(text|email|date|number|url|tel|color)"
         preview_modal:
           title: "テンプレートのプレビュー"
-        localizations:
-          title: "翻訳"
-          unknown_source_language: "不明"
+        tabs:
+          template: "テンプレート"
+          translations: "翻訳"
+        translations:
+          kinds:
+            description: "説明"
+            choice: "オプション"
+          save: "翻訳を保存"
+          preview: "プレビュー"
         field_placeholders:
           validations: "ここに検証を入力してください"
           id: "ID をここに入力"

@@ -26,7 +26,6 @@ et:
         theme_name: Teema nimi
         edit: Muuda
         preview: Eelvaade
-        customize: Kohanda
         import: Impordi
         export: Ekspordi
         active: Aktiivne
@@ -41,7 +40,7 @@ et:
           body: sisu
           author: autor
           tags: sildid
-        settings_button: Seaded
+        settings: Seaded
       review:
         copy: Kopeeri
         open: Ava
@@ -59,5 +58,10 @@ et:
       all: Kõik
       drafts: Mustandid
       preview: Eelvaade
+      article_settings:
+        kind: Tüüp
+        tab_general: Üldine
+        tab_seo: SEO
+      path: URL
       author: Autor
       unpublish: Tühista avaldamine

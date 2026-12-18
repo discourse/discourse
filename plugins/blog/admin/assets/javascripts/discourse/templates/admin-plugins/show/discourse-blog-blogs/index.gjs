@@ -140,9 +140,11 @@ export default class BlogBlogsIndex extends Component {
                 <td class="d-table__cell --controls">
                   <DButton
                     class="btn-default btn-small blog-blogs__edit"
-                    @label="blog.admin.edit"
+                    @ariaLabel="blog.admin.edit"
+                    @icon="pencil"
                     @route="adminPlugins.show.discourse-blog-blogs.edit.about"
                     @routeModels={{blog.id}}
+                    @title="blog.admin.edit"
                   />
                 </td>
               </tr>

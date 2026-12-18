@@ -249,8 +249,8 @@ register_html_builder("server:before-head-close", &event_schema_markup)
 register_html_builder("server:before-head-close-crawler", &event_schema_markup)
 
 after_initialize do
-  UserOption.prepend DiscourseEvents::UserOptionExtension
-  UserUpdater::OPTION_ATTR.push(:event_reminder_preference)
+  reloadable_patch { UserOption.prepend DiscourseEvents::UserOptionExtension }
+  register_editable_user_option(:event_reminder_preference)
   add_to_serializer(:user_option, :event_reminder_preference) { object.event_reminder_preference }
 
   if respond_to?(:register_discourse_workflows_node)
@@ -526,7 +526,7 @@ after_initialize do
   end
 
   add_preloaded_topic_list_custom_field DiscourseEvents::Events::TOPIC_POST_EVENT_STARTS_AT
-  CategoryList.preloaded_topic_custom_fields << DiscourseEvents::Events::TOPIC_POST_EVENT_STARTS_AT
+  add_preloaded_category_list_topic_custom_field DiscourseEvents::Events::TOPIC_POST_EVENT_STARTS_AT
 
   add_to_serializer(
     :topic_view,
@@ -560,7 +560,7 @@ after_initialize do
   ) { object.event_starts_at }
 
   add_preloaded_topic_list_custom_field DiscourseEvents::Events::TOPIC_POST_EVENT_ENDS_AT
-  CategoryList.preloaded_topic_custom_fields << DiscourseEvents::Events::TOPIC_POST_EVENT_ENDS_AT
+  add_preloaded_category_list_topic_custom_field DiscourseEvents::Events::TOPIC_POST_EVENT_ENDS_AT
 
   add_to_serializer(
     :topic_view,
@@ -592,7 +592,7 @@ after_initialize do
   ) { object.event_ends_at }
 
   add_preloaded_topic_list_custom_field DiscourseEvents::Events::TOPIC_POST_EVENT_ALL_DAY
-  CategoryList.preloaded_topic_custom_fields << DiscourseEvents::Events::TOPIC_POST_EVENT_ALL_DAY
+  add_preloaded_category_list_topic_custom_field DiscourseEvents::Events::TOPIC_POST_EVENT_ALL_DAY
 
   add_to_serializer(
     :topic_view,
@@ -652,7 +652,7 @@ after_initialize do
 
   register_post_custom_field_type(DiscourseEvents::CALENDAR_CUSTOM_FIELD, :string)
   register_post_custom_field_type(DiscourseEvents::GROUP_TIMEZONES_CUSTOM_FIELD, :json)
-  TopicView.default_post_custom_fields << DiscourseEvents::GROUP_TIMEZONES_CUSTOM_FIELD
+  topic_view_post_custom_fields_allowlister { [DiscourseEvents::GROUP_TIMEZONES_CUSTOM_FIELD] }
 
   register_user_custom_field_type(DiscourseEvents::HOLIDAY_CUSTOM_FIELD, :boolean)
 

@@ -55,27 +55,29 @@ export function register(user, router, appEvents) {
     return;
   }
 
-  navigator.serviceWorker.ready.then((serviceWorkerRegistration) => {
-    serviceWorkerRegistration.pushManager
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    if ("url" in event.data) {
+      router.transitionTo(event.data.url);
+      appEvents.trigger("push-notification-opened", { url: event.data.url });
+    }
+  });
+
+  return navigator.serviceWorker.ready.then((serviceWorkerRegistration) => {
+    return serviceWorkerRegistration.pushManager
       .getSubscription()
       .then((subscription) => {
+        // Resync localStorage. Another account on this browser may have unsubscribed it.
         if (subscription) {
           sendSubscriptionToServer(subscription, false);
-          // Resync localStorage
           keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
+        } else {
+          keyValueStore.setItem(userSubscriptionKey(user), "");
         }
       })
       .catch((e) => {
         // eslint-disable-next-line no-console
         console.error(e);
       });
-  });
-
-  navigator.serviceWorker.addEventListener("message", (event) => {
-    if ("url" in event.data) {
-      router.transitionTo(event.data.url);
-      appEvents.trigger("push-notification-opened", { url: event.data.url });
-    }
   });
 }
 

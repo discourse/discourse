@@ -195,8 +195,67 @@ RSpec.describe Boards::Publisher do
       expect(messages.first.data[:card]).to eq(card_data)
       expect(events).to contain_exactly(
         event_name: :boards_card_moved,
-        params: [board, card_data.merge(old_column_id: old_column.id), admin],
+        params: [
+          board,
+          card_data.merge(old_column_id: old_column.id),
+          admin,
+          { continue_on_error: true },
+        ],
       )
+    end
+
+    it "delivers a move update and calls other listeners when one listener raises" do
+      delivered = []
+      bad_listener = proc { raise "broken move listener" }
+      listener = proc { |_, payload| delivered << payload }
+      DiscourseEvent.on(:boards_card_moved, &bad_listener)
+      DiscourseEvent.on(:boards_card_moved, &listener)
+      allow(Discourse).to receive(:warn_exception)
+
+      messages =
+        MessageBus.track_publish(channel) do
+          Boards::Board.transaction(requires_new: true) do
+            described_class.publish_card_moved!(
+              board,
+              card_data,
+              old_column.id,
+              acting_user: admin,
+              client_id: test_client_id,
+            )
+            expect(delivered).to be_empty
+          end
+        end
+
+      expect(delivered).to contain_exactly(card_data.merge(old_column_id: old_column.id))
+      expect(messages).to contain_exactly(have_attributes(data: include(type: "card_moved")))
+    ensure
+      DiscourseEvent.off(:boards_card_moved, &bad_listener) if bad_listener
+      DiscourseEvent.off(:boards_card_moved, &listener) if listener
+    end
+
+    it "discards the move update and event on outer rollback" do
+      events = nil
+      messages =
+        MessageBus.track_publish(channel) do
+          events =
+            DiscourseEvent.track_events(:boards_card_moved) do
+              Boards::Board.transaction(requires_new: true) do
+                Boards::Board.transaction(requires_new: true) do
+                  described_class.publish_card_moved!(
+                    board,
+                    card_data,
+                    old_column.id,
+                    acting_user: admin,
+                    client_id: test_client_id,
+                  )
+                end
+                raise ActiveRecord::Rollback
+              end
+            end
+        end
+
+      expect(events).to be_empty
+      expect(messages).to be_empty
     end
 
     it "keeps the card_moved message but skips the workflow event when reordering" do

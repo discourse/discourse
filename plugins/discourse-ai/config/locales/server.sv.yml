@@ -984,6 +984,9 @@ sv:
           max_invocations:
             name: "Högsta antal anrop"
             description: "Högsta antal gånger verktyget får köras under en och samma körning. Lämna tomt för obegränsat antal"
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "Läs privata inlägg"
         search:
           search_private:
             name: "Sök i privata ämnen"

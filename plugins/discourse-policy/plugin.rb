@@ -27,7 +27,6 @@ after_initialize do
   require_relative "app/models/post_policy_group"
   require_relative "app/models/post_policy"
   require_relative "jobs/scheduled/check_policy"
-  require_relative "lib/email_controller_helper/policy_email_unsubscriber"
   require_relative "lib/extensions/post_extension"
   require_relative "lib/extensions/post_serializer_extension"
   require_relative "lib/extensions/user_notifications_extension"
@@ -37,12 +36,14 @@ after_initialize do
 
   Discourse::Application.routes.append { mount DiscoursePolicy::Engine, at: "/policy" }
 
-  Post.prepend DiscoursePolicy::PostExtension
-  PostSerializer.prepend DiscoursePolicy::PostSerializerExtension
-  UserNotifications.prepend DiscoursePolicy::UserNotificationsExtension
-  UserOption.prepend DiscoursePolicy::UserOptionExtension
+  reloadable_patch do
+    Post.prepend DiscoursePolicy::PostExtension
+    PostSerializer.prepend DiscoursePolicy::PostSerializerExtension
+    UserNotifications.prepend DiscoursePolicy::UserNotificationsExtension
+    UserOption.prepend DiscoursePolicy::UserOptionExtension
+  end
 
-  UserUpdater::OPTION_ATTR.push(:policy_email_frequency)
+  register_editable_user_option(:policy_email_frequency)
 
   UserNotifications.append_view_path(File.expand_path("../app/views", __FILE__))
 
@@ -55,9 +56,9 @@ after_initialize do
 
   add_to_serializer(:user_option, :policy_email_frequency) { object.policy_email_frequency }
 
-  register_email_unsubscriber("policy_email", EmailControllerHelper::PolicyEmailUnsubscriber)
+  register_email_unsubscribe_option("policy_email", :policy_email_frequency)
 
-  TopicView.default_post_custom_fields << DiscoursePolicy::HAS_POLICY
+  topic_view_post_custom_fields_allowlister { [DiscoursePolicy::HAS_POLICY] }
 
   validate(:post, :validate_policy) do
     return unless raw_changed? || wiki_changed?

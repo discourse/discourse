@@ -23,13 +23,23 @@
  *   }
  *
  * customSystemMessage(): Optional function. Called during prompt assembly (not during tool invocation).
- *                        Runs each time a prompt is built, before the LLM sees any messages.
- *                        Returns a string that is appended to the system prompt, or null/undefined to skip.
- *                        Use this to inject persistent instructions into the AI's system prompt based on state
- *                        (e.g., active skills stored via discourse.setCustomField).
+ *                        Returns instructions on how to use this tool, added to the system prompt,
+ *                        or null/undefined to skip. They are added when the tool is loaded: at the start
+ *                        of the reply, or later when the agent loads tools on demand. Do not use it for
+ *                        instructions the AI needs before it picks a tool; use customContext() for those.
  *                        Has access to `context`, `discourse`, and `index` objects.
  * Example:
  *   function customSystemMessage() {
+ *     return "Pass dates to this tool in ISO 8601 format.";
+ *   }
+ *
+ * customContext(): Optional function. Called during prompt assembly for every reply, even when the tool
+ *                  is not loaded yet. Returns text added before the latest user message, or
+ *                  null/undefined to skip. Use it for state the AI must always see
+ *                  (e.g., active skills stored via discourse.setCustomField).
+ *                  Has access to `context`, `discourse`, and `index` objects.
+ * Example:
+ *   function customContext() {
  *     if (!context || !context.topic_id) return null;
  *     var skill = discourse.getCustomField("topic", context.topic_id, "active_skill");
  *     if (!skill) return null;

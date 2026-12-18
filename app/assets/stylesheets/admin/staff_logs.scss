@@ -1,224 +1,180 @@
+@use "lib/container";
 @use "lib/viewport";
 
 // Styles for /admin/logs
 .log-details-modal {
   pre {
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
     max-height: 250px;
   }
 }
 
-.staff-actions {
-  width: 100%;
-  overflow-wrap: break-word;
+.staff-logs {
+  table-layout: fixed;
+
+  &__container {
+    container-type: inline-size;
+  }
 
   &__key-audit {
     white-space: pre-line;
   }
 
-  @media screen and (width >= 550px) and (width <= 767px) {
-    table.staff-logs tr {
-      display: grid;
-      grid-template-rows: auto auto;
-      grid-template-columns: repeat(4, 1fr);
+  .d-table__header-cell {
+    overflow-wrap: anywhere;
 
-      td {
-        align-self: start;
-        padding: 2px 4px;
-      }
+    &.--user {
+      width: 18%;
     }
 
-    td.created-at {
-      grid-column-start: -1;
+    &.--action {
+      width: 17%;
     }
 
-    td.subject {
-      grid-row: 2;
-      grid-column-start: 2;
-
-      div.subject {
-        display: flex;
-
-        a {
-          overflow-wrap: break-word;
-          min-width: 25px;
-        }
-      }
+    &.--subject {
+      width: 22%;
     }
 
-    td.details {
-      grid-row: 1;
-      grid-row-start: 1;
-      grid-row-end: 3;
-      grid-column-start: 3;
-    }
-
-    td.context {
-      grid-row-start: 1;
-      grid-row-end: 3;
-      grid-column-start: 4;
+    &.--when {
+      width: 5em;
     }
   }
 
-  @include viewport.until(sm) {
-    table.staff-logs tr {
-      grid-template-columns: 1fr 1fr 0.5fr;
-
-      td.staff-users {
-        grid-column-start: 1;
-        grid-column-end: 3;
-      }
-
-      td.created-at {
-        grid-row: 1;
-        grid-column-start: -1;
-        text-align: right;
-      }
-
-      td.action {
-        grid-row: 2;
-        grid-column-start: 1;
-      }
-
-      td.subject {
-        grid-row: 2;
-        grid-column-start: 2;
-        grid-column-end: 5;
-        max-width: 60vw;
-      }
-
-      td.details,
-      td.context {
-        max-width: unset;
-      }
-
-      td.details {
-        grid-row: 3;
-        grid-column-start: 1;
-        grid-column-end: 5;
-        padding: 0.25em 0;
-        max-width: 90vw;
-      }
-
-      td.context {
-        grid-row: 4;
-        grid-column-start: 1;
-        grid-column-end: 5;
-      }
-    }
+  .d-table__cell {
+    vertical-align: top;
+    overflow-wrap: anywhere;
   }
 
-  .staff-user {
-    font-weight: bold;
-    display: flex;
-
-    a:first-of-type {
-      margin-right: 0.25em;
-    }
-
-    .deleted-user {
-      font-size: var(--font-up-2);
-    }
+  .d-table__value-wrapper {
+    align-items: flex-start;
   }
 
-  .created_at {
-    text-align: center;
+  .--when {
+    text-align: end;
+    color: var(--primary-high);
   }
 
-  td.subject,
-  td.details {
-    max-width: 10vw;
-
-    > div {
-      max-height: 100px;
-      overflow-y: auto;
-    }
+  .relative-date {
+    white-space: normal;
   }
 
-  @include viewport.from(md) {
-    td.details.--api-key-update {
-      width: 25%;
-      max-width: 24vw;
-    }
+  &__filter {
+    line-height: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
   }
 
-  td.context {
-    max-width: 20vw;
-  }
-}
-
-.staff-user__filter {
-  min-width: 0;
-  max-width: 20ch;
-  text-align: start;
-
-  .d-button-label {
-    @include ellipsis;
+  &__show {
     display: block;
+    text-align: start;
+  }
+
+  &__content {
+    max-height: 5lh;
+    overflow-y: auto;
+  }
+
+  @include container.until(md) {
+    &,
+    .d-table__body {
+      display: block;
+    }
+
+    .d-table__header,
+    .--empty {
+      display: none;
+    }
+
+    .d-table__row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-2);
+      padding: var(--space-3) 0;
+      margin: 0;
+      border: 0;
+      border-top: 1px solid var(--content-border-color);
+    }
+
+    .d-table__cell {
+      padding: 0;
+      border: 0;
+
+      &.--detail {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: min(25%, 6em) minmax(0, 1fr);
+        gap: var(--space-2);
+      }
+
+      &.--when {
+        grid-area: 1 / 2;
+      }
+    }
+
+    .d-table__mobile-label {
+      display: block;
+      color: var(--primary-high);
+    }
   }
 }
 
 .staff-action-logs-controls {
   display: flex;
-  align-items: baseline;
-  gap: 0.5em;
-  justify-content: space-between;
-  margin: 0 0 1em 0;
-  min-width: 0;
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
 
-  .staff-action-logs-controls__left {
-    flex: 1 1 auto;
-    justify-content: flex-start;
-    align-items: center;
+  &__filters,
+  &__dates {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5em;
+    align-items: center;
+    gap: var(--space-2);
     min-width: 0;
+  }
 
-    // we want to put it in one line
-    .date-filter-container .d-date-time-input-range {
-      display: flex;
-      gap: 0.5em;
+  &__filters {
+    flex: 1 1 12em;
 
-      .from {
-        margin-bottom: 0;
+    @include viewport.until(sm) {
+      flex-basis: 0;
+    }
+  }
+
+  &__dates {
+    @include viewport.until(lg) {
+      order: 1;
+    }
+
+    @include viewport.until(sm) {
+      flex-basis: 100%;
+
+      .d-date-time-input {
+        flex: 1;
       }
+    }
+
+    .from {
+      margin-bottom: 0;
     }
   }
 
   #staff-action-logs-action-filter {
-    // unset the global width of .admin-container .select-kit, so we can shrink it by flex
-    width: unset;
-    flex: 1 0 120px;
-    max-width: 400px;
-  }
-
-  .action-filter-container {
-    flex: 0 1 380px;
-    display: flex;
-    gap: 0.5em;
-    align-items: center;
+    width: auto;
+    flex: 1 1 8em;
+    min-width: 0;
   }
 }
 
-.staff-action-logs-filters {
-  display: flex;
-  flex-wrap: wrap;
+.staff-action-logs-filters .filter {
   gap: var(--space-2);
   max-width: 100%;
+  text-align: start;
 
-  .btn {
-    gap: var(--space-2);
-    max-width: 100%;
-    overflow-wrap: anywhere;
-    text-align: start;
-    white-space: normal;
-  }
-
-  .staff-action-logs-filters__staff-user .d-button-label {
+  .d-button-label {
     @include ellipsis;
-    max-width: 24ch;
     min-width: 0;
   }
 }

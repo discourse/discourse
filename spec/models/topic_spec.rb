@@ -214,6 +214,18 @@ RSpec.describe Topic do
           ).to be_empty
         end
       end
+
+      it "skips max_emojis validation when the title exceeds max_topic_title_length" do
+        SiteSetting.max_emojis_in_title = 1
+
+        base = "The quick brown fox jumps over the lazy dog near the river bank. "
+        title = "#{base * 5}:smile: :smile: :smile:"
+        topic = Fabricate.build(:topic, title: title)
+
+        expect(topic).not_to be_valid
+        expect(topic.errors[:title].size).to eq(1)
+        expect(topic.errors[:title].first).to include("is too long")
+      end
     end
   end
 
@@ -704,7 +716,20 @@ RSpec.describe Topic do
     it "escapes markdown metacharacters that can break a link title" do
       topic = Fabricate.build(:topic, title: "Party](https://evil.example) \\ oops")
 
-      expect(topic.markdown_link_title).to eq("Party\\]\\(https://evil.example\\) \\\\ oops")
+      expect(topic.markdown_link_title).to eq("Party\\](https://evil.example) \\\\ oops")
+    end
+
+    it "preserves the intended link destination when the title contains parentheses" do
+      topic =
+        Fabricate.build(:topic, title: "Party](https://evil.example) (archived event) \\ oops")
+
+      markdown = "[#{topic.markdown_link_title}](https://safe.example/topic)"
+      fragment = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
+      links = fragment.css("a")
+
+      expect(links.length).to eq(1)
+      expect(links.first["href"]).to eq("https://safe.example/topic")
+      expect(links.first.text).to eq(topic.title)
     end
   end
 

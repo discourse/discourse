@@ -714,34 +714,31 @@ export default class Group extends RestModel {
     return result;
   }
 
-  findLogs(
+  async findLogs(
     offset?: number,
     filters?: {
       action?: string | null;
       acting_user?: string | null;
       target_user?: string | null;
       subject?: string | null;
+      subject_contains?: string;
+      start_date?: string;
+      /** Exclusive upper bound, at local midnight after the selected day. */
+      end_date?: string;
     }
-  ): Promise<EmberObject & { logs: GroupHistory[]; all_loaded: boolean }> {
-    return ajax(`/groups/${this.name}/logs.json`, {
+  ) {
+    const results = await ajax<{
+      actions: string[];
+      logs: RestModelAttrs<GroupHistory>[];
+      all_loaded: boolean;
+    }>(`/groups/${this.name}/logs.json`, {
       data: { offset, filters },
-    }).then(
-      (results: {
-        logs: RestModelAttrs<GroupHistory>[];
-        all_loaded: boolean;
-      }) => {
-        // EmberObject.create's inferred keys exclude these payload-only properties.
-        return EmberObject.create({
-          logs: trackedArray(
-            results["logs"].map((log) => GroupHistory.create(log))
-          ),
-          all_loaded: results["all_loaded"],
-        } as object) as EmberObject & {
-          logs: GroupHistory[];
-          all_loaded: boolean;
-        };
-      }
-    );
+    });
+    return {
+      actions: results.actions,
+      logs: results.logs.map((log) => GroupHistory.create(log)),
+      all_loaded: results.all_loaded,
+    };
   }
 
   async findPosts(opts?: {

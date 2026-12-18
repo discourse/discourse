@@ -50,6 +50,7 @@ cs:
     discourse_ai:
       review_assessment:
         outcome_spam: "Spam"
+        outcome_inappropriate: "Nevhodné"
       review_bulk:
         refresh: "Aktualizovat"
         columns:

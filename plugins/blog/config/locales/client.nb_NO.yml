@@ -28,7 +28,6 @@ nb_NO:
         theme_name: Navn på tema
         edit: Rediger
         preview: Forhåndsvis
-        customize: Tilpasse
         import: Importer
         export: Eksporter
         active: Aktiv
@@ -43,7 +42,7 @@ nb_NO:
           body: body
           author: forfatter
           tags: stikkord
-        settings_button: Innstillinger
+        settings: Innstillinger
       review:
         copy: Kopier
         open: Åpne
@@ -62,6 +61,11 @@ nb_NO:
       all: Alle
       drafts: Utkast
       preview: Forhåndsvis
+      article_settings:
+        kind: Type
+        tab_general: Generelt
+        tab_seo: SEO
+      path: URL
       author: Forfatter
       unpublish: Avpubliser
       appearance_link: Utseende

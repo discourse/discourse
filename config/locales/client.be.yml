@@ -1716,11 +1716,6 @@ be:
           previous: "Папярэдняя версія"
           next: "Наступная версія"
           last: "Апошняя версія"
-        displays:
-          inline:
-            title: "Паказаць атрыманы вынік з дададзенымі і выдаленымі элементамі ў радку"
-          side_by_side_markdown:
-            title: "Паказаць адрозненні ў крыніцах побач"
       bookmarks:
         name: "Назва"
     category:
@@ -2860,8 +2855,13 @@ be:
               key: "абавязкова"
             type:
               key: "тып"
-        localizations:
-          unknown_source_language: "Невядома"
+        tabs:
+          template: "Шаблон"
+        translations:
+          kinds:
+            description: "Апісанне"
+            choice: "Варыянт"
+          preview: "Перадпрагляд"
         field_placeholders:
           choices:
             first: "Варыянт 1"

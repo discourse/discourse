@@ -9,6 +9,8 @@ import AiConceptsActivityMap from "./ai-concepts-activity-map.gjs";
 
 export const DASHBOARD_SOURCE = "ai_concept_activity";
 const PRESET_KEYS = ["category", "group", "include_subcategories", "metric"];
+// The report's default group: all logged-in users (no group filter).
+const LOGGED_IN_GROUP_ID = 5;
 
 // Mirrors ActivityDashboardProvider.identifier_for: only filters that are set,
 // sorted, with the default metric left out.
@@ -21,6 +23,7 @@ export function dashboardIdentifier(filters) {
       value === undefined ||
       value === "" ||
       value === false ||
+      (key === "group" && Number(value) === LOGGED_IN_GROUP_ID) ||
       (key === "metric" && value === "views")
     ) {
       return;

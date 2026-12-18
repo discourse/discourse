@@ -296,4 +296,84 @@ module("Integration | Component | Nested | TreeMinimap", function (hooks) {
       "steps from the selected root's new position, not its stale index"
     );
   });
+
+  test("updates bar hover and active states in place without recreating SVG rects", async function (assert) {
+    this.onJumpToPost = () => {};
+
+    await render(
+      <template>
+        <NestedTreeMinimap
+          @onJumpToPost={{this.onJumpToPost}}
+          @rootNodes={{this.rootNodes}}
+          @topic={{this.topic}}
+          @totalRootCount={{2}}
+        />
+      </template>
+    );
+
+    const bar2 = document.querySelector(
+      '.nested-minimap__bar[data-minimap-post="2"]'
+    );
+    const bar3 = document.querySelector(
+      '.nested-minimap__bar[data-minimap-post="3"]'
+    );
+    const restWidth2 = Number(bar2.getAttribute("width"));
+
+    assert
+      .dom(".nested-minimap__endpoint")
+      .hasText("OP")
+      .hasClass("--at-endpoint");
+    assert
+      .dom('.nested-minimap__step-btn[title="Previous thread"]')
+      .isDisabled();
+    assert
+      .dom('.nested-minimap__step-btn[title="Next thread"]')
+      .isNotDisabled();
+
+    const viewport = document.querySelector(".nested-minimap__viewport");
+    assert.dom(viewport).hasAttribute("aria-valuenow", "0");
+    const opValueText = viewport.getAttribute("aria-valuetext");
+    assert.true(Boolean(opValueText), "sets aria-valuetext on render");
+
+    const rect = viewport.getBoundingClientRect();
+    await triggerEvent(viewport, "pointermove", { clientY: rect.top + 10 });
+
+    assert.strictEqual(
+      document.querySelector('.nested-minimap__bar[data-minimap-post="2"]'),
+      bar2,
+      "hovering does not recreate SVG rect elements"
+    );
+    assert.dom(bar2).hasClass("--hovered");
+    assert.dom(bar3).hasClass("--wave");
+    assert.true(Number(bar2.getAttribute("width")) > restWidth2);
+
+    await triggerEvent(viewport, "pointerleave");
+    assert.dom(bar2).doesNotHaveClass("--hovered");
+    assert.dom(bar3).doesNotHaveClass("--wave");
+    assert.strictEqual(
+      Number(bar2.getAttribute("width")),
+      restWidth2,
+      "pointerleave restores rest bar width"
+    );
+
+    await triggerKeyEvent(viewport, "keydown", "ArrowDown");
+    assert.strictEqual(
+      document.querySelector('.nested-minimap__bar[data-minimap-post="2"]'),
+      bar2,
+      "changing active post does not recreate SVG rect elements"
+    );
+    assert.dom(bar2).hasClass("--active");
+    assert
+      .dom(".nested-minimap__endpoint")
+      .hasText("1 / 2")
+      .doesNotHaveClass("--at-endpoint");
+    assert
+      .dom('.nested-minimap__step-btn[title="Previous thread"]')
+      .isNotDisabled();
+    assert.notStrictEqual(
+      viewport.getAttribute("aria-valuetext"),
+      opValueText,
+      "updates aria-valuetext when the active post moves"
+    );
+  });
 });

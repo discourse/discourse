@@ -45,6 +45,17 @@ RSpec.describe "Applying a suggested review action" do
     ".review-item[data-reviewable-id='#{reviewable.id}']"
   end
 
+  it "places the assessment after the timeline on mobile", mobile: true do
+    item = queue_topic
+    visit("/review")
+
+    within(card(item)) do
+      expect(page).to have_css(".review-item__insights ~ .ai-review-assessment")
+      expect(page).to have_css(".ai-review-assessment", count: 1)
+      expect(page).to have_css(".review-item__aside .ai-suggested-action")
+    end
+  end
+
   it "applies suggested actions and staff edits and falls back on edit or invalidation" do
     hide_item = flag(hide_post, "post-agree_and_hide")
     edit_item = flag(edit_post, "post-agree_and_edit")
@@ -55,6 +66,8 @@ RSpec.describe "Applying a suggested review action" do
 
     hide_label = I18n.t("reviewables.actions.agree_and_hide.title")
     within(card(hide_item)) do
+      expect(page).to have_css(".review-item__flag-summary .ai-review-assessment")
+      expect(page).to have_no_css(".review-item__aside .ai-review-assessment")
       button = find("button.ai-suggested-action", exact_text: hide_label)
       expect(button["aria-label"]).to eq(
         I18n.t("js.discourse_ai.apply_review_suggestion", action: hide_label),

@@ -170,16 +170,14 @@ module DiscourseAi
       end
 
       def inject_into(plugin)
-        # Long term we need a better API here
-        # we only want to load this custom field for bots
-        TopicView.default_post_custom_fields.concat(
+        plugin.topic_view_post_custom_fields_allowlister do
           [
             POST_AI_LLM_NAME_FIELD,
             POST_AI_LLM_MODEL_ID_FIELD,
             POST_AI_AGENT_ID_FIELD,
             POST_AI_AGENT_AUTHORIZATION_USER_ID_FIELD,
-          ],
-        )
+          ]
+        end
 
         plugin.register_topic_custom_field_type(TOPIC_AI_BOT_PM_FIELD, :string)
 

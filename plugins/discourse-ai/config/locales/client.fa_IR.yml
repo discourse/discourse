@@ -66,6 +66,7 @@ fa_IR:
       title: "هوش مصنوعی"
       review_assessment:
         outcome_spam: "هرز‌نامه"
+        outcome_inappropriate: "نامناسب"
       review_bulk:
         refresh: "تازه‌سازی"
         columns:

@@ -3058,15 +3058,7 @@ sl:
           edit_post: "Uredi prispevek"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Prikaži končno obliko z dodajanji in izbrisi"
-            button: "HTML"
-          side_by_side:
-            title: "Prikaži končno obliko z razlikami eno zraven druge"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Prikaži izvorno obliko z razlikami eno zraven druge"
-            button: "Izvorna oblika"
+          raw: "Izvorna oblika"
       raw_email:
         displays:
           raw:
@@ -3121,8 +3113,6 @@ sl:
       save_error: Prišlo je do napake pri shranjevanju kategorije.
       validations:
         icon_required: "Izberite ikono."
-      description_mode:
-        simple: "Enostavni način"
       description: "Opis"
       background_color: "Barva"
       styles:
@@ -4728,8 +4718,10 @@ sl:
               key: "največ"
             type:
               key: "tip"
-        localizations:
-          unknown_source_language: "Neznano"
+        translations:
+          kinds:
+            description: "Opis"
+          preview: "Predogled"
       impersonate:
         title: "Poosebi uporabnika"
         help: "Uporabljajte to orodje za poosebljanje uporabnika za iskanje in odpravljanje napak. Ko končate se morate odjaviti."

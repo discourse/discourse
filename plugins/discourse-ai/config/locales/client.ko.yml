@@ -46,6 +46,7 @@ ko:
     discourse_ai:
       review_assessment:
         outcome_spam: "스팸"
+        outcome_inappropriate: "부적절함"
       review_bulk:
         refresh: "새로 고침"
         columns:

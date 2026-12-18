@@ -99,6 +99,7 @@ vi:
     discourse_ai:
       review_assessment:
         outcome_spam: "Rác"
+        outcome_inappropriate: "Không phù hợp"
       review_bulk:
         refresh: "Làm mới"
         columns:

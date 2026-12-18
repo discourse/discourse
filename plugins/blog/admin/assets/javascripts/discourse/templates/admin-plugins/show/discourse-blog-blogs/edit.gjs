@@ -54,10 +54,6 @@ export default class BlogEditPage extends Component {
     return this.currentTab === "theme";
   }
 
-  get safeUrl() {
-    return `${this.blog.base_url}/?blog_safe_mode=1`;
-  }
-
   @action
   togglePublished() {
     const published = !this.blog.published;
@@ -164,13 +160,6 @@ export default class BlogEditPage extends Component {
               rel="noopener noreferrer"
               target="_blank"
             >{{i18n "blog.admin.open_blog"}}
-              {{dIcon "up-right-from-square"}}</a>
-            <a
-              class="btn btn-transparent btn-small"
-              href={{this.safeUrl}}
-              rel="noopener noreferrer"
-              target="_blank"
-            >{{i18n "blog.admin.safe_mode"}}
               {{dIcon "up-right-from-square"}}</a>
           {{else if this.onThemeTab}}
             <LinkTo

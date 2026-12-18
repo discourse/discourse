@@ -1122,27 +1122,29 @@ class Search
   end
 
   def find_grouped_results
-    if @results.type_filter.present?
-      if Search.facets.exclude?(@results.type_filter)
-        raise Discourse::InvalidAccess.new("invalid type filter")
+    Topic::KeywordSearch.with_statement_timeout do
+      if @results.type_filter.present?
+        if Search.facets.exclude?(@results.type_filter)
+          raise Discourse::InvalidAccess.new("invalid type filter")
+        end
+        validate_search_term! if @results.type_filter != "user"
+        if can_search_users? &&
+             (@results.type_filter == "user" || @results.type_filter == "exclude_topics")
+          validate_search_term!(ts_config: "simple")
+        end
+        # calling protected methods
+        send("#{@results.type_filter}_search")
+      else
+        validate_search_term!
+        validate_search_term!(ts_config: "simple") if !@search_context && can_search_users?
+        if @term.present? && !@search_context
+          user_search
+          category_search
+          tags_search
+          groups_search
+        end
+        topic_search
       end
-      validate_search_term! if @results.type_filter != "user"
-      if can_search_users? &&
-           (@results.type_filter == "user" || @results.type_filter == "exclude_topics")
-        validate_search_term!(ts_config: "simple")
-      end
-      # calling protected methods
-      send("#{@results.type_filter}_search")
-    else
-      validate_search_term!
-      validate_search_term!(ts_config: "simple") if !@search_context && can_search_users?
-      if @term.present? && !@search_context
-        user_search
-        category_search
-        tags_search
-        groups_search
-      end
-      topic_search
     end
 
     @results

@@ -268,3 +268,24 @@
 .blog-article-settings .file-uploader__preview {
   max-width: none;
 }
+
+// The blog's path stays on one line; a hyphen in it would otherwise wrap it.
+.blog-article-settings .form-kit__before-input {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+// The tabs sit in a form that sizes its children to their content.
+.blog-article-settings__tabs {
+  width: 100%;
+
+  .d-tabs__strip {
+    margin-bottom: var(--space-4);
+    border-bottom: 1px solid var(--content-border-color);
+  }
+}
+
+// One height for every tab, so the modal doesn't jump as they are switched.
+.blog-article-settings .d-modal__body {
+  height: 34rem;
+}

@@ -2025,11 +2025,6 @@ id:
       revisions:
         controls:
           first: "Revisi pertama"
-        displays:
-          inline:
-            button: "HTML"
-          side_by_side:
-            button: "HTML"
       raw_email:
         displays:
           html_part:
@@ -2059,8 +2054,6 @@ id:
         delete: "Hapus"
       validations:
         icon_required: "Pilih ikon."
-      description_mode:
-        simple: "Mode sederhana"
       description: "Deskripsi"
       color_validations:
         cant_be_empty: "tidak boleh kosong"
@@ -3042,8 +3035,9 @@ id:
               key: "tipe"
               type: "string"
               description: "Untuk bidang input, Anda dapat menentukan jenis masukan yang diharapkan (teks|email|tanggal|nomor|url|tel|warna)"
-        localizations:
-          unknown_source_language: "Tidak diketahui"
+        translations:
+          kinds:
+            description: "Deskripsi"
         field_placeholders:
           id: "masukkan-id-di-sini"
         edit_category:
