@@ -1,118 +1,34 @@
-import { action } from "@ember/object";
 import { service } from "@ember/service";
-import SiteSettingFilter from "discourse/admin/lib/site-setting-filter";
-import SiteSetting from "discourse/admin/models/site-setting";
 import DiscourseRoute from "discourse/routes/discourse";
-import { i18n } from "discourse-i18n";
 
-/**
- * @typedef {Object} SiteSettingCategory
- * @property {string} nameKey
- * @property {string} name
- * @property {import("discourse/admin/models/site-setting").default[]} siteSettings
- * @property {number | string} [count]
- * @property {boolean} [hasMore]
- * @property {number} [maxResults]
- */
+// Today's site settings page is retired: its URLs, with or without a
+// category, open All settings. A filter names a setting, which the old page
+// showed outside its category too, so the category only becomes a filter
+// word when there's no filter.
 export default class AdminSiteSettingsRoute extends DiscourseRoute {
-  @service adminSiteSettingStore;
-  @service currentUser;
   @service router;
-  @service siteSettingChangeTracker;
 
-  queryParams = {
-    filter: {
-      replace: true,
-      refreshModel: true,
-    },
-    onlyOverridden: {
-      replace: true,
-      refreshModel: true,
-    },
-    dependsOn: {
-      replace: true,
-      refreshModel: true,
-    },
-  };
+  queryParams = { filter: {}, dependsOn: {} };
 
-  #cacheVersion;
-
-  /** @type {SiteSettingCategory[] | null} */
-  _siteSettings = null;
-
-  titleToken() {
-    return i18n("admin.config.site_settings.title");
-  }
-
-  // Links to a setting here (setting descriptions, the plugins list) open All settings with the
-  // same filter. The Classic view, opened from All settings, still filters
-  // in place.
   beforeModel(transition) {
-    const { filter, onlyOverridden, dependsOn } = transition.to.queryParams;
-    if (
-      filter &&
-      !onlyOverridden &&
-      !dependsOn &&
-      this.currentUser?.admin &&
-      !transition.from?.name.startsWith("adminSiteSettings")
-    ) {
-      this.router.replaceWith("adminAllSettings", { queryParams: { filter } });
-    }
-  }
+    // A visited URL has the whole query string; a named transition only the
+    // declared params.
+    const query = new URLSearchParams(
+      transition.intent?.url?.split("?")[1] ?? ""
+    );
+    const param = (key) => query.get(key) ?? transition.to.queryParams?.[key];
+    const category = transition.to.params?.category_id;
 
-  async model(params) {
-    const cacheVersion = this.adminSiteSettingStore.cacheVersion;
-    if (!this._siteSettings || this.#cacheVersion !== cacheVersion) {
-      this._siteSettings = await SiteSetting.findAll();
-      this.#cacheVersion = cacheVersion;
-      this.adminSiteSettingStore.register(
-        this._siteSettings.flatMap((category) => category.siteSettings)
-      );
+    const words = [
+      param("dependsOn") ? `depends_on:${param("dependsOn")}` : null,
+      param("filter"),
+    ].filter(Boolean);
+    if (!words.length && category && category !== "all_results") {
+      words.push(`category:${category}`);
     }
 
-    return {
-      filteredSettings: this.filterSettings(
-        params.filter,
-        params.onlyOverridden,
-        params.dependsOn
-      ),
-      filtersApplied:
-        params.filter || params.onlyOverridden || params.dependsOn,
-      activeFilter: params.filter ?? "",
-    };
-  }
-
-  @action
-  async willTransition(transition) {
-    if (
-      this.siteSettingChangeTracker.hasUnsavedChanges &&
-      transition.from.name !== transition.to.name
-    ) {
-      transition.abort();
-      if (this.siteSettingChangeTracker.isSaving) {
-        return;
-      }
-
-      await this.siteSettingChangeTracker.confirmTransition();
-
-      transition.retry();
-    }
-  }
-
-  /** @returns {SiteSettingCategory[]} */
-  @action
-  filterSettings(filter, onlyOverridden, dependsOn) {
-    const settingFilter = new SiteSettingFilter(this._siteSettings);
-
-    return settingFilter.filterSettings(filter, {
-      onlyOverridden: onlyOverridden === "true",
-      dependsOn,
+    this.router.replaceWith("adminAllSettings", {
+      queryParams: { filter: words.join(" ") || null },
     });
-  }
-
-  resetController(controller, isExiting) {
-    if (isExiting) {
-      controller.set("filter", "");
-    }
   }
 }

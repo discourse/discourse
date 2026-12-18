@@ -132,7 +132,7 @@ acceptance("Admin - Upcoming Changes - Site settings", function (needs) {
 
   needs.pretender((server, helper) => {
     let enabled = false;
-    server.get("/admin/site_settings", () =>
+    server.get("/admin/site_settings.json", () =>
       helper.response({
         site_settings: [
           {
@@ -174,7 +174,7 @@ acceptance("Admin - Upcoming Changes - Site settings", function (needs) {
   });
 
   test("refreshes dependent site settings after toggling a rollout", async function (assert) {
-    const settingsPath = "/admin/site_settings";
+    const settingsPath = "/admin/all-settings?filter=mobile_footer";
     const upcomingChangesPath = "/admin/config/upcoming-changes";
     const setting = '[data-setting="mobile_footer_navigation_tabs"]';
     const toggle =

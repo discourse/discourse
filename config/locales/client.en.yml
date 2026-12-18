@@ -8097,7 +8097,6 @@ en:
           for_tab: "Showing the settings of %{name}."
           show_all: "Show all settings"
           back_to_tab: "Back to %{name}"
-          classic_view: "Classic view"
           no_other_home: "No other home"
           expand_all: "Expand all"
           collapse_all: "Collapse all"
@@ -11668,9 +11667,6 @@ en:
           users:
             one: "user"
             other: "users"
-        more_site_setting_results:
-          one: "There is more than %{count} result. Please refine your search or select a category."
-          other: "There are more than %{count} results. Please refine your search or select a category."
         clear_filter: "Clear"
         add_url: "Add URL"
         add_host: "Add host"

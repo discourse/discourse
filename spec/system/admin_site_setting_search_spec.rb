@@ -15,13 +15,13 @@ describe "Admin Site Setting Search" do
     settings_page.type_in_search("min personal message post length")
     expect(settings_page).to have_n_results(1)
     settings_page.clear_search
-    expect(settings_page).to have_greater_than_n_results(1)
+    expect(settings_page).to have_n_results(0)
 
     overridden_setting_count = SiteSetting.all_settings(only_overridden: true).length
     settings_page.toggle_only_show_overridden
     assert_selector(".admin-detail .row.setting.overridden", count: overridden_setting_count)
     settings_page.toggle_only_show_overridden
-    expect(settings_page).to have_greater_than_n_results(overridden_setting_count)
+    expect(settings_page).to have_n_results(0)
   end
 
   describe "when searching for keywords" do
@@ -32,11 +32,8 @@ describe "Admin Site Setting Search" do
         expect(settings_page).to have_search_result("new_one")
 
         settings_page.clear_search
-        expect(settings_page).to have_greater_than_n_results(1)
+        expect(settings_page).to have_no_search_result("new_one")
         settings_page.type_in_search("old one")
-        expect(page).to have_current_path(
-          "/admin/site_settings/category/all_results?filter=old%20one",
-        )
         expect(settings_page).to have_search_result("new_one")
       end
     end

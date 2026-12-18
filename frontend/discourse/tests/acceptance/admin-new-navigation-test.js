@@ -537,23 +537,6 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .includesText(user.name || user.username);
   });
 
-  test("links to a setting open All settings, the Classic view filters in place", async function (assert) {
-    await visit("/admin/site_settings/category/plugins?filter=plugin:chat");
-
-    assert.strictEqual(
-      currentURL(),
-      "/admin/all-settings?filter=plugin%3Achat"
-    );
-
-    await click(".d-page-header__actions .btn");
-    await fillIn("#setting-filter", "logo");
-
-    assert.strictEqual(
-      currentURL(),
-      "/admin/site_settings/category/all_results?filter=logo"
-    );
-  });
-
   test("admin search is the command center, not the sidebar", async function (assert) {
     await visit("/admin");
     assert.dom(".sidebar-search").doesNotExist();

@@ -19,13 +19,6 @@ export default <template>
         @path="/admin/all-settings"
       />
     </:breadcrumbs>
-    <:actions as |actions|>
-      <actions.Default
-        @label="admin.new_navigation.all_settings.classic_view"
-        @route="adminSiteSettingsCategory"
-        @routeModels="all_results"
-      />
-    </:actions>
   </DPageHeader>
   <AdminAllSettings
     @initialFilter={{@controller.filter}}
