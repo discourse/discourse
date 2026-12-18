@@ -252,10 +252,14 @@ export const adminFeatureActionsProvider = {
       return [];
     }
 
-    const { actionItems } =
-      await import("discourse/admin/lib/admin-ia-actions");
-    const toggles = context.owner.lookup("service:admin-feature-toggles");
-    await toggles.load();
-    return actionItems(term, toggles);
+    return waitForPromise(
+      import("discourse/admin/lib/admin-ia-actions").then(
+        async ({ actionItems }) => {
+          const toggles = context.owner.lookup("service:admin-feature-toggles");
+          await toggles.load();
+          return actionItems(term, toggles);
+        }
+      )
+    );
   },
 };
