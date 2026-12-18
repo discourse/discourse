@@ -78,6 +78,7 @@ acceptance("Admin - Themes - Install modal", function (needs) {
     });
   });
 
+  // parity: themes.install.reset
   test("closing the modal resets the modal inputs", async function (assert) {
     const urlInput = ".install-theme-content .repo input";
     const branchInput = ".install-theme-content .branch input";
@@ -105,6 +106,7 @@ acceptance("Admin - Themes - Install modal", function (needs) {
     assert.dom(publicKey).doesNotExist("hide public key");
   });
 
+  // parity: themes.install.ssh-key
   test("show public key for valid ssh theme urls", async function (assert) {
     const urlInput = ".install-theme-content .repo input";
     const publicKey = ".install-theme-content .public-key textarea";
@@ -145,6 +147,7 @@ acceptance("Admin - Themes - Install modal", function (needs) {
       .doesNotExist("does not shows public key for valid github repo url");
   });
 
+  // parity: themes.install.auto-open
   test("modal can be auto-opened with the right query params", async function (assert) {
     await visit(
       "/admin/config/customize/themes?repoUrl=testUrl&repoName=testName"
@@ -160,6 +163,7 @@ acceptance("Admin - Themes - Install modal", function (needs) {
     );
   });
 
+  // parity: themes.install.popular-match
   test("installed themes are matched with the popular list by URL", async function (assert) {
     await visit("/admin/config/customize/themes");
     await click(".d-page-subheader__actions .btn-primary");
