@@ -262,7 +262,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
   });
 
   test("sorts by status and name, keeping the choice in the URL", async function (assert) {
-    await visit("/admin/config/upcoming-changes");
+    await visit("/admin/features/your-site/updates/upcoming-changes");
 
     await chooseSort("status");
     assert
@@ -270,7 +270,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
       .hasAttribute("aria-label", "Sort by: Status");
     assert.strictEqual(
       currentURL(),
-      "/admin/config/upcoming-changes?sort=status"
+      "/admin/features/your-site/updates/upcoming-changes?sort=status"
     );
     assert.deepEqual(rowOrder(), [
       "stable_middle",
@@ -288,7 +288,10 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
     ]);
 
     await chooseSort("recently_updated");
-    assert.strictEqual(currentURL(), "/admin/config/upcoming-changes");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/your-site/updates/upcoming-changes"
+    );
   });
 
   test("keeps the sort when filters are reset", async function (assert) {

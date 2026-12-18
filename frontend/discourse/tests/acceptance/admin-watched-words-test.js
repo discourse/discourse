@@ -21,7 +21,7 @@ acceptance("Admin - Watched Words", function (needs) {
   test("list words in groups", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
 
-    assert.dom(".admin-watched-words .alert-error").doesNotExist();
+    assert.dom(".alert-error").doesNotExist();
 
     assert
       .dom(".watched-words-list")
@@ -52,7 +52,7 @@ acceptance("Admin - Watched Words", function (needs) {
       .dom(".watched-words-list .watched-word")
       .exists("Always show the words when checkbox is checked.");
 
-    await click(".nav-stacked .censor a");
+    await click('a[href="/admin/features/moderation/watched-words/censor"]');
 
     assert.dom(".watched-words-list").exists();
     assert
@@ -304,7 +304,7 @@ acceptance("Admin - Watched Words - Bad regular expressions", function (needs) {
 
   test("shows an error message if regex is invalid", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
-    assert.dom(".admin-watched-words .alert-error").exists({ count: 1 });
+    assert.dom(".alert-error").exists({ count: 1 });
   });
 });
 
@@ -482,29 +482,29 @@ acceptance("Admin - Watched Words - Unicode flag validation", function (needs) {
     await visit("/admin/customize/watched_words/action/block");
 
     assert
-      .dom(".admin-watched-words .alert-error ul li")
+      .dom(".alert-error ul li")
       .exists(
         { count: 2 },
         "Shows errors for both patterns with unicode validation"
       );
 
     assert
-      .dom(".admin-watched-words .alert-error")
+      .dom(".alert-error")
       .containsText("pattern1", "Shows first invalid pattern");
 
     assert
-      .dom(".admin-watched-words .alert-error")
+      .dom(".alert-error")
       .containsText("pattern2", "Shows second invalid pattern");
 
     assert
-      .dom(".admin-watched-words .alert-error")
+      .dom(".alert-error")
       .containsText(
         "Lone quantifier brackets",
         "Shows error for nested brackets"
       );
 
     assert
-      .dom(".admin-watched-words .alert-error")
+      .dom(".alert-error")
       .containsText(
         "Incomplete quantifier",
         "Shows error for incomplete quantifier"

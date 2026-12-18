@@ -150,7 +150,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
   });
 
   test("reflects the search in the URL as the user types", async function (assert) {
-    await visit("/admin/config/customize/components");
+    await visit("/admin/features/appearance/themes-and-components/components");
 
     await fillIn(".d-filter-controls__input", "air");
 
@@ -173,14 +173,14 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/customize/components",
+      "/admin/features/appearance/themes-and-components/components",
       "clearing the search removes the param from the URL"
     );
     assert.dom(".admin-config-components__component-row").exists({ count: 2 });
   });
 
   test("reflects the status dropdown in the URL", async function (assert) {
-    await visit("/admin/config/customize/components");
+    await visit("/admin/features/appearance/themes-and-components/components");
 
     await select(".d-filter-controls__dropdown", "used");
 
@@ -191,7 +191,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
     );
     assert.strictEqual(
       currentURL(),
-      "/admin/config/customize/components?status=used",
+      "/admin/features/appearance/themes-and-components/components?status=used",
       "reflects the status in the URL"
     );
     assert.dom(".admin-config-components__component-row").exists({ count: 1 });
@@ -200,7 +200,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/customize/components",
+      "/admin/features/appearance/themes-and-components/components",
       "selecting the default status removes the param from the URL"
     );
     assert.dom(".admin-config-components__component-row").exists({ count: 2 });
