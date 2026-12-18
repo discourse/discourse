@@ -372,11 +372,12 @@ module PrettyText
     return if !SiteSetting.block_hotlinked_media
 
     allowed_pattern = allowed_src_pattern
+    quote_avatar_srcs = quote_avatar_srcs(doc)
 
     doc
       .css("img[src], source[src], source[srcset], track[src], div[data-video-src]")
       .each do |el|
-        if el["src"] && !el["src"].match?(allowed_pattern)
+        if el["src"] && !el["src"].match?(allowed_pattern) && !quote_avatar_srcs.include?(el["src"])
           el[PrettyText::BLOCKED_HOTLINKED_SRC_ATTR] = el.delete("src")
         end
         if el["data-video-src"] && !el["data-video-src"].match?(allowed_pattern)
@@ -390,6 +391,23 @@ module PrettyText
           end
         end
       end
+  end
+
+  # Quote headers include the quoted user's avatar, which may be served from
+  # `external_system_avatars_url` or `default_avatars` on another host.
+  def self.quote_avatar_srcs(doc)
+    usernames = doc.css("aside.quote[data-username]").map { |q| q["data-username"].downcase }
+    return Set.new if usernames.empty?
+
+    sizes = SiteSetting.avatar_sizes.split("|")
+
+    User
+      .where(username_lower: usernames.uniq)
+      .flat_map do |user|
+        template = UrlHelper.schemaless(UrlHelper.absolute(user.avatar_template))
+        sizes.map { |size| template.gsub("{size}", size) }
+      end
+      .to_set
   end
 
   def self.add_rel_attributes_to_user_content(doc, add_nofollow)
@@ -862,7 +880,6 @@ module PrettyText
       GlobalSetting.s3_cdn_url,
       GlobalSetting.cdn_url,
       SiteSetting.external_emoji_url.presence,
-      SiteSetting.external_system_avatars_url[%r{\Ahttps?://[^/\{]+/[^\{]*}],
       *SiteSetting.block_hotlinked_media_exceptions.split("|"),
     ]
 
