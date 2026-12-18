@@ -51,6 +51,18 @@ RSpec.describe UserAvatarsController do
       get "/letter_avatar_proxy/v3/letter/a/aaaaaa/360.png"
       expect(response.status).to eq(200)
     end
+
+    it "renders blank avatar when the connection to the avatar CDN fails" do
+      UserAvatarsController.any_instance.stubs(:disable_proxy?).returns(false)
+      stub_request(:get, "https://avatars.discourse-cdn.com/v3/letter/a/aaaaaa/360.png").to_raise(
+        Errno::ECONNRESET,
+      )
+
+      get "/letter_avatar_proxy/v3/letter/a/aaaaaa/360.png"
+
+      expect(response.status).to eq(200)
+      expect(response.headers["Last-Modified"]).to eq(Time.new(1990, 01, 01).httpdate)
+    end
   end
 
   describe "#proxy_avatar cache eviction" do
