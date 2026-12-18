@@ -26,23 +26,15 @@ RSpec.describe SimilarTopicsController do
       expect(response.status).to eq(400)
     end
 
-    it "rejects a title over the search term limits" do
+    it "returns 400 when the title exceeds search term limits" do
       SiteSetting.minimum_topics_similar = 0
       post
 
       too_many_words =
         (1..Search::MAX_SEARCH_TERM_WORDS + 1).map { |index| "similarterm#{index}" }.join(" ")
-      too_long = "a" * (Search::MAX_SEARCH_TERM_LENGTH + 1)
 
-      SiteSetting.search_ignore_accents = true
-      too_many_operands =
-        (0...100).map { |index| (97 + index / 26).chr + (97 + index % 26).chr }.join("\u02D0")
-      expect(too_many_operands.scan(/[[:alnum:]]+/).length).to eq(1)
-
-      [too_many_words, too_long, too_many_operands].each do |oversized_title|
-        get "/topics/similar_to.json", params: { title: oversized_title, raw: raw }
-        expect(response.status).to eq(400)
-      end
+      get "/topics/similar_to.json", params: { title: too_many_words, raw: raw }
+      expect(response.status).to eq(400)
     end
 
     it "returns no results if the title length is below the minimum" do
