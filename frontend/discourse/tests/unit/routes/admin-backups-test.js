@@ -6,6 +6,7 @@ import { logIn } from "discourse/tests/helpers/qunit-helpers";
 module("Unit | Route | admin-backups", function (hooks) {
   setupTest(hooks);
 
+  // parity: backups.logs.started-clears
   test("[STARTED] clears the logs and marks the operation as running", function (assert) {
     const currentUser = logIn(this.owner);
     const route = this.owner.lookup("route:admin.backups");
