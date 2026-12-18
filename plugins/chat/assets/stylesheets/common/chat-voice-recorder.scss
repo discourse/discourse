@@ -62,12 +62,6 @@
     min-inline-size: 0;
     block-size: 1.875rem;
     overflow: hidden;
-    background: radial-gradient(
-        circle,
-        var(--primary-low-mid) 0 1px,
-        transparent 1.5px
-      )
-      right center / var(--chat-waveform-bar-pitch) 100% repeat-x;
   }
 
   &__waveform {
