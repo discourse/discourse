@@ -2757,6 +2757,41 @@ HTML
     end
   end
 
+  describe ".cook" do
+    context "with reference definitions" do
+      it "preserves existing upload references when revising a post with repeated references" do
+        upload = Fabricate(:upload)
+        exact_title = "x" * 9_998
+        base = %([a]: /u "#{exact_title}"\n[photo]: #{upload.short_url}\n\n)
+        post = Fabricate(:post, raw: "#{base}#{"[a] " * 9}\n\n![Photo][photo]")
+        post.link_post_uploads
+        expect(post.upload_references.pluck(:upload_id)).to eq([upload.id])
+
+        revisor = PostRevisor.new(post)
+        revisor.revise!(post.user, raw: "#{base}#{"[a] " * 12}\n\n![Photo][photo]")
+
+        expect(post.reload.upload_references.pluck(:upload_id)).to eq([upload.id])
+        expect(post.cooked).to include(upload.url)
+      end
+
+      it "avoids redundant upload queries for repeated references and image descriptions" do
+        upload_url = "upload://#{"a" * 15_900}"
+
+        image_queries =
+          track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n#{"![a] " * 200}") }
+        expect(image_queries.count { |query| query.include?("original_filename LIKE") }).to eq(1)
+
+        link_queries =
+          track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n#{"[a] " * 200}") }
+        expect(link_queries.count { |query| query.include?("original_filename LIKE") }).to eq(1)
+
+        alt_queries =
+          track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n![#{"[a] " * 200}](/i.png)") }
+        expect(alt_queries.count { |query| query.include?("original_filename LIKE") }).to eq(0)
+      end
+    end
+  end
+
   describe "upload decoding" do
     it "can decode upload:// for default setup" do
       set_cdn_url("https://cdn.com")
