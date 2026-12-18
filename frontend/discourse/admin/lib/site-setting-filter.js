@@ -20,6 +20,8 @@ export default class SiteSettingFilter {
     opts.includeAllCategory ??= true;
 
     let pluginFilter;
+    let categoryFilter;
+    let dependsOn = opts.dependsOn;
     let upcomingChangeDefaultOverrideFilter;
 
     if (filter) {
@@ -33,6 +35,16 @@ export default class SiteSettingFilter {
 
           if (word.startsWith("plugin:")) {
             pluginFilter = word.slice("plugin:".length).trim();
+            return false;
+          }
+
+          if (word.startsWith("category:")) {
+            categoryFilter = word.slice("category:".length).trim();
+            return false;
+          }
+
+          if (word.startsWith("depends_on:")) {
+            dependsOn = word.slice("depends_on:".length).trim();
             return false;
           }
 
@@ -75,14 +87,18 @@ export default class SiteSettingFilter {
             return false;
           }
 
-          if (opts.dependsOn) {
+          if (dependsOn) {
             return (
               siteSetting.get("depends_on") &&
-              siteSetting.get("depends_on").includes(opts.dependsOn)
+              siteSetting.get("depends_on").includes(dependsOn)
             );
           }
 
           if (pluginFilter && siteSetting.plugin !== pluginFilter) {
+            return false;
+          }
+
+          if (categoryFilter && siteSetting.category !== categoryFilter) {
             return false;
           }
 
@@ -130,7 +146,7 @@ export default class SiteSettingFilter {
       );
       // An inline dependent is displayed as its parent, which may belong to an
       // earlier category that already lists it.
-      const siteSettings = opts.dependsOn
+      const siteSettings = dependsOn
         ? matchedSiteSettings
         : this.displaySettingsFor(matchedSiteSettings).filter(
             (setting) => !matches.includes(setting)
