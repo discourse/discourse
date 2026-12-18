@@ -71,7 +71,11 @@ module DiscourseAi
         end
 
         def invoke
-          result = DiscourseAi::Agents::UserFinder.new(parameters, guardian: guardian).call
+          result =
+            DiscourseAi::Agents::UserFinder.new(
+              parameters,
+              guardian: context.guardian || guardian,
+            ).call
           return error_response(result[:error]) if result[:error]
 
           @last_count = result[:users].length
