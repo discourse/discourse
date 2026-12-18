@@ -391,6 +391,39 @@ acceptance("Composer - Image Preview", function (needs) {
         "removes only the selected inline upload image when sharing a line with a reference image"
       );
   });
+
+  test("Image controls target the right upload when descriptions contain balanced brackets", async function (assert) {
+    await visit("/");
+    await click("#create-topic");
+
+    const summit = "![Summit [east]|160x100](upload://summit.png)";
+    const lake = "![lake|150x100](upload://lake.png)";
+
+    await fillIn(
+      ".d-editor-input",
+      `${summit}\n\nKeep this sentence.\n\n${lake}`
+    );
+
+    await click(
+      ".button-wrapper[data-image-index='0'] .scale-btn[data-scale='50']"
+    );
+
+    assert
+      .dom(".d-editor-input")
+      .hasValue(
+        `![Summit [east]|160x100, 50%](upload://summit.png)\n\nKeep this sentence.\n\n${lake}`,
+        "resizes the bracketed upload instead of the following upload"
+      );
+
+    await click(".button-wrapper[data-image-index='0'] .delete-image-button");
+
+    assert
+      .dom(".d-editor-input")
+      .hasValue(
+        `\n\nKeep this sentence.\n\n${lake}`,
+        "deletes the bracketed upload instead of the following upload"
+      );
+  });
 });
 
 acceptance(

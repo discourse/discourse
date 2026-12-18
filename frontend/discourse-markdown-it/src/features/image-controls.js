@@ -45,7 +45,10 @@ function appendRunLength(tokens) {
   if (first?.tag === "img" && first.attrIndex("data-image-index") !== -1) {
     first.attrs.push([
       "data-image-run",
-      tokens.filter((token) => token.type === "image").length,
+      tokens.filter(
+        (token) =>
+          token.type === "image" && token.attrIndex("data-image-index") !== -1
+      ).length,
     ]);
   }
 }

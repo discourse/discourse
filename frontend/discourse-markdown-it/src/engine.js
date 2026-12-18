@@ -459,6 +459,25 @@ function collapsedReferenceTextToken(state, content, level = 0) {
   return token;
 }
 
+function appendCollapsedImageChildren(result, state, children, level) {
+  for (const child of children) {
+    if (
+      child.type === "text" ||
+      child.type === "code_inline" ||
+      child.type === "html_inline" ||
+      child.type === "text_special"
+    ) {
+      if (child.content) {
+        result.push(collapsedReferenceTextToken(state, child.content, level));
+      }
+    } else if (child.type === "softbreak" || child.type === "hardbreak") {
+      result.push(collapsedReferenceTextToken(state, "\n", level));
+    } else if (child.type === "image" && child.children) {
+      appendCollapsedImageChildren(result, state, child.children, level);
+    }
+  }
+}
+
 function isReferenceExpandedToken(token) {
   return Boolean(token.meta?.label || token.meta?.referenceDerived);
 }
@@ -515,7 +534,14 @@ function limitReferenceExpansionInTokens(tokens, state, budgetState) {
             result = tokens.slice(0, i);
           }
           result.push(collapsedReferenceTextToken(state, "![", token.level));
-          if (token.content) {
+          if (token.children?.length) {
+            appendCollapsedImageChildren(
+              result,
+              state,
+              token.children,
+              token.level
+            );
+          } else if (token.content) {
             result.push(
               collapsedReferenceTextToken(state, token.content, token.level)
             );

@@ -234,4 +234,35 @@ and a second group of images
       "Special case of two columns for 4 images"
     );
   });
+
+  test("Grid button counts only indexed inline uploads when mixed with reference images", async function (assert) {
+    await visit("/");
+    await click("#create-topic");
+
+    const firstParagraph =
+      "![first|150x100](upload://first.png) ![ref|150x100][peak] ![second|150x100](upload://second.png)";
+    const rest =
+      "Keep this sentence.\n\n![lake|150x100](upload://lake.png)\n\n[peak]: upload://peak.png";
+
+    await fillIn(".d-editor-input", `${firstParagraph}\n\n${rest}`);
+
+    assert
+      .dom(".button-wrapper[data-image-index='0'] .wrap-image-grid-button")
+      .hasAttribute(
+        "data-image-count",
+        "2",
+        "excludes the unindexed reference image from the grid run count"
+      );
+
+    await click(
+      ".button-wrapper[data-image-index='0'] .wrap-image-grid-button"
+    );
+
+    assert
+      .dom(".d-editor-input")
+      .hasValue(
+        `[grid]${firstParagraph}[/grid]\n\n${rest}`,
+        "wraps only the first paragraph without absorbing later prose or uploads"
+      );
+  });
 });

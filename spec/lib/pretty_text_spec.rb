@@ -3074,21 +3074,36 @@ HTML
       expect(cooked).to include("![By #{"■" * 6} @refreader creditword]")
     end
 
-    it "applies anchored regular expression censorship to collapsed image labels" do
-      SiteSetting.watched_words_regular_expressions = true
-      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "^garden$")
+    it "applies ordinary and anchored censorship to formatted collapsed image labels" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "garden")
 
       exact_title = "x" * 9_998
       raw =
         %([a]: /u "#{exact_title}"\n[pic]: /pic.png\n\n) + ("[a] " * 10) +
-          "\n\n![garden][pic]\n\n![garden][pic]\n\n[garden][pic]"
+          "\n\n![__garden__][pic]\n\n![__garden__][pic]\n\n[__garden__][pic]"
 
       cooked = PrettyText.cook(raw)
 
       expect(cooked).not_to include("garden")
       expect(cooked).to include(%(alt="#{"■" * 6}"))
       expect(cooked).to include("![#{"■" * 6}]")
-      expect(cooked).to include("[#{"■" * 6}]")
+      expect(cooked).to include("[<strong>#{"■" * 6}</strong>]")
+
+      WatchedWord.delete_all
+      WordWatcher.clear_cache!
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "^garden$")
+
+      anchored_raw =
+        %([a]: /u "#{exact_title}"\n[pic]: /pic.png\n\n) + ("[a] " * 10) +
+          "\n\n![**garden**][pic]\n\n![**garden**][pic]\n\n![garden][pic]\n\n[garden][pic]"
+
+      anchored_cooked = PrettyText.cook(anchored_raw)
+
+      expect(anchored_cooked).not_to include("garden")
+      expect(anchored_cooked).to include(%(alt="#{"■" * 6}"))
+      expect(anchored_cooked.scan("![#{"■" * 6}]").size).to eq(2)
+      expect(anchored_cooked).to include("[#{"■" * 6}]")
     end
 
     it "does not charge reference links inside image descriptions against the visible budget" do

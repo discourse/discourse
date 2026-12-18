@@ -28,7 +28,7 @@ function isGUID(value) {
 // All matches are whitespace tolerant as long it's still valid markdown.
 // If the image is inside a code block, we'll ignore it `(?!(.*`))`.
 export const IMAGE_MARKDOWN_REGEX =
-  /!\[([^\]\n]*?)\|(\d{1,4}x\d{1,4})(,\s*\d{1,3}%)?([^\]\n]*?)\]\((upload:\/\/[^)\n]*?)\)(?!(.*`))/g;
+  /!\[((?:\\[^\n]|\[(?:\\[^\n]|[^\\\[\]\n])*\]|[^\\\[\]\n])*?)\|(\d{1,4}x\d{1,4})(,\s*\d{1,3}%)?((?:\\[^\n]|\[(?:\\[^\n]|[^\\\[\]\n])*\]|[^\\\[\]\n])*?)\]\((upload:\/\/[^)\n]*?)\)(?!(.*`))/g;
 
 // This wrapper simplifies unit testing the dialog service
 export const dialog = {
