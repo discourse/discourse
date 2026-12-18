@@ -458,4 +458,29 @@ RSpec.describe UsernameValidator do
       end
     end
   end
+
+  describe "oversized raw length bound" do
+    it "rejects oversized input before Unicode normalization or grapheme splitting" do
+      oversized = "a" * (UsernameValidator::MAX_RAW_CHARS + 1)
+      allow(oversized).to receive(:unicode_normalize).and_call_original
+      allow(oversized).to receive(:grapheme_clusters).and_call_original
+
+      validator = UsernameValidator.new(oversized)
+
+      expect(validator.valid_format?).to eq(false)
+      expect(validator.valid_format?).to eq(false)
+      expect(validator.errors).to eq(
+        [I18n.t(:"user.username.long", count: User.username_length.end)],
+      )
+      expect(oversized).not_to have_received(:unicode_normalize)
+      expect(oversized).not_to have_received(:grapheme_clusters)
+    end
+
+    it "does not apply the raw length cap when skip_length_validation is enabled" do
+      long_username = "a" * (UsernameValidator::MAX_RAW_CHARS + 1)
+      validator = UsernameValidator.new(long_username, skip_length_validation: true)
+
+      expect(validator.valid_format?).to eq(true)
+    end
+  end
 end

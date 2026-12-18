@@ -3039,6 +3039,25 @@ RSpec.describe UsersController do
       expect(response.parsed_body["available"]).to eq(true)
     end
 
+    it "rejects an oversized username before Unicode normalization or validator construction" do
+      oversized = "a" * 50_000
+      allow(UsernameValidator).to receive(:new).and_call_original
+
+      get "/u/check_username.json", params: { username: oversized }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["errors"]).to eq(
+        [I18n.t(:"user.username.long", count: User.username_length.end)],
+      )
+      expect(UsernameValidator).not_to have_received(:new)
+    end
+
+    it "rejects a non-string username parameter" do
+      get "/u/check_username.json", params: { username: ["alice"] }
+
+      expect(response.status).to eq(400)
+    end
+
     it "ignores an ordinary user's target-user parameter" do
       target_user = Fabricate(:user)
       sign_in(user1)
