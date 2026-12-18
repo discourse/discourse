@@ -2773,6 +2773,72 @@ HTML
     end
   end
 
+<<<<<<< refs/backport/target
+=======
+  describe "links inside tables" do
+    it "keeps pipes inside complete links and images within their cells" do
+      cooked = PrettyText.cook <<~MD
+        | Kind | Content |
+        | --- | --- |
+        | Link | [x\\]y|z](https://example.com/link) |
+        | Destination | [destination](<https://example.com/a|b> 'title|value') |
+        | Image | ![rocket|large](https://example.com/rocket.png) |
+        | Reference | [ref|label][ref] |
+
+        [ref]: https://example.com/reference
+      MD
+
+      doc = Nokogiri::HTML5.fragment(cooked)
+      expect(doc.css("tbody tr").map { |row| row.css("td").map(&:text) }).to eq(
+        [["Link", "x]y|z"], %w[Destination destination], ["Image", ""], %w[Reference ref|label]],
+      )
+      expect(doc.css("tbody a").map { |link| [link.text, link["href"], link["title"]] }).to eq(
+        [
+          ["x]y|z", "https://example.com/link", nil],
+          %w[destination https://example.com/a%7Cb title|value],
+          ["ref|label", "https://example.com/reference", nil],
+        ],
+      )
+      expect(doc.at_css("tbody img")["alt"]).to eq("rocket|large")
+    end
+  end
+
+  describe ".cook" do
+    context "with reference definitions" do
+      it "preserves existing upload references when revising a post with repeated references" do
+        upload = Fabricate(:upload)
+        exact_title = "x" * 9_998
+        base = %([a]: /u "#{exact_title}"\n[photo]: #{upload.short_url}\n\n)
+        post = Fabricate(:post, raw: "#{base}#{"[a] " * 9}\n\n![Photo][photo]")
+        post.link_post_uploads
+        expect(post.upload_references.pluck(:upload_id)).to eq([upload.id])
+
+        revisor = PostRevisor.new(post)
+        revisor.revise!(post.user, raw: "#{base}#{"[a] " * 12}\n\n![Photo][photo]")
+
+        expect(post.reload.upload_references.pluck(:upload_id)).to eq([upload.id])
+        expect(post.cooked).to include(upload.url)
+      end
+
+      it "avoids redundant upload queries for repeated references and image descriptions" do
+        upload_url = "upload://#{"a" * 15_900}"
+
+        image_queries =
+          track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n#{"![a] " * 200}") }
+        expect(image_queries.count { |query| query.include?("original_filename LIKE") }).to eq(1)
+
+        link_queries =
+          track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n#{"[a] " * 200}") }
+        expect(link_queries.count { |query| query.include?("original_filename LIKE") }).to eq(1)
+
+        alt_queries =
+          track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n![#{"[a] " * 200}](/i.png)") }
+        expect(alt_queries.count { |query| query.include?("original_filename LIKE") }).to eq(0)
+      end
+    end
+  end
+
+>>>>>>> refs/backport/source
   describe "upload decoding" do
     it "can decode upload:// for default setup" do
       set_cdn_url("https://cdn.com")
