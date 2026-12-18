@@ -260,6 +260,7 @@ class WordWatcher
     length -= 1 while length > 0 && (length + 1)**count > MAX_WILDCARD_COMBINATIONS
     length
   end
+  private_class_method :inner_wildcard_length
 
   def self.wildcard_budget_exceeded?(word)
     return false if SiteSetting.watched_words_regular_expressions?

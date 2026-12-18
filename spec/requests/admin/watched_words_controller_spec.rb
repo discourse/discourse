@@ -57,6 +57,39 @@ RSpec.describe Admin::WatchedWordsController do
           MessageBus.last_id("/watched_words/upload"),
         )
       end
+
+      it "returns bounded wildcard patterns matching post rendering for replace, link, and censor" do
+        replace_word =
+          Fabricate(
+            :watched_word,
+            action: WatchedWord.actions[:replace],
+            word: "alpha*omega",
+            replacement: "fixed",
+          )
+        block_word =
+          Fabricate(:watched_word, action: WatchedWord.actions[:block], word: "beta*gamma")
+
+        get "/admin/customize/watched_words.json"
+
+        expect(response.status).to eq(200)
+        words = response.parsed_body["words"]
+        serialized_replace = words.find { |entry| entry["id"] == replace_word.id }
+        serialized_block = words.find { |entry| entry["id"] == block_word.id }
+
+        replace_regex = Regexp.new(serialized_replace["regexp"])
+        block_regex = Regexp.new(serialized_block["regexp"])
+
+        within_bound = "alpha#{"x" * WordWatcher::MAX_INNER_WILDCARD_LENGTH}omega"
+        beyond_bound = "alpha#{"x" * (WordWatcher::MAX_INNER_WILDCARD_LENGTH + 1)}omega"
+
+        expect(replace_regex.match?(within_bound)).to eq(true)
+        expect(PrettyText.cook(within_bound)).to eq("<p>fixed</p>")
+
+        expect(replace_regex.match?(beyond_bound)).to eq(false)
+        expect(PrettyText.cook(beyond_bound)).to eq("<p>#{beyond_bound}</p>")
+
+        expect(block_regex.match?("beta#{"x" * 40}gamma")).to eq(true)
+      end
     end
   end
 
@@ -206,7 +239,7 @@ RSpec.describe Admin::WatchedWordsController do
         expect(WatchedWord.last.replacement).to eq("greeting")
       end
 
-      it "rejects moving an existing over-budget word into a JS action" do
+      it "rejects moving an existing word with too many inner wildcards into replace, link, or censor" do
         existing =
           Fabricate(:watched_word, action: WatchedWord.actions[:block], word: "*a*a*a*a*a*b")
 
@@ -220,39 +253,6 @@ RSpec.describe Admin::WatchedWordsController do
         expect(response.status).to eq(422)
         expect(response.parsed_body["errors"]).to include(a_string_including("too many wildcards"))
         expect(existing.reload.action).to eq(WatchedWord.actions[:block])
-      end
-
-      it "serializes bounded wildcards for JS actions to match PrettyText.cook" do
-        replace_word =
-          Fabricate(
-            :watched_word,
-            action: WatchedWord.actions[:replace],
-            word: "alpha*omega",
-            replacement: "fixed",
-          )
-        block_word =
-          Fabricate(:watched_word, action: WatchedWord.actions[:block], word: "beta*gamma")
-
-        get "/admin/customize/watched_words.json"
-
-        expect(response.status).to eq(200)
-        words = response.parsed_body["words"]
-        serialized_replace = words.find { |entry| entry["id"] == replace_word.id }
-        serialized_block = words.find { |entry| entry["id"] == block_word.id }
-
-        replace_regex = Regexp.new(serialized_replace["regexp"])
-        block_regex = Regexp.new(serialized_block["regexp"])
-
-        within_bound = "alpha#{"x" * WordWatcher::MAX_INNER_WILDCARD_LENGTH}omega"
-        beyond_bound = "alpha#{"x" * (WordWatcher::MAX_INNER_WILDCARD_LENGTH + 1)}omega"
-
-        expect(replace_regex.match?(within_bound)).to eq(true)
-        expect(PrettyText.cook(within_bound)).to eq("<p>fixed</p>")
-
-        expect(replace_regex.match?(beyond_bound)).to eq(false)
-        expect(PrettyText.cook(beyond_bound)).to eq("<p>#{beyond_bound}</p>")
-
-        expect(block_regex.match?("beta#{"x" * 40}gamma")).to eq(true)
       end
     end
   end
@@ -402,7 +402,7 @@ RSpec.describe Admin::WatchedWordsController do
         expect(WatchedWord.pluck(:word)).to include("Café")
       end
 
-      it "publishes validation errors for rejected rows while importing valid rows" do
+      it "reports validation errors for rejected CSV rows while importing valid rows" do
         csv = "validword,good,false\nastra*one*two*three,bad,false\n"
 
         messages =
@@ -423,7 +423,7 @@ RSpec.describe Admin::WatchedWordsController do
         )
       end
 
-      it "reports success without errors when importing up to MAX_WORDS_PER_ACTION" do
+      it "imports valid CSV rows up to the per-action word limit without errors" do
         stub_const(WatchedWord, "MAX_WORDS_PER_ACTION", 2) do
           Fabricate(
             :watched_word,
