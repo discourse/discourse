@@ -1181,6 +1181,22 @@ class Post < ActiveRecord::Base
     edges = Hash.new { |hash, key| hash[key] = [] }
     reply_counts = {}
 
+    counts_branch =
+      if only_replies_to_single_post
+        <<~SQL
+          UNION ALL
+          (
+            SELECT NULL::integer AS post_id, r.reply_post_id, COUNT(*) AS reply_count
+            FROM bounded_reachable AS reached
+              JOIN post_replies AS r ON r.reply_post_id = reached.id
+            WHERE r.post_id <> r.reply_post_id
+            GROUP BY r.reply_post_id
+          )
+        SQL
+      else
+        ""
+      end
+
     DB
       .query(
         <<~SQL,
@@ -1197,20 +1213,16 @@ class Post < ActiveRecord::Base
           SELECT id
           FROM reachable
           LIMIT :max_reachable
-        ), reply_counts(id, count) AS (
-          SELECT r.reply_post_id, COUNT(*)
-          FROM post_replies AS r
-            JOIN bounded_reachable AS reached ON reached.id = r.reply_post_id
-          WHERE r.post_id <> r.reply_post_id
-          GROUP BY r.reply_post_id
         )
-        SELECT r.post_id, r.reply_post_id, rc.count AS reply_count
-        FROM post_replies AS r
-          JOIN bounded_reachable AS parent ON parent.id = r.post_id
-          JOIN bounded_reachable AS child ON child.id = r.reply_post_id
-          JOIN reply_counts AS rc ON rc.id = r.reply_post_id
-        WHERE r.post_id <> r.reply_post_id
-        LIMIT :max_edges
+        (
+          SELECT r.post_id, r.reply_post_id, NULL::bigint AS reply_count
+          FROM bounded_reachable AS parent
+            JOIN post_replies AS r ON r.post_id = parent.id
+            JOIN bounded_reachable AS child ON child.id = r.reply_post_id
+          WHERE r.post_id <> r.reply_post_id
+          LIMIT :max_edges
+        )
+        #{counts_branch}
       SQL
         post_id: id,
         topic_id: topic_id,
@@ -1218,8 +1230,11 @@ class Post < ActiveRecord::Base
         max_edges: MAX_REPLY_EDGES,
       )
       .each do |row|
-        edges[row.post_id] << row.reply_post_id
-        reply_counts[row.reply_post_id] = row.reply_count
+        if row.post_id
+          edges[row.post_id] << row.reply_post_id
+        else
+          reply_counts[row.reply_post_id] = row.reply_count
+        end
       end
 
     levels = {}
