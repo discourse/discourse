@@ -1385,6 +1385,28 @@ RSpec.describe Post do
       expect(result).to eq([{ id: chain[1].id, level: 1 }, { id: chain[2].id, level: 2 }])
     end
 
+    it "caps reachable replies at MAX_REPLY_IDS" do
+      chain_topic = Fabricate(:topic)
+      chain = (1..5).map { |post_number| Fabricate(:post, topic: chain_topic, post_number:) }
+      chain.each_cons(2) { |quoted, reply| PostReply.create!(post: quoted, reply:) }
+
+      result = stub_const(Post, :MAX_REPLY_IDS, 2) { chain.first.reply_ids }
+
+      expect(result).to eq([{ id: chain[1].id, level: 1 }, { id: chain[2].id, level: 2 }])
+    end
+
+    it "caps traversed reply edges at MAX_REPLY_EDGES" do
+      fan_topic = Fabricate(:topic)
+      root = Fabricate(:post, topic: fan_topic, post_number: 1)
+      replies = (2..4).map { |post_number| Fabricate(:post, topic: fan_topic, post_number:) }
+      replies.each { |reply| PostReply.create!(post: root, reply:) }
+
+      result =
+        stub_const(Post, :MAX_REPLY_EDGES, 2) { root.reply_ids(only_replies_to_single_post: false) }
+
+      expect(result.size).to eq(2)
+    end
+
     it "walks a deep reply chain without spilling the traversal to temp storage" do
       now = Time.zone.now
       chain_topic = Fabricate(:topic)
