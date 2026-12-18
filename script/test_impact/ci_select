@@ -47,8 +47,9 @@ mode, reason, files =
       translate = translator(map, base)
       # Official plugins are cloned beside the ones in the repository.
       bundled = IO.popen(%w[git ls-tree --name-only -d HEAD plugins/], &:read).split
+      css_source = TestImpact::Diff.css_source(base, map.commit)
       job.run(
-        map.select(changes, source:, translate:),
+        map.select(changes, source:, translate:, css_source:),
         recorded: map.specs,
         bundled: bundled.map { File.basename(_1) },
         exists: File.method(:exist?),
