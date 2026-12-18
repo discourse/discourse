@@ -3,6 +3,10 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
+import {
+  addAdminFeatureTab,
+  resetAdminFeatures,
+} from "discourse/lib/admin-ia-plugin-features";
 
 const REDIRECTS = [
   "adminApiKeys.index",
@@ -76,6 +80,10 @@ const COVERED_PAGES = [
   "adminConfig.about",
   "adminConfig.adminWelcomeBanner",
   "adminConfig.fonts",
+  "adminConfig.login.authenticators",
+  "adminConfig.login.discourse-id",
+  "adminConfig.login.discourseconnect",
+  "adminConfig.login.settings",
   "adminConfig.mcp.access.index",
   "adminConfig.mcp.activity",
   "adminConfig.mcp.authorizations",
@@ -206,5 +214,31 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       );
       replaceWith.restore();
     }
+  });
+
+  test("a login provider's page opens its tab; a third-party one without a tab stays", function (assert) {
+    addAdminFeatureTab({
+      section: "login-and-security",
+      item: "login-providers",
+      tab: {
+        id: "openid-connect",
+        route: "adminConfig.login.plugin-tab",
+        routeModels: ["oidc"],
+      },
+    });
+    const route = this.owner.lookup("route:adminConfig.login.plugin-tab");
+    const replaceWith = sinon.stub(route.router, "replaceWith");
+    const to = (wildcard) => ({
+      ...routeInfo("adminConfig.login.plugin-tab"),
+      params: { wildcard },
+    });
+
+    route.beforeModel({ to: to("oidc") });
+    route.beforeModel({ to: to("saml") });
+
+    assert.deepEqual(replaceWith.args, [
+      ["/admin/features/login-and-security/login-providers/openid-connect"],
+    ]);
+    resetAdminFeatures();
   });
 });
