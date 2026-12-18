@@ -2557,26 +2557,49 @@ sl:
       bumped_at: "Zadnja: %{date}"
       deleted: "Tema je bila izbrisana"
       slow_mode_update:
-        select: "Uporabniki lahko v tej temi objavijo samo enkrat na:"
-        description: "Za spodbujanje premišljene razprave v hitrih in burnih razpravah morajo uporabniki počakati, preden lahko ponovno objavijo v tej temi."
+        limit_groups_placeholder: "Izberi skupine…"
         enable: "Omogoči"
-        enabled_until: "Omogočeno do:"
-        remove: "Onemogoči"
-        hours: "Ure:"
-        minutes: "Minute:"
-        seconds: "Sekunde:"
+        hours: "ur"
+        minutes: "minut"
         durations:
           10_minutes: "10 minut"
           15_minutes: "15 minut"
           30_minutes: "30 Minut"
-          45_minutes: "45 minut"
           1_hour: "1 ura"
           2_hours: "2 Uri"
           4_hours: "4 ure"
           8_hours: "8 ure"
           12_hours: "12 ure"
           24_hours: "24 ure"
-          custom: "Trajanje po meri"
+        ends_options:
+          later_today: "Kasneje danes"
+          tomorrow: "Jutri"
+          next_week: "Naslednji teden"
+          next_month: "Naslednji mesec"
+      slow_mode_notice:
+        edit: "Uredi"
+        ends_on: "Bo zaključen %{date}"
+        units:
+          minute:
+            one: "minuta"
+            two: "%{count} minuti"
+            few: "%{count} minute"
+            other: "%{count} minut"
+          hour:
+            one: "ura"
+            two: "%{count} uri"
+            few: "%{count} ure"
+            other: "%{count} ur"
+          hours_label:
+            one: "%{count} ura"
+            two: "%{count} uri"
+            few: "%{count} ure"
+            other: "%{count} ur"
+          minutes_label:
+            one: "%{count} minuta"
+            two: "%{count} minuti"
+            few: "%{count} minute"
+            other: "%{count} minut"
       topic_status_update:
         title: "Opomnik teme"
         save: "Nastavi opomnik"
@@ -4584,7 +4607,6 @@ sl:
           details: "Podrobnosti"
           previous_value: "Prejšnja"
           new_value: "Nova"
-          show: "Pokaži"
           modal_title: "Podrobnosti"
           no_previous: "Ni prejšnje vrednosti."
           deleted: "Ni nove vsebine. Vsebina je bila izbrisana."
@@ -4973,6 +4995,7 @@ sl:
         save: "shrani"
         cancel: "prekliči"
       site_settings:
+        no_category: "Brez kategorije"
         nav_title: "Nastavitve"
         no_results: "Iskanje nima zadetkov."
         sections:

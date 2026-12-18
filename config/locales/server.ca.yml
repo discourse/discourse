@@ -737,26 +737,11 @@ ca:
   unsubscribed:
     title: "S'han actualitzat les preferències de correu electrònic."
     topic_description: "Per a tornar a subscriure-us a %{link}, feu servir el control de notificacions a baix o a la dreta del tema."
-    private_topic_description: "Per a tornar a subscriure-us, utilitzeu el control de notificació a baix o la dreta del tema."
   unsubscribe:
     unsubscribe: "Cancel·la la subscripció!"
-    stop_watching_topic: "Deixa de vigilar el tema, %{link}"
-    mute_topic: "Silencia totes les notificacions per a aquest tema, %{link}"
     unwatch_category: "Deixa de vigilar tots els temes en %{category}"
-    mailing_list_mode: "Apaga el mode de llista de correu"
     different_user_description: "Actualment heu iniciat la sessió amb una identitat diferent d'aquella a la qual hem enviat un correu. Tanqueu la sessió o entreu anònimament, i torneu a provar-ho."
     log_out: "Tanca la sessió"
-    submit: "Desa les preferències"
-    digest_frequency:
-      title: "Rebeu correus de resum %{frequency}"
-      select_title: "Estableix la freqüència de correus de resum a:"
-      never: "mai"
-      every_30_minutes: "cada 30 minuts"
-      every_hour: "cada hora"
-      daily: "diari"
-      weekly: "setmanal"
-      every_month: "cada mes"
-      every_six_months: "cada sis mesos"
   user_api_key:
     authorize: "Autoritza"
     deny: "Cancel·la"

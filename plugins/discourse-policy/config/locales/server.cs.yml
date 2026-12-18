@@ -13,8 +13,3 @@ cs:
   user_notifications:
     policy_email:
       from: "%{site_name}"
-  unsubscribe:
-    policy_emails:
-      never: Nikdy
-      when_away: Jen v nepřítomnosti
-      always: Vždy

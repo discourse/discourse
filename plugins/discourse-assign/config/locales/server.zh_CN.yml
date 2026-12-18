@@ -17,7 +17,6 @@ zh_CN:
     unassign_on_close: "当话题关闭时自动取消指定。注意：不会创建任何跟踪帖子。"
     reassign_on_open: "当话题被打开后，重新指定给之前指定的用户/群组"
     invite_on_assign: "将个人消息指定给用户或群组时，如果他们还不是参与者，请邀请他们加入 PM。"
-    assign_mailer: "何时发送任务指定的通知电子邮件"
     remind_assigns: "提醒用户存在待处理的指定。"
     remind_assigns_frequency: "就已指定的话题提醒用户的频率。"
     pending_assign_reminder_threshold: "触发提醒通知的待处理指定数量。"

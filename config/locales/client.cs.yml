@@ -3332,8 +3332,6 @@ cs:
       yourself_confirm:
         title: "Zapomněli jste přidat příjemce?"
         body: "Nyní tuto zprávu posíláte pouze sám/sama sobě!"
-      slow_mode:
-        error: "Toto téma je v pomalém režimu. Nedávno jste již publikovali; znovu můžete publikovat za %{timeLeft}."
       user_not_seen_in_a_while:
         single: "Osoba, se kterou si píšete, <b>%{usernames}</b>, se zde již dlouho neobjevila - %{time_ago}. Je možné, že vaši zprávu nedostane. Možná budete chtít vyhledat jiné způsoby kontaktování %{usernames}."
         multiple: "Následující osoby, se kterými si píšete zprávy: <b>%{usernames}</b>, se zde již dlouho neukázali - %{time_ago}. Je možné, že vaši zprávu nedostanou. Možná budete chtít hledat jiné způsoby, jak je kontaktovat."
@@ -4038,29 +4036,51 @@ cs:
       deleted: "Téma bylo smazáno"
       slow_mode_update:
         title: "Pomalý režim"
-        select: "Uživatelé mohou do tohoto tématu přispívat pouze jednou za:"
-        description: "Aby uživatelé podpořili promyšlenou diskuzi v rychle se vyvíjejících nebo sporných diskusích, musí počkat, než do tohoto tématu znovu přidají příspěvek."
+        limit_groups_placeholder: "Vyberte skupiny…"
         enable: "Zapnout"
         update: "Aktualizovat"
-        enabled_until: "Povoleno do:"
-        remove: "Vypnout"
-        hours: "Hodiny:"
-        minutes: "Minuty:"
-        seconds: "Sekundy:"
+        hours: "hodiny"
+        minutes: "minuty"
         durations:
           10_minutes: "10 minut"
           15_minutes: "15 minut"
           30_minutes: "30 minut"
-          45_minutes: "45 minut"
           1_hour: "1 hodina"
           2_hours: "2 hodiny"
           4_hours: "4 hodiny"
           8_hours: "8 hodin"
           12_hours: "12 hodin"
           24_hours: "24 hodin"
-          custom: "Vlastní doba trvání"
+          custom: "Vlastní…"
+        ends_options:
+          later_today: "Později dnes"
+          tomorrow: "Zítra"
+          next_week: "Příští týden"
+          next_month: "Další měsíc"
       slow_mode_notice:
-        duration: "Mezi jednotlivými příspěvky v tomto tématu prosím vyčkejte %{duration}"
+        edit: "Upravit"
+        ends_on: "Končí %{date}"
+        units:
+          minute:
+            one: "minutu"
+            few: "%{count} minuty"
+            many: "%{count} minut"
+            other: "%{count} minut"
+          hour:
+            one: "hodinu"
+            few: "%{count} hodiny"
+            many: "%{count} hodin"
+            other: "%{count} hodin"
+          hours_label:
+            one: "%{count} hodinu"
+            few: "%{count} hodiny"
+            many: "%{count} hodin"
+            other: "%{count} hodin"
+          minutes_label:
+            one: "%{count} minutu"
+            few: "%{count} minuty"
+            many: "%{count} minut"
+            other: "%{count} minut"
       topic_status_update:
         title: "Časovač tématu"
         save: "Nastavit časovač "
@@ -8003,7 +8023,6 @@ cs:
           details: "Podrobnosti"
           previous_value: "Předchozí"
           new_value: "Nové"
-          show: "Zobrazit"
           modal_title: "Podrobnosti"
           no_previous: "Předchozí hodnota neexistuje."
           deleted: "Žádná nová hodnota. Záznam byl odstraněn."
@@ -8821,6 +8840,7 @@ cs:
       site_settings:
         title: "Nastavení webu"
         description: "Nakonfigurujte nastavení webu Discourse a přizpůsobte tak jeho vzhled, funkčnost a uživatelskou zkušenost."
+        no_category: "Bez kategorie"
         discard:
           one: "Zahodit změnu"
           few: "Zahodit změny"

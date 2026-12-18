@@ -17,7 +17,6 @@ cs:
     unassign_on_close: "Automaticky zrušit přiřazení tématu po jeho uzavření. POZNÁMKA: Akce nebude zaznamenána do příspěvku."
     reassign_on_open: "Při otevření tématu znovu přidělit dříve přidělené uživatele/skupiny."
     invite_on_assign: "Pokud je uživateli nebo skupině přiřazena osobní zpráva, pozvěte je na soukromé zprávy, pokud ještě nejsou účastníky."
-    assign_mailer: "Kdy odeslat e-mail s upozorněním na úkoly"
     remind_assigns: "Připomenout uživatelům nevyřízené úkoly."
     remind_assigns_frequency: "Frekvence připomínání přidělených témat uživatelům."
     pending_assign_reminder_threshold: "Počet nevyřízených úkolů, které spustí upozornění na připomenutí."
