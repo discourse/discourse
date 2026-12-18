@@ -1,5 +1,0 @@
-import AdminPermalinksList from "discourse/admin/components/admin-permalinks-list";
-
-export default <template>
-  <AdminPermalinksList @permalinks={{@model}} />
-</template>
