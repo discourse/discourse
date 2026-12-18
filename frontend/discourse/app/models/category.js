@@ -157,14 +157,7 @@ export default class Category extends RestModel {
     return ids.every((id) => loadedCategoryIds.has(id));
   }
 
-<<<<<<< refs/backport/target:frontend/discourse/app/models/category.js
-  static async asyncFindByIds(ids = []) {
-    ids = ids.map((x) => parseInt(x, 10));
-=======
-  static mergePendingCategoryIds(
-    existingIds: number[] | undefined,
-    selectedIds: number[]
-  ): number[] {
+  static mergePendingCategoryIds(existingIds, selectedIds) {
     if (!Site.current().lazy_load_categories || !existingIds?.length) {
       return selectedIds;
     }
@@ -178,13 +171,8 @@ export default class Category extends RestModel {
     return [...unresolvedIds, ...selectedIds];
   }
 
-  static async asyncFindByIds(
-    ids: (number | string)[] = []
-  ): Promise<Category[]> {
-    // parseInt also coerces numeric IDs supplied by callers.
-    ids = ids.map((x) => parseInt(x as string, 10));
-    const site = Site.current();
->>>>>>> refs/backport/source:frontend/discourse/app/models/category.ts
+  static async asyncFindByIds(ids = []) {
+    ids = ids.map((x) => parseInt(x, 10));
 
     if (!Site.current().lazy_load_categories || this.hasAsyncFoundAll(ids)) {
       return this.findByIds(ids);
@@ -923,7 +911,6 @@ export default class Category extends RestModel {
     return rval;
   }
 
-<<<<<<< refs/backport/target:frontend/discourse/app/models/category.js
   destroy() {
     return ajax(`/categories/${this.id || this.slug}`, {
       type: "DELETE",
@@ -1020,32 +1007,22 @@ export default class Category extends RestModel {
 }
 
 const categoryMultiCache = new MultiCache(async (ids) => {
-  const result = await ajax("/categories/find", { data: { ids } });
-
-  return new Map(
-    result["categories"].map((category) => [category.id, category])
-  );
-=======
-const categoryMultiCache = new MultiCache(async (ids: number[]) => {
-  const categories: CategoryFields[] = [];
+  const categories = [];
 
   for (let i = 0; i < ids.length; i += Category.MAX_FIND_IDS) {
     try {
-      const { categories: batch } = await ajax<{
-        categories: CategoryFields[];
-      }>("/categories/find", {
+      const { categories: batch } = await ajax("/categories/find", {
         data: { ids: ids.slice(i, i + Category.MAX_FIND_IDS) },
       });
       categories.push(...batch);
     } catch (error) {
-      if ((error as AjaxError).jqXHR?.status !== HTTP_NOT_FOUND) {
+      if (error.jqXHR?.status !== 404) {
         throw error;
       }
     }
   }
 
   return new Map(categories.map((category) => [category.id, category]));
->>>>>>> refs/backport/source:frontend/discourse/app/models/category.ts
 });
 
 export function resetCategoryCache() {

@@ -664,21 +664,24 @@ export default class User extends RestModel.extend(Evented) {
 
     ["muted", "regular", "watched", "tracked", "watched_first_post"].forEach(
       (categoryNotificationLevel) => {
-        if (
-          fields === undefined ||
-          fields.includes(`${categoryNotificationLevel}_category_ids`)
-        ) {
-          const categories = this.get(
-            `${camelize(categoryNotificationLevel)}Categories`
-          );
+        const idsKey = `${categoryNotificationLevel}_category_ids`;
+        if (fields === undefined || fields.includes(idsKey)) {
+          const currentIds = this.get(idsKey);
+          const ids =
+            this.site.lazy_load_categories && currentIds
+              ? Category.mergePendingCategoryIds(
+                  currentIds,
+                  Category.findByIds(currentIds).map((c) => c.id)
+                )
+              : this.get(`${camelize(categoryNotificationLevel)}Categories`)?.map(
+                  (c) => c.get("id")
+                );
 
-          if (categories) {
-            const ids = categories.map((c) => c.get("id"));
-            updatedState[`${categoryNotificationLevel}_category_ids`] = ids;
+          if (ids) {
+            updatedState[idsKey] = ids;
             // HACK: Empty arrays are not sent in the request, we use [-1],
             // an invalid category ID, that will be ignored by the server.
-            data[`${categoryNotificationLevel}_category_ids`] =
-              ids.length === 0 ? [-1] : ids;
+            data[idsKey] = ids.length === 0 ? [-1] : ids;
           }
         }
       }
@@ -1084,7 +1087,10 @@ export default class User extends RestModel.extend(Evented) {
   set mutedCategories(categories) {
     this.set(
       "muted_category_ids",
-      categories.map((c) => c.id)
+      Category.mergePendingCategoryIds(
+        this.get("muted_category_ids"),
+        categories.map((c) => c.id)
+      )
     );
   }
 
@@ -1106,7 +1112,10 @@ export default class User extends RestModel.extend(Evented) {
   set regularCategories(categories) {
     this.set(
       "regular_category_ids",
-      categories.map((c) => c.id)
+      Category.mergePendingCategoryIds(
+        this.get("regular_category_ids"),
+        categories.map((c) => c.id)
+      )
     );
   }
 
@@ -1128,7 +1137,10 @@ export default class User extends RestModel.extend(Evented) {
   set trackedCategories(categories) {
     this.set(
       "tracked_category_ids",
-      categories.map((c) => c.id)
+      Category.mergePendingCategoryIds(
+        this.get("tracked_category_ids"),
+        categories.map((c) => c.id)
+      )
     );
   }
 
@@ -1150,7 +1162,10 @@ export default class User extends RestModel.extend(Evented) {
   set watchedCategories(categories) {
     this.set(
       "watched_category_ids",
-      categories.map((c) => c.id)
+      Category.mergePendingCategoryIds(
+        this.get("watched_category_ids"),
+        categories.map((c) => c.id)
+      )
     );
   }
 
@@ -1172,7 +1187,10 @@ export default class User extends RestModel.extend(Evented) {
   set watchedFirstPostCategories(categories) {
     this.set(
       "watched_first_post_category_ids",
-      categories.map((c) => c.id)
+      Category.mergePendingCategoryIds(
+        this.get("watched_first_post_category_ids"),
+        categories.map((c) => c.id)
+      )
     );
   }
 

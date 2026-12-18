@@ -242,7 +242,10 @@ export default class Group extends RestModel {
   set watchingCategories(categories) {
     this.set(
       "watching_category_ids",
-      categories.map((c) => c.id)
+      Category.mergePendingCategoryIds(
+        this.get("watching_category_ids"),
+        categories.map((c) => c.id)
+      )
     );
   }
 
@@ -264,7 +267,10 @@ export default class Group extends RestModel {
   set trackingCategories(categories) {
     this.set(
       "tracking_category_ids",
-      categories.map((c) => c.id)
+      Category.mergePendingCategoryIds(
+        this.get("tracking_category_ids"),
+        categories.map((c) => c.id)
+      )
     );
   }
 
@@ -286,7 +292,10 @@ export default class Group extends RestModel {
   set watchingFirstPostCategories(categories) {
     this.set(
       "watching_first_post_category_ids",
-      categories.map((c) => c.id)
+      Category.mergePendingCategoryIds(
+        this.get("watching_first_post_category_ids"),
+        categories.map((c) => c.id)
+      )
     );
   }
 
@@ -308,7 +317,10 @@ export default class Group extends RestModel {
   set regularCategories(categories) {
     this.set(
       "regular_category_ids",
-      categories.map((c) => c.id)
+      Category.mergePendingCategoryIds(
+        this.get("regular_category_ids"),
+        categories.map((c) => c.id)
+      )
     );
   }
 
@@ -330,7 +342,10 @@ export default class Group extends RestModel {
   set mutedCategories(categories) {
     this.set(
       "muted_category_ids",
-      categories.map((c) => c.id)
+      Category.mergePendingCategoryIds(
+        this.get("muted_category_ids"),
+        categories.map((c) => c.id)
+      )
     );
   }
 
@@ -371,16 +386,25 @@ export default class Group extends RestModel {
 
     ["muted", "regular", "watching", "tracking", "watching_first_post"].forEach(
       (s) => {
-        let prop =
-          s === "watching_first_post"
-            ? "watchingFirstPostCategories"
-            : s + "Categories";
+        const idsKey = s + "_category_ids";
+        const currentIds = this.get(idsKey);
+        const ids =
+          this.site.lazy_load_categories && currentIds
+            ? Category.mergePendingCategoryIds(
+                currentIds,
+                Category.findByIds(currentIds).map((c) => c.id)
+              )
+            : (() => {
+                const prop =
+                  s === "watching_first_post"
+                    ? "watchingFirstPostCategories"
+                    : s + "Categories";
+                const categories = this.get(prop);
+                return categories?.map((c) => c.get("id"));
+              })();
 
-        let categories = this.get(prop);
-
-        if (categories) {
-          attrs[s + "_category_ids"] =
-            categories.length > 0 ? categories.map((c) => c.get("id")) : [-1];
+        if (ids) {
+          attrs[idsKey] = ids.length > 0 ? ids : [-1];
         }
 
         let tags = this.get(s + "_tags");
