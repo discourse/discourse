@@ -2557,6 +2557,12 @@ HTML
     expect(expected).to be_same_dom(actual)
   end
 
+  it "does not use a close tag outside the enclosing link label" do
+    cooked = PrettyText.cook("[a [img]x b](http://example.com) [/img] c")
+    html = '<p><a href="http://example.com" rel="noopener nofollow ugc">a [img]x b</a> [/img] c</p>'
+    expect(cooked).to eq(html)
+  end
+
   it "supports email bbcode" do
     cooked = PrettyText.cook "[email]sam@sam.com[/email]"
     html = '<p><a href="mailto:sam@sam.com" data-bbcode="true">sam@sam.com</a></p>'
