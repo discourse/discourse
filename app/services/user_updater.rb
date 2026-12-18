@@ -21,12 +21,7 @@ class UserUpdater
   MAX_LIST_BYTES = 256.kilobytes
 
   STRING_LIST_ATTR = [:muted_usernames, :allowed_pm_usernames, *TAG_NAMES.keys].freeze
-  OPTION_ARRAY_LIST_ATTR = %i[
-    theme_ids
-    seen_popups
-    understood_languages
-    hidden_composer_toolbar_buttons
-  ].freeze
+  OPTION_ARRAY_LIST_ATTR = %i[theme_ids seen_popups].freeze
   ARRAY_LIST_ATTR = [
     :sidebar_category_ids,
     :sidebar_tag_names,
@@ -100,17 +95,8 @@ class UserUpdater
   end
 
   def update(attributes = {})
-<<<<<<< refs/backport/target
-=======
     ensure_list_sizes!(attributes)
 
-    if attributes.key?(LEGACY_SHOW_ORIGINAL_CONTENT_ATTR)
-      attributes[:automatically_translate] = attributes[LEGACY_SHOW_ORIGINAL_CONTENT_ATTR].to_s !=
-        "true" unless attributes.key?(:automatically_translate)
-      attributes.delete(LEGACY_SHOW_ORIGINAL_CONTENT_ATTR)
-    end
-
->>>>>>> refs/backport/source
     user_profile = user.user_profile
     user_profile.dismissed_banner_key = attributes[:dismissed_banner_key] if attributes[
       :dismissed_banner_key

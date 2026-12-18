@@ -114,12 +114,7 @@ RSpec.describe UserUpdater do
     describe "preference list bounds" do
       it "rejects every list attribute exceeding MAX_LIST_SIZE" do
         oversized_count = UserUpdater::MAX_LIST_SIZE + 1
-        array_attrs = %i[
-          sidebar_tag_names
-          seen_popups
-          understood_languages
-          hidden_composer_toolbar_buttons
-        ]
+        array_attrs = %i[sidebar_tag_names seen_popups]
 
         UserUpdater::LIST_ATTR.each do |attr|
           value =
