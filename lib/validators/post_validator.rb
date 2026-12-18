@@ -2,13 +2,8 @@
 
 class PostValidator < ActiveModel::Validator
   def self.skips_content_validation?(record)
-    return true if record.skip_validation
-
-    skips_content_validation_for?(user: record.acting_user, topic_id: record.topic_id)
-  end
-
-  def self.skips_content_validation_for?(user:, topic_id:)
-    user&.staged? || (user&.admin? && Discourse.static_doc_topic_ids.include?(topic_id))
+    record.acting_user&.staged? ||
+      (record.acting_user&.admin? && Discourse.static_doc_topic_ids.include?(record.topic_id))
   end
 
   def self.max_post_length_for(record)
@@ -17,6 +12,8 @@ class PostValidator < ActiveModel::Validator
   end
 
   def self.raw_exceeds_max_length?(record)
+    return false if record.skip_validation
+
     length = record.raw.to_s.length
     return false if length <= SiteSetting.max_post_length
     return false if skips_content_validation?(record)
@@ -27,9 +24,7 @@ class PostValidator < ActiveModel::Validator
   def validate(record)
     presence(record)
 
-    if self.class.skips_content_validation_for?(user: record.acting_user, topic_id: record.topic_id)
-      return
-    end
+    return if self.class.skips_content_validation?(record)
 
     post_body_validator(record)
     max_posts_validator(record)

@@ -346,30 +346,24 @@ class NewPostManager
 
   private
 
-  def build_validation_post(raw:)
-    effective_user = @args[:acting_user] || @user
-    post =
-      Post.new(
-        raw: raw,
-        topic_id: @args[:topic_id],
-        user: @user,
-        acting_user: effective_user,
-        skip_validation: @args[:skip_validations],
-        system_generated_post_length_overhead: @args[:system_generated_post_length_overhead],
-      )
-    if post.system_generated_post_length_overhead.to_i.positive?
-      post.system_generated_post_length_overhead_actor = effective_user
-    end
-    post
-  end
-
   def oversized_raw_result
     return if @args[:skip_validations]
 
     raw = @args[:raw].to_s
     return if raw.length <= SiteSetting.max_post_length
 
-    probe_post = build_validation_post(raw: raw)
+    effective_user = @args[:acting_user] || @user
+    probe_post =
+      Post.new(
+        raw: raw,
+        topic_id: @args[:topic_id],
+        user: @user,
+        acting_user: effective_user,
+        system_generated_post_length_overhead: @args[:system_generated_post_length_overhead],
+      )
+    if probe_post.system_generated_post_length_overhead.to_i.positive?
+      probe_post.system_generated_post_length_overhead_actor = effective_user
+    end
     return if !PostValidator.raw_exceeds_max_length?(probe_post)
 
     max_length = PostValidator.max_post_length_for(probe_post)
