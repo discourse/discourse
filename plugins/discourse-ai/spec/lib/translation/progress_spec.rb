@@ -102,5 +102,91 @@ RSpec.describe DiscourseAi::Translation::Progress do
         end
       expect(queries.grep(/post_localizations/).size).to eq(1)
     end
+
+    it "paces in-flight guards by observed cost and hides duration_ms from responses" do
+      described_class.refresh
+      cache_key = described_class.send(:cache_key, nil)
+      expect(Discourse.cache.read(cache_key)[:duration_ms]).to be_a(Numeric)
+      expect(described_class.fetch[:duration_ms]).to be_nil
+
+      freeze_time 3.hours.from_now do
+        described_class.fetch
+        guard = Discourse.redis.keys("*:enqueued").sole
+        # stubbed candidates complete in milliseconds; the default applies
+        expect(Discourse.redis.ttl(guard)).to be_within(2).of(
+          described_class::ENQUEUE_GUARD_TTL.to_i,
+        )
+
+        payload = Discourse.cache.read(cache_key)
+        payload[:duration_ms] = 5_000_000
+        Discourse.cache.write(cache_key, payload, expires_in: described_class::CACHE_TTL)
+        Discourse.redis.del(guard)
+
+        described_class.fetch
+        expect(Discourse.redis.ttl(guard)).to be_within(2).of(
+          described_class::MAX_ENQUEUE_GUARD_TTL.to_i,
+        )
+      end
+    end
+
+    it "escalates backoff across timeouts, skips queued duplicates, and resets on success" do
+      calls = 0
+      raising = true
+      allow(DiscourseAi::Translation::PostCandidates).to receive(:progress_details) do
+        calls += 1
+        raise ActiveRecord::QueryCanceled if raising
+        { target_type: "post", locales: [] }
+      end
+
+      ladder = []
+      3.times do
+        described_class.refresh("post")
+        gate = Discourse.redis.keys("*:enqueued").sole
+        expect(Discourse.redis.get(gate)).to eq("c")
+        backoff = Discourse.redis.keys("*:timeout_backoff").sole
+        ladder << Discourse.redis.get(backoff).to_i
+        expect(Discourse.redis.ttl(gate)).to be_within(2).of(ladder.last)
+        Discourse.redis.del(gate)
+      end
+      expect(ladder).to eq([120, 480, 1_800])
+
+      # a duplicate that arrives during backoff does not re-run the scan
+      key = described_class.send(:cache_key, "post")
+      Discourse.redis.set("#{key}:enqueued", "c", ex: 60)
+      described_class.refresh("post")
+      expect(calls).to eq(3)
+
+      # the post-backoff retry computes again and clears the escalation state
+      raising = false
+      Discourse.redis.del("#{key}:enqueued")
+      described_class.refresh("post")
+      expect(calls).to eq(4)
+      expect(Discourse.redis.keys("*:enqueued")).to be_empty
+      expect(Discourse.redis.keys("*:timeout_backoff")).to be_empty
+      expect(described_class.fetch_detail("post")[:status]).to eq("ready")
+    end
+
+    it "keeps serving the last known results while degraded, on extended retention" do
+      previous = described_class.refresh
+      allow(DiscourseAi::Translation::PostCandidates).to receive(:progress_summary).and_raise(
+        ActiveRecord::QueryCanceled,
+      )
+
+      freeze_time(3.hours.from_now) { described_class.refresh }
+
+      stored =
+        Discourse
+          .redis
+          .keys("*translation-progress:v3:overview:*")
+          .reject { |k| k.match?(/:(enqueued|timeout_backoff|lock)$/) }
+          .sole
+      expect(Discourse.redis.ttl(stored)).to be_within(5).of(
+        described_class::DEGRADED_CACHE_TTL.to_i,
+      )
+
+      freeze_time((described_class::CACHE_TTL + 1.day).from_now) do
+        expect(described_class.fetch).to eq(previous)
+      end
+    end
   end
 end
