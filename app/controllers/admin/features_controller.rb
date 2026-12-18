@@ -7,11 +7,9 @@ class Admin::FeaturesController < Admin::AdminController
 
   def explore
     suggestions = [setup_wizard, searches_without_results, *features_off].compact
-    health = { problems: AdminNotice.problem.count, review: Reviewable.pending_count(current_user) }
-
     version = DiscourseUpdates.check_version.as_json
 
-    render json: { suggestions:, health:, version: }
+    render json: { suggestions:, version: }
   end
 
   private

@@ -25,20 +25,6 @@ RSpec.describe Admin::FeaturesController do
       expect(kinds).to include("setup_wizard")
     end
 
-    it "reports problems and items waiting in Review" do
-      Fabricate(:reviewable)
-      AdminNotice.create!(
-        priority: "high",
-        subject: "problem",
-        identifier: "test_problem",
-        details: {
-        },
-      )
-
-      get "/admin/features/explore.json"
-      expect(response.parsed_body["health"]).to eq({ "problems" => 1, "review" => 1 })
-    end
-
     it "includes the version check for the update notice" do
       get "/admin/features/explore.json"
       expect(response.parsed_body["version"]).to include(
