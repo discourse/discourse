@@ -53,7 +53,7 @@ RSpec.describe DiscourseAi::Translation::Progress do
   end
 
   describe ".refresh" do
-    it "allows another poll to retry a cold timeout and restores the database timeout" do
+    it "delays retries after a cold timeout and restores the database timeout" do
       original_timeout = DB.query_single("SHOW statement_timeout").first
       described_class.fetch_detail("post")
       allow(DiscourseAi::Translation::PostCandidates).to receive(:progress_details) do
@@ -63,7 +63,14 @@ RSpec.describe DiscourseAi::Translation::Progress do
       stub_const(described_class, :STATEMENT_TIMEOUT_MS, 50) { described_class.refresh("post") }
 
       expect(DB.query_single("SHOW statement_timeout").first).to eq(original_timeout)
-      expect(described_class.fetch_detail("post")[:status]).to eq("computing")
+      2.times { expect(described_class.fetch_detail("post")[:status]).to eq("computing") }
+      expect(Jobs::RefreshAiTranslationProgress.jobs.size).to eq(1)
+
+      guard = Discourse.redis.keys("discourse-ai:translation-progress:*:enqueued").sole
+      expect(Discourse.redis.ttl(guard)).to be_within(2).of(2.minutes.to_i)
+      Discourse.redis.expire(guard, 0)
+
+      2.times { described_class.fetch_detail("post") }
       expect(Jobs::RefreshAiTranslationProgress.jobs.size).to eq(2)
     end
 
@@ -76,6 +83,7 @@ RSpec.describe DiscourseAi::Translation::Progress do
       freeze_time 3.hours.from_now do
         described_class.refresh
         expect(described_class.fetch).to eq(previous)
+        expect(Jobs::RefreshAiTranslationProgress.jobs).to be_empty
       end
     end
 

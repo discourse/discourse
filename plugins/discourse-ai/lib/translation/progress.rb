@@ -6,6 +6,7 @@ module DiscourseAi
       CACHE_TTL = 24.hours
       STALE_AFTER = 2.hours
       ENQUEUE_GUARD_TTL = 5.minutes
+      TIMEOUT_COOLDOWN = 2.minutes
       STATEMENT_TIMEOUT_MS = 30_000
       TARGET_CLASSES = {
         "post" => PostCandidates,
@@ -42,20 +43,21 @@ module DiscourseAi
 
         DistributedMutex.synchronize("#{key}:lock", validity: 5.minutes) do
           cached = Discourse.cache.read(key)
-          return cached if fresh?(cached)
+          unless fresh?(cached)
+            cached = compute(target_type).merge(status: "ready", cached_at: Time.now.utc.iso8601)
+            Discourse.cache.write(key, cached, expires_in: CACHE_TTL)
+          end
 
-          payload = compute(target_type).merge(status: "ready", cached_at: Time.now.utc.iso8601)
-          Discourse.cache.write(key, payload, expires_in: CACHE_TTL)
-          payload
-        ensure
           Discourse.redis.del("#{key}:enqueued")
+          cached
+        rescue ActiveRecord::QueryCanceled, PG::QueryCanceled => e
+          Discourse.redis.set("#{key}:enqueued", "1", ex: TIMEOUT_COOLDOWN.to_i)
+          Discourse.warn_exception(
+            e,
+            message: "Timed out computing AI translation progress for #{target_type || "overview"}",
+          )
+          cached
         end
-      rescue ActiveRecord::QueryCanceled, PG::QueryCanceled => e
-        Discourse.warn_exception(
-          e,
-          message: "Timed out computing AI translation progress for #{target_type || "overview"}",
-        )
-        Discourse.cache.read(key)
       end
 
       def self.compute(target_type)
