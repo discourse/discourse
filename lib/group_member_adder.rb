@@ -49,10 +49,17 @@ class GroupMemberAdder
 
     users = GroupMutations.resolve_users(guardian:, **selectors).to_a
     invite_emails = []
+    can_see_emails = guardian.can_see_emails?
     users_by_email = users_for_emails
     emails.each do |email|
       existing_user = users_by_email[Email.downcase(email)]
-      existing_user ? users << existing_user : invite_emails << email
+      if existing_user.nil? || (!can_see_emails && existing_user.staged?)
+        invite_emails << email
+      elsif can_see_emails
+        users << existing_user
+      else
+        raise Invite::UserExists.new(Invite.new.user_exists_error_msg(email))
+      end
     end
 
     if users.empty? && invite_emails.empty?
