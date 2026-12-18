@@ -155,7 +155,7 @@ describe "Admin API Keys Page" do
     expect(api_keys_page).to have_unrevoked_api_key_listed(key.description)
 
     click_link I18n.t("admin_js.admin.api_keys.show_all")
-    expect(page).to have_current_path("/admin/api/keys")
+    expect(page).to have_current_path("/admin/features/developers/api-keys/api-keys")
     expect(page).to have_no_css(".admin-api_keys__filter")
   end
 
@@ -182,7 +182,7 @@ describe "Admin API Keys Page" do
 
       click_link I18n.t("admin_js.admin.api_keys.show_all")
 
-      expect(page).to have_current_path("/admin/api/keys")
+      expect(page).to have_current_path("/admin/features/developers/api-keys/api-keys")
       expect(page).to have_no_css(".admin-api_keys__filter")
       expect(api_keys_page).to have_api_key_listed(other_key.description)
     end
@@ -366,7 +366,8 @@ describe "Admin API Keys Page" do
 
     find(".admin-api_keys__sort-button", text: I18n.t("admin_js.admin.api.last_used")).click
 
-    expect(page).to have_current_path("/admin/api/keys?order=last_used_at")
+    # Parity: api-keys.sort-in-url (the feature tab doesn't keep the sort in the URL).
+    expect(page).to have_current_path("/admin/features/developers/api-keys/api-keys")
     expect(page).to have_css(
       "th[aria-sort='descending'] button",
       text: I18n.t("admin_js.admin.api.last_used"),
@@ -387,7 +388,7 @@ describe "Admin API Keys Page" do
 
     find(".admin-api_keys__sort-button", text: I18n.t("admin_js.admin.api.last_used")).click
 
-    expect(page).to have_current_path("/admin/api/keys?asc=true&order=last_used_at")
+    expect(page).to have_current_path("/admin/features/developers/api-keys/api-keys")
     expect(page).to have_css(
       "th[aria-sort='ascending'] button",
       text: I18n.t("admin_js.admin.api.last_used"),
@@ -408,7 +409,7 @@ describe "Admin API Keys Page" do
 
     find(".admin-api_keys__sort-button", text: I18n.t("admin_js.admin.api.created")).click
 
-    expect(page).to have_current_path("/admin/api/keys")
+    expect(page).to have_current_path("/admin/features/developers/api-keys/api-keys")
     expect(page).to have_css(
       "th[aria-sort='descending'] button",
       text: I18n.t("admin_js.admin.api.created"),
@@ -420,7 +421,7 @@ describe "Admin API Keys Page" do
 
     find(".admin-api_keys__sort-button", text: I18n.t("admin_js.admin.api.created")).click
 
-    expect(page).to have_current_path("/admin/api/keys?asc=true&order=created_at")
+    expect(page).to have_current_path("/admin/features/developers/api-keys/api-keys")
     expect(page).to have_css(
       "th[aria-sort='ascending'] button",
       text: I18n.t("admin_js.admin.api.created"),

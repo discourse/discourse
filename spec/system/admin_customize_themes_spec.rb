@@ -18,7 +18,7 @@ describe "Admin Customize Themes" do
   describe "when visiting the page to customize a single theme" do
     it "keeps the sidebar link active and lets admins update both color schemes" do
       theme_page.visit(theme)
-      expect(sidebar).to have_active_link("admin_themes_and_components")
+      expect(sidebar).to have_active_link("admin_ia_section_appearance")
 
       light_settings = find(".theme-settings__light-color-scheme")
       dark_settings = find(".theme-settings__dark-color-scheme")
@@ -60,7 +60,7 @@ describe "Admin Customize Themes" do
         I18n.t("admin_js.admin.customize.theme.delete_success", theme: theme.name),
       )
 
-      expect(page).to have_current_path("/admin/config/customize/themes")
+      expect(page).to have_current_path("/admin/features/appearance/themes-and-components/themes")
       expect(themes_page).to have_no_theme(theme.name)
     end
   end
@@ -311,7 +311,9 @@ describe "Admin Customize Themes" do
         expect(dialog).to have_content(unassigned_warning)
 
         dialog.click_yes
-        expect(page).to have_current_path("/admin/config/customize/components")
+        expect(page).to have_current_path(
+          "/admin/features/appearance/themes-and-components/components",
+        )
       end
 
       it "lets admins leave an assigned component and leave again after saving an empty selection" do
@@ -319,7 +321,9 @@ describe "Admin Customize Themes" do
 
         theme_page.visit(component)
         theme_page.click_back_to_components
-        expect(page).to have_current_path("/admin/config/customize/components")
+        expect(page).to have_current_path(
+          "/admin/features/appearance/themes-and-components/components",
+        )
         expect(dialog).to be_closed
 
         page.go_back
@@ -335,7 +339,9 @@ describe "Admin Customize Themes" do
 
         theme_page.click_back_to_components
 
-        expect(page).to have_current_path("/admin/config/customize/components")
+        expect(page).to have_current_path(
+          "/admin/features/appearance/themes-and-components/components",
+        )
         expect(dialog).to be_closed
       end
 
@@ -345,7 +351,9 @@ describe "Admin Customize Themes" do
         theme_page.visit(component)
         theme_page.click_back_to_components
 
-        expect(page).to have_current_path("/admin/config/customize/components")
+        expect(page).to have_current_path(
+          "/admin/features/appearance/themes-and-components/components",
+        )
         expect(dialog).to be_closed
       end
 
@@ -371,7 +379,9 @@ describe "Admin Customize Themes" do
           expect(dialog).to have_content(unsaved_warning)
 
           dialog.click_danger
-          expect(page).to have_current_path("/admin/config/customize/components")
+          expect(page).to have_current_path(
+            "/admin/features/appearance/themes-and-components/components",
+          )
 
           page.go_back
           expect(theme_page).to have_setting_value("greeting", "hello")
@@ -394,7 +404,7 @@ describe "Admin Customize Themes" do
         theme_page.visit(component)
         theme_page.click_delete_button_and_confirm
 
-        expect(page).to have_current_path("/admin/config/customize/themes")
+        expect(page).to have_current_path("/admin/features/appearance/themes-and-components/themes")
         expect(dialog).to be_closed
       end
     end

@@ -90,7 +90,7 @@ describe "Admin Customize Themes Config Area Page" do
 
     admin_customize_themes_page.click_delete
     admin_customize_themes_page.confirm_delete
-    expect(page).to have_current_path("/admin/config/customize/themes")
+    expect(page).to have_current_path("/admin/features/appearance/themes-and-components/themes")
   end
 
   it "has new look when edit theme is visited directly and can go back to themes" do
@@ -98,7 +98,7 @@ describe "Admin Customize Themes Config Area Page" do
 
     admin_customize_themes_page.click_back_to_themes
 
-    expect(page).to have_current_path("/admin/config/customize/themes")
+    expect(page).to have_current_path("/admin/features/appearance/themes-and-components/themes")
     expect(page).to have_content(
       I18n.t("admin_js.admin.config_areas.themes_and_components.themes.title"),
     )

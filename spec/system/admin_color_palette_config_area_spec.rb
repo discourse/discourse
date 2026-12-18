@@ -153,7 +153,7 @@ describe "Admin Color Palette Config Area Page" do
 
     dialog.click_danger
 
-    expect(page).to have_current_path("/admin/config/colors")
+    expect(page).to have_current_path("/admin/features/appearance/branding/color-palettes")
 
     expect(ColorScheme.exists?(color_scheme.id)).to eq(false)
   end

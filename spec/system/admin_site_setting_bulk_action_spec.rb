@@ -129,6 +129,6 @@ describe "Admin Site Setting Bulk Action" do
 
     dialog.click_no
 
-    expect(settings_page).to have_current_path("/admin")
+    expect(settings_page).to have_current_path("/admin/features/analytics/dashboard/highlights")
   end
 end
