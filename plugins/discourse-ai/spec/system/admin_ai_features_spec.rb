@@ -165,11 +165,11 @@ RSpec.describe "Admin AI features configuration" do
     ai_features_page.click_set_up_module("spam")
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-spam")
 
-    click_link href: "/admin/plugins/discourse-ai/ai-features"
+    ai_features_page.visit
     ai_features_page.click_set_up_module("translation")
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-translations")
 
-    click_link href: "/admin/plugins/discourse-ai/ai-features"
+    ai_features_page.visit
     ai_features_page.expand_module("ai_helper")
 
     find(

@@ -43,12 +43,8 @@ describe "Admin Dashboard Redesign" do
   it "lets admins return to the dashboard after viewing a report" do
     admin_report.visit_default_dashboard_report
 
-    expect(admin_report).to have_back_to_all_reports
     expect(admin_report).to have_no_back_to_dashboard
-
-    admin_report.go_back
-
-    expect(admin_report).to have_current_all_reports_path
+    expect(admin_report).to have_no_back_to_all_reports
 
     dashboard.visit_with_custom_range(from: "2026-01-01", to: "2026-01-31")
     expect(dashboard_reports).to have_default_report
@@ -60,6 +56,9 @@ describe "Admin Dashboard Redesign" do
 
     admin_report.go_back
 
-    expect(dashboard).to have_custom_range(from: "2026-01-01", to: "2026-01-31")
+    expect(page).to have_current_path(
+      "/admin/dashboard?end_date=2026-01-31&range=custom&start_date=2026-01-01",
+    )
+    expect(dashboard).to have_custom_label("Jan 1, 2026 – Jan 31, 2026")
   end
 end

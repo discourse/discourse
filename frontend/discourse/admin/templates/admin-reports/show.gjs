@@ -5,13 +5,13 @@ import routeAction from "discourse/helpers/route-action";
 
 export default <template>
   <AdminFeatureShell as |inFeature|>
-    {{#unless inFeature}}
+    {{#if (or (not inFeature) @controller.returnsToDashboard)}}
       <BackButton
         @label={{@controller.backLink.label}}
         @query={{@controller.backLink.query}}
         @route={{@controller.backLink.route}}
       />
-    {{/unless}}
+    {{/if}}
     <div class="admin-container admin-config-page__main-area">
       <div class="admin-config-area">
         <AdminReport

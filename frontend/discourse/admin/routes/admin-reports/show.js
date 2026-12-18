@@ -2,6 +2,10 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DiscourseRoute from "discourse/routes/discourse";
 
+// The dashboard a report was opened from, if any: /admin for moderators,
+// /admin/dashboard for admins.
+const DASHBOARD_ROUTES = ["admin.dashboard", "adminDashboard"];
+
 export default class AdminReportsShowRoute extends DiscourseRoute {
   @service router;
 
@@ -18,14 +22,13 @@ export default class AdminReportsShowRoute extends DiscourseRoute {
       return;
     }
 
-    this.backLink =
-      transition.from?.name === "admin.dashboard"
-        ? {
-            route: "admin.dashboard",
-            query: transition.from.queryParams,
-            label: "admin.reports.back_to_dashboard",
-          }
-        : null;
+    this.backLink = DASHBOARD_ROUTES.includes(transition.from?.name)
+      ? {
+          route: transition.from.name,
+          query: transition.from.queryParams,
+          label: "admin.reports.back_to_dashboard",
+        }
+      : null;
   }
 
   setupController(controller, model) {

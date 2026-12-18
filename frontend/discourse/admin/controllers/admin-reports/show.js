@@ -53,6 +53,12 @@ export default class AdminReportsShowController extends Controller {
     return options;
   }
 
+  // The feature shell's breadcrumbs lead back to all reports; a report opened
+  // from the dashboard still offers the way back to it.
+  get returnsToDashboard() {
+    return this.backLink !== DEFAULT_BACK_LINK;
+  }
+
   setBackLink({ route, query, label }) {
     this.backLink = { route, query, label };
   }

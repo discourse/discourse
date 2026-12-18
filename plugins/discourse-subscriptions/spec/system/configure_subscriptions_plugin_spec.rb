@@ -4,7 +4,6 @@ describe "Configure subscriptions plugin", allow_network: ["js.stripe.com"] do
   fab!(:admin)
 
   let(:config_page) { PageObjects::Pages::AdminSubscriptionsConfig.new }
-  let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
 
   before do
     SiteSetting.discourse_subscriptions_enabled = true
@@ -57,8 +56,9 @@ describe "Configure subscriptions plugin", allow_network: ["js.stripe.com"] do
   it "takes the admin to the settings tab when arriving from another plugin's page" do
     visit("/admin/plugins/poll/settings")
 
-    sidebar.click_section_header("admin-plugins")
-    sidebar.click_link_in_section("admin-plugins", "admin_plugin_discourse-subscriptions")
+    find(".sidebar-section-link[data-link-name='admin_ia_section_advanced']").click
+    find(".admin-feature-card[data-feature-id='plugins'] .admin-feature-card__link").click
+    find("tr[data-plugin-name='discourse-subscriptions'] a.admin-plugins-list__name").click
 
     expect(page).to have_current_path("/admin/plugins/discourse-subscriptions/settings")
   end

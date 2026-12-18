@@ -8,30 +8,20 @@ RSpec.describe "Live admin navigation" do
     sign_in(admin)
   end
 
-  it "highlights only the current configuration tab" do
+  it "highlights only the current feature tab" do
     visit("/admin/plugins/live/settings")
 
-    tabs = ".admin-plugin-config-page__top-nav-item"
+    tabs = ".admin-feature-item__tab"
+    tab_name = ->(id) { I18n.t("admin_js.admin.new_navigation.registry.tabs.live.#{id}.name") }
     expect(page).to have_css(tabs, count: 4)
     expect(page).to have_css("#{tabs}.active", count: 1)
-    expect(page).to have_css(
-      "#{tabs}.active",
-      text: I18n.t("admin_js.admin.plugins.change_settings_short"),
-    )
+    expect(page).to have_css("#{tabs}.active", text: tab_name["settings"])
 
-    %w[reports_title rooms_title recordings_title].each do |label|
-      title = I18n.t("js.live.admin.#{label}")
-      find(tabs, text: title, exact_text: true).click
+    %w[live_rooms recordings reports settings].each do |id|
+      find("#{tabs} a", text: tab_name[id], exact_text: true).click
 
       expect(page).to have_css("#{tabs}.active", count: 1)
-      expect(page).to have_css("#{tabs}.active", text: title)
+      expect(page).to have_css("#{tabs}.active", text: tab_name[id])
     end
-
-    find(tabs, text: I18n.t("admin_js.admin.plugins.change_settings_short"), exact_text: true).click
-    expect(page).to have_css("#{tabs}.active", count: 1)
-    expect(page).to have_css(
-      "#{tabs}.active",
-      text: I18n.t("admin_js.admin.plugins.change_settings_short"),
-    )
   end
 end

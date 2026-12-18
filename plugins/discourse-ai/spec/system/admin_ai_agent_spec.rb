@@ -287,8 +287,12 @@ RSpec.describe "Admin AI agent configuration" do
     visit "/admin/plugins/discourse-ai/ai-agents"
     expect(page).to have_css(".d-breadcrumbs")
     expect(page).to have_css(".d-breadcrumbs__item", count: 4)
-    find(".d-breadcrumbs__item", text: I18n.t("admin_js.admin.plugins.title")).click
-    expect(page).to have_current_path("/admin/plugins")
+    find(
+      ".d-breadcrumbs__item",
+      text: I18n.t("admin_js.admin.new_navigation.registry.sections.ai.name"),
+      exact_text: true,
+    ).click
+    expect(page).to have_current_path("/admin/features/ai")
   end
 
   it "redirects legacy ai-personas routes to ai-agents" do
