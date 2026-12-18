@@ -36,19 +36,18 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("opens into a search field + listbox with wired ids, and filters as you type", async function (assert) {
+    // VoiceOver in Safari reads the active option only from a field with the combobox role.
+    test("opens into an expanded combo box filter + listbox with wired ids, and filters as you type", async function (assert) {
       await render(<template><Host @variant="button" /></template>);
       await click(".d-select__trigger");
 
       assert
         .dom(".d-select__filter")
-        .exists("the panel filter is a search field");
-      assert
-        .dom(".d-select__filter")
         .hasAttribute("aria-autocomplete", "list")
-        .doesNotHaveAttribute("role")
-        .hasAttribute("type", "search")
-        .doesNotHaveAttribute("aria-expanded");
+        .hasAttribute("role", "combobox")
+        .hasAttribute("type", "text")
+        .hasAttribute("aria-expanded", "true")
+        .hasAttribute("aria-haspopup", "listbox");
       assert.dom("[role='listbox']").exists("results are a listbox");
       assert.dom("[role='option']").exists({ count: 3 }, "one option per item");
 
@@ -76,7 +75,7 @@ module(
     test("the trigger is a disclosure button that Enter, Space, a letter and click open", async function (assert) {
       await render(<template><Host @variant="button" /></template>);
 
-      // The panel filter is a search field, so the trigger is a disclosure, not a second combobox.
+      // The trigger is a disclosure that opens the panel; the panel's field is the combo box.
       assert
         .dom(".d-select__trigger")
         .hasAttribute("role", "button", "the trigger is a disclosure button")

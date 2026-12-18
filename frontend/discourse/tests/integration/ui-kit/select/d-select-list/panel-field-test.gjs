@@ -83,7 +83,7 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         .hasAria("label", "Selected items", "the chips are a labelled list");
       assert
         .dom(".d-select.--list input[role='combobox']")
-        .doesNotExist("no combobox input remains in the list");
+        .exists({ count: 1 }, "the search field is the list's only combo box");
       assert.true(
         chipButtons().every((button) => button.tabIndex === -1),
         "chips are not Tab stops; the input is the field's only stop"
@@ -97,17 +97,16 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       }
     });
 
-    test("panel field: the search input is a search field with no explicit role", async function (assert) {
+    // VoiceOver in Safari reads the active option only from a field with the combobox role.
+    test("panel field: the search input is an expanded combo box", async function (assert) {
       const held = tracked([]);
       await renderHeld(held);
 
       assert
         .dom(input())
-        .hasAttribute("type", "search")
-        .doesNotHaveAttribute(
-          "role",
-          "a search field carries no explicit role"
-        );
+        .hasAttribute("role", "combobox")
+        .hasAttribute("type", "text")
+        .hasAttribute("aria-expanded", "true", "the list is always shown");
     });
 
     test("panel field: ArrowLeft at the start of the input enters the chips and ArrowRight returns", async function (assert) {

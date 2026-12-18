@@ -587,8 +587,8 @@ Open items need a decision after manual testing; the rest are intended but still
   id search (a relative path used to search its text), and Escape clears the search before it
   closes the modal.
 - [ ] **Escape in a modal's search field** clears the text first; the next Escape closes the
-  modal. This holds for every focused `input[type="search"]` inside a DModal, not only the
-  topic lists.
+  modal. This holds for every select's search field inside a DModal, and for any field that
+  drives a listbox there, not only the topic lists.
 
 **Texts** (recorded 2026-10-30)
 

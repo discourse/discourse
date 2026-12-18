@@ -520,9 +520,7 @@ module(
       await select.search("dogs");
 
       assert.strictEqual(requests[0].type_filter, "private_messages");
-      assert
-        .dom(".d-select.--list input[type='search']")
-        .hasAria("label", "Message");
+      assert.dom(select.searchField()).hasAria("label", "Message");
       assert.dSelect(select).hasPlaceholder("Type a message title, URL or ID");
     });
   }

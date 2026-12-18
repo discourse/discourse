@@ -1426,7 +1426,7 @@ module("Integration | ui-kit | DModal", function (hooks) {
       );
 
       assert
-        .dom(".d-select.--list input[type='search']")
+        .dom(dSelect(".d-select.--list").searchField())
         .isFocused("the search field holds focus");
     });
   });
