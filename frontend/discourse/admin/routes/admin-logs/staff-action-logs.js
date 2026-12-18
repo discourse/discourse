@@ -1,23 +1,15 @@
-import EmberObject, { action } from "@ember/object";
-import { service } from "@ember/service";
-import DiscourseRoute from "discourse/routes/discourse";
+import EmberObject from "@ember/object";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminLogsStaffActionLogsRoute extends DiscourseRoute {
-  @service router;
-
+// Opens Logs & screening › Staff actions. Links from user pages, settings
+// and admin tools name this route with filters (an object): the query
+// params stay declared so they serialize as today (JSON) on the way.
+export default class AdminLogsStaffActionLogsRoute extends FeatureTabRedirectRoute {
   queryParams = {
-    filters: { refreshModel: true },
-    startDate: { refreshModel: true },
-    endDate: { refreshModel: true },
+    filters: { replace: true },
+    startDate: { replace: true },
+    endDate: { replace: true },
   };
-
-  beforeModel(transition) {
-    const params = transition.to.queryParams;
-    const controller = this.controllerFor("admin-logs.staff-action-logs");
-    if (controller.filters === null || params.force_refresh) {
-      controller.resetFilters();
-    }
-  }
 
   deserializeQueryParam(value, urlKey, defaultValueType) {
     if (urlKey === "filters" && value) {
@@ -43,12 +35,5 @@ export default class AdminLogsStaffActionLogsRoute extends DiscourseRoute {
     }
 
     return super.serializeQueryParam(value, urlKey, defaultValueType);
-  }
-
-  @action
-  onFiltersChange(filters) {
-    this.router.transitionTo("adminLogs.staffActionLogs", {
-      queryParams: { filters },
-    });
   }
 }

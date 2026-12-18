@@ -2,17 +2,20 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import AdminSearchLogsList from "discourse/admin/components/admin-search-logs-list";
-import { DEFAULT_PERIOD } from "discourse/admin/controllers/admin-search-logs/index";
+import { DEFAULT_PERIOD } from "discourse/admin/lib/search-logs";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 
-// Spike: Logs & screening › Search logs is today's search logs list,
-// filtering in the tab instead of through query params.
+const DEFAULT_SEARCH_TYPE = "all";
+
+// Spike: Logs & screening › Search logs is today's search logs list; its
+// period and search type live in the tab's URL, as on today's page.
 export default class AdminFeatureSearchLogs extends Component {
   @tracked logs = null;
   @tracked loading = true;
-  @tracked period = DEFAULT_PERIOD;
-  @tracked searchType = "all";
+  @tracked period = this.args.queryParams?.period ?? DEFAULT_PERIOD;
+  @tracked
+  searchType = this.args.queryParams?.searchType ?? DEFAULT_SEARCH_TYPE;
 
   #sequence = 0;
 
@@ -43,12 +46,18 @@ export default class AdminFeatureSearchLogs extends Component {
   @action
   changePeriod(period) {
     this.period = period;
+    this.args.onChangeQueryParams?.({
+      period: period === DEFAULT_PERIOD ? null : period,
+    });
     this.load();
   }
 
   @action
   changeSearchType(searchType) {
     this.searchType = searchType;
+    this.args.onChangeQueryParams?.({
+      searchType: searchType === DEFAULT_SEARCH_TYPE ? null : searchType,
+    });
     this.load();
   }
 

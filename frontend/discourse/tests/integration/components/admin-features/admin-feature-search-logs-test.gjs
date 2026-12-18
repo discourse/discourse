@@ -21,4 +21,30 @@ module("Integration | Component | AdminFeatureSearchLogs", function (hooks) {
     await selectKit(".search-logs-filter").selectRowByValue("header");
     assert.verifySteps(["all", "header"]);
   });
+
+  test("reads the period and search type from the URL and writes changes", async function (assert) {
+    pretender.get("/admin/logs/search_logs.json", (request) => {
+      assert.step(
+        `${request.queryParams.period}/${request.queryParams.search_type}`
+      );
+      return response([]);
+    });
+    const queryParams = { period: "weekly", searchType: "header" };
+    const changed = [];
+    const onChange = (params) => changed.push(params);
+
+    await render(
+      <template>
+        <AdminFeatureSearchLogs
+          @onChangeQueryParams={{onChange}}
+          @queryParams={{queryParams}}
+        />
+      </template>
+    );
+    await selectKit(".search-logs-filter").expand();
+    await selectKit(".search-logs-filter").selectRowByValue("all");
+
+    assert.verifySteps(["weekly/header", "weekly/all"]);
+    assert.deepEqual(changed, [{ searchType: null }]);
+  });
 });

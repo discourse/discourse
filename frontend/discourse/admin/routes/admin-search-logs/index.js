@@ -1,28 +1,8 @@
-import EmberObject from "@ember/object";
-import { ajax } from "discourse/lib/ajax";
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminSearchLogsIndexRoute extends DiscourseRoute {
+export default class AdminSearchLogsIndexRoute extends FeatureTabRedirectRoute {
   queryParams = {
-    period: { refreshModel: true },
-    searchType: { refreshModel: true },
+    period: { replace: true },
+    searchType: { replace: true },
   };
-
-  async model(params) {
-    this._params = params;
-    const searchLogs = await ajax("/admin/logs/search_logs.json", {
-      data: { period: params.period, search_type: params.searchType },
-    });
-
-    return searchLogs.map((log) => EmberObject.create(log));
-  }
-
-  setupController(controller, model) {
-    const params = this._params;
-    controller.setProperties({
-      model,
-      period: params.period,
-      searchType: params.searchType,
-    });
-  }
 }

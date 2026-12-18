@@ -26,13 +26,19 @@ export default class FeatureTabRedirectRoute extends DiscourseRoute {
     }
 
     // A visited URL keeps its whole query string, params the route doesn't
-    // declare included; a named transition only has the route's params.
+    // declare included; a named transition only has the route's params
+    // (objects, like staff action log filters, serialized as the route does).
     const query =
       transition.intent?.url?.split("?")[1] ??
       new URLSearchParams(
-        Object.entries(transition.to.queryParams ?? {}).filter(
-          ([, value]) => value !== null && value !== undefined
-        )
+        Object.entries(transition.to.queryParams ?? {})
+          .map(([key, value]) => [
+            key,
+            value === null || value === undefined || typeof value === "string"
+              ? value
+              : this.serializeQueryParam(value, key, typeof value),
+          ])
+          .filter(([, value]) => value !== null && value !== undefined)
       ).toString();
     const url = `/admin/features/${featureTab.join("/")}`;
     this.router.replaceWith(query ? `${url}?${query}` : url);

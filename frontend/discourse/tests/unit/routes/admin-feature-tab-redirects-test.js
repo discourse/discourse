@@ -101,8 +101,14 @@ const COVERED_PAGES = [
   "adminEmbedding.crawlers",
   "adminEmbedding.index",
   "adminEmbedding.postsAndTopics",
+  "adminLogs.index",
+  "adminLogs.screenedEmails",
+  "adminLogs.screenedIpAddresses",
+  "adminLogs.screenedUrls",
+  "adminLogs.staffActionLogs",
   "adminPlugins.index",
   "adminReports.index",
+  "adminSearchLogs.index",
 ];
 
 // A route's info with its parents', as the router builds it.
@@ -284,6 +290,14 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       adminDashboard: [
         { range: "weekly" },
         "/admin/features/analytics/dashboard/highlights?range=weekly",
+      ],
+      "adminLogs.staffActionLogs": [
+        { filters: { target_user: "bob" } },
+        `/admin/features/moderation/logs-and-screening/staff-actions?filters=${encodeURIComponent('{"target_user":"bob"}')}`,
+      ],
+      "adminSearchLogs.index": [
+        { period: "weekly" },
+        "/admin/features/moderation/logs-and-screening/search-logs?period=weekly",
       ],
     };
     for (const [name, [queryParams, url]] of Object.entries(links)) {
