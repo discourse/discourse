@@ -45,6 +45,7 @@ export default class SidebarApiSection extends Component {
             {{#if @section.moreLinksInline}}
               {{#each this.moreLinks as |sectionLink|}}
                 <MoreSectionLink
+                  @role="treeitem"
                   @scrollIntoView={{and
                     @scrollActiveLinkIntoView
                     (eq sectionLink @section.activeLink)
@@ -71,7 +72,7 @@ export default class SidebarApiSection extends Component {
 
         {{#each @section.filteredItems key="key" as |item|}}
           {{#if (eq item.type "section")}}
-            <li class="sidebar-section-nested">
+            <li class="sidebar-section-nested" role="none">
               <SidebarApiSection
                 @collapsable={{@collapsable}}
                 @expandWhenActive={{@expandWhenActive}}
@@ -110,6 +111,7 @@ export default class SidebarApiSection extends Component {
                 @prefixType={{link.prefixType}}
                 @prefixValue={{link.prefixValue}}
                 @query={{link.query}}
+                @role="treeitem"
                 @route={{link.route}}
                 @scrollIntoView={{and
                   @scrollActiveLinkIntoView
@@ -132,6 +134,7 @@ export default class SidebarApiSection extends Component {
             {{#if @section.moreLinksInline}}
               {{#each this.moreLinks as |sectionLink|}}
                 <MoreSectionLink
+                  @role="treeitem"
                   @scrollIntoView={{and
                     @scrollActiveLinkIntoView
                     (eq sectionLink @section.activeLink)

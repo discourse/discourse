@@ -87,12 +87,13 @@ export default class SidebarMoreSectionLinks extends Component {
   <template>
     {{#if (and this.hoistActiveLink this.activeSectionLink)}}
       <MoreSectionLink
+        @role="treeitem"
         @scrollIntoView={{@scrollActiveLinkIntoView}}
         @sectionLink={{this.activeSectionLink}}
       />
     {{/if}}
 
-    <li class="sidebar-section-link-wrapper">
+    <li class="sidebar-section-link-wrapper" role="none">
       <DMenu
         @autofocus={{true}}
         @identifier={{if @identifier @identifier "sidebar-more-section"}}

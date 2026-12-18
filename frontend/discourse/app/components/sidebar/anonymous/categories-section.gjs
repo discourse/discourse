@@ -54,6 +54,7 @@ export default class SidebarAnonymousCategoriesSection extends SidebarCommonCate
           @prefixColor={{sectionLink.prefixColor}}
           @prefixType={{sectionLink.prefixType}}
           @prefixValue={{sectionLink.prefixValue}}
+          @role="treeitem"
           @route={{sectionLink.route}}
           @scrollIntoView={{and
             @scrollActiveLinkIntoView
