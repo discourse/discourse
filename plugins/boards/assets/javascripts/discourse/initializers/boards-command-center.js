@@ -87,22 +87,23 @@ async function addTopicToColumn({
     );
 
     if (check?.constraints_need_fixing) {
-      const { default: BoardsConstraintFix } =
-        await import("../components/modal/boards-constraint-fix.gjs");
-      modal.show(BoardsConstraintFix, {
-        model: {
-          topic,
-          board,
-          column,
-          mismatches: {
-            needsTags: (check.tags_needed || []).length > 0,
-            needsCategory: (check.categories_needed || []).length > 0,
-            boardTagNames: check.tags_needed || [],
-            boardCategoryIds: check.categories_needed || [],
+      modal.show(
+        () => import("../components/modal/boards-constraint-fix.gjs"),
+        {
+          model: {
+            topic,
+            board,
+            column,
+            mismatches: {
+              needsTags: (check.tags_needed || []).length > 0,
+              needsCategory: (check.categories_needed || []).length > 0,
+              boardTagNames: check.tags_needed || [],
+              boardCategoryIds: check.categories_needed || [],
+            },
+            onConfirm: (result) => createCard(result),
           },
-          onConfirm: (result) => createCard(result),
-        },
-      });
+        }
+      );
       return;
     }
 

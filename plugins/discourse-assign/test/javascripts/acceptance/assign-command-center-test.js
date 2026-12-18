@@ -174,7 +174,6 @@ acceptance("Assign | Command center", function (needs) {
       .exists("adds View assigned topics to user entity submenu");
 
     await triggerKeyEvent(".command-center__input", "keydown", "Escape");
-    await triggerKeyEvent(document, "keydown", "K", metaModifier);
     await fillIn(".command-center__input", "@team");
 
     await waitUntil(() => find('[data-command-id="group:team"]'));

@@ -1139,6 +1139,71 @@ module("Integration | Component | CommandCenter", function (hooks) {
       .dom(".command-center__input")
       .hasValue("> ", "clicking first footer prefix populates > filter");
   });
+
+  test("clears stale async submenu results synchronously when input changes before debounce", async function (assert) {
+    const publicSpy = sinon.spy();
+    const staffSpy = sinon.spy();
+    let resolveStaff;
+
+    registerCommandCenterProvider({
+      id: "stale-submenu-debounce",
+      modes: ["default"],
+      getItems: () => [
+        {
+          id: "topic:move-test",
+          label: "Move to category",
+          group: "contextual",
+          getChildren: async (query) => {
+            if (!query.trim()) {
+              return [
+                { id: "cat:public", label: "Public", perform: publicSpy },
+              ];
+            }
+            await new Promise((resolve) => {
+              resolveStaff = resolve;
+            });
+            return [{ id: "cat:staff", label: "Staff", perform: staffSpy }];
+          },
+        },
+      ],
+    });
+
+    await render(<template><CommandCenter /></template>);
+    await click('[data-command-id="topic:move-test"]');
+    await waitUntil(() => find('[data-command-id="cat:public"]'));
+
+    const input = find(".command-center__input");
+    input.value = "staff";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+
+    assert.true(
+      publicSpy.notCalled,
+      "does not execute stale index-0 submenu result during debounce"
+    );
+
+    await waitUntil(() => !find('[data-command-id="cat:public"]'));
+    assert
+      .dom('[data-command-id="cat:public"]')
+      .doesNotExist(
+        "clears stale submenu items before debounced search resolves"
+      );
+
+    await waitUntil(() => Boolean(resolveStaff));
+    resolveStaff();
+    await waitUntil(() => find('[data-command-id="cat:staff"]'));
+    await triggerKeyEvent(".command-center__input", "keydown", "Enter");
+    assert.true(
+      staffSpy.calledOnce,
+      "executes refreshed result once debounced submenu search resolves"
+    );
+  });
 });
 
 module("Integration | Component | CommandCenter | anonymous", function (hooks) {

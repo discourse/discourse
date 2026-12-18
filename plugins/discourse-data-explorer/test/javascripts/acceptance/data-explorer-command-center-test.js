@@ -73,6 +73,7 @@ acceptance("Data Explorer | Command center", function (needs) {
   test("surfaces new query action, searches queries in default and admin scopes, and shows group reports", async function (assert) {
     await visit("/latest");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
+    await fillIn(".command-center__input", "> new data explorer");
 
     assert
       .dom('[data-command-id="data-explorer:new-query"]')

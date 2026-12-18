@@ -614,6 +614,7 @@ export default class CommandCenter extends Component {
       this.#asyncItemsByProvider.clear();
       this.asyncItems = [];
       if (typeof this.activeSubMenu.getChildren === "function") {
+        this.subMenuItems = [];
         this.#scheduleSubMenuSearch();
       } else {
         this.#announceResults();

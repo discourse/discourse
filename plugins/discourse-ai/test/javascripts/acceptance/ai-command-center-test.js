@@ -206,6 +206,7 @@ acceptance(
       server.get("/t/280.json", () => {
         const json = cloneJSON(topicFixtures["/t/280/1.json"]);
         json.summarizable = true;
+        json.has_cached_summary = true;
         return helper.response(json);
       });
       server.get("/discourse-ai/summarization/t/280", () =>
@@ -213,6 +214,7 @@ acceptance(
           ai_topic_summary: {
             summarized_text: "Topic summary output",
             summarized_on: "2026-01-01T00:00:00.000Z",
+            updated_at: "2026-01-01 00:00:00 UTC",
           },
         })
       );
@@ -265,8 +267,8 @@ acceptance(
       await click('[data-command-id="discourse-ai:ask:optimization"]');
       assert.strictEqual(
         currentURL(),
-        "/discourse-ai/ai-bot/conversations",
-        "navigates to AI bot conversations after clicking Ask AI"
+        "/discourse-ai/ai-bot/conversations?agent=forum-helper",
+        "clears prior agent query param and navigates to default AI bot conversation after clicking Ask AI"
       );
       assert
         .dom("#ai-bot-conversations-input")

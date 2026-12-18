@@ -437,10 +437,7 @@ export default {
                 groupLabel,
                 modes: ["default", "commands"],
                 keywords: ["chat", "read", "mark", "unread", "clear"],
-                perform: () =>
-                  chatChannelsManager
-                    .markAllChannelsRead()
-                    .catch(popupAjaxError),
+                perform: () => chatChannelsManager.markAllChannelsRead(),
               },
               {
                 id: "chat:next-unread",

@@ -164,6 +164,9 @@ acceptance("Chat | Command center", function (needs) {
       )
     );
 
+    server.get("/chat/api/search", () =>
+      helper.response({ messages: [], meta: { has_more: false } })
+    );
     server.get("/chat/api/chatables", () =>
       helper.response({
         ...EMPTY_CHATABLES,
@@ -388,6 +391,9 @@ acceptance(
         helper.response(searchFixtures["search/query"])
       );
       server.get("/chat/api/chatables", () => helper.response(EMPTY_CHATABLES));
+      server.get("/chat/api/search", () =>
+        helper.response({ messages: [], meta: { has_more: false } })
+      );
       server.get("/chat/api/me/channels", () => {
         channelsRequests++;
         if (channelsRequests === 1) {
@@ -487,6 +493,9 @@ acceptance("Chat | Command center entity quick actions", function (needs) {
     );
     server.get("/chat/api/me/channels", () =>
       helper.response(buildChannelsResponse())
+    );
+    server.get("/chat/api/search", () =>
+      helper.response({ messages: [], meta: { has_more: false } })
     );
 
     server.get("/chat/api/chatables", (request) => {
@@ -700,6 +709,9 @@ acceptance("Chat | Command center recents", function (needs) {
     );
     server.get("/search/query", () => helper.response(EMPTY_SEARCH));
     server.get("/chat/api/chatables", () => helper.response(EMPTY_CHATABLES));
+    server.get("/chat/api/search", () =>
+      helper.response({ messages: [], meta: { has_more: false } })
+    );
 
     const channels = [
       ...Array.from({ length: 6 }, (_, index) =>
@@ -827,6 +839,7 @@ acceptance(
           meta: { can_load_more_past: false, can_load_more_future: false },
         })
       );
+      server.post("/chat/api/channels/11/drafts", () => helper.response({}));
       server.put("/chat/api/channels/read", () => {
         markAllReadCalled = true;
         return helper.response({ success: "OK" });
@@ -882,17 +895,23 @@ acceptance(
           "does not highlight unread-only count"
         );
 
-      assert
-        .dom('[data-command-id="chat:mark-all-read"]')
-        .exists("shows Mark all channels read global chat action");
+      await fillIn(".command-center__input", "> browse chat");
       assert
         .dom('[data-command-id="chat:browse-channels"]')
         .exists("shows Browse chat channels action");
+
+      await fillIn(".command-center__input", "> create chat");
       assert
         .dom('[data-command-id="chat:create-channel"]')
         .exists("shows Create chat channel action for staff");
 
+      await fillIn(".command-center__input", "> mark all");
+      assert
+        .dom('[data-command-id="chat:mark-all-read"]')
+        .exists("shows Mark all channels read global chat action");
+
       await click('[data-command-id="chat:mark-all-read"]');
+      await waitUntil(() => markAllReadCalled);
       assert.true(
         markAllReadCalled,
         "executes Mark all channels read API request"
@@ -904,8 +923,9 @@ acceptance(
       assert
         .dom('[data-command-id="chat:message:501"]')
         .exists("surfaces slow chat message search results");
-      await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+    });
 
+    test("surfaces active channel contextual actions and channel-scoped search", async function (assert) {
       await visit("/chat/c/dev-chat/11");
       await triggerKeyEvent(document, "keydown", "K", metaModifier);
 

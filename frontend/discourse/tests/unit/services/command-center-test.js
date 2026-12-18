@@ -3272,13 +3272,16 @@ module("Unit | Service | command-center", function (hooks) {
   });
 
   test("registers personal, topic, category, and tag actions with submenus", async function (assert) {
-    logIn(this.owner, {
+    logIn(this.owner);
+    updateCurrentUser({
       username: "alice",
       can_send_private_messages: true,
       can_create_topic: true,
+      can_edit_tags: true,
       moderator: true,
       admin: true,
       draft_count: 1,
+      all_unread_notifications_count: 3,
       status: { description: "Focus", emoji: "computer" },
       user_option: {
         enable_defer: true,
@@ -3289,6 +3292,7 @@ module("Unit | Service | command-center", function (hooks) {
     siteSettings.tagging_enabled = true;
     siteSettings.allow_user_locale = true;
     siteSettings.set_locale_by_cookie = true;
+    siteSettings.enable_user_status = true;
 
     const context = {
       ...buildContext(this.owner),
@@ -3389,7 +3393,14 @@ module("Unit | Service | command-center", function (hooks) {
       "builds parameterized jump-to-post #12 entry"
     );
 
-    const cat = { id: 5, name: "Support", slug: "support", color: "0088cc" };
+    const cat = {
+      id: 5,
+      name: "Support",
+      slug: "support",
+      color: "0088cc",
+      notification_level: 1,
+      setNotification() {},
+    };
     const categoryItems = getSyncItems({
       query: "",
       context: { ...context, category: cat },
@@ -3408,7 +3419,18 @@ module("Unit | Service | command-center", function (hooks) {
     const tagContext = {
       ...context,
       routeName: "tag.show",
-      tag: { name: "bugs", id: 9 },
+      tag: { name: "bugs", slug: "bugs", id: 9 },
+      router: {
+        urlFor: (...args) => context.router.urlFor(...args),
+        currentRoute: {
+          attributes: {
+            tagNotification: {
+              notification_level: 1,
+              update: async () => ({}),
+            },
+          },
+        },
+      },
     };
     const tagItems = getSyncItems({ query: "", context: tagContext });
     for (const id of [

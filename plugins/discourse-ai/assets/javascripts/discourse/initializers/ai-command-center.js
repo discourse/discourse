@@ -118,7 +118,9 @@ export default {
               prioritized: isAiContext,
               keywords: ["ai", "bot", "new", "chat", "conversation", "ask"],
               perform: () =>
-                router.transitionTo("discourse-ai-bot-conversations"),
+                router.transitionTo("discourse-ai-bot-conversations", {
+                  queryParams: { agent: null },
+                }),
             },
           ];
 
@@ -246,7 +248,9 @@ export default {
               keywords: ["ai", "ask", "bot", cleanTerm],
               perform: () => {
                 storeConversationDraft(sessionStore, cleanTerm);
-                router.transitionTo("discourse-ai-bot-conversations");
+                router.transitionTo("discourse-ai-bot-conversations", {
+                  queryParams: { agent: null },
+                });
               },
             });
           }
@@ -268,16 +272,16 @@ export default {
             context.topic?.summarizable &&
             !context.topic?.is_bot_pm
           ),
-        perform: async (context) => {
-          const { default: AiSummaryModal } =
-            await import("../components/modal/ai-summary-modal.gjs");
-          return context.modal.show(AiSummaryModal, {
-            model: {
-              topic: context.topic,
-              postStream: context.topic.postStream,
-            },
-          });
-        },
+        perform: (context) =>
+          context.modal.show(
+            () => import("../components/modal/ai-summary-modal.gjs"),
+            {
+              model: {
+                topic: context.topic,
+                postStream: context.topic.postStream,
+              },
+            }
+          ),
       });
 
       api.registerCommandCenterAction({
