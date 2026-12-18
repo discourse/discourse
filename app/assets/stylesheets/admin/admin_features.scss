@@ -419,3 +419,70 @@
 .admin-feature-item > .admin-plugin-config-page {
   margin-top: 1em;
 }
+
+.admin-badge-groupings {
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+  }
+
+  &__grouping {
+    padding: 0.75em 1em;
+    border: 1px solid var(--primary-low);
+    border-radius: var(--d-border-radius);
+    background: var(--secondary);
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  &__name {
+    margin: 0;
+    font-size: var(--font-up-1);
+  }
+
+  &__name-input {
+    margin: 0;
+  }
+
+  &__count {
+    margin-left: auto;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  &__badges {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25em;
+    min-height: 2em;
+    margin-top: 0.5em;
+    padding-left: 1.5em;
+  }
+
+  &__badge {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  &__empty {
+    margin: 0;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  &__error {
+    margin-top: 1em;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 0.5em;
+    margin-top: 1em;
+  }
+}

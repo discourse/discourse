@@ -268,7 +268,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.deepEqual(tabIds("your-site", "setup-wizard"), ["setup-wizard"]);
     assert.deepEqual(
       tabIds("recognition", "badges"),
-      ["badges", "settings"],
+      ["badges", "groupings", "settings"],
       "not when a tab has settings"
     );
   });

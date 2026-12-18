@@ -5,7 +5,10 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
+const GROUPINGS_TAB = ["recognition", "badges", "groupings"];
+
 // Spike: Recognition › Badges › Badges is today's badges page, in the tab.
+// Group settings opens the Groupings tab instead of today's modal.
 export default class AdminFeatureBadges extends Component {
   @service adminBadges;
 
@@ -37,9 +40,10 @@ export default class AdminFeatureBadges extends Component {
             />
             <actions.Default
               class="edit-groupings-btn"
-              @action={{this.adminBadges.editGroupings}}
               @icon="gear"
               @label="admin.badges.group_settings"
+              @route="adminFeatures.item.tab"
+              @routeModels={{GROUPINGS_TAB}}
             />
           </:actions>
         </DPageSubheader>

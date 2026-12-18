@@ -111,6 +111,17 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .hasAttribute("href", "/admin/features/recognition/badges");
   });
 
+  test("group settings open the badge Groupings tab", async function (assert) {
+    await visit("/admin/badges");
+    await click(".edit-groupings-btn");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/recognition/badges/groupings"
+    );
+    assert.dom(".admin-badge-groupings").exists();
+  });
+
   test("the Users tab keeps its list and filter in the URL", async function (assert) {
     ["new", "staff"].forEach((list) =>
       pretender.get(`/admin/users/list/${list}.json`, (request) => {

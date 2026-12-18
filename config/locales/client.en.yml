@@ -8078,6 +8078,12 @@ en:
           custom: "Custom"
           custom_hint: "Set each threshold yourself"
           edit_custom: "Edit the heat thresholds in All settings"
+        badge_groupings:
+          add: "Add grouping"
+          rename: "Rename %{name}"
+          done: "Done renaming"
+          empty: "No badges. Drag one here."
+          saved: "Groupings saved"
         # BEGIN admin IA registry strings
         # Generated from the admin IA handoff (gen2.py); don't edit by hand.
         registry:
@@ -8386,6 +8392,8 @@ en:
             badges:
               badges:
                 name: "Badges"
+              groupings:
+                name: "Groupings"
               settings:
                 name: "Settings"
             users:

@@ -83,6 +83,22 @@ describe "Admin new navigation" do
     )
   end
 
+  it "regroups badges on the Groupings tab" do
+    badge = Badge.find(Badge::Autobiographer)
+    visit "/admin/features/recognition/badges/groupings"
+
+    find(".admin-badge-groupings__add").click
+    find(".admin-badge-groupings__name-input").fill_in(with: "Events")
+    find(
+      ".admin-badge-groupings__badge[data-reorderable-key='#{badge.id}'] .d-reorderable-list__handle",
+    ).click
+    find(".d-reorderable-list__move-item.--list", text: "Events").click
+    find(".admin-badge-groupings__save").click
+
+    expect(page).to have_css(".admin-badge-groupings__save[disabled]")
+    expect(badge.reload.badge_grouping).to eq(BadgeGrouping.find_by(name: "Events"))
+  end
+
   it "switches a feature off from its card, once confirmed" do
     visit "/admin/features"
     toggle =
