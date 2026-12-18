@@ -30,7 +30,12 @@ export function currentFeatureTrail({ currentUser, router, siteSettings }) {
     return;
   }
   const crumbs = featureBreadcrumbs(found.section, found.item, currentUser);
-  return { key: crumbs.map((crumb) => crumb.path).join(), crumbs };
+  return {
+    key: crumbs.map((crumb) => crumb.path).join(),
+    crumbs,
+    section: found.section,
+    item: found.item,
+  };
 }
 
 /**

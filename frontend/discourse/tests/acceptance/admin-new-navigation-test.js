@@ -3,6 +3,7 @@ import { test } from "qunit";
 import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import reportsBulkFixtures from "discourse/tests/fixtures/reports-bulk";
 import {
   setupTabSettings,
   translationShortcut,
@@ -243,6 +244,38 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       "/admin/features/talk-together/polls/settings"
     );
     assert.dom(".d-page-header__title").hasText("Polls");
+  });
+
+  test("a report a feature tab opens renders in that feature's header", async function (assert) {
+    pretender.get("/admin/reports/bulk", () =>
+      response(reportsBulkFixtures["/admin/reports/bulk"])
+    );
+    withPluginApi((api) =>
+      api.addAdminFeature({
+        section: "analytics",
+        item: { id: "signups-report", name: "Signups", icon: "chart-bar" },
+        tabs: [
+          {
+            id: "report",
+            name: "Report",
+            route: "adminReports.show",
+            routeModels: ["signups"],
+          },
+          { id: "settings", name: "Settings", settings: ["title"] },
+        ],
+      })
+    );
+
+    await visit("/admin/reports/signups");
+
+    assert.dom(".d-page-header").exists({ count: 1 });
+    assert
+      .dom(
+        ".admin-feature-item[data-feature-id='signups-report'] .admin-report"
+      )
+      .exists();
+    assert.dom(".d-page-header__title").hasText("Signups");
+    assert.dom(".back-button").doesNotExist("the breadcrumbs lead back");
   });
 
   test("today's dashboard opens in the Dashboard tab", async function (assert) {
