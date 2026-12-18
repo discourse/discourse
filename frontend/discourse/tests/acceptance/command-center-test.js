@@ -241,7 +241,7 @@ acceptance("Command Center - Enabled", function (needs) {
         '[data-group="admin_settings"] [data-command-id="admin:setting:title"]'
       )
       .exists("shows matching site setting under Site settings group")
-      .hasAttribute("href", "/admin/config/about?filter=title");
+      .hasAttribute("href", "/admin/all-settings?filter=title");
 
     await fillIn(".command-center__input", "categories");
     await click('[data-command-id="nav:categories"]');

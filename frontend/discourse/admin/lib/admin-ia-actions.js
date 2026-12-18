@@ -145,12 +145,9 @@ function otherPages(user) {
   });
 }
 
-// Spike: the command center's admin pages in the new IA. `covered` holds
-// today's page URLs the features replace, so they aren't listed twice, and
-// `settingTitles` names each setting's home.
+// The command center's admin pages; `settingTitles` names each setting's home.
 export function featureSearchIndex(user, router) {
   const pages = [];
-  const covered = new Set();
 
   for (const section of visibleAdminIaSections(user)) {
     for (const item of section.items.filter((i) => !i.shortcut)) {
@@ -168,10 +165,6 @@ export function featureSearchIndex(user, router) {
       );
 
       for (const tab of item.tabs) {
-        const todaysUrl = pageUrl(tab, router);
-        if (todaysUrl) {
-          covered.add(todaysUrl.split("?")[0]);
-        }
         if (item.tabs.length > 1) {
           pages.push(
             featurePage(`${section.id}/${item.id}/${tab.id}`, {
@@ -179,7 +172,7 @@ export function featureSearchIndex(user, router) {
               description: tab.description ?? item.description,
               icon: item.icon,
               url: opensElsewhere(item, tab)
-                ? todaysUrl
+                ? pageUrl(tab, router)
                 : getURL(`/admin/features/${section.id}/${item.id}/${tab.id}`),
               keywords: [section.name, item.name, tab.name],
             })
@@ -192,5 +185,5 @@ export function featureSearchIndex(user, router) {
   const settingTitles = new Map(
     [...settingHomes()].map(([name, home]) => [name, home.title])
   );
-  return { pages: [...pages, ...otherPages(user)], covered, settingTitles };
+  return { pages: [...pages, ...otherPages(user)], settingTitles };
 }

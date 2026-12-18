@@ -1,7 +1,6 @@
 import { tracked } from "@glimmer/tracking";
 import { next } from "@ember/runloop";
 import { service } from "@ember/service";
-import AdminSearchModal from "discourse/admin/components/modal/admin-search";
 import { embeddedTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
 import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
 import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
@@ -16,7 +15,7 @@ export default class AdminRoute extends DiscourseRoute {
   @service currentUser;
   @service router;
   @service keyboardShortcuts;
-  @service modal;
+  @service commandCenter;
 
   @tracked initialSidebarState;
 
@@ -38,7 +37,7 @@ export default class AdminRoute extends DiscourseRoute {
     this.router.on("routeDidChange", this, this.redirectToEmbeddedTab);
     this.keyboardShortcuts.addShortcut(
       `${PLATFORM_KEY_MODIFIER}+/`,
-      (event) => this.showAdminSearchModal(event),
+      (event) => this.openAdminSearch(event),
       {
         global: true,
       }
@@ -59,7 +58,7 @@ export default class AdminRoute extends DiscourseRoute {
     this.controllerFor("application").set("showTop", true);
 
     this.keyboardShortcuts.unbind({
-      [`${PLATFORM_KEY_MODIFIER}+/`]: this.showAdminSearchModal,
+      [`${PLATFORM_KEY_MODIFIER}+/`]: this.openAdminSearch,
     });
 
     if (!transition?.to.name.startsWith("admin")) {
@@ -93,9 +92,9 @@ export default class AdminRoute extends DiscourseRoute {
     }
   }
 
-  showAdminSearchModal(event) {
+  openAdminSearch(event) {
     event.preventDefault();
     event.stopPropagation();
-    this.modal.show(AdminSearchModal);
+    this.commandCenter.open({ scope: "admin" });
   }
 }

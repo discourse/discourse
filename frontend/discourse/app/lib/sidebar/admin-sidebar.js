@@ -335,6 +335,17 @@ export function addAdminSidebarSectionLink(sectionName, link) {
   additionalAdminSidebarSectionLinks[sectionName].push(link);
 }
 
+// The sidebar's "Other" section: plugin admin pages and links no feature covers.
+export function adminOtherLinks({ router, currentUser, safeMode = false }) {
+  const sections = newNavigationSections({
+    router,
+    moderator: !currentUser.admin,
+    pluginLinks: safeMode ? [] : pluginAdminRouteLinks(router),
+    extraLinks: Object.values(additionalAdminSidebarSectionLinks).flat(),
+  });
+  return sections.find((section) => section.name === "other")?.links ?? [];
+}
+
 function pluginAdminRouteLinks(router) {
   const pluginLinks = (PreloadStore.get("visiblePlugins") || [])
     .filter((plugin) => {

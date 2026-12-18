@@ -2,7 +2,7 @@ import { waitForPromise } from "@ember/test-waiters";
 import { ajax } from "discourse/lib/ajax";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import {
-  buildAdminNavIndex,
+  buildOtherPages,
   formatAdminReportItem,
   formatAdminSettingItem,
   formatAdminThemeOrComponentItem,
@@ -73,7 +73,6 @@ function getAsyncCatalog(data, context) {
     return cached;
   }
 
-  const { settingPageMap, pluginsMap } = buildAdminNavIndex(context);
   const catalog = {
     data,
     index,
@@ -85,12 +84,7 @@ function getAsyncCatalog(data, context) {
       formatAdminUpcomingChangeItem
     ),
     settings: (data?.settings || []).map((setting) =>
-      formatAdminSettingItem(setting, {
-        router: context.router,
-        pluginsMap,
-        settingPageMap,
-        settingTitles: index?.settingTitles,
-      })
+      formatAdminSettingItem(setting, { settingTitles: index?.settingTitles })
     ),
   };
 
@@ -190,10 +184,7 @@ function newNavigationPages(context, index) {
     return cached.pages;
   }
 
-  const todaysPages = buildAdminNavIndex(context).pages.filter(
-    (page) => !index.covered.has(page.url?.split("?")[0])
-  );
-  const pages = [...index.pages, ...todaysPages];
+  const pages = [...index.pages, ...buildOtherPages(context)];
   context.sessionCache?.set("adminFeaturePages", { index, pages });
   return pages;
 }
@@ -209,9 +200,7 @@ export const adminNavProvider = {
     }
 
     const index = featureIndex(context);
-    return index
-      ? newNavigationPages(context, index)
-      : buildAdminNavIndex(context).pages;
+    return index ? newNavigationPages(context, index) : [];
   },
 };
 
