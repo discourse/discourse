@@ -815,22 +815,22 @@ class Topic < ActiveRecord::Base
 
     return [] if search_data.blank?
 
-    tsquery = Search.set_tsquery_weight_filter(search_data, "A")
-
-    if raw.present?
-      cooked =
-        SearchIndexer::HtmlScrubber.scrub(PrettyText.cook(raw[0...MAX_SIMILAR_BODY_LENGTH].strip))
-
-      prepared_data = cooked.present? && Search.prepare_data(cooked)
-
-      if prepared_data.present?
-        raw_tsquery = Search.set_tsquery_weight_filter(prepared_data, "B")
-
-        tsquery = "#{tsquery} & #{raw_tsquery}"
+    prepared_data =
+      if raw.present?
+        cooked =
+          SearchIndexer::HtmlScrubber.scrub(PrettyText.cook(raw[0...MAX_SIMILAR_BODY_LENGTH].strip))
+        cooked.present? ? Search.prepare_data(cooked) : nil
       end
-    end
 
-    tsquery = Search.to_tsquery(term: tsquery, joiner: "|")
+    tsquery =
+      Search.ts_query(
+        term: search_data,
+        weight_filter: "A",
+        joiner: "|",
+        param: :title,
+        extra_term: prepared_data,
+        extra_weight_filter: "B",
+      )
 
     guardian = Guardian.new(user)
 
