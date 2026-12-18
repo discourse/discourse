@@ -459,6 +459,10 @@ en:
         create_category: "Create category"
         create_tag: "Create tag"
         delete_category: "Delete category"
+        get_review_queue_count: "Count review queue"
+        get_reviewable: "Get review queue item"
+        get_post_revision: "Get post revision"
+        get_user_moderation_summary: "Get user moderation summary"
         edit_category: "Update category"
         edit_tag: "Update tag"
         find_category: "Find categories"
@@ -1179,6 +1183,10 @@ en:
         discourse_get_user_summary: "Get user summary"
         discourse_list_user_posts: "List user posts"
         list_reviewables: "List review queue"
+        discourse_get_review_queue_count: "Count review queue"
+        discourse_get_reviewable: "Get review queue item"
+        discourse_get_post_revision: "Get post revision"
+        discourse_get_user_moderation_summary: "Get user moderation summary"
         perform_reviewable_action: "Review queue action"
         add_reviewable_note: "Add review queue note"
         assign: "Assign topic"
@@ -1274,6 +1282,10 @@ en:
         discourse_get_user_summary: "Read a user's activity summary"
         discourse_list_user_posts: "List a user's topics and replies"
         list_reviewables: "List pending review queue items with optional filtering"
+        discourse_get_review_queue_count: "Count the pending items in the review queue"
+        discourse_get_reviewable: "Read one review queue item"
+        discourse_get_post_revision: "Read one revision of a post"
+        discourse_get_user_moderation_summary: "Read a user's moderation history"
         perform_reviewable_action: "Perform an action on a review queue item"
         add_reviewable_note: "Add a note to a review queue item"
         assign: "Assign or unassign a topic to a user or group"
@@ -1360,6 +1372,10 @@ en:
         discourse_get_user_summary: "Read the activity summary of %{username}"
         discourse_list_user_posts: "Listed the posts of %{username}"
         list_reviewables: "Listing review queue items (type: %{type})"
+        discourse_get_review_queue_count: "Counted the review queue"
+        discourse_get_reviewable: "Read review queue item %{reviewable_id}"
+        discourse_get_post_revision: "Read a revision of post %{post_id}"
+        discourse_get_user_moderation_summary: "Read the moderation history of %{username}"
         perform_reviewable_action: "Performing %{action} on reviewable %{reviewable_id}"
         add_reviewable_note: "Adding note to reviewable %{reviewable_id}"
         assign: "Assigning topic %{topic_id} (assigned: %{assigned})"
@@ -1662,6 +1678,9 @@ en:
           action_failed: "Failed to update the solved status."
         success: "Solved status updated successfully."
 
+      review_queue:
+        errors:
+          not_allowed: "This review information isn't available to the requester."
       list_reviewables:
         errors:
           not_allowed: "You are not allowed to view the review queue"
