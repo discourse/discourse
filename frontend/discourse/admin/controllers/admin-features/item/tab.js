@@ -11,6 +11,7 @@ export default class AdminFeaturesItemTabController extends Controller {
   @service router;
 
   @tracked end_date = null;
+  @tracked field = null;
   @tracked filter = null;
   @tracked filters = null;
   @tracked list = null;
@@ -27,6 +28,7 @@ export default class AdminFeaturesItemTabController extends Controller {
 
   queryParams = [
     "end_date",
+    "field",
     "filter",
     "filters",
     "list",

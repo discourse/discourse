@@ -11,9 +11,8 @@ const OUTSIDE_ADMIN = [
   "setup-wizard/setup-wizard",
 ];
 
-// Admin pages that still open on their own, with their own breadcrumb and
-// URL. Remove a tab from here once it renders inside its feature page.
-const NOT_IN_PLACE_YET = ["all-settings/settings", "email-settings/appearance"];
+// All settings is its own page by design: every setting, filtered by tab.
+const OWN_PAGE = ["all-settings/settings"];
 
 const items = ADMIN_IA_SECTIONS.flatMap((section) => section.items);
 
@@ -27,6 +26,6 @@ module("Unit | Lib | admin IA coherence", function () {
       )
       .sort();
 
-    assert.deepEqual(leaving, [...OUTSIDE_ADMIN, ...NOT_IN_PLACE_YET].sort());
+    assert.deepEqual(leaving, [...OUTSIDE_ADMIN, ...OWN_PAGE].sort());
   });
 });

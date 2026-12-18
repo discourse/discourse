@@ -7,6 +7,7 @@ import {
   setupTabSettings,
   translationShortcut,
 } from "discourse/tests/helpers/admin-ia-helpers";
+import { fillInCodeEditor } from "discourse/tests/helpers/code-editor-helper";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
@@ -294,6 +295,35 @@ acceptance("Admin - new navigation (spike)", function (needs) {
 
     assert.strictEqual(currentURL(), `${tabUrl}?overridden=true&q=Test`);
     assert.dom(".site-text:not(.overridden)").doesNotExist();
+  });
+
+  test("email appearance edits in its tab and asks before leaving unsaved", async function (assert) {
+    pretender.get("/admin/customize/email_style", () =>
+      response({
+        email_style: {
+          id: "email-style",
+          html: "<div>%{email_content}</div>",
+          css: "",
+        },
+      })
+    );
+    const tabUrl = "/admin/features/your-site/email-settings/appearance";
+
+    await visit(`${tabUrl}?field=css`);
+    assert
+      .dom(
+        ".admin-feature-item .email-styles-editor, .admin-feature-item .code-editor"
+      )
+      .exists();
+    await fillInCodeEditor(".code-editor", "h1 { color: red; }");
+
+    await click(".admin-email-appearance__fields input[value='html']");
+    assert.strictEqual(currentURL(), tabUrl, "switching field doesn't ask");
+
+    await click(".sidebar-section-link[data-link-name='admin_ia_home']");
+    assert.dom(".dialog-body").exists("leaving with unsaved changes asks");
+    await click(".dialog-footer .btn-default");
+    assert.strictEqual(currentURL(), tabUrl, "staying keeps the edits");
   });
 
   test("today's reports list opens in the Reports tab", async function (assert) {
