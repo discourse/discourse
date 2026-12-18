@@ -814,12 +814,6 @@ acceptance("Admin - MCP", function (needs) {
       "the access route loads directly"
     );
     assert
-      .dom(".admin-mcp-tabs__access")
-      .hasText(
-        i18n("admin.config.mcp.tabs.access"),
-        "the access tab is selected"
-      );
-    assert
       .dom(".admin-mcp__access-section > .d-page-subheader h2")
       .hasText(
         i18n("admin.config.mcp.access.title"),
@@ -944,12 +938,6 @@ acceptance("Admin - MCP", function (needs) {
     await visit("/admin/config/mcp/authorizations");
 
     assert
-      .dom(".admin-mcp-tabs__authorizations")
-      .hasText(
-        i18n("admin.config.mcp.tabs.authorizations"),
-        "the tab names the OAuth records"
-      );
-    assert
       .dom(".admin-mcp h2")
       .hasText(
         i18n("admin.config.mcp.authorizations.title"),
@@ -1062,7 +1050,7 @@ acceptance("Admin - MCP", function (needs) {
     try {
       await visit("/admin/config/mcp/clients");
       await observations
-        .find(({ element }) => element.closest(".admin-mcp__load-more"))
+        .findLast(({ element }) => element.closest(".admin-mcp__load-more"))
         .trigger();
       await waitUntil(() =>
         clientRequests.some((request) => request.cursor === "7")
@@ -1204,7 +1192,7 @@ acceptance("Admin - MCP", function (needs) {
         .exists("automatic loading is enabled while a cursor is present");
 
       await observations
-        .find(({ element }) => element.closest(".admin-mcp__load-more"))
+        .findLast(({ element }) => element.closest(".admin-mcp__load-more"))
         .trigger();
 
       await waitUntil(() =>
@@ -1334,12 +1322,6 @@ acceptance("Admin - MCP", function (needs) {
   test("groups primitives by scope, provider, and type", async function (assert) {
     await visit("/admin/config/mcp/capabilities");
 
-    assert
-      .dom(".admin-mcp-tabs__capabilities")
-      .hasText(
-        i18n("admin.config.mcp.tabs.capabilities"),
-        "the capabilities tab uses the MCP term"
-      );
     assert
       .dom(".admin-mcp h2")
       .hasText(
@@ -1515,7 +1497,7 @@ acceptance("Admin - MCP", function (needs) {
         "the save action stops floating after the change is undone"
       );
 
-    await click(".admin-mcp-tabs__access a");
+    await click('a[href="/admin/features/developers/mcp-server/access"]');
 
     assert.strictEqual(
       currentURL(),

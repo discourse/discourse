@@ -7,7 +7,6 @@
 import AdminAboutYourSiteForm from "discourse/admin/components/admin-about-your-site-form";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import Components from "discourse/admin/components/admin-config-areas/components";
-import EmojisList from "discourse/admin/components/admin-config-areas/emojis-list";
 import FlagsSwitch from "discourse/admin/components/admin-config-areas/flags-switch";
 import AdminEmailAdvancedTest from "discourse/admin/components/admin-email-advanced-test";
 import AdminEmailServerSettings from "discourse/admin/components/admin-email-server-settings";
@@ -24,6 +23,7 @@ import AdminFeatureEmailAppearance from "discourse/admin/components/admin-featur
 import AdminFeatureEmailPreview from "discourse/admin/components/admin-feature-email-preview";
 import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
 import AdminFeatureEmbedding from "discourse/admin/components/admin-feature-embedding";
+import AdminFeatureEmoji from "discourse/admin/components/admin-feature-emoji";
 import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
 import AdminFeatureMcp from "discourse/admin/components/admin-feature-mcp";
@@ -192,7 +192,10 @@ const ADMIN_IA_FORMS = {
     component: embedding("crawlers"),
     embedsPage: true,
   },
-  "emoji-and-reactions/emoji": { component: EmojisList, embedsPage: true },
+  "emoji-and-reactions/emoji": {
+    component: AdminFeatureEmoji,
+    embedsPage: true,
+  },
   "localization/site-texts": {
     component: AdminFeatureSiteTexts,
     embedsPage: true,
