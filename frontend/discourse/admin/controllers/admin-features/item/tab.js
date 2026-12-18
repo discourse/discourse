@@ -10,6 +10,8 @@ import { service } from "@ember/service";
 export default class AdminFeaturesItemTabController extends Controller {
   @service router;
 
+  @tracked account_type = null;
+  @tracked activation = null;
   @tracked address = null;
   @tracked asc = null;
   @tracked changeNamesFilter = null;
@@ -54,6 +56,8 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked uses_default = null;
 
   queryParams = [
+    "account_type",
+    "activation",
     "address",
     "asc",
     "changeNamesFilter",

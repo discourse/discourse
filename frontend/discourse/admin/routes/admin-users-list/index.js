@@ -1,10 +1,5 @@
-import { service } from "@ember/service";
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminUsersListIndexRoute extends DiscourseRoute {
-  @service router;
-
-  beforeModel() {
-    this.router.transitionTo("adminUsersList.show", "active");
-  }
+export default class AdminUsersListIndexRoute extends FeatureTabRedirectRoute {
+  featureTab = ["people", "users", "all-users"];
 }

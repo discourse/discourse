@@ -211,7 +211,7 @@ acceptance("Admin - New bot", function (needs) {
     );
 
     await click(".back-button");
-    await click(".admin-users-tabs__active a");
+    await click(".admin-feature-users__lists input[value='active']");
     assert
       .dom(NEW_BOT_BUTTON)
       .doesNotExist("other user lists have no creation action");
@@ -439,7 +439,7 @@ acceptance("Admin - New bot", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/users/list/bots?order=created",
+      "/admin/features/people/users/all-users?list=bots&order=created",
       "back returns to newest-first Bots"
     );
   });
@@ -592,7 +592,7 @@ acceptance("Admin - New bot", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/users/list/bots",
+      "/admin/features/people/users/all-users?list=bots",
       "discarding the draft returns to Bots"
     );
     assert.strictEqual(payloads.length, 0, "back does not create an account");
@@ -616,7 +616,7 @@ acceptance("Admin - New bot", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/users/list/bots",
+      "/admin/features/people/users/all-users?list=bots",
       "cancel returns to Bots after discarding the draft"
     );
     assert.strictEqual(payloads.length, 0, "cancel does not create an account");
@@ -636,7 +636,7 @@ acceptance("Admin - New bot", function (needs) {
         .dom(".back-button")
         .hasAttribute(
           "href",
-          `${prefix}/admin/users/list/bots?username=old_bot`,
+          `${prefix}/admin/users/list/bots`,
           "router-generated links include the subfolder"
         );
       const form = formKit(FORM);
@@ -647,7 +647,7 @@ acceptance("Admin - New bot", function (needs) {
 
       assert.strictEqual(
         currentURL(),
-        "/admin/users/list/bots?order=created",
+        "/admin/features/people/users/all-users?list=bots&order=created",
         "stale query parameters are removed"
       );
       const query = listQueries.at(-1);
@@ -748,8 +748,8 @@ acceptance("Admin - New bot - moderator", function (needs) {
   test("moderators can list bots but cannot see the creation action", async function (assert) {
     await visit("/admin/users/list/bots");
     assert
-      .dom(".admin-users-tabs__bots")
-      .exists("moderators can access the Bots list");
+      .dom(".admin-feature-users__lists input[value='bots']")
+      .isChecked("moderators can access the Bots list");
     assert
       .dom(NEW_BOT_BUTTON)
       .doesNotExist("moderators have no creation action");

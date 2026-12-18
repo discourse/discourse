@@ -641,7 +641,7 @@ acceptance("Admin - Users List", function (needs) {
     assert.dom(".users-list .user").exists({ count: 2 }, "reloads all users");
     assert.strictEqual(
       currentURL(),
-      "/admin/users/list/new?order=username",
+      "/admin/features/people/users/all-users?list=new&order=username",
       "clears both legacy search and activation while preserving sorting"
     );
   });
@@ -846,7 +846,7 @@ acceptance("Admin - Users List - staff account types", function (needs) {
     );
     assert.strictEqual(
       currentURL(),
-      "/admin/users/list/staff?order=username",
+      "/admin/features/people/users/all-users?list=staff&order=username",
       "clears all filter parameters while preserving sorting"
     );
 
@@ -915,13 +915,13 @@ acceptance("Admin - Users List - staff account types", function (needs) {
       "keeps the search when changing account type"
     );
 
-    await click(".admin-users-tabs__new a");
+    await click(".admin-feature-users__lists input[value='new']");
 
     assert
       .dom(".d-filter-controls__dropdown")
       .hasValue("all", "shows the activation filter");
 
-    await click(".admin-users-tabs__staff a");
+    await click(".admin-feature-users__lists input[value='staff']");
 
     assert
       .dom(".d-filter-controls__dropdown")

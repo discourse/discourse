@@ -44,9 +44,15 @@ export default class AdminFeatureUsers extends Component {
 
   @action
   selectList(value) {
+    // Like today's list tabs, another list starts unfiltered and unsorted.
     this.args.onChangeQueryParams({
       list: value === "active" ? null : value,
       filter: null,
+      username: null,
+      order: null,
+      asc: null,
+      account_type: null,
+      activation: null,
     });
   }
 

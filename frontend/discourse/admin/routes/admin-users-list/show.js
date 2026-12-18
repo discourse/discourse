@@ -1,23 +1,21 @@
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminUsersListShowRoute extends DiscourseRoute {
+// /admin/users/list/:filter opens People › Users › All users with that list
+// (its `list` query param; active is the default) and today's filters.
+export default class AdminUsersListShowRoute extends FeatureTabRedirectRoute {
+  featureTab = ["people", "users", "all-users"];
+
   queryParams = {
-    username: { refreshModel: true },
+    username: { replace: true },
+    filter: { replace: true },
+    order: { replace: true },
+    asc: { replace: true },
+    account_type: { replace: true },
+    activation: { replace: true },
   };
 
-  setupController(controller, model, transition) {
-    super.setupController(...arguments);
-
-    const { queryParams } = transition.to;
-
-    // a new object on every setup remounts the list with fresh state
-    controller.list = {
-      query: transition.to.params.filter,
-      filter: queryParams.filter ?? queryParams.username,
-      order: queryParams.order,
-      asc: queryParams.asc,
-      accountType: queryParams.account_type,
-      activation: queryParams.activation,
-    };
+  extraQueryParams(transition) {
+    const list = transition.to.params.filter;
+    return { list: list === "active" ? null : list };
   }
 }

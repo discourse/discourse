@@ -42,6 +42,9 @@ const REDIRECTS = [
   "adminProblemChecks.index",
   "adminSiteText.index",
   "adminUserFields.index",
+  "adminUsers.index",
+  "adminUsersList.index",
+  "adminUsersList.show",
   "adminWatchedWords.index",
   "adminWebHooks.index",
 ];
@@ -295,16 +298,23 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
         { filters: { target_user: "bob" } },
         `/admin/features/moderation/logs-and-screening/staff-actions?filters=${encodeURIComponent('{"target_user":"bob"}')}`,
       ],
+      "adminUsersList.show": [
+        { username: "bob" },
+        "/admin/features/people/users/all-users?username=bob&list=new",
+        { filter: "new" },
+      ],
       "adminSearchLogs.index": [
         { period: "weekly" },
         "/admin/features/moderation/logs-and-screening/search-logs?period=weekly",
       ],
     };
-    for (const [name, [queryParams, url]] of Object.entries(links)) {
+    for (const [name, [queryParams, url, params = {}]] of Object.entries(
+      links
+    )) {
       const route = this.owner.lookup(`route:${name}`);
       const replaceWith = sinon.stub(route.router, "replaceWith");
 
-      route.beforeModel({ to: { ...routeInfo(name), queryParams } });
+      route.beforeModel({ to: { ...routeInfo(name), queryParams, params } });
 
       assert.strictEqual(replaceWith.firstCall.args[0], url, name);
       replaceWith.restore();

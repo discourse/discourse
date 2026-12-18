@@ -17,6 +17,13 @@ export default class FeatureTabRedirectRoute extends DiscourseRoute {
   // covers a parent route.
   ownPageOnly = false;
 
+  // Params the tab reads that today's URL holds elsewhere (e.g. a path
+  // segment), added to the query string.
+  // eslint-disable-next-line no-unused-vars
+  extraQueryParams(transition) {
+    return {};
+  }
+
   beforeModel(transition) {
     const featureTab = this.featureTab.length
       ? this.featureTab
@@ -40,8 +47,17 @@ export default class FeatureTabRedirectRoute extends DiscourseRoute {
           ])
           .filter(([, value]) => value !== null && value !== undefined)
       ).toString();
+    const params = new URLSearchParams(query);
+    for (const [key, value] of Object.entries(
+      this.extraQueryParams(transition)
+    )) {
+      if (value !== null && value !== undefined) {
+        params.set(key, value);
+      }
+    }
     const url = `/admin/features/${featureTab.join("/")}`;
-    this.router.replaceWith(query ? `${url}?${query}` : url);
+    const search = params.toString();
+    this.router.replaceWith(search ? `${url}?${search}` : url);
   }
 }
 
