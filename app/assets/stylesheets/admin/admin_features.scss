@@ -263,6 +263,13 @@
   }
 }
 
+// A rule under the tabs would also run across the list of sections beside
+// the page.
+.admin-feature-item .d-page-header .d-nav-submenu {
+  margin-block-end: var(--space-4);
+  border-block-end: 0;
+}
+
 .admin-feature-status {
   display: flex;
   flex: 1;
