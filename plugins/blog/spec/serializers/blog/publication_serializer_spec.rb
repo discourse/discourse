@@ -94,7 +94,7 @@ RSpec.describe Blog::PublicationSerializer do
     schedule_blog_revision(publication, revision, admin)
 
     json = serialize
-    expect(json[:status]).to eq("scheduled")
+    expect(json).to include(status: "scheduled", scheduled_by: admin.username)
     expect(json[:submitted_revision]).to eq(
       id: revision.id,
       title: topic.title,

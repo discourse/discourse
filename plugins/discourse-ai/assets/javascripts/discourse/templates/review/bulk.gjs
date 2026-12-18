@@ -12,6 +12,7 @@ export default <template>
     @outcome={{@controller.outcome}}
     @refreshKey={{@controller.summaryRefreshKey}}
     @scoreType={{@controller.score_type}}
+    @showReasonFilter={{true}}
   />
   <AiReviewBulk
     @onApplied={{@controller.refreshSummary}}

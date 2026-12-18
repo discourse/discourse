@@ -262,17 +262,12 @@ ug:
         chat_channel_2: "[%{site_name}] %{channel_1} ۋە %{channel_2} دىكى يېڭى ئۇچۇر"
         chat_channel_and_dm: "[%{site_name}] %{channel} ۋە %{name} دىن كەلگەن يېڭى ئۇچۇر"
       unsubscribe: "سىز ئايرىلغاندا %{site_link} دىن بۇ سۆھبەتنىڭ خۇلاسىسى ئەۋەتىلدى. %{email_preferences_link} نى ئۆزگەرتىڭ ياكى %{unsubscribe_link} مۇشتەرىلىكتىن چېكىنىڭ."
-      unsubscribe_no_link: "سىز ئايرىلغاندا %{site_link} دىن بۇ سۆھبەتنىڭ خۇلاسىسى ئەۋەتىلدى. %{email_preferences_link} نى ئۆزگەرتىڭ."
       view_messages:
         one: "ئۇچۇرنى كۆرسەت"
         other: "%{count} ئۇچۇرنى كۆرسەت"
       view_more:
         one: "باشقا %{count} ئۇچۇرنى كۆرسەت"
         other: "باشقا %{count} ئۇچۇرنى كۆرسەت"
-  unsubscribe:
-    chat_summary:
-      never: ھەرگىز
-      when_away: ئايرىلغاندىلا
   category:
     cannot_delete:
       has_chat_channels: "بۇ سەھىپىنى ئۆچۈرگىلى بولمايدۇ، چۈنكى ئۇنىڭ سۆھبەت قانىلى بار."

@@ -602,7 +602,6 @@ nl:
         create_category: "Nieuwe categorie maken"
         change_topic_category: "Verplaats een topic naar een andere categorie"
         set_topic_timer: "Stel een timer in voor een topic om het te sluiten, te openen, te verwijderen of omhoog te plaatsen"
-        set_slow_mode: "Langzame modus voor een topic in- of uitschakelen"
         move_posts: "Verplaats berichten naar een nieuw of bestaand topic"
         grant_badge: "Ken een badge toe aan een gebruiker"
         list_reviewables: "Wachtende items in de beoordelingswachtrij zichtbaar maken met optionele filtering"

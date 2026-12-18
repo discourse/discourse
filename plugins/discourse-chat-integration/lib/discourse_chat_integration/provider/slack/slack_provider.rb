@@ -17,12 +17,6 @@ module DiscourseChatIntegration::Provider::SlackProvider
   CHANNEL_PARAMETERS = [{ key: "identifier", regex: '^[@#]?\S*$', unique: true }]
   ADDITIONAL_SITE_SETTINGS_REQUIRED = true
 
-  require_dependency "topic"
-  ::Topic.register_custom_field_type(
-    DiscourseChatIntegration::Provider::SlackProvider::THREAD_LEGACY,
-    :string,
-  )
-
   def self.setup(current_user, provider_site_settings = {})
     token = provider_site_settings[:chat_integration_slack_access_token].to_s.strip
     webhook_url = provider_site_settings[:chat_integration_slack_outbound_webhook_url].to_s.strip

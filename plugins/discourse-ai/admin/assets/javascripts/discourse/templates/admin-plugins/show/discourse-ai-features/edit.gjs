@@ -8,8 +8,9 @@ import { i18n } from "discourse-i18n";
 
 export default <template>
   <BackButton
-    @label="discourse_ai.features.back"
-    @route="adminPlugins.show.discourse-ai-features"
+    @label={{@controller.backLink.label}}
+    @query={{@controller.backLink.query}}
+    @route={{@controller.backLink.route}}
   />
   <div class="admin-config-area">
     <div class="admin-config-area__primary-content admin-ai-features-edit">

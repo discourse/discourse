@@ -46,15 +46,17 @@ RSpec.describe "Bulk applying suggested review actions" do
     expect(page).to have_css(".ai-scan-summary")
     expect(page).to have_css(".ai-suggested-action")
     expect(page).to have_no_link(href: "/review/settings")
-    expect(page).to have_no_css(".ai-scan-summary__controls")
+    expect(page).to have_no_css(".ai-scan-summary__instructions, .ai-scan-summary__scan-btn")
     find(".ai-review-bulk-nav-item a").click
 
     expect(page).to have_css(".ai-review-bulk__apply:disabled")
     expect(page).to have_css("#{row(edited)} .ai-review-bulk__checkbox:disabled")
-    expect(page).to have_css(
-      "#{row(edited)} .ai-review-bulk__open[href='/review/#{edited.id}']" \
-        "[aria-label='#{I18n.t("js.discourse_ai.review_bulk.blocked.needs_input")}']",
-    )
+    within(row(edited)) do
+      expect(page).to have_link(
+        I18n.t("reviewables.actions.agree_and_edit.title"),
+        href: "/review/#{edited.id}",
+      )
+    end
 
     find("#{row(hidden)} .ai-review-bulk__checkbox").click
     find("#{row(kept)} .ai-review-bulk__checkbox").click

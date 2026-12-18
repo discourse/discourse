@@ -53,6 +53,8 @@ fr:
       topic_already_in_column: "Ce sujet a déjà une carte dans cette colonne."
       invalid_assignee: "Impossible de trouver un utilisateur ou un groupe nommé « %{name} »."
       topic_does_not_match_constraints: "Ce sujet ne respecte pas les contraintes de catégorie et d'étiquette du tableau."
+      column_tags_not_applied: "Impossible d'appliquer les étiquettes de la colonne à ce sujet."
+      column_assignment_not_applied: "Impossible d'appliquer l'attribution de la colonne à ce sujet."
       topic_outside_column_retention_limit: "La colonne de destination ne conserve que les sujets les plus récemment actifs, et ce sujet dépasse cette limite."
       unknown_tag_name: "Nom d'étiquette inconnu : « %{tag_name} »"
       unknown_tag_names: "Noms d'étiquettes inconnus : %{tag_names}"

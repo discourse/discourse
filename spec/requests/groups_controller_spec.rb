@@ -3714,7 +3714,12 @@ RSpec.describe GroupsController do
         expect(response.status).to eq(200)
       end
 
-      it "filters the group history" do
+      it "rejects invalid history dates" do
+        get "/groups/#{group.name}/logs.json", params: { filters: { start_date: "invalid" } }
+        expect(response.status).to eq(400)
+      end
+
+      it "returns all available actions even when filtering the group history" do
         GroupActionLogger.new(admin, group).log_add_user_to_group(user)
         GroupActionLogger.new(admin, group).log_remove_user_from_group(user)
 
@@ -3727,6 +3732,9 @@ RSpec.describe GroupsController do
 
         expect(response.status).to eq(200)
 
+        expect(response.parsed_body["actions"]).to match_array(
+          GroupHistory.actions.keys.map(&:to_s),
+        )
         logs = response.parsed_body["logs"]
 
         expect(logs.count).to eq(1)

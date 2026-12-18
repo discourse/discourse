@@ -18,6 +18,12 @@ If a task requires a change to the framework, check the **JSON:API Kit** section
 - Use `pnpm` for JavaScript, `bundle` for Ruby
 - Use helpers in bin over bundle exec (bin/rspec, bin/rake, bin/lint)
 
+### Plugins
+- In development, a code reload replaces core classes, so a change a plugin makes to one only at boot is lost on the first reload
+- Change core classes through the `Plugin::Instance` APIs (`lib/plugin/instance.rb`), which apply the change again after a reload
+- When no API fits, wrap the change in `reloadable_patch { ... }` (`plugin.reloadable_patch` outside `plugin.rb`) rather than calling the core class directly (`Post.prepend`, `TopicView.on_preload`, `TopicQuery.add_custom_filter`)
+- `require_relative` runs a file once: a file that registers something on a reloadable class has to be loaded again inside `reloadable_patch`
+
 ### JavaScript and UI
 - No empty backing classes for template-only components unless requested
 - Build UI from the ui-kit primitives (`frontend/discourse/app/ui-kit`: `d-*` components, `helpers/`, `modifiers/`) rather than hand-rolling controls, layout, or behaviour; new shared, domain-free primitives go there. See ./docs/developer-guides/docs/03-code-internals/02-ui-kit.md

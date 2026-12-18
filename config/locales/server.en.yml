@@ -927,7 +927,16 @@ en:
   removed_direct_reply_full_quotes: "Automatically removed quote of whole previous post."
   watched_words_auto_tag: "Automatically tagged topic"
   create_pm_on_existing_topic: "Sorry, you can't create a PM on an existing topic."
-  slow_mode_enabled: "This topic is in slow mode."
+  slow_mode_enabled: "This topic is in slow mode. You can post again in %{time}."
+  slow_mode:
+    invalid_groups: "One or more selected groups could not be found."
+    staff_only_groups: "Slow mode on this topic is limited to groups you can't see. Ask an admin to change it."
+    restricted_groups: "Only members of %{groups} can reply while slow mode is on."
+    restricted_certain_groups: "Only certain groups can reply while slow mode is on."
+    groups_list:
+      words_connector: ", "
+      two_words_connector: " or "
+      last_word_connector: ", or "
 
   just_posted_that: "is too similar to what you recently posted"
   invalid_characters: "contains invalid characters"
@@ -3563,6 +3572,7 @@ en:
     results_page: "Search results for '%{term}'"
     audio: "[audio]"
     video: "[video]"
+    term_too_long: "Your search query is too long. Please shorten it and try again."
 
   posts_filter:
     description:
@@ -6845,7 +6855,7 @@ en:
         complete: "Topic approved and restored."
       approve_and_unhide:
         title: "Yes"
-        action_title: "Approve and unhide post"
+        action_title: "Approve and unhide"
         complete: "Post approved and unhidden"
       silence_user:
         title: "Silence user"

@@ -320,7 +320,8 @@ sv:
       title: "AI"
       apply_review_suggestion: "Utför AI-förslaget: %{action}"
       review_assessment:
-        custom_instructions: "Anpassade instruktioner"
+        show_details: "Detaljer"
+        action: "Åtgärd"
         outcome_not_spam: "Ej skräppost"
         outcome_spam: "Skräppost"
         outcome_inappropriate: "Olämpligt"
@@ -331,17 +332,11 @@ sv:
           other: "Utför %{count} föreslagna åtgärder"
         refresh: "Uppdatera"
         select_item: "Markera granskningsobjekt %{id}"
-        untitled: "Granskningsobjekt %{id}"
         confirm:
           one: "Utför den föreslagna åtgärden för %{count} granskningsobjekt?"
           other: "Utför de föreslagna åtgärderna för %{count} granskningsobjekt?"
         columns:
           item: "Objekt"
-          user: "Användare"
-          reason: "Anledning"
-          created: "Skapad"
-          action: "Föreslagen åtgärd"
-          status: "Status"
         status:
           applying: "Tillämpar…"
           applied: "Utförd"
@@ -352,6 +347,7 @@ sv:
         updated: "Klassificeringen har uppdaterats"
         no_suggestion: "AI kunde inte föreslå någon klassificering"
       review_scan:
+        all: "Alla"
         pagination:
           previous: "Föregående"
           next: "Nästa"
@@ -1654,7 +1650,6 @@ sv:
           tree: "Trädvy"
           depth_map: "Djupkarta"
         activity:
-          views: "Visningar"
           posts: "Inlägg"
           topics: "Ämnen"
           negative: "Negativ"

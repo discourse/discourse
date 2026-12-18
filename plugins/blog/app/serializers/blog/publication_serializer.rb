@@ -48,6 +48,7 @@ module ::Blog
                :approved_revision,
                :scheduled_revision,
                :scheduled_at,
+               :scheduled_by,
                :schedule_error
 
     def id
@@ -232,6 +233,10 @@ module ::Blog
 
     def scheduled_revision
       serialize_revision(object.scheduled_revision)
+    end
+
+    def scheduled_by
+      object.scheduler&.username
     end
 
     private

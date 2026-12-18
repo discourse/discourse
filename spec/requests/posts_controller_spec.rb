@@ -3293,25 +3293,43 @@ RSpec.describe PostsController do
       context "when topic is in slow mode" do
         fab!(:slow_topic) { Fabricate(:topic, slow_mode_seconds: 86_400) }
 
-        it "enforces slow mode even when auto_track is false" do
+        it "enforces slow mode cooldown and group restrictions with specific error messages" do
+          freeze_time do
+            post "/posts.json",
+                 params: {
+                   raw: "this is the first reply in slow mode",
+                   topic_id: slow_topic.id,
+                   auto_track: false,
+                 }
+
+            expect(response.status).to eq(200)
+
+            post "/posts.json",
+                 params: {
+                   raw: "this is the second reply in slow mode bypassing",
+                   topic_id: slow_topic.id,
+                   auto_track: false,
+                 }
+
+            expect(response.status).to eq(422)
+            expect(response.parsed_body["errors"]).to include(
+              I18n.t(:slow_mode_enabled, time: RateLimiter.time_left(86_400)),
+            )
+          end
+
+          allowed_group = Fabricate(:group)
+          TopicSlowMode.create!(topic: slow_topic, allowed_group_ids: [allowed_group.id])
+
           post "/posts.json",
                params: {
-                 raw: "this is the first reply in slow mode",
+                 raw: "replying while restricted to another group",
                  topic_id: slow_topic.id,
-                 auto_track: false,
-               }
-
-          expect(response.status).to eq(200)
-
-          post "/posts.json",
-               params: {
-                 raw: "this is the second reply in slow mode bypassing",
-                 topic_id: slow_topic.id,
-                 auto_track: false,
                }
 
           expect(response.status).to eq(422)
-          expect(response.parsed_body["errors"]).to include(I18n.t(:slow_mode_enabled))
+          expect(response.parsed_body["errors"]).to include(
+            I18n.t("slow_mode.restricted_groups", groups: allowed_group.name),
+          )
         end
 
         it "does not create a TopicUser record when auto_track is false" do
