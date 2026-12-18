@@ -5,6 +5,9 @@ import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import VersionCheck from "discourse/admin/models/version-check";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import lazyHash from "discourse/helpers/lazy-hash";
 import { recentPages } from "discourse/lib/admin-features-pages";
 import { ajax } from "discourse/lib/ajax";
 import { relativeAge } from "discourse/lib/formatter";
@@ -37,6 +40,7 @@ export default class AdminHome extends Component {
 
   @tracked health = null;
   @tracked suggestions = [];
+  @tracked versionCheck = null;
 
   constructor() {
     super(...arguments);
@@ -98,6 +102,9 @@ export default class AdminHome extends Component {
       const result = await ajax("/admin/features/explore.json");
       this.suggestions = result.suggestions;
       this.health = result.health;
+      this.versionCheck = result.version
+        ? new VersionCheck(result.version)
+        : null;
     } catch {
       // Explore still shows new features without the suggestions.
     }
@@ -112,6 +119,13 @@ export default class AdminHome extends Component {
         @icon="magnifying-glass"
         @label="admin.new_navigation.home.search"
       />
+
+      {{#if this.versionCheck}}
+        <PluginOutlet
+          @name="admin-upgrade-header"
+          @outletArgs={{lazyHash versionCheck=this.versionCheck}}
+        />
+      {{/if}}
 
       {{#if this.healthItems.length}}
         <ul

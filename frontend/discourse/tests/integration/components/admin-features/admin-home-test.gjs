@@ -1,6 +1,7 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupPluginFeatures } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -44,6 +45,26 @@ module("Integration | Component | AdminHome", function (hooks) {
       .dom("[data-health='review']")
       .hasText(i18n("admin.new_navigation.home.review", { count: 1 }))
       .hasAttribute("href", "/review");
+  });
+
+  test("passes the version check to the update notice outlet", async function (assert) {
+    withPluginApi((api) =>
+      api.renderInOutlet(
+        "admin-upgrade-header",
+        <template>
+          <span class="test-update-notice">
+            {{@outletArgs.versionCheck.latest_version}}
+          </span>
+        </template>
+      )
+    );
+    pretender.get("/admin/features/explore.json", () =>
+      response({ suggestions: [], version: { latest_version: "2026.12.0" } })
+    );
+
+    await render(<template><AdminHome /></template>);
+
+    assert.dom(".test-update-notice").hasText("2026.12.0");
   });
 
   test("Explore still suggests new features when suggestions fail", async function (assert) {
