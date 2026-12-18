@@ -158,6 +158,8 @@ module DiscourseAi
             Tools::SetCategoryPermissions,
             Tools::DeleteCategory,
             Tools::ChangeTopicCategory,
+            Tools::ListTagGroups,
+            Tools::GetTagGroup,
             Tools::SetTopicTimer,
             Tools::SetSlowMode,
             Tools::MovePosts,
@@ -167,6 +169,10 @@ module DiscourseAi
             Tools::ListGroupMembers,
             Tools::ListGroupPosts,
             Tools::ListReviewables,
+            Tools::GetReviewQueueCount,
+            Tools::GetReviewable,
+            Tools::GetPostRevision,
+            Tools::GetUserModerationSummary,
             Tools::PerformReviewableAction,
             Tools::AddReviewableNote,
             Tools::DbSchema,
@@ -222,6 +228,7 @@ module DiscourseAi
             tools << Tools::CreateTag
             tools << Tools::EditTag
             tools << Tools::ChangeTopicTags
+            tools << Tools::SearchTagGroups
           end
 
           # Image generation tools - use custom UI-configured tools

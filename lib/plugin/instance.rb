@@ -691,6 +691,23 @@ class Plugin::Instance
     DiscoursePluginRegistry.groups_callback_for_users_search_controller_action[callback] = block
   end
 
+  def reloadable_patch(plugin = self)
+    if Rails.env.development? && defined?(ActiveSupport::Reloader)
+      unloaded = false
+      ActiveSupport::Reloader.before_class_unload { unloaded = true }
+      ActiveSupport::Reloader.to_prepare do
+        next if !unloaded
+
+        # reload the patch
+        yield plugin
+        unloaded = false
+      end
+    end
+
+    # apply the patch
+    yield plugin
+  end
+
   # Add validation method but check that the plugin is enabled
   def validate(klass, name, &block)
     class_name = klass.to_s.classify
@@ -2059,23 +2076,6 @@ class Plugin::Instance
       ensure_directory(path)
       File.open(path, "w") { |f| f.write(contents) }
     end
-  end
-
-  def reloadable_patch(plugin = self)
-    if Rails.env.development? && defined?(ActiveSupport::Reloader)
-      unloaded = false
-      ActiveSupport::Reloader.before_class_unload { unloaded = true }
-      ActiveSupport::Reloader.to_prepare do
-        next if !unloaded
-
-        # reload the patch
-        yield plugin
-        unloaded = false
-      end
-    end
-
-    # apply the patch
-    yield plugin
   end
 
   def valid_locale?(custom_locale)
