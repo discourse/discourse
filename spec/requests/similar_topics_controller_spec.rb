@@ -35,6 +35,9 @@ RSpec.describe SimilarTopicsController do
 
       get "/topics/similar_to.json", params: { title: too_many_words, raw: raw }
       expect(response.status).to eq(400)
+      expect(response.parsed_body["errors"]).to contain_exactly(
+        I18n.t("invalid_params", message: I18n.t("search.term_too_long")),
+      )
     end
 
     it "returns no results if the title length is below the minimum" do
