@@ -3709,7 +3709,7 @@ RSpec.describe PostsController do
         expect(response.status).to eq(422)
       end
 
-      it "doesn't allow to create topics with featured links if featured links are disabled in settings" do
+      it "reports when featured links are disabled site-wide" do
         SiteSetting.topic_featured_link_enabled = false
         sign_in(user_trust_level_1)
 
@@ -3721,9 +3721,12 @@ RSpec.describe PostsController do
              }
 
         expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          "Featured links are disabled on this site.",
+        )
       end
 
-      it "doesn't allow to create topics with featured links in the category with forbidden feature links" do
+      it "reports when the category disallows featured links" do
         category = Fabricate(:category, topic_featured_link_allowed: false)
         sign_in(user_trust_level_1)
 
@@ -3736,6 +3739,9 @@ RSpec.describe PostsController do
              }
 
         expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          "Featured Link is not allowed in this category.",
+        )
       end
     end
 
