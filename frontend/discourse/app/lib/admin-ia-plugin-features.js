@@ -33,11 +33,12 @@ const pluginTab = (itemId, tab) => ({
   ),
 });
 
-function feature({ section, after, item, tabs = [] }) {
+function feature({ section, after, before, item, tabs = [] }) {
   const pluginTabs = tabs.map((tab) => pluginTab(item.id, tab));
   return {
     section,
     after,
+    before,
     item: {
       ...item,
       moderator: item.moderator || pluginTabs.some((tab) => tab.moderator),
@@ -191,8 +192,9 @@ function navItems(section, pluginTabs) {
   });
   return placeAfter(
     items,
-    pluginFeatures(section.id).map(({ after, item }) => ({
+    pluginFeatures(section.id).map(({ after, before, item }) => ({
       after,
+      before,
       entry: item,
     }))
   ).filter((item) => item.shortcut || (!item.empty && item.tabs?.length !== 0));

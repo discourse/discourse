@@ -101,8 +101,9 @@ export function adminIaSections() {
   const sections = ADMIN_IA_SECTIONS.map((section) => {
     const items = placeAfter(
       section.items.map((item) => withoutSamePageTabs(withPluginTabs(item))),
-      pluginFeatures(section.id).map(({ after, item }) => ({
+      pluginFeatures(section.id).map(({ after, before, item }) => ({
         after,
+        before,
         entry: item,
       }))
     )

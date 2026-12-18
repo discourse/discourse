@@ -95,6 +95,13 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.strictEqual(toggleSettingFor("polls"), "poll_enabled");
   });
 
+  test("a plugin feature can lead its section", function (assert) {
+    addAdminFeature({ ...polls("community"), before: "composer" });
+
+    const ids = findAdminIaSection("community").items.map((i) => i.id);
+    assert.deepEqual(ids.slice(0, 2), ["polls", "composer"]);
+  });
+
   test("a plugin tab joins an existing item", function (assert) {
     addAdminFeatureTab({
       section: "community",

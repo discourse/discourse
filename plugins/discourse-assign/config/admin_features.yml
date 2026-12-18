@@ -3,6 +3,7 @@
 # api.addAdminFeature for the shape.
 features:
 - section: community
+  before: composer
   item:
     id: assign
     icon: user-tag
