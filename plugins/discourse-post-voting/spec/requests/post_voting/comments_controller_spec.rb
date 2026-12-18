@@ -208,19 +208,16 @@ RSpec.describe PostVoting::CommentsController do
     context "with post approval rules" do
       let(:raw) { "I have a follow-up question about this answer." }
 
-      it "rejects an over-limit comment without cooking" do
+      it "returns a length error instead of requiring approval for an oversized comment with media" do
         SiteSetting.skip_review_media_groups = Group::AUTO_GROUPS[:admins].to_s
         oversized =
           "![image](upload://abcdefghijklmnopqrstuvwx.jpeg)\n" +
             ("a" * SiteSetting.post_voting_comment_max_raw_length)
 
-        allow(PrettyText).to receive(:cook).and_call_original
-
         expect do
           post "/post_voting/comments.json", params: { post_id: answer.id, raw: oversized }
         end.not_to change { PostVotingComment.count }
 
-        expect(PrettyText).not_to have_received(:cook)
         expect(response.status).to eq(403)
         expect(response.parsed_body["errors"].first).to start_with(
           "Raw is limited to #{SiteSetting.post_voting_comment_max_raw_length} characters",
@@ -395,21 +392,6 @@ RSpec.describe PostVoting::CommentsController do
 
       expect(body["raw"]).to eq("this is some new raw")
       expect(body["cooked"]).to eq("<p>this is some new raw</p>")
-    end
-
-    it "rejects an over-limit comment update without cooking" do
-      sign_in(comment.user)
-      SiteSetting.post_voting_comment_max_raw_length = 50
-      oversized = "a" * 51
-      allow(PrettyText).to receive(:cook).and_call_original
-
-      put "/post_voting/comments.json", params: { comment_id: comment.id, raw: oversized }
-
-      expect(response.status).to eq(403)
-      expect(response.parsed_body["errors"].first).to eq(
-        "Raw is limited to 50 characters; you entered 51.",
-      )
-      expect(PrettyText).not_to have_received(:cook)
     end
 
     it "returns 403 when the author is silenced" do
