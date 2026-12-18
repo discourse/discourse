@@ -79,12 +79,14 @@ module PageObjects
         page.has_no_css?(".admin-section-landing-item__title", text: title)
       end
 
+      REPORTS_TAB = "/admin/features/analytics/reports/reports"
+
       def has_current_all_reports_path?
-        page.has_current_path?("/admin/reports")
+        page.has_current_path?(REPORTS_TAB)
       end
 
       def has_current_reports_path?(group: nil)
-        page.has_current_path?("/admin/reports#{group ? "?group=#{group}" : ""}")
+        page.has_current_path?("#{REPORTS_TAB}#{group ? "?group=#{group}" : ""}")
       end
     end
   end

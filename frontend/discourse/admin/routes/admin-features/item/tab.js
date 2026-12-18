@@ -22,6 +22,7 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
     filter: { replace: true },
     filters: { replace: true },
     from: { replace: true },
+    group: { replace: true },
     impactRole: { replace: true },
     last_seen_at: { replace: true },
     locale: { replace: true },

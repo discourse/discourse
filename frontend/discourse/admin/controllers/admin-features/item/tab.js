@@ -24,6 +24,7 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked filter = null;
   @tracked filters = null;
   @tracked from = null;
+  @tracked group = null;
   @tracked impactRole = null;
   @tracked last_seen_at = null;
   @tracked list = null;
@@ -65,6 +66,7 @@ export default class AdminFeaturesItemTabController extends Controller {
     "filter",
     "filters",
     "from",
+    "group",
     "impactRole",
     "last_seen_at",
     "list",

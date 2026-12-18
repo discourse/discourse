@@ -226,7 +226,10 @@ acceptance("Reports | Filter query params", function (needs) {
   test("pre-selects the group from the URL", async function (assert) {
     await visit("/admin/reports?group=content");
 
-    assert.strictEqual(currentURL(), "/admin/reports?group=content");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/analytics/reports/reports?group=content"
+    );
     assert.dom(".d-filter-controls__dropdown").hasValue("content");
     assert.dom(".admin-reports-group").exists({ count: 1 });
     assert

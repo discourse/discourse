@@ -101,6 +101,7 @@ const COVERED_PAGES = [
   "adminEmbedding.index",
   "adminEmbedding.postsAndTopics",
   "adminPlugins.index",
+  "adminReports.index",
 ];
 
 // A route's info with its parents', as the router builds it.
