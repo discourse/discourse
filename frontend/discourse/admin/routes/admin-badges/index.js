@@ -1,10 +1,16 @@
 import Route from "@ember/routing/route";
 import { service } from "@ember/service";
 
+// The badges list lives in Recognition › Badges.
 export default class AdminBadgesIndexRoute extends Route {
-  @service adminBadges;
+  @service router;
 
-  async model() {
-    await this.adminBadges.fetchBadges();
+  beforeModel() {
+    this.router.replaceWith(
+      "adminFeatures.item.tab",
+      "recognition",
+      "badges",
+      "badges"
+    );
   }
 }

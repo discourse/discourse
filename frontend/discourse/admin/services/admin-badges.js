@@ -1,8 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { action } from "@ember/object";
-import Service, { service } from "@ember/service";
-import EditBadgeGroupingsModal from "discourse/admin/components/modal/edit-badge-groupings";
-import EditBadgeGroupingsModalReorderable from "discourse/admin/components/modal/edit-badge-groupings-reorderable";
+import Service from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import Badge from "discourse/models/badge";
@@ -10,9 +7,6 @@ import BadgeGrouping from "discourse/models/badge-grouping";
 import { i18n } from "discourse-i18n";
 
 export default class AdminBadges extends Service {
-  @service modal;
-  @service siteSettings;
-
   @tracked data;
   @tracked badges;
   @tracked badgeGroupings = [];
@@ -56,24 +50,6 @@ export default class AdminBadges extends Service {
         popupAjaxError(err);
       }
     }
-  }
-
-  @action
-  editGroupings() {
-    // TODO (ui-kit-reorderable-list-cleanup) drop the branch and the legacy
-    // component once the change ships.
-    const Modal = this.siteSettings.enable_new_reordering_controls
-      ? EditBadgeGroupingsModalReorderable
-      : EditBadgeGroupingsModal;
-
-    this.modal.show(Modal, {
-      model: {
-        badgeGroupings: this.badgeGroupings,
-        updateGroupings: (groupings) => {
-          this.badgeGroupings = groupings;
-        },
-      },
-    });
   }
 
   #groupBadges(data) {

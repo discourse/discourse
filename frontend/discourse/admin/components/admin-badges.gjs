@@ -42,14 +42,6 @@ export default class AdminBadges extends Component {
             @route="adminBadges.award"
             @routeModels="new"
           />
-
-          <actions.Default
-            class="edit-groupings-btn"
-            @action={{this.adminBadges.editGroupings}}
-            @icon="gear"
-            @label="admin.badges.group_settings"
-            @title="admin.badges.group_settings"
-          />
         </:actions>
         <:tabs>
           <DNavItem
