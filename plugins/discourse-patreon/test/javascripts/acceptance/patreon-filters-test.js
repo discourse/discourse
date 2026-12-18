@@ -1,4 +1,4 @@
-import { click, visit } from "@ember/test-helpers";
+import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { parsePostData } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -166,5 +166,11 @@ acceptance("Discourse Patreon | filters list", function (needs) {
 
     assert.dom(".patreon-unconfigured").exists();
     assert.dom("#patreon table").doesNotExist();
+
+    await click(".patreon-unconfigured .btn");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/plugins/discourse-patreon/settings"
+    );
   });
 });
