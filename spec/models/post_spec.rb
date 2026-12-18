@@ -1258,6 +1258,61 @@ RSpec.describe Post do
       expect(p1.reply_ids.size).to eq(4)
     end
 
+    it "returns the lowest level when a post is reachable at multiple depths" do
+      PostReply.create!(post: p1, reply: p4)
+
+      expect(p1.reply_ids(only_replies_to_single_post: false)).to include(
+        { id: p4.id, level: 1 },
+        { id: p5.id, level: 2 },
+      )
+    end
+
+    it "preserves minimum depth for cycles back to the starting post" do
+      PostReply.create!(post: p4, reply: p1)
+
+      expect(p1.reply_ids(only_replies_to_single_post: false)).to include({ id: p1.id, level: 3 })
+    end
+
+    it "counts incoming replies from unreachable parent posts when filtering single-post replies" do
+      other_post = Fabricate(:post, topic: topic)
+      PostReply.create!(post: other_post, reply: p2)
+
+      expect(p1.reply_ids).not_to include(a_hash_including(id: p2.id))
+      expect(p1.reply_ids(only_replies_to_single_post: false)).to include({ id: p2.id, level: 1 })
+    end
+
+    it "does not return replies past MAX_REPLY_LEVEL" do
+      chain_topic = Fabricate(:topic)
+      chain = (1..4).map { |post_number| Fabricate(:post, topic: chain_topic, post_number:) }
+      chain.each_cons(2) { |quoted, reply| PostReply.create!(post: quoted, reply:) }
+
+      result = stub_const(Post, :MAX_REPLY_LEVEL, 2) { chain.first.reply_ids }
+
+      expect(result).to eq([{ id: chain[1].id, level: 1 }, { id: chain[2].id, level: 2 }])
+    end
+
+    it "caps reachable replies at MAX_REPLY_IDS" do
+      chain_topic = Fabricate(:topic)
+      chain = (1..5).map { |post_number| Fabricate(:post, topic: chain_topic, post_number:) }
+      chain.each_cons(2) { |quoted, reply| PostReply.create!(post: quoted, reply:) }
+
+      result = stub_const(Post, :MAX_REPLY_IDS, 2) { chain.first.reply_ids }
+
+      expect(result).to eq([{ id: chain[1].id, level: 1 }, { id: chain[2].id, level: 2 }])
+    end
+
+    it "caps traversed reply edges at MAX_REPLY_EDGES" do
+      fan_topic = Fabricate(:topic)
+      root = Fabricate(:post, topic: fan_topic, post_number: 1)
+      replies = (2..4).map { |post_number| Fabricate(:post, topic: fan_topic, post_number:) }
+      replies.each { |reply| PostReply.create!(post: root, reply:) }
+
+      result =
+        stub_const(Post, :MAX_REPLY_EDGES, 2) { root.reply_ids(only_replies_to_single_post: false) }
+
+      expect(result.size).to eq(2)
+    end
+
     it "does not skip any replies" do
       expect(p1.reply_ids(only_replies_to_single_post: false)).to eq(
         [
