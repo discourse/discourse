@@ -20,6 +20,7 @@ const LEGACY_OPTS = new Set([
 class ActiveModal {
   @tracked component;
   @tracked loadError;
+  @tracked placeholderShown = false;
 
   constructor(component, opts, resolveShowPromise) {
     this.component = component;
