@@ -61,6 +61,13 @@ const COVERED_SETTINGS = [
   "adminReports",
 ];
 
+// Pages a tab names as its route.
+const COVERED_PAGES = [
+  "adminConfig.adminWelcomeBanner",
+  "adminConfig.fonts",
+  "adminCustomizeRobotsTxt",
+];
+
 function tabExists([sectionId, itemId, tabId]) {
   return adminIaSections()
     .find((section) => section.id === sectionId)
@@ -131,6 +138,18 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       route.beforeModel({
         to: { name, params: {}, queryParams: {}, parent: { name: parent } },
       });
+
+      assert.true(tabExists(replaceWith.firstCall.args.slice(1, 4)), name);
+      replaceWith.restore();
+    }
+  });
+
+  test("pages a tab renders open that tab", function (assert) {
+    for (const name of COVERED_PAGES) {
+      const route = this.owner.lookup(`route:${name}`);
+      const replaceWith = sinon.stub(route.router, "replaceWith");
+
+      route.beforeModel({ to: { name, params: {}, queryParams: {} } });
 
       assert.true(tabExists(replaceWith.firstCall.args.slice(1, 4)), name);
       replaceWith.restore();
