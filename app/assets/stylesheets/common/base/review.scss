@@ -108,7 +108,7 @@
     }
 
     @include viewport.from(sm) {
-      padding: var(--space-4);
+      padding: var(--space-3) var(--space-4);
     }
 
     > * {
@@ -327,7 +327,9 @@
   }
 
   &__insights {
-    padding-inline: var(--review-item-padding);
+    @include viewport.from(sm) {
+      padding-inline: var(--review-item-padding);
+    }
 
     // The border goes on the nav, not the ul: the ul is the strip's scroller
     // and its edge fade would mask a border painted there.
@@ -554,7 +556,7 @@
     }
 
     @include viewport.until(sm) {
-      padding: var(--space-2) 0;
+      padding: var(--space-2);
 
       &:last-child {
         border-bottom: 1px solid var(--content-border-color);
@@ -677,7 +679,10 @@
   background-color: var(--primary-very-low);
   border-radius: 0 0 var(--d-border-radius) var(--d-border-radius);
   padding: var(--space-4);
-  margin-bottom: var(--space-4);
+
+  @include viewport.from(sm) {
+    margin-bottom: var(--space-4);
+  }
 
   &__textarea-wrapper {
     width: 100%;

@@ -21510,6 +21510,13 @@ CREATE UNIQUE INDEX idx_rag_document_sources_target_url ON public.rag_document_s
 
 
 --
+-- Name: idx_reviewable_scores_on_workflow_context; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_reviewable_scores_on_workflow_context ON public.reviewable_scores USING btree (context, reviewable_id) WHERE starts_with((context)::text, 'discourse_workflows:workflow:'::text);
+
+
+--
 -- Name: idx_reviewables_score_desc_created_at_desc; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27396,6 +27403,7 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261217174640'),
 ('20261217162113'),
 ('20261216225114'),
 ('20261216155718'),

@@ -6843,7 +6843,7 @@ en:
         complete: "Topic approved and restored."
       approve_and_unhide:
         title: "Yes"
-        action_title: "Approve and unhide post"
+        action_title: "Approve and unhide"
         complete: "Post approved and unhidden"
       silence_user:
         title: "Silence user"
