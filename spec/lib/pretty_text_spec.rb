@@ -2770,15 +2770,15 @@ HTML
 
         image_queries =
           track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n#{"![a] " * 200}") }
-        expect(image_queries.count { |query| query.include?("original_filename LIKE") }).to eq(1)
+        expect(image_queries.count { |query| query.include?("video_thumbnails") }).to eq(1)
 
         link_queries =
           track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n#{"[a] " * 200}") }
-        expect(link_queries.count { |query| query.include?("original_filename LIKE") }).to eq(1)
+        expect(link_queries.count { |query| query.include?("video_thumbnails") }).to eq(1)
 
         alt_queries =
           track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n![#{"[a] " * 200}](/i.png)") }
-        expect(alt_queries.count { |query| query.include?("original_filename LIKE") }).to eq(0)
+        expect(alt_queries.count { |query| query.include?("video_thumbnails") }).to eq(0)
       end
     end
   end
@@ -3229,8 +3229,7 @@ HTML
     end
 
     it "links to a thumbnail image if the video source is valid" do
-      thumbnail =
-        Fabricate(:upload, original_filename: "#{@video_upload.sha1}.png", extension: "png")
+      thumbnail = Fabricate(:video_thumbnail, upload: @video_upload).thumbnail_upload
 
       html = <<~HTML
         <p></p><div class="video-placeholder-container" data-video-src="#{@video_upload.url}"></div><p></p>
