@@ -336,8 +336,7 @@ class NewPostManager
 
   private
 
-<<<<<<< refs/backport/target
-  def build_validation_post(raw: PostCreator.canonicalize_raw(@args[:raw]))
+  def build_validation_post(raw:)
     Post.new(
       raw: raw,
       topic_id: @args[:topic_id],
@@ -345,23 +344,6 @@ class NewPostManager
       acting_user: @args[:acting_user] || @user,
       skip_validation: @args[:skip_validations],
     )
-=======
-  def build_validation_post(raw:)
-    effective_user = @args[:acting_user] || @user
-    post =
-      Post.new(
-        raw: raw,
-        topic_id: @args[:topic_id],
-        user: @user,
-        acting_user: effective_user,
-        skip_validation: @args[:skip_validations],
-        system_generated_post_length_overhead: @args[:system_generated_post_length_overhead],
-      )
-    if post.system_generated_post_length_overhead.to_i.positive?
-      post.system_generated_post_length_overhead_actor = effective_user
-    end
-    post
->>>>>>> refs/backport/source
   end
 
   def oversized_raw_result
