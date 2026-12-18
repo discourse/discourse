@@ -451,17 +451,19 @@ function setupLimitReferenceExpansion(engine) {
   const originalInlineParse = engine.inline.parse;
   engine.inline.parse = function (src, md, env, outTokens) {
     const budget = env?._referenceExpansionBudget;
-    if (!budget || !budget.inImageRule) {
+    if (!budget) {
       return originalInlineParse.call(this, src, md, env, outTokens);
     }
 
+    const prevInImageRule = budget.inImageRule;
+    const prevInImageAlt = budget.inImageAlt;
+    budget.inImageAlt = prevInImageRule;
     budget.inImageRule = false;
-    budget.altDepth++;
     try {
       return originalInlineParse.call(this, src, md, env, outTokens);
     } finally {
-      budget.altDepth--;
-      budget.inImageRule = true;
+      budget.inImageAlt = prevInImageAlt;
+      budget.inImageRule = prevInImageRule;
     }
   };
 
@@ -515,8 +517,9 @@ function setupLimitReferenceExpansion(engine) {
     const budget = {
       remaining: Math.max(state.src.length, REFERENCE_EXPANSION_BUDGET_CHARS),
       seenLabels: new Set(),
+      costByLabel: new Map(),
       silentDepth: 0,
-      altDepth: 0,
+      inImageAlt: false,
       inImageRule: false,
     };
 
@@ -532,11 +535,18 @@ function setupLimitReferenceExpansion(engine) {
         }
 
         const ref = target[prop];
-        if (!ref || budget.altDepth > 0) {
+        if (!ref || budget.inImageAlt) {
           return ref;
         }
 
-        const cost = (ref.href?.length ?? 0) + (ref.title?.length ?? 0);
+        let cost = budget.costByLabel.get(prop);
+        if (cost === undefined) {
+          cost =
+            (ref.href ? engine.utils.escapeHtml(ref.href).length : 0) +
+            (ref.title ? engine.utils.escapeHtml(ref.title).length : 0);
+          budget.costByLabel.set(prop, cost);
+        }
+
         const overBudget =
           budget.seenLabels.has(prop) && cost > budget.remaining;
 

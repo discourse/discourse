@@ -450,6 +450,17 @@ module("Unit | Utility | pretty-text", function (hooks) {
     );
   });
 
+  test("charges HTML-escaped length against the reference expansion budget", function (assert) {
+    const title = "&".repeat(4_000);
+    const cooked = build().cook(`[a]: /u "${title}"\n\n${"[a] ".repeat(20)}`);
+
+    assert.true(
+      cooked.length < 150_000,
+      "HTML-escaped title expansion stays within budget"
+    );
+    assert.true(cooked.includes("[a]"), "over-budget repeats stay literal");
+  });
+
   test("simple quotes", function (assert) {
     assert.cooked(
       "> nice!",
