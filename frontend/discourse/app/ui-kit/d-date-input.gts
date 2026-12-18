@@ -109,6 +109,10 @@ function isInputDateSupported() {
   return input.value !== value;
 }
 
+function isBeforeMin(input: HTMLInputElement) {
+  return !!input.value && !!input.min && input.value < input.min;
+}
+
 function parseDate(date: DateArg) {
   return moment(date as MomentInput);
 }
@@ -216,8 +220,10 @@ export default class DDateInput extends Component<DDateInputSignature> {
     const input = event.target as HTMLInputElement;
     toggleHasValueClass(input, input.value);
 
-    // Pikaday reports committed calendar edits via onSelect, so only forward clears.
-    if (this.useNativePicker || !input.value) {
+    if (this.useNativePicker) {
+      this.#handleNativeValue(input);
+    } else if (!input.value) {
+      // Pikaday reports committed calendar edits via onSelect, so only forward clears.
       this.#handleSelection(input.value);
     }
   }
@@ -377,7 +383,14 @@ export default class DDateInput extends Component<DDateInputSignature> {
 
   #loadNativePicker(element: HTMLElement): Promise<DateInputPicker> {
     const input = element.querySelector<HTMLInputElement>("input.date-picker")!;
-    input.onchange = () => this.#handleSelection(input.value);
+    input.onchange = () => this.#handleNativeValue(input);
+    // Like the calendar, commit a date before the minimum as the minimum.
+    input.onblur = () => {
+      if (isBeforeMin(input)) {
+        input.value = input.min;
+        this.#handleSelection(input.value);
+      }
+    };
 
     return Promise.resolve({
       sync: (date, minDate) => {
@@ -398,6 +411,14 @@ export default class DDateInput extends Component<DDateInputSignature> {
       isOpen: () => false,
       destroy: () => {},
     });
+  }
+
+  // A date before the minimum may be a step in typing the year, so it waits
+  // for blur.
+  #handleNativeValue(input: HTMLInputElement) {
+    if (!isBeforeMin(input)) {
+      this.#handleSelection(input.value);
+    }
   }
 
   #handleSelection(value: Date | string) {
