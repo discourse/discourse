@@ -64,6 +64,7 @@ const COVERED_SETTINGS = [
   "adminConfig.rate-limits",
   "adminConfig.search",
   "adminConfig.security",
+  "adminConfig.siteAdmin",
   "adminConfig.spam",
   "adminConfig.trustLevels",
   "adminConfig.userDefaults",
@@ -72,6 +73,7 @@ const COVERED_SETTINGS = [
 
 // Pages a tab names as its route.
 const COVERED_PAGES = [
+  "adminConfig.about",
   "adminConfig.adminWelcomeBanner",
   "adminConfig.fonts",
   "adminCustomizeRobotsTxt",
