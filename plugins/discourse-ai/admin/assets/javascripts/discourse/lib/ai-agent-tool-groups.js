@@ -73,6 +73,8 @@ const TOOL_GROUPS = {
     "EnableMcpThemeAccess",
     "GenerateAppearanceChange",
     "InstallPopularTheme",
+    "ListThemes",
+    "GetTheme",
     "ListAppearanceChanges",
     "RevertAppearanceChange",
     "SaveAppearanceChange",
