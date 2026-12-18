@@ -51,6 +51,8 @@ en:
           rsvp_to_event: "RSVP to the event to start chatting"
           rsvp_to_event_with_link: "RSVP to <a href='%{url}'>the event</a> to start chatting"
           rsvp_body: "Connect with other attendees before, during, and after the event."
+          disabled_title: "Chat is disabled"
+          disabled_body: "You have chat disabled in your preferences. Enable chat to join the livestream conversation."
       calendar_prompt:
         title: "Add this event to your calendar?"
         subscribed: 'This event will be added to your <a href="%{calendarUrl}">subscribed calendar</a>.'

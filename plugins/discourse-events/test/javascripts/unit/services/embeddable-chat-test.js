@@ -104,6 +104,13 @@ module("Unit | Service | embeddable-chat", function (hooks) {
     assert.false(this.subject.showLivestreamHeaderChatIcon);
   });
 
+  test("hides the header chat icon outside the allowed paths", function (assert) {
+    this.capabilities.viewport.lg = false;
+    this.router.currentURL = "/latest";
+
+    assert.false(this.subject.showLivestreamHeaderChatIcon);
+  });
+
   test("stops docking the chat once the livestream is over", function (assert) {
     this.capabilities.viewport.lg = false;
     this.router.currentRouteName = "topic.fromParams";
@@ -167,6 +174,73 @@ module("Unit | Service | embeddable-chat", function (hooks) {
     assert.true(
       this.subject.showLivestreamHeaderChatIcon,
       "and when the zoom integration is off"
+    );
+  });
+
+  test("allows rendering the disabled-chat prompt when chat is disabled in user preferences", function (assert) {
+    const owner = getOwner(this);
+    owner.unregister("service:chat");
+    owner.register(
+      "service:chat",
+      { userCanChat: false, chatDisabledInPreferences: true },
+      { instantiate: false }
+    );
+    this.router.currentRouteName = "topic.fromParams";
+
+    assert.false(
+      this.subject.canRenderChatChannel(false),
+      "does not render live chat"
+    );
+    assert.true(
+      this.subject.canRenderChatDisabledPrompt(false),
+      "renders the disabled-chat prompt on desktop"
+    );
+    assert.true(
+      this.subject.isChatDocked,
+      "counts the disabled-chat prompt as a docked panel"
+    );
+
+    owner.lookup("service:site-settings").chat_enabled = false;
+    assert.false(
+      this.subject.canRenderChatDisabledPrompt(false),
+      "omits the prompt when site-level chat is disabled"
+    );
+  });
+
+  test("omits the disabled-chat prompt while the channel is open in the drawer", function (assert) {
+    const owner = getOwner(this);
+    owner.unregister("service:chat");
+    owner.register(
+      "service:chat",
+      {
+        userCanChat: false,
+        chatDisabledInPreferences: true,
+        activeChannel: { id: 9 },
+      },
+      { instantiate: false }
+    );
+    owner.unregister("service:chat-state-manager");
+    owner.register(
+      "service:chat-state-manager",
+      { isDrawerActive: true, isDrawerExpanded: true },
+      { instantiate: false }
+    );
+
+    assert.false(this.subject.canRenderChatDisabledPrompt(false));
+  });
+
+  test("omits the disabled-chat prompt when the user lacks permission to chat", function (assert) {
+    const owner = getOwner(this);
+    owner.unregister("service:chat");
+    owner.register(
+      "service:chat",
+      { userCanChat: false, chatDisabledInPreferences: false },
+      { instantiate: false }
+    );
+
+    assert.false(
+      this.subject.canRenderChatDisabledPrompt(false),
+      "does not show the prompt without chatDisabledInPreferences"
     );
   });
 });

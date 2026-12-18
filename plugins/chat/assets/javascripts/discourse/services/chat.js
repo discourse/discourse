@@ -36,21 +36,15 @@ export default class Chat extends Service {
   presenceChannel = null;
   isNetworkUnreliable = false;
 
+  #enablingChat = null;
+  #presenceInitialized = false;
   @tracked _activeMessage = null;
+
   @tracked _activeChannel = null;
 
   init() {
     super.init(...arguments);
-
-    if (this.userCanChat && !EmbedMode.enabled) {
-      this.presenceChannel = this.presence.getChannel("/chat/online");
-
-      onPresenceChange({
-        callback: this.onPresenceChangeCallback,
-        browserHiddenTime: 150000,
-        userUnseenTime: 150000,
-      });
-    }
+    this.#setupPresence();
   }
 
   willDestroy() {
@@ -60,8 +54,9 @@ export default class Chat extends Service {
       this.chatSubscriptionsManager.stopChannelsSubscriptions();
     }
 
-    if (this.userCanChat && !EmbedMode.enabled) {
+    if (this.#presenceInitialized) {
       removeOnPresenceChange(this.onPresenceChangeCallback);
+      this.#presenceInitialized = false;
     }
   }
 
@@ -102,7 +97,9 @@ export default class Chat extends Service {
 
   @computed("currentUser.can_chat", "currentUser.has_chat_enabled")
   get chatDisabledInPreferences() {
-    return this.currentUser?.can_chat && !this.currentUser?.has_chat_enabled;
+    return Boolean(
+      this.currentUser?.can_chat && !this.currentUser?.has_chat_enabled
+    );
   }
 
   get anonymousUserCanViewPublicChat() {
@@ -210,6 +207,29 @@ export default class Chat extends Service {
     }
   }
 
+  /**
+   * Turns chat back on for a user who disabled it in their preferences,
+   * without reloading the page. Only embedded chat is set up; the rest of the
+   * chat UI appears on the next page load.
+   *
+   * Rejects when saving the preference or loading channels fails.
+   */
+  enableChat() {
+    if (
+      !this.siteSettings.chat_enabled ||
+      !this.chatDisabledInPreferences ||
+      !this.currentUser
+    ) {
+      return Promise.resolve();
+    }
+
+    this.#enablingChat ||= this.#enableChat().finally(() => {
+      this.#enablingChat = null;
+    });
+
+    return this.#enablingChat;
+  }
+
   async loadChannels({
     subscribe = Boolean(this.currentUser),
     silent = false,
@@ -297,7 +317,11 @@ export default class Chat extends Service {
         return;
       }
 
-      if (!this.currentUser || this.currentUser.user_option?.hide_presence) {
+      if (
+        !this.currentUser ||
+        !this.presenceChannel ||
+        this.currentUser.user_option?.hide_presence
+      ) {
         return;
       }
 
@@ -436,6 +460,41 @@ export default class Chat extends Service {
       "chat:toggle-expand",
       this.chatStateManager.isDrawerExpanded
     );
+  }
+
+  async #enableChat() {
+    const previousChatEnabled = this.currentUser.user_option?.chat_enabled;
+    this.currentUser.set("user_option.chat_enabled", true);
+
+    try {
+      await this.currentUser.save(["chat_enabled"]);
+    } catch (error) {
+      this.currentUser.set("user_option.chat_enabled", previousChatEnabled);
+      throw error;
+    }
+
+    this.currentUser.set("has_chat_enabled", true);
+    this.#setupPresence();
+    this.appEvents.trigger("chat:enabled");
+
+    if (!EmbedMode.enabled) {
+      await this.loadChannels({ silent: true });
+    }
+  }
+
+  #setupPresence() {
+    if (this.#presenceInitialized || !this.userCanChat || EmbedMode.enabled) {
+      return;
+    }
+
+    this.#presenceInitialized = true;
+    this.presenceChannel = this.presence.getChannel("/chat/online");
+
+    onPresenceChange({
+      callback: this.onPresenceChangeCallback,
+      browserHiddenTime: 150000,
+      userUnseenTime: 150000,
+    });
   }
 
   /**

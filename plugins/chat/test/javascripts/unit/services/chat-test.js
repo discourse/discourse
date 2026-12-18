@@ -100,4 +100,130 @@ acceptance("Unit | Service | chat", function (needs) {
 
     assert.false(enter.called, "doesn't enter");
   });
+
+  test("enableChat saves preference, updates user state, and activates chat", async function (assert) {
+    this.currentUser.set("can_chat", true);
+    this.currentUser.set("has_chat_enabled", false);
+    this.currentUser.set("user_option.chat_enabled", false);
+
+    const saveStub = sinon.stub(this.currentUser, "save").resolves();
+    const loadChannelsStub = sinon.stub(this.chat, "loadChannels").resolves();
+    const appEvents = this.container.lookup("service:app-events");
+    let enabledTriggered = false;
+    const onEnabled = () => {
+      enabledTriggered = true;
+    };
+    appEvents.on("chat:enabled", onEnabled);
+
+    try {
+      await this.chat.enableChat();
+
+      assert.true(
+        saveStub.calledOnceWithExactly(["chat_enabled"]),
+        "saves the chat_enabled user option"
+      );
+      assert.true(
+        this.currentUser.user_option.chat_enabled,
+        "enables the user option"
+      );
+      assert.true(
+        this.currentUser.has_chat_enabled,
+        "updates currentUser.has_chat_enabled"
+      );
+      assert.true(this.chat.userCanChat, "userCanChat becomes true");
+      assert.false(
+        this.chat.chatDisabledInPreferences,
+        "chatDisabledInPreferences becomes false"
+      );
+      assert.true(enabledTriggered, "triggers chat:enabled app event");
+      assert.true(
+        loadChannelsStub.calledWith({ silent: true }),
+        "loads chat channels and leaves error reporting to the caller"
+      );
+    } finally {
+      appEvents.off("chat:enabled", onEnabled);
+    }
+  });
+
+  test("enableChat reverts preference when saving fails", async function (assert) {
+    this.currentUser.set("can_chat", true);
+    this.currentUser.set("has_chat_enabled", false);
+    this.currentUser.set("user_option.chat_enabled", false);
+
+    sinon.stub(this.currentUser, "save").rejects(new Error("save failed"));
+    const loadChannelsStub = sinon.stub(this.chat, "loadChannels").resolves();
+
+    await assert.rejects(
+      this.chat.enableChat(),
+      /save failed/,
+      "rethrows the save error"
+    );
+    assert.false(
+      this.currentUser.user_option.chat_enabled,
+      "reverts user_option.chat_enabled"
+    );
+    assert.false(
+      this.currentUser.has_chat_enabled,
+      "does not mark chat as enabled"
+    );
+    assert.false(loadChannelsStub.called, "does not load channels on failure");
+  });
+
+  test("enableChat shares one save between concurrent calls", async function (assert) {
+    this.currentUser.set("can_chat", true);
+    this.currentUser.set("has_chat_enabled", false);
+    this.currentUser.set("user_option.chat_enabled", false);
+
+    let resolveSave;
+    const saveStub = sinon.stub(this.currentUser, "save").returns(
+      new Promise((resolve) => {
+        resolveSave = resolve;
+      })
+    );
+    sinon.stub(this.chat, "loadChannels").resolves();
+
+    const first = this.chat.enableChat();
+    const second = this.chat.enableChat();
+
+    assert.strictEqual(first, second, "returns the in-flight promise");
+
+    resolveSave();
+    await Promise.all([first, second]);
+
+    assert.true(saveStub.calledOnce, "saves the preference once");
+  });
+
+  test("enableChat rejects when loading channels fails", async function (assert) {
+    this.currentUser.set("can_chat", true);
+    this.currentUser.set("has_chat_enabled", false);
+    this.currentUser.set("user_option.chat_enabled", false);
+
+    sinon.stub(this.currentUser, "save").resolves();
+    sinon.stub(this.chat, "loadChannels").rejects(new Error("load failed"));
+
+    await assert.rejects(this.chat.enableChat(), /load failed/);
+  });
+
+  test("enableChat is a no-op when chat is disabled for the site", async function (assert) {
+    this.siteSettings.chat_enabled = false;
+    this.currentUser.set("can_chat", true);
+    this.currentUser.set("has_chat_enabled", false);
+
+    const saveStub = sinon.stub(this.currentUser, "save").resolves();
+
+    await this.chat.enableChat();
+
+    assert.false(saveStub.called, "does not save preference");
+  });
+
+  test("enableChat is a no-op when user cannot chat", async function (assert) {
+    this.currentUser.set("can_chat", false);
+    this.currentUser.set("has_chat_enabled", false);
+
+    const saveStub = sinon.stub(this.currentUser, "save").resolves();
+
+    await this.chat.enableChat();
+
+    assert.false(saveStub.called, "does not save preference");
+  });
 });
