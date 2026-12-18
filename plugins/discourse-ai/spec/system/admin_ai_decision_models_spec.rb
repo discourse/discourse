@@ -36,6 +36,7 @@ RSpec.describe "Managing decision models" do
     end
   end
 
+  # parity: plugin-ai.decision-models.new
   it "creates from a preset and tests the model" do
     DiscourseAi::Decisions.with_canned_answers(greeting: 0.97, red_image: 0.99) do
       visit "/admin/plugins/discourse-ai/ai-models"

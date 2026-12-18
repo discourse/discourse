@@ -88,6 +88,7 @@ RSpec.describe "AI logs admin page" do
     expect(page).to have_css(".ai-log-detail-modal__metadata-stop-reason", text: "length")
   end
 
+  # parity: plugin-ai.logs.filter
   it "applies outcome, feature, and ID filters" do
     Fabricate(:ai_api_audit_log, feature_name: "other-feature")
     ai_logs_page.visit
@@ -139,6 +140,7 @@ RSpec.describe "AI logs admin page" do
     expect(ai_logs_page).to have_log(log)
   end
 
+  # parity: plugin-ai.logs.search
   it "searches logs by username and typed ID prefixes" do
     topic_log = Fabricate(:ai_api_audit_log, topic_id: 424_242)
     user_log = Fabricate(:ai_api_audit_log, user: admin)
@@ -311,6 +313,8 @@ RSpec.describe "AI logs admin page" do
     expect(ai_logs_page).to have_log(log)
   end
 
+  # parity: plugin-ai.logs.detail
+  # parity: plugin-ai.logs.retention
   it "lets an admin inspect a raw log and open retention configuration" do
     ai_logs_page.visit
     expect(ai_logs_page).to have_log(log)

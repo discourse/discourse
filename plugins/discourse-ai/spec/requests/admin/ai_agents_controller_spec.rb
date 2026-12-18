@@ -35,6 +35,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(response).to have_http_status(:not_found)
     end
 
+    # parity: plugin-ai.agents.external
     it "connects an existing interactive bot, lists candidates, and keeps engine and user immutable" do
       bot = Fabricate(:bot, interactive_bot: true)
       replacement = Fabricate(:bot, interactive_bot: true)
@@ -2176,6 +2177,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       )
     end
 
+    # parity: plugin-ai.agents.export
     it "exports a agent as JSON" do
       get "/admin/plugins/discourse-ai/ai-agents/#{agent_with_tools.id}/export.json"
 
@@ -2266,6 +2268,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       }
     end
 
+    # parity: plugin-ai.agents.import
     it "imports a conversational agent without a user when the bot is disabled" do
       SiteSetting.ai_bot_enabled = false
 
@@ -2589,6 +2592,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       }.to change(AiAgent, :count).by(-1)
     end
 
+    # parity: plugin-ai.agents.delete
     it "logs staff action when deleting a agent" do
       # Capture agent details before deletion
       _agent_id = ai_agent.id

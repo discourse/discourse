@@ -121,6 +121,7 @@ RSpec.describe DiscourseAi::Admin::AiSecretsController do
       expect(AiSecret.find_by(id: ai_secret.id)).to be_nil
     end
 
+    # parity: plugin-ai.secrets.delete.in-use
     it "refuses to delete a secret in use" do
       Fabricate(:llm_model, ai_secret: ai_secret)
 

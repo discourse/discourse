@@ -1010,6 +1010,7 @@ RSpec.describe DiscourseAi::Admin::AiLlmsController do
       }.to change(LlmModel, :count).by(-1)
     end
 
+    # parity: plugin-ai.llms.delete
     it "logs staff action when deleting an LLM model" do
       # Capture the model details before deletion for comparison
       model_display_name = llm_model.display_name
