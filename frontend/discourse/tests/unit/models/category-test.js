@@ -540,13 +540,7 @@ module("Unit | Model | category", function (hooks) {
     stub.restore();
   });
 
-<<<<<<< refs/backport/target
-  test("asyncFindByIds batches requests to the server id limit", async function (assert) {
-=======
-<<<<<<< refs/backport/target
-=======
   test("asyncFindByIds batches requests concurrently to the server id limit", async function (assert) {
->>>>>>> refs/backport/source
     sinon.stub(Category, "MAX_FIND_IDS").value(2);
 
     const requestedIds = [];

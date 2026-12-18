@@ -1009,32 +1009,7 @@ export default class Category extends RestModel {
 }
 
 const categoryMultiCache = new MultiCache(async (ids) => {
-<<<<<<< refs/backport/target
-  const categories = [];
-
-  for (let i = 0; i < ids.length; i += Category.MAX_FIND_IDS) {
-    try {
-      const { categories: batch } = await ajax("/categories/find", {
-        data: { ids: ids.slice(i, i + Category.MAX_FIND_IDS) },
-      });
-      categories.push(...batch);
-    } catch (error) {
-      if (error.jqXHR?.status !== 404) {
-        throw error;
-      }
-    }
-  }
-
-  return new Map(categories.map((category) => [category.id, category]));
-=======
-  const result = await ajax("/categories/find", { data: { ids } });
-
-  return new Map(
-    result["categories"].map((category) => [category.id, category])
-  );
-=======
-const categoryMultiCache = new MultiCache(async (ids: number[]) => {
-  const batches: number[][] = [];
+  const batches = [];
 
   for (let i = 0; i < ids.length; i += Category.MAX_FIND_IDS) {
     batches.push(ids.slice(i, i + Category.MAX_FIND_IDS));
@@ -1043,15 +1018,12 @@ const categoryMultiCache = new MultiCache(async (ids: number[]) => {
   const results = await Promise.all(
     batches.map(async (batchIds) => {
       try {
-        const { categories } = await ajax<{ categories: CategoryFields[] }>(
-          "/categories/find",
-          {
-            data: { ids: batchIds },
-          }
-        );
+        const { categories } = await ajax("/categories/find", {
+          data: { ids: batchIds },
+        });
         return categories;
       } catch (error) {
-        if ((error as AjaxError).jqXHR?.status === HTTP_NOT_FOUND) {
+        if (error.jqXHR?.status === 404) {
           return [];
         }
         throw error;
@@ -1060,8 +1032,6 @@ const categoryMultiCache = new MultiCache(async (ids: number[]) => {
   );
 
   return new Map(results.flat().map((category) => [category.id, category]));
->>>>>>> refs/backport/source:frontend/discourse/app/models/category.ts
->>>>>>> refs/backport/source
 });
 
 export function resetCategoryCache() {
