@@ -216,16 +216,8 @@ class SecurityBackports
     merge_event = @payload["action"] == "closed" && @event&.fetch("number") == @number
     return unless source["state"] == "open" || source["merged"]
 
-    pages =
-      api(
-        "commits/#{@sha}/check-runs?check_name=#{URI.encode_www_form_component(CHECK)}&filter=all&per_page=100",
-        paginate: true,
-      )
-    @check =
-      pages
-        .flat_map { |page| page.fetch("check_runs") }
-        .select { |c| c.dig("app", "slug") == "github-actions" && c["external_id"] == @id }
-        .max_by { |c| c.fetch("id") }
+    @check = check_runs("all").max_by { |c| c.fetch("id") }
+    @hidden = @check && check_runs("latest").none? { |c| c["id"] == @check["id"] }
     @before = nil
     @recovery = nil
     @mismatches = {}
@@ -259,6 +251,8 @@ class SecurityBackports
           @recovery = state.fetch("rechecking")
         elsif state.is_a?(Array) && @check&.fetch("conclusion") == "success"
           @recovery = state
+        elsif @check&.fetch("status") == "in_progress"
+          @recovery = []
         else
           return unless merge_event
           raise "Missing passing readiness check"
@@ -292,6 +286,15 @@ class SecurityBackports
     check_backports(approved: approved)
   rescue ReleaseChanged
     check_backports
+  end
+
+  def check_runs(filter)
+    api(
+      "commits/#{@sha}/check-runs?check_name=#{URI.encode_www_form_component(CHECK)}&filter=#{filter}&per_page=100",
+      paginate: true,
+    )
+      .flat_map { |page| page.fetch("check_runs") }
+      .select { |c| c.dig("app", "slug") == "github-actions" && c["external_id"] == @id }
   end
 
   def previous_main
@@ -369,10 +372,11 @@ class SecurityBackports
     else
       result.merge!(status: "completed", conclusion: ready ? "success" : "failure")
     end
-    if @check && !(in_progress && @check["status"] == "completed")
+    if @check && !@hidden && !(in_progress && @check["status"] == "completed")
       @check = api("check-runs/#{@check.fetch("id")}", method: "PATCH", **result)
     else
       @check = api("check-runs", method: "POST", head_sha: @sha, external_id: @id, **result)
+      @hidden = false
     end
   end
 

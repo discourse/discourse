@@ -1065,8 +1065,10 @@ export default class SelectKit extends Component {
   }
 
   _safeAfterRender(fn) {
+    const wasOpen = this.element?.open;
+
     next(() => {
-      if (!this.element || this.isDestroying) {
+      if (!this.element || this.isDestroying || this.element.open !== wasOpen) {
         return;
       }
 
@@ -1266,10 +1268,11 @@ export default class SelectKit extends Component {
 
   // Focus may leave on purpose before async work settles, e.g. onChange moving it into an
   // input it revealed, or the user moving on while a search is in flight
-  _focusMovedAway() {
+  _focusMovedAway(previousFocus) {
     const active = document.activeElement;
     return (
       !!active &&
+      active !== previousFocus &&
       active !== document.body &&
       !this.selectKit.mainElement()?.contains(active)
     );
@@ -1286,16 +1289,26 @@ export default class SelectKit extends Component {
       return;
     }
 
+    const filter = forceHeader ? null : this.getFilterInput();
+    const expectedFocus = filter ?? document.activeElement;
+
     // setting focus as early as possible is best for iOS
     // because render/promise delays may cause keyboard not to show
-    if (!forceHeader) {
-      this._focusFilterInput();
+    if (filter) {
+      this._focusFilterInput(filter);
     }
 
     this._safeAfterRender(() => {
+      if (
+        !this.selectKit.mainElement()?.open ||
+        this._focusMovedAway(expectedFocus)
+      ) {
+        return;
+      }
+
       const input = this.getFilterInput();
       if (!forceHeader && input) {
-        this._focusFilterInput();
+        this._focusFilterInput(input);
       } else if (!this.selectKit.options.preventHeaderFocus) {
         const headerContainer = this.getHeader();
         headerContainer && headerContainer.focus({ preventScroll: true });
@@ -1303,9 +1316,7 @@ export default class SelectKit extends Component {
     });
   }
 
-  _focusFilterInput() {
-    const input = this.getFilterInput();
-
+  _focusFilterInput(input = this.getFilterInput()) {
     if (input && document.activeElement !== input) {
       input.focus({ preventScroll: true });
 
