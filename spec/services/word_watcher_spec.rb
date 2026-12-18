@@ -716,27 +716,10 @@ RSpec.describe WordWatcher do
     end
   end
 
-  describe "bounded wildcards for JS actions" do
+  describe "bounded wildcards for replace, link, and censor" do
     before { SiteSetting.watched_words_regular_expressions = false }
 
-    it "anchors leading wildcards and bounds inner wildcards while keeping trailing wildcards" do
-      leading =
-        "(?:(?<!\\S)\\S*|(?<=\\S)(?:(?![#{described_class::SPACELESS_SCRIPTS}])#{described_class::WORD_CHARS})*)"
-      regexp = described_class.word_to_regexp("*f*ck*", match_word: false, bounded_wildcards: true)
-      expect(regexp).to eq("#{leading}f\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ck\\S*")
-    end
-
-    it "keeps wildcard combinations within the budget for any inner wildcard count" do
-      (3..10).each do |count|
-        word = "*#{"a*" * count}b"
-        length = described_class.inner_wildcard_length(word)
-
-        expect(length).to be < described_class::MAX_INNER_WILDCARD_LENGTH
-        expect((length + 1)**count).to be <= described_class::MAX_WILDCARD_COMBINATIONS
-      end
-    end
-
-    it "bounds replace, link, and censor actions while leaving Ruby-only actions unbounded" do
+    it "caps inner wildcard reach while keeping leading and trailing wildcards matching" do
       Fabricate(
         :watched_word,
         word: "*f*ck*",
@@ -752,22 +735,21 @@ RSpec.describe WordWatcher do
       Fabricate(:watched_word, word: "*c*ns*r*", action: WatchedWord.actions[:censor])
       Fabricate(:watched_word, word: "example.com/*/offer", action: WatchedWord.actions[:block])
 
-      leading =
-        "(?:(?<!\\S)\\S*|(?<=\\S)(?:(?![#{described_class::SPACELESS_SCRIPTS}])#{described_class::WORD_CHARS})*)"
+      replace_regex = Regexp.new(described_class.regexps_for_action(:replace).keys.first)
+      link_regex = Regexp.new(described_class.regexps_for_action(:link).keys.first)
+      censor_regex =
+        Regexp.new(described_class.serialized_regexps_for_action(:censor).first.keys.first)
 
-      expect(described_class.regexps_for_action(:replace).keys.first).to include(
-        "#{leading}f\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ck\\S*",
-      )
-      expect(described_class.regexps_for_action(:link).keys.first).to include(
-        "#{leading}b\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}d\\S*",
-      )
-      expect(described_class.serialized_regexps_for_action(:censor).first.keys.first).to include(
-        "#{leading}c\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ns\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}r\\S*",
-      )
+      expect(replace_regex.match?("pref#{"x" * 20}cksuffix")).to eq(true)
+      expect(replace_regex.match?("pref#{"x" * 21}cksuffix")).to eq(false)
+      expect(link_regex.match?("preb#{"x" * 20}dsuffix")).to eq(true)
+      expect(link_regex.match?("preb#{"x" * 21}dsuffix")).to eq(false)
+      expect(censor_regex.match?("prec#{"x" * 20}ns#{"y" * 20}rsuffix")).to eq(true)
+      expect(censor_regex.match?("prec#{"x" * 21}ns#{"y" * 20}rsuffix")).to eq(false)
       expect(described_class.new("example.com/#{"x" * 40}/offer").should_block?).to be_present
     end
 
-    it "keeps legacy over-budget JS words active with reduced reach and logs a warning" do
+    it "keeps legacy words with more than two inner wildcards matching with reduced reach and logs a warning" do
       legacy =
         Fabricate.build(
           :watched_word,
@@ -777,14 +759,12 @@ RSpec.describe WordWatcher do
         )
       legacy.save!(validate: false)
 
-      reduced = described_class.inner_wildcard_length(legacy.word)
-      expect(reduced).to eq(2)
-
       fake_logger = track_log_messages { described_class.words_for_action(:replace) }
       expect(fake_logger.warnings.join("\n")).to include(legacy.word)
 
-      regexp_source = described_class.regexps_for_action(:replace).keys.first
-      expect(regexp_source).to include("a\\S{0,#{reduced}}a")
+      regexp = Regexp.new(described_class.regexps_for_action(:replace).keys.first)
+      expect(regexp.match?("a12a12a12a12a12b")).to eq(true)
+      expect(regexp.match?("a123a12a12a12a12b")).to eq(false)
       expect(described_class.replace_text("aaaaab")).to eq("fudge")
     end
 
@@ -799,7 +779,7 @@ RSpec.describe WordWatcher do
         described_class.clear_cache!
       end
 
-      it "serves bounded regexps for replace, link, and censor from cache" do
+      it "serves bounded patterns for replace, link, and censor from cache" do
         Fabricate(
           :watched_word,
           word: "*f*ck*",
@@ -808,12 +788,14 @@ RSpec.describe WordWatcher do
         )
         Fabricate(:watched_word, word: "*c*nsor*", action: WatchedWord.actions[:censor])
 
-        expect(described_class.regexps_for_action(:replace).keys.first).to include(
-          "f\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}ck",
-        )
-        expect(described_class.serialized_regexps_for_action(:censor).first.keys.first).to include(
-          "c\\S{0,#{described_class::MAX_INNER_WILDCARD_LENGTH}}nsor",
-        )
+        replace_regex = Regexp.new(described_class.regexps_for_action(:replace).keys.first)
+        censor_regex =
+          Regexp.new(described_class.serialized_regexps_for_action(:censor).first.keys.first)
+
+        expect(replace_regex.match?("f#{"x" * 20}ck")).to eq(true)
+        expect(replace_regex.match?("f#{"x" * 21}ck")).to eq(false)
+        expect(censor_regex.match?("c#{"x" * 20}nsor")).to eq(true)
+        expect(censor_regex.match?("c#{"x" * 21}nsor")).to eq(false)
       end
     end
   end

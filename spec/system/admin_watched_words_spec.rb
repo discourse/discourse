@@ -47,7 +47,7 @@ describe "Admin Watched Words" do
     expect(watched_word.replacement).to eq("greeting")
   end
 
-  it "displays escaped CSV upload validation errors immediately after opening the page" do
+  it "displays escaped validation errors when uploading a CSV with rejected words" do
     csv =
       file_from_contents(
         "validword,good,false\n<img src=x class=injected-probe>*one*two*three,bad,false\n",

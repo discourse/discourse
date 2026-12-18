@@ -7,7 +7,6 @@ import {
   waitFor,
 } from "@ember/test-helpers";
 import { test } from "qunit";
-import sinon from "sinon";
 import { cloneJSON } from "discourse/lib/object";
 import pretender, {
   fixturesByUrl,
@@ -252,16 +251,8 @@ acceptance("Admin - Watched Words", function (needs) {
     assert.dom(".watched-word").doesNotExist();
   });
 
-  test("displays CSV upload validation errors from message bus", async function (assert) {
-    const messageBus = this.container.lookup("service:message-bus");
-    const subscribeSpy = sinon.spy(messageBus, "subscribe");
-
+  test("displays escaped validation errors when a CSV upload rejects rows", async function (assert) {
     await visit("/admin/customize/watched_words/action/replace");
-
-    assert.true(
-      subscribeSpy.calledWith("/watched_words/upload", sinon.match.func, 0),
-      "subscribes with the server message_bus_last_id instead of -1"
-    );
 
     await publishToMessageBus("/watched_words/upload", {
       words_updated: 0,

@@ -478,6 +478,22 @@ function findMatchingLinkClose(tokens, openIndex) {
   return -1;
 }
 
+function referenceExpansionCost(token, references) {
+  const ref =
+    token.meta?.label && Object.hasOwn(references, token.meta.label)
+      ? references[token.meta.label]
+      : null;
+
+  if (ref) {
+    if (token.meta?.referenceDerived) {
+      return ref.href?.length ?? 0;
+    }
+    return (ref.href?.length ?? 0) + (ref.title?.length ?? 0);
+  }
+
+  return referenceAttributeLength(token);
+}
+
 function limitReferenceExpansionInTokens(tokens, state, budgetState) {
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
@@ -486,8 +502,12 @@ function limitReferenceExpansionInTokens(tokens, state, budgetState) {
       (token.type === "link_open" || token.type === "image") &&
       isReferenceExpandedToken(token)
     ) {
-      const cost = referenceAttributeLength(token);
-      if (cost > budgetState.remaining) {
+      const label = token.meta?.label;
+      const cost = referenceExpansionCost(token, state.env.references);
+      if (label && !budgetState.seenLabels.has(label)) {
+        budgetState.seenLabels.add(label);
+        budgetState.remaining = Math.max(0, budgetState.remaining - cost);
+      } else if (cost > budgetState.remaining) {
         if (token.type === "image") {
           tokens[i] = collapsedReferenceTextToken(
             state,
@@ -506,8 +526,9 @@ function limitReferenceExpansionInTokens(tokens, state, budgetState) {
           }
         }
         continue;
+      } else {
+        budgetState.remaining -= cost;
       }
-      budgetState.remaining -= cost;
     }
 
     if (token.children && token.type !== "image") {
@@ -523,6 +544,7 @@ function limitReferenceExpansion(state) {
 
   const budgetState = {
     remaining: Math.max(state.src.length, REFERENCE_EXPANSION_BUDGET_CHARS),
+    seenLabels: new Set(),
   };
 
   limitReferenceExpansionInTokens(state.tokens, state, budgetState);
@@ -531,7 +553,18 @@ function limitReferenceExpansion(state) {
 function setupLimitReferenceExpansion(engine) {
   engine.renderer.rules.reference_expansion_text = (tokens, idx) =>
     engine.utils.escapeHtml(tokens[idx].content);
-  engine.core.ruler.push("limit_reference_expansion", limitReferenceExpansion);
+  try {
+    engine.core.ruler.before(
+      "upload-protocol",
+      "limit_reference_expansion",
+      limitReferenceExpansion
+    );
+  } catch {
+    engine.core.ruler.push(
+      "limit_reference_expansion",
+      limitReferenceExpansion
+    );
+  }
 }
 
 // TODO we may just use a proper ruler from markdown it... this is a basic proxy
