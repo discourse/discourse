@@ -4,6 +4,7 @@ describe "CAPTCHA admin configuration" do
   fab!(:admin)
 
   # parity: plugin-captcha.settings.v2-labels
+  # parity: plugin-captcha.settings
   it "labels the v2 key settings explicitly" do
     SiteSetting.discourse_captcha_enabled = true
     sign_in(admin)
