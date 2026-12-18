@@ -21,6 +21,8 @@ const REDIRECTS = [
   "adminConfig.customize.themes",
   "adminConfig.flags.index",
   "adminConfig.flags.settings",
+  "adminCustomizeEmailStyle.edit",
+  "adminCustomizeEmailStyle.index",
   "adminCustomizeFormTemplates.index",
   "adminEmail.advancedTest",
   "adminEmail.previewDigest",
@@ -302,6 +304,11 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
         { username: "bob" },
         "/admin/features/people/users/all-users?username=bob&list=new",
         { filter: "new" },
+      ],
+      "adminCustomizeEmailStyle.edit": [
+        {},
+        "/admin/features/your-site/email-settings/appearance?field=css",
+        { field_name: "css" },
       ],
       "adminSearchLogs.index": [
         { period: "weekly" },
