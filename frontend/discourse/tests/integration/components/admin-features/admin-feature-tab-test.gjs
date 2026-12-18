@@ -106,10 +106,12 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .hasAttribute("href", "/admin/customize/emojis");
   });
 
-  test("a short list has no filter, and every setting shown needs no link", async function (assert) {
+  test("has no filter, and every setting shown needs no link", async function (assert) {
     const item = { id: "branding" };
     const tab = { id: "logo", name: "Logo", hasSettings: true };
-    const settings = { common: ["logo", "logo_small"] };
+    const settings = {
+      common: Array.from({ length: 12 }, (_, i) => `logo_${i}`),
+    };
 
     await render(
       <template>
@@ -117,7 +119,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert.dom("[data-setting='logo']").exists();
+    assert.dom("[data-setting='logo_11']").exists();
     assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
     assert.dom(".admin-feature-tab__advanced").doesNotExist();
   });

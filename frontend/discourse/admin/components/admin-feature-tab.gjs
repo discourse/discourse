@@ -12,7 +12,6 @@ import { i18n } from "discourse-i18n";
 // (All settings, filtered to this tab). Legacy settings are only counted.
 // Functionality that isn't a setting (lists, editors, logs) is today's page,
 // embedded above the settings, or a button that opens it.
-const FILTER_MIN_SETTINGS = 8;
 
 export default class AdminFeatureTab extends Component {
   get form() {
@@ -44,10 +43,6 @@ export default class AdminFeatureTab extends Component {
   get settingsCount() {
     const { common, advanced, form } = this.args.settings;
     return [common, advanced, form].flat().filter(Boolean).length;
-  }
-
-  get shortList() {
-    return this.common.length < FILTER_MIN_SETTINGS;
   }
 
   // Worth leaving the tab for only when it shows part of its settings.
@@ -116,7 +111,7 @@ export default class AdminFeatureTab extends Component {
 
       {{#if this.common.length}}
         <AdminAreaSettings
-          @hideFilter={{this.shortList}}
+          @hideFilter={{true}}
           @names={{this.common}}
           @showBreadcrumb={{false}}
         />

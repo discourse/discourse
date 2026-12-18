@@ -56,7 +56,11 @@ import EmailLogsSkipped from "discourse/admin/components/email-logs/skipped";
 import ThemeSiteSettings from "discourse/admin/components/theme-site-settings";
 
 const areaForm = (area) => <template>
-  <AdminAreaSettings @area={{area}} @showBreadcrumb={{false}} />
+  <AdminAreaSettings
+    @area={{area}}
+    @hideFilter={{true}}
+    @showBreadcrumb={{false}}
+  />
 </template>;
 
 // Today's routes check these permissions; a tab renders the page only for
