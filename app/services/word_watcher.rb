@@ -2,7 +2,17 @@
 
 class WordWatcher
   REPLACEMENT_LETTER = CGI.unescape_html("&#9632;")
+<<<<<<< refs/backport/target
   CACHE_VERSION = 4
+=======
+  CACHE_VERSION = 5
+  GENERATION_KEY = "generation"
+  JS_ACTIONS = %i[replace link censor].freeze
+  private_constant :JS_ACTIONS
+  MAX_INNER_WILDCARD_LENGTH = 20
+  MAX_INNER_WILDCARDS = 2
+  MAX_WILDCARD_COMBINATIONS = (MAX_INNER_WILDCARD_LENGTH + 1)**MAX_INNER_WILDCARDS
+>>>>>>> refs/backport/source
 
   def initialize(raw)
     @raw = raw
@@ -26,19 +36,31 @@ class WordWatcher
     WatchedWord.actions.each { |action, _| Discourse.cache.delete(cache_key(action)) }
   end
 
+  def self.js_action?(action)
+    action.present? && JS_ACTIONS.include?(action.to_sym)
+  end
+
   def self.words_for_action(action)
+    bounded_wildcards = js_action?(action)
+
     WatchedWord
       .where(action: WatchedWord.actions[action.to_sym])
       .limit(WatchedWord::MAX_WORDS_PER_ACTION)
       .order(:id)
       .pluck(:word, :replacement, :case_sensitive, :html)
       .to_h do |w, r, c, h|
+        if bounded_wildcards && wildcard_budget_exceeded?(w)
+          Rails.logger.warn(
+            "Watched word '#{w}' for #{action} has more than #{MAX_INNER_WILDCARDS} wildcards inside it: it still applies, but each of them now matches at most #{inner_wildcard_length(w)} characters so that matching stays within #{MAX_WILDCARD_COMBINATIONS} wildcard combinations",
+          )
+        end
+
         opts = { word: w, replacement: r, case_sensitive: c }.compact
         if h
           opts[:replacement] = self_contained_html(opts[:replacement])
           opts[:html] = true
         end
-        [word_to_regexp(w, match_word: false), opts]
+        [word_to_regexp(w, match_word: false, bounded_wildcards: bounded_wildcards), opts]
       end
   end
 
@@ -71,6 +93,7 @@ class WordWatcher
     words = cached_words_for_action(action)
     return if words.blank?
 
+<<<<<<< refs/backport/target
     words.each_with_object({}) do |(_, attrs), hash|
       regexp = word_to_regexp(attrs[:word])
       begin
@@ -80,6 +103,21 @@ class WordWatcher
         Rails.logger.warn(
           "Watched word '#{attrs[:word]}' has invalid regex '#{regexp}' for #{action}: #{e.message}",
         )
+=======
+    bounded_wildcards = js_action?(action)
+
+    words
+      .each_with_object({}) do |(_, attrs), hash|
+        regexp = word_to_regexp(attrs[:word], bounded_wildcards: bounded_wildcards)
+        begin
+          Regexp.new(regexp)
+          hash[regexp] = attrs.freeze
+        rescue RegexpError => e
+          Rails.logger.warn(
+            "Watched word '#{attrs[:word]}' has invalid regex '#{regexp}' for #{action}: #{e.message}",
+          )
+        end
+>>>>>>> refs/backport/source
       end
     end
   end
@@ -89,6 +127,8 @@ class WordWatcher
   def self.compiled_regexps_for_action(action, raise_errors: false)
     words = cached_words_for_action(action)
     return [] if words.blank?
+
+    bounded_wildcards = js_action?(action)
 
     words
       .values
@@ -100,7 +140,12 @@ class WordWatcher
         regexp =
           words
             .map do |word|
-              r = word_to_regexp(word, match_word: SiteSetting.watched_words_regular_expressions?)
+              r =
+                word_to_regexp(
+                  word,
+                  match_word: SiteSetting.watched_words_regular_expressions?,
+                  bounded_wildcards: bounded_wildcards,
+                )
               begin
                 r if Regexp.new(r)
               rescue RegexpError => e
@@ -137,7 +182,7 @@ class WordWatcher
     compiled_regexps_for_action(action).map { |r| { r.source => { case_sensitive: !r.casefold? } } }
   end
 
-  def self.word_to_regexp(word, match_word: true)
+  def self.word_to_regexp(word, match_word: true, bounded_wildcards: false)
     if SiteSetting.watched_words_regular_expressions?
       regexp = word
       regexp = "(#{regexp})" if match_word
@@ -148,6 +193,11 @@ class WordWatcher
       # it should (for example, whitespaces, dashes, etc)
       regexp = word.gsub(/([.*+?^${}()|\[\]\\])/, '\\\\\1')
 
+      if bounded_wildcards
+        regexp = regexp.sub(/\A\\\*/) { leading_wildcard_regexp }
+        regexp = regexp.gsub(/\\\*(?!\z)/) { "\\S{0,#{inner_wildcard_length(word)}}" }
+      end
+
       # Convert wildcards to regexp
       regexp = regexp.gsub("\\*", '\S*')
 
@@ -155,6 +205,32 @@ class WordWatcher
       regexp
     end
   end
+
+  def self.inner_wildcard_length(word)
+    count = inner_wildcards(word)
+    return MAX_INNER_WILDCARD_LENGTH if count <= MAX_INNER_WILDCARDS
+
+    length = MAX_INNER_WILDCARD_LENGTH
+    length -= 1 while length > 0 && (length + 1)**count > MAX_WILDCARD_COMBINATIONS
+    length
+  end
+  private_class_method :inner_wildcard_length
+
+  def self.wildcard_budget_exceeded?(word)
+    return false if SiteSetting.watched_words_regular_expressions?
+
+    inner_wildcards(word) > MAX_INNER_WILDCARDS
+  end
+
+  def self.inner_wildcards(word)
+    word.to_s.sub(/\A\*/, "").sub(/\*\z/, "").count("*")
+  end
+  private_class_method :inner_wildcards
+
+  def self.leading_wildcard_regexp
+    "(?:(?<!\\S)\\S*|(?<=\\S)(?:(?![#{SPACELESS_SCRIPTS}])#{WORD_CHARS})*)"
+  end
+  private_class_method :leading_wildcard_regexp
 
   def self.censor(html)
     regexps = compiled_regexps_for_action(:censor)
