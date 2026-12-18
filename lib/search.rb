@@ -376,7 +376,7 @@ class Search
       end
     end
 
-    find_grouped_results if @results.posts.blank?
+    find_grouped_results if @results.posts.blank? && validate_grouped_search_term!
 
     if preloaded_topic_custom_fields.present? && @results.posts.present?
       topics = @results.posts.map(&:topic)
@@ -1140,16 +1140,9 @@ class Search
         if Search.facets.exclude?(@results.type_filter)
           raise Discourse::InvalidAccess.new("invalid type filter")
         end
-        validate_search_term! if @results.type_filter != "user"
-        if can_search_users? &&
-             (@results.type_filter == "user" || @results.type_filter == "exclude_topics")
-          validate_search_term!(ts_config: "simple")
-        end
         # calling protected methods
         send("#{@results.type_filter}_search")
       else
-        validate_search_term!
-        validate_search_term!(ts_config: "simple") if !@search_context && can_search_users?
         if @term.present? && !@search_context
           user_search
           category_search
@@ -1554,6 +1547,26 @@ class Search
         #{SiteSetting.search_ranking_normalization}|32
       )
       SQL
+  end
+
+  def validate_grouped_search_term!
+    if @results.type_filter.present?
+      return true if Search.facets.exclude?(@results.type_filter)
+      validate_search_term! if @results.type_filter != "user"
+      if can_search_users? &&
+           (@results.type_filter == "user" || @results.type_filter == "exclude_topics")
+        validate_search_term!(ts_config: "simple")
+      end
+    else
+      validate_search_term!
+      validate_search_term!(ts_config: "simple") if !@search_context && can_search_users?
+    end
+
+    true
+  rescue ActiveRecord::StatementInvalid
+    # In the event of a PG:Error return nothing, it is likely they used a foreign language whose
+    # locale is not supported by postgres
+    false
   end
 
   def validate_search_term!(ts_config: nil)
