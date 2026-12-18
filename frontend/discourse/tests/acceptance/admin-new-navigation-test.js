@@ -96,6 +96,22 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
   });
 
+  test("Categories is today's category list, in its tab", async function (assert) {
+    pretender.get("/admin/config/category-management/categories", () =>
+      response({ categories: [], has_more: false })
+    );
+
+    await visit("/admin/config/category-management/all");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/talk-together/discussion/categories"
+    );
+    assert.dom(".admin-feature-tab .admin-feature-categories__new").exists();
+    assert.dom(".admin-feature-tab .admin-category-management-list").exists();
+    assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
+  });
+
   test("a user's page keeps its URL and leads with the feature's breadcrumbs", async function (assert) {
     await visit("/admin/users/1/eviltrout");
 

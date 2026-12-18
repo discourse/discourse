@@ -16,6 +16,7 @@ import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-ke
 import AdminFeatureBackups from "discourse/admin/components/admin-feature-backups";
 import AdminFeatureBadgeGroupings from "discourse/admin/components/admin-feature-badge-groupings";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
+import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
 import AdminFeatureColorPalettes from "discourse/admin/components/admin-feature-color-palettes";
 import AdminFeatureDashboard from "discourse/admin/components/admin-feature-dashboard";
 import AdminFeatureDiscourseId from "discourse/admin/components/admin-feature-discourse-id";
@@ -135,6 +136,10 @@ const ADMIN_IA_FORMS = {
   },
   "composer/form-templates": {
     component: AdminFeatureFormTemplates,
+    embedsPage: true,
+  },
+  "discussion/categories": {
+    component: AdminFeatureCategories,
     embedsPage: true,
   },
   "dashboard/highlights": {

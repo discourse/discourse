@@ -19,7 +19,7 @@ const OWN_PAGE = ["all-settings/settings"];
 
 // Tabs that still send you to today's page with a "Manage …" button; each
 // should fold into its tab, so this list only shrinks.
-const MANAGE_NOT_FOLDED_YET = ["discussion/categories", "discussion/tags"];
+const MANAGE_NOT_FOLDED_YET = ["discussion/tags"];
 
 const items = ADMIN_IA_SECTIONS.flatMap((section) => section.items);
 
