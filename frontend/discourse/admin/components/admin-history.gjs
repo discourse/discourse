@@ -2,47 +2,37 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
+import { recentPages } from "discourse/lib/admin-features-pages";
+import { relativeAge } from "discourse/lib/formatter";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
-// Spike: this admin's visited admin pages, newest first, grouped by day. A
-// page shows once a day, at its latest visit, with how many visits it had.
-export function groupByDay(visits, filter = "") {
-  const term = filter.trim().toLowerCase();
-  const groups = new Map();
-  for (const visit of [...visits].reverse()) {
-    if (term && !visit.title.toLowerCase().includes(term)) {
-      continue;
-    }
-    const day = new Date(visit.at).toLocaleDateString(undefined, {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-    });
-    const pages = groups.get(day) ?? new Map();
-    const page = pages.get(visit.url);
-    if (page) {
-      page.count++;
-    } else {
-      pages.set(visit.url, { ...visit, count: 1 });
-    }
-    groups.set(day, pages);
-  }
-  return [...groups].map(([day, pages]) => ({
-    day,
-    pages: [...pages.values()].map((page) => ({
-      ...page,
-      meta: visitMeta(page),
-    })),
-  }));
-}
+const PAGE_LIMIT = 24;
 
-function visitMeta({ at, count }) {
-  const time = new Date(at).toLocaleTimeString(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return i18n("admin.new_navigation.history.visit", { count, time });
+// Spike: the admin pages this admin uses most over the last 30 days, ranked
+// like Home's Recent (frequency, decaying with age), with each page's visit
+// count and last visit.
+export function historyPages(visits, filter = "", now = Date.now()) {
+  const term = filter.trim().toLowerCase();
+  const matching = term
+    ? visits.filter((visit) => visit.title.toLowerCase().includes(term))
+    : visits;
+
+  return recentPages(matching, {
+    now,
+    days: 30,
+    limit: PAGE_LIMIT,
+    exclude: ["/admin/history"],
+  }).map((page) => ({
+    ...page,
+    meta: i18n("admin.new_navigation.history.page_meta", {
+      count: page.count,
+      last: relativeAge(new Date(page.lastAt), {
+        format: "medium-with-ago",
+        wrapInSpan: false,
+      }),
+    }),
+  }));
 }
 
 export default class AdminHistory extends Component {
@@ -54,8 +44,8 @@ export default class AdminHistory extends Component {
 
   clear = () => this.adminFeaturesHistory.clear();
 
-  get days() {
-    return groupByDay(this.adminFeaturesHistory.visits, this.filter);
+  get pages() {
+    return historyPages(this.adminFeaturesHistory.visits, this.filter);
   }
 
   <template>
@@ -75,18 +65,15 @@ export default class AdminHistory extends Component {
           @label="admin.new_navigation.history.clear"
         />
       </div>
-      {{#each this.days as |group|}}
-        <section class="admin-history__day">
-          <h2 class="admin-history__day-title">{{group.day}}</h2>
-          {{#each group.pages as |page|}}
-            <AdminFeatureTile @page={{page}} />
-          {{/each}}
-        </section>
-      {{else}}
-        <p class="admin-history__empty">{{i18n
-            "admin.new_navigation.history.empty"
-          }}</p>
-      {{/each}}
+      <div class="admin-history__pages">
+        {{#each this.pages as |page|}}
+          <AdminFeatureTile @page={{page}} />
+        {{else}}
+          <p class="admin-history__empty">{{i18n
+              "admin.new_navigation.history.empty"
+            }}</p>
+        {{/each}}
+      </div>
     </div>
   </template>
 }

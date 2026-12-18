@@ -346,15 +346,10 @@
     max-width: 24em;
   }
 
-  &__day {
+  &__pages {
     display: flex;
     flex-direction: column;
     gap: 0.5em;
-  }
-
-  &__day-title {
-    font-size: var(--font-0);
-    margin: 0;
   }
 }
 

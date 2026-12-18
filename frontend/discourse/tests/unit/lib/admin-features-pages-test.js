@@ -38,6 +38,15 @@ module("Unit | Lib | admin features pages", function () {
     assert.strictEqual(recentPages(visits, { now })[0].lastAt, now - DAY);
   });
 
+  test("recentPages counts visits within a wider window", function (assert) {
+    const visits = [visit("/a", 20), visit("/a", 1), visit("/b", 31)];
+
+    assert.deepEqual(
+      recentPages(visits, { now, days: 30 }).map((p) => [p.url, p.count]),
+      [["/a", 2]]
+    );
+  });
+
   test("withinDays drops older visits", function (assert) {
     const visits = [visit("/new", 29), visit("/old", 31)];
 

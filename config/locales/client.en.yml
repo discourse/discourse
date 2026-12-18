@@ -8074,10 +8074,10 @@ en:
             description: "Popular on other communities, and off here."
         history:
           title: "History"
-          visit:
-            one: "%{time}"
-            other: "%{time} · %{count} visits"
-          description: "Admin pages you opened in the last 30 days. Only you can see this."
+          page_meta:
+            one: "%{count} visit · %{last}"
+            other: "%{count} visits · %{last}"
+          description: "The admin pages you use most, over the last 30 days. Only you can see this."
           filter_placeholder: "Filter history"
           clear: "Clear history"
           empty: "No pages yet. Pages you open in the admin show up here for 30 days, only for you."
