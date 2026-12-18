@@ -72,7 +72,7 @@ const ComplexChart = lazyComponent(() => import("../components/complex-chart"));
 <template><ComplexChart @data={{@data}} /></template>
 ```
 
-The wrapper passes its arguments and attributes through to the loaded component, but not its blocks. If the code takes more than a moment to load, it shows a loading spinner. Pass `{ loading: SomeComponent }` to show something else, or `{ loading: null }` to show nothing.
+The wrapper passes its arguments and attributes through to the loaded component, but not its blocks. If the code takes more than a moment to load, it shows a loading spinner. Pass `{ loading: SomeComponent }` to show something else, or `{ loading: null }` to show nothing. If the code fails to load, it shows an error and tries again the next time it renders.
 
 The path must be a literal, so that the build can find it. To pull in a group of modules with one import, re-export them from a single module and import that.
 
