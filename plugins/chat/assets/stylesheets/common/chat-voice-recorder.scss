@@ -62,6 +62,13 @@
     min-inline-size: 0;
     block-size: 1.875rem;
     overflow: hidden;
+
+    // trim the partial slot so the far edge never cuts through a bar
+    clip-path: inset(0 0 0 mod(100%, var(--chat-waveform-bar-pitch)));
+
+    html.rtl & {
+      clip-path: inset(0 mod(100%, var(--chat-waveform-bar-pitch)) 0 0);
+    }
   }
 
   &__waveform {
