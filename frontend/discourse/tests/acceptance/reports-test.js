@@ -3,6 +3,7 @@ import { test } from "qunit";
 import reportsBulkFixtures from "discourse/tests/fixtures/reports-bulk";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 
 acceptance("Reports", function (needs) {
   needs.user();
@@ -31,6 +32,16 @@ acceptance("Reports", function (needs) {
     await visit("/admin/reports/admin_logins");
 
     assert.dom(".export-csv-btn").exists();
+  });
+
+  // parity: reports.show.back-to-all-reports
+  test("leads back to all reports through the breadcrumbs when opened directly", async function (assert) {
+    await visit("/admin/reports/admin_logins");
+
+    assert.dom(".back-button").doesNotExist();
+    assert
+      .dom(".d-breadcrumbs__item a[href^='/admin/features/analytics/reports']")
+      .exists();
   });
 });
 
@@ -62,6 +73,17 @@ acceptance("Reports | Moderator related items", function (needs) {
       "omits the identity-level payload"
     );
     assert.dom(".admin-report.signups").exists("shows the aggregate report");
+  });
+
+  // parity: reports.back-to-dashboard
+  test("goes back to the dashboard when opened from it", async function (assert) {
+    await visit("/admin");
+    await visit("/admin/reports/admin_logins");
+
+    assert
+      .dom(".back-button")
+      .hasAttribute("href", "/admin")
+      .includesText(i18n("admin.reports.back_to_dashboard"));
   });
 });
 
