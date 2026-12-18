@@ -1,5 +1,5 @@
 import { cached, tracked } from "@glimmer/tracking";
-import Controller, { inject as controller } from "@ember/controller";
+import Controller from "@ember/controller";
 import { action, computed } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { service } from "@ember/service";
@@ -12,7 +12,6 @@ import { i18n } from "discourse-i18n";
 
 export default class AdminEmailTemplatesEditController extends Controller {
   @service dialog;
-  @controller adminEmailTemplates;
 
   /** @type {import("discourse/admin/models/email-template").default | null | undefined} */
   @tracked emailTemplate = null;

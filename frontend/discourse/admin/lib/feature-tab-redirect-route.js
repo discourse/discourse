@@ -1,10 +1,13 @@
+import { getOwner } from "@ember/owner";
 import Route from "@ember/routing/route";
 import { service } from "@ember/service";
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
 
 // Today's pages live in feature tabs: their routes only send the URL, with
 // its query params, to the tab named by `featureTab` (section, item, tab),
-// or else to the tab that covers the route in the registry.
+// or else to the tab that covers the route in the registry. Tab query params
+// the URL doesn't name are cleared, so an old URL opens the tab as it says
+// rather than with filters left from an earlier visit.
 export default class FeatureTabRedirectRoute extends Route {
   @service router;
 
@@ -18,8 +21,14 @@ export default class FeatureTabRedirectRoute extends Route {
       return;
     }
 
+    const tabParams = getOwner(this).lookup(
+      "controller:adminFeatures.item.tab"
+    ).queryParams;
     this.router.replaceWith("adminFeatures.item.tab", ...featureTab, {
-      queryParams: { ...transition.to.queryParams },
+      queryParams: {
+        ...Object.fromEntries(tabParams.map((name) => [name, null])),
+        ...transition.to.queryParams,
+      },
     });
   }
 }

@@ -1,14 +1,5 @@
-import Route from "@ember/routing/route";
-import { disableImplicitInjections } from "discourse/lib/implicit-injections";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-@disableImplicitInjections
-export default class AdminSiteTextIndexRoute extends Route {
-  queryParams = {
-    themeId: { replace: true },
-    q: { replace: true },
-    overridden: { replace: true },
-    outdated: { replace: true },
-    untranslated: { replace: true },
-    locale: { replace: true },
-  };
+export default class AdminSiteTextIndexRoute extends FeatureTabRedirectRoute {
+  featureTab = ["member-experience", "localization", "site-texts"];
 }

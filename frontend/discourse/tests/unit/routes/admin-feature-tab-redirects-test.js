@@ -11,11 +11,13 @@ const REDIRECTS = [
   "admin.backups.logs",
   "admin.backups.settings",
   "adminBadges.index",
+  "adminCustomizeFormTemplates.index",
   "adminEmail.advancedTest",
   "adminEmail.previewDigest",
   "adminEmail.previewDigestLegacy",
   "adminEmail.serverSettings",
   "adminEmail.settings",
+  "adminEmailTemplates.index",
   "adminEmailLogs.bounced",
   "adminEmailLogs.received",
   "adminEmailLogs.rejected",
@@ -28,6 +30,7 @@ const REDIRECTS = [
   "adminPermalinks.index",
   "adminPermalinks.settings",
   "adminProblemChecks.index",
+  "adminSiteText.index",
   "adminUserFields.index",
   "adminWatchedWords.index",
   "adminWebHooks.index",
@@ -95,19 +98,16 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     }
   });
 
-  test("the query params come along", function (assert) {
+  test("the URL's query params come along and the others are cleared", function (assert) {
     const route = this.owner.lookup("route:adminApiKeys.index");
     const replaceWith = sinon.stub(route.router, "replaceWith");
 
     route.beforeModel({ to: { queryParams: { username: "bot" } } });
 
-    assert.deepEqual(replaceWith.firstCall.args, [
-      "adminFeatures.item.tab",
-      "developers",
-      "api-keys",
-      "api-keys",
-      { queryParams: { username: "bot" } },
-    ]);
+    const [, ...tab] = replaceWith.firstCall.args;
+    assert.deepEqual(tab.slice(0, 3), ["developers", "api-keys", "api-keys"]);
+    assert.strictEqual(tab[3].queryParams.username, "bot");
+    assert.strictEqual(tab[3].queryParams.order, null, "clears the others");
   });
 
   test("watched word actions open their tab", function (assert) {
