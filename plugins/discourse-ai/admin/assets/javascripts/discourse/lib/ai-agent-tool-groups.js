@@ -95,6 +95,8 @@ const TOOL_GROUPS = {
     "GetUser",
     "GetUserSummary",
     "ListUserPosts",
+    "ListUserActions",
+    "ListDirectoryItems",
     "ListGroups",
     "GetGroup",
     "ListGroupMembers",

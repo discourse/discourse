@@ -136,6 +136,8 @@ module DiscourseAi
             Tools::GetUser,
             Tools::GetUserSummary,
             Tools::ListUserPosts,
+            Tools::ListUserActions,
+            Tools::ListDirectoryItems,
             Tools::Time,
             Tools::Search,
             Tools::SearchUploadedDocuments,

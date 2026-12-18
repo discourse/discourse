@@ -477,6 +477,8 @@ en:
         get_user: "Get user"
         get_user_summary: "Get user summary"
         list_user_posts: "List user posts"
+        list_user_actions: "List user activity"
+        list_directory_items: "List user directory"
         get_setup_guide: "Get site setup guide"
         get_source_version: "Get source version"
         read_source: "Read source"
@@ -1109,6 +1111,14 @@ en:
           read_private:
             name: "Read private"
             description: "Include posts the requester can see. The agent can use private results in shared conversations."
+        discourse_list_user_actions:
+          read_private:
+            name: "Read private"
+            description: "Include activity the requester can see. The agent can use private results in shared conversations."
+        discourse_list_directory_items:
+          read_private:
+            name: "Read private"
+            description: "List the directory as the requester sees it. The agent can use private results in shared conversations."
         discourse_get_topic_view_stats:
           read_private:
             name: "Read private"
@@ -1212,6 +1222,8 @@ en:
         discourse_get_user: "Get user"
         discourse_get_user_summary: "Get user summary"
         discourse_list_user_posts: "List user posts"
+        discourse_list_user_actions: "List user activity"
+        discourse_list_directory_items: "List user directory"
         list_reviewables: "List review queue"
         discourse_get_review_queue_count: "Count review queue"
         discourse_get_reviewable: "Get review queue item"
@@ -1318,6 +1330,8 @@ en:
         discourse_get_user: "Read a user's profile"
         discourse_get_user_summary: "Read a user's activity summary"
         discourse_list_user_posts: "List a user's topics and replies"
+        discourse_list_user_actions: "List a user's activity, such as likes, replies and mentions"
+        discourse_list_directory_items: "List users from the user directory with their stats"
         list_reviewables: "List pending review queue items with optional filtering"
         discourse_get_review_queue_count: "Count the pending items in the review queue"
         discourse_get_reviewable: "Read one review queue item"
@@ -1415,6 +1429,8 @@ en:
         discourse_get_user: "Read the profile of %{username}"
         discourse_get_user_summary: "Read the activity summary of %{username}"
         discourse_list_user_posts: "Listed the posts of %{username}"
+        discourse_list_user_actions: "Listed the activity of %{username}"
+        discourse_list_directory_items: "Listed the user directory"
         list_reviewables: "Listing review queue items (type: %{type})"
         discourse_get_review_queue_count: "Counted the review queue"
         discourse_get_reviewable: "Read review queue item %{reviewable_id}"
