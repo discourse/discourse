@@ -81,6 +81,21 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     );
   });
 
+  test("Fonts and Social logins are today's pages, folded into their tabs", async function (assert) {
+    await visit("/admin/features/appearance/branding/fonts");
+
+    assert.dom(".admin-feature-tab .admin-fonts-form").exists();
+    assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
+
+    await visit("/admin/config/login-and-authentication/authenticators");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/login-and-security/login-and-authentication/social-logins"
+    );
+    assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
+  });
+
   test("a user's page keeps its URL and leads with the feature's breadcrumbs", async function (assert) {
     await visit("/admin/users/1/eviltrout");
 

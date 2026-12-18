@@ -42,6 +42,7 @@ import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import AdminFeatureWatchedWords from "discourse/admin/components/admin-feature-watched-words";
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
 import AdminFeatureWhatsNew from "discourse/admin/components/admin-feature-whats-new";
+import AdminFontsForm from "discourse/admin/components/admin-fonts-form";
 import AdminHeatPresets from "discourse/admin/components/admin-heat-presets";
 import AdminReports from "discourse/admin/components/admin-reports";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
@@ -123,6 +124,11 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureBadgeGroupings,
     embedsPage: true,
   },
+  "branding/fonts": {
+    component: AdminFontsForm,
+    embedsPage: true,
+    ownsSettings: true,
+  },
   "branding/color-palettes": {
     component: AdminFeatureColorPalettes,
     embedsPage: true,
@@ -185,6 +191,11 @@ const ADMIN_IA_FORMS = {
   "login-and-authentication/discourse-id": {
     component: AdminFeatureDiscourseId,
     embedsPage: true,
+  },
+  "login-and-authentication/social-logins": {
+    component: areaForm("authenticators"),
+    embedsPage: true,
+    ownsSettings: true,
   },
   "logs-and-screening/screened-emails": {
     component: allowedIf(["can_see_emails"], AdminScreenedEmails),
