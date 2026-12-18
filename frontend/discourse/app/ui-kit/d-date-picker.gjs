@@ -5,34 +5,14 @@ import { schedule } from "@ember/runloop";
 import { waitForPromise } from "@ember/test-waiters";
 import { classNames } from "@ember-decorators/component";
 import { on } from "@ember-decorators/object";
+import {
+  basePikadayOptions,
+  dayButtonDate,
+  handleDayKeyDown,
+} from "discourse/lib/pikaday";
 import { i18n } from "discourse-i18n";
 
 const DATE_FORMAT = "YYYY-MM-DD";
-const DAY_OFFSETS = new Map([
-  ["ArrowLeft", -1],
-  ["ArrowRight", 1],
-  ["ArrowUp", -7],
-  ["ArrowDown", 7],
-]);
-
-export function dayButtonDate(button) {
-  const { pikaYear, pikaMonth, pikaDay } = button.dataset;
-  return new Date(pikaYear, pikaMonth, pikaDay);
-}
-
-export function handleDayKeyDown(picker, event) {
-  const offset = DAY_OFFSETS.get(event.key);
-  if (!offset || !event.target.matches("td:not(.is-disabled) > .pika-day")) {
-    return;
-  }
-
-  event.preventDefault();
-  const date = dayButtonDate(event.target);
-  date.setDate(date.getDate() + offset);
-  picker.setDate(date);
-  // Redrawing replaces the focused button
-  picker.el.querySelector("td.is-selected > .pika-day")?.focus();
-}
 
 // Pikaday only reacts to mousedown, which keyboard activation doesn't fire
 function handleKeyboardClick(picker, event) {
@@ -147,22 +127,15 @@ export default class DDatePicker extends Component {
 
     schedule("afterRender", () => {
       const options = {
+        ...basePikadayOptions(),
         field: this.element.querySelector(".date-picker"),
         container: container || null,
         bound: container === null,
         format: DATE_FORMAT,
-        firstDay: 1,
         minDate: this.minDate,
         maxDate: this.maxDate,
         // Arrow keys on the document would edit an always-visible picker
         keyboardInput: !container,
-        i18n: {
-          previousMonth: i18n("dates.previous_month"),
-          nextMonth: i18n("dates.next_month"),
-          months: moment.months(),
-          weekdays: moment.weekdays(),
-          weekdaysShort: moment.weekdaysMin(),
-        },
         onSelect: (date) => this._handleSelection(date),
       };
 
