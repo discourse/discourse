@@ -112,31 +112,70 @@ module("Integration | Component | SelectKit | MultiSelect", function (hooks) {
     assert.true(this.subject.isExpanded(), "doesn't close the dropdown");
   });
 
-  test("keeps focus in another input after selecting a row", async function (assert) {
-    setDefaultState(this);
-    const value = tracked(null);
-    const onChange = (newValue) => (value.value = newValue);
+  module("focus", function (focusHooks) {
+    focusHooks.beforeEach(async function () {
+      setDefaultState(this);
+      const value = tracked(null);
+      const onChange = (newValue) => (value.value = newValue);
 
-    await render(
-      <template>
-        <MultiSelect
-          @content={{this.content}}
-          @onChange={{onChange}}
-          @value={{value.value}}
-        />
-        <input class="other-input" />
-      </template>
-    );
+      await render(
+        <template>
+          <MultiSelect
+            @content={{this.content}}
+            @onChange={{onChange}}
+            @value={{value.value}}
+          />
+          <input class="other-input" />
+        </template>
+      );
+    });
 
-    await this.subject.expand();
-    find(".filter-input").addEventListener(
-      "focus",
-      () => find(".other-input").focus(),
-      { once: true }
-    );
-    await this.subject.selectRowByValue(1);
+    test("keeps focus in another input after selecting a row", async function (assert) {
+      await this.subject.expand();
+      find(".filter-input").addEventListener(
+        "focus",
+        () => find(".other-input").focus(),
+        { once: true }
+      );
+      await this.subject.selectRowByValue(1);
 
-    assert.dom(".other-input").isFocused();
+      assert.dom(".other-input").isFocused();
+    });
+
+    test("leaves focus on the page when a click outside closes the menu", async function (assert) {
+      await this.subject.expand();
+      find(".filter-input").addEventListener(
+        "focus",
+        ({ target }) => {
+          target.blur();
+          document.body.click();
+        },
+        { once: true }
+      );
+      await this.subject.selectRowByValue(1);
+
+      assert.false(this.subject.isExpanded());
+      assert.strictEqual(document.activeElement, document.body);
+    });
+
+    test("keeps focus when returning to the original input", async function (assert) {
+      const input = find(".other-input");
+      let focused;
+      input.focus();
+      find(".select-kit").addEventListener(
+        "focusin",
+        ({ target }) => {
+          focused = target;
+          input.focus();
+        },
+        { once: true }
+      );
+      await this.subject.expand();
+
+      assert.strictEqual(focused, find(".filter-input"));
+      assert.true(this.subject.isExpanded());
+      assert.dom(input).isFocused();
+    });
   });
 
   test("pasting", async function (assert) {
