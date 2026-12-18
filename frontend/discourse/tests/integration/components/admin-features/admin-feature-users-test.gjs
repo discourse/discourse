@@ -74,4 +74,20 @@ module("Integration | Component | AdminFeatureUsers", function (hooks) {
 
     assert.verifySteps(["new"]);
   });
+
+  // parity: users.header.send-invites
+  // parity: users.header.export-csv.admin-only
+  test("offers Send invites but not Export to moderators", async function (assert) {
+    this.currentUser.setProperties({
+      admin: false,
+      moderator: true,
+      can_invite_to_forum: true,
+    });
+    pretender.get("/admin/users/list/active.json", () => response([]));
+
+    await render(<template><AdminFeatureUsers /></template>);
+
+    assert.dom(".admin-users__header-send-invites").exists();
+    assert.dom(".admin-users__header-export-users").doesNotExist();
+  });
 });

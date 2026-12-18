@@ -168,6 +168,35 @@ acceptance("Admin - Watched Words", function (needs) {
       .hasText(i18n("admin.watched_words.case_sensitive"));
   });
 
+  // parity: watched-words.download
+  test("links the download to the current action", async function (assert) {
+    await visit("/admin/customize/watched_words/action/block");
+
+    assert
+      .dom(".download-link")
+      .hasAttribute(
+        "href",
+        "/admin/customize/watched_words/action/block/download"
+      );
+  });
+
+  // parity: watched-words.clear-all
+  test("clears all words of an action after confirming", async function (assert) {
+    let cleared = false;
+    pretender.delete("/admin/customize/watched_words/action/block.json", () => {
+      cleared = true;
+      return response({});
+    });
+
+    await visit("/admin/customize/watched_words/action/block");
+    await click(".show-words-checkbox");
+    await click(".clear-all");
+    await click(".dialog-footer .btn-primary");
+
+    assert.true(cleared);
+    assert.dom(".watched-words-list .watched-word").doesNotExist();
+  });
+
   test("remove words", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
     await click(".show-words-checkbox");
