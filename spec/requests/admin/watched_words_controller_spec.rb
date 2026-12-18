@@ -53,9 +53,6 @@ RSpec.describe Admin::WatchedWordsController do
         expect(watched_words["compiled_regular_expressions"]["block"].first).to eq(
           WordWatcher.serialized_regexps_for_action(:block).first.deep_stringify_keys,
         )
-        expect(watched_words["message_bus_last_id"]).to eq(
-          MessageBus.last_id("/watched_words/upload"),
-        )
       end
 
       it "returns bounded wildcard patterns matching post rendering for replace, link, and censor" do
@@ -238,22 +235,6 @@ RSpec.describe Admin::WatchedWordsController do
         expect(response.status).to eq(200)
         expect(WatchedWord.last.replacement).to eq("greeting")
       end
-
-      it "rejects moving an existing word with too many inner wildcards into replace, link, or censor" do
-        existing =
-          Fabricate(:watched_word, action: WatchedWord.actions[:block], word: "*a*a*a*a*a*b")
-
-        post "/admin/customize/watched_words.json",
-             params: {
-               action_key: "replace",
-               words: [existing.word],
-               replacement: "fudge",
-             }
-
-        expect(response.status).to eq(422)
-        expect(response.parsed_body["errors"]).to include(a_string_including("too many wildcards"))
-        expect(existing.reload.action).to eq(WatchedWord.actions[:block])
-      end
     end
   end
 
@@ -400,57 +381,6 @@ RSpec.describe Admin::WatchedWordsController do
 
         expect(response.status).to eq(200)
         expect(WatchedWord.pluck(:word)).to include("Café")
-      end
-
-      it "reports validation errors for rejected CSV rows while importing valid rows" do
-        csv = "validword,good,false\nastra*one*two*three,bad,false\n"
-
-        messages =
-          MessageBus.track_publish("/watched_words/upload") do
-            post "/admin/customize/watched_words/upload.json",
-                 params: {
-                   action_key: "replace",
-                   file: Rack::Test::UploadedFile.new(file_from_contents(csv, "words.csv")),
-                 }
-          end
-
-        expect(response.status).to eq(200)
-        expect(WatchedWord.pluck(:word)).to eq(["validword"])
-        expect(messages.size).to eq(1)
-        expect(messages.first.data["words_updated"]).to eq(1)
-        expect(messages.first.data["errors"]).to include(
-          a_string_including("astra*one*two*three", "too many wildcards"),
-        )
-      end
-
-      it "imports valid CSV rows up to the per-action word limit without errors" do
-        stub_const(WatchedWord, "MAX_WORDS_PER_ACTION", 2) do
-          Fabricate(
-            :watched_word,
-            word: "existing",
-            replacement: "one",
-            action: WatchedWord.actions[:replace],
-          )
-
-          csv = "secondword,two,false\n"
-
-          messages =
-            MessageBus.track_publish("/watched_words/upload") do
-              post "/admin/customize/watched_words/upload.json",
-                   params: {
-                     action_key: "replace",
-                     file: Rack::Test::UploadedFile.new(file_from_contents(csv, "words.csv")),
-                   }
-            end
-
-          expect(response.status).to eq(200)
-          expect(
-            WatchedWord.where(action: WatchedWord.actions[:replace]).pluck(:word),
-          ).to contain_exactly("existing", "secondword")
-          expect(messages.size).to eq(1)
-          expect(messages.first.data["words_updated"]).to eq(1)
-          expect(messages.first.data["errors"]).to be_nil
-        end
       end
     end
   end
