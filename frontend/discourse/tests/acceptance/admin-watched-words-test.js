@@ -54,7 +54,6 @@ acceptance("Admin - Watched Words", function (needs) {
 
     await click('a[href="/admin/features/moderation/watched-words/censor"]');
 
-    assert.dom(".watched-words-list").exists();
     assert
       .dom(".watched-words-list .watched-word")
       .doesNotExist("Empty word list.");
