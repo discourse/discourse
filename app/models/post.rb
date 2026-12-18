@@ -1075,13 +1075,32 @@ class Post < ActiveRecord::Base
   end
 
   MAX_REPLY_LEVEL = 1000
+  MAX_REPLY_IDS = 10_000
+  MAX_REPLY_EDGES = 50_000
 
   def reply_ids(guardian = nil, only_replies_to_single_post: true)
     edges = Hash.new { |hash, key| hash[key] = [] }
     reply_counts = {}
 
+    counts_branch =
+      if only_replies_to_single_post
+        <<~SQL
+          UNION ALL
+          (
+            SELECT NULL::integer AS post_id, r.reply_post_id, COUNT(*) AS reply_count
+            FROM bounded_reachable AS reached
+              JOIN post_replies AS r ON r.reply_post_id = reached.id
+            WHERE r.post_id <> r.reply_post_id
+            GROUP BY r.reply_post_id
+          )
+        SQL
+      else
+        ""
+      end
+
     DB
-      .query(<<~SQL, post_id: id, topic_id: topic_id)
+      .query(
+        <<~SQL,
         WITH RECURSIVE reachable(id) AS (
           SELECT :post_id
           UNION
@@ -1091,23 +1110,32 @@ class Post < ActiveRecord::Base
             JOIN posts AS p ON p.id = r.reply_post_id
           WHERE r.post_id <> r.reply_post_id
             AND p.topic_id = :topic_id
-        ), reply_counts(id, count) AS (
-          SELECT r.reply_post_id, COUNT(*)
-          FROM post_replies AS r
-            JOIN reachable AS reached ON reached.id = r.reply_post_id
-          WHERE r.post_id <> r.reply_post_id
-          GROUP BY r.reply_post_id
+        ), bounded_reachable(id) AS MATERIALIZED (
+          SELECT id
+          FROM reachable
+          LIMIT :max_reachable
         )
-        SELECT r.post_id, r.reply_post_id, rc.count AS reply_count
-        FROM post_replies AS r
-          JOIN reachable AS parent ON parent.id = r.post_id
-          JOIN reachable AS child ON child.id = r.reply_post_id
-          JOIN reply_counts AS rc ON rc.id = r.reply_post_id
-        WHERE r.post_id <> r.reply_post_id
+        (
+          SELECT r.post_id, r.reply_post_id, NULL::bigint AS reply_count
+          FROM bounded_reachable AS parent
+            JOIN post_replies AS r ON r.post_id = parent.id
+            JOIN bounded_reachable AS child ON child.id = r.reply_post_id
+          WHERE r.post_id <> r.reply_post_id
+          LIMIT :max_edges
+        )
+        #{counts_branch}
       SQL
+        post_id: id,
+        topic_id: topic_id,
+        max_reachable: MAX_REPLY_IDS + 1,
+        max_edges: MAX_REPLY_EDGES,
+      )
       .each do |row|
-        edges[row.post_id] << row.reply_post_id
-        reply_counts[row.reply_post_id] = row.reply_count
+        if row.post_id
+          edges[row.post_id] << row.reply_post_id
+        else
+          reply_counts[row.reply_post_id] = row.reply_count
+        end
       end
 
     levels = {}
