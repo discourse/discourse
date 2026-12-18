@@ -329,7 +329,10 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(list!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.list!(arguments, guardian:)
         group = GroupSupport.find_visible!({ "name" => arguments.fetch("name") }, guardian)
         guardian.ensure_can_edit!(group)
 
@@ -346,7 +349,7 @@ module DiscourseMcp
         limit = arguments.fetch("limit", 50)
         requests = requests.offset(offset).limit(limit)
 
-        ToolHelpers.text_and_structured(
+        {
           requests:
             requests.map do |request|
               {
@@ -363,7 +366,7 @@ module DiscourseMcp
             total:,
             has_more: offset + limit < total,
           },
-        )
+        }
       end
     end
 
