@@ -35,6 +35,11 @@ const REDIRECTS = [
 
 // Settings pages that open the tab covering them in the registry.
 const COVERED_SETTINGS = [
+  "adminAnalytics",
+  "adminBadges",
+  "adminConfig.content",
+  "adminEmbedding",
+  "adminUsers",
   "adminConfig.developer",
   "adminConfig.experimental",
   "adminConfig.files",
@@ -52,6 +57,7 @@ const COVERED_SETTINGS = [
   "adminConfig.spam",
   "adminConfig.trustLevels",
   "adminConfig.userDefaults",
+  "adminReports",
 ];
 
 function tabExists([sectionId, itemId, tabId]) {
@@ -114,7 +120,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
 
   test("settings pages open the tab that covers them", function (assert) {
     for (const parent of COVERED_SETTINGS) {
-      const name = `${parent}.settings`;
+      const name = `${parent}.${parent === "adminReports" ? "dashboardSettings" : "settings"}`;
       const route =
         this.owner.lookup(`route:${parent}`) instanceof FeatureTabRedirectRoute
           ? this.owner.lookup(`route:${parent}`)
