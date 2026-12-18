@@ -994,4 +994,46 @@ RSpec.describe NewPostManager do
       expect(result.action).to eq(:create_post)
     end
   end
+
+  describe "oversized raw handling" do
+    around do |example|
+      original_handlers = NewPostManager.sorted_handlers.dup
+      example.run
+    ensure
+      NewPostManager.sorted_handlers.replace(original_handlers)
+    end
+
+    it "rejects an oversized body before running handlers or cooking" do
+      handler_called = false
+      NewPostManager.add_handler(1) do |_manager|
+        handler_called = true
+        nil
+      end
+      allow(PrettyText).to receive(:cook).and_call_original
+
+      result =
+        NewPostManager.new(
+          user,
+          raw: "a" * (SiteSetting.max_post_length + 1),
+          topic_id: topic.id,
+        ).perform
+
+      expect(result).not_to be_success
+      expect(result.errors.full_messages.first).to include(
+        "Body is limited to #{SiteSetting.max_post_length} characters",
+      )
+      expect(handler_called).to eq(false)
+      expect(PrettyText).not_to have_received(:cook)
+    end
+
+    it "allows an admin to reply over max_post_length on a static doc topic" do
+      SiteSetting.guidelines_topic_id = topic.id
+      oversized = "The quick brown fox jumps over the lazy dog. " * 800
+
+      result = NewPostManager.new(Fabricate(:admin), raw: oversized, topic_id: topic.id).perform
+
+      expect(result).to be_success
+      expect(result.post).to be_persisted
+    end
+  end
 end

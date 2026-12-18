@@ -15,14 +15,14 @@ class PostVotingComment < ActiveRecord::Base
   validates :post_id, presence: true
   validates :user_id, presence: true
   validates :raw, presence: true
-  validates :cooked, presence: true
-  validates :cooked_version, presence: true
+  validates :cooked, presence: true, unless: :raw_exceeds_max_length?
+  validates :cooked_version, presence: true, unless: :raw_exceeds_max_length?
 
   validate :ensure_can_comment, on: [:create]
 
   validates_with PostVotingCommentValidator
 
-  before_validation :cook_raw, if: :will_save_change_to_raw?
+  before_validation :cook_raw, if: :will_save_change_to_raw?, unless: :raw_exceeds_max_length?
 
   has_many :votes, class_name: "PostVotingVote", as: :votable, dependent: :delete_all
 
@@ -48,6 +48,10 @@ class PostVotingComment < ActiveRecord::Base
   def cook_raw
     self.cooked = self.class.cook(raw)
     self.cooked_version = COOKED_VERSION #TODO automatic rebaking once version is bumped
+  end
+
+  def raw_exceeds_max_length?
+    raw.to_s.length > SiteSetting.post_voting_comment_max_raw_length
   end
 
   def ensure_can_comment
