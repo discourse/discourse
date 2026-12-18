@@ -179,11 +179,17 @@ acceptance("Blog themes", function (needs) {
         "window.demo = true;",
         "JavaScript reaches the draft endpoint"
       );
+      assert.strictEqual(
+        values.get("theme[description]"),
+        "For the spring relaunch",
+        "the description reaches the draft endpoint"
+      );
       draft = { ...draft, revision: 2 };
       return response(draft);
     });
     await visit("/admin/plugins/blog/themes/candidate/edit");
     const form = formKit(".blog-theme-editor__form");
+    await form.field("description").fillIn("For the spring relaunch");
     await form.field("css").fillIn(".blog { font-size: 18px; }");
     await click(".blog-theme-editor__javascript summary");
     await form.field("javascript").fillIn("window.demo = true;");
@@ -937,6 +943,7 @@ acceptance("Blog themes", function (needs) {
         commit: "abc1234",
       },
       locally_modified: true,
+      description: "A candidate for the relaunch.",
     };
     pretender.get("/admin/plugins/blog/themes.json", () =>
       response({ themes: [active, imported], active })
@@ -956,6 +963,16 @@ acceptance("Blog themes", function (needs) {
     assert
       .dom(`.theme-card[data-theme-id="live"] .theme-card__description`)
       .includesText("Draft revision 2", "the card names the saved revision");
+    assert
+      .dom(`.theme-card[data-theme-id="candidate"]`)
+      .includesText(
+        "A candidate for the relaunch.",
+        "a described theme shows its description"
+      )
+      .doesNotIncludeText(
+        "Draft revision",
+        "the description takes the revision's place"
+      );
     await click(
       `.theme-card[data-theme-id="candidate"] .theme-card__footer-menu`
     );
