@@ -1930,6 +1930,32 @@ var bar = 'bar';
     );
   });
 
+  test("image controls keep image indices aligned when censored words match upload metadata", function (assert) {
+    const cooked = build(
+      deepMerge({}, rawOpts, {
+        previewing: true,
+        censoredRegexp: [
+          { "(50%|upload|\\S*moun\\S*)": { case_sensitive: false } },
+        ],
+      })
+    ).cook(
+      "![mountain|320x200, 50%](upload://first.png)\n\n![lake|300x200](upload://second.png)"
+    );
+
+    assert.true(
+      cooked.includes(
+        'data-orig-src="upload://first.png" data-image-index="0" data-scale="50"'
+      ),
+      "keeps index 0 and scale 50 on the first image"
+    );
+    assert.true(
+      cooked.includes(
+        'data-orig-src="upload://second.png" data-image-index="1" data-scale="100"'
+      ),
+      "keeps index 1 on the second image"
+    );
+  });
+
   test("button tags are stripped when previewing", function (assert) {
     assert.cookedOptions(
       `<button class="delete-image-button">delete</button>`,

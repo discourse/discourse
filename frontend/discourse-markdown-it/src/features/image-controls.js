@@ -70,8 +70,8 @@ function rule(state) {
   appendRunLength(state.tokens);
 }
 
-// We need this to load after `upload-protocol` which is priority 2
-export const priority = 3;
+// We need this to load after `upload-protocol` which is priority 0
+export const priority = 1;
 
 export function setup(helper) {
   const opts = helper.getOptions();
