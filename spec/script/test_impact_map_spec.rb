@@ -171,6 +171,9 @@ RSpec.describe TestImpact::Map do
           gz.puts(
             JSON.generate(
               spec: "spec/system/integration_spec.rb",
+              css: {
+                "app/assets/stylesheets/common.scss" => [2, 3],
+              },
               files: {
                 "plugins/two/assets/component.gjs" => [[1, 2]],
               },
@@ -213,6 +216,13 @@ RSpec.describe TestImpact::Map do
 
     def changed(path)
       map.select(TestImpact::Diff.parse(diff(path, "@@ -2 +2 @@")))
+    end
+
+    it "keeps measured rule use separate from conservative stylesheet selection" do
+      path = "app/assets/stylesheets/common.scss"
+      expect(map.css_callers(path, 2)).to eq(["spec/system/integration_spec.rb"])
+      expect(map.css_callers(path, 4)).to be_empty
+      expect(changed(path).specs).to include("spec/system/unrelated_spec.rb")
     end
 
     it "follows browser imports through cycles and keeps direct tests and stylesheet readers" do

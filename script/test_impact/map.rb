@@ -49,6 +49,7 @@ module TestImpact
     def self.build(recording_paths, commit: nil)
       specs = []
       spec_ids = {}
+      css = Hash.new { |h, path| h[path] = Hash.new { |lines, line| lines[line] = Set.new } }
       ranges = Hash.new { |h, path| h[path] = Hash.new { |r, range| r[range] = Set.new } }
       methods = Hash.new { |h, path| h[path] = Set.new }
       boot = Hash.new { |h, path| h[path] = Set.new }
@@ -81,6 +82,9 @@ module TestImpact
             end
             id = spec_ids[entry["spec"]] ||= (specs << entry["spec"]).size - 1
             seconds[id] += entry["seconds"].to_f
+            entry["css"]&.each do |file, lines|
+              lines.each { |number| css[file][number.to_s] << id }
+            end
             entry["files"].each { |file, list| list.each { |range| ranges[file][range] << id } }
             INDEXES.each { |kind| Array(entry[kind]).each { |name| indexes[kind][name] << id } }
           end
@@ -102,6 +106,7 @@ module TestImpact
         "specs" => specs,
         "seconds" => specs.each_index.map { |id| seconds[id].round(2) },
         "files" => files,
+        "css" => css.transform_values { |lines| lines.transform_values { |ids| ids.to_a.sort } },
         "gem_sets" => gems.transform_values { |names| names.to_a.sort },
         **indexes.transform_values { |index| index.transform_values { |ids| ids.to_a.sort } },
       )
@@ -128,6 +133,11 @@ module TestImpact
     # The commit the map's line numbers are from, if it was built with one.
     def commit
       @data["commit"]
+    end
+
+    # Observations only. A selector edit can match elements the old rule never matched.
+    def css_callers(path, line)
+      Array(@data.dig("css", path, line.to_s)).map { |id| @specs.fetch(id) }
     end
 
     def spec_count

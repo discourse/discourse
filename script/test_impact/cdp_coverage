@@ -9,7 +9,7 @@
 // origin's scripts to OUTPUT and exits. It stays connected in between, since
 // closing the connection stops the coverage.
 //
-// OUTPUT maps each script's file name to its functions, as bundle
+// OUTPUT.js maps each script's file name to its functions, as bundle
 // [startLine, startColumn, endLine, endColumn, ran] (1-based, ran 0 or 1).
 // Line starts of each script are cached in CACHE_DIR.
 //
@@ -19,6 +19,9 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const readline = require("node:readline");
+
+const { RuleUsage } = require("../../frontend/discourse/lib/test-impact-css");
+const css = process.env.TEST_IMPACT_CSS === "1" ? new RuleUsage(send) : null;
 
 const [ports, targetId, output, cacheDir] = process.argv.slice(2);
 let socket;
@@ -89,6 +92,7 @@ function position(starts, offset) {
 }
 
 async function take() {
+  const cssRules = await css?.take(false);
   const origin = (
     await send("Runtime.evaluate", {
       expression: "location.origin",
@@ -114,7 +118,7 @@ async function take() {
       ]);
     }
   }
-  fs.writeFileSync(output, JSON.stringify(coverage));
+  fs.writeFileSync(output, JSON.stringify({ js: coverage, cssRules }));
 }
 
 async function main() {
@@ -127,6 +131,9 @@ async function main() {
   socket.addEventListener("error", () => fail(`no connection on ${port}`));
   socket.addEventListener("message", (event) => {
     const message = JSON.parse(event.data);
+    if (message.method === "CSS.styleSheetAdded") {
+      css?.added(message.params.header);
+    }
     const waiting = pending.get(message.id);
     if (waiting) {
       pending.delete(message.id);
@@ -137,6 +144,7 @@ async function main() {
   });
   await new Promise((resolve) => socket.addEventListener("open", resolve));
 
+  await css?.start();
   await send("Profiler.enable");
   // Whether each function ran is all the map needs.
   await send("Profiler.startPreciseCoverage", {

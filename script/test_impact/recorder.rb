@@ -62,6 +62,7 @@ module TestImpact
     def initialize
       @methods = {}
       @notes = NOTES.to_h { |kind| [kind, Set.new] }
+      @css_rules = Hash.new { |h, sheet| h[sheet] = Set.new }
       @js_ran = Hash.new { |h, script| h[script] = Set.new }
       @js_functions = Hash.new { |h, script| h[script] = Set.new }
       @loaded = {}
@@ -235,8 +236,10 @@ module TestImpact
         stdout.close
       end
       return if !waiter.join(60)&.value&.success? || !File.exist?(@js_output)
-      JSON
-        .parse(File.read(@js_output))
+      coverage = JSON.parse(File.read(@js_output))
+      coverage["cssRules"]&.each { |sheet, ranges| @css_rules[sheet].merge(ranges) }
+      coverage
+        .fetch("js")
         .each do |script, functions|
           functions.each do |*range, ran|
             @js_functions[script] << range
@@ -269,6 +272,8 @@ module TestImpact
       # What selecting the spec costs, recording included.
       seconds = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - @started).round(2)
       js = @js_ran.transform_values { |ranges| ranges.to_a.sort }
+      notes[:cssRules] = @css_rules.transform_values(&:to_a) if @css_rules.any?
+      @css_rules.clear
       out.puts(JSON.generate(spec:, seconds:, files:, **notes, js:))
       @notes.each_value(&:clear)
       @js_ran.clear

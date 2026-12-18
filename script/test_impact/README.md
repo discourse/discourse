@@ -169,3 +169,21 @@ The map has the line numbers of the commit it was recorded at, which
 `select` and `ci_select` move each hunk into the map's line numbers through the
 file's changes in between (fetching the map's commit in CI); a hunk on lines
 that changed in between covers everything that replaced them.
+
+## Measuring CSS rule usage
+
+Set `TEST_IMPACT_CSS=1` alongside `TEST_IMPACT_RECORD=1` to measure CSS usage.
+Run `resolve_js` before removing the test server's `tmp/stylesheet-cache`.
+The recorder tracks each QUnit module and each system example separately.
+The map combines observations by test file. From the repository root, run the following Ruby code.
+
+```ruby
+require_relative "script/test_impact/map"
+map = TestImpact::Map.load("tmp/test_impact/map.json.gz")
+p map.css_callers("app/assets/stylesheets/common/base/_topic-list.scss", 42)
+```
+
+Only rules with mappings back to checked-out stylesheets contribute lines.
+Missing maps, inline styles and unobserved states leave gaps. Changed selectors,
+global styles and Sass variables can affect elements the previous rules never
+matched. These observations do not narrow CI selection.

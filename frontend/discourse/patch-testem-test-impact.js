@@ -4,6 +4,8 @@ const path = require("path");
 const zlib = require("zlib");
 const BrowserTestRunner = require("testem/lib/runners/browser_test_runner");
 
+const { RuleUsage } = require("./lib/test-impact-css");
+
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const OUTPUT_DIR = path.join(REPO_ROOT, "tmp", "test_impact");
 const BINDING = "__testImpactTake";
@@ -22,6 +24,7 @@ class Recording {
   #pending = new Map();
   #nextId = 1;
   #origin;
+  #css;
   #functions = new Map();
   #segment = null;
   #entries = [];
@@ -42,7 +45,7 @@ class Recording {
     await this.#queue;
     try {
       if (!this.#failed) {
-        await this.#take();
+        await this.#take(false);
         await this.#write();
       }
     } catch (error) {
@@ -107,6 +110,10 @@ class Recording {
       flatten: true,
     }));
 
+    if (process.env.TEST_IMPACT_CSS === "1") {
+      this.#css = new RuleUsage((method) => this.#send(method));
+      await this.#css.start();
+    }
     await this.#send("Profiler.enable");
     // V8 binary coverage reports only the first hit per session. Counts reset
     // on each take, so later QUnit modules also get credit for shared functions.
@@ -135,6 +142,9 @@ class Recording {
   }
 
   #receive(message) {
+    if (message.method === "CSS.styleSheetAdded") {
+      this.#css?.added(message.params.header);
+    }
     const waiting = this.#pending.get(message.id);
     if (waiting) {
       this.#pending.delete(message.id);
@@ -193,7 +203,8 @@ class Recording {
     }
   }
 
-  async #take() {
+  async #take(restart = true) {
+    const cssRules = await this.#css?.take(restart);
     const { result } = await this.#send("Profiler.takePreciseCoverage");
     const ran = {};
 
@@ -226,6 +237,7 @@ class Recording {
         module: this.#segment.module,
         seconds: (performance.now() - this.#segment.started) / 1000,
         js: ran,
+        cssRules,
       });
     }
   }
