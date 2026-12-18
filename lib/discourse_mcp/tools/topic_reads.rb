@@ -571,16 +571,17 @@ module DiscourseMcp
         SchemaDefinition.object(topics: SchemaDefinition.array(items: SchemaDefinition::OBJECT))
 
       def self.call(arguments:, request_context:)
-        limit = arguments.fetch("limit", 30).to_i.clamp(1, 50)
-        topics = TopicQuery.new(request_context.user).list_latest.topics.first(limit)
-        ActiveRecord::Associations::Preloader.new(records: topics, associations: :tags).call
-        visible_tag_ids = ToolHelpers.visible_tag_ids(topics, request_context.guardian)
         ToolHelpers.text_and_structured(
-          topics:
-            topics.map do |topic|
-              ToolHelpers.topic_json(topic, request_context.guardian, visible_tag_ids:)
-            end,
+          list!(guardian: request_context.guardian, limit: arguments["limit"]),
         )
+      end
+
+      def self.list!(guardian:, limit: nil)
+        limit = (limit || 30).to_i.clamp(1, 50)
+        topics = TopicQuery.new(guardian.user).list_latest.topics.first(limit)
+        ActiveRecord::Associations::Preloader.new(records: topics, associations: :tags).call
+        visible_tag_ids = ToolHelpers.visible_tag_ids(topics, guardian)
+        { topics: topics.map { |topic| ToolHelpers.topic_json(topic, guardian, visible_tag_ids:) } }
       end
     end
 
