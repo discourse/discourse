@@ -1286,6 +1286,8 @@ export default class SelectKit extends Component {
       return;
     }
 
+    const activeElement = document.activeElement;
+
     // setting focus as early as possible is best for iOS
     // because render/promise delays may cause keyboard not to show
     if (!forceHeader) {
@@ -1293,7 +1295,7 @@ export default class SelectKit extends Component {
     }
 
     this._safeAfterRender(() => {
-      if (this._focusMovedAway()) {
+      if (document.activeElement !== activeElement && this._focusMovedAway()) {
         return;
       }
 
