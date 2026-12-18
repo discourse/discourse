@@ -2089,6 +2089,70 @@ if generic_import_dependencies_available
         expect(quoted.reload.user_id).to eq(user.id)
       end
 
+      it "updates display name attribution and marks quoted posts for an avatar rebake" do
+        stub_image_size
+        SiteSetting.enable_names = true
+        user.update_columns(name: "Sandbox Name")
+        quoted = create_post(user: user, raw: "Original sandbox post")
+        raw = <<~RAW
+          [quote="Sandbox Name, post:1, topic:#{quoted.topic_id}, username:SandboxUser"]
+          Original sandbox post
+          [/quote]
+          Thanks for the explanation!
+        RAW
+        post = Jobs.with_immediate_jobs { create_post(raw: raw) }
+        post.update_column(:baked_version, 1)
+        upload = Fabricate(:upload)
+        source_db.execute("UPDATE users SET avatar_upload_id = 42")
+        importer.instance_variable_set(:@uploads_db, source_db)
+        importer.instance_variable_set(:@uploads_mapping, { "42" => upload.id })
+
+        stub_const(described_class, :UPDATE_EXISTING_USERS, true) { importer.import_users }
+
+        expect(post.reload.raw).to include('[quote="Original Name,', "username:OriginalUser")
+        expect(post.baked_version).to be_nil
+      end
+
+      it "does not rewrite references when only unrelated profile fields change" do
+        source_db.execute("UPDATE users SET username = ?, name = ?", [user.username, user.name])
+        user.user_profile.update!(bio_raw: "Source bio")
+        source_db.execute("UPDATE users SET location = 'Toronto'")
+        expect(UsernameChanger).not_to receive(:new)
+        expect(Jobs::ChangeDisplayName).not_to receive(:new)
+        expect(Post).not_to receive(:rebake_all_quoted_posts)
+        expect(importer).not_to receive(:pre_cook)
+
+        stub_const(described_class, :UPDATE_EXISTING_USERS, true) do
+          importer.import_users
+          importer.import_user_profiles
+        end
+
+        expect(user.user_profile.reload.location).to eq("Toronto")
+      end
+
+      it "replaces bio upload references without losing the profile background" do
+        old_upload = Fabricate(:upload)
+        new_upload = Fabricate(:upload)
+        background = Fabricate(:upload)
+        profile = user.user_profile
+        profile.update_columns(
+          bio_raw: old_upload.short_url,
+          profile_background_upload_id: background.id,
+        )
+        UploadReference.ensure_exist!(target: profile, upload_ids: [old_upload.id, background.id])
+        source_db.execute("UPDATE users SET bio = ?", [new_upload.short_url])
+
+        stub_const(described_class, :UPDATE_EXISTING_USERS, true) do
+          importer.import_users
+          importer.import_user_profiles
+        end
+
+        expect(profile.upload_references.pluck(:upload_id)).to contain_exactly(
+          new_upload.id,
+          background.id,
+        )
+      end
+
       it "keeps the existing username and imports other details if validation rejects a rename" do
         SiteSetting.min_username_length = 5
         source_db.execute("UPDATE users SET username = 'abc'")
@@ -2171,6 +2235,8 @@ if generic_import_dependencies_available
 
         expect(user.reload.uploaded_avatar_id).to eq(upload.id)
         expect(avatar.reload.custom_upload_id).to eq(upload.id)
+        expect(UploadReference.where(target: user).pluck(:upload_id)).to contain_exactly(upload.id)
+        expect(avatar.upload_references.pluck(:upload_id)).to include(upload.id)
       end
     end
 
