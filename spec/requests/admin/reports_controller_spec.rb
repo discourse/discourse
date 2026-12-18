@@ -293,6 +293,7 @@ RSpec.describe Admin::ReportsController do
     context "when logged in as a non-staff user" do
       before { sign_in(user) }
 
+      # parity: reports.access.non-staff-404
       it "denies access with a 404 response" do
         get "/admin/reports/bulk.json",
             params: {
