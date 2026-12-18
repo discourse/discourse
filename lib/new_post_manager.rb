@@ -145,12 +145,20 @@ class NewPostManager
     end
   end
 
+  def self.visible_topic(user, topic_id)
+    return if topic_id.blank?
+
+    topic = Topic.find_by(id: topic_id)
+    topic if topic && user&.guardian&.can_see?(topic)
+  end
+
   def self.default_handler(manager)
     reason = post_needs_approval?(manager)
     return if reason == :skip
 
     validator = PostValidator.new
-    post = Post.new(raw: manager.args[:raw])
+    post =
+      Post.new(raw: manager.args[:raw], topic: visible_topic(manager.user, manager.args[:topic_id]))
     post.user = manager.user
     validator.validate(post)
 
@@ -350,8 +358,9 @@ class NewPostManager
     raw = @args[:raw].to_s
     return if raw.length <= SiteSetting.max_post_length
 
-    probe_post =
-      Post.new(raw: raw, topic_id: @args[:topic_id], acting_user: @args[:acting_user] || @user)
+    acting_user = @args[:acting_user] || @user
+    topic = self.class.visible_topic(acting_user, @args[:topic_id])
+    probe_post = Post.new(raw: raw, topic: topic, acting_user: acting_user)
     return if !PostValidator.raw_exceeds_max_length?(probe_post)
 
     PostValidator.new.stripped_length(probe_post)

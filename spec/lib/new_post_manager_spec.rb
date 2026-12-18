@@ -1033,5 +1033,26 @@ RSpec.describe NewPostManager do
       expect(result).to be_success
       expect(result.post).to be_persisted
     end
+
+    it "does not leak private system messages through oversized blank replies" do
+      SiteSetting.max_post_length = 600
+      system_pm =
+        Fabricate(
+          :private_message_topic,
+          user: Discourse.system_user,
+          topic_allowed_users: [
+            Fabricate.build(:topic_allowed_user, user: Discourse.system_user),
+            Fabricate.build(:topic_allowed_user, user: Fabricate(:user)),
+          ],
+        )
+      outsider = Fabricate(:user, trust_level: TrustLevel[0])
+      blank_oversized = " " * 601
+
+      pm_result = NewPostManager.new(outsider, raw: blank_oversized, topic_id: system_pm.id).perform
+      missing_result = NewPostManager.new(outsider, raw: blank_oversized, topic_id: -1).perform
+
+      expect(pm_result).not_to be_success
+      expect(pm_result.errors.full_messages).to eq(missing_result.errors.full_messages)
+    end
   end
 end
