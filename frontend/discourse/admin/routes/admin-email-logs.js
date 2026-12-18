@@ -1,3 +1,4 @@
-import DiscourseRoute from "discourse/routes/discourse";
+import Route from "@ember/routing/route";
 
-export default class AdminEmailLogsRoute extends DiscourseRoute {}
+// Each email log is a tab in Advanced › Email logs; see the child routes.
+export default class AdminEmailLogsRoute extends Route {}
