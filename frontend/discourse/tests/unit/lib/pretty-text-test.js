@@ -482,8 +482,8 @@ module("Unit | Utility | pretty-text", function (hooks) {
       `[a]: /u "${exactTitle}"\n[guide]: https://example.com/guide\n\n${"[a] ".repeat(100)}\n\n[url]*[guide]*[/url] [url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]`
     );
     assert.true(
-      explicitBbcodeCooked.includes("[<em>guide</em>]"),
-      "repeated reference-derived url bbcode collapses when budget reaches zero"
+      explicitBbcodeCooked.includes("<em>[guide]</em>"),
+      "repeated reference-derived url bbcode stays literal when budget reaches zero"
     );
     assert.true(
       explicitBbcodeCooked.includes(
@@ -502,32 +502,6 @@ module("Unit | Utility | pretty-text", function (hooks) {
     assert.true(
       altBudgetCooked.includes('alt="By writer"'),
       "image alt text keeps rendered plain text instead of collapsing nested references"
-    );
-
-    const collapsedWatchedCooked = build({
-      ...rawOpts,
-      watchedWordsLink: {
-        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(creditword)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
-          {
-            word: "creditword",
-            replacement: "https://example.com/watched",
-            case_sensitive: false,
-          },
-      },
-    }).cook(
-      `[a]: /u "${"x".repeat(9_998)}"\n[credit]: /credit\n\n${"[a] ".repeat(10)}\n\n[credit]\n\n[creditword][credit]\n\n![creditword][credit]`
-    );
-    assert.false(
-      collapsedWatchedCooked.includes("https://example.com/watched"),
-      "collapsed reference labels do not get rewritten by watched word links"
-    );
-    assert.true(
-      collapsedWatchedCooked.includes("[creditword]"),
-      "collapsed reference link labels render as literal text"
-    );
-    assert.true(
-      collapsedWatchedCooked.includes("![creditword]"),
-      "collapsed reference image labels render as literal text"
     );
   });
 

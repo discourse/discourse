@@ -441,214 +441,120 @@ function setupLiteralizeUploadLabels(engine) {
 }
 
 const REFERENCE_EXPANSION_BUDGET_CHARS = 100_000;
-
-function referenceAttributeLength(token) {
-  let length = 0;
-  if (token.attrs) {
-    for (const [, value] of token.attrs) {
-      length += value?.length ?? 0;
-    }
-  }
-  return length;
-}
-
-function collapsedReferenceTextToken(state, content, level = 0) {
-  const token = new state.Token("reference_expansion_text", "", 0);
-  token.content = content;
-  token.level = level;
-  return token;
-}
-
-function appendCollapsedImageChildren(result, state, children, level) {
-  for (const child of children) {
-    if (
-      child.type === "text" ||
-      child.type === "code_inline" ||
-      child.type === "html_inline" ||
-      child.type === "text_special"
-    ) {
-      if (child.content) {
-        result.push(collapsedReferenceTextToken(state, child.content, level));
-      }
-    } else if (child.type === "softbreak" || child.type === "hardbreak") {
-      result.push(collapsedReferenceTextToken(state, "\n", level));
-    } else if (child.type === "image" && child.children) {
-      appendCollapsedImageChildren(result, state, child.children, level);
-    }
-  }
-}
-
-function isReferenceExpandedToken(token) {
-  return Boolean(token.meta?.label || token.meta?.referenceDerived);
-}
-
-function findMatchingLinkClose(tokens, openIndex) {
-  let depth = 1;
-  for (let i = openIndex + 1; i < tokens.length; i++) {
-    if (tokens[i].type === "link_open") {
-      depth++;
-    } else if (tokens[i].type === "link_close") {
-      depth--;
-      if (depth === 0) {
-        return i;
-      }
-    }
-  }
-  return -1;
-}
-
-function referenceExpansionCost(token, references) {
-  const ref =
-    token.meta?.label && Object.hasOwn(references, token.meta.label)
-      ? references[token.meta.label]
-      : null;
-
-  if (ref) {
-    if (token.meta?.referenceDerived) {
-      return ref.href?.length ?? 0;
-    }
-    return (ref.href?.length ?? 0) + (ref.title?.length ?? 0);
-  }
-
-  return referenceAttributeLength(token);
-}
-
-function preservesReferenceHref(token, state) {
-  const label = token.meta?.label;
-  const references = state.env.references;
-  if (!label || !Object.hasOwn(references, label)) {
-    return false;
-  }
-
-  if (!token.meta?.referenceDerived) {
-    return true;
-  }
-
-  const dest = token.attrGet(token.type === "image" ? "src" : "href");
-  return (
-    dest === references[label].href ||
-    dest === state.md.normalizeLink(references[label].href)
-  );
-}
-
-function limitReferenceExpansionInTokens(tokens, state, budgetState) {
-  let result = null;
-
-  for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i];
-
-    if (
-      (token.type === "link_open" || token.type === "image") &&
-      isReferenceExpandedToken(token)
-    ) {
-      const label = token.meta?.label;
-      const cost = referenceExpansionCost(token, state.env.references);
-      if (
-        label &&
-        !budgetState.seenLabels.has(label) &&
-        preservesReferenceHref(token, state)
-      ) {
-        budgetState.seenLabels.add(label);
-        budgetState.remaining = Math.max(0, budgetState.remaining - cost);
-      } else if (cost > budgetState.remaining) {
-        if (token.type === "image") {
-          if (!result) {
-            result = tokens.slice(0, i);
-          }
-          result.push(collapsedReferenceTextToken(state, "![", token.level));
-          if (token.children?.length) {
-            appendCollapsedImageChildren(
-              result,
-              state,
-              token.children,
-              token.level
-            );
-          } else if (token.content) {
-            result.push(
-              collapsedReferenceTextToken(state, token.content, token.level)
-            );
-          }
-          result.push(collapsedReferenceTextToken(state, "]", token.level));
-          continue;
-        } else {
-          const closeIndex = findMatchingLinkClose(tokens, i);
-          tokens[i] = collapsedReferenceTextToken(state, "[", token.level);
-          if (closeIndex !== -1) {
-            let nestedLinkDepth = 0;
-            for (let j = i + 1; j < closeIndex; j++) {
-              if (tokens[j].type === "link_open") {
-                nestedLinkDepth++;
-              } else if (tokens[j].type === "link_close") {
-                nestedLinkDepth--;
-              } else if (nestedLinkDepth === 0 && tokens[j].type === "text") {
-                tokens[j].type = "reference_expansion_text";
-              }
-            }
-            tokens[closeIndex] = collapsedReferenceTextToken(
-              state,
-              "]",
-              tokens[closeIndex].level
-            );
-          }
-          if (result) {
-            result.push(tokens[i]);
-          }
-          continue;
-        }
-      } else {
-        budgetState.remaining -= cost;
-      }
-    }
-
-    if (token.children && token.type !== "image") {
-      token.children = limitReferenceExpansionInTokens(
-        token.children,
-        state,
-        budgetState
-      );
-    }
-
-    if (result) {
-      result.push(token);
-    }
-  }
-
-  return result ?? tokens;
-}
-
-function limitReferenceExpansion(state) {
-  if (!state.env?.references) {
-    return;
-  }
-
-  const budgetState = {
-    remaining: Math.max(state.src.length, REFERENCE_EXPANSION_BUDGET_CHARS),
-    seenLabels: new Set(),
-  };
-
-  state.tokens = limitReferenceExpansionInTokens(
-    state.tokens,
-    state,
-    budgetState
-  );
-}
+const RAW_REFERENCES = Symbol("rawReferences");
 
 function setupLimitReferenceExpansion(engine) {
-  engine.renderer.rules.reference_expansion_text = (tokens, idx) =>
-    engine.utils.escapeHtml(tokens[idx].content);
-  try {
-    engine.core.ruler.before(
-      "upload-protocol",
-      "limit_reference_expansion",
-      limitReferenceExpansion
-    );
-  } catch {
-    engine.core.ruler.after(
-      "literalize_upload_labels",
-      "limit_reference_expansion",
-      limitReferenceExpansion
+  const originalInlineParse = engine.inline.parse;
+  engine.inline.parse = function (src, md, env, outTokens) {
+    const budget = env?._referenceExpansionBudget;
+    if (!budget || budget.inImageRule === 0) {
+      return originalInlineParse.call(this, src, md, env, outTokens);
+    }
+
+    const savedInImageRule = budget.inImageRule;
+    budget.inImageRule = 0;
+    budget.altDepth++;
+    try {
+      return originalInlineParse.call(this, src, md, env, outTokens);
+    } finally {
+      budget.altDepth--;
+      budget.inImageRule = savedInImageRule;
+    }
+  };
+
+  for (const ruleName of ["link", "image"]) {
+    const rule = engine.inline.ruler.__rules__.find((r) => r.name === ruleName);
+    if (!rule) {
+      continue;
+    }
+
+    const original = rule.fn;
+    engine.inline.ruler.at(
+      ruleName,
+      (state, silent) => {
+        const budget = state.env?._referenceExpansionBudget;
+        if (!budget) {
+          return original(state, silent);
+        }
+
+        if (silent) {
+          budget.silentDepth++;
+          try {
+            return original(state, silent);
+          } finally {
+            budget.silentDepth--;
+          }
+        }
+
+        if (ruleName === "image") {
+          budget.inImageRule++;
+          try {
+            return original(state, silent);
+          } finally {
+            budget.inImageRule--;
+          }
+        }
+
+        return original(state, silent);
+      },
+      { alt: rule.alt }
     );
   }
+
+  engine.core.ruler.before("inline", "limit_reference_expansion", (state) => {
+    const existing = state.env?.references;
+    if (!existing) {
+      return;
+    }
+
+    const references = existing[RAW_REFERENCES] ?? existing;
+    const budget = {
+      remaining: Math.max(state.src.length, REFERENCE_EXPANSION_BUDGET_CHARS),
+      seenLabels: new Set(),
+      silentDepth: 0,
+      altDepth: 0,
+      inImageRule: 0,
+    };
+
+    state.env._referenceExpansionBudget = budget;
+    state.env.references = new Proxy(references, {
+      get(target, prop, receiver) {
+        if (prop === RAW_REFERENCES) {
+          return target;
+        }
+
+        if (typeof prop !== "string" || !Object.hasOwn(target, prop)) {
+          return Reflect.get(target, prop, receiver);
+        }
+
+        const ref = target[prop];
+        if (!ref || budget.altDepth > 0) {
+          return ref;
+        }
+
+        const cost = (ref.href?.length ?? 0) + (ref.title?.length ?? 0);
+        if (budget.silentDepth > 0) {
+          if (budget.seenLabels.has(prop) && cost > budget.remaining) {
+            return undefined;
+          }
+          return ref;
+        }
+
+        if (!budget.seenLabels.has(prop)) {
+          budget.seenLabels.add(prop);
+          budget.remaining = Math.max(0, budget.remaining - cost);
+          return ref;
+        }
+
+        if (cost > budget.remaining) {
+          return undefined;
+        }
+
+        budget.remaining -= cost;
+        return ref;
+      },
+    });
+  });
 }
 
 // TODO we may just use a proper ruler from markdown it... this is a basic proxy

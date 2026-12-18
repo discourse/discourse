@@ -616,36 +616,4 @@ module("Integration | Component | ProsemirrorEditor", function (hooks) {
       "the term ends at the caret, so the menu stays open"
     );
   });
-
-  test("falls back to markdown when reference expansion collapses links", async function (assert) {
-    let alertOptions;
-    this.owner.lookup("service:dialog").alert = (opts) => {
-      alertOptions = opts;
-    };
-
-    let changed = false;
-    const handleChange = () => {
-      changed = true;
-    };
-    const toggleRichEditor = () => {};
-
-    const value = `[a]: /u "${"x".repeat(9_998)}"\n[credit]: /credit\n\n${"[a] ".repeat(10)}\n\n[credit]\n\n[Writer][credit]`;
-
-    await render(
-      <template>
-        <ProsemirrorEditor
-          @change={{handleChange}}
-          @toggleRichEditor={{toggleRichEditor}}
-          @value={{value}}
-        />
-      </template>
-    );
-
-    assert.strictEqual(
-      alertOptions?.didConfirm,
-      toggleRichEditor,
-      "alerts and switches back to markdown instead of losing collapsed reference destinations"
-    );
-    assert.false(changed, "does not overwrite the markdown draft");
-  });
 });

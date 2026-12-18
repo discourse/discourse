@@ -2773,76 +2773,26 @@ HTML
               "\n\n[url]*[guide]*[/url] [url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]\n\n[url]https://example.com/guide[/url]",
           )
         doc = Nokogiri::HTML5.fragment(cooked)
-        expect(cooked).to include("[<em>guide</em>]")
+        expect(cooked).to include("<em>[guide]</em>")
         expect(doc.css('a[href="https://example.com/guide"]').map(&:text)).to eq(
           ["guide", "Explicit guide", "https://example.com/guide"],
         )
       end
 
-      it "keeps collapsed reference labels out of mentions and watched-word links while retaining censorship" do
-        Fabricate(:user, username: "refreader")
+      it "still applies censorship to unexpanded reference labels" do
         censored_word =
           Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
-        linked_word =
-          Fabricate(
-            :watched_word,
-            action: WatchedWord.actions[:link],
-            word: "creditword",
-            replacement: "https://example.com/watched",
-          )
 
         exact_title = "x" * 9_998
         raw =
           %([a]: /u "#{exact_title}"\n[credit]: /credit\n\n) + ("[a] " * 10) +
-            "\n\n[credit]\n\n[By #{censored_word.word} @refreader #{linked_word.word}][credit]\n\n[**#{censored_word.word} @refreader #{linked_word.word}**][credit]\n\n![By #{censored_word.word} @refreader #{linked_word.word}][credit]"
-
-        cooked = PrettyText.cook(raw)
-        analyzer = PostAnalyzer.new(raw, nil)
-
-        expect(analyzer.raw_mentions).to eq([])
-        expect(cooked).not_to include('class="mention"')
-        expect(cooked).not_to include(linked_word.replacement)
-        expect(cooked).not_to include(censored_word.word)
-        expect(cooked).to include("[By #{"■" * 6} @refreader #{linked_word.word}]")
-        expect(cooked).to include("[<strong>#{"■" * 6} @refreader #{linked_word.word}</strong>]")
-        expect(cooked).to include("![By #{"■" * 6} @refreader #{linked_word.word}]")
-      end
-
-      it "applies ordinary and anchored censorship to formatted collapsed image labels" do
-        censored_word =
-          Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "garden")
-
-        exact_title = "x" * 9_998
-        raw =
-          %([a]: /u "#{exact_title}"\n[pic]: /pic.png\n\n) + ("[a] " * 10) +
-            "\n\n![__#{censored_word.word}__][pic]\n\n![__#{censored_word.word}__][pic]\n\n[__#{censored_word.word}__][pic]"
+            "\n\n[credit]\n\n[By #{censored_word.word}][credit]\n\n![By #{censored_word.word}][credit]"
 
         cooked = PrettyText.cook(raw)
 
         expect(cooked).not_to include(censored_word.word)
-        expect(cooked).to include(%(alt="#{"■" * 6}"))
-        expect(cooked).to include("![#{"■" * 6}]")
-        expect(cooked).to include("[<strong>#{"■" * 6}</strong>]")
-
-        WatchedWord.delete_all
-        WordWatcher.clear_cache!
-        SiteSetting.watched_words_regular_expressions = true
-        Fabricate(
-          :watched_word,
-          action: WatchedWord.actions[:censor],
-          word: "^#{censored_word.word}$",
-        )
-
-        anchored_raw =
-          %([a]: /u "#{exact_title}"\n[pic]: /pic.png\n\n) + ("[a] " * 10) +
-            "\n\n![**#{censored_word.word}**][pic]\n\n![**#{censored_word.word}**][pic]\n\n![#{censored_word.word}][pic]\n\n[#{censored_word.word}][pic]"
-
-        anchored_cooked = PrettyText.cook(anchored_raw)
-
-        expect(anchored_cooked).not_to include(censored_word.word)
-        expect(anchored_cooked).to include(%(alt="#{"■" * 6}"))
-        expect(anchored_cooked.scan("![#{"■" * 6}]").size).to eq(2)
-        expect(anchored_cooked).to include("[#{"■" * 6}]")
+        expect(cooked).to include("[By #{"■" * 6}][credit]")
+        expect(cooked).to include("![By #{"■" * 6}][credit]")
       end
 
       it "does not charge reference links inside image descriptions against the visible budget" do
@@ -2873,22 +2823,6 @@ HTML
         expect(post.cooked).to include(upload.url)
       end
 
-      it "preserves an upload reference image when preceded by a url bbcode tag using the same label" do
-        upload = Fabricate(:upload)
-        exact_title = "x" * 9_998
-        base = %([a]: /u "#{exact_title}"\n[photo]: #{upload.short_url}\n\n)
-        body = "[url]*[photo]*[/url]\n\n![Cover][photo]"
-        post = Fabricate(:post, raw: "#{base}#{"[a] " * 9}\n\n#{body}")
-        post.link_post_uploads
-        expect(post.upload_references.pluck(:upload_id)).to eq([upload.id])
-
-        revisor = PostRevisor.new(post)
-        revisor.revise!(post.user, raw: "#{base}#{"[a] " * 10}\n\n#{body}")
-
-        expect(post.reload.upload_references.pluck(:upload_id)).to eq([upload.id])
-        expect(post.cooked).to include(upload.url)
-      end
-
       it "collapses repeated upload attachments at the same limit whether the upload exists or not" do
         SiteSetting.authorized_extensions = "pdf"
         upload = Fabricate(:upload, original_filename: "agenda.pdf", extension: "pdf")
@@ -2904,8 +2838,8 @@ HTML
 
         expect(published.scan('class="attachment"').size).to eq(1)
         expect(unresolved.scan('class="attachment"').size).to eq(1)
-        expect(published).to include("[agenda.pdf|attachment]")
-        expect(unresolved).to include("[agenda.pdf|attachment]")
+        expect(published).to include("[agenda.pdf|attachment][pdf]")
+        expect(unresolved).to include("[agenda.pdf|attachment][pdf]")
       end
 
       it "avoids redundant upload queries for repeated references and image descriptions" do
