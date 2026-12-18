@@ -501,7 +501,12 @@ module Chat
     end
 
     def upload_filename_excerpt
-      ERB::Util.html_escape(uploads.first.original_filename.truncate(EXCERPT_LENGTH, omission: ""))
+      upload = uploads.first
+      if uploads.size == 1 && upload.audio_waveform.present?
+        return ERB::Util.html_escape(I18n.t("chat.voice_message"))
+      end
+
+      ERB::Util.html_escape(upload.original_filename.truncate(EXCERPT_LENGTH, omission: ""))
     end
 
     def urls_as_links(urls)

@@ -46,6 +46,7 @@ import ChatComposerDropdown from "discourse/plugins/chat/discourse/components/ch
 import ChatComposerMessageDetails from "discourse/plugins/chat/discourse/components/chat-composer-message-details";
 import ChatComposerUploads from "discourse/plugins/chat/discourse/components/chat-composer-uploads";
 import ChatReplyingIndicator from "discourse/plugins/chat/discourse/components/chat-replying-indicator";
+import ChatVoiceRecorder from "discourse/plugins/chat/discourse/components/chat-voice-recorder";
 import { chatComposerButtons } from "discourse/plugins/chat/discourse/lib/chat-composer-buttons";
 import ChatFormattingToolbar, {
   SELECTION_TOOLBAR_BUTTONS,
@@ -83,9 +84,10 @@ export default class ChatComposer extends Component {
   // chat addresses the whole channel with @all
   globalMentions = ["all"];
 
+  #recordingToSend = null;
   #registeredScroller = null;
-  #addUploads;
   #richEditorLoading;
+  #uploadsApi;
 
   constructor() {
     super(...arguments);
@@ -167,6 +169,15 @@ export default class ChatComposer extends Component {
     );
   }
 
+  get hasPendingContent() {
+    return (
+      this.hasContent ||
+      this.draft?.editing ||
+      this.inProgressUploadsCount > 0 ||
+      this.draft?.localRecordings?.length > 0
+    );
+  }
+
   get hasUploads() {
     return this.draft?.uploads?.length > 0;
   }
@@ -175,7 +186,8 @@ export default class ChatComposer extends Component {
     return (
       (this.hasContent || this.draft?.editing) &&
       !this.pane.sending &&
-      !this.inProgressUploadsCount > 0
+      !this.inProgressUploadsCount &&
+      !this.draft?.localRecordings?.length
     );
   }
 
@@ -318,16 +330,42 @@ export default class ChatComposer extends Component {
   }
 
   @action
-  setupUploads(addUploads) {
-    this.#addUploads = addUploads;
+  setupUploads(api) {
+    this.#uploadsApi = api;
   }
 
   @action
   uploadFiles(files) {
-    if (!this.canAttachUploads || !this.#addUploads) {
+    if (!this.canAttachUploads || !this.#uploadsApi) {
       return false;
     }
-    return this.#addUploads(files, { pasted: true });
+    return this.#uploadsApi.addFiles(files, { pasted: true });
+  }
+
+  @action
+  uploadRecording(file, metadata, { send }) {
+    this.#recordingToSend = send
+      ? { file, draft: this.draft, replyToId: this.draft.inReplyTo?.id }
+      : null;
+    return this.#uploadsApi?.addRecording(file, metadata) ?? false;
+  }
+
+  @action
+  sendUploadedRecording(file) {
+    const pending = this.#recordingToSend;
+    if (file !== pending?.file) {
+      return;
+    }
+
+    this.#recordingToSend = null;
+    if (
+      this.draft === pending.draft &&
+      this.draft.inReplyTo?.id === pending.replyToId &&
+      this.draft.uploads?.length === 1 &&
+      !this.draft.message
+    ) {
+      this.onSend();
+    }
   }
 
   // the mode is a user preference shared with other open composers
@@ -437,6 +475,7 @@ export default class ChatComposer extends Component {
 
   @action
   onInput(event) {
+    this.#recordingToSend = null;
     this.draft.draftSaved = false;
     this.draft.message = event.target.value;
     this.#refreshTextareaHeight();
@@ -656,7 +695,7 @@ export default class ChatComposer extends Component {
   }
 
   #editOrReplyToLastMessage(reply) {
-    if (this.hasContent || this.draft.editing) {
+    if (this.hasPendingContent) {
       return false;
     }
 
@@ -931,33 +970,49 @@ export default class ChatComposer extends Component {
               />
 
               {{#unless this.buttonsBesideInput}}
-                <DButton
-                  class="-send"
-                  disabled={{or this.disabled (not this.sendEnabled)}}
-                  tabindex={{if this.sendEnabled 0 -1}}
-                  title={{i18n "chat.composer.send"}}
-                  @icon="paper-plane"
-                  {{on "click" this.onSend}}
-                  {{on "mousedown" this.trapMouseDown}}
-                  {{on "focus" (fn this.computeIsFocused true)}}
-                  {{on "blur" (fn this.computeIsFocused false)}}
-                />
+                <ChatVoiceRecorder
+                  @canAttachUploads={{this.canAttachUploads}}
+                  @disabled={{this.disabled}}
+                  @draft={{this.draft}}
+                  @hasContent={{this.hasPendingContent}}
+                  @onRecordingReady={{this.uploadRecording}}
+                >
+                  <DButton
+                    class="-send"
+                    disabled={{or this.disabled (not this.sendEnabled)}}
+                    tabindex={{if this.sendEnabled 0 -1}}
+                    title={{i18n "chat.composer.send"}}
+                    @icon="paper-plane"
+                    {{on "click" this.onSend}}
+                    {{on "mousedown" this.trapMouseDown}}
+                    {{on "focus" (fn this.computeIsFocused true)}}
+                    {{on "blur" (fn this.computeIsFocused false)}}
+                  />
+                </ChatVoiceRecorder>
               {{/unless}}
             </div>
           </div>
 
           {{#if this.buttonsBesideInput}}
-            <DButton
-              class="-send"
-              disabled={{or this.disabled (not this.sendEnabled)}}
-              tabindex={{if this.sendEnabled 0 -1}}
-              title={{i18n "chat.composer.send"}}
-              @icon="paper-plane"
-              {{on "click" this.onSend}}
-              {{on "mousedown" this.trapMouseDown}}
-              {{on "focus" (fn this.computeIsFocused true)}}
-              {{on "blur" (fn this.computeIsFocused false)}}
-            />
+            <ChatVoiceRecorder
+              @canAttachUploads={{this.canAttachUploads}}
+              @disabled={{this.disabled}}
+              @draft={{this.draft}}
+              @hasContent={{this.hasPendingContent}}
+              @onRecordingReady={{this.uploadRecording}}
+            >
+              <DButton
+                class="-send"
+                disabled={{or this.disabled (not this.sendEnabled)}}
+                tabindex={{if this.sendEnabled 0 -1}}
+                title={{i18n "chat.composer.send"}}
+                @icon="paper-plane"
+                {{on "click" this.onSend}}
+                {{on "mousedown" this.trapMouseDown}}
+                {{on "focus" (fn this.computeIsFocused true)}}
+                {{on "blur" (fn this.computeIsFocused false)}}
+              />
+            </ChatVoiceRecorder>
           {{/if}}
         </div>
 
@@ -976,8 +1031,10 @@ export default class ChatComposer extends Component {
       {{#if this.canAttachUploads}}
         <ChatComposerUploads
           @composerInputEl={{this.editor.element}}
+          @draft={{this.draft}}
           @existingUploads={{this.draft.uploads}}
           @fileUploadElementId={{this.fileUploadElementId}}
+          @onRecordingUploaded={{this.sendUploadedRecording}}
           @onSetup={{this.setupUploads}}
           @onUploadChanged={{this.onUploadChanged}}
           @uploadDropZone={{@uploadDropZone}}

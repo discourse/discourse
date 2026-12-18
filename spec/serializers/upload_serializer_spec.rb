@@ -14,6 +14,11 @@ RSpec.describe UploadSerializer do
     expect(json_data["thumbnail_width"]).to eql upload.thumbnail_width
     expect(json_data["thumbnail_height"]).to eql upload.thumbnail_height
     expect(json_data["short_path"]).to eql upload.short_path
+    expect(json_data).not_to include(
+      "audio_duration_ms",
+      "audio_waveform",
+      "audio_waveform_version",
+    )
   end
 
   context "when the upload is secure" do

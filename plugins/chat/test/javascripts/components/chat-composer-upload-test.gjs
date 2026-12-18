@@ -1,4 +1,11 @@
-import { clearRender, click, render, waitFor } from "@ember/test-helpers";
+import { tracked } from "@glimmer/tracking";
+import {
+  clearRender,
+  click,
+  render,
+  settled,
+  waitFor,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { restoreBaseUri, setupURL } from "discourse/lib/get-url";
@@ -268,6 +275,121 @@ module("Component | ChatComposerUpload", function (hooks) {
     } finally {
       restoreBaseUri();
     }
+  });
+
+  test("audio - uploading in progress", async function (assert) {
+    this.upload = {
+      extension: "weba",
+      fileName: "voice-message.weba",
+      progress: 60,
+    };
+
+    await render(
+      <template><ChatComposerUpload @upload={{this.upload}} /></template>
+    );
+
+    assert.dom(".d-icon-file-audio").exists("the audio file icon is shown");
+    assert
+      .dom(".upload-progress[value='60']")
+      .exists("the recording upload progress is shown");
+  });
+
+  test("audio - upload complete", async function (assert) {
+    this.upload = {
+      extension: "weba",
+      original_filename: "voice-message.weba",
+      audio_duration_ms: 2000,
+      audio_waveform: Array(40).fill(1),
+      audio_waveform_version: 1,
+      url: "/uploads/voice-message.weba",
+    };
+
+    await render(
+      <template>
+        <ChatComposerUpload @isDone={{true}} @upload={{this.upload}} />
+      </template>
+    );
+
+    assert
+      .dom(".chat-audio-player")
+      .exists("the completed recording can be previewed");
+    assert
+      .dom(".chat-composer-upload")
+      .hasClass("--voice-draft", "the upload uses the voice layout");
+    assert
+      .dom(".chat-composer-upload .data")
+      .doesNotExist("redundant file metadata is omitted");
+  });
+
+  test("shows ordinary audio as a file", async function (assert) {
+    const upload = {
+      original_filename: "interview.mp3",
+      url: "/uploads/interview.mp3",
+    };
+    await render(
+      <template>
+        <ChatComposerUpload @isDone={{true}} @upload={{upload}} />
+      </template>
+    );
+    assert.dom(".chat-audio-player").doesNotExist();
+    assert.dom(".d-icon-file-audio").exists();
+    assert.dom(".file-name").hasText("interview.mp3");
+  });
+
+  test("keeps native playback and retry for a recording without a waveform", async function (assert) {
+    let retried = false;
+    const onRetry = () => (retried = true);
+    const state = tracked({
+      isDone: false,
+      isRecording: true,
+      upload: {
+        data: new Blob(["voice"], { type: "audio/webm" }),
+        fileName: "voice-message.weba",
+      },
+    });
+    const meta = { audio_duration_ms: 2000 };
+
+    await render(
+      <template>
+        <ChatComposerUpload
+          @isDone={{state.value.isDone}}
+          @isRecording={{state.value.isRecording}}
+          @meta={{meta}}
+          @onRetry={{unless state.value.isDone onRetry}}
+          @upload={{state.value.upload}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".chat-audio-player")
+      .doesNotExist(
+        "no empty waveform player is rendered without waveform data"
+      );
+    assert
+      .dom("audio.chat-audio-upload[controls][src^='blob:']")
+      .exists("the failed recording stays locally playable with native audio");
+    assert
+      .dom(".chat-composer-upload__retry")
+      .exists("the retry control remains available");
+
+    await click(".chat-composer-upload__retry");
+    assert.true(retried, "clicking retry invokes the callback");
+
+    state.value = {
+      isDone: true,
+      isRecording: undefined,
+      upload: {
+        original_filename: "voice-message.weba",
+        url: "/uploads/voice-message.weba",
+        audio_duration_ms: 2000,
+      },
+    };
+    await settled();
+
+    assert
+      .dom("audio.chat-audio-upload[controls][src^='blob:']")
+      .exists("the local audio player stays mounted when the upload finishes");
   });
 
   test("removing completed upload", async function (assert) {
