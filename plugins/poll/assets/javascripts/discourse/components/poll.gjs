@@ -17,6 +17,7 @@ import round from "discourse/lib/round";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import pollBounds from "discourse/plugins/poll/lib/poll-bounds";
+import { hasPieChart } from "discourse/plugins/poll/lib/poll-settings";
 import PollBreakdownModal from "../components/modal/poll-breakdown.gjs";
 import {
   MULTIPLE_POLL_TYPE,
@@ -428,13 +429,13 @@ export default class PollComponent extends Component {
 
   get resultsWidgetTypeClass() {
     const type = this.poll.type;
-    return this.isNumber || this.poll.chart_type !== PIE_CHART_TYPE
-      ? `discourse-poll-${type}-results`
-      : "discourse-poll-pie-chart";
+    return this.resultsPie
+      ? "discourse-poll-pie-chart"
+      : `discourse-poll-${type}-results`;
   }
 
   get resultsPie() {
-    return this.poll.chart_type === PIE_CHART_TYPE;
+    return hasPieChart(this.poll);
   }
 
   get averageRating() {
