@@ -414,6 +414,123 @@ module("Unit | Utility | pretty-text", function (hooks) {
     );
   });
 
+  test("bounds reference definition expansion", function (assert) {
+    const title = "x".repeat(15_900);
+    const linkCooked = build().cook(
+      `[a]: /u "${title}"\n\n${"[a] ".repeat(200)}`
+    );
+    const imageCooked = build().cook(
+      `[a]: /i.png "${title}"\n\n${"![a] ".repeat(200)}`
+    );
+
+    assert.true(
+      linkCooked.length < 200_000,
+      "repeated link reference uses stay bounded"
+    );
+    assert.true(
+      linkCooked.includes('href="/u"'),
+      "in-budget link references keep their href"
+    );
+    assert.true(
+      imageCooked.length < 200_000,
+      "repeated image reference uses stay bounded"
+    );
+    assert.true(
+      imageCooked.includes('src="/i.png"'),
+      "in-budget image references keep their src"
+    );
+
+    const mixedCooked = build().cook(
+      `[a]: /u "${title}"\n\n${"[a] ".repeat(200)}[b]bold[/b]`
+    );
+    assert.true(
+      mixedCooked.length < 200_000,
+      "mixed reference and inline bbcode output stays bounded"
+    );
+    assert.true(
+      mixedCooked.includes('<span class="bbcode-b">bold</span>'),
+      "inline bbcode sharing the paragraph with collapsed references still cooks"
+    );
+
+    const attachmentCooked = build().cook(
+      `[a]: /file.pdf "${title}"\n\n${"[file|attachment][a] ".repeat(200)}`
+    );
+    assert.true(
+      attachmentCooked.length < 200_000,
+      "repeated attachment reference links stay bounded"
+    );
+    assert.true(
+      attachmentCooked.includes('class="attachment"'),
+      "in-budget attachment reference link keeps its attachment class"
+    );
+    assert.true(
+      attachmentCooked.includes("[file|attachment]"),
+      "over-budget attachment reference links collapse without crashing"
+    );
+
+    const bbcodeHref = `https://example.com/${"y".repeat(15_900)}`;
+    const bbcodeUrlCooked = build().cook(
+      `[a]: ${bbcodeHref}\n\n${"[url]*[a]*[/url] ".repeat(200)}`
+    );
+    assert.true(
+      bbcodeUrlCooked.length < 200_000,
+      "references expanded through url bbcode stay bounded"
+    );
+
+    const exactTitle = "x".repeat(998);
+    const explicitBbcodeCooked = build().cook(
+      `[a]: /u "${exactTitle}"\n[guide]: https://example.com/guide\n\n${"[a] ".repeat(100)}\n\n[url]*[guide]*[/url] [url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]`
+    );
+    assert.true(
+      explicitBbcodeCooked.includes("[<em>guide</em>]"),
+      "repeated reference-derived url bbcode collapses when budget reaches zero"
+    );
+    assert.true(
+      explicitBbcodeCooked.includes(
+        '<a href="https://example.com/guide" data-bbcode="true">Explicit guide</a>'
+      ),
+      "explicit url bbcode matching a reference destination stays clickable at zero remaining budget"
+    );
+
+    const altBudgetCooked = build().cook(
+      `[a]: /u "${"x".repeat(9_998)}"\n[writer]: /writer\n\n${"![By [a]](/i.png) ".repeat(12)}\n\n[Writer][writer]\n\n![By [writer]](/portrait.png)`
+    );
+    assert.true(
+      altBudgetCooked.includes('<a href="/writer">Writer</a>'),
+      "references inside image alt text do not exhaust budget for visible links"
+    );
+    assert.true(
+      altBudgetCooked.includes('alt="By writer"'),
+      "image alt text keeps rendered plain text instead of collapsing nested references"
+    );
+
+    const collapsedWatchedCooked = build({
+      ...rawOpts,
+      watchedWordsLink: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(creditword)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "creditword",
+            replacement: "https://example.com/watched",
+            case_sensitive: false,
+          },
+      },
+    }).cook(
+      `[a]: /u "${"x".repeat(9_998)}"\n[credit]: /credit\n\n${"[a] ".repeat(10)}\n\n[credit]\n\n[creditword][credit]\n\n![creditword][credit]`
+    );
+    assert.false(
+      collapsedWatchedCooked.includes("https://example.com/watched"),
+      "collapsed reference labels do not get rewritten by watched word links"
+    );
+    assert.true(
+      collapsedWatchedCooked.includes("[creditword]"),
+      "collapsed reference link labels render as literal text"
+    );
+    assert.true(
+      collapsedWatchedCooked.includes("![creditword]"),
+      "collapsed reference image labels render as literal text"
+    );
+  });
+
   test("simple quotes", function (assert) {
     assert.cooked(
       "> nice!",
@@ -1810,6 +1927,32 @@ var bar = 'bar';
       "![cat|690x313](upload://eyPnj7UzkU0AkGkx2dx8G4YM1Jx.png)",
       { previewing: true },
       `<p><img src="/images/transparent.png" alt="cat" data-orig-src="upload://eyPnj7UzkU0AkGkx2dx8G4YM1Jx.png" data-image-index="0" data-scale="100" data-image-run="1" width="690" height="313" class="resizable"></p>`
+    );
+  });
+
+  test("image controls keep image indices aligned when censored words match upload metadata", function (assert) {
+    const cooked = build(
+      deepMerge({}, rawOpts, {
+        previewing: true,
+        censoredRegexp: [
+          { "(50%|upload|\\S*moun\\S*)": { case_sensitive: false } },
+        ],
+      })
+    ).cook(
+      "![mountain|320x200, 50%](upload://first.png)\n\n![lake|300x200](upload://second.png)"
+    );
+
+    assert.true(
+      cooked.includes(
+        'data-orig-src="upload://first.png" data-image-index="0" data-scale="50"'
+      ),
+      "keeps index 0 and scale 50 on the first image"
+    );
+    assert.true(
+      cooked.includes(
+        'data-orig-src="upload://second.png" data-image-index="1" data-scale="100"'
+      ),
+      "keeps index 1 on the second image"
     );
   });
 
