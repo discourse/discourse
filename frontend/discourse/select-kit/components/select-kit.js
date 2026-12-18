@@ -1065,8 +1065,10 @@ export default class SelectKit extends Component {
   }
 
   _safeAfterRender(fn) {
+    const wasOpen = this.element?.open;
+
     next(() => {
-      if (!this.element || this.isDestroying) {
+      if (!this.element || this.isDestroying || this.element.open !== wasOpen) {
         return;
       }
 

@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { find, render } from "@ember/test-helpers";
+import { find, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import MultiSelect from "discourse/select-kit/components/multi-select";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -156,6 +156,18 @@ module("Integration | Component | SelectKit | MultiSelect", function (hooks) {
 
       assert.false(this.subject.isExpanded());
       assert.strictEqual(document.activeElement, document.body);
+    });
+
+    test("keeps focus outside when dismissed immediately after opening", async function (assert) {
+      const input = find(".other-input");
+      find(".select-kit-header").click();
+      assert.true(find(".select-kit").open);
+      input.focus();
+      input.click();
+      await settled();
+
+      assert.false(this.subject.isExpanded());
+      assert.dom(input).isFocused();
     });
 
     test("keeps focus when returning to the original input", async function (assert) {
