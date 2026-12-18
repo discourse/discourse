@@ -4,46 +4,73 @@ module DiscourseAi
   module Translation
     class CategoryCandidates < BaseCandidates
       def self.progress_summary
-        supported_locales = SiteSetting.content_localization_supported_locales.split("|")
         eligible_categories_sql = get.select(:id, :locale).to_sql
 
         sql = <<~SQL
-          WITH #{DiscourseAi::Translation.supported_locale_bases_cte},
-          eligible_categories AS (
-            SELECT id,
-                   locale,
-                   split_part(
-                     lower(replace(locale, '-', '_')), '_', 1
-                   ) AS source_base
-            FROM (#{eligible_categories_sql}) candidates
+          WITH supported(base) AS MATERIALIZED (
+            SELECT DISTINCT split_part(lower(replace(locale, '-', '_')), '_', 1)
+            FROM unnest(string_to_array(:supported_locales, '|')) configured(locale)
+            WHERE locale IS NOT NULL AND locale <> ''
           ),
-          localization_coverage AS (
-            SELECT cl.category_id,
-                   array_agg(
-                     split_part(
-                       lower(replace(cl.locale, '-', '_')), '_', 1
-                     )
-                   ) AS bases
-            FROM category_localizations cl
-            GROUP BY cl.category_id
+          supported_count AS (
+            SELECT COUNT(*)::bigint AS total
+            FROM supported
+          ),
+          eligible_categories AS MATERIALIZED (
+            SELECT candidates.id,
+                   candidates.locale,
+                   split_part(
+                     lower(replace(candidates.locale, '-', '_')), '_', 1
+                   ) AS source_base,
+                   CASE
+                     WHEN candidates.locale IS NULL THEN NULL
+                     WHEN src.base IS NOT NULL THEN sc.total - 1
+                     ELSE sc.total
+                   END AS required_count
+            FROM (#{eligible_categories_sql}) candidates
+            CROSS JOIN supported_count sc
+            LEFT JOIN supported src
+              ON src.base = split_part(
+                lower(replace(candidates.locale, '-', '_')), '_', 1
+              )
+          ),
+          fully_localized_categories AS (
+            SELECT ec.id
+            FROM eligible_categories ec
+            JOIN category_localizations cl
+              ON cl.category_id = ec.id
+            JOIN supported s
+              ON s.base = split_part(
+                lower(replace(cl.locale, '-', '_')), '_', 1
+              )
+            WHERE ec.required_count > 0
+              AND s.base <> ec.source_base
+            GROUP BY ec.id, ec.required_count
+            HAVING COUNT(DISTINCT s.base) >= ec.required_count
           )
           SELECT
-            COUNT(*)::bigint AS total_count,
-            COUNT(*) FILTER (
-              WHERE ec.locale IS NOT NULL
-                AND supported.bases <@ (
-                  COALESCE(lc.bases, ARRAY[]::text[]) || ec.source_base
-                )
+            (SELECT COUNT(*)::bigint FROM eligible_categories) AS total_count,
+            (
+              (
+                SELECT COUNT(*)::bigint
+                FROM eligible_categories
+                CROSS JOIN supported_count sc
+                WHERE sc.total > 0 AND required_count = 0
+              ) +
+              (SELECT COUNT(*)::bigint FROM fully_localized_categories)
             )::bigint AS translated_count,
-            COUNT(*) FILTER (
-              WHERE ec.locale IS NULL
-            )::bigint AS needs_language_detection_count
-          FROM eligible_categories ec
-          CROSS JOIN supported
-          LEFT JOIN localization_coverage lc ON lc.category_id = ec.id
+            (
+              SELECT COUNT(*)::bigint
+              FROM eligible_categories
+              WHERE locale IS NULL
+            ) AS needs_language_detection_count
         SQL
 
-        result = DB.query(sql, supported_locales:).first
+        result =
+          DB.query(
+            sql,
+            supported_locales: SiteSetting.content_localization_supported_locales.to_s,
+          ).first
 
         {
           target_type: "category",

@@ -216,6 +216,43 @@ describe DiscourseAi::Admin::AiTranslationsController do
       end
     end
 
+    context "when using the real progress cache" do
+      before do
+        sign_in(admin)
+        Discourse.redis.flushdb
+        Discourse.cache.clear
+        Jobs::RefreshAiTranslationProgress.jobs.clear
+        SiteSetting.discourse_ai_enabled = true
+        SiteSetting.ai_translation_enabled = true
+        SiteSetting.content_localization_supported_locales = "en|fr"
+        SiteSetting.ai_translation_backfill_start_date = 30.days.ago.utc.to_date.iso8601
+      end
+
+      it "returns computing status and enqueues a refresh job on cold cache without querying" do
+        queries =
+          track_sql_queries { get "/admin/plugins/discourse-ai/ai-translations/progress.json" }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body).to eq(
+          { "status" => "computing", "cached_at" => nil, "targets" => [] },
+        )
+        expect(Jobs::RefreshAiTranslationProgress.jobs.size).to eq(1)
+        expect(queries.grep(/post_localizations|topic_localizations/)).to be_empty
+      end
+
+      it "serves the cached overview without running progress queries" do
+        cached = DiscourseAi::Translation::Progress.refresh_overview
+
+        queries =
+          track_sql_queries { get "/admin/plugins/discourse-ai/ai-translations/progress.json" }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body).to eq(cached.deep_stringify_keys)
+        expect(Jobs::RefreshAiTranslationProgress.jobs).to be_empty
+        expect(queries.grep(/post_localizations|topic_localizations/)).to be_empty
+      end
+    end
+
     context "when not logged in as admin" do
       it "returns 404 for anonymous users" do
         get "/admin/plugins/discourse-ai/ai-translations/progress.json"
@@ -289,6 +326,46 @@ describe DiscourseAi::Admin::AiTranslationsController do
 
         expect(response.status).to eq(404)
         expect(DiscourseAi::Translation::Progress).not_to have_received(:fetch_detail)
+      end
+    end
+
+    context "when using the real progress detail cache" do
+      before do
+        sign_in(admin)
+        Discourse.redis.flushdb
+        Discourse.cache.clear
+        Jobs::RefreshAiTranslationProgress.jobs.clear
+        SiteSetting.discourse_ai_enabled = true
+        SiteSetting.ai_translation_enabled = true
+        SiteSetting.content_localization_supported_locales = "en|fr"
+        SiteSetting.ai_translation_backfill_start_date = 30.days.ago.utc.to_date.iso8601
+      end
+
+      it "returns computing status and enqueues a detail refresh job on cold cache without querying" do
+        queries =
+          track_sql_queries { get "/admin/plugins/discourse-ai/ai-translations/progress/post.json" }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body).to eq(
+          { "status" => "computing", "cached_at" => nil, "target_type" => "post", "locales" => [] },
+        )
+        expect(Jobs::RefreshAiTranslationProgress.jobs.size).to eq(1)
+        expect(Jobs::RefreshAiTranslationProgress.jobs.first["args"].first["target_type"]).to eq(
+          "post",
+        )
+        expect(queries.grep(/post_localizations/)).to be_empty
+      end
+
+      it "serves cached details without running progress queries" do
+        cached = DiscourseAi::Translation::Progress.refresh_detail("post")
+
+        queries =
+          track_sql_queries { get "/admin/plugins/discourse-ai/ai-translations/progress/post.json" }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body).to eq(cached.deep_stringify_keys)
+        expect(Jobs::RefreshAiTranslationProgress.jobs).to be_empty
+        expect(queries.grep(/post_localizations/)).to be_empty
       end
     end
 

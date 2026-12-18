@@ -31,6 +31,9 @@ import AiTranslationModelProgressDetailCard from "./ai-translation-model-progres
 import AiTranslationModelProgressOverviewCard from "./ai-translation-model-progress-overview-card.gjs";
 import AiTranslationModelProgressOverviewSkeleton from "./ai-translation-model-progress-overview-skeleton.gjs";
 
+export const PROGRESS_POLL_INTERVAL_MS = 15_000;
+export const MAX_PROGRESS_POLL_ATTEMPTS = 20;
+
 export default class AiTranslations extends Component {
   @service aiCredits;
   @service router;
@@ -39,9 +42,11 @@ export default class AiTranslations extends Component {
   @service toasts;
 
   @tracked overviewGeneration = 0;
+  @tracked overviewPollExhausted = false;
   @tracked expandedTargetType = null;
   @tracked targetDetails = {};
   @tracked loadingTargetDetails = {};
+  @tracked computingTargetDetails = {};
   @tracked targetDetailErrors = {};
   @tracked displayedTargetDetails = null;
   @tracked optimisticState = null;
@@ -53,12 +58,22 @@ export default class AiTranslations extends Component {
   targetDetailRequests = new Map();
   targetDetailGeneration = 0;
   #formApi;
+  #overviewPollTimer = null;
+  #overviewPollAttempts = 0;
+  #targetDetailPollTimers = new Map();
+  #targetDetailPollAttempts = new Map();
 
   constructor() {
     super(...arguments);
     // Preserve drafts and inline errors when readiness refreshes replace the route model.
     this.formData = this.args.model.formData;
     this._checkCredits();
+  }
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.#cancelOverviewPoll();
+    this.#cancelAllTargetDetailPolls();
   }
 
   // Readiness is the server's call (AI enabled, a model is available, locales
@@ -157,7 +172,10 @@ export default class AiTranslations extends Component {
   }
 
   get isLoadingExpandedTargetDetails() {
-    return this.loadingTargetDetails[this.expandedTargetType];
+    return (
+      this.loadingTargetDetails[this.expandedTargetType] ||
+      this.computingTargetDetails[this.expandedTargetType]
+    );
   }
 
   get hasExpandedTargetDetailError() {
@@ -182,8 +200,22 @@ export default class AiTranslations extends Component {
   }
 
   @bind
-  loadProgress() {
-    return ajax("/admin/plugins/discourse-ai/ai-translations/progress.json");
+  async loadProgress(_generation, { signal } = {}) {
+    const response = await ajax(
+      "/admin/plugins/discourse-ai/ai-translations/progress.json"
+    );
+
+    if (this.isDestroying || signal?.aborted || !this.enabled) {
+      return response;
+    }
+
+    if (response?.status === "computing") {
+      this.#scheduleOverviewPoll();
+    } else {
+      this.#resetOverviewPolling();
+    }
+
+    return response;
   }
 
   @action
@@ -263,6 +295,7 @@ export default class AiTranslations extends Component {
     await this.#refreshModel();
 
     const expandedTargetType = this.expandedTargetType;
+    this.#resetOverviewPolling();
     this._invalidateTargetDetails({ keepDisplayed: this.enabled });
     this.overviewGeneration += 1;
     if (expandedTargetType) {
@@ -287,6 +320,7 @@ export default class AiTranslations extends Component {
         translationEnabled: value,
         enabled: false,
       };
+      this.#resetOverviewPolling();
       this.overviewGeneration += 1;
       if (!value) {
         this.expandedTargetType = null;
@@ -349,9 +383,14 @@ export default class AiTranslations extends Component {
   @action
   toggleTarget(targetType) {
     if (this.expandedTargetType === targetType) {
+      this.#cancelTargetDetailPoll(targetType);
       this.expandedTargetType = null;
       this.displayedTargetDetails = null;
       return;
+    }
+
+    if (this.expandedTargetType) {
+      this.#cancelTargetDetailPoll(this.expandedTargetType);
     }
 
     this.expandedTargetType = targetType;
@@ -359,7 +398,14 @@ export default class AiTranslations extends Component {
   }
 
   @action
+  retryOverviewProgress() {
+    this.#resetOverviewPolling();
+    this.overviewGeneration += 1;
+  }
+
+  @action
   retryTargetDetails() {
+    this.#resetTargetDetailPoll(this.expandedTargetType);
     this._loadTargetDetails(this.expandedTargetType, { retry: true });
   }
 
@@ -381,6 +427,109 @@ export default class AiTranslations extends Component {
     }
   }
 
+  #scheduleOverviewPoll() {
+    this.#cancelOverviewPoll();
+
+    if (this.#overviewPollAttempts >= MAX_PROGRESS_POLL_ATTEMPTS) {
+      this.overviewPollExhausted = true;
+      return;
+    }
+
+    this.overviewPollExhausted = false;
+    this.#overviewPollTimer = setTimeout(() => {
+      this.#overviewPollTimer = null;
+      if (this.isDestroying || !this.enabled) {
+        return;
+      }
+      this.#overviewPollAttempts += 1;
+      this.overviewGeneration += 1;
+    }, PROGRESS_POLL_INTERVAL_MS);
+  }
+
+  #cancelOverviewPoll() {
+    if (this.#overviewPollTimer) {
+      clearTimeout(this.#overviewPollTimer);
+      this.#overviewPollTimer = null;
+    }
+  }
+
+  #resetOverviewPolling() {
+    this.#cancelOverviewPoll();
+    this.#overviewPollAttempts = 0;
+    this.overviewPollExhausted = false;
+  }
+
+  #scheduleTargetDetailPoll(targetType, generation) {
+    this.#clearTargetDetailPollTimer(targetType);
+
+    if (this.expandedTargetType !== targetType) {
+      this.#setTargetDetailComputing(targetType, false);
+      return;
+    }
+
+    const attempts = this.#targetDetailPollAttempts.get(targetType) ?? 0;
+    if (attempts >= MAX_PROGRESS_POLL_ATTEMPTS) {
+      this.#setTargetDetailComputing(targetType, false);
+      this.targetDetailErrors = {
+        ...this.targetDetailErrors,
+        [targetType]: true,
+      };
+      return;
+    }
+
+    this.#setTargetDetailComputing(targetType, true);
+    const timer = setTimeout(() => {
+      this.#targetDetailPollTimers.delete(targetType);
+      if (
+        this.isDestroying ||
+        !this.enabled ||
+        generation !== this.targetDetailGeneration ||
+        this.expandedTargetType !== targetType
+      ) {
+        return;
+      }
+      this.#targetDetailPollAttempts.set(targetType, attempts + 1);
+      this._loadTargetDetails(targetType, { retry: true });
+    }, PROGRESS_POLL_INTERVAL_MS);
+    this.#targetDetailPollTimers.set(targetType, timer);
+  }
+
+  #clearTargetDetailPollTimer(targetType) {
+    const timer = this.#targetDetailPollTimers.get(targetType);
+    if (timer) {
+      clearTimeout(timer);
+      this.#targetDetailPollTimers.delete(targetType);
+    }
+  }
+
+  #cancelTargetDetailPoll(targetType) {
+    this.#clearTargetDetailPollTimer(targetType);
+    this.#setTargetDetailComputing(targetType, false);
+  }
+
+  #resetTargetDetailPoll(targetType) {
+    this.#cancelTargetDetailPoll(targetType);
+    this.#targetDetailPollAttempts.delete(targetType);
+  }
+
+  #cancelAllTargetDetailPolls() {
+    for (const timer of this.#targetDetailPollTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.#targetDetailPollTimers.clear();
+    this.#targetDetailPollAttempts.clear();
+  }
+
+  #setTargetDetailComputing(targetType, value) {
+    if (Boolean(this.computingTargetDetails[targetType]) === value) {
+      return;
+    }
+    this.computingTargetDetails = {
+      ...this.computingTargetDetails,
+      [targetType]: value,
+    };
+  }
+
   async _checkCredits() {
     try {
       this.creditStatus =
@@ -394,6 +543,10 @@ export default class AiTranslations extends Component {
     if (this.targetDetails[targetType] && !retry) {
       this.displayedTargetDetails = this.targetDetails[targetType];
       return;
+    }
+
+    if (retry) {
+      this.#clearTargetDetailPollTimer(targetType);
     }
 
     const generation = this.targetDetailGeneration;
@@ -416,17 +569,31 @@ export default class AiTranslations extends Component {
 
     try {
       const response = await request;
-      if (generation === this.targetDetailGeneration && this.enabled) {
-        this.targetDetails = {
-          ...this.targetDetails,
-          [targetType]: response,
-        };
-        if (this.expandedTargetType === targetType) {
-          this.displayedTargetDetails = response;
+      if (
+        generation === this.targetDetailGeneration &&
+        this.enabled &&
+        !this.isDestroying
+      ) {
+        if (response?.status === "computing") {
+          this.#scheduleTargetDetailPoll(targetType, generation);
+        } else {
+          this.#resetTargetDetailPoll(targetType);
+          this.targetDetails = {
+            ...this.targetDetails,
+            [targetType]: response,
+          };
+          if (this.expandedTargetType === targetType) {
+            this.displayedTargetDetails = response;
+          }
         }
       }
     } catch {
-      if (generation === this.targetDetailGeneration && this.enabled) {
+      if (
+        generation === this.targetDetailGeneration &&
+        this.enabled &&
+        !this.isDestroying
+      ) {
+        this.#cancelTargetDetailPoll(targetType);
         this.targetDetailErrors = {
           ...this.targetDetailErrors,
           [targetType]: true,
@@ -447,8 +614,10 @@ export default class AiTranslations extends Component {
 
   _invalidateTargetDetails({ keepDisplayed = false } = {}) {
     this.targetDetailGeneration += 1;
+    this.#cancelAllTargetDetailPolls();
     this.targetDetails = {};
     this.loadingTargetDetails = {};
+    this.computingTargetDetails = {};
     this.targetDetailErrors = {};
     this.targetDetailRequests.clear();
 
@@ -630,87 +799,113 @@ export default class AiTranslations extends Component {
               <AiTranslationModelProgressOverviewSkeleton />
             </:loading>
             <:content as |progress|>
-              <div class="ai-translations__progress-meta">
-                {{#let
-                  (this.backfillStatusMessage progress.targets)
-                  as |backfillStatusMessage|
-                }}
-                  {{#if backfillStatusMessage}}
-                    <div class="ai-translations__stat-item">
-                      <span class="ai-translations__stat-label">
-                        {{backfillStatusMessage}}
-                      </span>
-                    </div>
-                  {{/if}}
-                {{/let}}
-                {{#let
-                  (this.cachedResultsNotice progress.cached_at)
-                  as |cachedResultsNotice|
-                }}
-                  {{#if cachedResultsNotice}}
-                    <div class="ai-translations__cached-results">
-                      {{dIcon "clock-rotate-left"}}
-                      <span>{{cachedResultsNotice}}</span>
-                    </div>
-                  {{/if}}
-                {{/let}}
-              </div>
-
-              <div
-                aria-label={{i18n
-                  "discourse_ai.translations.model_progress.overview_label"
-                }}
-                class="ai-translations__overview-grid"
-              >
-                {{#each progress.targets as |target|}}
-                  <AiTranslationModelProgressOverviewCard
-                    @expanded={{eq this.expandedTargetType target.target_type}}
-                    @onToggle={{this.toggleTarget}}
-                    @target={{target}}
-                  />
-                {{/each}}
-              </div>
-              {{#if this.expandedTargetType}}
-                <div class="ai-translation-model-progress-detail-region">
-                  {{#if this.displayedTargetDetails}}
-                    <div aria-hidden={{this.isDetailStateOverlay}}>
-                      <AiTranslationModelProgressDetailCard
-                        @data={{this.displayedTargetDetails}}
-                      />
-                    </div>
-                  {{/if}}
-                  {{#if this.isLoadingExpandedTargetDetails}}
-                    <div
-                      class="ai-translation-model-progress-detail-state
-                        {{if this.isDetailStateOverlay '--overlay'}}"
-                      role="status"
-                    >
+              {{#if (eq progress.status "computing")}}
+                <div class="ai-translations__computing-state">
+                  <div class="ai-translations__progress-meta">
+                    <span class="ai-translations__computing-notice">
                       {{i18n
-                        "discourse_ai.translations.model_progress.detail.loading"
-                        target=this.expandedTargetTitle
+                        "discourse_ai.translations.model_progress.loading"
                       }}
-                    </div>
-                  {{else if this.hasExpandedTargetDetailError}}
-                    <div
-                      class="ai-translation-model-progress-detail-state --error
-                        {{if this.isDetailStateOverlay '--overlay'}}"
-                      role="alert"
-                    >
-                      <span>
-                        {{i18n
-                          "discourse_ai.translations.model_progress.detail.load_error"
-                          target=this.expandedTargetTitle
-                        }}
-                      </span>
+                    </span>
+                    {{#if this.overviewPollExhausted}}
                       <DButton
                         class="btn-default"
-                        @action={{this.retryTargetDetails}}
+                        @action={{this.retryOverviewProgress}}
                         @icon="rotate"
                         @label="discourse_ai.translations.model_progress.detail.retry"
                       />
-                    </div>
-                  {{/if}}
+                    {{/if}}
+                  </div>
+                  {{#unless this.overviewPollExhausted}}
+                    <AiTranslationModelProgressOverviewSkeleton />
+                  {{/unless}}
                 </div>
+              {{else}}
+                <div class="ai-translations__progress-meta">
+                  {{#let
+                    (this.backfillStatusMessage progress.targets)
+                    as |backfillStatusMessage|
+                  }}
+                    {{#if backfillStatusMessage}}
+                      <div class="ai-translations__stat-item">
+                        <span class="ai-translations__stat-label">
+                          {{backfillStatusMessage}}
+                        </span>
+                      </div>
+                    {{/if}}
+                  {{/let}}
+                  {{#let
+                    (this.cachedResultsNotice progress.cached_at)
+                    as |cachedResultsNotice|
+                  }}
+                    {{#if cachedResultsNotice}}
+                      <div class="ai-translations__cached-results">
+                        {{dIcon "clock-rotate-left"}}
+                        <span>{{cachedResultsNotice}}</span>
+                      </div>
+                    {{/if}}
+                  {{/let}}
+                </div>
+
+                <div
+                  aria-label={{i18n
+                    "discourse_ai.translations.model_progress.overview_label"
+                  }}
+                  class="ai-translations__overview-grid"
+                >
+                  {{#each progress.targets as |target|}}
+                    <AiTranslationModelProgressOverviewCard
+                      @expanded={{eq
+                        this.expandedTargetType
+                        target.target_type
+                      }}
+                      @onToggle={{this.toggleTarget}}
+                      @target={{target}}
+                    />
+                  {{/each}}
+                </div>
+                {{#if this.expandedTargetType}}
+                  <div class="ai-translation-model-progress-detail-region">
+                    {{#if this.displayedTargetDetails}}
+                      <div aria-hidden={{this.isDetailStateOverlay}}>
+                        <AiTranslationModelProgressDetailCard
+                          @data={{this.displayedTargetDetails}}
+                        />
+                      </div>
+                    {{/if}}
+                    {{#if this.isLoadingExpandedTargetDetails}}
+                      <div
+                        class="ai-translation-model-progress-detail-state
+                          {{if this.isDetailStateOverlay '--overlay'}}"
+                        role="status"
+                      >
+                        {{i18n
+                          "discourse_ai.translations.model_progress.detail.loading"
+                          target=this.expandedTargetTitle
+                        }}
+                      </div>
+                    {{else if this.hasExpandedTargetDetailError}}
+                      <div
+                        class="ai-translation-model-progress-detail-state --error
+                          {{if this.isDetailStateOverlay '--overlay'}}"
+                        role="alert"
+                      >
+                        <span>
+                          {{i18n
+                            "discourse_ai.translations.model_progress.detail.load_error"
+                            target=this.expandedTargetTitle
+                          }}
+                        </span>
+                        <DButton
+                          class="btn-default"
+                          @action={{this.retryTargetDetails}}
+                          @icon="rotate"
+                          @label="discourse_ai.translations.model_progress.detail.retry"
+                        />
+                      </div>
+                    {{/if}}
+                  </div>
+                {{/if}}
               {{/if}}
             </:content>
           </DAsyncContent>

@@ -350,6 +350,25 @@ describe DiscourseAi::Translation::TopicCandidates do
         },
       )
     end
+
+    it "handles non-supported source locales and variant localizations" do
+      fully_translated_de = Fabricate(:topic, category: target_category, locale: "de")
+      Fabricate(:topic_localization, topic: fully_translated_de, locale: "en_US")
+      Fabricate(:topic_localization, topic: fully_translated_de, locale: "fr_FR")
+
+      partial_de = Fabricate(:topic, category: target_category, locale: "de")
+      Fabricate(:topic_localization, topic: partial_de, locale: "fr_FR")
+      Fabricate(:topic_localization, topic: partial_de, locale: "fr_CA")
+
+      expect(described_class.progress_summary).to eq(
+        {
+          target_type: "topic",
+          total_count: 2,
+          translated_count: 1,
+          needs_language_detection_count: 0,
+        },
+      )
+    end
   end
 
   describe ".progress_details" do
