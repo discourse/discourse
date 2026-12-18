@@ -46,7 +46,10 @@ describe "Viewing user staff info as an admin" do
       expect(silencings_counters).to have_text("1")
 
       user_page.click_staff_info_silencings_link
-      expect(user_page).to have_current_path("/admin/logs/staff_action_logs", ignore_query: true)
+      expect(user_page).to have_current_path(
+        "/admin/features/moderation/logs-and-screening/staff-actions",
+        ignore_query: true,
+      )
 
       current_url = user_page.current_url
       uri = URI.parse(current_url)
