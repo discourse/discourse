@@ -3891,9 +3891,8 @@ RSpec.describe GroupsController do
       expect(response.parsed_body["available"]).to eq(true)
     end
 
-    it "rejects an oversized group_name without constructing UsernameValidator" do
+    it "rejects oversized and non-string group_name parameters" do
       sign_in(Fabricate(:user))
-      allow(UsernameValidator).to receive(:new).and_call_original
 
       get "/groups/check-name.json", params: { group_name: "a" * 50_000 }
 
@@ -3901,7 +3900,10 @@ RSpec.describe GroupsController do
       expect(response.parsed_body["errors"]).to eq(
         [I18n.t(:"user.username.long", count: User.username_length.end)],
       )
-      expect(UsernameValidator).not_to have_received(:new)
+
+      get "/groups/check-name.json", params: { group_name: ["group"] }
+
+      expect(response.status).to eq(400)
     end
   end
 

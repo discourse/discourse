@@ -427,7 +427,10 @@ class UserUpdater
     end
 
     if value.bytesize - comma_count > MAX_LIST_BYTES ||
-         value.split(",").any? { |item| item.bytesize > MAX_LIST_ITEM_BYTES }
+         (
+           value.bytesize > MAX_LIST_ITEM_BYTES &&
+             value.split(",").any? { |item| item.bytesize > MAX_LIST_ITEM_BYTES }
+         )
       raise Discourse::InvalidParameters.new(attr)
     end
   end

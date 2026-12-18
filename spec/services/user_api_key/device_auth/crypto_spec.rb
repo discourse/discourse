@@ -55,6 +55,28 @@ RSpec.describe UserApiKey::DeviceAuth::Crypto do
 
     it "rejects non-RSA, non-public, multi-block, and oversized-modulus keys before invoking OpenSSL" do
       ec_public_pem = OpenSSL::PKey::EC.generate("prime256v1").public_to_pem
+      dsa_parameters =
+        OpenSSL::ASN1::Sequence.new(
+          [
+            OpenSSL::ASN1::Integer.new((2**15_000) - 159),
+            OpenSSL::ASN1::Integer.new(3),
+            OpenSSL::ASN1::Integer.new(2),
+          ],
+        )
+      dsa_algorithm =
+        OpenSSL::ASN1::Sequence.new(
+          [OpenSSL::ASN1::ObjectId.new("1.2.840.10040.4.1"), dsa_parameters],
+        )
+      crafted_dsa_der =
+        OpenSSL::ASN1::Sequence.new(
+          [
+            OpenSSL::ASN1::Integer.new(0),
+            dsa_algorithm,
+            OpenSSL::ASN1::OctetString.new(OpenSSL::ASN1::Integer.new((2**8_200) - 3).to_der),
+          ],
+        ).to_der
+      crafted_dsa_pem =
+        "-----BEGIN PRIVATE KEY-----\n#{[crafted_dsa_der].pack("m")}-----END PRIVATE KEY-----\n"
       oversized_rsa_der =
         OpenSSL::ASN1::Sequence.new(
           [OpenSSL::ASN1::Integer.new((2**8193) + 1), OpenSSL::ASN1::Integer.new(65_537)],
@@ -63,6 +85,7 @@ RSpec.describe UserApiKey::DeviceAuth::Crypto do
         "-----BEGIN RSA PUBLIC KEY-----\n#{[oversized_rsa_der].pack("m")}-----END RSA PUBLIC KEY-----\n"
       invalid_inputs = [
         key.to_pem,
+        crafted_dsa_pem,
         key.public_key.to_der,
         "#{public_key_pem}\n#{public_key_pem}",
         ec_public_pem,
