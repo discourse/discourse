@@ -613,7 +613,8 @@ snapshot. Save changes before exporting.
 
 Exports use the same version-2 source layout as Git imports:
 
-- `blog-theme.json`: `version`, `name`, `accent_color`, `paper_color`, `ink_color`
+- `blog-theme.json`: `version`, `name`, `accent_color`, `paper_color`, `ink_color`,
+  and an optional `description` (up to 200 characters) shown on the theme's card
 - `blog.css` and `blog.js`
 - `templates/{layout,index,article,page,about,not_found}.liquid`
 - `assets/`: the theme's own fonts and images (see below)
