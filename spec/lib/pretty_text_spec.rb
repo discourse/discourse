@@ -3046,6 +3046,45 @@ HTML
         ["Explicit guide", "https://example.com/guide"],
       )
     end
+
+    it "keeps collapsed reference labels out of mentions and watched-word links while retaining censorship" do
+      Fabricate(:user, username: "refreader")
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "creditword",
+        replacement: "https://example.com/watched",
+      )
+
+      exact_title = "x" * 9_998
+      raw =
+        %([a]: /u "#{exact_title}"\n[credit]: /credit\n\n) + ("[a] " * 10) +
+          "\n\n[By secret @refreader creditword][credit]\n\n![By secret @refreader creditword][credit]"
+
+      cooked = PrettyText.cook(raw)
+      analyzer = PostAnalyzer.new(raw, nil)
+
+      expect(analyzer.raw_mentions).to eq([])
+      expect(cooked).not_to include('class="mention"')
+      expect(cooked).not_to include("https://example.com/watched")
+      expect(cooked).not_to include("secret")
+      expect(cooked).to include("[By #{"■" * 6} @refreader creditword]")
+      expect(cooked).to include("![By #{"■" * 6} @refreader creditword]")
+    end
+
+    it "does not charge reference links inside image descriptions against the visible budget" do
+      exact_title = "x" * 9_998
+      raw =
+        %([a]: /u "#{exact_title}"\n[writer]: /writer\n\n) + ("![By [a]](/i.png) " * 12) +
+          "\n\n[Writer][writer]\n\n![By [writer]](/portrait.png)"
+
+      cooked = PrettyText.cook(raw)
+      doc = Nokogiri::HTML5.fragment(cooked)
+
+      expect(doc.at_css('a[href="/writer"]')&.text).to eq("Writer")
+      expect(doc.at_css('img[src="/portrait.png"]')&.[]("alt")).to eq("By writer")
+    end
   end
 
   describe "upload decoding" do

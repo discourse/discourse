@@ -392,4 +392,237 @@ module("Integration | Component | ProsemirrorEditor", function (hooks) {
     assert.true(state.plugin2, "plugin2's view fn was called");
     assert.true(state.plugin3, "plugin3's view fn was called");
   });
+<<<<<<< refs/backport/target
+=======
+
+  test("applySurround keeps a markdown fallback inline", async function (assert) {
+    let textManipulation;
+    const handleSetup = (value) => {
+      textManipulation = value;
+    };
+
+    await render(
+      <template>
+        <ProsemirrorEditor @onSetup={{handleSetup}} @value="hello world" />
+      </template>
+    );
+
+    const { view } = textManipulation;
+    view.dispatch(
+      view.state.tr.setSelection(TextSelection.create(view.state.doc, 7, 12))
+    );
+    textManipulation.applySurround(
+      textManipulation.getSelected(),
+      "`",
+      "`",
+      "code_text"
+    );
+
+    assert.strictEqual(view.state.doc.childCount, 1, "no paragraph is split");
+    assert.strictEqual(
+      textManipulation.convertToMarkdown(view.state.doc),
+      "hello `world`"
+    );
+  });
+
+  test("emojiSelected replaces a partial term followed by more text", async function (assert) {
+    withPluginApi((api) => api.registerRichEditorExtension(emoji));
+
+    let textManipulation;
+    const handleSetup = (value) => {
+      textManipulation = value;
+    };
+
+    await render(
+      <template>
+        <ProsemirrorEditor @onSetup={{handleSetup}} @value="hi :gri there" />
+      </template>
+    );
+
+    const { view } = textManipulation;
+    view.dispatch(
+      view.state.tr.setSelection(TextSelection.create(view.state.doc, 8))
+    );
+    textManipulation.emojiSelected("grinning");
+
+    const markdown = textManipulation.convertToMarkdown(view.state.doc);
+    assert.false(markdown.includes(":gri "), "the partial term is replaced");
+    assert.true(markdown.startsWith("hi :grinning:"));
+  });
+
+  test("emojiSelected replaces a partial term right after an underscore", async function (assert) {
+    withPluginApi((api) => api.registerRichEditorExtension(emoji));
+
+    let textManipulation;
+    const handleSetup = (value) => {
+      textManipulation = value;
+    };
+
+    await render(
+      <template>
+        <ProsemirrorEditor @onSetup={{handleSetup}} @value="foo\_:gri" />
+      </template>
+    );
+
+    const { view } = textManipulation;
+    view.dispatch(
+      view.state.tr.setSelection(TextSelection.create(view.state.doc, 9))
+    );
+    textManipulation.emojiSelected("grinning");
+
+    const paragraph = view.state.doc.firstChild;
+    assert.strictEqual(
+      paragraph.textBetween(0, paragraph.content.size, "", "E"),
+      "foo_E "
+    );
+  });
+
+  test("@trailingParagraph={{false}} keeps the document as written", async function (assert) {
+    withPluginApi((api) => api.registerRichEditorExtension(trailingParagraph));
+
+    let textManipulation;
+    const handleSetup = (value) => {
+      textManipulation = value;
+    };
+
+    await render(
+      <template>
+        <ProsemirrorEditor
+          @onSetup={{handleSetup}}
+          @trailingParagraph={{false}}
+          @value="> quoted"
+        />
+      </template>
+    );
+    textManipulation.view.dispatch(
+      textManipulation.view.state.tr.insertText("!")
+    );
+
+    assert.strictEqual(
+      textManipulation.view.state.doc.lastChild.type.name,
+      "blockquote"
+    );
+  });
+
+  test("Enter with a plain selection reaches the host keymap", async function (assert) {
+    withPluginApi((api) =>
+      api.registerRichEditorExtension(trailingInlineSpace)
+    );
+
+    let textManipulation;
+    let entered = false;
+    const handleSetup = (value) => {
+      textManipulation = value;
+    };
+    const onEnter = () => {
+      entered = true;
+      return false;
+    };
+
+    await render(
+      <template>
+        <ProsemirrorEditor
+          @keymap={{hash Enter=onEnter}}
+          @onSetup={{handleSetup}}
+          @value="hello world"
+        />
+      </template>
+    );
+
+    const { view } = textManipulation;
+    view.dispatch(
+      view.state.tr.setSelection(TextSelection.create(view.state.doc, 1, 6))
+    );
+    await triggerKeyEvent(".ProseMirror", "keydown", "Enter");
+
+    assert.true(entered);
+    assert.strictEqual(
+      textManipulation.convertToMarkdown(view.state.doc),
+      "hello world",
+      "the host handler consumed the key"
+    );
+  });
+
+  test("Enter replaces a selection that follows two spaces", async function (assert) {
+    let textManipulation;
+    const handleSetup = (value) => {
+      textManipulation = value;
+    };
+
+    await render(
+      <template><ProsemirrorEditor @onSetup={{handleSetup}} /></template>
+    );
+
+    const { view } = textManipulation;
+    view.dispatch(view.state.tr.insertText("a  foo b", 1));
+    view.dispatch(
+      view.state.tr.setSelection(TextSelection.create(view.state.doc, 4, 7))
+    );
+    await triggerKeyEvent(".ProseMirror", "keydown", "Enter");
+
+    assert.dom(".ProseMirror").doesNotIncludeText("foo");
+    assert
+      .dom(".ProseMirror br:not(.ProseMirror-trailingBreak)")
+      .doesNotExist("the spaces before the selection stay as typed");
+  });
+
+  test("autocomplete reads no text from a leaf node after the caret", async function (assert) {
+    withPluginApi((api) => api.registerRichEditorExtension(emoji));
+
+    let textManipulation;
+    const handleSetup = (value) => {
+      textManipulation = value;
+    };
+
+    await render(
+      <template>
+        <ProsemirrorEditor @onSetup={{handleSetup}} @value="hi :smile:" />
+      </template>
+    );
+
+    const { view, autocompleteHandler } = textManipulation;
+    view.dispatch(
+      view.state.tr.setSelection(TextSelection.create(view.state.doc, 4))
+    );
+
+    assert.strictEqual(view.state.selection.$head.nodeAfter.type.name, "emoji");
+    assert.strictEqual(
+      autocompleteHandler.getValue()[autocompleteHandler.getCaretPosition()],
+      undefined,
+      "the term ends at the caret, so the menu stays open"
+    );
+  });
+
+  test("falls back to markdown when reference expansion collapses links", async function (assert) {
+    let alertOptions;
+    this.owner.lookup("service:dialog").alert = (opts) => {
+      alertOptions = opts;
+    };
+
+    let changed = false;
+    const handleChange = () => {
+      changed = true;
+    };
+    const toggleRichEditor = () => {};
+
+    const value = `[a]: /u "${"x".repeat(9_998)}"\n[credit]: /credit\n\n${"[a] ".repeat(10)}\n\n[Writer][credit]`;
+
+    await render(
+      <template>
+        <ProsemirrorEditor
+          @change={{handleChange}}
+          @toggleRichEditor={{toggleRichEditor}}
+          @value={{value}}
+        />
+      </template>
+    );
+
+    assert.strictEqual(
+      alertOptions?.didConfirm,
+      toggleRichEditor,
+      "alerts and switches back to markdown instead of losing collapsed reference destinations"
+    );
+    assert.false(changed, "does not overwrite the markdown draft");
+  });
+>>>>>>> refs/backport/source
 });
