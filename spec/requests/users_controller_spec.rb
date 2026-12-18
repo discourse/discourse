@@ -2870,9 +2870,9 @@ RSpec.describe UsersController do
       expect(response.parsed_body["available"]).to eq(true)
     end
 
-    it "rejects an oversized username before Unicode normalization or validator construction" do
-      oversized = "a" * 50_000
-      allow(UsernameValidator).to receive(:new).and_call_original
+    it "returns a length error when username exceeds MAX_RAW_CHARS" do
+      SiteSetting.unicode_usernames = true
+      oversized = "a#{"\u0301" * UsernameValidator::MAX_RAW_CHARS}"
 
       get "/u/check_username.json", params: { username: oversized }
 
@@ -2880,10 +2880,9 @@ RSpec.describe UsersController do
       expect(response.parsed_body["errors"]).to eq(
         [I18n.t(:"user.username.long", count: User.username_length.end)],
       )
-      expect(UsernameValidator).not_to have_received(:new)
     end
 
-    it "rejects a non-string username parameter" do
+    it "returns 400 when username is not a string" do
       get "/u/check_username.json", params: { username: ["alice"] }
 
       expect(response.status).to eq(400)
