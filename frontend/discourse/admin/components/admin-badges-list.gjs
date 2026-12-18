@@ -8,13 +8,18 @@ import { i18n } from "discourse-i18n";
 export default class AdminBadgesList extends Component {
   @service router;
 
+  // Today's badge pages (show, award) keep their page for another badge;
+  // anywhere else, e.g. a feature tab, a badge opens its own page.
   get selectedRoute() {
     const currentRoute = this.router.currentRouteName;
 
-    if (currentRoute === "adminBadges.index") {
-      return "adminBadges.show";
-    } else {
+    if (
+      currentRoute?.startsWith("adminBadges.") &&
+      currentRoute !== "adminBadges.index"
+    ) {
       return currentRoute;
+    } else {
+      return "adminBadges.show";
     }
   }
 

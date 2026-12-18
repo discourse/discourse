@@ -100,6 +100,17 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .hasAttribute("href", "/admin/features/people/users");
   });
 
+  test("a badge in the Badges tab opens its page with the feature's breadcrumbs", async function (assert) {
+    await visit("/admin/badges");
+    await click(".admin-badge-list-item a");
+
+    assert.strictEqual(currentURL(), "/admin/badges/1");
+    assert.dom(".badge-form .badge-display-name").hasText("Only icon");
+    assert
+      .dom(".d-breadcrumbs__item:nth-child(3) a")
+      .hasAttribute("href", "/admin/features/recognition/badges");
+  });
+
   test("the Users tab keeps its list and filter in the URL", async function (assert) {
     ["new", "staff"].forEach((list) =>
       pretender.get(`/admin/users/list/${list}.json`, (request) => {
