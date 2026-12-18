@@ -7,7 +7,8 @@ import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
 // Spike: Your site › Updates › What's new is today's What's new page, with
-// "Check for updates" as the tab's action.
+// "Check for updates" as the tab's action; `scrollTo` (from notifications)
+// still scrolls to a feature.
 export default class AdminFeatureWhatsNew extends Component {
   @service currentUser;
 
@@ -40,6 +41,9 @@ export default class AdminFeatureWhatsNew extends Component {
         />
       </:actions>
     </DPageSubheader>
-    <DashboardNewFeatures @onCheckForFeatures={{this.bindCheckFeatures}} />
+    <DashboardNewFeatures
+      @onCheckForFeatures={{this.bindCheckFeatures}}
+      @scrollTo={{@queryParams.scrollTo}}
+    />
   </template>
 }

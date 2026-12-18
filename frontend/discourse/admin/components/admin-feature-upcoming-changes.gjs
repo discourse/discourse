@@ -9,12 +9,13 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 // Spike: Your site › Updates › Upcoming changes is today's Upcoming changes
-// list. Its filters already live in the URL.
+// list. Its filters live in the URL (notifications and setting warnings
+// link to it with changeNamesFilter).
 export default class AdminFeatureUpcomingChanges extends Component {
   @service currentUser;
 
   @tracked upcomingChanges = null;
-  @tracked changeNamesFilter = "";
+  @tracked changeNamesFilter = this.args.queryParams?.changeNamesFilter ?? "";
 
   constructor() {
     super(...arguments);

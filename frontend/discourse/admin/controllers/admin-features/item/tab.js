@@ -12,16 +12,19 @@ export default class AdminFeaturesItemTabController extends Controller {
 
   @tracked address = null;
   @tracked asc = null;
+  @tracked changeNamesFilter = null;
   @tracked created_by_id = null;
   @tracked created_from = null;
   @tracked created_through = null;
   @tracked email_type = null;
+  @tracked enabled = null;
   @tracked end_date = null;
   @tracked error = null;
   @tracked field = null;
   @tracked filter = null;
   @tracked filters = null;
   @tracked from = null;
+  @tracked impactRole = null;
   @tracked last_seen_at = null;
   @tracked list = null;
   @tracked locale = null;
@@ -34,6 +37,8 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked reply_key = null;
   @tracked repoName = null;
   @tracked repoUrl = null;
+  @tracked scrollTo = null;
+  @tracked sort = null;
   @tracked start_date = null;
   @tracked status = null;
   @tracked subject = null;
@@ -48,16 +53,19 @@ export default class AdminFeaturesItemTabController extends Controller {
   queryParams = [
     "address",
     "asc",
+    "changeNamesFilter",
     "created_by_id",
     "created_from",
     "created_through",
     "email_type",
+    "enabled",
     "end_date",
     "error",
     "field",
     "filter",
     "filters",
     "from",
+    "impactRole",
     "last_seen_at",
     "list",
     "locale",
@@ -70,6 +78,8 @@ export default class AdminFeaturesItemTabController extends Controller {
     "reply_key",
     "repoName",
     "repoUrl",
+    "scrollTo",
+    "sort",
     "start_date",
     "status",
     "subject",

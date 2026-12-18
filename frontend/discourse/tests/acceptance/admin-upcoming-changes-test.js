@@ -91,7 +91,7 @@ acceptance("Admin - Upcoming Changes - URL filters", function (needs) {
     await fillIn(".d-filter-controls__input", "beta_sidebar");
     assert.strictEqual(
       currentURL(),
-      "/admin/config/upcoming-changes?changeNamesFilter=beta_sidebar"
+      "/admin/features/your-site/updates/upcoming-changes?changeNamesFilter=beta_sidebar"
     );
   });
 
@@ -302,7 +302,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/upcoming-changes?sort=status"
+      "/admin/features/your-site/updates/upcoming-changes?sort=status"
     );
     assert.dom(".d-filter-controls__sort-trigger").hasText("Status");
     assert.strictEqual(rowOrder()[0], "stable_middle");
@@ -315,7 +315,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/upcoming-changes?status=beta&sort=name"
+      "/admin/features/your-site/updates/upcoming-changes?status=beta&sort=name"
     );
     assert.dom(".d-filter-controls__dropdown--status").hasValue("beta");
     assert.deepEqual(rowOrder(), ["beta_old"]);
@@ -342,7 +342,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/upcoming-changes?sort=name&status=beta"
+      "/admin/features/your-site/updates/upcoming-changes?sort=name&status=beta"
     );
     assert.dom(".d-filter-controls__sort-trigger").hasText("Name");
   });

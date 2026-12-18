@@ -77,6 +77,7 @@ const COVERED_SETTINGS = [
 
 // Pages a tab names as its route.
 const COVERED_PAGES = [
+  "admin.whatsNew",
   "adminConfig.about",
   "adminConfig.adminWelcomeBanner",
   "adminConfig.categoryManagement.index",
@@ -94,6 +95,7 @@ const COVERED_PAGES = [
   "adminConfig.mcp.clients.index",
   "adminConfig.mcp.index",
   "adminConfig.mcp.settings",
+  "adminConfig.upcomingChanges",
   "adminCustomizeRobotsTxt",
   "adminEmbedding.crawlers",
   "adminEmbedding.index",
@@ -264,5 +266,27 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     assert.deepEqual(replaceWith.args, [
       ["/admin/features/talk-together/discussion/categories"],
     ]);
+  });
+
+  test("notification links keep their filter in Updates", function (assert) {
+    const links = {
+      "adminConfig.upcomingChanges": [
+        { changeNamesFilter: "new_nav" },
+        "/admin/features/your-site/updates/upcoming-changes?changeNamesFilter=new_nav",
+      ],
+      "admin.whatsNew": [
+        { scrollTo: "new_nav" },
+        "/admin/features/your-site/updates/what-s-new?scrollTo=new_nav",
+      ],
+    };
+    for (const [name, [queryParams, url]] of Object.entries(links)) {
+      const route = this.owner.lookup(`route:${name}`);
+      const replaceWith = sinon.stub(route.router, "replaceWith");
+
+      route.beforeModel({ to: { ...routeInfo(name), queryParams } });
+
+      assert.strictEqual(replaceWith.firstCall.args[0], url, name);
+      replaceWith.restore();
+    }
   });
 });
