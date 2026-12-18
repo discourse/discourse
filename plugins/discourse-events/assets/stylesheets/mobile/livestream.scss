@@ -1,6 +1,9 @@
 @use "lib/viewport";
 
-body.livestream-topic.chat-enabled {
+body.livestream-topic:is(
+    .chat-enabled,
+    .livestream-chat-disabled-in-preferences
+  ) {
   .d-header-icons {
     .livestream-header-icon {
       position: relative;
@@ -148,6 +151,21 @@ body.livestream-topic.chat-enabled {
 
       .chat-channel-preview-card p {
         margin-bottom: 0;
+      }
+    }
+
+    #custom-chat-container.livestream-chat-disabled {
+      display: flex;
+      flex-direction: column;
+
+      .livestream-chat-close {
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .livestream-chat-disabled__content {
+        flex: 1;
+        min-height: 0;
       }
     }
   }

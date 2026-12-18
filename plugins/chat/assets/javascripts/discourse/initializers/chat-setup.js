@@ -27,9 +27,14 @@ class ChatSetupInit {
   @service siteSettings;
   @service appEvents;
 
+  #owner;
+  #chatSetupComplete = false;
+
   constructor(owner) {
     setOwner(this, owner);
+    this.#owner = owner;
     this.appEvents.on("discourse:focus-changed", this, "_handleFocusChanged");
+    this.appEvents.on("chat:enabled", this, "_handleChatEnabled");
 
     withPluginApi((api) => {
       api.registerCommandCenterUserLink("preferences", {
@@ -115,168 +120,7 @@ class ChatSetupInit {
         return;
       }
 
-      api.onPageChange((path) => {
-        const route = this.router.recognize(path);
-        if (route.name.startsWith("chat.")) {
-          this.chatHistory.visit(route);
-        }
-      });
-
-      api.registerHashtagType("channel", new ChannelHashtagType(owner));
-
-      // the composer picker has an inline button on every device
-      const unifiedPicker =
-        this.siteSettings.enable_composer_picker_and_rich_chat;
-
-      if (this.siteSettings.enable_emoji && !unifiedPicker) {
-        api.registerChatComposerButton({
-          label: "chat.emoji",
-          id: "emoji",
-          class: "chat-emoji-btn",
-          icon: "face-smile",
-          position: "dropdown",
-          displayed: () => owner.lookup("service:site").mobileView,
-          action(context) {
-            const didSelectEmoji = (emoji) => {
-              const composer = owner.lookup(`service:chat-${context}-composer`);
-              composer.editor.addText(
-                composer.editor.getSelected(),
-                `:${emoji}:`
-              );
-            };
-
-            owner.lookup("service:menu").show(document.body, {
-              identifier: "emoji-picker",
-              groupIdentifier: "emoji-picker",
-              component: EmojiPickerDetached,
-              modalForMobile: true,
-              data: {
-                context: "chat",
-                didSelectEmoji,
-              },
-            });
-          },
-        });
-      }
-
-      api.registerChatComposerButton({
-        id: "toggle-editor",
-        label: "chat.composer.rich_text",
-        position: "dropdown",
-        shortcut: "ctrl+m",
-        toggled() {
-          return this.useRichEditor;
-        },
-        // the menu stays open, so focus stays on the switch
-        action() {
-          this.toggleEditor({ refocus: false });
-        },
-        displayed() {
-          return !!this.currentUser && this.canUseRichEditor;
-        },
-      });
-
-      api.registerChatComposerButton({
-        id: "toggle-formatting",
-        label: "chat.composer.formatting_bar",
-        position: "dropdown",
-        shortcut: "mod+shift+f",
-        toggled() {
-          return this.showFormattingBar;
-        },
-        action: "toggleFormattingBar",
-        displayed() {
-          return !!this.currentUser && this.canUseRichEditor;
-        },
-      });
-
-      api.registerChatComposerButton({
-        id: "chat-upload-btn",
-        icon: "far-image",
-        label: "chat.upload",
-        position: "dropdown",
-        action: "uploadClicked",
-        synchronous: true,
-        dependentKeys: ["canAttachUploads"],
-        displayed() {
-          return this.canAttachUploads;
-        },
-      });
-
-      if (this.siteSettings.enable_gifs && !unifiedPicker) {
-        api.registerChatComposerButton({
-          id: "gifs",
-          label: "gifs.composer_title",
-          icon: "gif",
-          position: "dropdown",
-          action(context) {
-            const modal = owner.lookup("service:modal");
-            const currentUser = owner.lookup("service:current-user");
-
-            modal.show(GifsModal, {
-              model: {
-                customPickHandler:
-                  this.sendPickedGif ||
-                  buildGifPickHandler({
-                    api,
-                    draft: this.draft,
-                    isThread: context === "thread",
-                    currentUser,
-                  }),
-              },
-            });
-          },
-        });
-      }
-
-      if (this.siteSettings.discourse_local_dates_enabled) {
-        api.registerChatComposerButton({
-          label: "discourse_local_dates.title",
-          id: "local-dates",
-          class: "chat-local-dates-btn",
-          icon: "calendar-days",
-          position: "dropdown",
-          action() {
-            this.insertDiscourseLocalDate();
-          },
-        });
-      }
-
-      if (!this.chatService.userCanChat || EmbedMode.enabled) {
-        return;
-      }
-
-      document.body.classList.add("chat-enabled");
-
-      this.chatService.loadChannels({ silent: true }).catch(() => {});
-
-      const chatNotificationManager = owner.lookup(
-        "service:chat-notification-manager"
-      );
-      chatNotificationManager.start();
-
-      if (!this._registeredDocumentTitleCountCallback) {
-        api.addDocumentTitleCounter(this.documentTitleCountCallback);
-        this._registeredDocumentTitleCountCallback = true;
-      }
-
-      api.addCardClickListenerSelector(".chat-drawer-outlet");
-
-      if (this.chatService.userCanChat) {
-        api.headerIcons.add("chat", ChatHeaderIcon, {
-          after: "search",
-          before: "hamburger",
-        });
-      }
-
-      api.addStyleguideSection?.({
-        component: async () =>
-          (await import("../components/styleguide/organisms/chat.gjs")).default,
-        category: "organisms",
-        id: "chat",
-      });
-
-      api.registerRichEditorExtension(richEditorExtension);
+      this.#setupChat(api, owner);
     });
   }
 
@@ -287,13 +131,195 @@ class ChatSetupInit {
 
   teardown() {
     this.appEvents.off("discourse:focus-changed", this, "_handleFocusChanged");
+    this.appEvents.off("chat:enabled", this, "_handleChatEnabled");
 
-    if (!this.chatService.userCanChat) {
+    if (!this.#chatSetupComplete) {
       return;
     }
 
     _lastForcedRefreshAt = null;
     clearChatComposerButtons();
+  }
+
+  #setupChat(api, owner, { atRuntime = false } = {}) {
+    if (this.#chatSetupComplete || !this.chatService.userCanChat) {
+      return;
+    }
+
+    this.#chatSetupComplete = true;
+
+    api.onPageChange((path) => {
+      const route = this.router.recognize(path);
+      if (route.name.startsWith("chat.")) {
+        this.chatHistory.visit(route);
+      }
+    });
+
+    api.registerHashtagType("channel", new ChannelHashtagType(owner));
+
+    // the composer picker has an inline button on every device
+    const unifiedPicker =
+      this.siteSettings.enable_composer_picker_and_rich_chat;
+
+    if (this.siteSettings.enable_emoji && !unifiedPicker) {
+      api.registerChatComposerButton({
+        label: "chat.emoji",
+        id: "emoji",
+        class: "chat-emoji-btn",
+        icon: "face-smile",
+        position: "dropdown",
+        displayed: () => owner.lookup("service:site").mobileView,
+        action(context) {
+          const didSelectEmoji = (emoji) => {
+            const composer = owner.lookup(`service:chat-${context}-composer`);
+            composer.editor.addText(
+              composer.editor.getSelected(),
+              `:${emoji}:`
+            );
+          };
+
+          owner.lookup("service:menu").show(document.body, {
+            identifier: "emoji-picker",
+            groupIdentifier: "emoji-picker",
+            component: EmojiPickerDetached,
+            modalForMobile: true,
+            data: {
+              context: "chat",
+              didSelectEmoji,
+            },
+          });
+        },
+      });
+    }
+
+    api.registerChatComposerButton({
+      id: "toggle-editor",
+      label: "chat.composer.rich_text",
+      position: "dropdown",
+      shortcut: "ctrl+m",
+      toggled() {
+        return this.useRichEditor;
+      },
+      // the menu stays open, so focus stays on the switch
+      action() {
+        this.toggleEditor({ refocus: false });
+      },
+      displayed() {
+        return !!this.currentUser && this.canUseRichEditor;
+      },
+    });
+
+    api.registerChatComposerButton({
+      id: "toggle-formatting",
+      label: "chat.composer.formatting_bar",
+      position: "dropdown",
+      shortcut: "mod+shift+f",
+      toggled() {
+        return this.showFormattingBar;
+      },
+      action: "toggleFormattingBar",
+      displayed() {
+        return !!this.currentUser && this.canUseRichEditor;
+      },
+    });
+
+    api.registerChatComposerButton({
+      id: "chat-upload-btn",
+      icon: "far-image",
+      label: "chat.upload",
+      position: "dropdown",
+      action: "uploadClicked",
+      synchronous: true,
+      dependentKeys: ["canAttachUploads"],
+      displayed() {
+        return this.canAttachUploads;
+      },
+    });
+
+    if (this.siteSettings.enable_gifs && !unifiedPicker) {
+      api.registerChatComposerButton({
+        id: "gifs",
+        label: "gifs.composer_title",
+        icon: "gif",
+        position: "dropdown",
+        action(context) {
+          const modal = owner.lookup("service:modal");
+          const currentUser = owner.lookup("service:current-user");
+
+          modal.show(GifsModal, {
+            model: {
+              customPickHandler:
+                this.sendPickedGif ||
+                buildGifPickHandler({
+                  api,
+                  draft: this.draft,
+                  isThread: context === "thread",
+                  currentUser,
+                }),
+            },
+          });
+        },
+      });
+    }
+
+    if (this.siteSettings.discourse_local_dates_enabled) {
+      api.registerChatComposerButton({
+        label: "discourse_local_dates.title",
+        id: "local-dates",
+        class: "chat-local-dates-btn",
+        icon: "calendar-days",
+        position: "dropdown",
+        action() {
+          this.insertDiscourseLocalDate();
+        },
+      });
+    }
+
+    if (!this.chatService.userCanChat || EmbedMode.enabled) {
+      return;
+    }
+
+    document.body.classList.add("chat-enabled");
+
+    this.chatService.loadChannels({ silent: true }).catch(() => {});
+
+    const chatNotificationManager = owner.lookup(
+      "service:chat-notification-manager"
+    );
+    chatNotificationManager.start();
+
+    if (!this._registeredDocumentTitleCountCallback) {
+      api.addDocumentTitleCounter(this.documentTitleCountCallback);
+      this._registeredDocumentTitleCountCallback = true;
+    }
+
+    api.addCardClickListenerSelector(".chat-drawer-outlet");
+
+    // Other chat initializers skip their setup at boot for users without
+    // chat, so when chat is enabled at runtime keep users out of the full
+    // chat UI until the next page load.
+    if (!atRuntime) {
+      api.headerIcons.add("chat", ChatHeaderIcon, {
+        after: "search",
+        before: "hamburger",
+      });
+    }
+
+    api.addStyleguideSection?.({
+      component: async () =>
+        (await import("../components/styleguide/organisms/chat.gjs")).default,
+      category: "organisms",
+      id: "chat",
+    });
+
+    api.registerRichEditorExtension(richEditorExtension);
+  }
+
+  @bind
+  _handleChatEnabled() {
+    withPluginApi((api) => {
+      this.#setupChat(api, this.#owner, { atRuntime: true });
+    });
   }
 
   @bind

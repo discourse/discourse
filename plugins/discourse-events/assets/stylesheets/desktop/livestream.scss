@@ -1,6 +1,9 @@
 @use "lib/viewport";
 
-.livestream-topic.chat-enabled.archetype-regular {
+.livestream-topic.archetype-regular:is(
+    .chat-enabled,
+    .livestream-chat-disabled-in-preferences
+  ) {
   // we need to fullscreen the header icons to match the chat panel
   // being on the right side of the screen
   .d-header-wrap .wrap {
