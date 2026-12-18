@@ -18,6 +18,7 @@ RSpec.describe Admin::Config::DiscourseIdController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: login.discourse-id.stats
       it "returns configuration and stats" do
         recent_user = Fabricate(:user)
         old_user = Fabricate(:user)
@@ -52,6 +53,7 @@ RSpec.describe Admin::Config::DiscourseIdController do
         )
       end
 
+      # parity: login.discourse-id.regenerate.unconfigured
       it "returns configured as false when credentials are missing" do
         SiteSetting.discourse_id_client_id = ""
 
@@ -80,6 +82,7 @@ RSpec.describe Admin::Config::DiscourseIdController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: login.discourse-id.regenerate
       it "regenerates credentials successfully" do
         stub_request(:post, "#{DiscourseId.provider_url}/challenge").to_return(
           status: 200,
@@ -96,6 +99,7 @@ RSpec.describe Admin::Config::DiscourseIdController do
         expect(response.parsed_body["success"]).to eq("OK")
       end
 
+      # parity: login.discourse-id.regenerate.unconfigured
       it "returns error when credentials are not configured" do
         SiteSetting.discourse_id_client_id = ""
 
@@ -120,6 +124,7 @@ RSpec.describe Admin::Config::DiscourseIdController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: login.discourse-id.toggle
       it "updates the enabled setting" do
         SiteSetting.enable_discourse_id = false
 
@@ -132,6 +137,7 @@ RSpec.describe Admin::Config::DiscourseIdController do
         expect(SiteSetting.enable_discourse_id).to eq(true)
       end
 
+      # parity: login.discourse-id.toggle.staff-log
       it "logs the setting change to staff action logs" do
         SiteSetting.enable_discourse_id = false
 
