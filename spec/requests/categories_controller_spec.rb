@@ -2351,6 +2351,30 @@ RSpec.describe CategoriesController do
 
         expect(response.status).to eq(404)
       end
+
+      it "caps the number of categories returned to MAX_CATEGORIES_LIMIT" do
+        ids = 3.times.map { |index| Fabricate(:category, name: "Find capped #{index}").id }
+
+        stub_const(CategoriesController, "MAX_CATEGORIES_LIMIT", 2) do
+          get "/categories/find.json", params: { ids: ids }
+        end
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["categories"].map { |cat| cat["id"] }).to contain_exactly(
+          *ids.first(2),
+        )
+      end
+
+      it "rejects a nested ids param that would bypass the limit" do
+        ids = 3.times.map { |index| Fabricate(:category, name: "Find nested #{index}").id }
+
+        stub_const(CategoriesController, "MAX_CATEGORIES_LIMIT", 2) do
+          get "/categories/find.json", params: { ids: [ids] }, as: :json
+        end
+
+        expect(response.status).to eq(400)
+        expect(response.parsed_body["error_type"]).to eq("invalid_parameters")
+      end
     end
 
     context "with slug path" do
