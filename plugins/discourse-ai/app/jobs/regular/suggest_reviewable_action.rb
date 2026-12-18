@@ -51,17 +51,23 @@ module Jobs
 
       id = args[:reviewable_id]
       DistributedMutex.synchronize("ai-review-#{id}", validity: 5.minutes) do
-        assess(Reviewable.find_by(id:), args[:rescan_id])
+        assess(Reviewable.find_by(id:), args[:rescan_id], args[:unavailable_for])
       end
     end
 
     private
 
-    def assess(reviewable, rescan_id)
+    def assess(reviewable, rescan_id, unavailable_for)
       return unless reviewable&.pending? && Policy.ready?(reviewable)
       existing = reviewable.ai_reviewable_suggestion
       if rescan_id
-        return unless existing&.id == rescan_id && existing.assessment[:outcome] == "uncertain"
+        return unless existing&.id == rescan_id
+        if unavailable_for
+          admin = User.find_by(id: unavailable_for, admin: true)
+          return unless admin && Policy.new(reviewable, admin.guardian).unavailable?
+        else
+          return unless existing.assessment[:outcome] == "uncertain"
+        end
       elsif existing && !existing.stale_for?(reviewable)
         return
       end
@@ -71,7 +77,9 @@ module Jobs
 
       post = target_post(reviewable)
       evidence = decision_inputs(reviewable, post)
-      actions = Policy.missing_target?(reviewable, post) ? {} : available_actions(reviewable)
+      guardian = (admin || Discourse.system_user).guardian
+      actions =
+        Policy.missing_target?(reviewable, post) ? {} : available_actions(reviewable, guardian)
       mode = Policy.evaluation_mode_for(reviewable, actions)
       attrs = decide(reviewable, model, mode, actions, post)
 
@@ -81,7 +89,7 @@ module Jobs
         next unless decision_inputs(current, target_post(current)) == evidence
         next unless current.ai_reviewable_suggestion&.id == existing&.id
         proposed = attrs.values_at(:action_name, :negative_action_name).compact
-        next if proposed.any? && (proposed - available_actions(current).keys).any?
+        next if proposed.any? && (proposed - available_actions(current, guardian).keys).any?
 
         existing&.delete
         AiReviewableSuggestion.create!(
@@ -133,8 +141,14 @@ module Jobs
       attrs.merge(custom_instructions_used: custom.present?)
     end
 
-    def available_actions(reviewable)
-      reviewable.actions_for(Discourse.system_user.guardian).to_a.index_by(&:action_name)
+    def available_actions(reviewable, guardian)
+      actions = reviewable.actions_for(guardian).to_a.index_by(&:action_name)
+      # Only the system account can normally ignore a hidden flag without restoring the post.
+      if reviewable.is_a?(ReviewableFlaggedPost) && reviewable.post&.hidden? &&
+           !reviewable.post.trashed?
+        actions.delete("post-ignore_and_do_nothing")
+      end
+      actions
     end
 
     def build_questions(mode, actions)
