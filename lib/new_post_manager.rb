@@ -223,6 +223,10 @@ class NewPostManager
   end
 
   def perform
+    if (rejection = oversized_raw_result)
+      return rejection
+    end
+
     if !self.class.exempt_user?(@user) &&
          matches = WordWatcher.new("#{@args[:title]} #{@args[:raw]}").should_block?.presence
       result = NewPostResult.new(:created_post, false)
@@ -327,6 +331,24 @@ class NewPostManager
       @user.flag_linked_posts_as_spam if creator.spam?
     end
 
+    result
+  end
+
+  private
+
+  def oversized_raw_result
+    return if @args[:skip_validations]
+
+    raw = @args[:raw].to_s
+    return if raw.length <= SiteSetting.max_post_length
+
+    probe_post =
+      Post.new(raw: raw, topic_id: @args[:topic_id], acting_user: @args[:acting_user] || @user)
+    return if !PostValidator.raw_exceeds_max_length?(probe_post)
+
+    StrippedLengthValidator.validate(probe_post, :raw, raw, 0..SiteSetting.max_post_length)
+    result = NewPostResult.new(:created_post, false)
+    result.check_errors_from(probe_post)
     result
   end
 end
