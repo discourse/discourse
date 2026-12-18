@@ -1809,6 +1809,7 @@ en:
       list_group_membership_requests:
         errors:
           not_allowed: "Only people who can manage this group can see its membership requests."
+          private_conversation_required: "Membership requests can only be listed in a private conversation with the assistant."
       list_upcoming_changes:
         errors:
           not_allowed: "Only administrators can view upcoming changes."
