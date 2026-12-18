@@ -2,7 +2,8 @@
 // `embedsPage`: today's page is rendered in the tab, replacing its "open
 // today's page" button. `ownsSettings`: the form shows the tab's settings, so
 // the common settings list is hidden. Every setting stays reachable from the
-// tab's link to All settings.
+// tab's link to All settings. `pageRoutes`: more of today's routes the tab
+// embeds, mapped to the tab's query params.
 import AdminAboutYourSiteForm from "discourse/admin/components/admin-about-your-site-form";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import Components from "discourse/admin/components/admin-config-areas/components";
@@ -138,6 +139,10 @@ const ADMIN_IA_FORMS = {
   "email-settings/appearance": {
     component: AdminFeatureEmailAppearance,
     embedsPage: true,
+    pageRoutes: {
+      "adminCustomizeEmailStyle.edit": ({ field_name }) =>
+        field_name === "html" ? {} : { field: field_name },
+    },
   },
   "email-settings/preview": {
     component: AdminFeatureEmailPreview,

@@ -105,12 +105,19 @@ export function embeddedTabUrl(routeInfo, sections = adminIaSections()) {
   if (!routeInfo || filtered) {
     return;
   }
-  return eachTab(
-    sections,
-    (section, item, tab) =>
-      !item.shortcut &&
-      adminIaForm(item, tab)?.embedsPage &&
-      isTabPage(tab, routeInfo) &&
-      featureTabUrl({ section, item, tab })
-  );
+  return eachTab(sections, (section, item, tab) => {
+    const form = !item.shortcut && adminIaForm(item, tab);
+    if (!form?.embedsPage) {
+      return;
+    }
+    const url = featureTabUrl({ section, item, tab });
+    if (isTabPage(tab, routeInfo)) {
+      return url;
+    }
+    const queryParams = form.pageRoutes?.[routeInfo.name]?.(routeInfo.params);
+    if (queryParams) {
+      const query = new URLSearchParams(queryParams).toString();
+      return query ? `${url}?${query}` : url;
+    }
+  });
 }

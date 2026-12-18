@@ -62,6 +62,20 @@ module("Unit | Lib | admin IA feature route", function () {
     );
   });
 
+  test("today's email style editor opens the Appearance tab", function (assert) {
+    const edit = (field_name) =>
+      embeddedTabUrl(route("adminCustomizeEmailStyle.edit", { field_name }));
+
+    assert.strictEqual(
+      edit("html"),
+      "/admin/features/your-site/email-settings/appearance"
+    );
+    assert.strictEqual(
+      edit("css"),
+      "/admin/features/your-site/email-settings/appearance?field=css"
+    );
+  });
+
   test("detail pages and filtered views stay on today's page", function (assert) {
     assert.strictEqual(
       embeddedTabUrl(route("adminUsersList.show", { filter: "new" })),

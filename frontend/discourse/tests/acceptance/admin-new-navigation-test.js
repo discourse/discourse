@@ -342,7 +342,12 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     );
     const tabUrl = "/admin/features/your-site/email-settings/appearance";
 
-    await visit(`${tabUrl}?field=css`);
+    await visit("/admin/customize/email_style/css");
+    assert.strictEqual(
+      currentURL(),
+      `${tabUrl}?field=css`,
+      "today's editor opens the tab"
+    );
     assert
       .dom(
         ".admin-feature-item .email-styles-editor, .admin-feature-item .code-editor"
