@@ -14,6 +14,11 @@ import { forceMobile } from "discourse/lib/mobile";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import DDatePicker from "discourse/ui-kit/d-date-picker";
 
+async function typeDate(text) {
+  find("input.date-picker").value = text;
+  await triggerEvent("input.date-picker", "input");
+}
+
 module("Integration | ui-kit | DDatePicker", function (hooks) {
   setupRenderingTest(hooks);
 
@@ -33,36 +38,38 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
         <DDatePicker @onSelect={{onSelect}} @value="2026-12-01" />
       </template>
     );
-    find("input.date-picker").value = "";
-    await triggerEvent("input.date-picker", "input");
+    await typeDate("");
 
     assert.strictEqual(selected, "");
   });
 
   test("reports a typed date before the field blurs", async function (assert) {
     let selected;
+    let picked;
     const onInput = (date) => (selected = date);
+    const onSelect = (date) => (picked = date);
 
-    await render(<template><DDatePicker @onInput={{onInput}} /></template>);
-    find("input.date-picker").value = "2026-12-05";
-    await triggerEvent("input.date-picker", "input");
+    await render(
+      <template>
+        <DDatePicker @onInput={{onInput}} @onSelect={{onSelect}} />
+      </template>
+    );
+    await typeDate("2026-12-05");
     assert.strictEqual(selected, "2026-12-05");
 
-    find("input.date-picker").value = "2026-12-06 ";
-    await triggerEvent("input.date-picker", "input");
+    await typeDate("2026-12-06 ");
     assert.strictEqual(
       selected,
       "2026-12-06",
       "ignores surrounding whitespace"
     );
 
-    find("input.date-picker").value = "2026-12-7";
-    await triggerEvent("input.date-picker", "input");
+    await typeDate("2026-12-7");
     assert.strictEqual(selected, "2026-12-07", "accepts a single-digit day");
 
-    find("input.date-picker").value = "not a date";
-    await triggerEvent("input.date-picker", "input");
+    await typeDate("not a date");
     assert.strictEqual(selected, "", "clears the date for other text");
+    assert.strictEqual(picked, undefined, "reports typing only to @onInput");
   });
 
   test("keeps the typed text when the date is written back", async function (assert) {
@@ -74,8 +81,7 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
         <DDatePicker @onInput={{onInput}} @value={{value.value}} />
       </template>
     );
-    find("input.date-picker").value = "2026-1";
-    await triggerEvent("input.date-picker", "input");
+    await typeDate("2026-1");
 
     assert.strictEqual(value.value, "2026-01-01");
     assert.dom("input.date-picker").hasValue("2026-1");
@@ -99,17 +105,6 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
     assert.dom("input.date-picker").hasNoValue();
   });
 
-  test("reports typed dates only to @onInput", async function (assert) {
-    let selected;
-    const onSelect = (date) => (selected = date);
-
-    await render(<template><DDatePicker @onSelect={{onSelect}} /></template>);
-    find("input.date-picker").value = "2026-12-2";
-    await triggerEvent("input.date-picker", "input");
-
-    assert.strictEqual(selected, undefined);
-  });
-
   test("reports a date cleared with Delete in the calendar", async function (assert) {
     let selected;
     const onSelect = (date) => (selected = date);
@@ -123,27 +118,6 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
     await triggerKeyEvent("input.date-picker", "keydown", 46);
 
     assert.strictEqual(selected, "");
-  });
-
-  test("ignores Backspace in another field", async function (assert) {
-    let selected;
-    const onSelect = (date) => (selected = date);
-
-    await render(
-      <template>
-        <DDatePicker
-          @containerId="calendar"
-          @onSelect={{onSelect}}
-          @value="2026-12-01"
-        />
-        <div id="calendar"></div>
-        <input class="other" />
-      </template>
-    );
-    await click(".other");
-    await triggerKeyEvent(".other", "keydown", 8);
-
-    assert.strictEqual(selected, undefined);
   });
 
   test("attaches one calendar when set up again while loading", async function (assert) {

@@ -34,7 +34,6 @@ export default class DiscourseTopic extends Component {
     }
   });
 
-  #hasScrolled;
   #lastEnteredAt = this.args.enteredAt;
 
   gotFocus(hasFocus) {
@@ -51,11 +50,7 @@ export default class DiscourseTopic extends Component {
     }
 
     const offset = window.pageYOffset || document.documentElement.scrollTop;
-    // This runs on every scroll tick, so only report a change.
-    if (this.#hasScrolled !== offset > 0) {
-      this.#hasScrolled = offset > 0;
-      this.args.setHasScrolled?.(this.#hasScrolled);
-    }
+    this.args.setHasScrolled?.(offset > 0);
 
     // Trigger a scrolled event
     this.appEvents.trigger("topic:scrolled", offset);

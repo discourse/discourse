@@ -76,22 +76,15 @@ export default class FKControlCalendar extends FKBaseControl {
 
   @action
   setNativeDate(event) {
-    const { validity, value } = event.target;
-    if (validity.badInput) {
-      return;
-    }
-
-    if (value) {
-      this.setDate(value);
-    } else {
-      this.args.field.set(null);
+    if (!event.target.validity.badInput) {
+      this.setDate(event.target.value);
     }
   }
 
   @action
   setDate(date) {
-    // Pikaday clears its selection on Delete, but the field keeps its date.
     if (!date) {
+      this.args.field.set(null);
       return;
     }
 

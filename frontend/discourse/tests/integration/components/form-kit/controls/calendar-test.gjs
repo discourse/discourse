@@ -3,7 +3,6 @@ import {
   blur,
   fillIn,
   find,
-  focus,
   render,
   rerender,
   triggerKeyEvent,
@@ -64,23 +63,6 @@ module(
       assert.deepEqual(data, {
         foo: new Date(`${moment().format("YYYY-MM")}-22T11:12:00`),
       });
-    });
-
-    test("keeps the date when the calendar is cleared with Delete", async function (assert) {
-      let data = { foo: new Date("2025-05-10T11:12:00") };
-      const mutateData = (x) => (data = x);
-
-      await render(
-        <template>
-          <CalendarForm @data={{data}} @onSubmit={{mutateData}} />
-        </template>
-      );
-
-      await focus(".pika-button[data-pika-day='10']");
-      await triggerKeyEvent(".pika-button[data-pika-day='10']", "keydown", 46);
-      await formKit().submit();
-
-      assert.deepEqual(data, { foo: new Date("2025-05-10T11:12:00") });
     });
 
     test("@includeTime", async function (assert) {
