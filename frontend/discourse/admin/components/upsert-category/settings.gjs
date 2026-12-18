@@ -184,7 +184,6 @@ export default class UpsertCategorySettings extends Component {
         </@form.Field>
 
         <PluginOutlet
-          @connectorTagName="div"
           @name="category-email-in"
           @outletArgs={{lazyHash category=@category form=@form}}
         />

@@ -85,6 +85,10 @@ bs_BA:
       colors:
         light:
           header_background: "Header"
+    mcp_theme_access:
+      none: "nijedna"
+    mcp_app_setup:
+      none: "nijedna"
     reviewables:
       ai_tool_action:
         approve:
@@ -93,3 +97,8 @@ bs_BA:
           title: "Odbij"
     ai_staff_action_logger:
       updated: "ažurirano"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Pregledi"
+          posts: "Objave"

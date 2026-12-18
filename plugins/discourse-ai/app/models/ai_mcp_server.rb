@@ -150,6 +150,10 @@ class AiMcpServer < ActiveRecord::Base
     oauth? && oauth_status == "connected" && oauth_token_store.access_token.present?
   end
 
+  def available_for_agent?
+    enabled? && (!oauth? || oauth_connected?)
+  end
+
   def oauth_needs_refresh?
     oauth_access_token_expires_at.present? && oauth_access_token_expires_at <= 1.minute.from_now
   end
@@ -243,7 +247,38 @@ class AiMcpServer < ActiveRecord::Base
       oauth_last_authorized_at: Time.zone.now,
       oauth_last_refreshed_at: Time.zone.now,
       oauth_last_error: nil,
+      last_health_status: "unknown",
+      last_health_error: nil,
     )
+  end
+
+  # Returns whether anything was written, so callers can avoid repeating side effects.
+  # The comparison happens in the UPDATE so concurrent or stale instances agree on that.
+  def record_health_error!(message)
+    attributes = {
+      last_health_status: "error",
+      last_health_error: message.to_s.truncate(1000),
+      last_checked_at: Time.zone.now,
+    }
+    written =
+      self
+        .class
+        .where(id: id)
+        .where(
+          "last_health_status IS DISTINCT FROM 'error' OR last_health_error IS DISTINCT FROM ?",
+          attributes[:last_health_error],
+        )
+        .update_all(attributes)
+        .positive?
+
+    if written
+      assign_attributes(attributes)
+      clear_attribute_changes(attributes.keys)
+    else
+      reload
+    end
+
+    written
   end
 
   def mark_oauth_refresh_failed!(message)
@@ -286,7 +321,7 @@ class AiMcpServer < ActiveRecord::Base
 
     validate_hostname_public!(uri.hostname)
     true
-  rescue FinalDestination::SSRFError, SocketError, URI::InvalidURIError
+  rescue SocketError, Timeout::Error, URI::InvalidURIError
     false
   end
 
@@ -407,7 +442,7 @@ class AiMcpServer < ActiveRecord::Base
     end
 
     self.class.validate_hostname_public!(uri.hostname)
-  rescue FinalDestination::SSRFError, SocketError, URI::InvalidURIError
+  rescue SocketError, Timeout::Error, URI::InvalidURIError
     errors.add(:url, I18n.t("discourse_ai.mcp_servers.invalid_url_not_reachable"))
   end
 

@@ -1,6 +1,8 @@
 import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import sinon from "sinon";
 import PreloadStore from "discourse/lib/preload-store";
+import LoginMethod from "discourse/models/login-method";
 import Site from "discourse/models/site";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -310,6 +312,20 @@ acceptance(
         .dom(".accept-invitation")
         .doesNotExist("does not show the Accept Invite button");
     });
+
+    test("continuing sends the invite key with a POST", async function (assert) {
+      preloadInvite({ link: true });
+
+      sinon.stub(LoginMethod, "buildPostForm").callsFake((url) => {
+        assert.strictEqual(url, "/invites/my-valid-invite-token/sso");
+        return Promise.resolve({ submit: () => assert.step("submitted") });
+      });
+
+      await visit("/invites/my-valid-invite-token");
+      await click(".discourse-connect");
+
+      assert.verifySteps(["submitted"]);
+    });
   }
 );
 
@@ -427,14 +443,44 @@ acceptance(
         .doesNotExist("does not show email field");
 
       assert
-        .dom("#account-email-validation")
-        .hasText(i18n("user.email.authenticated", { provider: "Facebook" }));
+        .dom(".email-message")
+        .hasText(
+          "foobar@example.com has been authenticated by Facebook. Pick a username to finish signing up."
+        );
+      assert.dom("#account-email-validation").doesNotExist();
 
       assert
         .dom("#new-account-username")
         .hasValue("foobar", "username is prefilled");
 
       assert.dom("#new-account-name").hasValue("barfoo", "name is prefilled");
+    });
+  }
+);
+
+acceptance(
+  "Email Invite link with authentication data from a provider with HTML in its name",
+  function (needs) {
+    needs.settings({ enable_local_logins: false });
+
+    setAuthenticationData(needs.hooks, {
+      auth_provider: "<Acme SSO>",
+      email: "foobar@example.com",
+      email_valid: true,
+      username: "foobar",
+      name: "barfoo",
+    });
+
+    test("shows the provider name as text", async function (assert) {
+      preloadInvite();
+
+      await visit("/invites/my-valid-invite-token");
+
+      assert
+        .dom(".email-message")
+        .hasText(
+          "foobar@example.com has been authenticated by <Acme SSO>. Pick a username to finish signing up."
+        );
     });
   }
 );

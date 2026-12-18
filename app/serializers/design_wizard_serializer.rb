@@ -21,7 +21,7 @@ class DesignWizardSerializer < ApplicationSerializer
   def themes
     @options[:themes].map do |theme|
       DesignWizardThemeSerializer.new(theme, scope:, root: false).as_json
-    end + DesignWizard::Themes.available_to_install(@options[:themes], guardian: scope)
+    end
   end
 
   def current_theme
@@ -45,7 +45,8 @@ class DesignWizardSerializer < ApplicationSerializer
   def palettes_user_selectable
     offered = ColorScheme.where(theme_id: preselected_theme&.id)
     offered = ColorScheme.where(via_wizard: true) if offered.none?
-    offered.exists? && offered.where(user_selectable: false).none?
+    # a single-mode site keeps the other mode's palettes unselectable
+    offered.where(user_selectable: true).exists?
   end
 
   private

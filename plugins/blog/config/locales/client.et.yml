@@ -13,6 +13,15 @@ et:
         preview_archive: Arhiiv
         desktop: Töölaud
         mobile: Mobiil
+        save: Salvesta
+        about_tab: Teave
+        settings_tab: Seaded
+        theme_tab: Kujundusteema
+        column_name: Nimi
+        column_category: Kategooriad
+        column_status: Staatus
+        path_formats:
+          custom: Individuaalne
         themes: Kujundused
         theme_name: Teema nimi
         edit: Muuda
@@ -29,6 +38,9 @@ et:
         change:
           title: pealkiri
           body: sisu
+          author: autor
+          tags: sildid
+        settings: Seaded
       review:
         copy: Kopeeri
         open: Ava
@@ -42,6 +54,14 @@ et:
         edit: Muuda
         status: Staatus
         replies: Vastused
+        title: Pealkiri
+      all: Kõik
       drafts: Mustandid
       preview: Eelvaade
+      article_settings:
+        kind: Tüüp
+        tab_general: Üldine
+        tab_seo: SEO
+      path: URL
+      author: Autor
       unpublish: Tühista avaldamine

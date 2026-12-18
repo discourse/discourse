@@ -22,8 +22,7 @@ export default class DeprecationWarningHandler extends Service {
   constructor() {
     super(...arguments);
 
-    // `buffered: true` replays deprecations that fired before this service
-    // existed, e.g. the boot-time `discourse.hbs-extension` notice.
+    // `buffered: true` replays deprecations that fired before this service existed.
     registerUniversalDeprecationHandler(this.handle, { buffered: true });
   }
 

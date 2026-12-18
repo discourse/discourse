@@ -67,23 +67,24 @@ class Admin::DashboardController < Admin::StaffController
       ).performed!
     end
 
-    new_features = DiscourseUpdates.new_features(force_refresh:)
-    new_features_with_permanent_uc =
-      DiscourseUpdates.merge_new_features_with_upcoming_changes(
-        new_features&.map { |item| item.symbolize_keys } || [],
-      )
+    feed_items = DiscourseUpdates.new_features(force_refresh:).map(&:symbolize_keys)
+    new_features = DiscourseUpdates.merge_new_features_with_upcoming_changes(feed_items.dup)
 
-    if current_user.admin? && most_recent = new_features_with_permanent_uc&.first
-      DiscourseUpdates.bump_last_viewed_feature_date(current_user.id, most_recent[:created_at])
+    if current_user.admin?
+      most_recent_notifiable_at =
+        DiscourseUpdates.notifiable_feature_dates(feed_items).map { |date| date[:notify_at] }.max
+      if most_recent_notifiable_at
+        DiscourseUpdates.bump_last_viewed_feature_date(current_user.id, most_recent_notifiable_at)
+      end
     end
 
     data = {
-      new_features: new_features_with_permanent_uc,
+      new_features: new_features,
       has_unseen_features: DiscourseUpdates.has_unseen_features?(current_user.id),
       release_notes_link: release_notes_link,
     }
 
-    mark_new_features_as_seen
+    DiscourseUpdates.mark_new_features_as_seen(current_user.id, entries: new_features)
 
     render json: data
   end
@@ -205,10 +206,6 @@ class Admin::DashboardController < Admin::StaffController
       data[:configuration] = { sections: AdminDashboardSectionConfiguration.sections }
     end
     data
-  end
-
-  def mark_new_features_as_seen
-    DiscourseUpdates.mark_new_features_as_seen(current_user.id)
   end
 
   def release_notes_link

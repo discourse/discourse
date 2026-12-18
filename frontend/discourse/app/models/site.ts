@@ -1,4 +1,5 @@
 import { cached, tracked } from "@glimmer/tracking";
+import { tagFor, valueForTag } from "@glimmer/validator";
 import EmberObject, { computed, get, set } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
 import { trackedArray } from "@ember/reactive/collections";
@@ -10,8 +11,6 @@ import {
   removeValueFromArray,
 } from "discourse/lib/array-tools";
 import { AUTO_GROUPS } from "discourse/lib/constants";
-import deprecated, { withSilencedDeprecations } from "discourse/lib/deprecated";
-import { isRailsTesting, isTesting } from "discourse/lib/environment";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import Mobile from "discourse/lib/mobile";
 import PreloadStore from "discourse/lib/preload-store";
@@ -175,6 +174,7 @@ export interface SiteAclEntry {
 export interface SiteCategoryType extends CategoryTypeMetadata {
   description: string;
   icon: string | null;
+  svg_icon: string | null;
 }
 
 /** The site banner; an empty object when no banner is set. */
@@ -187,7 +187,7 @@ export type SiteBanner = EmberObject & {
 /** A user's custom field values, keyed by user field id. */
 export type SiteUserFieldValues = Record<
   string,
-  string | string[] | boolean | null | undefined
+  string | string[] | number | boolean | null | undefined
 >;
 
 /**
@@ -370,12 +370,9 @@ export default class Site extends RestModel {
     }
 
     if (result.archetypes) {
-      result.archetypes = (
-        result.archetypes as unknown as { site?: Site }[]
-      ).map((a) => {
+      result.archetypes = result.archetypes.map((a) => {
         a.site = result;
-        // TODO(typescript-pending): RestCompatModel.create is untyped; remove when it returns the subclass.
-        return Archetype.create(a) as Archetype;
+        return Archetype.create(a);
       });
     }
 
@@ -431,23 +428,9 @@ export default class Site extends RestModel {
     )?._booted;
 
     if (!this.#siteInitialized) {
-      if (isTesting() || isRailsTesting()) {
-        throw new Error(
-          "Accessing `site.mobileView` or `site.desktopView` during the site initialization phase. " +
-            "Move these checks to a component, transformer, or API callback that executes during page rendering."
-        );
-      }
-
-      deprecated(
-        "Accessing `site.mobileView` or `site.desktopView` during the site initialization " +
-          "can lead to errors and inconsistencies when the browser window is " +
-          "resized. Please move these checks to a component, transformer, or API callback that executes during page" +
-          " rendering.",
-        {
-          since: "3.5.0.beta9-dev",
-          id: "discourse.static-viewport-initialization",
-          url: "https://meta.discourse.org/t/367810",
-        }
+      throw new Error(
+        "Accessing `site.mobileView` or `site.desktopView` during the site initialization phase. " +
+          "Move these checks to a component, transformer, or API callback that executes during page rendering."
       );
     }
 
@@ -455,14 +438,14 @@ export default class Site extends RestModel {
       return true;
     }
 
-    return withSilencedDeprecations(
-      "discourse.static-viewport-initialization",
-      () => !this.capabilities.viewport.sm
-    );
+    return !this.capabilities.viewport.sm;
   }
 
   @dependentKeyCompat
+  @cached
   get categoriesById() {
+    // Preserve classic invalidation before the cache replaces its dependency tag.
+    valueForTag(tagFor(this, "categoriesById"));
     return new Map(this.categories.map((c) => [c.id, c]));
   }
 
@@ -557,7 +540,10 @@ export default class Site extends RestModel {
           | TrustedHTML
           | null
           | undefined = fields ? fields[f.id.toString()] : null;
-        value = value || trustHTML("&mdash;");
+        // Number fields can legitimately hold 0.
+        if (value !== 0) {
+          value = value || trustHTML("&mdash;");
+        }
         return { name: f.name, value };
       });
     }
@@ -625,13 +611,6 @@ export default class Site extends RestModel {
     if (!tags) {
       return [];
     }
-    // TODO(typescript-pending): the store registry has no tag entry; remove when it does.
-    return tags.map(
-      (tag) =>
-        this.store.createRecord(
-          "tag",
-          tag as unknown as RestModelAttrs<RestModel>
-        ) as unknown as Tag
-    );
+    return tags.map((tag) => this.store.createRecord("tag", tag));
   }
 }

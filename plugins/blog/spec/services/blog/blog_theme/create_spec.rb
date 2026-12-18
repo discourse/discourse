@@ -89,7 +89,24 @@ RSpec.describe Blog::BlogTheme::Create do
           "locally_modified" => false,
         )
         expect(Blog::BlogTheme.find(result.theme["id"])).to eq(result.theme)
-        expect(Blog::BlogTheme.active["id"]).to be_nil
+        expect(Blog::BlogTheme.active_for(Blog::Instance.default_blog)["id"]).to eq(
+          Blog::ThemePresets::DEFAULT_ID,
+        )
+      end
+
+      context "when started from a draft that has assets" do
+        fab!(:upload)
+
+        let(:original) do
+          create_blog_theme(params, user: acting_user, assets: { "logo.png" => upload.id })
+        end
+        let(:copy) do
+          described_class.call(params: params.merge(assets_from: original["id"]), **dependencies)
+        end
+
+        it "keeps using that draft's files" do
+          expect(copy.theme["assets"]).to eq("logo.png" => upload.id)
+        end
       end
 
       it "logs the save" do

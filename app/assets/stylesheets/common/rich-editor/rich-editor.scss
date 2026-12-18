@@ -194,6 +194,12 @@
     padding-top: 0.2rem;
   }
 
+  p > .onebox-wrapper {
+    display: inline-block;
+    width: 100%;
+    vertical-align: top;
+  }
+
   .onebox-wrapper {
     white-space: normal;
   }
@@ -443,6 +449,7 @@
   }
 }
 
+.fk-d-menu[data-identifier="composer-selection-toolbar"],
 .fk-d-menu[data-identifier="composer-link-toolbar"],
 .fk-d-menu[data-identifier="composer-image-toolbar"],
 .fk-d-menu[data-identifier="composer-image-alt-text"],
@@ -703,6 +710,14 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     flex: 1;
+    appearance: none;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    margin: 0;
+    padding: 0;
+    text-align: start;
   }
 }
 

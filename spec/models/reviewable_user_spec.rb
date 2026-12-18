@@ -46,6 +46,33 @@ RSpec.describe ReviewableUser, type: :model do
       expect(actions.has?(:suspend_user)).to eq(false)
     end
 
+    it "offers Deny account before Approve account for a signup with consistent answers" do
+      SiteSetting.review_queue_consistent_answers = true
+
+      actions = reviewable.actions_for(Guardian.new(moderator))
+
+      expect(actions.bundles.first.label).to eq("reviewables.actions.deny_account.title")
+      expect(
+        actions.bundles.last.actions.map { |action| [action.server_action, action.label] },
+      ).to eq([%w[approve_user reviewables.actions.approve_user.action_title]])
+    end
+
+    it "offers Deny account and Approve account when a flag is added to a signup review" do
+      SiteSetting.review_queue_consistent_answers = true
+      reviewable.add_score(
+        moderator,
+        ReviewableScore.types[:needs_approval],
+        reason: "account_flag",
+      )
+
+      actions = reviewable.actions_for(moderator.guardian)
+
+      expect(actions.bundles.first.label).to eq("reviewables.actions.deny_account.title")
+      expect(actions.bundles.last.actions.map(&:label)).to eq(
+        ["reviewables.actions.approve_user.action_title"],
+      )
+    end
+
     context "when the user was flagged as a possible spammer" do
       fab!(:reviewable, :suspect_user_reviewable)
 
@@ -370,6 +397,44 @@ RSpec.describe ReviewableUser, type: :model do
     end
 
     context "when approving" do
+      it "lets staff close a review of an approved account without repeating signup approval" do
+        SiteSetting.review_queue_consistent_answers = true
+        SiteSetting.must_approve_users = true
+        reviewable.target.update!(approved: true, approved_by: admin, approved_at: 1.week.ago)
+        Jobs.run_later!
+
+        expect { reviewable.perform(user, :approve_account_review) }.to raise_error(
+          Reviewable::InvalidAction,
+        )
+        expect_not_enqueued_with(
+          job: :critical_user_email,
+          args: {
+            type: :signup_after_approval,
+          },
+        ) do
+          events =
+            DiscourseEvent.track_events { reviewable.perform(moderator, :approve_account_review) }
+          expect(events.map { |event| event[:event_name] }).not_to include(:user_approved)
+        end
+
+        expect(reviewable.reload).to be_approved
+        expect(reviewable.target.approved_by_id).to eq(admin.id)
+        expect(
+          UserHistory.staff_action_records(moderator, action_name: :approve_account_review),
+        ).to contain_exactly(
+          have_attributes(
+            acting_user_id: moderator.id,
+            target_user_id: reviewable.target_id,
+            reviewable_id: reviewable.id,
+          ),
+        )
+        expect(
+          UserHistory.staff_action_records(moderator, action_name: :approve_user).where(
+            reviewable_id: reviewable.id,
+          ),
+        ).to be_empty
+      end
+
       it "allows us to approve a user" do
         result = reviewable.perform(moderator, :approve_user)
         expect(result.success?).to eq(true)
@@ -466,6 +531,37 @@ RSpec.describe ReviewableUser, type: :model do
           reject_reason: "reject reason",
           send_email: true,
         )
+      end
+
+      it "includes the guideline in the existing rejection email only for a suspect signup" do
+        SiteSetting.must_approve_users = true
+        rule = { "ground" => "No impersonation", "explanation" => "Use your own identity." }
+        enable_dsa_reporting(community_rules: [rule])
+        classification = {
+          community_rule: rule,
+          category: DsaStatementOfRecord::TERMS_VIOLATION_CATEGORY,
+        }
+        suspect = Fabricate(:suspect_user_reviewable)
+        suspect_email = suspect.target.email
+        signup_email = reviewable.target.email
+
+        suspect.perform(
+          moderator,
+          :delete_user,
+          send_email: true,
+          dsa_classification: classification,
+        )
+        reviewable.perform(
+          moderator,
+          :delete_user,
+          send_email: true,
+          dsa_classification: classification,
+        )
+
+        messages = ActionMailer::Base.deliveries.index_by { |mail| mail.to.sole }
+        expect(messages.keys).to contain_exactly(suspect_email, signup_email)
+        expect(messages.fetch(suspect_email).text_part.decoded).to include(*rule.values)
+        expect(messages.fetch(signup_email).text_part.decoded).not_to include(rule.fetch("ground"))
       end
 
       it "allows us to reject a user who has posts" do

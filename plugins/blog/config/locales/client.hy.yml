@@ -14,6 +14,15 @@ hy:
         preview_archive: Արխիվ
         desktop: Համակարգչային
         mobile: Հեռախոսային
+        save: Պահպանել
+        about_tab: Մասին
+        settings_tab: Կարգավորումներ
+        theme_tab: Թեմա
+        column_name: Անուն
+        column_category: Կատեգորիա
+        column_status: Ստատուս
+        path_formats:
+          custom: Մասնավոր
         themes: Թեմաներ
         theme_name: Թեմայի անվանում
         edit: Խմբագրել
@@ -31,6 +40,9 @@ hy:
         change:
           title: վերնագիր
           body: բովանդակություն
+          author: հեղինակ
+          tags: պիտակներ
+        settings: Կարգավորումներ
       review:
         copy: Կրկնօրինակել
         open: Բացել
@@ -46,7 +58,15 @@ hy:
         edit: Խմբագրել
         status: Ստատուս
         replies: Պատասխաններ
+        title: Վերնագիր
+      all: Բոլոր
       drafts: Սևագրեր
       preview: Նախադիտում
+      article_settings:
+        kind: Տիպ
+        tab_general: Ընդհանուր
+        tab_seo: SEO
+      path: URL
+      author: Հեղինակ
       unpublish: Հրապարակումը չեղարկել
       appearance_link: Արտաքին տեսք

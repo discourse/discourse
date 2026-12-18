@@ -368,7 +368,10 @@ class UserAction < ActiveRecord::Base
       )
     end
 
-    if !Topic.where(id: hash[:target_topic_id], archetype: Archetype.private_message).exists?
+    if !Topic
+         .with_deleted
+         .where(id: hash[:target_topic_id], archetype: Archetype.private_message)
+         .exists?
       update_like_count(hash[:user_id], hash[:action_type], -1)
     end
   end
@@ -496,13 +499,13 @@ class UserAction < ActiveRecord::Base
       allowed = guardian.secure_category_ids
       if allowed.present?
         builder.where(
-          "( c.read_restricted IS NULL OR
+          "( t.category_id IS NULL OR
                          NOT c.read_restricted OR
                         (c.read_restricted and c.id in (:cats)) )",
           cats: guardian.secure_category_ids,
         )
       else
-        builder.where("(c.read_restricted IS NULL OR NOT c.read_restricted)")
+        builder.where("(t.category_id IS NULL OR NOT c.read_restricted)")
       end
     end
     builder

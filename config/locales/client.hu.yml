@@ -11,6 +11,19 @@ hu:
       go_back: "Visszalépés"
       title: "Illegális tartalom bejelentése"
       email: "E-mail-cím"
+    code_editor:
+      search:
+        replace: "Csere"
+        next: "Következő"
+        previous: "Vissza"
+        close: "Bezárás"
+        go: "Ugrás"
+      fold:
+        to: "–"
+      liquid:
+        sections:
+          tags: "címkék"
+          filters: "Szűrők"
     user_api_key:
       title: '"%{application_name}" engedélyezése'
       authorize: "Engedélyezés"
@@ -47,6 +60,7 @@ hu:
         access_permission_editor: "Szerkesztő"
         access_permission_owner: "Tulajdonos"
         access_permission_remove: "Eltávolítás"
+        grantee_removed: "Eltávolítva %{name}"
     carousel:
       go_to_slide: "%{index} elemre ugrás"
       previous: "Előző elem"
@@ -255,7 +269,7 @@ hu:
       pt:
         name: Portugál
       pt_BR:
-        name: Portugál
+        name: Brazíliai portugál
       ro:
         name: Román
       ru:
@@ -349,6 +363,7 @@ hu:
       removed: "Eltávolítva %{label}"
       move_up: "Mozgatás fel"
       move_down: "Mozgatás le"
+      move_to: "áthelyezés ide:"
       position: "%{position} / %{total}"
     emails_are_disabled: "Egy adminisztrátor letiltotta a kimenő e-maileket. Semmilyen értesítő e-mail nem lesz elküldve."
     emails_are_disabled_no_smtp: "Minden kimenő e-mail le van tiltva, mivel nincs beállítva SMTP-szerver. Semmiféle e-mailt nem lehet kiküldeni."
@@ -486,37 +501,26 @@ hu:
       pm_title: "Ajánlott üzenetek"
     admin_onboarding_banner:
       congrats_onboarding_complete: "Gratulálunk a bevezetési folyamat elvégzéséhez!"
+      create_category:
+        action: "Kategória létrehozása"
       invite_collaborators:
         title: "Együttműködők meghívása"
         action: "Meghívó létrehozása"
-      start_posting:
-        title: "Kezdj el posztolni!"
-        choose_option: "Hogyan szeretnél kezdeni?"
-        predefined_topics: "Jégtörő sablonok"
-        predefined_topics_description: "Válogass a beszélgetésindító ötletek közül, és indítsd be a társalgást!"
-        use_predefined: "Sablonok böngészése"
-        back: "Vissza"
-        icebreakers:
-          introduce_yourself:
-            title: "Mutasd be magad"
-            body: "Üdv a közösségben! Ismerjük meg egymást. Kérlek mutatkozz be, és mesélj egy kicsit az érdeklődési körödről. Először én kezdem: szenvedélyesen rajongok a technológiáért, és szeretek másokat tanítani!"
     design_wizard:
       back: "Vissza"
       next: "Következő"
+      steps:
+        homepage:
+          title: "Megjelenés & élmény"
       sections:
-        theme: "Téma"
         fonts: "Betűkészletek"
+        logo: "Logó"
         homepage: "Főoldal"
-        welcome_banner: "Üdvözlő banner"
-        search: "Keresés"
       theme:
         selected: "Kiválasztott"
-      colors:
-        light: "Világos"
-        dark: "Sötét"
       fonts:
-        base_font: "Alap betűkészlet"
-        heading_font: "Fejléc betűkészlet"
+        base_font: "Törzs"
+        heading_font: "Címsorok"
       homepage:
         topics: "Témák"
         categories: "Kategóriák"
@@ -779,26 +783,6 @@ hu:
         enable_plugins: "Bővítmények engedélyezése"
         delete_confirm: "Biztosan törölni szeretné a letiltott bővítmények által létrehozott összes moderációs tételt?"
         ignore_success: "A letiltott bővítmények által létrehozott összes moderációs tétel törlésre került."
-      explain:
-        why: "magyarázza el, miért került ez a tétel a sorba"
-        title: "Moderációs tételek pontozása"
-        formula: "Képlet"
-        subtotal: "Részösszeg"
-        total: "Összesen"
-        min_score_visibility: "Minimális pont a láthatósághoz"
-        score_to_hide: "Pontszám a bejegyzés elrejtéséhez"
-        take_action_bonus:
-          name: "intézkedett"
-          title: "Ha egy stábtag úgy dönt, hogy intézkedik, akkor a jelzés bónuszt kap."
-        user_accuracy_bonus:
-          name: "felhasználói pontosság"
-          title: "Azok a felhasználók, akik előzőleg egyetértettek a jelzéssel, bónuszt kapnak."
-        trust_level_bonus:
-          name: "bizalmi szint"
-          title: "A magasabb bizalmi szintű felhasználók jelentései magasabb pontszámot kapnak."
-        type_bonus:
-          name: "típusbónusz"
-          title: "A személyzet bizonyos jelentéstípusokhoz bónuszpontokat rendelhet, hogy azok magasabb prioritást élvezzenek."
       revise_and_reject_post:
         title: "Felülvizsgálat"
         reason: "Ok"
@@ -861,19 +845,6 @@ hu:
           reason_placeholder: "Ok…"
           confirm_button: "Eltávolítás megerősítése"
           cancel_button: "Mégse"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (a legutóbbi megjelölés)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (a legutóbbi %{count} megjelölés)"
-        agreed:
-          one: "%{count}% egyetért"
-          other: "%{count}% egyetért"
-        disagreed:
-          one: "%{count}% nem ért egyet"
-          other: "%{count}% nem ért egyet"
-        ignored:
-          one: "%{count}% figyelmen kívül hagyja"
-          other: "%{count}% figyelmen kívül hagyta"
       topics:
         topic: "Téma"
         reviewable_count: "Számláló"
@@ -963,6 +934,8 @@ hu:
         approve_post: "Jóváhagyod ezt a bejegyzést?"
         approve_topic: "Jóváhagyod ezt a témát?"
       types:
+        reviewable_flagged_profile:
+          noun: "profil"
         reviewable_flagged_post:
           title: "Megjelölt bejegyzés"
           flagged_by: "Megjelölte"
@@ -1108,6 +1081,8 @@ hu:
       this_weekend: "Hétvégén"
       start_of_next_business_week: "Hétfő"
       start_of_next_business_week_alt: "Jövő hétfőn"
+      start_of_next_business_week_saturday: "Szombat"
+      start_of_next_business_week_sunday: "Vasárnap"
       next_week: "Jövő héten"
       two_weeks: "Két hét múlva"
       next_month: "Jövő hónapban"
@@ -1514,6 +1489,24 @@ hu:
         rate_limit_error: "A fiókarchívumokat naponta egyszer lehet letölteni, kérjük, próbálja meg holnap újra."
       new_private_message: "Új üzenet"
       private_message: "Üzenet"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Látogatás"
+        visit_days:
+          one: "%{formatted_number} nap"
+          other: "%{formatted_number} nap"
+        topics_started: "Elindított témák"
+        replies: "Válaszok"
+        more_groups: "+%{count} további"
+        trust_level: "Bizalmi szint"
+        featured_topic_replies:
+          one: "%{formatted_number} válasz"
+          other: "%{formatted_number} válasz"
+        featured_topic_likes:
+          one: "%{formatted_number} kedvelés"
+          other: "%{formatted_number} kedvelés"
       private_messages: "Üzenetek"
       upcoming_changes:
         title: "Közelgő változások"
@@ -1915,9 +1908,6 @@ hu:
         show_key_description: "Kézi beírás"
         short_description: |
           Védje fiókját egyszer használatos biztonsági kódokkal vagy fizikai biztonsági kulcsokkal.
-        extended_description: |
-          A kétfaktoros hitelesítés további biztonságot nyújt a fiókja számára, mert a jelszaván kívül még egy egyszer használatos token beírását is igényli. A tokenek <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>androidos</a> és <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS-es</a> eszközökön egyaránt előállíthatók.
-        oauth_enabled_warning: "Felhívjuk figyelmét, hogy a közösségi bejelentkezések letiltásra kerülnek, ha a fiókjában engedélyezi a kétfaktoros hitelesítést."
         use: "Hitelesítő alkalmazás használata"
         enforced_with_oauth_notice: "Engedélyeznie kell a kétfaktoros hitelesítést. Ezt csak jelszóval történő bejelentkezéskor kell használnia, külső hitelesítési vagy közösségi bejelentkezési módszereknél nem."
         enforced_notice: "A webhely elérése előtt engedélyeznie kell a kétfaktoros hitelesítést."
@@ -1970,7 +1960,6 @@ hu:
         never_used: "Sosem volt használva"
         not_allowed_error: "A jelkulcs regisztrációs folyamata lejárt, megszakadt vagy nem engedélyezett."
         already_added_error: "Már regisztrálta ezt a jelkulcsot. Nem kell újból regisztrálnia."
-        confirm_button: "vagy jelkulcs használata"
       change_about:
         title: "Névjegy módosítása"
         error: "Hiba történt az érték módosításakor."
@@ -2344,6 +2333,7 @@ hu:
         cannot_send_password_reset_email: "Nem sikerült elküldeni a jelszó-visszaállítási e-mailt."
         instructions: "Erősítse meg személyazonosságát a művelet befejezéséhez."
         fine_print: "Arra kérjük, hogy erősítse meg személyazonosságát, mivel ez egy potenciálisan érzékeny művelet. A hitelesítést követően csak néhány óra inaktivitás után kérhetjük az újbóli hitelesítést."
+        confirm_code: "Megerősítés"
       password:
         title: "Jelszó"
         too_short:
@@ -2497,6 +2487,7 @@ hu:
       no_results: "Nincs találat"
       search: "Keresés…"
       label: "Válasszon a lehetőségekből"
+      remove_item: "%{name} eltávolítás"
     d_otp:
       screen_reader:
         one: Adj meg egy számot
@@ -2577,7 +2568,6 @@ hu:
         } korlát túllépve.
     learn_more: "További információ…"
     learn_more_with_link: "<a href='%{url}' target='_blank'>További információ…</a>"
-    feedback_with_link: "<a href='%{url}' target='_blank'>Visszajelzés…</a>"
     mute: Némítás
     unmute: Némítás feloldása
     last_post: Közzétett
@@ -2739,7 +2729,6 @@ hu:
       not_allowed_from_ip_address: "Nem jelentkezhet be erről az IP-címről."
       admin_not_allowed_from_ip_address: "Nem léphet be erről az IP-címről adminisztrátorként."
       resend_activation_email: "Kattintson ide az aktiváló e-mail újraküldéséhez."
-      omniauth_disallow_totp: "A fiókjában engedélyezve van a kétfaktoros hitelesítés. Jelentkezzen be a jelszavával."
       works_with: "Működik vele"
       activate_account: "Fiók aktiválása"
       resend_title: "Aktiváló e-mail újraküldése"
@@ -2904,6 +2893,9 @@ hu:
         size_too_small: "%{provided_file_size} kisebb, mint a minimálisan megengedett %{min_file_size}"
     emoji_picker:
       filter_placeholder: Emodzsi keresése
+      search_placeholder: "Keresés emodzsinév és álnév alapján…"
+      no_results: "Nincs találat"
+      favorites: "Gyakran használt"
       smileys_&_emotion: Mosolyok és érzelmek
       people_&_body: Emberek és test
       animals_&_nature: Állatok és természet
@@ -2934,10 +2926,6 @@ hu:
       publish: "Megosztott vázlat közzététele"
       confirm_publish: "Biztos, hogy közzéteszi ezt a vázlatot?"
       publishing: "Téma közzététele…"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Metaadat"
     composer:
       autocomplete:
         username_missing: "A kiválasztott automatikus kiegészítési találatból hiányzik a felhasználónév."
@@ -2945,6 +2933,10 @@ hu:
       emoji: "Emodzsi :)"
       more_emoji: "további…"
       options: "Beállítások"
+      ai_content:
+        code: "Kód"
+        quote: "Idézet"
+        details: "Részletek"
       whisper: "suttogás"
       unlist: "nem listázott"
       add_warning: "Ez egy hivatalos figyelmeztetés."
@@ -3574,8 +3566,6 @@ hu:
         actions: "Csoportos műveletek"
         move_messages_to_inbox: "Áthelyezés a bejövő üzenetek közé"
         archive_messages: "Áthelyezés az archívumba"
-        change_notification_level: "Értesítési szint módosítása"
-        choose_new_category: "Válassza ki az új kategóriát a témákhoz:"
         selected_count:
           one: "%{count} kiválasztva"
           other: "%{count} kiválasztva"
@@ -3661,6 +3651,17 @@ hu:
         one: "%{count} válasz"
         other: "%{count} válasz"
       collapse: "Összecsukás"
+      minimap:
+        aria_value_op: "Eredeti bejegyzés"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Kiemelt"
+        replies_count:
+          one: "%{count} válasz"
+          other: "%{count} válasz"
+        likes_count:
+          one: "%{count} kedvelés"
+          other: "%{count} kedvelés"
       no_replies: "Még nincsenek hozzászólások."
       deleted_post_placeholder: "[törölve]"
       ignored_post_placeholder: "[figyelmen kívül hagyott]"
@@ -3669,9 +3670,6 @@ hu:
       new_topic: "Új téma"
       new_message: "Új üzenet"
     topic:
-      filter_to:
-        one: "%{count} bejegyzés a témában"
-        other: "%{count} bejegyzés a témában"
       create: "Új téma"
       create_long: "Új téma létrehozása"
       create_group: "Új téma és vázlatok"
@@ -3816,7 +3814,7 @@ hu:
         back_description: "Vissza az utolsó olvasatlan bejegyzéshez"
         replies_short: "%{current} / %{total}"
       progress:
-        title: téma állapota
+        title: "téma állapota"
         jump_prompt: "ugrás…"
         jump_prompt_of:
           one: "a %{count} bejegyzésből"
@@ -4066,10 +4064,8 @@ hu:
           label: "kiválasztott"
           title: "Kattintson a bejegyzés eltávolításához a kiválasztásból"
         select_replies:
-          label: "kiválasztás válaszokkal együtt"
           title: "A hozzászólás és összes válaszának hozzáadása a kiválasztáshoz"
         select_below:
-          label: "Kiválasztás az alatt lévőkkel együtt"
           title: "A bejegyzés és az összes utána következő hozzáadása a kiválasztáshoz"
         delete: kiválasztottak törlése
         cancel: kiválasztások visszavonása
@@ -4344,15 +4340,8 @@ hu:
           edit_post: "Bejegyzés szerkesztése"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Az előállított kimenet soron belüli megjelenítése kiegészítésekkel és eltávolításokkal"
-            button: "HTML"
-          side_by_side:
-            title: "Az előállított kimenet különbségének egymás melletti megjelenítése"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "A nyers forráskülönbségek egymás melletti megjelenítése"
-            button: "Nyers"
+          content: "Tartalom"
+          raw: "Nyers"
       raw_email:
         displays:
           raw:
@@ -4404,6 +4393,7 @@ hu:
     category:
       none: "(nincs kategória)"
       all: "Összes kategória"
+      choose: "Kategória…"
       edit: "Szerkesztés"
       edit_title: "Kategória szerkesztése"
       edit_dialog_title: "Szerkesztés: %{categoryName}"
@@ -4465,7 +4455,7 @@ hu:
         emoji_required: "Válassz egy emojit."
         icon_required: "Válasszon ikont."
       name: "Kategória neve"
-      untitled: "Névtelen kategória"
+      icon_search_placeholder: "Keresés…"
       description: "Leírás"
       logo: "Kategória logója"
       logo_dark: "Sötét mód kategória logóképe"
@@ -4473,9 +4463,6 @@ hu:
       background_image: "Kategória háttérképe"
       background_image_dark: "Sötét kategória háttérképe"
       style: "Stílus"
-      icon: "Ikon"
-      emoji: "Hangulatjel"
-      select_emoji: "Válasszon emojit"
       background_color: "Szín"
       foreground_color: "Szöveg színe"
       color_validations:
@@ -4483,26 +4470,17 @@ hu:
         incorrect_length: "#RRGGBB vagy #RGB formátumnak kell lennie"
         non_hexdecimal: "csak hexadecimális karaktereket tartalmazhat (0-9, AF)"
       styles:
-        type: "Stílus"
         icon: "Ikon"
         emoji: "Emodzsi"
         square: "Négyzet"
-        options:
-          square: "Négyzet"
-          icon: "Ikon"
-          emoji: "Emodzsi"
       color_used: "Használt szín"
-      predefined_colors: "Előre definiált színválaszték"
       name_placeholder: "Egy-két szó ajánlott"
-      color_placeholder: "Bármilyen webes szín"
       delete_confirm: "Biztos, hogy törli ezt a kategóriát?"
       delete_error: "Hiba történt a kategória törlése során."
       list: "Kategóriák felsorolása"
       no_description: "Adjon leírást ehhez a kategóriához."
       change_in_category_topic: "Leírás szerkesztése"
       latest_topics: "Legutóbbi témák"
-      description_expand: "Több megjelenítése"
-      description_collapse: "Kevesebb megjelenítése"
       already_used: "Ezt a színt már egy másik kategória is használja."
       color_palette: "Színpaletta"
       security: "Biztonság"
@@ -4684,6 +4662,8 @@ hu:
         left:
           one: "%{count} van hátra"
           other: "%{count} van hátra"
+    flagging_profile:
+      action: "Jelölés"
     flagging_topic:
       title: "Köszönjük, hogy megőrizte közösségünket!"
       action: "Téma jelölése"
@@ -5183,9 +5163,17 @@ hu:
       forward: "Előre"
       share: "Megosztás"
       dismiss: "Elvet"
+    mobile_tab_bar:
+      new_topic: "Új téma"
+      create: "Létrehozás"
+      more: "Több"
+      back: "Vissza"
+      topics: "Témák"
+      drafts:
+        one: "Vázlatok (%{count})"
+        other: "Vázlatok (%{count})"
     safe_mode:
       enabled: "A biztonságos mód be van kapcsolva, a biztonságos módból való kilépéshez zárja be ezt a keresési lapot"
-    theme_preview_notice: "Épp egy téma előnézetét nézi, zárba be a böngészőlapot vagy ablakot, hogy visszatérjen a webhelykonfigurációhoz."
     theme_preview_failed: "Nem sikerült megtekinteni a témát, mert nem létezik, vagy nincs hozzáférési jogosultsága."
     image_removed: "(kép eltávolítva)"
     pause_notifications:
@@ -5535,6 +5523,45 @@ hu:
         categories: "Minden kategória"
     language_switcher:
       title: "Oldal nyelvének módosítása"
+    command_center:
+      clear_input: "Keresés törlése"
+      back_to_parent: "Vissza"
+      groups:
+        recent: "Friss"
+        navigation: "Navigáció"
+        user: "Fiók"
+        categories: "kategóriák"
+        tags: "címkék"
+        users: "Felhasználók"
+        groups: "Csoportok"
+        topics: "Témák"
+        admin: "Adminisztrátor"
+        reports: "Jelentések"
+        admin_settings: "Webhely beállítások"
+        search: "Keresés"
+      scopes:
+        admin: "Adminisztrátor"
+      actions:
+        insert_link: "Hivatkozás beszúrása"
+        upload_file: "Fájl feltöltése"
+        create_topic: "Új téma"
+        color_mode: "Színmód"
+        log_out: "Kijelentkezés"
+        reply_to_topic: "Válasz a témára"
+        tracking_watching: "Figyelés"
+        tracking_tracking: "Követés"
+        tracking_regular: "Átlagos"
+        tracking_muted: "Némítás"
+      subtitles:
+        category: "Kategória"
+        tag: "Címke"
+        user: "Felhasználó"
+        group: "Csoport"
+        admin_page: "Adminisztrátor"
+        admin_theme: "Téma"
+        admin_report: "Jelentés"
+        admin_upcoming_change: "Közelgő változás"
+        active: "Aktív"
   admin_js:
     type_to_filter: "Írj ide a szűréshez.."
     settings: "Beállítások"
@@ -5585,29 +5612,26 @@ hu:
         name: "Név"
         plugin: "Bővítmény"
         metadata: "Metaadat"
-        enabled: "Bekapcsolva"
-        enabled_for: "Engedélyezve..."
+        enabled: "Engedélyezve?"
         show_image: "Kép megjelenítése"
-        edit_groups: "Feliratkozási csoportok szerkesztése"
+        feedback: "Visszajelzés"
         groups_updated: "Csoportok frissítve!"
         save_groups: "Csoportok mentése"
         add_groups_to_enable: "Csoportok hozzáadása a funkció engedélyezéséhez"
         no_changes_to_save: "Nincsenek menthető módosítások"
         select_groups: "Csoportok kiválasztása…"
         opt_in_groups: "Feliratkozási csoportok"
-        show_related_settings: "Kapcsolódó beállítások megjelenítése..."
+        settings: "Beállítások"
         opt_in_groups_instructions: "A feliratkozási csoportok segítségével lehetővé tehető, hogy egy adott felhasználói csoport tesztelje a módosítást, mielőtt az mindenki számára elérhetővé válna. Fontos megjegyezni, hogy ezek a csoportok elveszítik a relevanciájukat, miután a módosítás stabil állapotba kerül."
         enabled_for_throttle: "Túl gyorsan módosítottad, hogy kikre vonatkozik ez a módosítás. Kérjük, várj néhány másodpercet, mielőtt újra próbálkozol."
         change_enabled_for_success: "Engedélyezted ezt a módosítást a(z) %{enabledFor} számára"
         change_disabled: "Kizártad ezt a módosítást"
         permanent_notice: "Ez a módosítás mostantól végleges, és hamarosan eltávolításra kerül. Többé nem lehet leiratkozni."
-        permanent_soon_notice: "Ez a változás hamarosan végleges lesz. Többé nem lesz lehetőséged a leiratkozásra."
         permanent_no_group_selection: "N/A, az állandó változtatások minden csoportra vonatkoznak."
         no_changes: "Jelenleg nincsenek közelgő változások."
         preview: "Előnézet"
         enabled_for_options:
           no_one: "Senki"
-          everyone: "Mindenki"
           staff: "csak %{staffGroupName}"
           specific_groups: "Meghatározott csoport(ok)"
           specific_groups_with_group_names:
@@ -5945,9 +5969,6 @@ hu:
         trust_levels:
           title: "Bizalmi szintek"
           header_description: "A bizalmi szint beállításai lehetővé teszik a közösség előrehaladási rendszerének követelményeinek és értesítéseinek finomhangolását, ami automatikusan magasabb bizalmi szintre emeli a felhasználókat, amint következetes, pozitív elkötelezettséget mutatnak a fórummal."
-        user_api:
-          title: "Felhasználói API"
-          header_description: "Konfigurálja, hogy mely felhasználói csoportok férhetnek hozzá az API-hoz, és mely hatókörök engedélyezettek"
         group_permissions:
           title: "Csoportengedélyek"
           header_description: "Itt kezelik az összes csoportalapú alkalmazásengedélyt, amelyek szabályozzák a Discourse különféle funkcióihoz való hozzáférést"
@@ -6071,9 +6092,6 @@ hu:
             server_settings:
               title: "Kiszolgálóbeállítások"
               header_description: "Konfigurálja a tagjainak küldött e-mailek beállításait"
-            preview_summary:
-              title: "Előnézet összefoglalója"
-              header_description: "Inaktív felhasználóknak küldött összefoglaló e-mailek tartalmának áttekintése"
             advanced_test:
               title: "Speciális teszt"
               header_description: "Tekintse meg, hogyan dolgozza fel a Discourse a kapott e-maileket"
@@ -6125,7 +6143,6 @@ hu:
           header_description: "A bővítmények további funkciókkal bővítik közösségedet. Az alábbiakban mind az előre telepített, mind az egyéni bővítmények listája található."
         api_keys:
           title: "API kulcsok"
-          header_description: "Az API-kulcsok funkció lehetővé teszi a Discourse külső rendszerekkel való biztonságos integrálását és a műveletek automatizálását. A rendszergazdák meghatározott hatókörű kulcsokat hozhatnak létre az erőforrásokhoz és az érzékeny adatokhoz való hozzáférés szabályozására. A hatókör korlátozza a funkcionalitást, és fokozott biztonságot biztosít."
           keywords: "token|hatókör"
         webhooks:
           title: "Webhooks"
@@ -6392,13 +6409,11 @@ hu:
         no_custom_groups: "Új egyéni csoport létrehozása"
       api_keys:
         title: "API kulcsok"
-        description: "Az API-kulcsok funkció lehetővé teszi a Discourse külső rendszerekkel való biztonságos integrálását és a műveletek automatizálását. A rendszergazdák meghatározott hatókörű kulcsokat hozhatnak létre az erőforrásokhoz és az érzékeny adatokhoz való hozzáférés szabályozására. A hatókör korlátozza a funkcionalitást, és fokozott biztonságot biztosít."
         add: "API-kulcs hozzáadása"
         edit: "Szerkesztés"
         save: "Mentés"
         cancel: "Mégse"
         continue: "Folytatás"
-        copy_key: "Másolás"
         key_copied_to_clipboard: "API-kulcs a vágólapra másolva"
         back: "Vissza az API-kulcsokhoz"
         revoke: "Visszavonás"
@@ -6406,6 +6421,8 @@ hu:
         revoked: "Visszavonva"
         delete: Végleges törlés
         no_api_keys: "Még nem rendelkezik API-kulccsal."
+        ip_access:
+          any: "Bármely"
       api:
         generate_master: "Mester API-kulcs létrehozása"
         none: "Jelenleg nincsenek elérhető API kulcsok."
@@ -6434,16 +6451,21 @@ hu:
         single_user: "Egyetlen felhasználó"
         user_placeholder: Felhasználónév megadása
         description_placeholder: Mire fogják használni ezt a kulcsot?
+        ip:
+          site: "Webhely alapértelmezése"
+          default_label: "Webhely alapértelmezése:"
         save: Mentés
-        new_key: Új API kulcs
         revoked: Visszavonva
+        expires: Lejár
+        expired: Lejárt
+        never_expires: Soha
+        expiry:
+          title: Lejár
+          never: Soha
+          until: "Eddig: %{date}"
         delete: Végleges törlés
-        not_shown_again: Ez a gomb nem jelenik meg újra. A folytatás előtt győződj meg róla, hogy készítettél egy másolatot róla.
         continue: Folytatás
         scopes:
-          description: |
-            Hatókörök használatakor egy API-kulcsot a végpontok egy adott csoportjára korlátozhat.
-            Azt is meghatározhatja, hogy mely paraméterek lesznek megengedettek. Több érték elválasztásához használj vesszőt.
           title: Hatókör
           one_or_more: Legalább egy hatókört ki kell választani.
           granular: Szemcsés
@@ -6761,14 +6783,6 @@ hu:
           company_name: "Név"
           company_url: "Weboldal"
           company_url_placeholder: "https://example-co.com"
-          governing_law: "Irányadó jog"
-          governing_law_placeholder: "Tartomány, állam vagy ország"
-          governing_law_help: |
-            Adja meg a webhely jogi feltételeihez tartozó joghatóságot, általában ott, ahol a vállalat be van jegyezve vagy ahol működik.
-          city_for_disputes: "Város a vitákért"
-          city_for_disputes_placeholder: "Város"
-          city_for_disputes_help: |
-            Adja meg a várost a fórummal kapcsolatos jogi viták rendezésére.
           extra_groups:
             heading: "Csoportos felsorolás"
             description: "További csoportok megjelenítése a Névjegy oldalon."
@@ -6833,22 +6847,17 @@ hu:
             title: "További lehetőségek"
         themes_and_components:
           breadcrumb_title: "Személyre szabás"
-          install: "Telepítés"
           theme_site_settings:
             title: "Téma oldal beállításai"
             description: "Beállítások, amelyek lehetővé teszik a témák számára, hogy nagyobb kontrollt gyakoroljanak a teljes webhelyélmény felett azáltal, hogy felülírják a webhely alapvető beállításainak egy kis részét."
           themes:
             title: "Témák"
             description: "Webhelyszintű témák, amelyek megváltoztatják a webhely általános megjelenését és hangulatát minden felhasználó számára."
-            themes_intro: "A kezdéshez telepítsen új témát, vagy hozzon létre saját témát a semmiből ezen erőforrások segítségével."
-            new_theme: "Új téma"
             back: "Vissza a témákhoz"
             install: "Telepítés"
           components:
             title: "Összetevők"
             description: "Testreszabások, amelyek megváltoztatják a fórum kialakításának felületi elemeit, vagy további front-end szolgáltatásokat adnak hozzá"
-            components_intro: "A kezdéshez telepítsen egy új összetevőt, vagy készítsen sajátot a semmiből ezen erőforrások segítségével."
-            new_component: "Új öszetevő"
             back: "Vissza az összetevőkhöz"
             install: "Telepítés"
             name: "Név"
@@ -7040,9 +7049,6 @@ hu:
         install: "Telepítés"
         delete: "Törlés"
         delete_confirm: 'Biztosan törli a "%{theme_name}" elemet?'
-        bulk_delete: "Biztos benne?"
-        bulk_themes_delete_confirm: "Ezzel eltávolítja a következő témákat, így azokat az oldal egyetlen felhasználója sem használhatja többé:"
-        bulk_components_delete_confirm: "Ezzel eltávolítja a következő összetevőket, így azokat az oldal egyetlen felhasználója sem használhatja többé:"
         color: "Szín"
         opacity: "Áttetszőség"
         copy: "Megkettőz"
@@ -7084,9 +7090,6 @@ hu:
           themes_intro_new: "A kezdéshez telepítsen új témát, vagy hozzon létre saját témát a semmiből ezen erőforrások segítségével."
           components_intro_new: "Telepítsen egy új összetevőt a kezdéshez, vagy hozzon létre sajátot a semmiből az alábbi erőforrások segítségével."
           themes_intro_img_alt: "Új téma helyőrző"
-          beginners_guide_title: "Útmutató kezdőknek a Discourse Témák használatához"
-          developers_guide_title: "Fejlesztői útmutató a Discourse témákhoz"
-          browse_themes: "Közösségi témák böngészése"
           customize_desc: "Személyre szabás:"
           title: "Témák"
           description: "A témák kiterjedt testreszabások, amelyek megváltoztatják a fórum stílusának több elemét, és gyakran további kezelőfelület-szolgáltatásokat is tartalmaznak."
@@ -7148,16 +7151,9 @@ hu:
             one: "%{count} kiválasztva"
             other: "%{count} kiválasztva"
           cancel: "Mégse"
-          broken_theme_tooltip: "A téma CSS, HTML vagy YAML hibákat tartalmaz"
           broken_theme: "Hibás téme letiltása"
-          disabled_component_tooltip: "Ez az összetevő le van tiltva"
-          default_theme_tooltip: "Ez a téma a webhely alapértelmezett témája"
           updates_available_tooltip: "Frissítések érhetők el ehhez a témához"
           update_available: "Frissítésre szorul"
-          and_x_more:
-            one: "és még további %{count}."
-            other: "és még további %{count}."
-          collapse: Összecsukás
           uploads: "Feltöltések"
           no_uploads: "Feltölthet a témához társított elemeket, például betűtípusokat és képeket"
           add_upload: "Feltöltés hozzáadása"
@@ -7248,6 +7244,7 @@ hu:
           footer:
             text: "Lábléc"
             title: "Az oldal alján megjelenítendő alap HTML kódok"
+          email: "E-mail:"
           embedded_scss:
             text: "Ágyazott CSS"
             title: "A CSS-t akkor kell megadni, ha a Discourse megjegyzései egy másik webhelyen vannak beágyazva"
@@ -7320,8 +7317,6 @@ hu:
           title: "Színek"
           edit: "Szerkesztés"
           view: "Megtekintés"
-          set_default_light: "Beállítás világos palettának az alapértelmezett témán (%{theme})"
-          set_default_dark: "Sötét paletta beállítása az alapértelmezett témán (%{theme})"
           set_default_success: "%{schemeName} beállítva alapértelmezett palettának %{themeName} számára"
           saved_refreshing: "Mentve! Frissítő színek..."
           from_theme: "Téma forrása: %{name}"
@@ -7422,7 +7417,6 @@ hu:
         settings: "Beállítások"
         templates: "Sablonok"
         templates_title: "E-mail-sablonok"
-        preview_digest: "Előnézet összefoglalója"
         advanced_test:
           title: "Speciális teszt"
           desc: "Tekintse meg, hogyan dolgozza fel a Discourse a kapott e-maileket. Az e-mail helyes feldolgozása érdekében a teljes eredeti e-mailt beillesztése alá."
@@ -7448,7 +7442,10 @@ hu:
         send_test: "Teszt e-mail küldése"
         sent_test: "elküldve!"
         delivery_method: "Szálítási módszer"
-        preview_digest_desc: "Inaktív felhasználóknak küldött összefoglaló e-mailek tartalmának áttekintése."
+        preview_types:
+          digest: "Összefoglaló"
+        preview_default_theme: "Webhely alapértelmezése"
+        preview_subject: "Tárgy"
         refresh: "Frissítés"
         send_digest_label: "Eredmény elküldése:"
         send_digest: "Küldés"
@@ -7458,7 +7455,6 @@ hu:
         text: "szöveges"
         html_preview: "E-mail-tartalom előnézete"
         last_seen_user: "Legutóbb látott felhasználó:"
-        no_result: "Nincsenek összefoglalható találatok."
         reply_key: "Válasz kulcs"
         post_link_with_smtp: "Küldés és SMTP részletek"
         skipped_reason: "Ok kihagyása"
@@ -7541,6 +7537,8 @@ hu:
           no_previous: "Nincsen előzőleges érték"
           deleted: "Nincs új érték. A feljegyzés törölve lett"
           filter_date_time: "Dátum és idő szűrése"
+          api_key_allowed_ips_default: "Webhely alapértelmezése"
+          api_key_allowed_ips_none: "Egyik sem"
           actions:
             permanently_delete_post_revisions: "véglegesen törölni a hozzászólás módosításait"
             delete_user: "felhasználó törlése"
@@ -7833,6 +7831,14 @@ hu:
               description: "A beviteli mezők esetében megadhatja a várható bevitel típusát (szöveg|email|dátum|szám|url|tel|szín)."
         preview_modal:
           title: "Sablon megtekintése"
+        tabs:
+          template: "Sablon"
+          translations: "Fordítások"
+        translations:
+          kinds:
+            description: "Leírás"
+          save: "Fordítás mentése"
+          preview: "Előnézet"
         field_placeholders:
           validations: "ide írja az ellenőrzéseket"
           id: "itt adja meg az azonosítót"
@@ -7856,6 +7862,11 @@ hu:
         not_found: "A felhasználó nem található."
         invalid: "Sajnáljuk, nem adhatja meg magát ennek a felhasználónak."
         error: "Hoppá. Váratlan hiba történt."
+      bot_roles:
+        timeframe:
+          custom: "Egyéni dátum és idő"
+          forever: "Örökké"
+        until: "Eddig: %{date}"
       users:
         title: "Felhasználók"
         description: "Felhasználók megtekintése és kezelése."
@@ -7960,7 +7971,6 @@ hu:
         silence_duration: "Mennyi ideig lesz elnémítva a felhasználó?"
         silence_reason_title: "Némítás oka"
         silence_reason_placeholder: "Némítás oka"
-        silence_message: "E-mail üzenet"
         suspended_until: "(eddig: %{until})"
         suspend_forever: "Örökre felfüggeszteni"
         cant_suspend: "Ez a felhasználó nem lett felfüggesztve"
@@ -8005,7 +8015,6 @@ hu:
         admin: "Adminisztrátor?"
         suspended: "Felfüggesztett?"
         staged: "Lépcsőzetes?"
-        show_admin_profile: "Adminisztrátor"
         manage_user: "Felhasználó kezelése"
         show_public_profile: "Publikus profil megjelenítése"
         action_logs: "Műveleti naplók"
@@ -8161,10 +8170,8 @@ hu:
         confirm_cancel_penalty: "Biztos hogy el akarja engedni a büntetést?"
         trust_level_2_users: "2. szintű bizalmi szint felhasználói"
         trust_level_3_requirements: "3. bizalmi szint követelményei"
-        trust_level_locked_tip: "A bizalom szintje zárolva van, a rendszer nem lépteti elő vagy csökkenti a felhasználót"
-        trust_level_unlocked_tip: "A bizalom szintje nincs zárolva, a rendszer előléptetheti vagy lefokozhatja a felhasználót"
-        lock_trust_level: "Bizalmi szint zárolása"
-        unlock_trust_level: "Bizalmi szint feloldása"
+        trust_level_locked: "Zárva"
+        trust_level_automatic: "Autómatikus"
         silenced_count: "Némított"
         suspended_count: "Felfüggesztett"
         last_six_months: "Elmúlt 6 hónap"
@@ -8280,6 +8287,8 @@ hu:
       site_text:
         description: "Bármelyik szöveget személyre szabhatja a fórumon."
         search_label: "Keresés"
+        preview:
+          default: "Alapértelmezett"
         theme_disabled: "Kikapcsolva"
         filters: "Szűrők"
         status:
@@ -8331,6 +8340,36 @@ hu:
             label: "Emodzsi hozzáadása"
         nav_title: "Beállítások"
         no_results: "Nincs találat."
+        sections:
+          ungrouped: "Egyéb"
+        units:
+          days:
+            one: "nap"
+            other: "nap"
+          hours:
+            one: "óra"
+            other: "óra"
+          minutes:
+            one: "perc"
+            other: "perc"
+          months:
+            one: "hónap"
+            other: "hónap"
+          percent:
+            one: "százalék"
+            other: "százalék"
+          posts:
+            one: "bejegyzéssel"
+            other: "bejegyzések"
+          tags:
+            one: "címke"
+            other: "címkék"
+          topics:
+            one: "témával"
+            other: "témák"
+          users:
+            one: "felhasználóval"
+            other: "felhasználók"
         more_site_setting_results:
           one: "A keresés több, mint %{count} találatot adott. Kérlek, pontosítsd a keresést vagy válassz egy kategóriát!"
           other: "A keresés több, mint %{count} találatot adott. Kérlek, pontosítsd a keresést vagy válassz egy kategóriát!"
@@ -8395,6 +8434,8 @@ hu:
           modal_no: "Nem, csak mostantól alkalmazza a változtatást"
         simple_list:
           add_item: "Elem hozzáadása…"
+        ip_address_list:
+          remove_entry: "%{entry} eltávolítás"
         json_schema:
           edit: Szerkesztő indítása
           modal_title: "Szerkesztés: %{name}"
@@ -8446,7 +8487,7 @@ hu:
           modal_title: Jelvénycsoportok
         granted_by: Megadta
         granted_at: Megadta
-        reason_help: (Hivatkozás egy bejegyzéshez vagy témához)
+        reason_help: Hivatkozás egy bejegyzéshez vagy témához
         save: Mentés
         delete: Törlés
         delete_confirm: Biztos, hogy törli ezt a jelvényt?

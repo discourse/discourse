@@ -57,6 +57,14 @@ RSpec.describe JsonApiKit::Document::ResourceObject do
       end
     end
 
+    context "when the record is not addressable" do
+      let(:record) { JsonApiKit::Record.new(row, fields, type: "topics", addressable: false) }
+
+      it "omits links" do
+        expect(resource_object.to_h).not_to have_key(:links)
+      end
+    end
+
     context "when a fieldset holds some of the attributes" do
       let(:resource) do
         Class.new(JsonApiKit::Resource) do

@@ -1,5 +1,4 @@
 import type { TOC } from "@ember/component/template-only";
-import { fn } from "@ember/helper";
 import DButton from "discourse/ui-kit/d-button";
 import type { Row } from "discourse/ui-kit/d-reorderable-list/types";
 

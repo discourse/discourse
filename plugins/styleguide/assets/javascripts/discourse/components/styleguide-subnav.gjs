@@ -1,4 +1,3 @@
-import { array, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import DHorizontalOverflowNav from "discourse/ui-kit/d-horizontal-overflow-nav";
 

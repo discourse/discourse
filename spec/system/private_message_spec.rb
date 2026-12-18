@@ -25,16 +25,6 @@ describe "Private Message" do
   context "for 'new personal message' action option in composer" do
     before { sign_in(sender) }
 
-    it "offers the personal message action in a new topic" do
-      visit "/new-topic"
-      expect(composer).to be_opened
-
-      composer.open_composer_actions
-      composer.select_action_by_id("create_private_message")
-
-      expect(composer.button_label).to have_text(I18n.t("js.composer.create_pm"))
-    end
-
     it "omits the personal message action when replying to a private conversation" do
       visit(pm_post.full_url)
 
@@ -45,7 +35,7 @@ describe "Private Message" do
       expect(composer).to have_no_action_id("create_private_message")
     end
 
-    it "can switch between topic and personal message modes" do
+    it "offers the personal message action in a new topic and lets the user switch back" do
       visit "/new-topic"
       expect(composer).to be_opened
 

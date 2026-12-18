@@ -49,7 +49,13 @@ class ReviewableAiChatMessage < Reviewable
       build_action(actions, :agree_and_restore, icon: "far-eye", bundle: agree)
       build_action(actions, :agree_and_keep_deleted, icon: "far-eye-slash", bundle: agree)
     else
-      build_action(actions, :agree_and_delete, icon: "trash-can", bundle: agree)
+      build_action(
+        actions,
+        :agree_and_delete,
+        icon: "trash-can",
+        bundle: agree,
+        dsa_classification_required: true,
+      )
       build_action(actions, :agree_and_keep_message, icon: "far-eye", bundle: agree)
     end
 
@@ -60,6 +66,7 @@ class ReviewableAiChatMessage < Reviewable
         icon: "ban",
         bundle: agree,
         client_action: "suspend",
+        dsa_classification_required: true,
       )
       build_action(
         actions,
@@ -67,6 +74,7 @@ class ReviewableAiChatMessage < Reviewable
         icon: "microphone-slash",
         bundle: agree,
         client_action: "silence",
+        dsa_classification_required: true,
       )
     end
 
@@ -86,7 +94,13 @@ class ReviewableAiChatMessage < Reviewable
     build_action(actions, :ignore, icon: "xmark", bundle: disagree_bundle)
 
     unless chat_message.deleted_at?
-      build_action(actions, :delete_and_agree, icon: "trash-can", bundle: disagree_bundle)
+      build_action(
+        actions,
+        :delete_and_agree,
+        icon: "trash-can",
+        bundle: disagree_bundle,
+        dsa_classification_required: true,
+      )
     end
   end
 
@@ -102,26 +116,26 @@ class ReviewableAiChatMessage < Reviewable
     result = suspend_user(performed_by:, args:)
     return result unless result.success?
 
-    perform_agree_and_delete(performed_by, args)
+    agree { trash_message(performed_by:) }
   end
 
   def perform_agree_and_silence(performed_by, args)
     result = silence_user(performed_by:, args:)
     return result unless result.success?
 
-    perform_agree_and_delete(performed_by, args)
+    agree { trash_message(performed_by:) }
   end
 
   def perform_agree_and_delete(performed_by, args)
-    agree { chat_message.trash!(performed_by) }
+    agree { trash_message(performed_by:, notice_args: args) }
   end
 
   def perform_disagree_and_restore(performed_by, args)
-    disagree { chat_message.recover! }
+    disagree(performed_by) { chat_message.recover! }
   end
 
   def perform_disagree(performed_by, args)
-    disagree
+    disagree(performed_by)
   end
 
   def perform_ignore(performed_by, args)
@@ -129,15 +143,36 @@ class ReviewableAiChatMessage < Reviewable
   end
 
   def perform_delete_and_ignore(performed_by, args)
-    ignore { chat_message.trash!(performed_by) }
+    ignore { trash_message(performed_by:) }
   end
 
   private
 
+  def trash_message(performed_by:, notice_args: nil)
+    chat_message.trash!(performed_by)
+    Chat::Action::DestroyWatchedThreadNotifications.call([chat_message.id])
+    return unless notice_args
+
+    notify_content_removal(
+      performed_by:,
+      args: notice_args,
+      user: chat_message_creator,
+      message_type: "flagged_chat_message_removed",
+      content_type: :chat_message,
+    ) do
+      {
+        flagged_post_raw_content: [
+          chat_message.message,
+          *chat_message.uploads.pluck(:original_filename),
+        ].compact_blank.join("\n"),
+        message_reference: chat_message.removal_notice_reference,
+      }
+    end
+  end
+
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
     case action_id
-    when :agree_and_delete, :delete_and_agree, :delete_and_ignore, :agree_and_keep_deleted,
-         :agree_and_keep_hidden
+    when :agree_and_delete, :delete_and_agree, :delete_and_ignore, :agree_and_keep_hidden
       {
         decision_facts: "The chat message was flagged by an automated system and removed.",
         decision_visibility: ["DECISION_VISIBILITY_CONTENT_REMOVED"],
@@ -187,10 +222,18 @@ class ReviewableAiChatMessage < Reviewable
     end
   end
 
-  def disagree
+  def silenced_for_this_message?
+    return false unless chat_message_creator&.silenced?
+    silence = chat_message_creator.silenced_record
+    silence&.reviewable_id == id && silence.acting_user_id == Discourse::SYSTEM_USER_ID
+  end
+
+  def disagree(performed_by)
     yield if block_given?
 
-    UserSilencer.unsilence(chat_message_creator)
+    if silenced_for_this_message?
+      UserSilencer.unsilence(chat_message_creator, performed_by, reviewable_id: id)
+    end
 
     create_result(:success, :rejected) do |result|
       result.update_flag_stats = { status: :disagreed, user_ids: flagged_by_user_ids }
@@ -212,15 +255,19 @@ class ReviewableAiChatMessage < Reviewable
     button_class: nil,
     bundle: nil,
     client_action: nil,
-    confirm: false
+    confirm: false,
+    dsa_classification_required: false
   )
-    actions.add(id, bundle: bundle) do |action|
+    actions.add(id, bundle:, dsa_classification_required:) do |action|
       prefix = "reviewables.actions.#{id}"
       action.icon = icon
       action.button_class = button_class
       action.label = "chat.#{prefix}.title"
       action.description = "chat.#{prefix}.description"
       action.client_action = client_action
+      if %i[disagree disagree_and_restore].include?(id) && silenced_for_this_message?
+        action.penalty_effect = :lifts_penalty
+      end
       action.confirm_message = "#{prefix}.confirm" if confirm
     end
   end

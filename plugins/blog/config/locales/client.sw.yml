@@ -14,6 +14,14 @@ sw:
         preview_archive: Nyaraka
         desktop: Eneo kazi la Kompyuta
         mobile: Kifaa cha kiganjani
+        save: Hifadhi
+        about_tab: Kuhusu
+        settings_tab: Mipangilio
+        theme_tab: Mandhari
+        column_name: Jina
+        column_category: Kikundi
+        path_formats:
+          custom: Binafsi
         themes: Mandhari
         edit: Hariri
         preview: Kihakiki
@@ -29,6 +37,8 @@ sw:
         change:
           title: kichwa cha Habari
           body: mwili
+          tags: lebo
+        settings: Mipangilio
       review:
         copy: Nakili
         open: Fungua
@@ -40,4 +50,11 @@ sw:
       editor_table:
         edit: Hariri
         replies: Majibu
+        title: Kichwa cha Habari
+      all: Yote
       preview: Kihakiki
+      article_settings:
+        kind: Aina
+        tab_general: Jumla
+        tab_seo: Uwezo wa Kupatikana kwenye Mitandao ya Utafutaji kama Google, Yahoo na Bing kwa urahisi
+      path: Anwani ya mtandao

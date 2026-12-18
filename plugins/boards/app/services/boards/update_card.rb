@@ -27,15 +27,21 @@ module Boards
 
     model :board
     policy :can_write
-    model :card
-    policy :can_see_card_topic
-    model :column
-    step :capture_original_state
 
-    step :resolve_promotion
-    step :update_attributes
-    step :place_and_save
-    step :log_history
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_write
+      model :card
+      policy :can_see_card_topic
+      policy :notes_within_length_limit
+      model :column
+      step :capture_original_state
+      step :resolve_promotion
+      step :update_attributes
+      step :place_and_save
+      only_if(:placed_topic_card) { step :enforce_column_retention }
+      step :log_history
+    end
 
     private
 
@@ -47,6 +53,10 @@ module Boards
       guardian.can_write_board?(board)
     end
 
+    def lock_board(board:)
+      board.lock_for_card_changes!
+    end
+
     def fetch_card(board:, params:)
       board.cards.find_by(id: params.id)
     end
@@ -55,9 +65,17 @@ module Boards
       !card.topic? || card.topic.blank? || guardian.can_see?(card.topic)
     end
 
+    # Notes are always sent with an edit, so only new notes are held to the limit,
+    # letting cards with older, longer notes still have other fields edited.
+    def notes_within_length_limit(card:, params:)
+      params.notes.nil? || params.notes == card.notes ||
+        params.notes.to_s.length <= Card::MAX_NOTES_LENGTH
+    end
+
     def capture_original_state(card:)
       context[:original_column_id] = card.column_id
       context[:adopted_floater_id] = nil
+      context[:notes_changed] = false
     end
 
     def fetch_column(board:, card:, params:)
@@ -127,6 +145,9 @@ module Boards
         card.title = params.title || card.title
         card.inline_onebox_data = nil if param_provided?(raw, "title")
         card.notes = raw.key?("notes") ? raw["notes"] : card.notes
+        # Placement may save the card before the final save, hiding this from saved_change_to_notes?.
+        context[:notes_changed] = card.notes_changed?
+        card.notes_editor_id = guardian.user.id if context[:notes_changed]
         if raw.key?("tag_ids") || raw.key?("tag_names")
           card.tag_ids = resolve_all_tag_ids(params.tag_ids, params.tag_names, guardian)
         end
@@ -167,7 +188,7 @@ module Boards
       needs_placement =
         context[:promoted] || column.id != card.column_id || raw.key?("after_card_id")
 
-      Card.transaction do
+      Card.transaction(requires_new: true) do
         column_changed = !context[:promoted] && column.id != card.column_id
         column_changed_for_topic_card = column_changed && card.topic? && card.topic.present?
 
@@ -227,6 +248,14 @@ module Boards
       else
         raise Discourse::InvalidParameters.new(I18n.t("boards.errors.topic_already_in_column"))
       end
+    end
+
+    def placed_topic_card(card:, original_column_id:)
+      card.topic? && (context[:promoted] || card.column_id != original_column_id)
+    end
+
+    def enforce_column_retention(card:, column:)
+      TopicSync.enforce_column_retention!(card:, column:)
     end
 
     # TODO (martin) These are very light on details for now,

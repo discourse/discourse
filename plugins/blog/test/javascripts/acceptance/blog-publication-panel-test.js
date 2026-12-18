@@ -6,9 +6,23 @@ import topicFixtures from "discourse/tests/fixtures/topic";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 
 const TOPIC_URL = "/t/internationalization-localization/280";
 const PANEL = ".blog-publication-panel";
+const SETTINGS = ".blog-article-settings";
+const GENERATED_PATHS = {
+  article: "/2026/an-unfinished-story",
+  page: "/an-unfinished-story",
+};
+
+function openTab(tab) {
+  return click(`${SETTINGS}__form [data-d-tab="${tab}"]`);
+}
+
+function chooseKind(kind) {
+  return formKit(`${SETTINGS}__form`).field("kind").select(kind);
+}
 
 acceptance("Blog publication panel", function (needs) {
   needs.user({ admin: true });
@@ -25,6 +39,8 @@ acceptance("Blog publication panel", function (needs) {
       path: "/an-unfinished-story",
       url: "https://blog.example.com/an-unfinished-story",
       excerpt: "",
+      meta_description: "",
+      canonical_url: "",
       featured: false,
       changes: [],
       edits_since_publish: 0,
@@ -76,14 +92,8 @@ acceptance("Blog publication panel", function (needs) {
       .dom(`${PANEL}__badge`)
       .hasText("Draft", "a never-published draft is labelled");
     assert
-      .dom(`${PANEL}__future-url`)
-      .hasText(
-        "blog.example.com/an-unfinished-story",
-        "the future article address is shown"
-      );
-    assert
-      .dom(`${PANEL}__meta a`)
-      .doesNotExist("the future address is not linked before it exists");
+      .dom(`${PANEL}__meta`)
+      .includesText("Last updated", "the draft shows when it last changed");
     assert
       .dom(`${PANEL}__publish`)
       .hasText("Publish now", "publishing is the primary action");
@@ -410,28 +420,277 @@ acceptance("Blog publication panel", function (needs) {
   });
 
   test("saves article settings without publishing", async function (assert) {
+    publication = {
+      ...publication,
+      cover_upload_id: 12,
+      cover_url: "/images/discourse-logo-sketch.png",
+      co_authors: ["ada", "bob"],
+    };
     pretender.put("/blog-editor/publications/280.json", (request) => {
       const data = new URLSearchParams(request.requestBody);
+      assert.strictEqual(
+        data.get("publication[path]"),
+        "/a-finished-story",
+        "the path is saved with its leading slash"
+      );
       assert.strictEqual(
         data.get("publication[excerpt]"),
         "A revised introduction",
         "the excerpt is saved"
       );
+      assert.strictEqual(
+        data.get("publication[meta_description]"),
+        "A summary for search engines",
+        "the meta description is saved"
+      );
+      assert.strictEqual(
+        data.get("publication[canonical_url]"),
+        "https://example.com/original",
+        "the canonical URL is saved"
+      );
+      assert.strictEqual(
+        data.get("publication[cover_upload_id]"),
+        "12",
+        "the cover is saved by its upload id"
+      );
+      assert.strictEqual(
+        data.get("publication[cover_alt]"),
+        "A lighthouse at dusk",
+        "the cover alt text is saved"
+      );
+      assert.false(
+        data.has("publication[cover_url]"),
+        "the cover preview URL is not sent"
+      );
+      assert.strictEqual(
+        data.get("publication[co_authors]"),
+        "ada,bob",
+        "co-authors are sent as one list of usernames"
+      );
+      assert.strictEqual(
+        data.get("publication[author]"),
+        "",
+        "an article with no author sends none"
+      );
+      assert.strictEqual(
+        data.get("publication[page]"),
+        "true",
+        "the standalone page setting is saved"
+      );
       publication = { ...publication, excerpt: "A revised introduction" };
       return response(publication);
     });
     await visit(TOPIC_URL);
+    assert.dom(SETTINGS).doesNotExist("settings stay out of the topic");
+    await click(`${PANEL}__settings`);
     assert
-      .dom(`${PANEL}__form`)
-      .isNotVisible("settings are collapsed by default");
-    await click(`${PANEL}__settings-toggle`);
-    await formKit(`${PANEL}__form`)
+      .dom(`${SETTINGS}__form [role="tab"][aria-selected="true"]`)
+      .hasText("General", "the settings open on the General tab");
+    assert
+      .dom(`${SETTINGS}__form [name="path"]`)
+      .hasValue("an-unfinished-story", "the path is shown without its slash");
+    await formKit(`${SETTINGS}__form`).field("path").fillIn("a-finished-story");
+    await formKit(`${SETTINGS}__form`)
       .field("excerpt")
       .fillIn("A revised introduction");
-    await formKit(`${PANEL}__form`).submit();
+    await formKit(`${SETTINGS}__form`)
+      .field("cover_alt")
+      .fillIn("A lighthouse at dusk");
+    await openTab("seo");
+    assert
+      .dom(`${SETTINGS}__form [name="canonical_url"]`)
+      .hasAttribute(
+        "placeholder",
+        "https://blog.example.com/an-unfinished-story",
+        "a blank canonical URL shows the article's own address"
+      );
+    await formKit(`${SETTINGS}__form`)
+      .field("meta_description")
+      .fillIn("A summary for search engines");
+    await formKit(`${SETTINGS}__form`)
+      .field("canonical_url")
+      .fillIn("https://example.com/original");
+    await openTab("general");
+    assert
+      .dom(`${SETTINGS}__form [data-name="featured"]`)
+      .exists("an article can be featured");
+    assert
+      .dom(`${SETTINGS}__form [data-d-tab="authors"]`)
+      .exists("an article has authors");
+    await chooseKind("page");
+    assert
+      .dom(`${SETTINGS}__form [data-name="featured"]`)
+      .doesNotExist("a page hides the article-only settings");
+    assert
+      .dom(`${SETTINGS}__form [data-d-tab="authors"]`)
+      .doesNotExist("a page has no authors to set");
+    await click(`${SETTINGS}__save`);
+    assert.dom(SETTINGS).doesNotExist("saving closes the settings");
     assert
       .dom(`${PANEL}__badge`)
       .hasText("Draft", "saving settings does not publish");
+  });
+
+  test("credits someone else as the author from the settings", async function (assert) {
+    let savedAuthor, searched;
+    pretender.put("/blog-editor/publications/280.json", (request) => {
+      savedAuthor = new URLSearchParams(request.requestBody).get(
+        "publication[author]"
+      );
+      return response(publication);
+    });
+    pretender.get("/u/search/users", (request) => {
+      searched = request.queryParams;
+      return response({
+        users: [],
+        groups: [{ name: "team", full_name: "Discourse Team" }],
+      });
+    });
+    publication = { ...publication, author: "eviltrout" };
+
+    await visit(TOPIC_URL);
+    await click(`${PANEL}__settings`);
+    await openTab("authors");
+    const author = selectKit(`${SETTINGS}__form .email-group-user-chooser`);
+    assert.strictEqual(
+      author.header().value(),
+      "eviltrout",
+      "the article's writer is the author to begin"
+    );
+    await author.expand();
+    await author.deselectItemByValue("eviltrout");
+    await author.fillInFilter("tea");
+    await author.selectRowByValue("team");
+    await click(`${SETTINGS}__save`);
+
+    assert.strictEqual(
+      searched.include_groups,
+      "true",
+      "the search covers groups as well as people"
+    );
+    assert.strictEqual(
+      searched.blog_author_groups,
+      "true",
+      "the search leaves automatic groups out"
+    );
+    assert.strictEqual(savedAuthor, "team", "the author is saved by name");
+  });
+
+  test("shows the path a draft would get as it changes type", async function (assert) {
+    publication = {
+      ...publication,
+      path: "/2026/an-unfinished-story",
+      generated_paths: GENERATED_PATHS,
+    };
+    let savedPath;
+    pretender.put("/blog-editor/publications/280.json", (request) => {
+      savedPath = new URLSearchParams(request.requestBody).get(
+        "publication[path]"
+      );
+      return response(publication);
+    });
+
+    await visit(TOPIC_URL);
+    await click(`${PANEL}__settings`);
+    await chooseKind("page");
+    assert
+      .dom(`${SETTINGS}__form [name="path"]`)
+      .hasValue("an-unfinished-story", "a page drops the date");
+
+    await chooseKind("article");
+    assert
+      .dom(`${SETTINGS}__form [name="path"]`)
+      .hasValue("2026/an-unfinished-story", "an article gets it back");
+
+    await chooseKind("page");
+    await click(`${SETTINGS}__save`);
+    assert.strictEqual(
+      savedPath,
+      "/2026/an-unfinished-story",
+      "the saved path is sent, leaving the server to generate the new one"
+    );
+  });
+
+  test("keeps a path typed by hand when the type changes", async function (assert) {
+    publication = {
+      ...publication,
+      generated_paths: GENERATED_PATHS,
+    };
+
+    await visit(TOPIC_URL);
+    await click(`${PANEL}__settings`);
+    await formKit(`${SETTINGS}__form`).field("path").fillIn("my-own-path");
+    await chooseKind("page");
+
+    assert
+      .dom(`${SETTINGS}__form [name="path"]`)
+      .hasValue("my-own-path", "the typed path is left alone");
+  });
+
+  test("asks before discarding unsaved article settings", async function (assert) {
+    await visit(TOPIC_URL);
+    await click(`${PANEL}__settings`);
+    await formKit(`${SETTINGS}__form`)
+      .field("excerpt")
+      .fillIn("An unsaved introduction");
+    await click(`${SETTINGS} .modal-close`);
+    assert
+      .dom(".dialog-body")
+      .includesText(
+        "Discard your unsaved changes",
+        "closing does not silently discard edits"
+      );
+    await click(".dialog-footer .btn-default");
+    assert.dom(SETTINGS).exists("declining keeps the settings open");
+    await click(`${SETTINGS} .d-modal-cancel`);
+    assert
+      .dom(".dialog-body")
+      .includesText("Discard your unsaved changes", "Cancel asks as well");
+    await click(".dialog-footer .btn-primary");
+    assert.dom(SETTINGS).doesNotExist("confirming closes the settings");
+  });
+
+  test("returns to the General tab when the URL is missing", async function (assert) {
+    pretender.put("/blog-editor/publications/280.json", () => {
+      assert.step("saved");
+      return response(publication);
+    });
+
+    await visit(TOPIC_URL);
+    await click(`${PANEL}__settings`);
+    await formKit(`${SETTINGS}__form`).field("path").fillIn("");
+    await openTab("seo");
+    await click(`${SETTINGS}__save`);
+
+    assert
+      .dom(`${SETTINGS}__form [role="tab"][aria-selected="true"]`)
+      .hasText("General", "the tab holding the missing field is shown");
+    assert
+      .dom(
+        `${SETTINGS}__form .form-kit__field[data-name="path"] .form-kit__errors`
+      )
+      .exists("the URL field explains what is wrong");
+    assert.verifySteps([], "nothing is saved");
+  });
+
+  test("still asks before discarding settings that failed to save", async function (assert) {
+    pretender.put("/blog-editor/publications/280.json", () =>
+      response(422, { errors: ["Path is already taken"] })
+    );
+
+    await visit(TOPIC_URL);
+    await click(`${PANEL}__settings`);
+    await formKit(`${SETTINGS}__form`).field("path").fillIn("a-taken-path");
+    await click(`${SETTINGS}__save`);
+    await click(".dialog-footer .btn-primary");
+    await click(`${SETTINGS} .modal-close`);
+
+    assert
+      .dom(".dialog-body")
+      .includesText(
+        "Discard your unsaved changes",
+        "the rejected edits still count as unsaved"
+      );
   });
 
   test("the public discussion topic explains where replies appear", async function (assert) {
@@ -510,5 +769,108 @@ acceptance("Blog publication panel", function (needs) {
     assert
       .dom(`${PANEL}__changed`)
       .includesText("Body", "drift since the frozen revision is still listed");
+  });
+});
+
+acceptance("Blog publication panel with several blogs", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ blog_enabled: true });
+  needs.site({
+    blogs: [
+      {
+        id: 1,
+        name: "The blog",
+        is_default: true,
+        base_url: "https://blog.example.com",
+        category_id: 3,
+        path_format: "/{slug}",
+      },
+      {
+        id: 2,
+        name: "Engineering",
+        is_default: false,
+        base_url: "https://blog.example.com/blog/engineering",
+        category_id: 4,
+        path_format: "/{year}/{slug}",
+      },
+    ],
+  });
+
+  let publication;
+
+  needs.hooks.beforeEach(() => {
+    publication = {
+      id: 280,
+      role: "draft",
+      status: "draft",
+      title: "An unfinished story",
+      path: "/an-unfinished-story",
+      url: "https://blog.example.com/an-unfinished-story",
+      excerpt: "",
+      meta_description: "",
+      canonical_url: "",
+      featured: false,
+      changes: [],
+      draft_updated_at: "2026-09-01T10:00:00Z",
+      source_topic_id: 280,
+      source_url: TOPIC_URL,
+      preview_url: "/blog-editor/preview/280",
+      published: false,
+      live: false,
+      draft: true,
+      can_publish: true,
+      review_feedback_count: 0,
+      blog_id: 1,
+      can_change_blog: true,
+    };
+    pretender.get("/t/280.json", () => {
+      const topic = cloneJSON(topicFixtures["/t/280/1.json"]);
+      topic.blog_publication = publication;
+      return response(topic);
+    });
+    pretender.get("/blog-editor/publications/280.json", () =>
+      response(publication)
+    );
+  });
+
+  test("moves a draft to another blog from its settings", async function (assert) {
+    let savedBlogId;
+    pretender.put("/blog-editor/publications/280.json", (request) => {
+      savedBlogId = new URLSearchParams(request.requestBody).get(
+        "publication[blog_id]"
+      );
+      publication = { ...publication, blog_id: 2 };
+      return response(publication);
+    });
+
+    await visit(TOPIC_URL);
+    await click(`${PANEL}__settings`);
+    assert
+      .dom(`${SETTINGS}__form .form-kit__before-input`)
+      .hasText(
+        "/",
+        "a blog on its own domain has no path before the article's"
+      );
+    await formKit(`${SETTINGS}__form`).field("blog_id").select(2);
+    assert
+      .dom(`${SETTINGS}__form .form-kit__before-input`)
+      .hasText(
+        "/blog/engineering/",
+        "choosing another blog shows that blog's path"
+      );
+    await click(`${SETTINGS}__save`);
+
+    assert.strictEqual(savedBlogId, "2", "the chosen blog is saved");
+  });
+
+  test("hides the blog choice once the article has a discussion", async function (assert) {
+    publication = { ...publication, can_change_blog: false };
+
+    await visit(TOPIC_URL);
+    await click(`${PANEL}__settings`);
+
+    assert
+      .dom(`${SETTINGS}__form [name="blog_id"]`)
+      .doesNotExist("a published article stays on its blog");
   });
 });

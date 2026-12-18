@@ -68,7 +68,7 @@ module DiscourseAi
             {
               tool_result: {
                 tool_use_id: raw_message[:id],
-                content: [{ json: JSON.parse(raw_message[:content]) }],
+                content: [{ json: Prompt.tool_result_json(raw_message[:content]) }],
               },
             },
           ]

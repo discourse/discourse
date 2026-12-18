@@ -28,6 +28,40 @@ describe Chat::Publisher do
       end
     end
 
+    context "when the message is a broadcasted thread reply" do
+      fab!(:thread) { Fabricate(:chat_thread, channel: channel) }
+
+      before do
+        channel.update!(threading_enabled: true)
+        message_1.update!(thread: thread)
+        message_2.update!(thread: thread, broadcasted: true)
+      end
+
+      it "publishes deletes to both the thread bus and the channel bus" do
+        publishes = MessageBus.track_publish { described_class.publish_delete!(channel, message_2) }
+
+        thread_publish =
+          publishes.find { |p| p.channel == "/chat/#{channel.id}/thread/#{thread.id}" }
+        channel_publish = publishes.find { |p| p.channel == "/chat/#{channel.id}" }
+
+        expect(thread_publish.data["type"]).to eq("delete")
+        expect(channel_publish.data["type"]).to eq("delete")
+      end
+
+      context "when threading is disabled after the broadcast" do
+        before { channel.update!(threading_enabled: false) }
+
+        it "publishes the delete without touching the thread bus" do
+          publishes =
+            MessageBus.track_publish { described_class.publish_delete!(channel, message_2) }
+          channels = publishes.map(&:channel)
+
+          expect(channels).to include("/chat/#{channel.id}")
+          expect(channels).not_to include("/chat/#{channel.id}/thread/#{thread.id}")
+        end
+      end
+    end
+
     context "when the message is in a thread and the channel has threading_enabled" do
       before do
         thread = Fabricate(:chat_thread, channel: channel)
@@ -215,6 +249,66 @@ describe Chat::Publisher do
     end
   end
 
+  it "publishes a broadcast reply only in the channel when a forced thread is missing its original" do
+    channel.update!(threading_enabled: false)
+    thread = Fabricate(:chat_thread, channel: channel, force: true)
+    message_1.update!(thread: thread, broadcasted: true)
+    thread.original_message.delete
+    message_1.reload
+
+    events =
+      MessageBus.track_publish do
+        described_class.publish_new!(channel, message_1, nil)
+        described_class.publish_processed!(message_1)
+        described_class.publish_edit!(channel, message_1)
+        described_class.publish_refresh!(channel, message_1)
+        described_class.publish_restore!(channel, message_1)
+      end
+
+    root, other = events.partition { |event| event.channel == "/chat/#{channel.id}" }
+    expect(root.map { |event| event.data["type"] }).to contain_exactly(
+      "sent",
+      "processed",
+      "edit",
+      "refresh",
+      "restore",
+    )
+    expect(other.map(&:channel)).to eq(["/chat/#{channel.id}/new-messages"])
+    expect(other.first.data[:type]).to eq("channel")
+  end
+
+  it "delivers a hidden thread update to the category moderator" do
+    SiteSetting.enable_category_group_moderation = true
+    channel.update!(threading_enabled: true)
+    thread = Fabricate(:chat_thread, channel: channel)
+    message_1.update!(thread: thread)
+    thread.original_message.trash!
+    group = Fabricate(:group)
+    SiteSetting.chat_allowed_groups = group.id
+    group.add(message_1.user)
+    channel.chatable.category_moderation_groups.create!(group: group)
+
+    events = MessageBus.track_publish { described_class.publish_edit!(channel, message_1) }
+
+    expect(events.map(&:channel)).to eq(["/chat/#{channel.id}/thread/#{thread.id}"])
+    expect(events.first.user_ids).to include(message_1.user_id)
+  end
+
+  it "limits hidden thread updates in a direct message to participating moderators" do
+    participant = Fabricate(:moderator)
+    Fabricate(:moderator)
+    dm = Fabricate(:direct_message_channel, users: [participant, message_1.user])
+    dm.update!(threading_enabled: true)
+    thread = Fabricate(:chat_thread, channel: dm)
+    reply = Fabricate(:chat_message, chat_channel: dm, thread: thread)
+    thread.original_message.trash!
+
+    events = MessageBus.track_publish { described_class.publish_edit!(dm, reply) }
+
+    expect(events.map(&:channel)).to eq(["/chat/#{dm.id}/thread/#{thread.id}"])
+    expect(events.first.user_ids).to contain_exactly(participant.id)
+  end
+
   describe ".publish_new!" do
     let(:staged_id) { 999 }
 
@@ -230,10 +324,10 @@ describe Chat::Publisher do
             channel_id: channel.id,
             thread_id: nil,
             message:
-              Chat::MessageSerializer.new(
-                message_1,
-                { scope: Guardian.new(nil), root: false },
-              ).as_json,
+              Chat::MessageSerializer
+                .new(message_1, { scope: Guardian.new(nil), root: false })
+                .as_json
+                .merge(created_at: message_1.created_at.iso8601(3)),
           },
         )
       end
@@ -466,10 +560,10 @@ describe Chat::Publisher do
               thread_id: thread.id,
               force_thread: false,
               message:
-                Chat::MessageSerializer.new(
-                  message_1,
-                  { scope: Guardian.new(nil), root: false },
-                ).as_json,
+                Chat::MessageSerializer
+                  .new(message_1, { scope: Guardian.new(nil), root: false })
+                  .as_json
+                  .merge(created_at: message_1.created_at.iso8601(3)),
             },
           )
         end

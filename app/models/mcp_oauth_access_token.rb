@@ -28,6 +28,38 @@ class McpOauthAccessToken < ActiveRecord::Base
     raw
   end
 
+  def self.usage_by_authorization_id(authorization_ids)
+    authorization_ids = Array(authorization_ids)
+    return {} if authorization_ids.empty?
+
+    token_counts =
+      usable
+        .where(mcp_oauth_authorization_id: authorization_ids)
+        .group(:mcp_oauth_authorization_id)
+        .count
+    last_used_ats = last_used_at_by_authorization_id(authorization_ids)
+
+    authorization_ids.to_h do |id|
+      [id, { token_count: token_counts.fetch(id, 0), last_used_at: last_used_ats[id] }]
+    end
+  end
+
+  def self.last_used_at_by_authorization_id(authorization_ids)
+    latest_use = <<~SQL.squish
+      (
+        SELECT tokens.last_used_at
+        FROM mcp_oauth_access_tokens tokens
+        WHERE tokens.mcp_oauth_authorization_id = mcp_oauth_authorizations.id
+          AND tokens.last_used_at IS NOT NULL
+        ORDER BY tokens.last_used_at DESC
+        LIMIT 1
+      )
+    SQL
+
+    McpOauthAuthorization.where(id: authorization_ids).pluck(:id, Arel.sql(latest_use)).to_h
+  end
+  private_class_method :last_used_at_by_authorization_id
+
   def touch_last_used!
     update_column(:last_used_at, Time.zone.now) if last_used_at.nil? || last_used_at < 1.minute.ago
   end
@@ -53,6 +85,8 @@ end
 #
 # Indexes
 #
+#  idx_mcp_access_tokens_on_authorization_and_expiry            (mcp_oauth_authorization_id,revoked_at,expires_at)
+#  idx_mcp_access_tokens_on_authorization_and_last_used         (mcp_oauth_authorization_id,last_used_at)
 #  index_mcp_oauth_access_tokens_on_mcp_oauth_authorization_id  (mcp_oauth_authorization_id)
 #  index_mcp_oauth_access_tokens_on_token_hash                  (token_hash) UNIQUE
 #  index_mcp_oauth_access_tokens_on_user_id_and_revoked_at      (user_id,revoked_at)

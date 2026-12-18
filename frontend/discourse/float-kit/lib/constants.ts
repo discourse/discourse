@@ -104,6 +104,13 @@ export interface TooltipOptions {
    */
   ariaLabel: string | null;
 
+  /**
+   * The id of an element on the page whose text names the float's content, for a name that is
+   * already drawn (a caption beside the trigger). It takes precedence over `ariaLabel` and the
+   * trigger-derived name, on the positioned body and on the mobile modal alike.
+   */
+  ariaLabelledBy: string | null;
+
   /** Whether to render a directional arrow pointing at the trigger. */
   arrow: boolean;
 
@@ -292,6 +299,16 @@ export interface MenuOptions extends TooltipOptions {
 
   /** Whether to set the content's width to the trigger's width. */
   matchTriggerWidth: boolean;
+
+  /** Whether to cap the content's height at the room left on the side it opens on. */
+  constrainHeightToViewport: boolean;
+
+  /**
+   * Whether the content may also be shifted toward its trigger to stay on screen, not only along
+   * its side. A float too tall for its side is then pushed back over its trigger, so a float that
+   * caps its height turns this off.
+   */
+  crossAxisShift: boolean;
 }
 
 /** One action button rendered by the default toast. */
@@ -378,8 +395,12 @@ export interface ToastOptions {
   /** Whether to reposition automatically; an object passes floating-ui `autoUpdate` options. */
   autoUpdate: boolean | AutoUpdateOptions;
 
-  /** How long the toast stays open: a preset (`"short"`/`"long"`) or a number of milliseconds. */
-  duration: "short" | "long" | number;
+  /**
+   * How long the toast stays open: a preset, or a deprecated number of
+   * milliseconds. `"extra-long"` is for toasts that offer an action the reader
+   * needs time to take.
+   */
+  duration: "short" | "long" | "extra-long" | number;
 
   /** The component rendered as the toast body. */
   component: ToastComponent;
@@ -404,6 +425,7 @@ export const TOOLTIP: { options: TooltipOptions; portalOutletId: string } = {
   options: {
     animated: true,
     ariaLabel: null,
+    ariaLabelledBy: null,
     arrow: true,
     beforeTrigger: null,
     closeOnClickOutside: true,
@@ -441,6 +463,7 @@ export const MENU: { options: MenuOptions; portalOutletId: string } = {
   options: {
     animated: true,
     ariaLabel: null,
+    ariaLabelledBy: null,
     arrow: false,
     autofocus: false,
     focusTarget: null,
@@ -481,6 +504,8 @@ export const MENU: { options: MenuOptions; portalOutletId: string } = {
     class: null,
     matchTriggerMinWidth: false,
     matchTriggerWidth: false,
+    constrainHeightToViewport: false,
+    crossAxisShift: true,
     portalOutletElement: null,
   },
   portalOutletId: "d-menu-portal-outlet",

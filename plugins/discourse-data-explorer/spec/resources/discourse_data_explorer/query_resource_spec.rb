@@ -7,9 +7,10 @@ RSpec.describe DiscourseDataExplorer::QueryResource, type: :resource do
   it { is_expected.to declare_type(:queries) }
   it { is_expected.to declare_namespace("data-explorer") }
 
-  it { is_expected.to expose(:name, :description, :created_at, :last_run_at, :tags) }
+  it { is_expected.to expose(:name, :description, :tags).writable }
+  it { is_expected.to expose(:created_at, :last_run_at) }
   it { is_expected.to expose(:param_info, :is_default, :automatic_tags) }
-  it { is_expected.to expose(:sql).readable_by(admin.guardian).hidden_from(Guardian.new) }
+  it { is_expected.to expose(:sql).writable.readable_by(admin.guardian).hidden_from(Guardian.new) }
 
   it do
     is_expected.to expose(:dashboard_mountable, :dashboard_mounted).readable_by(
@@ -18,7 +19,8 @@ RSpec.describe DiscourseDataExplorer::QueryResource, type: :resource do
   end
 
   it { is_expected.to have_one(:user) }
-  it { is_expected.to have_many(:groups) }
+  it { is_expected.to have_one(:cached_result) }
+  it { is_expected.to have_many(:groups).writable }
 
   it { is_expected.to sort_on(:name, :last_run_at, "user.username") }
   it { is_expected.to sort_by_default(last_run_at: :desc) }

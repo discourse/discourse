@@ -18,6 +18,9 @@ sl:
           cross_list_primary: "Primarna"
         colors:
           title: "Barve"
+        design_variables:
+          type: "Tip"
+          default: "Privzeto"
         categories:
           title: "Kategorije"
         navigation:
@@ -43,6 +46,9 @@ sl:
             weekly: "Tedensko"
             monthly: "Mesečno"
             never: "Nikoli"
+        pill:
+          neutral: "Jutri"
+          category_name: "Osebje"
         tooltips:
           description: "Opis"
           header: "Glava"

@@ -9,6 +9,10 @@ module DiscourseAi
         class << self
           attr_accessor :parent_agent_id_value, :allowed_agents_value
 
+          def upfront?
+            true
+          end
+
           def class_instance(parent_agent_id, agents)
             catalog =
               agents.each_with_object({}) do |agent, result|
@@ -101,13 +105,7 @@ module DiscourseAi
         def invoke
           @result =
             SubagentRunner
-              .new(
-                parent_agent: agent,
-                child_id: agent_id,
-                prompt: prompt,
-                context: context,
-                parent_llm: llm,
-              )
+              .new(parent_agent: agent, child_id: agent_id, prompt: prompt, context: context)
               .run { |delegated_prompt| yield(delegated_prompt) if block_given? }
         end
 

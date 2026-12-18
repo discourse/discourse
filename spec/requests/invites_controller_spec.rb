@@ -407,10 +407,10 @@ RSpec.describe InvitesController do
       expect(response.body).to include(I18n.t("invite.expired", base_url: Discourse.base_url))
     end
 
-    it "stores the invite key in the server session if invite exists" do
+    it "does not store the invite key in the server session" do
       get "/invites/#{invite.invite_key}"
       expect(response.status).to eq(200)
-      expect(server_session["invite-key"]).to eq(invite.invite_key)
+      expect(server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY]).to be_nil
     end
 
     it "returns error if invite has already been redeemed" do
@@ -441,6 +441,86 @@ RSpec.describe InvitesController do
           base_url: Discourse.base_url,
         ),
       )
+    end
+  end
+
+  describe "#sso" do
+    fab!(:invite)
+
+    before do
+      SiteSetting.discourse_connect_url = "http://example.com/discourse_sso"
+      SiteSetting.discourse_connect_secret = "shjkfdhsfkjh"
+      SiteSetting.enable_discourse_connect = true
+    end
+
+    it "stores the invite key in the server session and redirects to the SSO flow" do
+      post "/invites/#{invite.invite_key}/sso"
+
+      expect(response).to redirect_to("/session/sso")
+      expect(server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY]).to eq(
+        invite.invite_key,
+      )
+    end
+
+    it "does not store the invite key when the invite is not redeemable" do
+      invite.update!(expires_at: 1.day.ago)
+
+      post "/invites/#{invite.invite_key}/sso"
+
+      expect(response).to redirect_to("/invites/#{invite.invite_key}")
+      expect(server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY]).to be_nil
+    end
+
+    it "does not store the invite key when the invite does not exist" do
+      post "/invites/missing/sso"
+
+      expect(response.status).to eq(404)
+      expect(server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY]).to be_nil
+    end
+
+    it "is not available when DiscourseConnect is disabled" do
+      SiteSetting.enable_discourse_connect = false
+
+      post "/invites/#{invite.invite_key}/sso"
+
+      expect(response.status).to eq(404)
+      expect(server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY]).to be_nil
+    end
+
+    it "does not store the invite key when new registrations are disabled" do
+      SiteSetting.allow_new_registrations = false
+
+      get "/invites/#{invite.invite_key}"
+      expect(response.status).to eq(200)
+      expect(response.body).to have_tag(:body, with: { class: "no-ember" })
+      expect(response.body).to include(I18n.t("login.new_registrations_disabled"))
+
+      post "/invites/#{invite.invite_key}/sso"
+      expect(response.status).to eq(200)
+      expect(response.body).to have_tag(:body, with: { class: "no-ember" })
+      expect(response.body).to include(I18n.t("login.new_registrations_disabled"))
+      expect(server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY]).to be_nil
+    end
+
+    it "is rate limited" do
+      RateLimiter.any_instance.expects(:performed!).raises(RateLimiter::LimitExceeded.new(60))
+
+      post "/invites/#{invite.invite_key}/sso"
+
+      expect(response.status).to eq(429)
+      expect(server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY]).to be_nil
+    end
+
+    context "with forgery protection enabled" do
+      before { ActionController::Base.allow_forgery_protection = true }
+      after { ActionController::Base.allow_forgery_protection = false }
+
+      it "requires a CSRF token" do
+        post "/invites/#{invite.invite_key}/sso"
+
+        expect(response.status).to eq(403)
+        expect(server_session[SessionController::DISCOURSE_CONNECT_INVITE_KEY]).to be_nil
+      end
     end
   end
 
@@ -771,14 +851,6 @@ RSpec.describe InvitesController do
 
         expect(response.status).to eq(200)
         expect(Invite.last.max_redemptions_allowed).to eq(1)
-      end
-
-      it "fails when enable_invite_modal_with_roles is disabled" do
-        SiteSetting.enable_invite_modal_with_roles = false
-        sign_in(admin)
-
-        post "/invites.json", params: { email: "test@example.com", is_admin: "true" }
-        expect(response.status).to eq(403)
       end
 
       it "fails for moderators and regular users" do
@@ -1293,6 +1365,20 @@ RSpec.describe InvitesController do
           expect(response.status).to eq(200)
           expect(Jobs::InviteEmail.jobs.size).to eq(1)
         end
+
+        it "counts an email change towards max_invites_per_day" do
+          SiteSetting.max_invites_per_day = 2
+          sign_in(user)
+          invite = Fabricate(:invite, invited_by: user, email: "first@example.com")
+
+          put "/invites/#{invite.id}.json", params: { email: "second@example.com" }
+          expect(response.status).to eq(200)
+
+          put "/invites/#{invite.id}.json", params: { email: "third@example.com" }
+          expect(response.status).to eq(429)
+          expect(invite.reload.email).to eq("second@example.com")
+          expect(Jobs::InviteEmail.jobs.size).to eq(1)
+        end
       end
 
       context "when allow_email_invites is disabled" do
@@ -1328,6 +1414,23 @@ RSpec.describe InvitesController do
             expect(response).to have_http_status :unprocessable_entity
             expect(body).to match(/There was a problem with your request./)
           end
+        end
+      end
+
+      context "when the invite was redeemed by another member" do
+        fab!(:redeemer) { Fabricate(:user, email: "redeemer@example.com") }
+        fab!(:link_invite) { Fabricate(:invite, invited_by: user, email: nil) }
+
+        it "refuses to change the email to the redeemer's address" do
+          sign_in(redeemer)
+          put "/invites/show/#{link_invite.invite_key}.json"
+          expect(response.status).to eq(200)
+
+          sign_in(user)
+          put "/invites/#{link_invite.id}.json", params: { email: redeemer.email }
+
+          expect(response.status).to eq(422)
+          expect(link_invite.reload.email).to be_blank
         end
       end
 
@@ -1736,6 +1839,56 @@ RSpec.describe InvitesController do
             end
           end
         end
+      end
+    end
+
+    context "with user fields" do
+      fab!(:invite)
+
+      fab!(:dropdown_field) do
+        Fabricate(:user_field, field_type: "dropdown", requirement: "optional").tap do |field|
+          field.user_field_options.create!(value: "Engineering")
+          field.user_field_options.create!(value: "Sales")
+        end
+      end
+
+      fab!(:multiselect_field) do
+        Fabricate(:user_field, field_type: "multiselect", requirement: "optional").tap do |field|
+          field.user_field_options.create!(value: "Axe")
+          field.user_field_options.create!(value: "Sword")
+        end
+      end
+
+      it "ignores dropdown and multiselect values that are not configured options" do
+        put "/invites/show/#{invite.invite_key}.json",
+            params: {
+              user_custom_fields: {
+                dropdown_field.id.to_s => "Staff",
+                multiselect_field.id.to_s => %w[Axe Juice Sword],
+              },
+            }
+
+        expect(response.status).to eq(200)
+
+        user_fields = User.find_by_email(invite.email).user_fields
+        expect(user_fields[dropdown_field.id.to_s]).to be_nil
+        expect(user_fields[multiselect_field.id.to_s]).to eq(%w[Axe Sword])
+      end
+
+      it "keeps dropdown and multiselect values that are configured options" do
+        put "/invites/show/#{invite.invite_key}.json",
+            params: {
+              user_custom_fields: {
+                dropdown_field.id.to_s => "Sales",
+                multiselect_field.id.to_s => %w[Axe Sword],
+              },
+            }
+
+        expect(response.status).to eq(200)
+
+        user_fields = User.find_by_email(invite.email).user_fields
+        expect(user_fields[dropdown_field.id.to_s]).to eq("Sales")
+        expect(user_fields[multiselect_field.id.to_s]).to eq(%w[Axe Sword])
       end
     end
 
@@ -2298,7 +2451,8 @@ RSpec.describe InvitesController do
     end
 
     context "while logged in" do
-      fab!(:user) { sign_in(Fabricate(:user)) }
+      before { sign_in(user) }
+
       fab!(:invite) { Fabricate(:invite, invited_by: user) }
       fab!(:another_invite) { Fabricate(:invite, email: "last_name@example.com") }
 
@@ -2328,6 +2482,17 @@ RSpec.describe InvitesController do
         post "/invites/reinvite.json", params: { email: invite.email }
         expect(response.status).to eq(422)
         expect(response.parsed_body["errors"]).to include(I18n.t("invite.email_invites_disabled"))
+      end
+
+      it "does not revive an expired invite when the user can no longer invite" do
+        SiteSetting.invite_allowed_groups = Group::AUTO_GROUPS[:staff]
+        invite.update_columns(expires_at: 1.day.ago)
+
+        post "/invites/reinvite.json", params: { email: invite.email }
+
+        expect(response.status).to eq(403)
+        expect(invite.reload).not_to be_redeemable
+        expect(Jobs::InviteEmail.jobs.size).to eq(0)
       end
     end
   end
@@ -2485,7 +2650,7 @@ RSpec.describe InvitesController do
         expect(user.locale).to eq("de")
 
         user2 = User.where(staged: true).find_by_email("test2@example.com")
-        expect(user2.locale).to eq("pl")
+        expect(user2.locale).to eq("pl_PL")
       end
 
       it "strips arbitrary CSV header columns that are not allowed" do

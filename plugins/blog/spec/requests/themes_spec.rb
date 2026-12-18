@@ -57,7 +57,7 @@ RSpec.describe "Blog themes", type: :request do
     expect(response.body).to include('class="blog__header"')
   end
 
-  it "keeps authenticated editorial previews and feeds independent of custom templates" do
+  it "renders editorial previews with the active theme's templates, but not its JavaScript" do
     drafts = Fabricate(:private_category, group: Group[:staff])
     SiteSetting.blog_drafts_category = drafts.id
     private_topic = Fabricate(:topic, category: drafts, user: admin)
@@ -65,8 +65,9 @@ RSpec.describe "Blog themes", type: :request do
     theme =
       create_blog_theme(
         attributes.stringify_keys.merge(
-          "template_article" => "CUSTOM ARTICLE",
-          "template_layout" => "CUSTOM LAYOUT",
+          "template_article" => "<div data-custom-article>{{ article.body_html }}</div>",
+          "template_layout" => "<div data-custom-layout>{{ content_html }}</div>",
+          "javascript" => "window.blogOnly = true;",
         ),
         user: admin,
       )
@@ -74,8 +75,19 @@ RSpec.describe "Blog themes", type: :request do
     get "https://test.localhost/session/#{admin.encoded_username}/become"
     get "https://test.localhost/blog-editor/preview/#{private_topic.id}"
     expect(response.status).to eq(200)
+    html = Nokogiri.HTML5(response.body)
+    expect(html.at_css("[data-custom-layout] [data-custom-article]").inner_html).to include(
+      private_post.cooked,
+    )
+    expect(html.at_css("script[data-blog-custom-script]")).to be_nil
+
+    get "https://test.localhost/blog-editor/preview/#{private_topic.id}",
+        params: {
+          blog_safe_mode: 1,
+        }
     expect(response.body).to include(private_post.cooked)
-    expect(response.body).not_to include("CUSTOM ARTICLE", "CUSTOM LAYOUT")
+    expect(response.body).not_to include("data-custom-layout", "data-custom-article")
+
     get "https://blog.example.com/feed.xml"
     expect(response.status).to eq(200)
     expect(Nokogiri.XML(response.body).at_xpath("/rss/channel")).to be_present
@@ -114,19 +126,9 @@ RSpec.describe "Blog themes", type: :request do
     expect(response.body).not_to include(private_topic.title, first_post.raw)
   end
 
-  describe "Discourse Blog reference theme" do
-    let(:reference_theme) do
-      root = Rails.root.join("plugins/blog/branding/discourse-blog")
-      values =
-        JSON.parse(File.read(root.join("blog-theme.json"))).merge(
-          "css" => File.read(root.join("blog.css")),
-          "javascript" => "",
-        )
-      Blog::TemplateRenderer::PAGES.each do |page|
-        values["template_#{page}"] = File.read(root.join("templates/#{page}.liquid"))
-      end
-      create_blog_theme(values, user: admin)
-    end
+  # `block` is the theme's root BEM block.
+  shared_examples "a bundled theme" do |id, block|
+    let(:reference_theme) { Blog::ThemePresets.find(id) }
 
     it "previews each page with the local identity and preserves the discussion and live theme" do
       publication =
@@ -138,8 +140,8 @@ RSpec.describe "Blog themes", type: :request do
           path: "/reference-story",
         )
       Blog::Path.create!(publication: publication, path: publication.path)
-      active = Blog::BlogTheme.active
-      token = Blog::ThemePreview.token_for(reference_theme)
+      active = Blog::BlogTheme.active_for(Blog::Instance.default_blog)
+      token = Blog::ThemePreview.token_for(reference_theme, blog: Blog::Instance.default_blog)
 
       {
         "/" => 200,
@@ -151,19 +153,21 @@ RSpec.describe "Blog themes", type: :request do
         get "https://blog.example.com#{path}", params: { blog_theme_preview: token }
         expect(response.status).to eq(status)
         document = Nokogiri.HTML5(response.body)
-        expect(document.css(".discourse-journal #main").size).to eq(1)
-        expect(document.at_css(".discourse-journal__brand").text).to include(SiteSetting.blog_title)
+        expect(document.css(".#{block} #main").size).to eq(1)
+        expect(document.at_css(".#{block}__brand").text).to include(
+          Blog::Instance.default_blog.name,
+        )
         expect(document.css("[data-template-diagnostic]")).to be_empty
         if path == publication.path
           expect(document.css("#discussion").size).to eq(1)
           expect(document.at_css(".blog-article__body").inner_html).to include(first_post.cooked)
         end
       end
-      expect(Blog::BlogTheme.active).to eq(active)
+      expect(Blog::BlogTheme.active_for(Blog::Instance.default_blog)).to eq(active)
     end
 
     it "renders an empty listing and carries the preview through archive searches" do
-      token = Blog::ThemePreview.token_for(reference_theme)
+      token = Blog::ThemePreview.token_for(reference_theme, blog: Blog::Instance.default_blog)
       get "https://blog.example.com/archive",
           params: {
             blog_theme_preview: token,
@@ -172,12 +176,118 @@ RSpec.describe "Blog themes", type: :request do
 
       expect(response.status).to eq(200)
       document = Nokogiri.HTML5(response.body)
-      expect(document.at_css(".discourse-journal__empty").text).to include(
-        I18n.t("blog.empty_title"),
-      )
+      expect(document.at_css(".#{block}__empty").text).to include(I18n.t("blog.empty_title"))
       expect(document.at_css('input[name="blog_theme_preview"]')["value"]).to eq(token)
       expect(document.at_css('input[name="q"]')["value"]).to eq("No matching article")
       expect(document.css("[data-template-diagnostic]")).to be_empty
+    end
+  end
+
+  describe "Discourse Blog preset" do
+    it_behaves_like "a bundled theme", "discourse-blog", "discourse-journal"
+
+    it "swaps the listing's archive link for a menu of the blog's tags" do
+      blog = Blog::Instance.default_blog
+      token = Blog::ThemePreview.token_for(Blog::ThemePresets.find("discourse-blog"), blog:)
+      toolbar = -> do
+        get "https://blog.example.com/", params: { blog_theme_preview: token }
+        Nokogiri.HTML5(response.body).at_css(".discourse-journal__toolbar")
+      end
+      expect(toolbar.call.at_css("> a").text).to include(I18n.t("blog.all_articles"))
+
+      topic.tags << Fabricate(:tag, name: "field-notes")
+      publication =
+        Blog::Publication.create!(
+          topic:,
+          discussion_topic: topic,
+          published: true,
+          published_at: 1.day.ago,
+          path: "/reference-story",
+        )
+      Blog::Path.create!(publication:, path: publication.path)
+
+      menu = toolbar.call.at_css("details")
+      expect(menu.at_css("summary").text).to eq(I18n.t("blog.tags"))
+      expect(menu.css("a").map(&:text)).to eq(["field-notes"])
+    end
+
+    context "with several articles" do
+      include_context "with a public blog"
+
+      it "shows more of the blog's articles below an article" do
+        article, other = Array.new(2) { publish_blog_article }
+        blog = Blog::Instance.default_blog
+        token = Blog::ThemePreview.token_for(Blog::ThemePresets.find("discourse-blog"), blog:)
+
+        get article.url, params: { blog_theme_preview: token }
+
+        band = Nokogiri.HTML5(response.body).at_css(".discourse-journal__related")
+        expect(band.css("h2 a").map(&:text)).to eq([other.article.title])
+      end
+    end
+  end
+
+  describe "Broadsheet preset" do
+    it_behaves_like "a bundled theme", "broadsheet", "broadsheet"
+  end
+
+  describe "presets" do
+    let(:preset) { Blog::ThemePresets.find("discourse-blog") }
+
+    before { get "https://test.localhost/session/#{admin.encoded_username}/become" }
+
+    it "lists presets before drafts and marks the built-in design active" do
+      draft = create_blog_theme(attributes, user: admin)
+
+      get "https://test.localhost/admin/plugins/blog/themes.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["themes"].map { |theme| theme["id"] }).to eq(
+        ["default", "broadsheet", "discourse-blog", draft["id"]],
+      )
+      expect(response.parsed_body["active"]["id"]).to eq("default")
+    end
+
+    it "serves an activated preset from the shipped files and can switch back to the default" do
+      post "https://test.localhost/admin/plugins/blog/themes/discourse-blog/activate.json",
+           params: {
+             revision: 1,
+           }
+      expect(response.status).to eq(200)
+
+      get "https://blog.example.com/blog-theme.css"
+      expect(response.body).to include("--blog-accent-color: #795ee8;", preset["css"])
+
+      post "https://test.localhost/admin/plugins/blog/themes/default/activate.json",
+           params: {
+             revision: 1,
+           }
+      expect(response.status).to eq(200)
+
+      get "https://blog.example.com/blog-theme.css"
+      expect(response.body).not_to include(preset["css"])
+      expect(Blog::BlogTheme.active_for(Blog::Instance.default_blog)["id"]).to eq("default")
+    end
+
+    it "falls back to the default when an active preset is no longer shipped" do
+      PluginStore.set(Blog::BlogTheme::STORE, "active", { "id" => "retired", "preset" => true })
+
+      expect(Blog::BlogTheme.active_for(Blog::Instance.default_blog)["id"]).to eq("default")
+    end
+
+    it "does not edit or delete presets" do
+      put "https://test.localhost/admin/plugins/blog/themes/discourse-blog.json",
+          params: {
+            theme: attributes,
+            revision: 1,
+          }
+      expect(response.status).to eq(404)
+
+      delete "https://test.localhost/admin/plugins/blog/themes/discourse-blog.json",
+             params: {
+               revision: 1,
+             }
+      expect(response.status).to eq(404)
     end
   end
 
@@ -194,7 +304,7 @@ RSpec.describe "Blog themes", type: :request do
       get "https://test.localhost/session/#{admin.encoded_username}/become"
       get "https://test.localhost/admin/plugins/blog/themes.json"
       expect(response.status).to eq(200)
-      expect(response.parsed_body["themes"]).to be_empty
+      expect(response.parsed_body["themes"]).to all(include("preset" => true))
       get "https://blog.example.com/admin/plugins/blog/themes.json"
       expect(response.status).to eq(404)
     end
@@ -224,6 +334,25 @@ RSpec.describe "Blog themes", type: :request do
       get "https://test.localhost/session/#{moderator.encoded_username}/become"
       get "https://test.localhost/admin/plugins/blog/themes/#{draft["id"]}.json"
       expect(response.status).to eq(403)
+    end
+
+    it "previews a theme on the blog the list is shown for" do
+      engineering =
+        Blog::Instance.create!(name: "Engineering", slug: "engineering", published: false)
+      get "https://test.localhost/session/#{admin.encoded_username}/become"
+
+      get "https://test.localhost/admin/plugins/blog/themes.json",
+          params: {
+            blog_id: engineering.id,
+          }
+      preview_url = response.parsed_body["themes"].first["preview_url"]
+
+      expect(preview_url).to start_with(
+        "#{Discourse.base_url}/blog/engineering/?blog_theme_preview=",
+      )
+      get preview_url
+      expect(response.status).to eq(200)
+      expect(response.body).to include("Engineering")
     end
 
     it "saves multiple drafts without changing readers, then explicitly activates a snapshot" do
@@ -280,10 +409,11 @@ RSpec.describe "Blog themes", type: :request do
            }
       expect(response.status).to eq(201)
       get "https://test.localhost/admin/plugins/blog/themes.json"
-      expect(response.parsed_body["themes"].map { |theme| theme["name"] }).to contain_exactly(
-        "Quiet draft",
-        "Another design",
-      )
+      expect(
+        response.parsed_body["themes"]
+          .reject { |theme| theme["preset"] }
+          .map { |theme| theme["name"] },
+      ).to contain_exactly("Quiet draft", "Another design")
       expect(response.parsed_body["active"]["revision"]).to eq(2)
     end
 
@@ -352,6 +482,91 @@ RSpec.describe "Blog themes", type: :request do
     end
   end
 
+  describe "when the site may not use custom themes" do
+    let!(:in_use) do
+      theme = create_blog_theme(attributes.stringify_keys, user: admin)
+      activate_blog_theme(theme, user: admin)
+      theme
+    end
+    let!(:spare) do
+      create_blog_theme(attributes.merge(name: "Spare draft").stringify_keys, user: admin)
+    end
+    let(:refusal) { [I18n.t("blog.themes.custom_unavailable")] }
+
+    before do
+      SiteSetting.blog_custom_themes_enabled = false
+      get "https://test.localhost/session/#{admin.encoded_username}/become"
+    end
+
+    it "refuses every way of making or changing a theme" do
+      requests = {
+        "/themes.json" => {
+          theme: attributes,
+        },
+        "/themes/import.json" => {
+          repository: "https://github.com/example/theme",
+        },
+        "/themes/#{spare["id"]}/pull.json" => {
+          revision: spare["revision"],
+        },
+        "/themes/#{spare["id"]}/activate.json" => {
+          revision: spare["revision"],
+        },
+        "/theme-authoring/preview.json" => {
+          theme: attributes,
+          page: "index",
+        },
+      }
+      requests.each do |path, params|
+        post "https://test.localhost/admin/plugins/blog#{path}", params: params
+        expect(response.status).to eq(403), path
+        expect(response.parsed_body["errors"]).to eq(refusal), path
+      end
+
+      put "https://test.localhost/admin/plugins/blog/themes/#{spare["id"]}.json",
+          params: {
+            theme: attributes.merge(css: ".blog { color: red; }"),
+            revision: spare["revision"],
+          }
+      expect(response.status).to eq(403)
+
+      get "https://test.localhost/admin/plugins/blog/themes/#{spare["id"]}/export"
+      Tempfile.create(%w[blog-theme .zip]) do |file|
+        file.binmode
+        file.write(response.body)
+        file.flush
+        post "https://test.localhost/admin/plugins/blog/themes/import.json",
+             params: {
+               file: Rack::Test::UploadedFile.new(file.path, "application/zip"),
+             }
+      end
+      expect(response.status).to eq(403)
+      expect(Blog::BlogTheme.all.map { _1["id"] }).to contain_exactly(in_use["id"], spare["id"])
+    end
+
+    it "keeps the theme in use, the built-in designs, and exporting and deleting" do
+      expect(Blog::BlogTheme.active_for(Blog::Instance.default_blog)["id"]).to eq(in_use["id"])
+
+      get "https://test.localhost/admin/plugins/blog/themes/#{spare["id"]}/export"
+      expect(response.status).to eq(200)
+
+      delete "https://test.localhost/admin/plugins/blog/themes/#{spare["id"]}.json",
+             params: {
+               revision: spare["revision"],
+             }
+      expect(response.status).to eq(204)
+
+      post "https://test.localhost/admin/plugins/blog/themes/#{Blog::ThemePresets::DEFAULT_ID}/activate.json",
+           params: {
+             revision: 1,
+           }
+      expect(response.status).to eq(200)
+      expect(Blog::BlogTheme.active_for(Blog::Instance.default_blog)["id"]).to eq(
+        Blog::ThemePresets::DEFAULT_ID,
+      )
+    end
+  end
+
   describe "ZIP endpoints" do
     it "exports the saved draft and imports the download as a new inactive draft" do
       get "https://test.localhost/session/#{admin.encoded_username}/become"
@@ -379,7 +594,62 @@ RSpec.describe "Blog themes", type: :request do
       expect(response.parsed_body["name"]).to eq(theme["name"])
       expect(response.parsed_body["id"]).not_to eq(theme["id"])
       expect(response.parsed_body["source"]).to be_nil
-      expect(Blog::BlogTheme.active["id"]).to be_nil
+      expect(Blog::BlogTheme.active_for(Blog::Instance.default_blog)["id"]).to eq(
+        Blog::ThemePresets::DEFAULT_ID,
+      )
+    end
+
+    it "imports a theme's fonts and images and serves them to its stylesheet and templates" do
+      get "https://test.localhost/session/#{admin.encoded_username}/become"
+      files = {
+        "blog-theme.json" =>
+          attributes
+            .slice(:name, :accent_color, :paper_color, :ink_color)
+            .merge(version: 2)
+            .to_json,
+        "blog.css" => '@font-face { font-family: Body; src: url("assets/fonts/body.woff2"); }',
+        "templates/layout.liquid" => '<img src="{{ assets["logo.png"] }}">{{ content_html }}',
+        "assets/fonts/body.woff2" => "font bytes",
+        "assets/logo.png" => "image bytes",
+      }
+      archive =
+        Zip::OutputStream.write_buffer do |zip|
+          files.each do |name, content|
+            zip.put_next_entry(name)
+            zip.write(content)
+          end
+        end
+
+      Tempfile.create(%w[blog-theme .zip]) do |file|
+        file.binmode
+        file.write(archive.string)
+        file.flush
+        post "https://test.localhost/admin/plugins/blog/themes/import.json",
+             params: {
+               file: Rack::Test::UploadedFile.new(file.path, "application/zip"),
+             }
+      end
+
+      expect(response.status).to eq(201)
+      theme = response.parsed_body
+      expect(theme["assets"]).to eq(%w[fonts/body.woff2 logo.png])
+      urls = Blog::ThemeAssets.urls(Blog::BlogTheme.find(theme["id"]))
+
+      post "https://test.localhost/admin/plugins/blog/themes/#{theme["id"]}/activate.json",
+           params: {
+             revision: theme["revision"],
+           }
+      get "https://blog.example.com/"
+      html = Nokogiri.HTML5(response.body)
+      expect(html.at_css("img")["src"]).to eq(urls["logo.png"])
+      get html.at_css('link[href*="blog-theme.css"]')["href"]
+      expect(response.body).to include(%(src: url("#{urls["fonts/body.woff2"]}")))
+
+      get "https://test.localhost/admin/plugins/blog/themes/#{theme["id"]}/export"
+      Zip::File.open_buffer(response.body) do |zip|
+        expect(zip.read("assets/fonts/body.woff2")).to eq("font bytes".b)
+        expect(zip.read("assets/logo.png")).to eq("image bytes".b)
+      end
     end
 
     it "restricts imports and exports to admins on the discussion host" do
@@ -565,7 +835,8 @@ RSpec.describe "Blog themes", type: :request do
       get draft["preview_url"]
       expect(response.status).to eq(404)
       get "https://test.localhost/admin/plugins/blog/themes.json"
-      url = response.parsed_body["themes"].first["preview_url"]
+      url =
+        response.parsed_body["themes"].find { |theme| theme["id"] == draft["id"] }["preview_url"]
       get url
       expect(response.status).to eq(200)
       put "https://test.localhost/admin/plugins/blog/themes/#{draft["id"]}.json",

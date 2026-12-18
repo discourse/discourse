@@ -14,7 +14,12 @@ hu:
     about: Névjegy
     community: Közösség
     preview: Előnézet
+    tags: címkék
+    author: Szerző
     search: Keresés
+    search_placeholder: "Keresés…"
     replies:
       one: "%{count} válasz"
       other: "%{count} válasz"
+    themes:
+      default: Alapértelmezett

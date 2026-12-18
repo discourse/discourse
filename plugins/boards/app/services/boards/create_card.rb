@@ -19,13 +19,16 @@ module Boards
 
       validates :board_id, presence: true
       validates :column_id, presence: true
+      validates :notes, length: { maximum: ::Boards::Card::MAX_NOTES_LENGTH }, allow_nil: true
     end
 
     model :board
     policy :can_write
-    model :column
 
-    transaction do
+    transaction(requires_new: true) do
+      step :lock_board
+      policy :can_write
+      model :column
       step :create_card
       step :create_card_history
     end
@@ -40,13 +43,19 @@ module Boards
       guardian.can_write_board?(board)
     end
 
+    def lock_board(board:)
+      board.lock_for_card_changes!
+    end
+
     def fetch_column(board:, params:)
       board.columns.find_by(id: params.column_id)
     end
 
     def create_card(board:, column:, params:, guardian:, options:)
       context[:card] = if params.topic_id.present?
-        build_topic_card(board, column, params, guardian, options:)
+        card = build_topic_card(board, column, params, guardian, options:)
+        TopicSync.enforce_column_retention!(card:, column:)
+        card
       else
         build_floater_card(board, column, params, guardian)
       end
@@ -69,7 +78,7 @@ module Boards
         raise Discourse::InvalidParameters.new(I18n.t("boards.errors.category_definition_topic"))
       end
 
-      Card.transaction do
+      Card.transaction(requires_new: true) do
         constraint_fix = options.constraint_fix.presence || context[:constraint_fix]
 
         if constraint_fix.present?
@@ -128,6 +137,7 @@ module Boards
           card_type: :floater,
           title: params.title,
           notes: params.notes,
+          notes_editor_id: guardian.user.id,
           tag_ids:,
           assigned_to: resolve_assignee(params.assigned_to_name, guardian),
           created_by_id: guardian.user.id,

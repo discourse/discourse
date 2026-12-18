@@ -14,10 +14,34 @@ describe "Simplified Category Creation" do
   before { sign_in(admin) }
 
   describe "Selecting category type when setting up a new category" do
-    it "automatically skips category type selection when only one type (discussion) is available" do
+    it "checks stored names under each parent even when the site displays translations" do
+      SiteSetting.content_localization_supported_locales = "en|fr"
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.lazy_load_categories_groups = ""
+      parent = Fabricate(:category, name: "Discussion", locale: "fr")
+      Fabricate(:category_localization, category: parent, name: "General Chat", locale: "en")
+      child = Fabricate(:category, parent_category: parent, name: "Débat", locale: "fr")
+      Fabricate(:category_localization, category: child, name: "Discussion", locale: "en")
+
       category_page.visit_new_category
-      expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "discussion"))
+
       expect(page).to have_current_path("/new-category/general")
+      expect(form.field("name").value).to eq("")
+      parent_chooser = PageObjects::Components::SelectKit.new(".category-chooser")
+      parent_chooser.expand
+      parent_chooser.select_row_by_value(parent.id)
+      expect(parent_chooser).to have_selected_name("General Chat")
+      expect(form.field("name")).to have_value("Discussion")
+    end
+
+    it "leaves the name blank when a category with that name has not been loaded" do
+      SiteSetting.lazy_load_categories_groups = Group::AUTO_GROUPS[:everyone].to_s
+      Fabricate(:category, name: "discussion")
+
+      category_page.visit_new_category
+
+      expect(page).to have_current_path("/new-category/general")
+      expect(form.field("name").value).to eq("")
     end
 
     context "when multiple types are available" do
@@ -44,42 +68,74 @@ describe "Simplified Category Creation" do
         expect(category_type_card).to have_type_card("mock_type")
         expect(category_type_card).to have_type_card("discussion")
 
+        accent = category_type_card.icon_color("discussion")
         category_type_card.find_type_card("discussion").click
+        expect(category_page).to have_style_icon("paragraph", color: accent)
         expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "discussion"))
         expect(page).to have_current_path("/new-category/general")
+      end
+
+      it "keeps the category type tab open when collapsing advanced settings" do
+        category_page.visit_new_category
+        category_type_card.find_type_card("mock_type").click
+        find(".edit-category-mock_type a").click
+        category_page.toggle_advanced_settings
+        expect(page).to have_css(".edit-category-security")
+
+        category_page.toggle_advanced_settings
+
+        expect(page).to have_no_css(".edit-category-security")
+        expect(page).to have_current_path("/new-category/mock_type")
       end
     end
   end
 
   describe "General Tab" do
-    it "creates a basic category with name and color" do
+    it "skips type selection when only discussion is available and creates a category with name and color" do
       category_page.visit_new_category
+      expect(page).to have_current_path("/new-category/general")
+      expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "discussion"))
+      expect(page).to have_no_css(".category-type-selector")
 
       form.field("name").fill_in("Test Category")
-      form.field("color").fill_in("FF5733")
+      category_page.set_style_color("FF5733")
       category_page.save_settings
 
+      expect(page).to have_no_current_path("/new-category/general")
       created_category = Category.find_by(name: "Test Category")
       expect(created_category).to be_present
-      expect(created_category.color).to eq("FF5733")
+      expect(created_category.color).to eq("ff5733")
     end
 
-    it "edits an existing category name" do
+    it "rejects invalid color, saves the name and corrected color, then shows advanced tabs" do
       category_page.visit_general(category)
+
+      category_page.set_style_color("GGGGGG")
+      category_page.save_settings
+
+      expect(form.field("style_type")).to have_errors(
+        I18n.t("js.category.color_validations.non_hexdecimal"),
+      )
+
+      category_page.set_style_color(category.color)
 
       form.field("name").fill_in("Updated Name")
       category_page.save_settings
 
+      expect(toasts).to have_success(I18n.t("js.saved"))
       expect(category.reload.name).to eq("Updated Name")
-    end
+      toasts.close_button.click
+      expect(toasts).to have_no_message
 
-    it "changes category color" do
-      category_page.visit_general(category)
-
-      form.field("color").fill_in("123ABC")
+      category_page.set_style_color("123ABC")
       category_page.save_settings
 
-      expect(category.reload.color).to eq("123ABC")
+      expect(toasts).to have_success(I18n.t("js.saved"))
+      expect(category.reload.color).to eq("123abc")
+
+      category_page.toggle_advanced_settings
+      expect(page).to have_css(".edit-category-security")
+      expect(page).to have_css(".edit-category-settings")
     end
 
     it "selects a parent category" do
@@ -91,6 +147,7 @@ describe "Simplified Category Creation" do
       parent_chooser.select_row_by_value(parent_category.id)
       category_page.save_settings
 
+      expect(toasts).to have_success(I18n.t("js.saved"))
       expect(category.reload.parent_category_id).to eq(parent_category.id)
     end
 
@@ -129,26 +186,6 @@ describe "Simplified Category Creation" do
       expect(page).to have_no_content(I18n.t("js.category.permissions.specific_groups_have_access"))
     end
 
-    it "shows error when color is invalid" do
-      category_page.visit_general(category)
-
-      form.field("color").fill_in("GGGGGG")
-      category_page.save_settings
-
-      expect(form.field("color")).to have_errors(
-        I18n.t("js.category.color_validations.non_hexdecimal"),
-      )
-    end
-
-    it "shows advanced tabs when toggled" do
-      category_page.visit_general(category)
-
-      category_page.toggle_advanced_settings
-
-      expect(page).to have_css(".edit-category-security")
-      expect(page).to have_css(".edit-category-settings")
-    end
-
     it "preserves permission types when adding a new access group on general tab" do
       group2 = Fabricate(:group)
 
@@ -178,7 +215,7 @@ describe "Simplified Category Creation" do
       )
     end
 
-    it "automatically switches to private when selecting a restricted parent" do
+    it "switches to private and shows inherited groups when selecting a restricted parent" do
       restricted_parent =
         Fabricate(:category, name: "Restricted Parent", permissions: { group.name => :full })
 
@@ -189,75 +226,51 @@ describe "Simplified Category Creation" do
       parent_chooser.select_row_by_value(restricted_parent.id)
 
       expect(page).to have_css(".group-chooser")
-    end
-
-    it "shows inherited groups when selecting a restricted parent" do
-      restricted_parent =
-        Fabricate(:category, name: "Restricted Parent", permissions: { group.name => :full })
-
-      category_page.visit_new_category
-
-      parent_chooser = PageObjects::Components::SelectKit.new(".category-chooser")
-      parent_chooser.expand
-      parent_chooser.select_row_by_value(restricted_parent.id)
 
       group_chooser = PageObjects::Components::SelectKit.new(".group-chooser")
       expect(group_chooser).to have_selected_name(group.name)
     end
 
-    it "collapses long descriptions with a show more toggle" do
-      category_with_definition = Fabricate(:category_with_definition)
-      long_description = (["This is a long paragraph of text."] * 20).join(" ")
-      post = category_with_definition.topic.first_post
-      post.update!(cooked: "<p>#{long_description}</p>")
-      category_with_definition.update!(description: "<p>#{long_description}</p>")
+    it "lets an admin switch from a short description to a new About topic" do
+      category_page.visit_general(Fabricate(:category, description_mode: :simple))
 
-      category_page.visit_general(category_with_definition)
+      form.field("description_mode").select("topic")
+      expect(page).to have_content(I18n.t("js.category.description_mode.topic_after_save"))
 
-      expect(page).to have_css(".description-content.--collapsed.--overflowing")
-      expect(page).to have_css(".toggle-description")
+      category_page.save_settings
+      expect(page).to have_button(I18n.t("js.category.description_mode.edit_topic"))
+      expect(page).to have_no_content(I18n.t("js.category.description_mode.topic_after_save"))
 
-      find(".toggle-description").click
-
-      expect(page).to have_no_css(".description-content.--collapsed")
-      expect(page).to have_css(".description-content.--overflowing")
-
-      find(".toggle-description").click
-
-      expect(page).to have_css(".description-content.--collapsed.--overflowing")
+      page.refresh
+      expect(form.field("description_mode")).to have_value("topic")
+      expect(page).to have_content(I18n.t("js.category.description_mode.topic_help"))
     end
 
-    it "does not show expand toggle for short descriptions" do
+    it "opens the About topic with its first post ready to edit" do
       category_with_definition = Fabricate(:category_with_definition)
-      category_page.visit_general(category_with_definition)
-
-      expect(page).to have_css(".description-content")
-      expect(page).to have_no_css(".toggle-description")
-      expect(page).to have_no_css(".description-content.--overflowing")
-    end
-
-    it "opens the composer to edit the category description and updates it after save" do
-      category_with_definition = Fabricate(:category_with_definition)
-      category_page.visit_general(category_with_definition)
-
       composer = PageObjects::Components::Composer.new
+      category_page.visit_general(category_with_definition)
 
-      find(".edit-category-description").click
+      click_button I18n.t("js.category.description_mode.edit_topic")
+
+      expect(page).to have_current_path(category_with_definition.topic_url)
       expect(composer).to be_opened
-
-      composer.fill_content("Updated category description")
-      composer.submit
-
-      expect(composer).to be_closed
-      expect(page).to have_css(".edit-category-description-container .readonly-field")
-      expect(page).to have_content("Updated category description")
-      expect(toasts).to have_success(I18n.t("js.category.description_updated"))
+      expect(composer).to have_value(category_with_definition.topic.first_post.raw)
     end
 
-    it "does not allow selecting other category types when creating a new category" do
-      category_page.visit_new_category
-      expect(page).to have_content(I18n.t("js.category.create_with_type", typeName: "discussion"))
-      expect(page).to have_no_css(".category-type-selector")
+    it "opens the About topic composer after confirming unsaved settings can be discarded" do
+      category_with_definition = Fabricate(:category_with_definition)
+      composer = PageObjects::Components::Composer.new
+      dialog = PageObjects::Components::Dialog.new
+      category_page.visit_general(category_with_definition)
+      form.field("name").fill_in("Unsaved category name")
+
+      click_button I18n.t("js.category.description_mode.edit_topic")
+      expect(dialog).to have_content(I18n.t("js.form_kit.dirty_form"))
+      dialog.click_yes
+
+      expect(page).to have_current_path(category_with_definition.topic_url)
+      expect(composer).to be_opened
     end
   end
 
@@ -380,17 +393,13 @@ describe "Simplified Category Creation" do
       SiteSetting.authorized_extensions_for_staff = "jpg|jpeg|png"
     end
 
-    it "sets default view to latest" do
+    it "sets default view to latest and uploads a category logo" do
       category_page.visit_appearance(category)
 
       form.field("default_view").select("latest")
       category_page.save_settings
 
       expect(category.reload.default_view).to eq("latest")
-    end
-
-    it "uploads a category logo" do
-      category_page.visit_appearance(category)
 
       attach_file(
         "category-logo-uploader__input",
@@ -418,7 +427,7 @@ describe "Simplified Category Creation" do
       tag_group.save!
     end
 
-    it "restricts allowed tags" do
+    it "restricts allowed tags, sets minimum required tags, and sets required tag groups" do
       category_page.visit_tags(category)
 
       form.field("allowed_tags").select("tag1")
@@ -429,19 +438,11 @@ describe "Simplified Category Creation" do
       category_page.visit_tags(category)
 
       expect(form.field("allowed_tags")).to have_selected_names("tag1")
-    end
-
-    it "sets minimum required tags" do
-      category_page.visit_tags(category)
 
       form.field("minimum_required_tags").fill_in("2")
       category_page.save_settings
 
       expect(category.reload.minimum_required_tags).to eq(2)
-    end
-
-    it "sets required tag groups" do
-      category_page.visit_tags(category)
 
       allowed_tag_groups_chooser.expand
       allowed_tag_groups_chooser.select_row_by_name("My Group")

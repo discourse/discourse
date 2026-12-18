@@ -14,8 +14,6 @@ import groupChatTranscripts from "discourse/plugins/chat/discourse/lib/group-cha
 import ChannelHashtagType from "discourse/plugins/chat/discourse/lib/hashtag-types/channel";
 import richEditorExtension from "../../lib/rich-editor-extension.js";
 import ChatHeaderIcon from "../components/chat/header/icon.gjs";
-import StartChattingStep from "../components/chat/onboarding/start-chatting-step.gjs";
-import chatStyleguide from "../components/styleguide/organisms/chat.gjs";
 
 let _lastForcedRefreshAt;
 const MIN_REFRESH_DURATION_MS = 180000; // 3 minutes
@@ -34,13 +32,14 @@ class ChatSetupInit {
     this.appEvents.on("discourse:focus-changed", this, "_handleFocusChanged");
 
     withPluginApi((api) => {
-      api.addUserNavSidebarLink("preferences", {
+      api.registerCommandCenterUserLink("preferences", {
         name: "preferences-chat",
         route: "preferences.chat",
         label: "chat.title_capitalized",
         icon: "d-chat",
-        displayed: ({ siteSettings, currentUser, user }) =>
-          siteSettings.chat_enabled && (user?.can_chat || currentUser?.admin),
+        displayed: ({ siteSettings, currentUser }) =>
+          siteSettings.chat_enabled &&
+          (currentUser.can_chat || currentUser.admin),
       });
 
       api.registerReviewableComponent(
@@ -53,16 +52,6 @@ class ChatSetupInit {
         "admin-onboarding-banner-location",
         ({ value, context }) =>
           context.homepage === "chat" ? "chat_channel" : value
-      );
-
-      api.registerValueTransformer(
-        "admin-onboarding-steps",
-        ({ value, context }) =>
-          context.homepage === "chat"
-            ? value.map((Step) =>
-                Step.name === "start_posting" ? StartChattingStep : Step
-              )
-            : value
       );
 
       api.addAboutPageActivity("chat_messages", (periods) => {
@@ -135,7 +124,11 @@ class ChatSetupInit {
 
       api.registerHashtagType("channel", new ChannelHashtagType(owner));
 
-      if (this.siteSettings.enable_emoji) {
+      // the composer picker has an inline button on every device
+      const unifiedPicker =
+        this.siteSettings.enable_composer_picker_and_rich_chat;
+
+      if (this.siteSettings.enable_emoji && !unifiedPicker) {
         api.registerChatComposerButton({
           label: "chat.emoji",
           id: "emoji",
@@ -146,8 +139,8 @@ class ChatSetupInit {
           action(context) {
             const didSelectEmoji = (emoji) => {
               const composer = owner.lookup(`service:chat-${context}-composer`);
-              composer.textarea.addText(
-                composer.textarea.getSelected(),
+              composer.editor.addText(
+                composer.editor.getSelected(),
                 `:${emoji}:`
               );
             };
@@ -167,6 +160,37 @@ class ChatSetupInit {
       }
 
       api.registerChatComposerButton({
+        id: "toggle-editor",
+        label: "chat.composer.rich_text",
+        position: "dropdown",
+        shortcut: "ctrl+m",
+        toggled() {
+          return this.useRichEditor;
+        },
+        // the menu stays open, so focus stays on the switch
+        action() {
+          this.toggleEditor({ refocus: false });
+        },
+        displayed() {
+          return !!this.currentUser && this.canUseRichEditor;
+        },
+      });
+
+      api.registerChatComposerButton({
+        id: "toggle-formatting",
+        label: "chat.composer.formatting_bar",
+        position: "dropdown",
+        shortcut: "mod+shift+f",
+        toggled() {
+          return this.showFormattingBar;
+        },
+        action: "toggleFormattingBar",
+        displayed() {
+          return !!this.currentUser && this.canUseRichEditor;
+        },
+      });
+
+      api.registerChatComposerButton({
         id: "chat-upload-btn",
         icon: "far-image",
         label: "chat.upload",
@@ -179,7 +203,7 @@ class ChatSetupInit {
         },
       });
 
-      if (this.siteSettings.enable_gifs) {
+      if (this.siteSettings.enable_gifs && !unifiedPicker) {
         api.registerChatComposerButton({
           id: "gifs",
           label: "gifs.composer_title",
@@ -191,12 +215,14 @@ class ChatSetupInit {
 
             modal.show(GifsModal, {
               model: {
-                customPickHandler: buildGifPickHandler({
-                  api,
-                  draft: this.draft,
-                  isThread: context === "thread",
-                  currentUser,
-                }),
+                customPickHandler:
+                  this.sendPickedGif ||
+                  buildGifPickHandler({
+                    api,
+                    draft: this.draft,
+                    isThread: context === "thread",
+                    currentUser,
+                  }),
               },
             });
           },
@@ -222,7 +248,7 @@ class ChatSetupInit {
 
       document.body.classList.add("chat-enabled");
 
-      this.chatService.loadChannels();
+      this.chatService.loadChannels({ silent: true }).catch(() => {});
 
       const chatNotificationManager = owner.lookup(
         "service:chat-notification-manager"
@@ -244,7 +270,8 @@ class ChatSetupInit {
       }
 
       api.addStyleguideSection?.({
-        component: chatStyleguide,
+        component: async () =>
+          (await import("../components/styleguide/organisms/chat.gjs")).default,
         category: "organisms",
         id: "chat",
       });

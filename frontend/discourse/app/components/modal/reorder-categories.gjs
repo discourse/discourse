@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat, fn } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -189,6 +188,12 @@ export default class ReorderCategories extends Component {
         type: "POST",
         data: { mapping: JSON.stringify(data) },
       });
+      if (this.args.model?.enableFixedPositions) {
+        await ajax("/admin/site_settings/fixed_category_positions", {
+          type: "PUT",
+          data: { fixed_category_positions: true },
+        });
+      }
       window.location.reload();
     } catch (e) {
       popupAjaxError(e);

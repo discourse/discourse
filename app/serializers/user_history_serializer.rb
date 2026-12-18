@@ -22,6 +22,7 @@ class UserHistorySerializer < ApplicationSerializer
              :subject,
              :previous_value,
              :new_value,
+             :bot_role_key_audit,
              :topic_id,
              :post_id,
              :category_id,
@@ -45,15 +46,27 @@ class UserHistorySerializer < ApplicationSerializer
   end
 
   def context
-    redact_content? ? nil : object.context
+    return nil if redact_content?
+    return object.context_with_ips_masked(redacted_content) if mask_context_ips?
+
+    object.context
   end
 
   def expires_at
     redact_content? ? nil : object.expires_at
   end
 
+  def include_bot_role_key_audit?
+    scope.is_admin? && !redact_content? && bot_role_key_audit.present?
+  end
+
+  def bot_role_key_audit
+    return @bot_role_key_audit if defined?(@bot_role_key_audit)
+    @bot_role_key_audit = BotRoleGrant::KeyAudit.read(object)
+  end
+
   def new_value
-    return nil if redact_content? || redact_name_change?
+    return nil if redact_content? || redact_name_change? || include_bot_role_key_audit?
     if object.new_value
       object.new_value_is_json? ? ::JSON.parse(object.new_value) : object.new_value
     else
@@ -104,6 +117,12 @@ class UserHistorySerializer < ApplicationSerializer
   def redact_content?
     return @redact_content if defined?(@redact_content)
     @redact_content = !scope.can_see_staff_action_log_content?(object)
+  end
+
+  # The same-IP deletion reason is the only writer that embeds an address in
+  # context.
+  def mask_context_ips?
+    !scope.can_see_ip? && object.action == UserHistory.actions[:delete_user]
   end
 
   def redacted_content

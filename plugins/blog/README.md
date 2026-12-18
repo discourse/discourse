@@ -22,25 +22,81 @@ a deferred, interactive Discourse discussion below each article.
 - Private working topics, frozen approved revisions, and preserved public discussions.
 - Durable paths, including historical date-based paths; automatic 301 aliases when
   changing an article path. Topic title edits never change the published path.
-  Imported paths retain case, plus signs, underscores, dots, commas, and encoded
-  plus/comma characters. Dated `/blog/archive/YYYY/MM/DD/...` paths are supported;
+  Imported paths retain case, plus signs, underscores, dots, commas, encoded
+  plus/comma characters, and percent-encoded UTF-8 such as `/%E6%97%A5%E6%9C%AC`
+  (stored with upper-case hex, as requests arrive). Dated
+  `/blog/archive/YYYY/MM/DD/...` paths are supported;
   other editorial and asset paths remain reserved. Paths cannot contain queries,
   fragments, traversal segments, or encoded separators.
-- On a dedicated hostname, legacy `/posts` redirects permanently to `/`; `/posts.rss`
-  and `/posts.atom` redirect permanently to the RSS feed at `/feed.xml`. Article discussions retain
-  both the `#discussion` and `#comments` fragment targets.
+- On a dedicated hostname, legacy `/posts` redirects permanently to `/`; `/posts.rss`,
+  `/posts.atom`, `/rss` and `/feed` (the Ghost and WordPress feed URLs) redirect permanently to the
+  RSS feed at `/feed.xml`, and Ghost's `/page/N` pagination redirects to `/?page=N`. Article
+  discussions retain both the `#discussion` and `#comments` fragment targets.
+- A blog path that is not an article falls back to core permalinks, so a migration can
+  redirect old author, tag or page URLs. Permalinks match the request path (`/blog/...` under the
+  community), and relative targets resolve against the community host.
 - Excerpts, featured articles, author bylines, reading time, publication/updated
-  dates, and card/social images from the topic's first image upload.
+  dates, and an optional cover image with alt text, shown above the article and
+  used for cards and social previews (otherwise the topic's first image upload).
 - Paginated homepage, searchable archive (titles/excerpts), public tag pages, and
-  Markdown About page.
+  Markdown About page. Templates get `site.tags` (`name`, `url`): up to 100 tags that
+  readers can see on the blog's public articles, by name, for a tag menu.
+- Related articles. Templates get `related_articles`: on an article page, up to three
+  other articles from the same blog, with the same fields as the cards in `articles`.
+  Articles that share a tag readers can see come first, newest first, and the latest
+  other articles fill the remaining places. The list is empty on standalone pages and
+  on every other page. The layout template gets it too, which is how a theme shows the
+  list below the discussion. The articles are only looked up when a template reads the
+  list, so a theme that doesn't show them costs nothing.
+- Standalone pages, such as Contact or Privacy, marked in the article settings. They're
+  served at their own path and listed in the sitemap, but left out of the homepage,
+  archive, search, tag and author pages, and the feed. They render with the `page`
+  template, which gets the same `article` variables as the article template; the
+  built-in and bundled versions leave out the byline, dates, reading time and tags, and
+  no discussion section is shown. Theme previews use the newest published page. Their
+  structured data is `WebPage` rather than
+  `BlogPosting`, and new pages get a `/<slug>` path whatever the path format. The About
+  page stays the blog's About text, edited on its About tab. Topics in the blog and drafts categories skip
+  the forum's minimum title length, so a page can be called "Contact".
+- Author pages at `/author/<username>`, as on Ghost and WordPress, listing an author's
+  articles under their name, avatar and bio. Bylines link to them. The bio follows the
+  user's profile visibility, and a user with no public article gets a 404, so the URLs
+  can't be used to check which usernames exist. Imported author URLs with a different
+  slug can be redirected with permalinks. Articles owned by the system user or a bot,
+  as imports with no known author are, show no byline and have no author page.
+  Templates get `article.authors` (`name`, `url`, `avatar_url`, `separator`) for bylines,
+  plus `article.author` (the names joined), `article.author_url` (the first author's
+  page) and `article.author_avatar_url` (the first author's avatar), and, on author pages, `page.author` (`name`, `username`, `url`, `avatar_url`, `bio_html`).
+- Co-authors, set in the article settings: up to 10 active users credited after the
+  topic's owner in the byline and the structured data, staged until the next publish like
+  other settings. Their author pages list the article too. Credit only: co-authors get no
+  extra editing rights. Names are kept as they were when the article was published.
+- A chosen author, set in the article settings: the Author field starts on the topic's
+  owner, and searching it credits another person or a group made on the site, such as
+  `team`, in the owner's place, ahead of any co-authors, staged until the next publish
+  like other settings. The article moves from the owner's author page to the chosen
+  author's. Credit only: the discussion topic still belongs to its owner, and a chosen
+  author gets no extra editing rights. Neither the owner nor a chosen person can also be
+  a co-author. Imports set `author`, a username or a group name, through the same
+  metadata as other settings.
+  - A person keeps the name they were published under, like the owner does. If their
+    account is deleted, the article credits the topic's owner again.
+  - A group shows its current full name, so renaming the group renames it on every
+    article, and links to its author page at `/author/<group name>`, which lists its
+    articles under the group's flair image and, when the group is public, its bio.
+    Structured data describes the group as an organization. An editor can only choose
+    a group they can see, and automatic groups, such as trust levels, can't be
+    credited. If the group is deleted, its articles credit the topic's owner again.
 - RSS with stable item identifiers, sitemap, robots, social metadata, and
-  `BlogPosting` structured data.
+  `BlogPosting` structured data. Item identifiers come from the article's topic, not
+  its path, so after a migration, feed readers subscribed to the old blog's feed see
+  each imported article as new once.
 - Blog-primary canonical for the discussion landing page; later discussion pages
   keep their page-specific canonical.
 - A configurable paper/ink/accent palette, graphic covers, and Liquid-based
   designs, with bundled Editorial-style and minimal-reference examples under
   `branding/`.
-- Separate Settings, Themes, and Identity pages, with focused FormKit editors for named theme drafts, Git imports,
+- Separate Blogs, Themes, and Settings pages, with a page for each blog (About, Settings, Theme) and focused FormKit editors for named theme drafts, Git imports,
   syntax-highlighted CSS/JavaScript editors, expiring blog-origin previews, and explicit
   activation of immutable snapshots. Editing or pulling a draft never changes readers.
 - Automatic light/dark mode, responsive layouts, and a custom-code safe mode.
@@ -53,11 +109,41 @@ By default the blog is served under `/blog` on the community, for example
 can pick it as the site homepage.
 
 A blog can instead have its own hostname, such as `https://blog.example.com`, set
-in `blog_url`. The hostname needs DNS, TLS and routing set up outside Discourse
-first. A host that offers it only on some plans can hide `blog_url` elsewhere, since
-site admins cannot change hidden settings. While a dedicated hostname is active,
+as **Custom domain** on the blog's Settings tab (**Admin → Plugins → Blog → Blogs**).
+The hostname needs DNS, TLS and routing set up outside Discourse first. A host that
+offers custom domains only on some plans turns off the hidden
+`blog_custom_domains_enabled` setting elsewhere: the field is then locked and a new
+custom domain is refused, while a blog that already has one keeps it. While a dedicated
+hostname is active,
 `/blog` on the community redirects to it with a temporary (302) redirect, so
 dropping the hostname later does not leave browsers stuck on the old one.
+
+### Several blogs
+
+A site can have more than one blog. **Add blog** on the **Blogs** tab asks for a name
+and a slug. The main blog stays at `/blog`; another blog lives at `/blog/<slug>`
+until it is given a custom domain. Each blog has its own name, address, discussion
+category, article address format and theme. All blogs share the drafts category
+and the three role groups, so a writer chooses the blog for each draft: from the
+**New draft** menu in `/blog-editor`, or in the article's settings until it is
+published.
+
+- A new blog starts unpublished: it can be named, themed and written for, but
+  readers get a not-found page and nothing can be published to it until
+  **Publish blog** is used. The main blog is always published.
+- A blog's slug is fixed once it has published articles, so their addresses keep
+  working. A slug cannot match a reserved path or the start of a main-blog
+  article address.
+- A blog can be deleted only while it has no articles or drafts; its discussion
+  category is kept. The main blog cannot be deleted.
+- The hidden `blog_max_instances` setting (default 10) caps how many blogs a site
+  may have, so a host can lower it per plan. Existing blogs keep working when a
+  site is over its limit; only adding is refused.
+- The hidden `blog_role_groups_enabled` setting (on by default) lets a site choose
+  which groups hold the contributor, editor and publisher roles. A host can turn it
+  off per plan: staff then hold all three roles whatever groups are saved, the drafts
+  category is limited to staff within the hour, and the saved groups take effect
+  again when the setting is turned back on.
 
 Enabling the blog claims `/blog` in both modes. A theme or plugin that already
 serves its own page under `/blog` stops receiving those requests.
@@ -68,7 +154,7 @@ review links under `/blog/review`.
 ## Installation
 
 The plugin is bundled with Discourse as `plugins/blog`. Until launch its enabled
-setting is hidden, so it can only be turned on from the Rails console (step 5).
+setting is hidden, so it can only be turned on from the Rails console (step 3).
 
 1. Make sure migrations have run; they create the plugin's tables on every site.
 2. For a dedicated hostname only: route both HTTPS hostnames to the same Discourse installation/database. Keep
@@ -79,29 +165,29 @@ setting is hidden, so it can only be turned on from the Rails console (step 5).
    deployments do not need a database hostname alias. DNS/TLS/proxy configuration
    must still preserve the original `Host` header. Do not disable hostname checking
    or forward arbitrary untrusted host headers.
-3. Create one public **Blog** category. Suggested permissions: everyone can **See
-   / Reply**, staff can **See / Reply / Create**. In Ruby these are `:create_post`
-   and `:full`, respectively. Replies must be permitted for the audience you want
-   to participate.
-4. Create a separate **Blog editorial** category, granting access only to the staff,
-   admins, and/or moderators automatic groups. A category open to any other group
-   is rejected as the drafts category. Use a different category from core's shared
-   drafts feature. Do not use the Blog category's description
-   topic as an article.
-5. Configure:
-   - For a dedicated hostname only: `blog_url`, e.g. `https://blog.example.com`, no
-     trailing slash/path.
-   - `blog_category`: the single public category.
-   - `blog_drafts_category`: the private editorial category.
-   - `blog_title`, `blog_description`, `blog_about`.
-   - `blog_enabled`: enable after configuration. The setting is hidden
-     for now, so set it from the Rails console:
-     `SiteSetting.blog_enabled = true`.
-6. In **Admin → Customize → Embedding**, add an embedding host for the blog. Under
-   `/blog`, that is the community's own hostname with the allowed paths `^/blog(/|$)`; on a
-   dedicated hostname, it is that exact hostname. Enable `embed_full_app` and
-   `embed_full_app_signin_flow`. Do not enable embedding from every origin merely
-   to make this plugin work.
+3. Enable the blog. The setting is hidden for now, so set it from the Rails
+   console: `SiteSetting.blog_enabled = true`. The blog's own admin pages only
+   load once it is enabled, so enable first and configure second.
+4. Open **Admin → Plugins → Blog → Blogs** and edit the blog: its name, tagline
+   and About text on the About tab; its custom domain (dedicated hostname only, no
+   trailing slash or path), discussion category, articles per page and article
+   address format on the Settings tab; its design on the Theme tab.
+5. Leave the categories to the plugin. It creates a private drafts category when the
+   first draft is started, shared by every blog and visible only to the blog role
+   groups, and a public discussion category for a blog when its first article is
+   published. The discussion category is named "Blog" for the main blog and after
+   the blog for others ("Engineering Blog"). If that name is taken, the blog shows
+   "Needs attention" until a category is chosen on its Settings tab. A chosen
+   category must be public; the drafts category is refused. Use a different
+   category from core's shared drafts feature.
+6. Leave embedding to the plugin too. Publishing an article turns on `embed_full_app`
+   and, for a blog on a dedicated hostname, adds that hostname as an embedding host, so
+   each article can show its discussion. A blog's **Show discussion on articles** setting
+   turns this off for that blog. `embed_full_app` applies to every embedding host, so the
+   plugin leaves it off when the site has embedding hosts of its own or allows embedding
+   from every origin, and after an admin turns it off. Articles then link to their
+   discussion until an admin turns `embed_full_app` on, and the blog's Settings tab says
+   so. Do not enable embedding from every origin merely to make this plugin work.
 7. Visit `/blog-editor` on the community and create your first draft.
 
 On a dedicated hostname, also make sure a proxy's existing `/robots.txt` or
@@ -117,23 +203,29 @@ appear signed out in the comments.
 
 Locally, `*.localhost` names reach the Rails server without DNS or hosts-file
 changes, and two of them are the same site when they share a parent, for example
-`community.dev.localhost` and `blog.dev.localhost`. Environment overrides set the
-hostnames for a single run without changing the database. While an override is
-set, that setting is hidden in the admin UI.
+`community.dev.localhost` and `blog.dev.localhost`. An environment override sets the
+community's hostname for a single run without changing the database. The blog's
+hostname is stored on the blog, and the admin form only accepts `https://`, so for
+plain HTTP set it from the Rails console:
+
+```ruby
+Blog::Instance.find_by(is_default: true).update_columns(url: "http://blog.dev.localhost:3000")
+Blog::Instance.clear_cache
+```
+
+Set `url` back to `nil` the same way to return to `/blog`.
 
 The simplest setup uses plain HTTP on the Rails port:
 
 ```sh
 DISCOURSE_FORCE_HOSTNAME=community.dev.localhost \
-DISCOURSE_BLOG_URL=http://blog.dev.localhost:3000 \
 DISCOURSE_CONTENT_SECURITY_POLICY_FRAME_ANCESTORS=false \
 bin/dev
 ```
 
-The environment override skips the setting's `https://` validation. Frame-ancestors
+Frame-ancestors
 protection is turned off because core only allows `https://` embedding hosts to
-frame the community, which would otherwise block the discussion. Add
-`blog.dev.localhost:3000` as an embedding host, then sign in at
+frame the community, which would otherwise block the discussion. Sign in at
 `http://community.dev.localhost:3000`.
 
 To test closer to production, put a local TLS proxy such as Caddy in front of Rails
@@ -145,9 +237,9 @@ embedding host then includes that port, for example `blog.dev.localhost:8443`.
 
 ### Backups and hostname changes
 
-Back up uploads as well as the database. Enable `include_thumbnails_in_backups`
-when preserving published revisions: their frozen HTML can reference optimized
-images that are not regenerated simply by rendering the article.
+Back up uploads as well as the database. Enable `include_thumbnails_in_backups`: a
+restore without thumbnails regenerates them by rebaking posts, and articles only
+follow within the hour.
 
 A backup carries blog settings, themes, publications, and revisions, but not plugin
 source, DNS, TLS, or reverse-proxy configuration. Restore onto a compatible
@@ -155,11 +247,19 @@ Discourse build with this plugin installed. Before exposing a restored site, set
 the correct blog origin and exact embedding host, and verify both reader and
 editorial permissions.
 
-For a hostname-changing restore, also remap absolute URLs inside
-`blog_revisions.data`. These snapshots use JSONB; core's text-column
-hostname remapping does not update them. Perform this as an explicit, backed-up
-restore operation, not by republishing or rebaking live articles. Verify canonicals,
-feeds, sitemap, article images, and embedded discussions before reopening traffic.
+Published articles store their HTML in text columns, so hostname remaps (`discourse
+remap` or a restore onto a new hostname) and upload migrations to S3 update them like
+posts. Rebakes reach them within the hour: a scheduled job copies a rebaked discussion
+post's HTML, such as a refetched onebox or regenerated thumbnails, into its article and
+recounts its words for the reading time. It only does so while the post's text still
+matches the published revision, so an article never shows text that was not approved.
+A hostname remap rewrites the post's text but not the revision, so an article whose
+text links to the old hostname stops following rebakes until it is published again.
+`bin/rake blog:refresh_articles` copies every discussion post's current HTML into its
+article whatever its text. Run it after rebaking posts on a new hostname, or to skip
+the wait after rebaking in bulk, once Sidekiq has finished post-processing them.
+Verify canonicals, feeds, sitemap, article images, and embedded discussions before
+reopening traffic.
 
 ### Local demo provisioning
 
@@ -176,12 +276,32 @@ during plugin installation or migration.
 
 ## Appearance and custom code
 
-Open **Admin → Plugins → Blog**. **Themes** lists the saved designs and the one
-currently shown to readers; **Identity** holds the blog name, tagline, and About
-content. A design owns its whole look: palette, CSS, JavaScript, and Liquid
+Open **Admin → Plugins → Blog**. **Themes** lists the included designs, then the
+saved drafts, and badges the one currently shown to readers; **Blogs** lists each blog, whose About tab holds its name, tagline, and About
+content and whose Theme tab picks its design. A design owns its whole look: palette, CSS, JavaScript, and Liquid
 templates. Design and color changes are blog-only; they do not restyle the community.
 
-Theme cards use a shared typographic specimen and the saved draft's paper, ink,
+The hidden `blog_custom_themes_enabled` setting (on by default) lets a host offer
+custom themes only on some plans. With it off, a site keeps to the included designs
+as shipped: creating, customizing, importing, pulling and previewing unsaved edits
+are refused, and so is activating a custom theme. A blog already showing a custom
+theme keeps it, and existing themes can still be exported or deleted.
+
+Included designs are the built-in **Default** and each folder under `branding/`
+with a `blog-theme.json`. They are read-only: activating one stores only its id,
+so readers pick up changes shipped with the plugin. **Customize** opens a new
+draft prefilled from that design. A folder must pass the same checks as a saved draft
+and must not be named `default`; otherwise it is skipped with a warning in the
+log, and a spec fails, rather than breaking reader pages.
+
+Included designs show light and dark screenshots from
+`public/images/themes/<id>/`. After changing an included design, or adding one,
+retake them with `node plugins/blog/script/capture-theme-screenshots.mjs` from
+the repository root while the development server runs; the images show that
+site's articles. A custom theme shows its own screenshots when it brings them among
+its assets (see Theme assets); otherwise it has none.
+
+Draft cards use a shared typographic specimen and the saved draft's paper, ink,
 and accent colors. These covers are palette samples, not screenshots: they do not
 load a draft's CSS, fonts, JavaScript, or templates into the admin page. Use the
 card's **Preview** action to see the complete rendered design.
@@ -227,7 +347,7 @@ Each code field is limited to 65,536 characters. Invalid CSS/JavaScript is not
 silently repaired: test your code before deploying it to readers.
 
 **Recovery:** open a blog URL with `?blog_safe_mode=1` to skip both custom snippets
-for that view. The Identity page links to the blog and to that recovery view, and
+for that view. A blog's About tab links to the blog and to that recovery view, and
 stays usable even if a customization breaks the blog.
 Clear the relevant code field in the theme editor, save the draft, and activate it
 to remove a customization. The built-in theme still loads in safe mode. CSS and
@@ -259,7 +379,8 @@ design's decorative graphic covers.
 
 Reader pages use Liquid templates with optional per-theme overrides. Switch themes
 through the normal preview/activation interface; no articles or editorial data need
-to change.
+to change. Article previews in the editor use the active theme's templates and CSS,
+so they match the published page apart from its custom JavaScript.
 
 ## Editorial workflow
 
@@ -271,8 +392,10 @@ to change.
 3. For an existing public article, the public discussion topic shows a banner
    with **Edit privately**, which creates a private working copy and links to it.
    The existing public discussion and its replies keep their IDs.
-4. **Article settings** (path, excerpt, date, featured) are edited inline in the
-   panel. **Save settings** stages metadata without changing the live article.
+4. **Settings** open from the panel in three tabs: General (article or page, URL,
+   excerpt, cover image, featured), SEO (meta description, canonical URL) and
+   Authors (author, co-authors; articles only). **Save settings** stages metadata
+   without changing the live article.
 5. **Publish** (or **Publish correction** once live) requires confirmation and
    freezes the current draft and settings as a revision, approves it, and copies
    only that frozen article into a separate public discussion (or updates its
@@ -286,8 +409,7 @@ to change.
    panel offers only **Options → Unpublish**.
 7. The panel menu holds the rarer paths: **Schedule…** freezes the draft as it is
    now and releases it at a local date/time; later edits do not change that
-   scheduled release unless it is cancelled and rescheduled. The article's optional
-   backdated publication date is separate from its scheduled release time.
+   scheduled release unless it is cancelled and rescheduled.
    **Submit for approval** is also available to publishers who want a second
    sign-off.
 8. **Unpublish** withdraws the blog page and cancels scheduling but leaves the
@@ -311,10 +433,21 @@ in one of the three group settings, or the drafts category is rejected.
 - Articles, listings, feed, sitemap, redirects, and topic canonicals use the same
   publication visibility query. A topic moved out of the Blog category disappears
   from the blog; it can become available again if restored while still published.
-- Public responses use `private, no-store` in v1 so visibility revocation takes
-  effect on the next request. Do not add a CDN cache without a purge/revocation
-  design. Already delivered pages, feeds, screenshots, and search copies cannot
-  be recalled.
+- **Anonymous cache warning:** Public articles, listings, About and the feed use
+  Discourse’s one-minute anonymous response cache when requested without a query
+  string; the sitemap does not. The forum root (`/`) is
+  excluded when it displays the blog as the site homepage. Content that was public
+  may still appear to anonymous readers for up to one minute after a discussion
+  is hidden, deleted, or moved to a restricted category. Publish, republish,
+  and unpublish through the blog editor invalidate the blog cache automatically.
+  Blog configuration and theme changes also invalidate it. To invalidate all
+  anonymous blog entries immediately for the current site, run
+  `Blog::AnonymousResponses.expire!` in the Rails console. On multisite, select
+  the site by its configured database key:
+  `RailsMultisite::ConnectionManagement.with_connection("site_db") { Blog::AnonymousResponses.expire! }`.
+  This does not clear the forum’s anonymous cache. `_bypass_cache` skips the cache only for
+  the request that sends the cookie. Responses still say `private, no-store`;
+  do not cache them at a CDN. Already delivered copies cannot be recalled.
 - Preview is authenticated on the community, `noindex` and `no-store`; it does not change
   Guardian permissions or enable anonymous share tokens.
 - **Secure uploads, login-required sites, and sites that prohibit anonymous file
@@ -340,6 +473,10 @@ at narrow and desktop widths in both color modes. Article images outside oneboxe
 must retain their normal sizing. Code oneboxes normalize whitespace around their
 line lists, preserving it only inside each line. Check line numbering, indentation,
 empty lines, and horizontal scrolling without applying article-list spacing.
+
+Images inside `.blog-article__body` open in a lightbox, except emoji, avatars, site icons,
+onebox images, video thumbnails, and images that link elsewhere. The article cover
+and other images outside the body do not.
 
 Syntax highlighting is progressive enhancement in the shared reader. Only articles
 with eligible code blocks load the minified core module and the site's existing
@@ -449,10 +586,11 @@ style `.blog-post-summary` without reaching into cooked article content.
 time and loads the next page as you scroll near the end of the list, while another
 page exists.
 
-The All articles, Drafts, Published, and Not on the blog filters run on the server
+The All, Drafts, Published, Not on the blog, and Pages filters run on the server
 before pagination. Not on the blog means discussions in the public publication
 category which are not currently live articles; private drafts have their own
-filter. Search matches titles, slugs, and stored article paths case-insensitively,
+filter. Pages lists standalone pages, which are also marked with a Page badge.
+Search matches titles, slugs, and stored article paths case-insensitively,
 across the entire authorized editorial collection, not just downloaded entries.
 Search and status apply to every page that loads and are kept in the URL, so a
 filtered view survives a reload; changing either starts at the first page. Search input is bounded to 100 characters and SQL wildcards are
@@ -467,7 +605,7 @@ booting Ember/FormKit there would defeat the no-application-required reader page
 ### Theme import and export
 
 The Themes page supports importing a public HTTPS Git repository or a blog theme ZIP
-(up to 2 MB and 1,000 archive entries). Both create a new, inactive draft. Export in
+(up to 10 MB and 1,000 archive entries). Both create a new, inactive draft. Export in
 the theme editor downloads the **last saved draft**, not unsaved edits or the active
 snapshot. Save changes before exporting.
 
@@ -475,7 +613,8 @@ Exports use the same version-2 source layout as Git imports:
 
 - `blog-theme.json`: `version`, `name`, `accent_color`, `paper_color`, `ink_color`
 - `blog.css` and `blog.js`
-- `templates/{layout,index,article,about,not_found}.liquid`
+- `templates/{layout,index,article,page,about,not_found}.liquid`
+- `assets/`: the theme's own fonts and images (see below)
 
 Empty template files retain the built-in fallback. Archives may contain these files
 at the root or inside one enclosing directory. Import applies the same per-file size
@@ -483,3 +622,49 @@ and template validation as Git imports; archive contents are never extracted to 
 Theme IDs, revisions, Git source metadata, activation state, and site identity settings
 are not exported. An imported ZIP is an independent draft with no Git connection.
 Core Discourse forum theme ZIPs use a different format and cannot be imported here.
+
+### Theme assets
+
+A theme can bring its own fonts and images in an `assets/` folder, in a ZIP or a Git
+repository. Each file is stored on the site as a theme upload when the theme is
+imported or pulled, so the theme needs nothing hosted elsewhere.
+
+Refer to a file by its path:
+
+```css
+@font-face {
+  font-family: "Brand";
+  src: url("assets/fonts/brand.woff2");
+}
+```
+
+```liquid
+<img src="{{ assets["logo.svg"] }}" alt="">
+```
+
+In `blog.css`, every `url(assets/...)` is swapped for the stored file's address when
+the stylesheet is served. In templates, `assets` maps each path under the folder to
+that address. A path that matches no file is left as written in CSS and is empty in a
+template, where the theme preview flags it.
+
+- Allowed types: `woff2`, `woff`, `ttf`, `otf`, `png`, `jpg`, `jpeg`, `gif`, `webp`,
+  `avif` and `svg`. The site's `theme_authorized_extensions` and upload size settings
+  apply too.
+- Screenshots: `assets/screenshots/light.*` and `assets/screenshots/dark.*` (`png`,
+  `jpg`, `webp` or `avif`) are shown on the theme's card on the admin Themes page, in
+  place of the palette sample. Either one alone works. Included designs use 800×600
+  images.
+- SVG files are cleaned as they are stored: scripts, event handlers and references
+  to other files are removed, and only basic drawing elements (shapes, paths, text,
+  gradients, clip paths, `style`, `use`) are kept. Masks, patterns and embedded
+  images are dropped, so check such a file after importing it.
+- Limits: 50 files, 4 MB each and 10 MB together, in folders up to three deep. Names
+  use letters, numbers, dots, dashes and underscores. Hidden files are skipped.
+- Files travel with the theme: an export includes them, an activated copy keeps the
+  ones it was activated with, and a draft started from another draft keeps using that
+  draft's files.
+- Files change only through an import or a Git pull. The theme editor lists them but
+  does not add or remove them, and included designs do not use this folder.
+- Files are served from the site's upload storage, through its CDN when one is set.
+  A blog on its own hostname loads fonts from another origin, which the standard
+  Discourse web server configuration allows for font files.

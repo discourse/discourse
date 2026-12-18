@@ -10,6 +10,13 @@ id:
       admin:
         insert: Masukkan
         preview_archive: Arsip
+        save: Simpan
+        about_tab: Tentang
+        settings_tab: Pengaturan
+        theme_tab: Tema
+        column_name: Nama
+        column_category: Kategori
+        column_status: Status
         edit: Ubah
         export: Ekspor
         active: Aktif
@@ -21,6 +28,9 @@ id:
         change:
           title: judul
           body: konten
+          author: pengarang
+          tags: label
+        settings: Pengaturan
       review:
         copy: Salin
         open: Buka
@@ -33,4 +43,10 @@ id:
         edit: Ubah
         status: Status
         replies: balasan
+        title: Judul
+      all: Semua
       drafts: Konsep
+      article_settings:
+        kind: Tipe
+        tab_general: Umum
+      author: Pengarang

@@ -61,6 +61,15 @@ be:
       edit_category:
         errors:
           not_found: "Катэгорыя не знойдзена."
+      get_category:
+        errors:
+          not_found: "Катэгорыя не знойдзена."
+      set_category_permissions:
+        errors:
+          not_found: "Катэгорыя не знойдзена."
+      delete_category:
+        errors:
+          not_found: "Катэгорыя не знойдзена."
       change_topic_category:
         errors:
           not_found: "Тэма не знойдзена."
@@ -81,6 +90,10 @@ be:
       colors:
         light:
           header_background: "Загаловак"
+    mcp_theme_access:
+      none: "ёсць"
+    mcp_app_setup:
+      none: "ёсць"
     reviewables:
       ai_tool_action:
         approve:
@@ -93,3 +106,8 @@ be:
           neutral: "нейтральны 😐"
         sentiment_analysis:
           neutral: "нейтральны"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Прагляды"
+          posts: "Допісаў"

@@ -1,5 +1,4 @@
 import { Input } from "@ember/component";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { isEmpty } from "@ember/utils";
 import { classNames } from "@ember-decorators/component";

@@ -46,6 +46,37 @@ RSpec.describe Live::InvitesController do
       )
     end
 
+    it "disconnects a call's DM as soon as a third person is invited" do
+      SiteSetting.live_chat_enabled = true
+      SiteSetting.chat_enabled = true
+      channel =
+        Fabricate(:direct_message_channel, users: [user, room_owner], threading_enabled: false)
+      call =
+        Live::EphemeralRoomManager.create!(
+          creator: room_owner,
+          name: "Private call",
+          moderators: [user],
+          chat_channel_id: channel.id,
+        )
+      sign_in(user)
+
+      messages =
+        MessageBus.track_publish do
+          post "/live/rooms/#{call.id}/invites.json", params: { usernames: [invitee.username] }
+        end
+
+      expect(response.status).to eq(200)
+      expect(call.reload.chat_channel_id).to be_nil
+      expect(channel.chatable.users).to contain_exactly(user, room_owner)
+      expect(channel.user_chat_channel_memberships.where(user_id: invitee.id)).not_to exist
+      disabled = messages.find { |message| message.data[:type] == "chat_disabled" }
+      expect(disabled.channel).to eq(Live.room_channel(call.id))
+      expect(disabled.user_ids).to include(user.id, room_owner.id)
+
+      call.room_memberships.find_by!(user: invitee).destroy!
+      expect(call.reload.chat_channel_id).to be_nil
+    end
+
     it "does not duplicate the invite or re-notify when the same user is invited again" do
       sign_in(user)
 
@@ -106,6 +137,27 @@ RSpec.describe Live::InvitesController do
 
       expect(response.parsed_body["invited_usernames"]).to eq([invitee.username])
       expect(invitee.notifications.count).to eq(0)
+    end
+
+    it "silently drops the notification when the inviter is silenced" do
+      user.update!(silenced_till: 1.year.from_now)
+      sign_in(user)
+
+      post "/live/rooms/#{room.id}/invites.json", params: { usernames: [invitee.username] }
+
+      expect(response.parsed_body["invited_usernames"]).to eq([invitee.username])
+      expect(invitee.notifications.count).to eq(0)
+    end
+
+    it "still notifies staff when the inviter is silenced, as personal messages do" do
+      user.update!(silenced_till: 1.year.from_now)
+      admin = Fabricate(:admin)
+      sign_in(user)
+
+      post "/live/rooms/#{room.id}/invites.json", params: { usernames: [admin.username] }
+
+      expect(response.parsed_body["invited_usernames"]).to eq([admin.username])
+      expect(admin.notifications.count).to eq(1)
     end
 
     it "rate limits invite notifications per day" do

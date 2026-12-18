@@ -147,6 +147,7 @@ function artifactMarkdown(attrs) {
 
 /** @type {import("discourse/lib/composer/rich-editor-extensions").RichEditorExtension} */
 const extension = {
+  markdownFeatures: ["aiArtifact"],
   nodeViews: {
     ai_artifact: { component: AiArtifactNodeView },
   },

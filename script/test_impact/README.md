@@ -59,6 +59,38 @@ artifacts. The label takes effect on the next push. `build_map` merges
 recordings from several jobs when they are in one directory; the run's
 `Test impact map` job does that and uploads the map as `test-impact-map`.
 
+### Browser assets and plugin dependencies
+
+Each job's `build_map` writes `recording-plugins.jsonl.gz` alongside the test
+recordings. The combined map unions those records so dependencies from
+separately checked out plugins survive the final build. The scan looks for
+plugin paths, literal `requires_plugin` calls, Ruby namespace references and
+reads of a plugin's enable setting. Backend changes follow the whole graph.
+Browser changes follow transitive plugin module imports and stylesheet
+references. Each importing plugin contributes its own browser tests and
+recorded callers of the importing files. A reference inside a test selects
+that test. Settings and endpoint references select recorded callers of the
+referencing file, falling back to its plugin's browser tests if the file has
+no recorded ranges. Older maps retain the broader plugin graph until rebuilt.
+
+Shared styles and application JavaScript without recorded ranges select
+all recorded browser tests. For plugin assets the fallback includes the
+owner's browser tests and tests observed executing that plugin. Whole-file
+readers still run. Missing browser coverage for the owner and its callers
+triggers full selection. New initializers, connectors and route maps still
+trigger full selection. Recorded JavaScript keeps function-level selection
+alongside the browser dependencies.
+
+CI shares one Rails server and build across selected plugins. Each plugin
+runs its own Ember Exam command with a separate path filter. The budget applies
+per invocation. When a plugin exceeds that budget, its test directory
+replaces its file list. Other plugins keep their selected paths.
+
+CSS selection uses plugin ownership. It does not measure selector usage. Global
+selectors can affect unrelated plugins. Computed imports and integrations
+through unnamed hooks can escape the scan, and a shared dependency cycle can
+select many tests. Use `test-impact-full` for changes with those risks.
+
 ## Selecting specs
 
 ```sh
@@ -95,7 +127,7 @@ bin/qunit $(grep -v '_spec\.rb$' <<< "$specs")
   calls, its SQL, or as a model class (`Chat::Message` for `chat_messages`);
 - `db/structure.sql` selects nothing: the test database is migrated, and CI
   checks the dump in a step of its own;
-- deleting a file no spec loaded or read selects nothing;
+- deleting an unreferenced file outside the browser asset paths selects nothing;
 - a `Gemfile.lock` change selects the specs that ran the gems whose entries
   it changes (a dependency line belongs to the gem above it), plus the specs
   that read the lockfile; a gem the suite never loaded selects nothing.

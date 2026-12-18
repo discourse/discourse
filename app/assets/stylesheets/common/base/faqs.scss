@@ -24,7 +24,7 @@
     font-size: var(--font-0);
   }
 
-  li {
+  li:not(:where(.cooked *)) {
     margin-bottom: 8px;
   }
 
@@ -34,8 +34,7 @@
     overflow: auto;
   }
 
-  ul:not(.nav-pills),
-  ol:not(.nav-pills) {
+  :is(ul, ol):not(.nav-pills, .cooked *) {
     margin-left: 40px;
   }
 }

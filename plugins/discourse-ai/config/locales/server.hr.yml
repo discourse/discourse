@@ -79,6 +79,15 @@ hr:
       edit_category:
         errors:
           not_found: "Kategorija nije pronađena."
+      get_category:
+        errors:
+          not_found: "Kategorija nije pronađena."
+      set_category_permissions:
+        errors:
+          not_found: "Kategorija nije pronađena."
+      delete_category:
+        errors:
+          not_found: "Kategorija nije pronađena."
       change_topic_category:
         errors:
           not_found: "Tema nije pronađena."
@@ -101,6 +110,10 @@ hr:
           header_background: "Uzglavlje"
       fonts:
         heading_font: "Font zaglavlja"
+    mcp_theme_access:
+      none: "ništa"
+    mcp_app_setup:
+      none: "ništa"
     reviewables:
       ai_tool_action:
         approve:
@@ -110,3 +123,8 @@ hr:
     ai_staff_action_logger:
       updated: "ažurirano"
       removed: "uklonjeno"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Pregledi"
+          posts: "Postovi"

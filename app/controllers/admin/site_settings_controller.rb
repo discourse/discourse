@@ -22,6 +22,7 @@ class Admin::SiteSettingsController < Admin::AdminController
           filter_categories: params[:categories],
           filter_plugin: params[:plugin],
           filter_names: params[:names],
+          include_secret_values: !api_key_authenticated?,
         ),
       default_theme:
         BasicThemeSerializer.new(Theme.find_default, scope: guardian, root: false).as_json,
@@ -93,7 +94,10 @@ class Admin::SiteSettingsController < Admin::AdminController
         previous_value = UserOption.title_count_modes[previous_value.to_sym]
       end
 
-      json[:user_count] = UserOption.human_users.where(user_option => previous_value).count
+      json[:user_count] = SiteSettingUpdateExistingUsers.user_options_on_default(
+        user_option,
+        previous_value,
+      ).count
     elsif id.start_with?("default_categories_")
       previous_category_ids = previous_value.split("|")
       new_category_ids = new_value.split("|")

@@ -13,6 +13,15 @@ sl:
         preview_archive: Arhiviraj
         desktop: Namizno
         mobile: Mobilno
+        save: Shrani
+        about_tab: O nas
+        settings_tab: Nastavitve
+        theme_tab: Videz
+        column_name: Ime
+        column_category: Kategorija
+        column_status: Status
+        path_formats:
+          custom: Po meri
         themes: Videzi
         theme_name: Ime videza
         edit: Uredi
@@ -28,6 +37,8 @@ sl:
         preview: Predogled
         change:
           title: naziv
+          tags: oznake
+        settings: Nastavitve
       review:
         copy: Kopiraj
         open: Odpri
@@ -43,6 +54,13 @@ sl:
         edit: Uredi
         status: Status
         replies: Odgovori
+        title: Naziv
+      all: Vsi
       drafts: Osnutki
       preview: Predogled
+      article_settings:
+        kind: Tip
+        tab_general: Splošno
+        tab_seo: SEO
+      path: URL
       appearance_link: Videz

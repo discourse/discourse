@@ -113,6 +113,11 @@ class ContentLocalization
     SiteSetting.content_localization_enabled && tag.locale.present? && !tag.in_user_locale?
   end
 
+  def self.show_translated_form_template?(form_template)
+    SiteSetting.content_localization_enabled && form_template.locale.present? &&
+      !form_template.in_user_locale?
+  end
+
   def self.show_translated_sidebar_section?(section, scope)
     SiteSetting.content_localization_enabled && section.public? && section.custom_section? &&
       section.locale.present? && !section.in_user_locale?
@@ -145,7 +150,7 @@ class ContentLocalization
   # means a locale cookie is only ever honoured while there is UI to change it back.
   # @return [Boolean]
   def self.language_switcher_enabled?
-    SiteSetting.content_localization_enabled && SiteSetting.allow_user_locale &&
+    SiteSetting.content_localization_enabled && SiteSetting.allowed_user_locales.present? &&
       SiteSetting.content_localization_language_switcher != "none" &&
       SiteSetting.content_localization_supported_locales.present?
   end

@@ -149,7 +149,7 @@ RSpec.describe UserAvatarsController do
       )
     end
 
-    shared_examples "avatar extension correction" do
+    context "when an avatar has an incorrect extension" do
       after { FileUtils.rm(Discourse.store.path_for(upload)) }
 
       let :upload do
@@ -187,18 +187,6 @@ RSpec.describe UserAvatarsController do
         upload.reload
         expect(upload.extension).to eq("png")
       end
-    end
-
-    context "when an avatar has an incorrect extension with libvips disabled" do
-      before { global_setting :enable_vips_image_processing, false }
-
-      include_examples "avatar extension correction"
-    end
-
-    context "when an avatar has an incorrect extension with libvips enabled" do
-      before { global_setting :enable_vips_image_processing, true }
-
-      include_examples "avatar extension correction"
     end
 
     it "serves sanitized SVG avatars without DTD entities" do
@@ -383,6 +371,17 @@ RSpec.describe UserAvatarsController do
       user = Fabricate(:user, uploaded_avatar_id: upload.id)
 
       get "/user_avatar/default/#{user.username}/51/#{upload.id}.png"
+
+      expect(response.status).to eq(200)
+    end
+
+    it "renders blank when the optimized image is outside of the store directories" do
+      SiteSetting.avatar_sizes = "50"
+      upload = Fabricate(:upload)
+      user = Fabricate(:user, uploaded_avatar_id: upload.id)
+      Fabricate(:optimized_image, upload:, width: 50, height: 50, url: "/other/x.png")
+
+      get "/user_avatar/default/#{user.username}/50/#{upload.id}.png"
 
       expect(response.status).to eq(200)
     end

@@ -6,14 +6,21 @@
 
 sv:
   solved: "Löst"
+  unsolved: "Olöst"
   posted: "publicerade"
   by_username: "av @%{username}"
+  replied: "svarade"
   vote_count:
     one: "%{count} röst"
     other: "%{count} röster"
   like_count:
-    one: "%{count} gillning"
-    other: "%{count} gillningar"
+    one: "%{count} gilla-markering"
+    other: "%{count} gilla-markeringar"
   reply_count:
     one: "%{count} svar"
     other: "%{count} svar"
+  theme_metadata:
+    description: "Ett enkelt och snyggt tema som förbättrar standardupplevelsen för webbplatser som använder Discourse."
+    settings:
+      topic_card_high_context:
+        description: "När det här är aktiverat visas extra information på ämneskort, till exempel taggar, utdrag, lösningsstatus, tilldelade användare och antal röster"

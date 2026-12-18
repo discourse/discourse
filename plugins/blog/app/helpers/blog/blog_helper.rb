@@ -2,12 +2,20 @@
 
 module ::Blog
   module BlogHelper
+    def current_blog
+      @blog ||= Instance.default_blog
+    end
+
     def blog_url(path = "")
-      Configuration.url(path, preview_token: @theme_preview_token)
+      Configuration.url(path, blog: current_blog, preview_token: @theme_preview_token)
     end
 
     def blog_theme
-      @blog_theme ||= BlogTheme.active
+      @blog_theme ||= BlogTheme.active_for(current_blog)
+    end
+
+    def blog_theme_assets
+      @blog_theme_assets ||= ThemeAssets.urls(blog_theme)
     end
 
     def blog_customizations_disabled?
@@ -24,7 +32,7 @@ module ::Blog
     end
 
     def blog_render_template(page, content: nil)
-      variables = @template_variables.to_h
+      variables = @template_variables.assigns.merge("assets" => blog_theme_assets)
       if content
         variables = variables.merge("content_html" => TemplateRenderer::Html.new(content.to_s))
       end
@@ -32,7 +40,7 @@ module ::Blog
         page,
         variables,
         theme: blog_theme,
-        custom: !@preview && !blog_customizations_disabled?,
+        custom: !blog_customizations_disabled?,
         diagnostics: @theme_preview_token.present?,
       ).html_safe
     end

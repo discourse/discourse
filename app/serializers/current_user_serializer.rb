@@ -22,6 +22,7 @@ class CurrentUserSerializer < BasicUserSerializer
              :can_send_private_email_messages,
              :can_send_private_messages,
              :can_upload_avatar,
+             :can_embed_media,
              :can_edit,
              :can_invite_to_forum,
              :can_create_admin_invite,
@@ -89,6 +90,9 @@ class CurrentUserSerializer < BasicUserSerializer
              :impersonation_expires_at,
              :can_change_post_owner,
              :show_site_owner_onboarding,
+             :admin_onboarding_completed_steps,
+             :admin_onboarding_channel_position,
+             :admin_onboarding_agent_available,
              :can_run_design_wizard,
              :can_use_dsa_account_email
 
@@ -187,11 +191,11 @@ class CurrentUserSerializer < BasicUserSerializer
   end
 
   # Themes saved as appearance changes only hold palettes, which the wizard can
-  # replace, so they don't stop it from being offered.
+  # replace, and generated styles, so they don't stop it from being offered.
   def include_can_run_design_wizard?
     return false if !object.admin?
 
-    theme_ids = DesignWizard::Themes.ids + AppearanceChange.palette_only_theme_ids
+    theme_ids = DesignWizard::Themes.ids + AppearanceChange.managed_theme_ids
     theme_ids.include?(SiteSetting.default_theme_id) && !Theme.where.not(id: theme_ids).exists?
   end
 
@@ -200,13 +204,39 @@ class CurrentUserSerializer < BasicUserSerializer
   end
 
   def include_show_site_owner_onboarding?
-    SiteSetting.enable_site_owner_onboarding && object.admin? &&
-      User.where(admin: true).human_users.minimum(:id) == object.id &&
-      object.created_at.after?(SiteSetting.site_owner_onboarding_max_days.days.ago)
+    return @show_site_owner_onboarding if defined?(@show_site_owner_onboarding)
+    @show_site_owner_onboarding = AdminOnboarding.shown_to?(object)
   end
 
   def show_site_owner_onboarding
     true
+  end
+
+  def include_admin_onboarding_completed_steps?
+    include_show_site_owner_onboarding?
+  end
+
+  def admin_onboarding_completed_steps
+    UserHistory
+      .where(action: UserHistory.actions[:admin_onboarding_step_completed])
+      .distinct
+      .pluck(:subject)
+  end
+
+  def include_admin_onboarding_channel_position?
+    include_show_site_owner_onboarding?
+  end
+
+  def admin_onboarding_channel_position
+    MessageBus.last_id(AdminOnboarding::STEP_COMPLETED_CHANNEL)
+  end
+
+  def include_admin_onboarding_agent_available?
+    include_show_site_owner_onboarding?
+  end
+
+  def admin_onboarding_agent_available
+    AdminOnboarding.agent_setup_available?
   end
 
   def include_has_unseen_features?
@@ -243,6 +273,10 @@ class CurrentUserSerializer < BasicUserSerializer
 
   def can_upload_avatar
     !is_anonymous && object.in_any_groups?(SiteSetting.uploaded_avatars_allowed_groups_map)
+  end
+
+  def can_embed_media
+    scope.can_embed_media?
   end
 
   def can_edit

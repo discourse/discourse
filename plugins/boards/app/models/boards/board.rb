@@ -32,13 +32,18 @@ module Boards
 
     enum :card_style, { detailed: 0, simple: 1 }, default: :detailed
 
+    MAX_DESCRIPTION_LENGTH = 1000
+    DESCRIPTION_EXCERPT_LENGTH = 200
+
     validates :name, :slug, presence: true
+    validates :description_raw, length: { maximum: MAX_DESCRIPTION_LENGTH }
     validates :slug, uniqueness: true
 
     validate :validate_category_ids
     validate :validate_tag_ids
 
     before_validation :normalize_slug
+    before_save :cook_description, if: :description_raw_changed?
 
     def self.mandatory_acl
       [{ type: :group, id: Group::AUTO_GROUPS[:admins], permission: ACL_PERMISSIONS.manage }]
@@ -108,6 +113,20 @@ module Boards
       end
     end
 
+    def description_excerpt
+      return if description_cooked.blank?
+
+      PrettyText.excerpt(
+        description_cooked,
+        DESCRIPTION_EXCERPT_LENGTH,
+        strip_links: true,
+        strip_images: true,
+        text_entities: true,
+        plain_hashtags: true,
+        remap_emoji: true,
+      ).presence
+    end
+
     def unicode_name
       Emoji.gsub_emoji_to_unicode(name)
     end
@@ -170,6 +189,10 @@ module Boards
       category_ids.present? || tag_ids.present?
     end
 
+    def lock_for_card_changes!
+      lock!("FOR NO KEY UPDATE")
+    end
+
     def topic_matches?(topic)
       return false unless has_constraints?
 
@@ -209,6 +232,11 @@ module Boards
     end
 
     private
+
+    def cook_description
+      self.description_raw = description_raw.presence
+      self.description_cooked = description_raw.present? ? PrettyText.cook(description_raw) : nil
+    end
 
     def normalize_slug
       return if archived? || (will_save_change_to_archived? && slug == original_slug_in_database)
@@ -259,6 +287,8 @@ end
 #  archived_at          :datetime
 #  card_style           :integer          default(0), not null
 #  category_ids         :integer          default([]), not null, is an Array
+#  description_cooked   :text
+#  description_raw      :text
 #  name                 :string           not null
 #  original_slug        :string
 #  require_confirmation :boolean          default(TRUE), not null

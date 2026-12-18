@@ -97,6 +97,7 @@ class ThemeField < ActiveRecord::Base
         js: 6,
         theme_screenshot_upload_var: 7,
         json: 8,
+        text: 9,
       )
   end
 
@@ -174,11 +175,7 @@ class ThemeField < ActiveRecord::Base
 
     return "Error with #{name}: No upload found for the provided upload_id" if upload.nil?
 
-    if Discourse.store.external?
-      path = Discourse.store.download(upload)
-    else
-      path = Discourse.store.path_for(upload)
-    end
+    path = Discourse.store.download(upload)
 
     return "Error with #{name}: Could not download icon sprite" if path.nil?
 
@@ -220,6 +217,8 @@ class ThemeField < ActiveRecord::Base
     #       this would reduce the size of the payload, without affecting functionality
     data = {}
     fallback_data.each { |hash| data.merge!(hash) }
+
+    data.deep_merge!(theme.object_translation_data) unless internal
 
     if with_overrides
       overrides = theme.translation_override_hash.deep_symbolize_keys
@@ -284,7 +283,10 @@ class ThemeField < ActiveRecord::Base
             errors << I18n.t("#{translation_key}.default_not_match_type", name: name)
           end
 
-          if (setting_errors = ThemeSettingsValidator.validate_value(default, type, opts)).present?
+          if (
+               setting_errors =
+                 ThemeSettingsValidator.validate_value(default, type, opts.merge(name:))
+             ).present?
             errors << I18n.t(
               "#{translation_key}.default_value_not_valid",
               name: name,
@@ -308,6 +310,8 @@ class ThemeField < ActiveRecord::Base
       types[:scss]
     elsif %w[migrations extra_js].include?(target.to_s)
       types[:js]
+    elsif target.to_s == "email"
+      name.to_s.end_with?("_text") ? types[:text] : types[:html]
     elsif target.to_s == "settings" || target.to_s == "translations"
       types[:yaml]
     end
@@ -525,6 +529,27 @@ class ThemeField < ActiveRecord::Base
       names: %w[head_tag header after_header body_tag footer],
       types: :html,
       canonical: ->(h) { "#{h[:target]}/#{h[:name]}.html" },
+    ),
+    ThemeFileMatcher.new(
+      regex: %r{\Aemail/(?<name>header|footer)\.html\z},
+      targets: :email,
+      names: %w[header footer],
+      types: :html,
+      canonical: ->(hash) { "email/#{hash[:name]}.html" },
+    ),
+    ThemeFileMatcher.new(
+      regex: %r{\Aemail/header\.txt\z},
+      targets: :email,
+      names: "header_text",
+      types: :text,
+      canonical: ->(_hash) { "email/header.txt" },
+    ),
+    ThemeFileMatcher.new(
+      regex: %r{\Aemail/footer\.txt\z},
+      targets: :email,
+      names: "footer_text",
+      types: :text,
+      canonical: ->(_hash) { "email/footer.txt" },
     ),
     ThemeFileMatcher.new(
       regex: %r{\A(?<target>(?:mobile|desktop|common))/(?:\k<target>)\.scss\z},

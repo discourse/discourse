@@ -1,4 +1,5 @@
 import CodeLoginForm from "discourse/components/code-login-form";
+import InvitationGate from "discourse/components/invitation-gate";
 import LocalLoginForm from "discourse/components/local-login-form";
 import LoginButtons from "discourse/components/login-buttons";
 import LoginPageCta from "discourse/components/login-page-cta";
@@ -11,7 +12,6 @@ import hideApplicationSidebar from "discourse/helpers/hide-application-sidebar";
 import lazyHash from "discourse/helpers/lazy-hash";
 import DFlashMessage from "discourse/ui-kit/d-flash-message";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import { i18n } from "discourse-i18n";
 
 export default <template>
   {{hideApplicationHeaderButtons "search" "login" "signup" "menu"}}
@@ -20,13 +20,12 @@ export default <template>
 
   <div class="login-fullpage">
     <DFlashMessage
-      @flash={{@controller.flash}}
+      @flash={{unless @controller.showCodeLoginForm @controller.flash}}
       @type={{@controller.flashType}}
     />
 
     <div class={{dConcatClass "login-body" @controller.bodyClasses}}>
       <PluginOutlet
-        @connectorTagName="div"
         @name="login-before-modal-body"
         @outletArgs={{lazyHash
           flashChanged=this.flashChanged
@@ -34,13 +33,15 @@ export default <template>
         }}
       />
 
-      {{#if @controller.hasNoLoginOptions}}
+      {{#if @controller.login.showInvitationGate}}
+        <InvitationGate @externalLogin={{@controller.externalLogin}} />
+      {{else if @controller.hasNoLoginOptions}}
         <div class={{if @controller.site.desktopView "login-left-side"}}>
           <NoLoginMethods />
         </div>
       {{else}}
         {{#if @controller.site.mobileView}}
-          <WelcomeHeader @header={{i18n "login.header_title"}}>
+          <WelcomeHeader @header={{@controller.loginHeaderTitle}}>
             <PluginOutlet
               @name="login-header-bottom"
               @outletArgs={{lazyHash createAccount=@controller.createAccount}}
@@ -50,6 +51,7 @@ export default <template>
 
             <LoginButtons
               @context="login"
+              @disabled={{@controller.loginDisabled}}
               @externalLogin={{@controller.externalLogin}}
               @passkeyLogin={{@controller.passkeyLogin}}
             />
@@ -60,7 +62,7 @@ export default <template>
         {{#if @controller.canLoginLocal}}
           <div class={{if @controller.site.desktopView "login-left-side"}}>
             {{#if @controller.site.desktopView}}
-              <WelcomeHeader @header={{i18n "login.header_title"}}>
+              <WelcomeHeader @header={{@controller.loginHeaderTitle}}>
                 <PluginOutlet
                   @name="login-header-bottom"
                   @outletArgs={{lazyHash
@@ -76,7 +78,9 @@ export default <template>
             >
               {{#if @controller.showCodeLoginForm}}
                 <CodeLoginForm
-                  @initialEmail={{@controller.loginName}}
+                  @attempt={{@controller.codeLoginAttempt}}
+                  @initialEmail={{@controller.loginEmail}}
+                  @loginDisabled={{@controller.loginDisabled}}
                   @onUsePassword={{@controller.usePassword}}
                 />
               {{else}}
@@ -88,6 +92,7 @@ export default <template>
                   @flashTypeChanged={{@controller.flashTypeChanged}}
                   @handleForgotPassword={{@controller.handleForgotPassword}}
                   @login={{@controller.localLogin}}
+                  @loginDisabled={{@controller.loginDisabled}}
                   @loginName={{@controller.loginName}}
                   @loginNameChanged={{@controller.loginNameChanged}}
                   @loginPassword={{@controller.loginPassword}}
@@ -122,7 +127,6 @@ export default <template>
                 @loggingIn={{@controller.loggingIn}}
                 @loginButtonLabel={{@controller.loginButtonLabel}}
                 @loginDisabled={{@controller.loginDisabled}}
-                @showSecondFactor={{@controller.showSecondFactor}}
                 @showSecurityKey={{@controller.showSecurityKey}}
                 @showSignupLink={{@controller.showSignupLink}}
               />
@@ -134,13 +138,14 @@ export default <template>
 
           {{#unless @controller.canLoginLocal}}
             <div class="login-left-side">
-              <WelcomeHeader @header={{i18n "login.header_title"}} />
+              <WelcomeHeader @header={{@controller.loginHeaderTitle}} />
             </div>
           {{/unless}}
           {{#if @controller.hasAtLeastOneLoginButton}}
             <div class="login-right-side">
               <LoginButtons
                 @context="login"
+                @disabled={{@controller.loginDisabled}}
                 @externalLogin={{@controller.externalLogin}}
                 @passkeyLogin={{@controller.passkeyLogin}}
               />
@@ -160,7 +165,6 @@ export default <template>
             @loggingIn={{@controller.loggingIn}}
             @loginButtonLabel={{@controller.loginButtonLabel}}
             @loginDisabled={{@controller.loginDisabled}}
-            @showSecondFactor={{@controller.showSecondFactor}}
             @showSecurityKey={{@controller.showSecurityKey}}
             @showSignupLink={{@controller.showSignupLink}}
           />

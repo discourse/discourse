@@ -5,15 +5,13 @@ module PageObjects
     class TopicLivestream < PageObjects::Pages::Base
       LIVESTREAM_URL = "https://www.youtube.com/live/abc123"
 
-      def cache_livestream_onebox
-        Discourse.cache.write(
-          Oneboxer.onebox_cache_key(LIVESTREAM_URL),
-          { onebox: "<aside>cached livestream</aside>" },
-        )
+      LIVESTREAM_ONEBOX = "<aside class='livestream-player'>livestream</aside>"
+
+      def stub_livestream_onebox
+        Oneboxer.stubs(:compute_external_onebox).returns({ onebox: LIVESTREAM_ONEBOX })
       end
 
       def create_regular_topic(composer, topic_page)
-        visit("/latest")
         topic_page.open_new_topic
 
         composer.fill_title("Creating a regular topic")
@@ -22,7 +20,6 @@ module PageObjects
       end
 
       def create_livestream_event_topic(composer, topic_page, opts = {})
-        visit("/latest")
         topic_page.open_new_topic
 
         opts = {
@@ -40,7 +37,6 @@ module PageObjects
       end
 
       def create_normal_event_topic(composer, topic_page)
-        visit("/latest")
         topic_page.open_new_topic
 
         composer.fill_title("Creating a normal event topic")

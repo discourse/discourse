@@ -13,8 +13,11 @@ lv:
     about: Par
     community: Kopiena
     preview: Priekšskatījums
+    tags: birkas
     search: Meklēt
     replies:
       zero: "%{count} atbildes"
       one: "%{count} atbilde"
       other: "%{count} atbildes"
+    themes:
+      default: Noklusējums

@@ -1,15 +1,13 @@
 /* eslint-disable ember/no-classic-components */
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import Component from "@ember/component";
-import { array, concat, fn } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { concat } from "@ember/helper";
 import { action, computed } from "@ember/object";
 import { LinkTo } from "@ember/routing";
-import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { tagName } from "@ember-decorators/component";
-import AceEditor from "discourse/components/ace-editor";
+import CodeEditor from "discourse/components/code-editor";
 import { isDocumentRTL } from "discourse/lib/text-direction";
 import DButton from "discourse/ui-kit/d-button";
 import DHorizontalOverflowNav from "discourse/ui-kit/d-horizontal-overflow-nav";
@@ -33,15 +31,16 @@ const ADVANCED_FIELDS = [
   "body_tag",
 ];
 
+const COLOR_VARS_REGEX =
+  /\$(primary|secondary|tertiary|quaternary|header_background|header_primary|highlight|danger|success|love)(\s|;|-(low|medium|high))/g;
+
 @tagName("")
 export default class AdminThemeEditor extends Component {
   @service router;
+  @service siteSettings;
 
   @tracked showAdvanced;
   currentTargetName;
-
-  /** @type {string | false | null} */
-  warning = null;
 
   @computed("fieldName", "currentTargetName", "theme")
   get activeSection() {
@@ -62,13 +61,60 @@ export default class AdminThemeEditor extends Component {
     this.theme.setField(this.currentTargetName, this.fieldName, value);
   }
 
-  @computed("fieldName", "currentTargetName")
-  get editorId() {
-    return `${this.fieldName}|${this.currentTargetName}`;
+  /**
+   * Lines using a theme color variable directly, which the color scheme
+   * cannot override. `color_definitions` is where they are meant to be
+   * declared, so it is exempt.
+   */
+  @cached
+  get colorVariableWarnings() {
+    if (
+      this.activeSectionMode !== "scss" ||
+      this.fieldName?.startsWith("color_definitions")
+    ) {
+      return [];
+    }
+
+    return (this.activeSection || "")
+      .split("\n")
+      .map((line, index) =>
+        line.match(COLOR_VARS_REGEX)
+          ? {
+              line: index + 1,
+              message: i18n("admin.customize.theme.scss_warning_inline"),
+            }
+          : null
+      )
+      .filter(Boolean);
   }
 
+  get warning() {
+    return this.colorVariableWarnings.length
+      ? i18n("admin.customize.theme.scss_color_variables_warning")
+      : null;
+  }
+
+  @computed("currentTargetName", "fieldName")
+  get navigationFieldName() {
+    return this.currentTargetName === "email" ? "scss" : this.fieldName;
+  }
+
+  @computed(
+    "showAdvanced",
+    "siteSettings.enable_email_theme_header_and_footer",
+    "theme.component",
+    "theme.id",
+    "theme.targets"
+  )
   get visibleTargets() {
     return this.theme.targets.filter((target) => {
+      if (target.name === "email") {
+        return (
+          this.siteSettings.enable_email_theme_header_and_footer &&
+          this.theme.id > 0 &&
+          !this.theme.component
+        );
+      }
       if (target.edited) {
         return true;
       }
@@ -82,7 +128,7 @@ export default class AdminThemeEditor extends Component {
   @computed("currentTargetName", "showAdvanced", "theme.fields")
   get visibleFields() {
     let fields = this.theme.fields[this.currentTargetName];
-    if (!this.showAdvanced) {
+    if (!this.showAdvanced && this.currentTargetName !== "email") {
       fields = fields.filter(
         (field) => field.edited || !ADVANCED_FIELDS.includes(field.name)
       );
@@ -99,6 +145,12 @@ export default class AdminThemeEditor extends Component {
 
   @computed("currentTargetName", "fieldName")
   get activeSectionMode() {
+    if (
+      this.currentTargetName === "email" &&
+      this.fieldName.endsWith("_text")
+    ) {
+      return "text";
+    }
     if (this.fieldName === "color_definitions") {
       return "scss";
     }
@@ -116,9 +168,13 @@ export default class AdminThemeEditor extends Component {
         "  --mytheme-tertiary-or-highlight: #{dark-light-choose($tertiary, $highlight)};\n" +
         "}";
 
-      return i18n("admin.customize.theme.color_definitions.placeholder", {
-        example: isDocumentRTL() ? `<div dir="ltr">${example}</div>` : example,
-      });
+      return trustHTML(
+        i18n("admin.customize.theme.color_definitions.placeholder", {
+          example: isDocumentRTL()
+            ? `<div dir="ltr">${example}</div>`
+            : example,
+        })
+      );
     }
     return "";
   }
@@ -143,20 +199,17 @@ export default class AdminThemeEditor extends Component {
   @action
   toggleMaximize() {
     this.toggleProperty("maximized");
-    next(() => this.appEvents.trigger("ace:resize"));
-  }
-
-  @action
-  setWarning(message) {
-    this.set("warning", message);
   }
 
   @action
   toggleShowAdvanced() {
     this.showAdvanced = !this.showAdvanced;
+
     if (
-      !this.visibleTargets.some((t) => t.name === this.currentTargetName) ||
-      !this.visibleFields.some((f) => f.name === this.fieldName)
+      !this.visibleTargets.some(
+        (target) => target.name === this.currentTargetName
+      ) ||
+      !this.visibleFields.some((field) => field.name === this.fieldName)
     ) {
       this.router.replaceWith(
         this.editRouteName,
@@ -215,7 +268,13 @@ export default class AdminThemeEditor extends Component {
                 <LinkTo
                   class={{if target.edited "edited" "blank"}}
                   title={{this.field.title}}
-                  @models={{array this.theme.id target.name this.fieldName}}
+                  @models={{array
+                    this.theme.id
+                    target.name
+                    (if
+                      (eq target.name "email") "header" this.navigationFieldName
+                    )
+                  }}
                   @replace={{true}}
                   @route={{this.editRouteName}}
                 >
@@ -229,7 +288,7 @@ export default class AdminThemeEditor extends Component {
         </div>
       {{/if}}
 
-      <div class="admin-controls">
+      <div class="admin-controls theme-editor__fields">
         <DHorizontalOverflowNav @className="fields">
           {{#each this.visibleFields as |field|}}
             <li>
@@ -265,16 +324,15 @@ export default class AdminThemeEditor extends Component {
         {{this.currentField.title}}
       </div>
 
-      <AceEditor
-        @autofocus="true"
-        @content={{this.activeSection}}
-        @editorId={{this.editorId}}
-        @htmlPlaceholder={{true}}
-        @mode={{this.activeSectionMode}}
+      <CodeEditor
+        class="theme-editor__code"
+        @autofocus={{true}}
+        @language={{this.activeSectionMode}}
+        @lineWarnings={{this.colorVariableWarnings}}
         @onChange={{fn (mut this.activeSection)}}
+        @onSave={{this.save}}
         @placeholder={{this.placeholder}}
-        @save={{this.save}}
-        @setWarning={{this.setWarning}}
+        @value={{this.activeSection}}
       />
     </div>
   </template>

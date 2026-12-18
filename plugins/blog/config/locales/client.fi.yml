@@ -15,6 +15,16 @@ fi:
         preview_archive: Arkistoi
         desktop: Työpöytä
         mobile: Mobiili
+        save: Tallenna
+        about_tab: Tietoja
+        blog_slug: Polkutunnus
+        settings_tab: Asetukset
+        theme_tab: Värimaailma
+        column_name: Nimi
+        column_category: Luokka
+        column_status: Tila
+        path_formats:
+          custom: Mukautettu
         back_to_themes: Takaisin teemoihin
         new_theme_short: Uusi teema
         themes: Teemat
@@ -22,6 +32,7 @@ fi:
         edit: Muokkaa
         activate: Aktivoi
         preview: Esikatselu
+        customized_theme_name: "%{name} (mukautettu)"
         import: Tuo
         export: Vie
         active: Aktiivinen
@@ -34,6 +45,9 @@ fi:
         change:
           title: otsikko
           body: leipäteksti
+          author: käyttäjä
+          tags: tunnisteet
+        settings: Asetukset
       review:
         create: Luo linkki
         copy: Kopioi
@@ -50,7 +64,18 @@ fi:
         edit: Muokkaa
         status: Tila
         replies: Vastaukset
+        title: Otsikko
+        page: Sivu
+      all: Kaikki
       drafts: Luonnokset
+      pages: Sivut
       preview: Esikatselu
+      article_settings:
+        kind: Tyyppi
+        kind_page: Sivu
+        tab_general: Yleistä
+        tab_seo: SEO
+      path: URL
+      author: Käyttäjä
       unpublish: Peru julkaisu
       appearance_link: Ulkoasu

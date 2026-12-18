@@ -14,6 +14,15 @@ ro:
         preview_archive: Arhivă
         desktop: Desktop
         mobile: Mobil
+        save: Salvează
+        about_tab: Despre
+        settings_tab: Setări
+        theme_tab: Temă
+        column_name: Nume
+        column_category: Categorie
+        column_status: Stare
+        path_formats:
+          custom: Personalizat
         new_theme_short: Temă nouă
         themes: Teme
         edit: Editează
@@ -29,6 +38,9 @@ ro:
         change:
           title: titlu
           body: corp
+          author: autor
+          tags: etichete
+        settings: Setări
       review:
         create: Creează legătură
         copy: Copiază
@@ -44,6 +56,17 @@ ro:
         edit: Editează
         status: Stare
         replies: Răspunsuri
+        title: Titlu
+        page: Pagină
+      all: Toate
       drafts: Ciorne
+      pages: Pagini
       preview: Previzualizează
+      article_settings:
+        kind: Tip
+        kind_page: Pagină
+        tab_general: General
+        tab_seo: SEO
+      path: URL
+      author: Autor
       appearance_link: Aspect

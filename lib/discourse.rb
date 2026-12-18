@@ -296,6 +296,10 @@ module Discourse
     end
   end
 
+  # When scoped API credentials ask for the HTML application layout
+  class ScopedApiKeyHtmlNotAllowed < StandardError
+  end
+
   # When something they want is not found
   class NotFound < StandardError
     attr_reader :status
@@ -321,10 +325,6 @@ module Discourse
 
   # When a setting is missing
   class SiteSettingMissing < StandardError
-  end
-
-  # When ImageMagick is missing
-  class ImageMagickMissing < StandardError
   end
 
   # When read-only mode is enabled
@@ -453,8 +453,8 @@ module Discourse
     plugins.select do |plugin|
       next if args[:include_official] == false && plugin.metadata.official?
       next if args[:include_unofficial] == false && !plugin.metadata.official?
-      next if !args[:include_disabled] && !plugin.enabled?
       next if args[:only] && !args[:only].include?(plugin.directory_name)
+      next if !args[:include_disabled] && !plugin.assets_enabled?(args[:request])
 
       true
     end
@@ -1002,12 +1002,11 @@ module Discourse
     end
   end
 
-  # Either returns the site_contact_username user or the first admin.
+  # Either returns the staff site_contact_username user or the first admin.
   def self.site_contact_user
-    user =
-      User.find_by(
-        username_lower: SiteSetting.site_contact_username.downcase,
-      ) if SiteSetting.site_contact_username.present?
+    username = SiteSetting.site_contact_username
+    user = User.find_by_username(username) if username.present?
+    user = nil unless user&.staff?
     user ||= system_user || User.admins.real.order(:id).first
   end
 
@@ -1387,14 +1386,19 @@ module Discourse
 
   def self.anonymous_locale(request, include_param: true)
     locale = request.params[LOCALE_PARAM] if include_param && SiteSetting.set_locale_from_param
+    available_locales = SiteSetting.allowed_user_locale_values
+    if locale.present? && ContentLocalization.crawler_locale_param_enabled?
+      # localized content urls are independent of interface language choices
+      available_locales |= SiteSetting.content_localization_locales
+    end
     locale ||= locale_from_cookie(request)
     locale ||=
       request.env["HTTP_ACCEPT_LANGUAGE"] if SiteSetting.set_locale_from_accept_language_header
-    HttpLanguageParser.parse(locale)
+    HttpLanguageParser.parse(locale, available_locales:)
   end
 
   def self.locale_from_cookie(request)
-    cookie = request.cookies["locale"]
+    cookie = request.cookies["locale"]&.scrub
     return if cookie.blank?
     return cookie if SiteSetting.set_locale_from_cookie
 

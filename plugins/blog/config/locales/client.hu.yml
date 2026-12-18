@@ -16,6 +16,16 @@ hu:
         preview_archive: Archiválás
         desktop: Asztali
         mobile: Mobil
+        save: Mentés
+        about_tab: Névjegy
+        blog_slug: URL slug
+        settings_tab: Beállítások
+        theme_tab: Téma
+        column_name: Név
+        column_category: Kategória
+        column_status: Állapot
+        path_formats:
+          custom: Egyéni
         back_to_themes: Vissza a témákhoz
         new_theme_short: Új téma
         themes: Témák
@@ -35,6 +45,9 @@ hu:
         change:
           title: cím
           body: törzs
+          author: szerző
+          tags: címkék
+        settings: Beállítások
       review:
         create: Hivatkozás létrehozása
         copy: Másolás
@@ -51,7 +64,18 @@ hu:
         edit: Szerkesztés
         status: Állapot
         replies: Válaszok
+        title: Cím
+        page: Oldal
+      all: Összes
       drafts: Vázlatok
+      pages: Oldalak
       preview: Előnézet
+      article_settings:
+        kind: Típus
+        kind_page: Oldal
+        tab_general: Általános
+        tab_seo: SEO
+      path: Webcím
+      author: Szerző
       unpublish: Közzététel visszavonása
       appearance_link: Megjelenés

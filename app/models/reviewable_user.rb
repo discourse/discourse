@@ -3,6 +3,10 @@
 class ReviewableUser < Reviewable
   include ReviewableActionBuilder
 
+  def self.approval_style?
+    true
+  end
+
   def self.create_for(user)
     create(created_by_id: Discourse.system_user.id, target: user)
   end
@@ -39,10 +43,10 @@ class ReviewableUser < Reviewable
   def build_combined_actions(actions, guardian, args)
     build_action(actions, :scrub, client_action: "scrub") if guardian.is_admin? && scrubbable?
 
-    suspect_pending = status == "pending" && is_a_suspect_user?
+    suspect_pending = pending? && is_a_suspect_user?
+    consistent_answers = Reviewable.consistent_answers_for?(guardian)
+    explicit_account_actions = consistent_answers && pending? && !suspect_pending
 
-    # For suspect users the destructive "confirm spam" bundle must be added
-    # before the approve action so it renders first in the queue UI.
     if suspect_pending
       bundle =
         actions.add_bundle(
@@ -64,6 +68,13 @@ class ReviewableUser < Reviewable
         bundle,
         require_reject_reason: false,
         dsa_classification_required: true,
+      )
+    elsif explicit_account_actions
+      delete_user_actions(
+        actions,
+        nil,
+        require_reject_reason: true,
+        bundle_label: "reviewables.actions.deny_account.title",
       )
     end
 
@@ -87,13 +98,22 @@ class ReviewableUser < Reviewable
         if suspect_pending
           a.label = "reviewables.actions.not_spam.title"
           a.description = "reviewables.actions.not_spam.description"
+        elsif consistent_answers
+          a.label = "reviewables.actions.approve_user.action_title"
         else
           a.label = "reviewables.actions.approve_user.title"
         end
       end
+    elsif explicit_account_actions && target&.approved? && guardian.is_staff?
+      build_action(
+        actions,
+        :approve_account_review,
+        icon: "check",
+        label: "reviewables.actions.approve_user.action_title",
+      )
     end
 
-    if status == "pending" && !suspect_pending
+    if status == "pending" && !suspect_pending && !consistent_answers
       delete_user_actions(actions, nil, require_reject_reason: true)
     end
   end
@@ -138,13 +158,20 @@ class ReviewableUser < Reviewable
     create_result(:success, :approved)
   end
 
+  def perform_approve_account_review(performed_by, _args)
+    StaffActionLogger.new(performed_by).log_account_review_approved(target, reviewable_id: id)
+    create_result(:success, :approved)
+  end
+
   def scrub(reason, guardian)
     self.class.transaction do
       scrubbed_at = Time.zone.now
       # We need to scrub the UserHistory record for when this user was deleted, as well as this reviewable's payload
+      # Match on the deleted user's ID, not the reviewable: the deletion may have been logged
+      # under another reviewable, such as a flagged post the user was deleted from.
       UserHistory
         .where(action: UserHistory.actions[:delete_user])
-        .where("details LIKE :query", query: "%\nusername: #{payload["username"]}\n%")
+        .where("details LIKE ?", "id: #{target_id}\n%")
         .where(created_at: (updated_at - 10.minutes)..(updated_at + 10.minutes))
         .update_all(
           details:
@@ -187,9 +214,11 @@ class ReviewableUser < Reviewable
 
         if args[:send_email] && SiteSetting.must_approve_users?
           # Execute job instead of enqueue because user has to exists to send email
-          Jobs::CriticalUserEmail.new.execute(
-            { type: :signup_after_reject, user_id: target.id, reject_reason: reject_reason },
-          )
+          community_rule =
+            Dsa::ModerationGuideline.selected_rule(args[:dsa_classification]) if is_a_suspect_user?
+          email_options = { type: :signup_after_reject, user_id: target.id, reject_reason: }
+          email_options[:community_rule] = community_rule if community_rule
+          Jobs::CriticalUserEmail.new.execute(email_options)
         end
 
         delete_args = {}
@@ -232,40 +261,23 @@ class ReviewableUser < Reviewable
     reviewable_scores.any? { |rs| rs.reason == "suspect_user" }
   end
 
+  def signup_approval?
+    return false unless pending? && target && !target.approved?
+
+    reviewable_scores.all? do |score|
+      score.reviewable_score_type == ReviewableScore.types[:needs_approval] &&
+        (score.reason.blank? || %w[must_approve_users invite_only].include?(score.reason))
+    end
+  end
+
   private
 
   def dsa_statement_attributes(action_id:, result:, automated_detection:, automated_decision:)
     return if !is_a_suspect_user? && !target&.approved?
 
     case action_id
-    when :suspend_user
-      user = target.reload
-
-      {
-        decision_facts: "The reviewed account was suspended.",
-        decision_account: "DECISION_ACCOUNT_SUSPENDED",
-        content_type: ["CONTENT_TYPE_OTHER"],
-        content_type_other: "User account",
-        content_date: user.created_at.to_date.iso8601,
-        end_date_account_restriction:
-          (user.suspended_till.to_date.iso8601 unless user.suspended_forever?),
-        automated_detection:,
-        automated_decision:,
-      }.compact
-    when :silence_user
-      user = target.reload
-
-      {
-        decision_facts: "The reviewed account had its ability to participate restricted.",
-        decision_provision: "DECISION_PROVISION_PARTIAL_SUSPENSION",
-        content_type: ["CONTENT_TYPE_OTHER"],
-        content_type_other: "User account",
-        content_date: user.created_at.to_date.iso8601,
-        end_date_service_restriction:
-          (user.silenced_till.to_date.iso8601 unless user.silenced_forever?),
-        automated_detection:,
-        automated_decision:,
-      }.compact
+    when :suspend_user, :silence_user
+      account_penalty_statement_attributes(action_id:, automated_detection:, automated_decision:)
     when :delete_user, :delete_user_block
       user = target
       return unless user&.destroyed?

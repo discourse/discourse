@@ -1,4 +1,4 @@
-import { concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import BackButton from "discourse/components/back-button";
@@ -40,13 +40,37 @@ export default <template>
                         as |setting|
                       }}
                         {{#if (@controller.isSettingVisible setting data)}}
-                          <SettingDefinitionField
-                            @definition={{@controller.settingDefinition
-                              setting
-                            }}
-                            @disabled={{setting.disabled}}
-                            @form={{form}}
-                          />
+                          {{#let
+                            (@controller.missingChoicesLink setting)
+                            as |createLink|
+                          }}
+                            {{#if createLink}}
+                              <div
+                                class="ai-feature-editor__missing-choices"
+                                data-setting={{setting.setting}}
+                              >
+                                <span
+                                  class="ai-feature-editor__missing-choices-label"
+                                >
+                                  {{setting.humanized_name}}
+                                </span>
+                                <p>{{i18n createLink.descriptionKey}}</p>
+                                <LinkTo
+                                  class="btn btn-primary btn-small"
+                                  @query={{createLink.query}}
+                                  @route={{createLink.route}}
+                                >{{i18n createLink.labelKey}}</LinkTo>
+                              </div>
+                            {{else}}
+                              <SettingDefinitionField
+                                @definition={{@controller.settingDefinition
+                                  setting
+                                }}
+                                @disabled={{setting.disabled}}
+                                @form={{form}}
+                              />
+                            {{/if}}
+                          {{/let}}
                         {{/if}}
                       {{/let}}
                     {{/each}}
@@ -111,6 +135,22 @@ export default <template>
                     />
                   {{/if}}
                 {{/each}}
+              {{/if}}
+              {{#if (@controller.canRescanUncertain data)}}
+                <form.Field
+                  @description={{i18n
+                    "discourse_ai.review_scan.admin.rescan_description"
+                  }}
+                  @name="rescanUncertain"
+                  @title={{i18n
+                    "discourse_ai.review_scan.admin.rescan_uncertain"
+                    count=@controller.uncertainCount
+                  }}
+                  @type="checkbox"
+                  as |field|
+                >
+                  <field.Control />
+                </form.Field>
               {{/if}}
               <form.Actions>
                 <form.Submit />

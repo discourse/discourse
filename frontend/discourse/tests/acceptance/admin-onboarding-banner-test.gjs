@@ -1,16 +1,17 @@
 import { action } from "@ember/object";
-import { service } from "@ember/service";
-import { click, fillIn, settled, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, settled, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import AdminOnboardingBanner from "discourse/components/admin-onboarding/banner";
-import StartPostingOption from "discourse/components/admin-onboarding/start-posting-option";
 import OnboardingStep from "discourse/components/admin-onboarding/step";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { setDefaultHomepage } from "discourse/lib/utilities";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import { acceptance } from "discourse/tests/helpers/qunit-helpers";
-import { i18n } from "discourse-i18n";
+import {
+  acceptance,
+  publishToMessageBus,
+  updateCurrentUser,
+} from "discourse/tests/helpers/qunit-helpers";
 
 const designWizardData = () => ({
   themes: [
@@ -135,15 +136,13 @@ acceptance("Admin - Onboarding Banner", function (needs) {
 
   needs.user({
     admin: true,
+    can_create_category: true,
     visibleGroups: [AUTO_GROUPS.admins],
     show_site_owner_onboarding: true,
   });
 
   needs.settings({
     enable_site_owner_onboarding: true,
-    general_category_id: 1,
-    staff_category_id: 3,
-    default_composer_category: 1,
   });
 
   needs.hooks.beforeEach(function () {
@@ -251,250 +250,182 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     );
   });
 
-  test("posting comes before inviting collaborators", async function (assert) {
+  test("creating a category comes before inviting collaborators", async function (assert) {
     await visit("/");
     assert.deepEqual(
       [...document.querySelectorAll(".onboarding-step")].map((step) => step.id),
-      ["select_theme", "start_posting", "invite_collaborators"]
+      ["select_theme", "create_category", "invite_collaborators"]
     );
   });
 
-  for (const [option, categoryId] of [
-    ["plan_categories", 3],
-    ["plan_invites", 3],
-    ["introduce_yourself", 1],
-    ["write_your_own", 1],
-  ]) {
-    test(`it completes posting with ${option}`, async function (assert) {
-      const step = withStep("start_posting", assert);
-      const composer = this.container.lookup("service:composer");
-      await visit("/");
-      step.isNotChecked();
-      await step.clickAction();
-      assert.dom(".predefined-topic-options-modal__card").exists({ count: 4 });
-      assert
-        .dom(`[data-topic-option="${option}"] .badge-category__name`)
-        .exists();
-      await click(`[data-topic-option="${option}"]`);
-
-      assert.strictEqual(composer.model.categoryId, categoryId);
-      assert.strictEqual(composer.model.adminOnboardingTopicOption, option);
-      assert.strictEqual(
-        composer.model.serializeDraftData().adminOnboardingTopicOption,
-        option,
-        "saves attribution with the draft"
-      );
-      const custom = option === "write_your_own";
-      assert
-        .dom("#reply-title")
-        .hasValue(
-          custom
-            ? ""
-            : i18n(
-                `admin_onboarding_banner.start_posting.icebreakers.${option}.title`
-              )
-        );
-      assert
-        .dom(".d-editor-input")
-        .hasValue(
-          custom
-            ? ""
-            : i18n(
-                `admin_onboarding_banner.start_posting.icebreakers.${option}.body`
-              )
-        );
-      assert.strictEqual(
-        loggedEvents.length,
-        0,
-        "opening a card is not completion"
-      );
-
-      await fillIn("#reply-title", "A title tailored to this community");
-      await fillIn(
-        ".d-editor-input",
-        "A conversation tailored to this community."
-      );
-      await click(".create");
-      await visit("/");
-      step.isChecked();
-      assert.deepEqual(
-        loggedEvents,
-        [
-          {
-            event: "step_completed",
-            step: "start_posting",
-            topic_option: option,
-          },
-        ],
-        "logs the original choice even after editing its contents"
-      );
-    });
-  }
-
-  test("unavailable categories cannot fall back to public posting", async function (assert) {
-    this.siteSettings.staff_category_id = -1;
+  test("it completes `create_category` once a new category is saved", async function (assert) {
+    const step = withStep("create_category", assert);
     await visit("/");
-    await withStep("start_posting", assert).clickAction();
-    assert.dom('[data-topic-option="plan_categories"]').isDisabled();
-    assert.dom('[data-topic-option="plan_invites"]').isDisabled();
-    assert.dom('[data-topic-option="introduce_yourself"]').isEnabled();
-    assert.dom('[data-topic-option="write_your_own"]').isEnabled();
-  });
-
-  test("discarding a suggestion does not attribute an unrelated topic to it", async function (assert) {
-    await visit("/");
-    await withStep("start_posting", assert).clickAction();
-    await click('[data-topic-option="plan_categories"]');
-    await click("#reply-control .discard-button");
-    await click(".discard-draft-modal__discard-btn");
-    assert.strictEqual(loggedEvents.length, 0);
-
-    const composer = this.container.lookup("service:composer");
-    await composer.openNewTopic({
-      title: "An unrelated conversation",
-      body: "This was not created from an onboarding option.",
-    });
-    await settled();
-    assert.strictEqual(composer.model.adminOnboardingTopicOption, null);
-    await click(".create");
-    await visit("/");
-    assert.strictEqual(loggedEvents.length, 1);
-    assert.strictEqual(loggedEvents[0].step, "start_posting");
-    assert.strictEqual(loggedEvents[0].topic_option, undefined);
-  });
-
-  test("reopening a saved draft preserves the selected option", async function (assert) {
-    await visit("/");
-    await withStep("start_posting", assert).clickAction();
-    await click('[data-topic-option="plan_invites"]');
-    const composer = this.container.lookup("service:composer");
-    const { draftKey, draftSequence } = composer.model;
-    const draft = JSON.stringify(composer.model.serializeDraftData());
-    await click("#reply-control .discard-button");
-    await click(".discard-draft-modal__discard-btn");
-    await composer.open({ draft, draftKey, draftSequence });
-    await settled();
-    assert.strictEqual(
-      composer.model.adminOnboardingTopicOption,
-      "plan_invites"
-    );
-    await click(".create");
-    await visit("/");
-    assert.strictEqual(loggedEvents[0].topic_option, "plan_invites");
-  });
-
-  test("it can complete `start_posting` step with registered posting-options", async function (assert) {
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "admin-onboarding-start-posting-options",
-        ({ value }) => {
-          value.push(
-            class ExtraOption extends StartPostingOption {
-              @service appEvents;
-
-              name = "extra-option";
-              title = "admin_onboarding_banner.start_posting.extra_option";
-              body =
-                "admin_onboarding_banner.start_posting.extra_option_description";
-
-              @action
-              onSelect() {
-                this.appEvents.trigger("admin-onboarding:posting-complete");
-                this.args.closeModal();
-              }
-            }
-          );
-          return value;
-        }
-      );
-    });
-
-    const step = withStep("start_posting", assert);
-    await visit("/");
-
     step.isNotChecked();
 
     await step.clickAction();
+    assert.strictEqual(
+      currentURL(),
+      "/new-category/general",
+      "goes through the category setup"
+    );
+    assert.strictEqual(
+      loggedEvents.length,
+      0,
+      "opening the category setup is not completion"
+    );
 
-    assert.dom(".start-posting-options-modal__card").exists({ count: 2 });
-    await click(".start-posting-options-modal__card.extra-option");
+    await fillIn("input.category-name", "testing");
+    await click("#save-category");
+    assert.strictEqual(currentURL(), "/c/testing/11");
+    assert.deepEqual(
+      loggedEvents,
+      [],
+      "leaves the record to the server, which completes the step with the category"
+    );
 
+    await visit("/");
     step.isChecked();
   });
 
-  test("registered posting-option can be disabled when step is complete", async function (assert) {
-    withPluginApi((api) => {
-      api.registerValueTransformer(
-        "admin-onboarding-start-posting-options",
-        ({ value }) => {
-          value.push(
-            class CompletingOption extends StartPostingOption {
-              @service appEvents;
+  test("the minimized progress counts a category created away from the banner", async function (assert) {
+    this.container
+      .lookup("service:key-value-store")
+      .set({ key: "onboarding_step_select_theme", value: true });
 
-              name = "completing-option";
-              title = "admin_onboarding_banner.start_posting.extra_option";
-              body =
-                "admin_onboarding_banner.start_posting.extra_option_description";
+    await visit("/");
+    await click(".admin-onboarding-banner .btn-minimize");
+    assert
+      .dom(".admin-onboarding-banner__subtitle")
+      .hasText("1 of 3 steps completed");
 
-              @action
-              onSelect() {
-                this.appEvents.trigger("admin-onboarding:posting-complete");
-                this.args.closeModal();
-              }
-            }
-          );
+    await visit("/new-category");
+    await fillIn("input.category-name", "testing");
+    await click("#save-category");
+    await visit("/");
 
-          value.push(
-            class HideableOption extends StartPostingOption {
-              name = "hideable-option";
-              title = "admin_onboarding_banner.start_posting.extra_option";
-              body =
-                "admin_onboarding_banner.start_posting.extra_option_description";
+    assert
+      .dom(".admin-onboarding-banner__subtitle")
+      .hasText("2 of 3 steps completed");
+  });
 
-              get disableAction() {
-                return this.args.isComplete;
-              }
+  test("it finishes onboarding when `create_category` is the last step done", async function (assert) {
+    const keyValueStore = this.container.lookup("service:key-value-store");
+    keyValueStore.set({ key: "onboarding_step_select_theme", value: true });
+    keyValueStore.set({
+      key: "onboarding_step_invite_collaborators",
+      value: true,
+    });
 
-              @action
-              onSelect() {}
-            }
-          );
+    await visit("/new-category");
+    await fillIn("input.category-name", "testing");
+    await click("#save-category");
+    await visit("/");
 
-          return value;
-        }
-      );
+    assert
+      .dom(".admin-onboarding-banner")
+      .doesNotExist("ends onboarding on returning to the banner");
+    assert.deepEqual(loggedEvents, [{ event: "completed" }]);
+  });
+
+  test("it ticks a step completed outside this browser", async function (assert) {
+    const step = withStep("create_category", assert);
+    await visit("/");
+    step.isNotChecked();
+
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "create_category",
+    });
+
+    step.isChecked();
+    await click(".admin-onboarding-banner .btn-minimize");
+    assert
+      .dom(".admin-onboarding-banner__subtitle")
+      .hasText("1 of 3 steps completed", "counts the step");
+    assert.deepEqual(loggedEvents, [], "leaves the record to the server");
+  });
+
+  test("it doesn't count an AI agent connecting as a step", async function (assert) {
+    updateCurrentUser({ admin_onboarding_agent_available: true });
+    await visit("/");
+
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "connect_agent",
+    });
+
+    await click(".admin-onboarding-banner .btn-minimize");
+    assert
+      .dom(".admin-onboarding-banner__subtitle")
+      .hasText("0 of 3 steps completed");
+    assert.dom(".admin-onboarding-banner [role='tablist']").doesNotExist();
+  });
+
+  test("it finishes onboarding when the last step is completed outside this browser", async function (assert) {
+    const keyValueStore = this.container.lookup("service:key-value-store");
+    keyValueStore.set({ key: "onboarding_step_select_theme", value: true });
+    keyValueStore.set({
+      key: "onboarding_step_invite_collaborators",
+      value: true,
+    });
+
+    await visit("/");
+    assert.dom(".admin-onboarding-banner").exists();
+
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "create_category",
+    });
+
+    assert.dom(".admin-onboarding-banner").doesNotExist();
+    assert.deepEqual(loggedEvents, [{ event: "completed" }]);
+  });
+
+  test("it finishes onboarding when another tab completed the last step", async function (assert) {
+    const keyValueStore = this.container.lookup("service:key-value-store");
+    keyValueStore.set({ key: "onboarding_step_select_theme", value: true });
+    keyValueStore.set({
+      key: "onboarding_step_invite_collaborators",
+      value: true,
+    });
+
+    await visit("/");
+    // tabs share storage, so the other tab already marked it here
+    keyValueStore.set({ key: "onboarding_step_create_category", value: true });
+
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "create_category",
+    });
+
+    assert.dom(".admin-onboarding-banner").doesNotExist();
+    assert.deepEqual(loggedEvents, [{ event: "completed" }]);
+  });
+
+  test("it finishes onboarding when the banner appears with every step already done", async function (assert) {
+    updateCurrentUser({
+      admin_onboarding_completed_steps: [
+        "select_theme",
+        "create_category",
+        "invite_collaborators",
+      ],
     });
 
     await visit("/");
 
-    await withStep("start_posting", assert).clickAction();
-
-    assert.dom(".start-posting-options-modal__card").exists({ count: 3 });
-    assert
-      .dom(".start-posting-options-modal__card.hideable-option")
-      .isNotDisabled("card is enabled before step completion");
-
-    await click(".start-posting-options-modal__card.completing-option");
-
-    await withStep("start_posting", assert).clickAction();
-
-    assert
-      .dom(".start-posting-options-modal__card.hideable-option")
-      .isDisabled("card is disabled after step completion");
+    assert.dom(".admin-onboarding-banner").doesNotExist();
+    assert.deepEqual(loggedEvents, [{ event: "completed" }]);
   });
 
-  test("a registered step can stand in for `start_posting`", async function (assert) {
+  test("a registered step can stand in for `create_category`", async function (assert) {
     withPluginApi((api) => {
       api.registerValueTransformer("admin-onboarding-steps", ({ value }) =>
         value.map((Step) =>
-          Step.name === "start_posting"
-            ? class StartChatting extends OnboardingStep {
-                static name = "start_posting";
+          Step.name === "create_category"
+            ? class CreateChannel extends OnboardingStep {
+                static name = "create_category";
 
                 i18nKey = "admin_onboarding_banner.custom.";
 
                 get description() {
-                  return "Say hello in #general.";
+                  return "Open a channel for your members.";
                 }
 
                 @action
@@ -507,27 +438,30 @@ acceptance("Admin - Onboarding Banner", function (needs) {
       );
     });
 
-    const step = withStep("start_posting", assert);
+    const step = withStep("create_category", assert);
     await visit("/");
 
     assert.deepEqual(
       [...document.querySelectorAll(".onboarding-step")].map((el) => el.id),
-      ["select_theme", "start_posting", "invite_collaborators"],
-      "keeps the stand-in step in the posting step's place"
+      ["select_theme", "create_category", "invite_collaborators"],
+      "keeps the stand-in step in the replaced step's place"
     );
     assert
-      .dom("#start_posting .onboarding-step__title")
+      .dom("#create_category .onboarding-step__title")
       .includesText(
-        "custom.start_posting.title",
+        "custom.create_category.title",
         "reads the title from the step's own locale keys"
       );
     assert
-      .dom("#start_posting .onboarding-step__description")
-      .hasText("Say hello in #general.", "renders the step's own description");
+      .dom("#create_category .onboarding-step__description")
+      .hasText(
+        "Open a channel for your members.",
+        "renders the step's own description"
+      );
     assert
-      .dom("#start_posting .onboarding-step__action .btn")
+      .dom("#create_category .onboarding-step__action .btn")
       .includesText(
-        "custom.start_posting.action",
+        "custom.create_category.action",
         "reads the action label from the step's own locale keys"
       );
     step.isNotChecked();
@@ -537,8 +471,8 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     step.isChecked();
     assert.deepEqual(
       loggedEvents,
-      [{ event: "step_completed", step: "start_posting" }],
-      "logs the completion under the posting step"
+      [{ event: "step_completed", step: "create_category" }],
+      "logs the completion under the replaced step"
     );
   });
 
@@ -552,11 +486,16 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     await click(".d-modal__footer .btn-primary");
     await click(".modal-close");
 
+    // the server records the invite wherever it was created and announces it
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "invite_collaborators",
+    });
+
     step.isChecked();
     assert.deepEqual(
       loggedEvents,
-      [{ event: "step_completed", step: "invite_collaborators" }],
-      "logs a step_completed staff action once"
+      [],
+      "leaves recording the step to the server"
     );
   });
 
@@ -587,14 +526,10 @@ acceptance("Admin - Onboarding Banner", function (needs) {
       .dom(".design-wizard__theme-card")
       .doesNotExist("theme cards are left behind on the colors step");
     assert
-      .dom(
-        ".design-wizard__palette-row[data-mode='light'] .design-wizard__palette-card"
-      )
-      .exists({ count: 1 }, "the colors step shows the theme's light palettes");
+      .dom(".design-wizard__palette-card")
+      .exists({ count: 1 }, "the colors step shows the theme's palettes");
 
-    await click(
-      ".design-wizard__palette-row[data-mode='light'] [data-pair-key='default']"
-    );
+    await click(".design-wizard__palette-card[data-pair-key='default']");
     assert
       .dom("link[data-scheme-id]", document.documentElement)
       .exists("the page's color scheme stylesheet is swapped for the preview");
@@ -640,7 +575,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
 
     await click(".design-wizard__back");
     assert
-      .dom(".design-wizard__palette-row[data-mode='light']")
+      .dom(".design-wizard__palette-row")
       .exists("back returns to the colors step");
 
     await click(".design-wizard__close");
@@ -654,7 +589,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     step.isNotChecked();
   });
 
-  test("the design wizard activates the stylesheet for the mode of the picked palette", async function (assert) {
+  test("the design wizard activates the stylesheet for the picked color mode", async function (assert) {
     const darkLink = this.addSchemeLink(
       "dark-scheme",
       "data:text/css,design-wizard-dark",
@@ -669,9 +604,7 @@ acceptance("Admin - Onboarding Banner", function (needs) {
     await visit("/");
     await withStep("select_theme", assert).clickAction();
     await click(".design-wizard__next");
-    await click(
-      ".design-wizard__palette-row[data-mode='dark'] [data-pair-key='default']"
-    );
+    await click(".design-wizard__palette-modes input[value='dark']");
 
     assert
       .dom(lightLink)
@@ -818,6 +751,10 @@ acceptance("Admin - Onboarding Banner - admin invites", function (needs) {
     );
     await click(".create-invite-with-roles-modal .save-invite");
     await click(".modal-close");
+
+    await publishToMessageBus("/admin-onboarding/step-completed", {
+      step: "invite_collaborators",
+    });
 
     step.isChecked();
   });

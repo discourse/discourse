@@ -279,6 +279,8 @@ module PageObjects
           "condition:filter" => "Filter",
           "action:topic_tags" => "Topic tags",
           "action:code" => "Code",
+          "action:create_board" => "Create board",
+          "action:create_board_column" => "Create board column",
           "action:topic" => "Topic",
           "action:post" => "Post",
           "action:set_fields" => "Set fields",
@@ -309,7 +311,7 @@ module PageObjects
           "action:topic" => {
             "create" => "Create topic",
             "get" => "Get topic",
-            "list" => "List topics",
+            "list" => "Get topic list",
           },
           "action:post" => {
             "create" => "Create post",
@@ -331,7 +333,7 @@ module PageObjects
         end
 
         def double_click_node(index)
-          all(".workflow-rete-node")[index].double_click
+          all(".workflow-rete-node", minimum: index + 1)[index].double_click
           self
         end
 

@@ -14,6 +14,17 @@ ur:
         preview_archive: محفوظ شدہ
         desktop: ڈیسک ٹاپ
         mobile: موبائل
+        save: محفوظ
+        about_tab: فورم کے متعلق
+        blog_slug: سلگ
+        settings_tab: سیٹِنگ
+        theme_tab: تھیم
+        column_name: نام
+        column_category: زُمرَہ
+        column_status: حیثیت
+        select_theme: تھیم منتخب کریں
+        path_formats:
+          custom: اپنی مرضی کا
         back_to_themes: تھیمز پر واپسی
         new_theme_short: نئی تھیم
         themes: تِھیمز
@@ -33,6 +44,9 @@ ur:
         change:
           title: عنوان
           body: متن
+          author: مصنف
+          tags: ٹیگز
+        settings: سیٹِنگ
       review:
         label: عنوان
         create: رابطہ بنائیں
@@ -50,7 +64,18 @@ ur:
         edit: ترمیم کریں
         status: حیثیت
         replies: جوابات
+        title: عنوان
+        page: صفحه
+      all: تمام
       drafts: مسودات
+      pages: صفحات
       preview: جھلک دیکھیں
+      article_settings:
+        kind: قِسم
+        kind_page: صفحه
+        tab_general: عام
+        tab_seo: SEO
+      path: URL
+      author: مصنف
       unpublish: اشاعت نہ کریں
       appearance_link: ظاہری شکل

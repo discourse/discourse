@@ -11,6 +11,9 @@ te:
     emotion_neutral:
       title: "😐 తటస్థ"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "ఆహ్వానం మాత్రమే"
     tools:
       presets:
         image_generation_custom:
@@ -64,6 +67,10 @@ te:
       fonts:
         base_font: "బాడీ ఫాంట్"
         heading_font: "శీర్షిక ఫాంట్"
+    mcp_theme_access:
+      none: "ఏదీకాదు"
+    mcp_app_setup:
+      none: "ఏదీకాదు"
     reviewables:
       ai_tool_action:
         approve:
@@ -79,3 +86,8 @@ te:
     ai_staff_action_logger:
       updated: "నవీకరించబడింది"
       removed: "తీసివేయబడింది"
+    concepts:
+      activity_report:
+        metrics:
+          views: "వీక్షణలు"
+          posts: "పోస్ట్‌లు"

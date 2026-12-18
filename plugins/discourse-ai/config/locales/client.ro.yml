@@ -55,15 +55,37 @@ ro:
               label: "Permite postările de sistem"
               description: "Permite etichetarea postărilor create de utilizatorul sistemului."
     discourse_ai:
+      review_assessment:
+        outcome_spam: "Spam"
+        outcome_inappropriate: "Necorespunzător"
+      review_bulk:
+        refresh: "Reîmprospătează"
+        columns:
+          user: "Utilizator"
+          reason: "Motiv"
+          created: "Creat"
+          status: "Stare"
+      review_scan:
+        pagination:
+          previous: "Precedent"
+          next: "Următorul"
       copied: "Copiat"
       ai_decoded_transcript:
         arguments: "Argumente"
         type: "Tip"
         error: "Eroare"
         response: "Răspuns"
+      post_image_captions:
+        image_descriptions:
+          apply: "Aplică"
       discourse_workflows:
         ai_agent:
           mode: "Mod"
+        ai_tool:
+          arguments: "Argumente"
+          list_item: "Element listă"
+        mcp_tool:
+          arguments: "Argumente"
         classify:
           text: "Text"
           upload_ids: "Imagini"
@@ -81,24 +103,28 @@ ro:
       llm_selector:
         none: "Nimic"
       features:
-        disabled: "(dezactivat)"
-        groups: "Grupuri:"
+        table:
+          status: "Stare"
+          enabled: "Activate"
+          groups: "Grupuri"
+        who_can_use:
+          no_one: "Nimeni"
+        chatbot:
+          places:
+            none: "Indisponibil"
         no_groups: "Nimic"
         edit: "Setări"
-        expand_list:
-          one: "(încă %{count})"
-          few: "(încă %{count})"
-          other: "(încă %{count})"
-        collapse_list: "(arată mai puține)"
         nav:
           enabled: "Activate"
         filters:
-          all: "Toate"
           reset: "Resetare"
         sentiment:
           enabled: "Activate"
         search:
           name: "Caută"
+        review_queue:
+          setting_groups:
+            settings: "Setări"
         image_caption:
           setting_groups:
             settings: "Setări"
@@ -116,8 +142,19 @@ ro:
       translations:
         title: "Traduceri"
         description: "Tradu automat tot conținutul de pe forumul tău în limba preferată de utilizator"
-        supported_locales: "Limbi acceptate"
-        category_scope: "Categorii"
+        sections:
+          advanced: "Avansat"
+        settings:
+          ai_translation_category_scope:
+            label: "Categorii"
+          ai_translation_personal_messages:
+            choices:
+              none: "Nimic"
+              all: "Toate"
+          content_localization_language_switcher:
+            choices:
+              none: "Nimeni"
+              all: "Toată lumea"
         model_progress:
           detail:
             columns:
@@ -134,7 +171,7 @@ ro:
             tag:
               title: "Etichete"
         admin_actions:
-          enable_translations: "Activează traducerile automate"
+          enabled: "Activate"
         stats:
           title: "Statistici traducere"
           backfill_disabled: "Completarea este dezactivată, doar postările noi vor fi traduse."
@@ -207,6 +244,35 @@ ro:
           deleted_stage: "Șters"
           save: "Salvează"
       ai_agent:
+        external:
+          replies: "Răspunsuri:"
+          access: "Acces"
+          status: "Stare"
+          no_groups: "Nimic"
+          list_status:
+            disabled: "Dezactivate"
+            active: "Activă"
+          setup:
+            roles:
+              title:
+                admin: "Administrator"
+                moderator: "Moderator"
+        tool_groups:
+          content: "Conținut"
+          categories_tags: "Categorii și etichete"
+          moderation: "Moderare"
+          site_settings: "Setări site"
+          appearance: "Aspect"
+          users: "Utilizatori"
+        tool_summary:
+          more: "+încă %{count}"
+        tools_modal:
+          description: "Descriere"
+          group: "Grup"
+          selected: "selectate (%{count})"
+          all_groups: "Toate grupurile"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "selectat"
         name: "Nume"
         edit: "Editează"
         export: "Exportă"
@@ -215,9 +281,6 @@ ro:
         user: Utilizator
         save: "Salvează"
         enabled: "Activată?"
-        mcp_tools_modal:
-          select_all: "Selectează tot"
-          clear_all: "Șterge tot"
         duplicate: "Fă duplicat"
         delete: "Șterge"
         thinking_effort_options:
@@ -240,6 +303,8 @@ ro:
         name: "Nume"
         description: "Descriere"
         summary: "Rezumat"
+        select_credential: "alege"
+        done: "Gata"
         save: "Salvează"
         remove_parameter: "Elimină"
         parameter_required: "Necesare"
@@ -256,6 +321,45 @@ ro:
         edit: "Editează"
         delete: "Șterge"
         embedding: "Înglobare"
+      concepts:
+        edit: "Editează"
+        seed:
+          refresh: "Reîmprospătează"
+        delete: "Șterge"
+        columns:
+          status: "Stare"
+          topics: "Discuții"
+          posts: "Articole"
+        statuses:
+          active: "Activă"
+        form:
+          name: "Nume"
+          description: "Descriere"
+          status: "Stare"
+        shared_topics_count:
+          one: "Un subiect"
+          few: "%{count} subiecte"
+          other: "%{count} de subiecte"
+        tagged_topics: "Subiecte etichetate"
+        topic_columns:
+          topic: "Subiect"
+          relevance: "Relevanță"
+        activity:
+          views: "Afișări"
+          posts: "Articole"
+          topics: "Discuții"
+          top_topics: "Subiecte fierbinți"
+          participant_posts:
+            one: "o postare"
+            few: "%{count} postări"
+            other: "%{count} de postări"
+        hierarchy:
+          topics_count:
+            one: "Un subiect"
+            few: "%{count} subiecte"
+            other: "%{count} de subiecte"
+          tree:
+            preset_label: "Arată"
       decision_models:
         no_preset: "Nimic"
         display_name: "Nume"
@@ -381,9 +485,7 @@ ro:
             total_count: "Total"
       summarization:
         chat:
-          title: "Rezumați mesajele"
-          description: "Selectați o opțiune de mai jos pentru a rezuma conversația trimisă în intervalul de timp dorit."
-          summarize: "Rezumat"
+          panel_title: "Rezumat"
       ai_search:
         related_replies:
           one: "%{count} răspuns"

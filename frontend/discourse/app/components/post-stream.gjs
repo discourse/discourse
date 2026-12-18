@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { concat, fn, get, hash } from "@ember/helper";
+import { concat, get } from "@ember/helper";
 import { action } from "@ember/object";
 import { next, schedule } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -31,8 +31,6 @@ export default class PostStream extends Component {
   @service search;
   @service siteSettings;
 
-  @tracked cloakAbove;
-  @tracked cloakBelow;
   @tracked keyboardSelection;
   @tracked suppressLoadAbove = false;
 
@@ -209,7 +207,7 @@ export default class PostStream extends Component {
         // is a no-op when anchoring works correctly.
         const shift = anchorElement.getBoundingClientRect().top - anchorTop;
         if (shift !== 0) {
-          window.scrollBy(0, shift);
+          (this.viewportTracker.scrollContainer ?? window).scrollBy(0, shift);
         }
 
         // The primary scrollBy above compensates for newly prepended posts,
@@ -222,7 +220,10 @@ export default class PostStream extends Component {
           const renderShift =
             anchorElement.getBoundingClientRect().top - anchorTop;
           if (renderShift !== 0) {
-            window.scrollBy(0, renderShift);
+            (this.viewportTracker.scrollContainer ?? window).scrollBy(
+              0,
+              renderShift
+            );
           }
           // Defer re-enabling the load-more sentinel to the next run loop
           // turn so that all pending renders (new posts, spinner removal)
@@ -238,21 +239,6 @@ export default class PostStream extends Component {
   @action
   loadMoreBelow(post) {
     this.args.bottomVisibleChanged({ post });
-  }
-
-  @action
-  setCloakingBoundaries(above, below) {
-    // requesting an animation frame to update the cloaking boundaries prevents Chrome from logging
-    // [Violation] 'setTimeout' handler took <N>ms when scrolling fast
-    requestAnimationFrame(() => {
-      if (this.cloakAbove === above && this.cloakBelow === below) {
-        // prevent Ember from trying to rerender the cloaking logic if the boundaries did not change
-        return;
-      }
-
-      this.cloakAbove = above;
-      this.cloakBelow = below;
-    });
   }
 
   @action
@@ -308,7 +294,6 @@ export default class PostStream extends Component {
         currentPostScrolled=@currentPostScrolled
         headerOffset=this.header.headerOffset
         screenTrack=this.screenTrack
-        setCloakingBoundaries=this.setCloakingBoundaries
         topicId=@topic.id
       }}
     >
@@ -354,9 +339,7 @@ export default class PostStream extends Component {
 
             {{#let
               (if post.isSmallAction PostSmallAction Post)
-              (this.viewportTracker.getCloakingData
-                post above=this.cloakAbove below=this.cloakBelow
-              )
+              (this.viewportTracker.getCloakingData post)
               (this.isPostKeyboardSelected post.post_number)
               (concat "post_" post.post_number)
               as |PostComponent cloakingData keyboardSelected postId|

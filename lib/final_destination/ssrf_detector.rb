@@ -41,9 +41,12 @@ class FinalDestination
       IPAddr.new("::/128"),
       IPAddr.new("64:ff9b:1::/48"),
       IPAddr.new("100::/64"),
+      IPAddr.new("100:0:0:1::/64"),
       IPAddr.new("2001::/23"),
       IPAddr.new("2001:2::/48"),
       IPAddr.new("2001:db8::/32"),
+      IPAddr.new("3fff::/20"),
+      IPAddr.new("5f00::/16"),
       IPAddr.new("fc00::/7"),
       IPAddr.new("fe80::/10"),
     ]
@@ -91,14 +94,14 @@ class FinalDestination
       true
     end
 
-    def self.lookup_and_filter_ips(name, timeout: nil)
+    def self.lookup_and_filter_ips(name, timeout: nil, allow_private: false)
       begin
         ips = lookup_ips(name, timeout: timeout)
       rescue SocketError
         raise LookupFailedError, "FinalDestination: lookup failed"
       end
 
-      return ips if host_bypasses_checks?(name)
+      return ips if allow_private || host_bypasses_checks?(name)
 
       ips.filter! { |ip| FinalDestination::SSRFDetector.ip_allowed?(ip) }
 

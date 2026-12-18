@@ -13,6 +13,9 @@ th:
     about: เกี่ยวกับ
     community: ชุมชน
     preview: แสดงตัวอย่าง
+    tags: ป้าย
     search: ค้นหา
     replies:
       other: "%{count} ตอบ"
+    themes:
+      default: ค่าเริ่มต้น

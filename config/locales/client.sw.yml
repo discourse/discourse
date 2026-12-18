@@ -6,6 +6,17 @@
 
 sw:
   js:
+    code_editor:
+      search:
+        next: "Ijayo"
+        previous: "Uliopita"
+        close: "Funga"
+      fold:
+        to: "kwenda"
+      liquid:
+        sections:
+          tags: "lebo"
+          filters: "Inachujwa"
     user_api_key:
       authorize: "Idhini"
       deny: "Batili"
@@ -22,6 +33,7 @@ sw:
         access_permission_editor: "Mhariri"
         access_permission_owner: "Mmiliki"
         access_permission_remove: "Ondoa"
+        grantee_removed: "Amemtoa %{name}"
     number:
       format:
         separator: "."
@@ -225,19 +237,13 @@ sw:
       other: "kiwango cha juu cha %{count}"
     suggested_topics:
       pm_title: "Ujumbe Uliopendekezwa"
-    admin_onboarding_banner:
-      start_posting:
-        back: "Iliyopita"
     design_wizard:
       back: "Iliyopita"
       next: "Ijayo"
       sections:
-        theme: "Mandhari"
         homepage: "Ukurasa mkuu"
-        search: "Tafuta"
-      colors:
-        light: "Hafifu"
-        dark: "Nyeusi"
+      fonts:
+        base_font: "Mwili"
       homepage:
         topics: "Mada"
         categories: "Kategoria"
@@ -322,8 +328,6 @@ sw:
     dsa_statements:
       category: "Kikundi"
     review:
-      explain:
-        total: "Jumla"
       revise_and_reject_post:
         reason: "Sababu"
         optional: "sio muhimu"
@@ -376,6 +380,8 @@ sw:
       context_question:
         delimiter: "au"
       types:
+        reviewable_flagged_profile:
+          noun: "maelezo mafupi"
         reviewable_flagged_post:
           noun: "ujumbe"
         reviewable_queued_topic:
@@ -670,6 +676,15 @@ sw:
       edit: "Hariri Mapendekezo"
       new_private_message: "Ujumbe Mpya"
       private_message: "Ujumbe"
+      profile_page:
+        visits: "Waliotembelea"
+        visit_days:
+          one: "siku %{formatted_number}"
+          other: "siku %{formatted_number}"
+        replies: "Majibu"
+        featured_topic_replies:
+          one: "%{formatted_number} jibu"
+          other: "%{formatted_number} majibu"
       private_messages: "Ujumbe"
       upcoming_changes:
         for_user:
@@ -1324,6 +1339,10 @@ sw:
     composer:
       emoji: "Ishara :)"
       options: "Chaguo"
+      ai_content:
+        code: "Kodi"
+        quote: "Nukulu"
+        details: "Taarifa"
       whisper: "nong'ona"
       unlist: "ondoa kwenye orodha"
       add_warning: "Hii ni onyo rasmi."
@@ -1566,7 +1585,6 @@ sw:
         toggle: "Badili kwa wingi chaguo la topiki"
         actions: "Vitendo za Jumla"
         move_messages_to_inbox: "Hamishia kwenye kisanduku-pokezi"
-        choose_new_category: "Chagua kategoria mpya kwa ajili ya mada:"
         error_topic_count:
           one: "%{count} topiki"
           other: "%{count} Topiki"
@@ -1601,14 +1619,18 @@ sw:
         one: "%{count} jibu"
         other: "%{count} majibu"
       collapse: "Kunja"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Imebandikwa"
+        replies_count:
+          one: "%{count} jibu"
+          other: "%{count} majibu"
       no_replies: "Bado hakuna majibu."
       pinned_reply: "Imebandikwa"
     share_target:
       new_message: "Ujumbe mpya"
     topic:
-      filter_to:
-        one: "%{count} chapisho kwenye mada"
-        other: "%{count} machapisho kwenye mada"
       create: "Mada Mpya"
       open_draft: "Fungua Mswadajaribio"
       private_message: "Anzisha ujumbe"
@@ -1687,7 +1709,7 @@ sw:
         back_description: "Rudi kwenye chapisho la mwisho ambalo haujalisoma"
         replies_short: "%{current} / %{total}"
       progress:
-        title: maendeleo ya mada
+        title: "maendeleo ya mada"
         jump_prompt_or: "au"
       notifications:
         title: badilisha mara ngapi utapata taarifa kuhusu mada hii
@@ -1844,10 +1866,8 @@ sw:
           label: "imechaguliwa"
           title: "Bofya kuondoa chapisho kwenye chaguo"
         select_replies:
-          label: "chagua +majibu"
           title: "Ongeza chapisho na majibu yake yote kwenye uteuzi"
         select_below:
-          label: "chagua +chini"
           title: "Ongeza chapisho na vile vya baadae kwenye uteuzi"
         delete: futa vilivyochaguliwa
         cancel: ghairi uchaguaji
@@ -1966,14 +1986,7 @@ sw:
           edit_wiki: "Hariri Wiki"
           edit_post: "Hariri Chapisho"
         displays:
-          inline:
-            button: "HTML"
-          side_by_side:
-            title: "Onyesha utofauti wa matokeo moja pembeni ya nyingine"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Onyesha utofauti wa kianzisho moja pembeni ya nyingine"
-            button: "Asili"
+          raw: "Asili"
       raw_email:
         displays:
           raw:
@@ -2007,18 +2020,12 @@ sw:
       creation_error: Tatizo limetokea wakati wa kutengeneza kategoria.
       save_error: Hitilafu imetokea wakati wa kuhifadhi kategoria.
       description: "Maelezo"
-      icon: "ikoni"
-      emoji: "Emoji"
       background_color: "Rangi"
       color_validations:
         cant_be_empty: "haiwezi kuachwa wazi"
       styles:
         icon: "ikoni"
         emoji: "Emoji"
-        options:
-          icon: "ikoni"
-          emoji: "Emoji"
-      color_placeholder: "Rangi yoyote ya mtandao"
       delete_confirm: "Una uhakika unataka kufuta kategoria hii?"
       delete_error: "Hitilafu imetokea wakati wa kuondoa kategoria."
       no_description: "Tafadhali, ongeza maelezo kuhusu kategoria hii."
@@ -2100,6 +2107,8 @@ sw:
         off_topic: "Ni Mada Isiyohusika"
         inappropriate: "Ni isiyofaa"
         spam: "Ni barua taka"
+    flagging_profile:
+      action: "Bendera"
     flagging_topic:
       action: "Ripoti Mada"
       notify_action: "Ujumbe"
@@ -2362,6 +2371,12 @@ sw:
       back: "Nyuma"
       share: "Shirikisha"
       dismiss: "Ondosha"
+    mobile_tab_bar:
+      new_topic: "Mada Mpya"
+      create: "Tengeneza"
+      more: "Zaidi"
+      back: "Iliyopita"
+      topics: "Mada"
     trust_levels:
       names:
         newuser: "mtumiaji mpya"
@@ -2452,6 +2467,36 @@ sw:
         multi_tag:
           default: "Mada zenye lebo %{tags}"
         categories: "Kategoria Zote"
+    command_center:
+      back_to_parent: "Iliyopita"
+      groups:
+        recent: "Hivi Karibuni"
+        navigation: "Abiri"
+        user: "Akaunti"
+        categories: "kategoria"
+        tags: "lebo"
+        users: "Watumiaji"
+        groups: "Makundi"
+        topics: "Mada"
+        admin: "Kiongozi"
+        search: "Tafuta"
+      scopes:
+        admin: "Kiongozi"
+      actions:
+        create_topic: "Mada Mpya"
+        log_out: "Toka"
+        reply_to_topic: "Jibu mada"
+        tracking_watching: "Angalia"
+        tracking_tracking: "Fuatilia"
+        tracking_regular: "Kawaida"
+        tracking_muted: "Kunyamazisha"
+      subtitles:
+        category: "Kikundi"
+        user: "Mtumiaji"
+        group: "Kikundi"
+        admin_page: "Kiongozi"
+        admin_theme: "Mandhari"
+        active: "Amilifu"
   admin_js:
     settings: "Mipangilio"
     admin:
@@ -2485,10 +2530,9 @@ sw:
           title: "Programu Jalizi"
       upcoming_changes:
         name: "Jina"
-        enabled: "Imeruhusiwa"
+        enabled: "Imeruhusiwa?"
+        settings: "Mipangilio"
         preview: "Kihakiki"
-        enabled_for_options:
-          everyone: "Kila Mtu"
         impact_roles:
           admins: "Viongozi"
           moderators: "Wasimamizi"
@@ -2595,8 +2639,6 @@ sw:
           title: "Ulinzi"
         spam:
           title: "Barua Taka"
-        user_api:
-          title: "API ya Mtumiaji"
         dashboard:
           title: "Ubao"
         users:
@@ -2638,8 +2680,6 @@ sw:
           title: "Mandhari"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Kihakiki maandishi ya barua pepe za jarida zinatomwa kwa watumiaji wasiotembelea jumuiya"
             templates:
               title: "Violezo"
         email_logs:
@@ -2808,7 +2848,6 @@ sw:
         save: "Hifadhi"
         cancel: "Ghairi"
         continue: "Endelea"
-        copy_key: "Nakili"
         revoke: "Futa"
       api:
         none: "Hakuna funguo za API zilizo amilifu kwa sasa."
@@ -2820,6 +2859,10 @@ sw:
         show_details: Taarifa
         description: Maelezo
         save: hifadhi
+        never_expires: Kamwe
+        expiry:
+          never: Kamwe
+          until: "Mpaka %{date}"
         continue: Endelea
         scopes:
           action: Kitendo
@@ -3060,7 +3103,6 @@ sw:
           custom_sections: "Vifungu binafsi:"
           theme_components: "Vipengele vya Mandhari"
           cancel: "Ghairi"
-          collapse: Kunja
           uploads: "Upakiaji"
           no_uploads: "Unaweza kupakia vitu vinavyoendana na mandhari yako kama picha na fonti"
           add_upload: "Ongeza Upakiaji"
@@ -3087,6 +3129,7 @@ sw:
             text: "Baada ya Kichwa"
           footer:
             text: "Kijachini"
+          email: "Barua Pepe"
           embedded_scss:
             text: "CSS Iliyoambatanishwa"
           all_filter: "Vyote"
@@ -3152,14 +3195,15 @@ sw:
         user: "Mtumiaji"
         test_email_address: "barua pepe ya kujaribisha"
         sent_test: "imetumwa!"
-        preview_digest_desc: "Kihakiki maandishi ya barua pepe za jarida zinatomwa kwa watumiaji wasiotembelea jumuiya."
+        preview_types:
+          digest: "Muhtasari"
+        preview_subject: "Hoja"
         refresh: "Rudisha Tena"
         send_digest_label: "Tuma majibu haya kwa:"
         send_digest: "Tuma"
         format: "umbizo"
         html: "html"
         text: "neno"
-        no_result: "Hakuna majibu yaliyopatikana kwa ajili ya jarida."
         incoming_emails:
           from_address: "Kutoka"
           to_addresses: "Kwenda"
@@ -3223,6 +3267,7 @@ sw:
           modal_title: "Taarifa"
           no_previous: "Hakuna namba ya zamani."
           deleted: "Hakuna namba mpya. Rekodi imefutwa."
+          api_key_allowed_ips_none: "Hakuna"
           actions:
             delete_user: "futa mtumiaji"
             change_trust_level: "badili kiwango cha uaminifu"
@@ -3343,11 +3388,19 @@ sw:
               key: "muhimu"
             type:
               key: "aina"
+        translations:
+          kinds:
+            description: "Maelezo"
+          preview: "Kihakiki"
       impersonate:
         title: "Iga Utambulisho"
         help: "Tumia kifaa hiki kuiga utambulisho wa mtumiaji ili uweze kutatua matatizo. Itabidi utoke ukishamaliza."
         not_found: "Mtumiaji huyo hapatikani."
         invalid: "Samahani hauwezi kuchukua utambulisho wa huyo mtumiaji."
+      bot_roles:
+        timeframe:
+          forever: "Milele"
+        until: "Mpaka %{date}"
       users:
         title: "Watumiaji"
         create: "Ongeza Kiongozi"
@@ -3403,7 +3456,6 @@ sw:
         silence_modal_title: "Nyamazisha Mtumiaji"
         silence_duration: "Mtumiaji atanyamazishwa kwa mda gani?"
         silence_reason_placeholder: "Nyamazisha Sababu"
-        silence_message: "Tuma ujumbe kwa Barua Pepe"
         suspended_until: "(mpaka %{until})"
         cant_suspend: "Mtumiaji huyu hawezi kusitishwa kwa mda."
         penalty_post_actions: "Ungependa kufanya nini na taarifa shirika?"
@@ -3417,7 +3469,6 @@ sw:
         admin: "Kiongozi?"
         suspended: "Imesitishwa?"
         staged: "Sehemu ya kujaribu?"
-        show_admin_profile: "Msimamizi"
         show_public_profile: "Onyesha Taarifa za Umma"
         action_logs: "Taarifa za Shughuli Tofauti"
         ip_lookup: "Uangalizi wa anwani ya mtandao"
@@ -3499,9 +3550,7 @@ sw:
         suspend_modal_title: "Simamisha Mtumiaji"
         trust_level_2_users: "Watumiaji wenye Kiwango cha 2 cha Uaminifu"
         trust_level_3_requirements: "Mahitaji ya Kiwango cha 3 cha uaminifu"
-        trust_level_locked_tip: "kiwango cha uaminifu kimefungwa, mfumo hauta mvusha au kumshusha mtu daraja"
-        lock_trust_level: "Funga Kiwango cha Uaminifu"
-        unlock_trust_level: "Fungua Kiwango cha Uaminifu"
+        trust_level_automatic: "otomatiki"
         silenced_count: "Amenyamazishwa"
         suspended_count: "Alisitishwa"
         other_matches_list:
@@ -3570,6 +3619,8 @@ sw:
           dropdown: "Shusha Chini"
       site_text:
         search_label: "Tafuta"
+        preview:
+          default: "Halisi"
         theme_disabled: "Imezuiwa"
         filters: "Inachujwa"
         edit: "Hariri"
@@ -3586,6 +3637,21 @@ sw:
       site_settings:
         nav_title: "Mipangilio"
         no_results: "Hakuna Majibu Yaliyopatikana"
+        sections:
+          ungrouped: "Nyingine"
+        units:
+          days:
+            one: "siku"
+            other: "siku"
+          posts:
+            one: "ujumbe"
+            other: "machapisho"
+          topics:
+            one: "mada"
+            other: "mada"
+          users:
+            one: "Mtumiaji"
+            other: "Watumiaji"
         clear_filter: "Futa"
         add_url: "ongeza anwani ya mtandao"
         add_host: "ongeza mwenyeji"
@@ -3641,7 +3707,7 @@ sw:
           modal_title: VIkundi vya beji
         granted_by: Imetolewa na
         granted_at: Imetolewa wakati wa
-        reason_help: (Kiungo cha taarifa au ujumbe)
+        reason_help: Kiungo cha taarifa au ujumbe
         save: Hifadhi
         delete: Futa
         delete_confirm: Una uhakika unata kufuta hii beji?

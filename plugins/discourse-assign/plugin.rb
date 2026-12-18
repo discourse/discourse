@@ -21,10 +21,20 @@ end
 require_relative "lib/discourse_assign/engine"
 require_relative "lib/discourse_assign/assignee_resolver"
 require_relative "lib/discourse_assign/assignment_permissions"
+require_relative "lib/discourse_assign/assignment_publisher"
 require_relative "lib/discourse_assign/guardian_extensions"
 require_relative "lib/validators/assign_statuses_validator"
 
 after_initialize do
+  register_modifier(:mcp_topic_plugin_data) do |data, topics, request_context|
+    DiscourseAssign::McpTopicAssignments
+      .for_topics(topics, guardian: request_context.guardian)
+      .each do |topic_id, assignments|
+        data[topic_id] = data.fetch(topic_id, {}).merge("discourse-assign" => assignments)
+      end
+    data
+  end
+
   if respond_to?(:register_discourse_workflows_node)
     register_discourse_workflows_node do
       [
@@ -37,7 +47,7 @@ after_initialize do
       ]
     end
   end
-  UserUpdater::OPTION_ATTR.push(:notification_level_when_assigned)
+  UserUpdater::OPTION_ATTR.push(:notification_level_when_assigned, :email_level_when_assigned)
 
   reloadable_patch do |plugin|
     Guardian.prepend(DiscourseAssign::GuardianExtensions)
@@ -54,6 +64,12 @@ after_initialize do
     object.notification_level_when_assigned
   end
 
+  # Unresolved on purpose: the preferences page saves every field it was sent,
+  # so a resolved default would be stored as if the user had chosen it.
+  add_to_serializer(:user_option, :email_level_when_assigned) { object.email_level_when_assigned }
+
+  register_email_unsubscribe_option("assignment", :email_level_when_assigned)
+
   add_to_serializer(:current_user_option, :notification_level_when_assigned) do
     object.notification_level_when_assigned
   end
@@ -68,6 +84,9 @@ after_initialize do
   register_user_custom_field_type(frequency_field, :integer, max_length: 10)
   DiscoursePluginRegistry.serialized_current_user_fields << frequency_field
   add_to_serializer(:user, :reminders_frequency) { RemindAssignsFrequencySiteSettings.values }
+  add_to_serializer(:user, :can_assign, include_condition: -> { include_can_edit? && can_edit }) do
+    object.can_assign?
+  end
 
   add_to_serializer(
     :notification,
@@ -140,9 +159,10 @@ after_initialize do
   end
 
   add_model_callback(Group, :before_destroy) do
-    new_setting = SiteSetting.assign_allowed_on_groups.gsub(/#{id}[|]?/, "")
-    new_setting = new_setting.chomp("|") if new_setting.ends_with?("|")
-    SiteSetting.assign_allowed_on_groups = new_setting
+    allowed_group_ids = SiteSetting.assign_allowed_on_groups_map
+    next if allowed_group_ids.exclude?(id)
+
+    SiteSetting.assign_allowed_on_groups = (allowed_group_ids - [id]).join("|")
   end
 
   on(:assign_topic) do |topic, user, assigning_user, force|
@@ -853,34 +873,28 @@ after_initialize do
   on(:post_edited) { |post, topic_changed| ::Assigner.auto_assign(post, force: true) }
 
   on(:topic_status_updated) do |topic, status, enabled|
-    if SiteSetting.unassign_on_close && (status == "closed" || status == "autoclosed") && enabled &&
-         Assignment.active.exists?(topic: topic)
+    next if %w[closed autoclosed].exclude?(status)
+
+    if enabled
+      next unless SiteSetting.unassign_on_close && Assignment.active.exists?(topic:)
+
       assigner = ::Assigner.new(topic, Discourse.system_user)
-      assigner.unassign(silent: true, deactivate: true)
+      assigner.unassign(silent: true, deactivate: true, reload_topic: false)
 
       topic
         .posts
         .joins(:assignment)
         .find_each do |post|
           assigner = ::Assigner.new(post, Discourse.system_user)
-          assigner.unassign(silent: true, deactivate: true)
+          assigner.unassign(silent: true, deactivate: true, reload_topic: false)
         end
-      MessageBus.publish(
-        "/topic/#{topic.id}",
-        { reload_topic: true, refresh_stream: true },
-        topic.secure_audience_publish_messages,
-      )
+    else
+      next unless SiteSetting.reassign_on_open && Assignment.inactive.exists?(topic:)
+
+      Assignment.reactivate!(topic:)
     end
 
-    if SiteSetting.reassign_on_open && (status == "closed" || status == "autoclosed") && !enabled &&
-         Assignment.inactive.exists?(topic: topic)
-      Assignment.reactivate!(topic: topic)
-      MessageBus.publish(
-        "/topic/#{topic.id}",
-        { reload_topic: true, refresh_stream: true },
-        topic.secure_audience_publish_messages,
-      )
-    end
+    DiscourseAssign::AssignmentPublisher.refresh_topic(topic.id, refresh_stream: true)
   end
 
   on(:post_destroyed) do |post|

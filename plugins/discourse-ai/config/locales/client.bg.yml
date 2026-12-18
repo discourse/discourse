@@ -8,21 +8,25 @@ bg:
   admin_js:
     admin:
       dashboard:
+        sections:
+          ask_ai:
+            title: "Попитайте ИИ"
         ask_ai:
+          title: "Попитайте ИИ"
           date: "Дата"
           outcomes:
             failed: "Провалени"
         reports:
           filters:
             sort_by:
-              label: "Сортирай по"
+              label: "Подреждане по"
   js:
     discourse_automation:
       scriptables:
         llm_report:
           fields:
             topic_id:
-              label: "Тема ID "
+              label: "ID на тема"
             title:
               label: "Заглавие"
             categories:
@@ -38,11 +42,33 @@ bg:
             canned_reply:
               label: "Отговорете"
     discourse_ai:
+      title: "ИИ"
+      review_assessment:
+        outcome_spam: "Спам"
+        outcome_inappropriate: "Неприлично"
+      review_bulk:
+        refresh: "Обнови"
+        columns:
+          user: "Потребител"
+          reason: "Причина"
+          created: "Създадени"
+          status: "Статус"
+      review_scan:
+        pagination:
+          previous: "Предишни"
+          next: "Напред"
       copied: "Копирано"
       ai_decoded_transcript:
         type: "Тип"
         error: "Грешка"
+      post_image_captions:
+        image_descriptions:
+          apply: "Приложи"
       discourse_workflows:
+        ai_agent:
+          mode: "Режим"
+        ai_tool:
+          list_item: "Списък"
         classify:
           text: "Текст"
           upload_ids: "Изображения"
@@ -60,24 +86,32 @@ bg:
       llm_selector:
         none: "Без"
       features:
-        disabled: "(деактивирани)"
-        groups: "Групи:"
+        table:
+          status: "Статус"
+          enabled: "Да е включен"
+          groups: "Групи"
+        chatbot:
+          places:
+            none: "Не е наличен!"
         no_agent: "Не е зададено"
         no_groups: "Без"
         edit: "Настройки"
-        expand_list:
-          one: "(още %{count})"
-          other: "(още %{count})"
-        collapse_list: "(покажи по-малко)"
         nav:
           enabled: "Да е включен"
         filters:
-          all: "Всички"
           reset: "Нулиране"
         sentiment:
           enabled: "Да е включен"
         search:
           name: "Търсене"
+          ask_ai: "Попитайте ИИ"
+        embeddings:
+          related_topics: "Свързани теми"
+          setting_groups:
+            related_topics: "Свързани теми"
+        review_queue:
+          setting_groups:
+            settings: "Настройки"
         image_caption:
           setting_groups:
             settings: "Настройки"
@@ -86,7 +120,19 @@ bg:
       modals:
         select_option: "Изберете опция..."
       translations:
-        category_scope: "Категории"
+        sections:
+          languages: "Езици"
+        settings:
+          ai_translation_category_scope:
+            label: "Категории"
+          ai_translation_personal_messages:
+            choices:
+              none: "Без"
+              all: "Всички"
+          content_localization_language_switcher:
+            choices:
+              none: "Никой"
+              all: "Всички"
         model_progress:
           detail:
             columns:
@@ -101,13 +147,15 @@ bg:
               title: "Категории"
             tag:
               title: "Етикети"
+        admin_actions:
+          enabled: "Да е включен"
         stats:
           eta_minutes:
             one: "%{count} минута"
-            other: "%{count} минути "
+            other: "%{count} минути"
           eta_hours:
             one: "%{count} час"
-            other: "%{count} часове "
+            other: "%{count} часа"
           eta_days:
             one: "%{count} ден"
             other: "%{count} дни"
@@ -136,14 +184,14 @@ bg:
         apply: "Приложи"
         failed: "Провалени"
         unknown: "Неизвестно"
-        time: "Време "
-        when: "Кога "
+        time: "Време"
+        when: "Кога"
         request: "Заявка"
         user: "Потребител"
-        context: "Контекст "
+        context: "Контекст"
         topic: "Тема"
         post: "Публикация"
-        post_short: "Публикация %{id} "
+        post_short: "Публикация %{id}"
         duration: "Продължителност"
         actions: "Действия"
         view_details: "Детайли"
@@ -153,15 +201,40 @@ bg:
           custom: "По избор"
         detail:
           request: "Заявка"
-          context: "Контекст "
+          context: "Контекст"
         retention:
           summary_stage: "Сумарно"
           deleted_stage: "Изтрита"
           save: "Запази"
       ai_agent:
+        external:
+          replies: "Отговори:"
+          access: "Достъп"
+          status: "Статус"
+          no_groups: "Без"
+          list_status:
+            disabled: "Деактивирани"
+            active: "Активни"
+          setup:
+            roles:
+              title:
+                admin: "Администратор"
+                moderator: "Модератор"
+        tool_groups:
+          categories_tags: "Категории и етикети"
+          users: "Потребители"
+        tool_summary:
+          fewer: "Покажете по-малко"
+        tools_modal:
+          description: "Описание"
+          group: "Група"
+          selected: "избрани (%{count})"
+          all_groups: "Всички групи"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "избрани"
         name: "Име"
         edit: "Редактирай"
-        export: "Експорт "
+        export: "Изнасяне"
         import: "Импорт"
         description: "Описание"
         user: Потребител
@@ -184,11 +257,13 @@ bg:
         uploads:
           uploading: "Качва се..."
       tools:
-        export: "Експорт "
+        export: "Изнасяне"
         import: "Импорт"
         name: "Име"
         description: "Описание"
         summary: "Сумарно"
+        select_credential: "избери"
+        done: "Готово"
         save: "Запази"
         remove_parameter: "Премахване"
         parameter_required: "Задъжителни"
@@ -203,18 +278,60 @@ bg:
         edit: "Редактирай"
         delete: "Изтрий"
         embedding: "Ембедване"
+      concepts:
+        edit: "Редактирай"
+        seed:
+          refresh: "Обнови"
+        delete: "Изтрий"
+        columns:
+          status: "Статус"
+          topics: "Теми"
+          posts: "Публикации"
+        statuses:
+          active: "Активни"
+        sort:
+          usage: "Най-използвани"
+          name: "Име (А–Я)"
+          created_at: "Най-нови"
+        form:
+          name: "Име"
+          description: "Описание"
+          status: "Статус"
+        shared_topics_count:
+          one: "%{count} тема"
+          other: "%{count} теми"
+        tagged_topics_count: "Теми с етикети (%{count})"
+        topic_columns:
+          topic: "Тема"
+          primary: "Основен"
+          relevance: "Приложимост"
+        primary_badge: "Основен"
+        activity:
+          views: "Прегледи"
+          posts: "Публикации"
+          topics: "Теми"
+          top_topics: "Най-добри теми"
+          participant_posts:
+            one: "%{count} публикация"
+            other: "%{count} публикации"
+        hierarchy:
+          topics_count:
+            one: "%{count} тема"
+            other: "%{count} теми"
+          tree:
+            preset_label: "Покажи"
       decision_models:
         no_preset: "Без"
         display_name: "Име"
         edit: "Редактирай"
         delete: "Изтрий"
       mcp_servers:
-        name: "Име "
+        name: "Име"
         description: "Описание"
         url: "URL"
         oauth_connect: "Свържете се"
         enabled: "Да е включен"
-        save: "Запази "
+        save: "Запазване"
         edit: "Редактирай"
         delete: "Изтрий"
         tools_modal:
@@ -246,17 +363,27 @@ bg:
             custom: "Ръчно задаване..."
           hours: "часа"
         usage:
+          ai_bot: "AI бот"
           ai_summarization: "Обобщаване"
+          ai_embeddings_semantic_search: "Търсене с ИИ"
           ai_spam: "Спам"
         next:
           title: "Напред"
         providers:
           fake: "По избор"
+        provider_fields:
+          region: "Регион"
+      related_topics:
+        title: "Свързани теми"
+        pill: "Свързани"
       ai_helper:
         context_menu:
+          trigger: "Попитайте ИИ"
           cancel: "Отмени"
           discard: "Отхвърляне"
         post_options_menu:
+          trigger: "Попитайте ИИ"
+          title: "Попитайте ИИ"
           close: "Затвори"
           copy: "Копирай"
           copied: "Копирано!"
@@ -271,6 +398,14 @@ bg:
         providers:
           google: "Google"
           fake: "По избор"
+        semantic_search_results:
+          toggle: "Свързани резултати"
+          unavailable: "Няма свързани резултати"
+          zero_results_expanded: "Няма намерени резултати, показват се %{count} свързани резултата"
+        ai_results_notice:
+          few_results:
+            one: "%{count} намерено съвпадение - показват се свързани резултати."
+            other: "%{count} намерени съвпадения - показват се свързани резултати."
       ai_artifact:
         editor:
           version: "Версия"
@@ -286,9 +421,11 @@ bg:
           previous_log: "Предишни"
         invite_ai_conversation:
           button: "Покана"
+        ai_label: "ИИ"
         share_modal:
           copy: "Копирай"
         conversations:
+          tab_label: "ИИ"
           today: "Днес"
           last_7_days: "Последните 7 дни"
           last_30_days: "Последните 30 дни"
@@ -302,19 +439,36 @@ bg:
             total_count: "Общо"
       summarization:
         chat:
-          summarize: "Обобщаване"
+          panel_title: "Сумарно"
       ai_search:
+        related_topics: "Свързани теми"
         related_replies:
           one: "%{count} отговор"
           other: "%{count} отговора"
+        ask: "Попитайте"
         tabs:
+          ask: "Попитайте ИИ"
           topics: "Теми"
+          this_topic: "Тази тема"
           messages: "Съобщения"
+        scope:
+          this_topic: "тази тема"
       discobot_discoveries:
+        main_title: "Попитайте ИИ"
+        follow_up:
+          submit: "Попитайте"
+        create_topic: "Създаване на тема"
         legacy:
           regular_results: "Теми"
           collapse: "Намали"
           tooltip:
             actions:
               disable: "Деактивиране"
+        search_placeholder: "Търсете или попитайте ИИ"
+        search_type: "ИИ"
+        ask_button: "Попитайте"
+        search_this_topic: "Тази тема"
         search_messages: "Съобщения"
+        ask_ai: "ИИ"
+        sources:
+          related_discussions: "Свързани теми"

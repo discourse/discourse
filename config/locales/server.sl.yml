@@ -20,7 +20,7 @@ sl:
     errors:
       topic_not_found: "Ne najdemo temo."
     oauth:
-      deny: "Zavrni"
+      cancel: "Prekliči"
   llms_txt:
     sections:
       optional: "Neobvezno"
@@ -44,6 +44,7 @@ sl:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B %Y"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -262,12 +263,6 @@ sl:
       admins: "Administratorji"
       moderators: "Moderatorji"
       staff: "Osebje"
-  education:
-    until_posts:
-      one: "%{count} prispevek"
-      two: "%{count} prispevka"
-      few: "%{count} prispevki"
-      other: "%{count} prispevkov"
   activerecord:
     attributes:
       category:
@@ -318,8 +313,6 @@ sl:
   staff_category_name: "Osebje"
   staff_category_description: "Privatna kategorija za diskusije osebja foruma. Teme so vidne samo administratorjem in moderatorjem."
   category:
-    replace_paragraph: "(Zamenjajte ta prvi odstavek s kratkim opisom vaše nove kategorije. Ta opis se bo pojavil v izbiri kategorije, tako da poskrbite, da je krajši od 200 znakov.)"
-    post_template: "%{replace_paragraph}\n\nUporabite naslednje odstavke za daljši opis and za določitev pravil in vodil te kategorije:\n\n- Zakaj naj uporabniku uporabljajo to kategorijo? Čemu je namenjena?\n\n- Kako se razlikuje od ostalih kategorij, ki jih že imamo?\n\n- Katere teme sodijo v to kategorijo?\n\n- Ali potrebujemo to kategorijo? Ali jo lahko združimo z drugo kategorijo ali podkategorijo?\n"
     errors:
       uncategorized_parent: "Nerazvrščeno ne more imeti nadrejene kategorije"
       description_incomplete: "Objava z opisom kategorije mora vsebovati vsaj en odstavek."
@@ -520,6 +513,8 @@ sl:
     revoke_failed: "Nismo uspeli razveljaviti vaš račun pri %{provider_name}."
   activation:
     approval_required: "Moderator mora ročno potrditi vaš nov uporabniški račun da boste lahko dostopali do foruma. Ko bo račun potrjen boste prejeli e-sporočilo."
+    admin_confirm:
+      cancel: "Prekliči"
   reviewable_score_types:
     needs_approval:
       title: "Potrebuje odobritev"
@@ -607,7 +602,6 @@ sl:
     otp_confirmation:
       confirm_title: Nadaljujte na %{site_name}
       logging_in_as: Prijava kot %{username}
-      confirm_button: Zaključi prijavo
     device:
       code: "Koda"
       continue: "Nadaljuj"
@@ -793,6 +787,8 @@ sl:
     suppress_uncategorized_badge: "Ne prikaži značke za nerazvrščene teme na seznamih tem."
     skip_auto_delete_reply_likes: "Pri samodejnem brisanju starih odgovorov preskočite brisanje objav s tem ali večjim številom všečkov."
     default_other_skip_new_user_tips: "Preskoči namige in značke za nove uporabnike."
+    keywords:
+      company_url: "spletna stran"
   search:
     within_post: "#%{post_number} od %{username}"
     types:
@@ -1026,10 +1022,23 @@ sl:
       %{base_url}/u/password-reset/%{email_token}
 
       (Če je zgornja povezava potekla, izberite "Pozabil sem geslo" pri prijavi z e-naslovom.)
+  bot_roles:
+    timeframes:
+      day: "1 dan"
+      week: "1 teden"
+      forever: "za vedno"
+    confirm:
+      cancel: "Prekliči"
+    audit:
+      active: "aktivni"
+      revoked: "preklican"
+      expired: "poteklo"
   flag_reasons:
     off_topic: "Vaš prispevek je prijavljen kot **ne ustreza**: skupnost je mnenja, da ne ustreza temi kakor je določena z naslovom in prvim prispevkom."
     spam: "Vaš prispevek je bil prijavljen kot **nezaželen**: skupnost meni da je prispevek oglas ali vsebuje preveč oglaševalske vsebine, da bi bil uporaben in bistven za temo."
     notify_moderators: "Vaš prispevek je bil prijavljen za **pregled osebja**: skupnost meni, da prispevek zahteva poseg člana osebja foruma."
+    removal:
+      chat_message: "sporočilo klepeta"
   flags_dispositions:
     disagreed: "Hvala za opozorilo. Bomo pregledali."
     ignored: "Hvala za opozorilo. Bomo pregledali."
@@ -1581,12 +1590,6 @@ sl:
     account_suspended_forever:
       title: "Suspendiran račun"
       subject_template: "[%{email_prefix}] Vaš uporabniški račun je bil suspendiran"
-    account_silenced:
-      title: "Utišan račun"
-      subject_template: "[%{email_prefix}] Vaš uporabniški račun je bil utišan"
-    account_silenced_forever:
-      title: "Utišan račun"
-      subject_template: "[%{email_prefix}] Vaš uporabniški račun je bil utišan"
     account_exists:
       title: "Račun že obstaja"
       subject_template: "[%{email_prefix}] Račun že obstaja"
@@ -1697,10 +1700,6 @@ sl:
     signup_after_reject:
       title: "Prijava po zavrnitvi"
       subject_template: "Zavrnjeni ste bili na %{site_name}"
-      text_body_template: |
-        Član osebja je zavrnil vaš račun na %{site_name}.
-
-        %{reject_reason}
     signup:
       title: "Registracija"
       subject_template: "[%{email_prefix}] Potrdite nov uporabniški račun"
@@ -2071,6 +2070,10 @@ sl:
         few: "%{count} sekunde"
         other: "%{count} sekund"
     actions:
+      answer_yes:
+        title: "Da"
+      answer_no:
+        title: "Ne"
       agree:
         title: "Ja"
       agree_and_suspend:
@@ -2102,6 +2105,8 @@ sl:
       approve_post:
         title: "Da"
         complete: "Objava odobrena."
+      deny_and_delete_post:
+        complete: "Prispevek izbrisan."
       approve_post_closed:
         title: "Da"
         complete: "Objava odobrena."

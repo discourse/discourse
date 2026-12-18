@@ -4,6 +4,8 @@ module DiscourseEvents
   class InviteesController < BaseController
     requires_login except: %i[index]
 
+    rescue_from Events::Invitee::EventFullError, with: :render_event_full
+
     def index
       DiscourseEvents::Events::ListInvitees.call(
         params: {
@@ -38,12 +40,7 @@ module DiscourseEvents
         on_failed_policy(:can_act_on_invitee) { raise Discourse::InvalidAccess }
         on_failed_policy(:can_see_event) { raise Discourse::InvalidAccess }
         on_failed_policy(:can_update_attendance) { raise Discourse::InvalidAccess }
-        on_failed_policy(:has_capacity) do
-          render_json_error(
-            I18n.t("discourse_post_event.errors.models.event.max_attendees_reached"),
-            422,
-          )
-        end
+        on_failed_policy(:has_capacity) { render_event_full }
         on_model_not_found(:invitee) { raise Discourse::NotFound }
         on_model_not_found(:event) { raise Discourse::NotFound }
         on_failed_contract { raise Discourse::InvalidParameters }
@@ -65,15 +62,17 @@ module DiscourseEvents
         on_failed_policy(:can_see_event) { raise Discourse::InvalidAccess }
         on_failed_policy(:can_update_attendance) { raise Discourse::InvalidAccess }
         on_failed_policy(:can_invite_user) { raise Discourse::InvalidAccess }
-        on_failed_policy(:has_capacity) do
-          render_json_error(
-            I18n.t("discourse_post_event.errors.models.event.max_attendees_reached"),
-            422,
-          )
-        end
+        on_failed_policy(:has_capacity) { render_event_full }
         on_model_not_found(:event) { raise Discourse::NotFound }
         on_model_not_found(:user) { raise Discourse::NotFound }
         on_failed_contract { raise Discourse::InvalidParameters }
+        on_model_not_found(:invitee) do |result|
+          if result.exception.is_a?(Events::Invitee::EventFullError)
+            render_event_full
+          else
+            render(json: failed_json, status: :unprocessable_entity)
+          end
+        end
         on_failure { render(json: failed_json, status: :unprocessable_entity) }
       end
     end
@@ -95,6 +94,15 @@ module DiscourseEvents
         on_failed_contract { raise Discourse::InvalidParameters }
         on_failure { render(json: failed_json, status: :unprocessable_entity) }
       end
+    end
+
+    private
+
+    def render_event_full
+      render_json_error(
+        I18n.t("discourse_post_event.errors.models.event.max_attendees_reached"),
+        422,
+      )
     end
   end
 end

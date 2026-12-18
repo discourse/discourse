@@ -1,25 +1,61 @@
 import Component from "@glimmer/component";
-import { array, fn } from "@ember/helper";
 import { trustHTML } from "@ember/template";
 import Form from "discourse/components/form";
-import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
-import DButton from "discourse/ui-kit/d-button";
-import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
-const CategoryHelp = <template>
+function preventFieldActivation(event) {
+  event.preventDefault();
+}
+
+const ClassificationHelp = <template>
+  {{#if @selectedLabel}}
+    <span class="dsa-classification-selected-label sr-only">
+      {{@selectedLabel}}
+    </span>
+  {{/if}}
   <DTooltip
     class="form-kit__tooltip"
     @icon="circle-question"
-    @interactive={{true}}
+    @interactive={{@interactive}}
+    {{on "click" preventFieldActivation}}
   >
     <:content>
-      <div>{{trustHTML (i18n "dsa_statements.category_help")}}</div>
+      <div>{{trustHTML @content}}</div>
     </:content>
   </DTooltip>
 </template>;
+
+const ClassificationMenuOption = <template>
+  {{#let (eq @option.id @value) as |selected|}}
+    <@Item
+      aria-current={{if selected "true"}}
+      class={{dConcatClass
+        "dsa-classification-option"
+        (if @option.description "--with-description")
+      }}
+      @value={{@option.id}}
+    >
+      {{#if @option.description}}
+        <span>
+          <strong>{{@option.name}}</strong><br />
+          <small>{{@option.description}}</small>
+        </span>
+      {{else}}
+        {{@option.name}}
+      {{/if}}
+      {{#if selected}}
+        <span class="d-button__suffix-icon">{{dIcon "check"}}</span>
+      {{/if}}
+    </@Item>
+  {{/let}}
+</template>;
+
+function selectionLabel(options, value, placeholder) {
+  return options.find((option) => option.id === value)?.name ?? placeholder;
+}
 
 export function defaultClassification(options) {
   const rules = options?.community_rules;
@@ -29,20 +65,16 @@ export function defaultClassification(options) {
   };
 }
 
-function ruleName(rules, ruleId) {
-  return (
-    rules.find((rule) => rule.id === ruleId)?.ground ||
-    i18n("dsa_statements.rule_prompt")
-  );
-}
-
-function selectRule(field, close, ruleId) {
-  field.set(ruleId);
-  return close({ focusTrigger: true });
-}
-
 export default class DsaModerationDetails extends Component {
   formData = defaultClassification(this.args.options);
+
+  get rules() {
+    return this.args.options.community_rules.map((rule) => ({
+      id: rule.id,
+      name: rule.ground,
+      description: rule.explanation,
+    }));
+  }
 
   <template>
     <Form
@@ -50,78 +82,75 @@ export default class DsaModerationDetails extends Component {
       id={{@formId}}
       ...attributes
       @data={{this.formData}}
+      @onRegisterApi={{@onRegisterApi}}
       @onSubmit={{@onSubmit}}
+      @validate={{@validate}}
       as |form data|
     >
       <form.Field
+        @disabled={{@disabled}}
         @format="full"
+        @helpText={{@fieldHints.community_rule}}
         @name="community_rule"
+        @onSet={{@onFieldSet}}
         @title={{i18n "dsa_statements.rule"}}
-        @tooltip={{i18n "dsa_statements.rule_help"}}
-        @type="custom"
-        @validation="required"
-        as |field|
-      >
-        <field.Control>
-          <DMenu
-            aria-describedby={{field.describedBy}}
-            aria-description={{ruleName
-              @options.community_rules
-              data.community_rule
-            }}
-            aria-invalid={{if field.error "true"}}
-            id={{field.id}}
-            @contentClass="form-kit__control-menu-content dsa-community-rules"
-            @disabled={{field.disabled}}
-            @fallbackPlacements={{array "top-start"}}
-            @label={{ruleName @options.community_rules data.community_rule}}
-            @matchTriggerWidth={{true}}
-            @modalForMobile={{true}}
-            @placement="bottom-start"
-            @triggerClass="form-kit__control-menu-trigger dsa-community-rule-trigger"
-          >
-            <:trigger>{{dIcon "angle-down"}}</:trigger>
-            <:content as |menu|>
-              <DDropdownMenu as |dropdown|>
-                {{#each @options.community_rules as |rule|}}
-                  <dropdown.item>
-                    <DButton
-                      class="btn-flat dsa-community-rule --with-description"
-                      @action={{fn selectRule field menu.close rule.id}}
-                    >
-                      <span class="dsa-community-rule__texts">
-                        <span class="dsa-community-rule__name">
-                          {{rule.ground}}
-                        </span>
-                        <span class="dsa-community-rule__explanation">
-                          {{rule.explanation}}
-                        </span>
-                      </span>
-                    </DButton>
-                  </dropdown.item>
-                {{/each}}
-              </DDropdownMenu>
-            </:content>
-          </DMenu>
-        </field.Control>
-      </form.Field>
-      <form.Field
-        @format="full"
-        @name="category"
-        @title={{i18n "dsa_statements.category"}}
-        @tooltip={{component CategoryHelp}}
-        @type="select"
+        @tooltip={{component
+          ClassificationHelp
+          content=(i18n "dsa_statements.rule_help")
+          selectedLabel=(selectionLabel this.rules data.community_rule)
+        }}
+        @type="menu"
         @validation="required"
         as |field|
       >
         <field.Control
-          @nonePlaceholder={{i18n "dsa_statements.category_prompt"}}
-          as |select|
+          @selection={{selectionLabel
+            this.rules
+            field.value
+            (i18n "dsa_statements.rule_prompt")
+          }}
+          as |menu|
         >
-          {{#each @options.categories as |category|}}
-            <select.Option
-              @value={{category.id}}
-            >{{category.name}}</select.Option>
+          {{#each this.rules key="id" as |rule|}}
+            <ClassificationMenuOption
+              @Item={{menu.Item}}
+              @option={{rule}}
+              @value={{field.value}}
+            />
+          {{/each}}
+        </field.Control>
+      </form.Field>
+      <form.Field
+        @disabled={{@disabled}}
+        @format="full"
+        @helpText={{@fieldHints.category}}
+        @name="category"
+        @onSet={{@onFieldSet}}
+        @title={{i18n "dsa_statements.category"}}
+        @tooltip={{component
+          ClassificationHelp
+          content=(i18n "dsa_statements.category_help")
+          interactive=true
+          selectedLabel=(selectionLabel @options.categories data.category)
+        }}
+        @type="menu"
+        @validation="required"
+        as |field|
+      >
+        <field.Control
+          @selection={{selectionLabel
+            @options.categories
+            field.value
+            (i18n "dsa_statements.category_prompt")
+          }}
+          as |menu|
+        >
+          {{#each @options.categories key="id" as |category|}}
+            <ClassificationMenuOption
+              @Item={{menu.Item}}
+              @option={{category}}
+              @value={{field.value}}
+            />
           {{/each}}
         </field.Control>
       </form.Field>

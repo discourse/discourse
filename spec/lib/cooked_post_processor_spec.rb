@@ -26,6 +26,30 @@ RSpec.describe CookedPostProcessor do
       expect(UploadReference.exists?(target: post, upload: upload)).to eq(true)
     end
 
+    it "uses an explicit rendering user for inline oneboxes" do
+      SiteSetting.enable_inline_onebox_on_all_domains = true
+
+      rendering_user = Fabricate(:user)
+      inline_url = "https://example.com/rendering-principal"
+      inline_post =
+        Fabricate(:post, user: user_with_auto_groups, raw: "See #{inline_url} for details")
+
+      InlineOneboxer
+        .expects(:lookup)
+        .with(
+          inline_url,
+          invalidate: false,
+          user_id: rendering_user.id,
+          category_id: inline_post.topic.category_id,
+        )
+        .returns(nil)
+
+      CookedPostProcessor.new(
+        inline_post,
+        rendering_user_id: rendering_user.id,
+      ).post_process_oneboxes
+    end
+
     describe "when post contains oneboxes and inline oneboxes" do
       let(:url_hostname) { "meta.discourse.org" }
 
@@ -1356,6 +1380,76 @@ RSpec.describe CookedPostProcessor do
       expect(cpp.html).to match_html "<div>GANGNAM STYLE</div>"
     end
 
+    describe "with media that only shows once the onebox resolves" do
+      let(:url) { "https://image.com/picture" }
+      let(:restricted_group) { Group::AUTO_GROUPS[:trust_level_4].to_s }
+
+      let(:onebox) { Onebox::Engine::ImageOnebox.new(url).to_html }
+
+      before { Oneboxer.stubs(:onebox).with(url, anything).returns(onebox) }
+
+      def oneboxed_images
+        post = Fabricate(:post, user: user_with_auto_groups, raw: url)
+        yield post if block_given?
+        cpp = CookedPostProcessor.new(post)
+        stub_image_size(width: 100, height: 200)
+        cpp.post_process_oneboxes
+        cpp.doc.css("img")
+      end
+
+      it "keeps the link for a user who can't embed media" do
+        SiteSetting.embedded_media_post_allowed_groups = restricted_group
+
+        expect(oneboxed_images).to be_empty
+      end
+
+      it "keeps the link for a user whose media needs review" do
+        SiteSetting.skip_review_media_groups = restricted_group
+
+        expect(oneboxed_images).to be_empty
+      end
+
+      it "keeps the link for a new user who reached the media limit" do
+        SiteSetting.newuser_max_embedded_media = 0
+        user_with_auto_groups.update!(trust_level: TrustLevel[0])
+
+        expect(oneboxed_images).to be_empty
+      end
+
+      it "keeps the link once the onebox is cached" do
+        SiteSetting.embedded_media_post_allowed_groups = restricted_group
+        images = oneboxed_images { Oneboxer.stubs(:cached_onebox).with(url).returns(onebox) }
+
+        expect(images).to be_empty
+      end
+
+      it "keeps the link after someone who can embed media edits the post" do
+        SiteSetting.embedded_media_post_allowed_groups = restricted_group
+        images = oneboxed_images { |post| post.revise(Discourse.system_user, raw: "#{url}\n\nhi") }
+
+        expect(images).to be_empty
+      end
+
+      it "keeps the link after someone who can't embed media edits the post" do
+        editor = Fabricate(:user, refresh_auto_groups: true)
+        edit = { raw: "#{url}\n\nhi" }
+        allowed_group = Fabricate(:group, users: [user_with_auto_groups])
+        SiteSetting.embedded_media_post_allowed_groups = allowed_group.id.to_s
+        expect(oneboxed_images).to be_present
+
+        expect(
+          oneboxed_images { |post| post.revise(editor, edit, skip_revision: true) },
+        ).to be_empty
+
+        images =
+          oneboxed_images do |post|
+            post.revise(editor, edit)
+            post.revise(Discourse.system_user, raw: "#{url}\n\nhello")
+          end
+        expect(images).to be_empty
+      end
+    end
+
     describe "replacing downloaded onebox image" do
       let(:url) { "https://image.com/my-avatar" }
       let(:image_url) { "https://image.com/avatar.png" }
@@ -2179,6 +2273,22 @@ RSpec.describe CookedPostProcessor do
       end
     end
 
+    context "with a quote of a private message the author cannot see" do
+      let!(:pm) { Fabricate(:private_message_post, raw: "the private contents of this post") }
+      let(:cp) { Fabricate(:post, raw: <<~MARKDOWN) }
+            [quote="#{pm.user.username}, post: #{pm.post_number}, topic:#{pm.topic_id}"]
+            the private contents of this post
+            [/quote]
+            test
+          MARKDOWN
+
+      it "marks the quote as not found and never as modified" do
+        cpp.post_process_quotes
+        expect(cpp.doc.css("aside.quote.quote-modified")).to be_blank
+        expect(cpp.doc.css("aside.quote.quote-post-not-found")).to be_present
+      end
+    end
+
     context "with external discourse instance quote" do
       let(:cp) { Fabricate(:post, user: user_with_auto_groups, raw: <<~MARKDOWN.strip) }
         [quote="random_guy_not_from_our_discourse, post:2004, topic:401"]
@@ -2684,6 +2794,19 @@ RSpec.describe CookedPostProcessor do
           "https://s3-cdn.example.com/original/1X/#{optimized_video_upload.sha1}.mp4"
         expect(container["data-video-src"]).to eq(expected_cdn_url)
         expect(container["data-original-video-src"]).to eq(video_upload.url)
+      end
+
+      it "uses the secure uploads URL when the optimized video is secure" do
+        SiteSetting.secure_uploads = true
+        optimized_video_upload.update!(secure: true)
+
+        cpp.send(:post_process_videos)
+
+        doc = Nokogiri::HTML5.fragment(cpp.html)
+        container = doc.css(".video-placeholder-container").first
+        expect(container["data-video-src"]).to eq(
+          "//#{Discourse.current_hostname}/secure-uploads/original/1X/#{optimized_video_upload.sha1}.mp4",
+        )
       end
     end
 

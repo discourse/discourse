@@ -18,5 +18,20 @@ class FinalDestination
         FinalDestination::HTTP.new(env[:url].hostname, port, nil)
       end
     end
+
+    private
+
+    def configure_request(http, req)
+      super
+      http.total_timeout = req[:timeout] if req[:timeout] && http.respond_to?(:total_timeout=)
+    end
+
+    def configure_ssl(http, ssl)
+      if http.respond_to?(:allow_unverified_tls=)
+        http.allow_unverified_tls =
+          ssl_verify_mode(ssl) == OpenSSL::SSL::VERIFY_NONE || ssl[:verify_hostname] == false
+      end
+      super
+    end
   end
 end

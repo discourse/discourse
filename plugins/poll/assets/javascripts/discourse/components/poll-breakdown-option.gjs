@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { trustHTML } from "@ember/template";
 import { loadChartJSGetHoverColor } from "discourse/lib/load-chart-js";
 import { deepEqual } from "discourse/lib/object";

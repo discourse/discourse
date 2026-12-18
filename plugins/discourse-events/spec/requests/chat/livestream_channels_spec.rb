@@ -56,7 +56,7 @@ RSpec.describe "Livestream channel list serialization" do
     )
   end
 
-  it "omits private livestream metadata for a stale invitee" do
+  it "does not list the channel to a stale invitee" do
     channel = create_livestream_channel
     event = channel.livestream_topic_chat_channel.topic.first_post.event
     event.create_invitees(
@@ -72,10 +72,6 @@ RSpec.describe "Livestream channel list serialization" do
     get "/chat/api/channels.json", params: { filter: "" }
 
     expect(response.status).to eq(200)
-    serialized_channel =
-      response.parsed_body["channels"].find do |candidate_channel|
-        candidate_channel["id"] == channel.id
-      end
-    expect(serialized_channel).not_to have_key("livestream_topic")
+    expect(response.parsed_body["channels"].map { |c| c["id"] }).not_to include(channel.id)
   end
 end

@@ -3,6 +3,154 @@
 RSpec.describe Service::ContractBase, type: :model do
   subject(:contract) { contract_class.new(params) }
 
+  describe "#model" do
+    subject(:contract) { contract_class.new(params, options: service_options, model: stored_model) }
+
+    let(:contract_class) do
+      Class.new(described_class) do
+        attribute :name, :string
+        attribute :role, :string
+      end
+    end
+    let(:stored_model) { Struct.new(:attributes).new({ name: "Stored", role: "member" }) }
+    let(:service_options) { { strict: true } }
+    let(:params) { { name: "Updated" } }
+
+    it "returns the supplied model" do
+      expect(contract.model).to equal(stored_model)
+    end
+
+    it "fills omitted attributes from the model" do
+      expect(contract.to_hash).to eq(name: "Updated", role: "member")
+    end
+
+    context "when parameters include model and options keys" do
+      let(:params) { super().merge(model: "request value", options: "request value") }
+
+      it "keeps the supplied model" do
+        expect(contract.model).to equal(stored_model)
+      end
+
+      it "keeps the supplied options" do
+        expect(contract.options).to equal(service_options)
+      end
+    end
+
+    context "without a model" do
+      let(:stored_model) { nil }
+
+      it "returns nil" do
+        expect(contract.model).to be_nil
+      end
+    end
+  end
+
+  describe "#provided?" do
+    subject(:contract) { contract_class.new(**params) }
+
+    let(:contract_class) do
+      Class.new(described_class) do
+        attribute :user_id, :integer
+        attribute :group_ids, :array
+        attribute :enabled, :boolean, default: true
+        attribute :settings
+      end
+    end
+    let(:params) { { user_id: "3" } }
+
+    it "recognizes a supplied attribute", :aggregate_failures do
+      expect(contract).to be_provided(:user_id)
+      expect(contract).to be_provided("user_id")
+    end
+
+    context "when a model supplies defaults" do
+      subject(:contract) { contract_class.new(params, model: stored_model) }
+
+      let(:stored_model) { Struct.new(:attributes).new({ user_id: 1, group_ids: [2] }) }
+
+      it "marks supplied attributes as provided" do
+        expect(contract).to be_provided(:user_id)
+      end
+
+      it "does not mark defaulted attributes as provided" do
+        expect(contract).not_to be_provided(:group_ids)
+      end
+    end
+
+    context "when the attribute is omitted" do
+      let(:params) { {} }
+
+      it "reports the attribute as omitted" do
+        expect(contract).not_to be_provided(:user_id)
+      end
+
+      it "does not treat a declaration default as supplied" do
+        expect(contract).not_to be_provided(:enabled)
+      end
+    end
+
+    context "when the supplied value is nil" do
+      let(:params) { { user_id: nil } }
+
+      it { is_expected.to be_provided(:user_id) }
+    end
+
+    context "when the supplied value is false" do
+      let(:params) { { enabled: false } }
+
+      it { is_expected.to be_provided(:enabled) }
+    end
+
+    context "when the supplied value is an empty array" do
+      let(:params) { { group_ids: [] } }
+
+      it { is_expected.to be_provided(:group_ids) }
+    end
+
+    context "when the supplied value is an empty hash" do
+      let(:params) { { settings: {} } }
+
+      it { is_expected.to be_provided(:settings) }
+    end
+
+    context "when coercion produces nil" do
+      let(:params) { { user_id: "" } }
+
+      it "retains the supplied attribute's presence", :aggregate_failures do
+        expect(contract.user_id).to be_nil
+        expect(contract).to be_provided(:user_id)
+      end
+    end
+
+    context "when the input has string keys" do
+      let(:params) { super().stringify_keys }
+
+      it { is_expected.to be_provided(:user_id) }
+    end
+
+    context "when a positional hash supplies the input" do
+      subject(:contract) { contract_class.new(params) }
+
+      it { is_expected.to be_provided(:user_id) }
+    end
+
+    context "when the supplied attribute is undeclared" do
+      let(:params) { super().merge(unknown: "ignored") }
+
+      it "excludes the undeclared attribute" do
+        expect(contract).not_to be_provided(:unknown)
+      end
+    end
+
+    context "when the contract later assigns an omitted attribute" do
+      before { contract.enabled = false }
+
+      it "preserves the original omission" do
+        expect(contract).not_to be_provided(:enabled)
+      end
+    end
+  end
+
   describe "Nested attributes" do
     let(:contract_class) do
       Class.new(described_class) do
@@ -48,6 +196,28 @@ RSpec.describe Service::ContractBase, type: :model do
       }
     end
     let(:created_at) { Time.zone.parse("2025-12-25 00:00") }
+
+    context "when nested input contains undeclared metadata names" do
+      let(:params) do
+        super().deep_merge(
+          user: {
+            provided_attributes: "unexpected",
+            options: "unexpected",
+            model: "unexpected",
+          },
+        )
+      end
+
+      it { is_expected.to be_valid }
+
+      it "leaves the nested contract without a model" do
+        expect(contract.user.model).to be_nil
+      end
+
+      it "leaves the nested contract without options" do
+        expect(contract.user.options).to be_nil
+      end
+    end
 
     context "when nested containers are frozen" do
       subject(:contract) { contract_class.new(**params) }

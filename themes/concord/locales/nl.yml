@@ -1,0 +1,54 @@
+# WARNING: Never edit this file.
+# It will be overwritten when translations are pulled from Crowdin.
+#
+# To work with us on translations, join this project:
+# https://translate.discourse.org/
+
+nl:
+  theme_metadata:
+    settings:
+      sidebar_sections:
+        schema:
+          properties:
+            name:
+              label: "Naam"
+            channels:
+              label: "Kanalen"
+              schema:
+                properties:
+                  type:
+                    label: "Type"
+                  id:
+                    label: "ID"
+  create_channel:
+    action: "Kanaal maken"
+    title: "Kanaal maken"
+    types:
+      text:
+        title: "Tekst"
+      forum:
+        title: "Forum"
+    name: "Kanaalnaam"
+    container_name: "Chatkanalen"
+    submit: "Kanaal maken"
+  channel_menu:
+    name: "Naam"
+    move_up: "Omhoog verplaatsen"
+    move_down: "Omlaag verplaatsen"
+    delete: "Verwijderen"
+    notifications: "Meldingen"
+    default: "Standaard"
+    mute: "Dempen"
+    copy_link: "Link kopiëren"
+    link_copied: "Link gekopieerd"
+    privacy: "Privacy"
+  channel_header:
+    back: "Terug naar %{name}"
+    more: "Meer"
+    threads: "Threads"
+    pins: "Vastgemaakte berichten"
+    settings: "Kanaalinstellingen"
+  member_list:
+    title: "Leden"
+    online: "Online"
+    offline: "Offline"

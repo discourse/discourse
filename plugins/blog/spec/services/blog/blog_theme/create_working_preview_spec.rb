@@ -82,6 +82,27 @@ RSpec.describe Blog::BlogTheme::CreateWorkingPreview do
       end
     end
 
+    context "when the unsaved changes belong to a draft with assets" do
+      fab!(:upload)
+
+      let(:draft) do
+        create_blog_theme(
+          attributes.except(:template_index),
+          user: acting_user,
+          assets: {
+            "logo.png" => upload.id,
+          },
+        )
+      end
+      let(:params) { super().merge(theme_id: draft["id"]) }
+
+      it "previews them with that draft's files" do
+        expect(Blog::ThemePreview.theme_for(result.preview_token)["assets"]).to eq(
+          "logo.png" => upload.id,
+        )
+      end
+    end
+
     context "when previewing a public article" do
       fab!(:publication) do
         Blog::Publication.create!(
@@ -97,6 +118,25 @@ RSpec.describe Blog::BlogTheme::CreateWorkingPreview do
 
       it "previews the article's path" do
         expect(result.preview_path).to eq(publication.path)
+      end
+    end
+
+    context "when previewing a standalone page" do
+      let(:params) { attributes.merge(page: "page") }
+
+      it { is_expected.to fail_to_find_a_model(:preview_path) }
+
+      it "previews the newest published page" do
+        Blog::Publication.create!(
+          topic:,
+          discussion_topic: topic,
+          path: "/privacy",
+          published: true,
+          published_at: 1.day.ago,
+          page: true,
+        )
+
+        expect(result.preview_path).to eq("/privacy")
       end
     end
   end

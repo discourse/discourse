@@ -71,6 +71,15 @@ nb_NO:
       edit_category:
         errors:
           not_found: "Kategorien finnes ikke."
+      get_category:
+        errors:
+          not_found: "Kategorien finnes ikke."
+      set_category_permissions:
+        errors:
+          not_found: "Kategorien finnes ikke."
+      delete_category:
+        errors:
+          not_found: "Kategorien finnes ikke."
       change_topic_category:
         errors:
           not_found: "Fant ikke emnet."
@@ -91,6 +100,10 @@ nb_NO:
       colors:
         light:
           header_background: "Hode"
+    mcp_theme_access:
+      none: "ingen"
+    mcp_app_setup:
+      none: "ingen"
     reviewables:
       ai_tool_action:
         approve:
@@ -100,3 +113,8 @@ nb_NO:
     ai_staff_action_logger:
       updated: "oppdatert"
       removed: "fjernet"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Visninger"
+          posts: "Innlegg"

@@ -7,7 +7,7 @@ module SiteSettingExtension
   SiteSettingChangeResult = Struct.new(:previous_value, :new_value)
   InvalidSettingAccess = Class.new(StandardError)
 
-  delegate :description, :keywords, :placeholder, :humanized_name, to: SiteSettings::LabelFormatter
+  delegate :description, :keywords, :placeholder, to: SiteSettings::LabelFormatter
 
   # support default_locale being set via global settings
   # this also adds support for testing the extension and global settings
@@ -83,6 +83,11 @@ module SiteSettingExtension
     @containers[provider.current_site] ||= {}
   end
 
+  def parsed_settings_cache
+    @parsed_settings_cache ||= {}
+    @parsed_settings_cache[provider.current_site] ||= {}
+  end
+
   # Represents settings that actually have a value saved in the
   # database. We currently even store the default value in the
   # DB if an admin saves a different value then changes back
@@ -99,7 +104,10 @@ module SiteSettingExtension
     @theme_site_settings[provider.current_site] ||= {}
   end
 
-  #
+  def humanized_name(name)
+    SiteSettings::LabelFormatter.humanized_name(name, unit: units[name.to_sym])
+  end
+
   def humanized_names(name)
     @humanized_names ||= {}
     @humanized_names[name] ||= humanized_name(name)
@@ -138,6 +146,18 @@ module SiteSettingExtension
     @areas ||= {}
   end
 
+  def sections
+    @sections ||= {}
+  end
+
+  def units
+    @units ||= {}
+  end
+
+  def field_formats
+    @field_formats ||= {}
+  end
+
   def mandatory_values
     @mandatory_values ||= {}
   end
@@ -173,10 +193,12 @@ module SiteSettingExtension
   #     status: "alpha" (see UpcomingChanges.statuses.keys)
   #     impact: "feature,staff" (feature|other for the first part, staff|admins|moderators|all_members|developers for the second part)
   #     learn_more_url: ""
-  #     allow_enabled_for: (optional) array restricting which "Enabled for" dropdown
-  #       options are shown. Valid values: everyone, staff, specific_groups. "No one"
-  #       is always present. If `everyone` is included it must be the only value.
-  #       Omit to allow all options (the default permissive behavior).
+  #     group_setting: (optional) name of an existing group_list setting to use as the audience.
+  #       Cannot combine with allow_enabled_for.
+  #     allow_enabled_for: (optional) array restricting the audience admins can pick.
+  #       Valid values: everyone, logged_in_users, staff, specific_groups.
+  #       `everyone` and `logged_in_users` each define a fixed audience when used alone.
+  #       Omit to let admins pick any groups.
   #     body_class: (optional) boolean to include CSS data-attrs for the upcoming change,
   #       useful for scoping style changes related to the change.
   #     permanent_warning: (optional) boolean, defaults to true. When the change reaches
@@ -386,6 +408,7 @@ module SiteSettingExtension
     only_overridden: false,
     basic_attributes: false,
     only_upcoming_changes: false,
+    include_secret_values: true,
     filter_categories: nil,
     filter_plugin: nil,
     filter_names: nil,
@@ -466,13 +489,29 @@ module SiteSettingExtension
           true
         end
       end
-      .map do |s, v|
+      .map do |s, default_value|
+        opts = {
+          setting: s,
+          humanized_name: humanized_names(s),
+          description: description(s),
+          keywords: keywords(s),
+          category: categories[s],
+          primary_area: areas[s]&.first,
+        }
+
+        opts[:plugin] = plugins[s] if plugins[s]
+        opts[:section] = sections[s] if sections[s]
+        opts[:unit] = units[s] if units[s]
+        opts[:field_format] = field_formats[s] if field_formats[s]
+
+        next opts if basic_attributes
+
         type_hash = type_supervisor.type_hash(s)
 
         # NOTE: This can be overridden by an upcoming change, see .refresh!() for the
         # logic here, and .setting() for where we load the upcoming change default overrides
         # from yaml.
-        default = defaults.get(s, default_locale).to_s
+        default = default_value.to_s
 
         # Has the old default, new default, and upcoming change name. Will only
         # have these values if there is an override and the upcoming change is enabled.
@@ -507,67 +546,56 @@ module SiteSettingExtension
           value = hydrate_objects_setting_value(s, value, type_hash:)
         end
 
-        opts = {
-          setting: s,
-          humanized_name: humanized_names(s),
-          description: description(s),
-          keywords: keywords(s),
-          category: categories[s],
-          primary_area: areas[s]&.first,
+        # For objects type, serialize as JSON
+        serialized_value =
+          if type_hash[:type].to_s == "objects"
+            value.to_json
+          else
+            value.to_s
+          end
+
+        is_secret = secret_settings.include?(s)
+        redact_secrets = is_secret && !include_secret_values
+
+        opts_data = {
+          default: redact_secrets ? nil : default,
+          value: redact_secrets ? nil : serialized_value,
+          preview: previews[s],
+          secret: is_secret,
+          placeholder: placeholder(s),
+          mandatory_values: mandatory_values[s],
+          disallowed_groups: disallowed_groups[s],
+          requires_confirmation: requires_confirmation_settings[s],
+          upcoming_change: only_upcoming_changes ? upcoming_change_metadata[s] : nil,
+          themeable: themeable[s],
         }
 
-        if !basic_attributes
-          # For objects type, serialize as JSON
-          serialized_value =
-            if type_hash[:type].to_s == "objects"
-              value.to_json
-            else
-              value.to_s
-            end
-
-          opts_data = {
-            default:,
-            value: serialized_value,
-            preview: previews[s],
-            secret: secret_settings.include?(s),
-            placeholder: placeholder(s),
-            mandatory_values: mandatory_values[s],
-            disallowed_groups: disallowed_groups[s],
-            requires_confirmation: requires_confirmation_settings[s],
-            upcoming_change: only_upcoming_changes ? upcoming_change_metadata[s] : nil,
-            themeable: themeable[s],
-          }
-
-          if depends_on = type_supervisor.dependencies[s]
-            opts_data[:depends_on] = depends_on
-            opts_data[:depends_on_humanized_names] = depends_on.map { |dep| humanized_names(dep) }
-            opts_data[:depends_behavior] = type_supervisor.dependencies.behaviors[s]
-            opts_data[:depends_on_values] = dependency_values[s] if dependency_values[s]
-            if display = dependent_setting_display[s]
-              opts_data[:dependent_setting_display] = display
-            end
+        if depends_on = type_supervisor.dependencies[s]
+          opts_data[:depends_on] = depends_on
+          opts_data[:depends_on_humanized_names] = depends_on.map { |dep| humanized_names(dep) }
+          opts_data[:depends_behavior] = type_supervisor.dependencies.behaviors[s]
+          opts_data[:depends_on_values] = dependency_values[s] if dependency_values[s]
+          change_values =
+            depends_on
+              .select { |dependency| UpcomingChanges.exists?(dependency) }
+              .to_h { |dependency| [dependency, UpcomingChanges.enabled?(dependency)] }
+          opts_data[:depends_on_upcoming_change_values] = change_values if change_values.present?
+          if display = dependent_setting_display[s]
+            opts_data[:dependent_setting_display] = display
           end
-
-          if upcoming_change_default_override_metadata
-            opts_data[
-              :upcoming_change_default_override_metadata
-            ] = upcoming_change_default_override_metadata
-          end
-
-          opts.merge!(opts_data.merge(type_hash))
         end
 
-        opts[:plugin] = plugins[s] if plugins[s]
+        if upcoming_change_default_override_metadata
+          opts_data[
+            :upcoming_change_default_override_metadata
+          ] = upcoming_change_default_override_metadata
+        end
+
+        opts.merge!(opts_data.merge(type_hash))
+
         opts[:upload] = upload_metadata if upload_metadata
 
         DiscoursePluginRegistry.apply_modifier(:site_setting_result, opts)
-      end
-      .select do |setting|
-        if only_overridden
-          setting[:value] != setting[:default]
-        else
-          true
-        end
       end
       .select do |setting|
         if filter_names
@@ -576,8 +604,9 @@ module SiteSettingExtension
           true
         end
       end
-      .unshift(include_locale_setting && !only_overridden ? locale_setting_hash : nil)
+      .unshift(include_locale_setting ? locale_setting_hash : nil)
       .compact
+      .select { |setting| !only_overridden || setting[:value] != setting[:default] }
   end
 
   def self.theme_site_settings_cache_key(theme_id)
@@ -646,20 +675,21 @@ module SiteSettingExtension
 
         changes, deletions = diff_hash(new_current_hash, current)
 
-        changes.each { |name, val| current[name] = val }
-        deletions.each { |name, _| current[name] = defaults_view[name] }
+        changes.each { |name, val| set_current(name, val) }
+        deletions.each { |name, _| set_current(name, defaults_view[name]) }
 
         modified.clear
         modified.merge!(new_modified)
         uploads.clear
         client_settings_hashes.delete(provider.current_site)
         client_settings_jsons.delete(provider.current_site)
+        @parsed_settings_cache&.delete(provider.current_site)
 
         upcoming_change_default_overrides.each do |setting_name, override|
           if UpcomingChanges.enabled?(override[:upcoming_change])
             defaults.activate_upcoming_change_override(override[:upcoming_change])
             if !setting_modified_from_default?(setting_name)
-              current[setting_name] = override[:new_default]
+              set_current(setting_name, override[:new_default])
             end
           else
             defaults.deactivate_upcoming_change_override(override[:upcoming_change])
@@ -766,7 +796,7 @@ module SiteSettingExtension
 
     old_val = current[name]
     provider.destroy(name)
-    current[name] = defaults.get(name, default_locale)
+    set_current(name, defaults.get(name, default_locale))
     modified.delete(name)
 
     if UpcomingChanges.exists?(name)
@@ -833,7 +863,7 @@ module SiteSettingExtension
     end
 
     provider.save(name, sanitized_val, type)
-    current[name] = type_supervisor.to_rb_value(name, sanitized_val)
+    set_current(name, type_supervisor.to_rb_value(name, sanitized_val))
     modified[name] = current[name]
 
     if UpcomingChanges.exists?(name)
@@ -1043,6 +1073,7 @@ module SiteSettingExtension
   def clear_cache!(expire_theme_site_setting_cache: false)
     client_settings_hashes.delete(provider.current_site)
     client_settings_jsons.delete(provider.current_site)
+    @parsed_settings_cache&.delete(provider.current_site)
     Theme.expire_site_setting_cache! if expire_theme_site_setting_cache
     Site.clear_anon_cache!
   end
@@ -1174,8 +1205,13 @@ module SiteSettingExtension
             current[name]
           end
 
-        if mandatory_values[name]
-          return (mandatory_values[name].split("|") | value.to_s.split("|")).join("|")
+        if (mandatory = mandatory_values[name])
+          m_key = :"#{name}_mandatory"
+          entry = parsed_settings_cache[m_key]
+          return entry[2].dup if entry && entry[0] == mandatory && entry[1] == value
+          merged = (mandatory.split("|") | value.to_s.split("|")).join("|").freeze
+          parsed_settings_cache[m_key] = [mandatory, value, merged]
+          return merged.dup
         end
 
         return enum_wrapper.wrap(value.to_s) if enum_wrapper
@@ -1195,30 +1231,43 @@ module SiteSettingExtension
     # flag is a perfect revert. When the change graduates to stable, a data migration will
     # rewrite stored values and this swap can be removed.
     setting_type = type_supervisor.get_type(name)
+    map_cache_key = :"#{name}_map"
     if setting_type == :category_list
       define_singleton_method("#{clean_name}_map") do
-        public_send(clean_name).to_s.split("|").map(&:to_i)
+        raw = public_send(clean_name)
+        entry = parsed_settings_cache[map_cache_key]
+        if !entry || entry[0] != raw
+          entry = parsed_settings_cache[map_cache_key] = [raw, raw.to_s.split("|").map(&:to_i)]
+        end
+        entry[1].dup
       end
     elsif setting_type == :group_list
       define_singleton_method("#{clean_name}_map") do
-        ids = public_send(clean_name).to_s.split("|").map(&:to_i)
-        if ids.include?(Group::AUTO_GROUPS[:everyone]) &&
-             SiteSetting.granular_anonymous_and_logged_in_groups_permissions
-          ids =
-            ids
-              .map do |id|
-                id == Group::AUTO_GROUPS[:everyone] ? Group::AUTO_GROUPS[:logged_in_users] : id
-              end
-              .uniq
+        raw = public_send(clean_name)
+        entry = parsed_settings_cache[map_cache_key]
+        if !entry || entry[0] != raw
+          ids = raw.to_s.split("|").map(&:to_i)
+          has_everyone = ids.include?(Group::AUTO_GROUPS[:everyone])
+          swapped =
+            if has_everyone
+              ids
+                .map do |id|
+                  id == Group::AUTO_GROUPS[:everyone] ? Group::AUTO_GROUPS[:logged_in_users] : id
+                end
+                .uniq
+            end
+          entry = parsed_settings_cache[map_cache_key] = [raw, ids, has_everyone, swapped]
         end
-        ids
+        if entry[2] && SiteSetting.granular_anonymous_and_logged_in_groups_permissions
+          entry[3].dup
+        else
+          entry[1].dup
+        end
       end
     end
 
-    # Upcoming change settings have a supplemental array of group IDs that are used to opt-in
-    # certain groups to the change early. We use the data from SiteSettingGroup to define
-    # a getter with _groups_map on the end, e.g. allow_unlimited_uploads_groups_map,
-    # to avoid having to manually split and convert to integer for these settings.
+    # Upcoming changes expose their audience IDs through _groups_map, using either
+    # their linked group-list setting or a supplemental SiteSettingGroup restriction.
     if UpcomingChanges.exists?(name) && type_supervisor.get_type(name) == :bool
       define_singleton_method("#{clean_name}_groups_map") { UpcomingChanges.group_ids_for(name) }
     end
@@ -1228,9 +1277,15 @@ module SiteSettingExtension
     if %i[list emoji_list tag_list host_list].include?(type_supervisor.get_type(name))
       list_type = type_supervisor.get_list_type(name)
 
-      if %w[simple compact locale].include?(list_type) || list_type.nil?
+      if %w[simple compact locale color].include?(list_type) || list_type.nil?
         define_singleton_method("#{clean_name}_map") do |scoped_to = nil|
-          public_send(clean_name, scoped_to).to_s.split("|")
+          return public_send(clean_name, scoped_to).to_s.split("|") if scoped_to
+          raw = public_send(clean_name)
+          entry = parsed_settings_cache[map_cache_key]
+          if !entry || entry[0] != raw
+            entry = parsed_settings_cache[map_cache_key] = [raw, raw.to_s.split("|").each(&:freeze)]
+          end
+          entry[1].dup
         end
       end
     end
@@ -1265,6 +1320,11 @@ module SiteSettingExtension
   end
 
   private
+
+  # Getters hand out these values directly, and defaults are shared across sites.
+  def set_current(name, value)
+    current[name] = value.is_a?(String) ? value.dedup : value
+  end
 
   # Gets all of the site setting values from the provider (DbProvider (most
   # common), TestProvider, LocalProcessProvider etc.) and returns a hash of
@@ -1308,9 +1368,9 @@ module SiteSettingExtension
       next if setting_modified_from_default?(setting_name)
 
       if upcoming_change_enabled
-        current[setting_name] = override[:new_default]
+        set_current(setting_name, override[:new_default])
       else
-        current[setting_name] = defaults.get(setting_name, default_locale)
+        set_current(setting_name, defaults.get(setting_name, default_locale))
       end
     end
   end
@@ -1362,7 +1422,13 @@ module SiteSettingExtension
         hide_settings = opts[:upcoming_change][:hide_settings]
         hide_settings = Array(hide_settings).map(&:to_sym) if hide_settings
         upcoming_change_metadata[name].merge!(
-          **opts[:upcoming_change].except(:impact, :allow_enabled_for, :hide_settings),
+          **opts[:upcoming_change].except(
+            :impact,
+            :allow_enabled_for,
+            :hide_settings,
+            :group_setting,
+          ),
+          group_setting: opts[:upcoming_change][:group_setting]&.to_sym,
           impact_type: impact_type,
           impact_role: impact_role,
           status: opts[:upcoming_change][:status].to_sym,
@@ -1407,6 +1473,25 @@ module SiteSettingExtension
         end
         areas[name] = split_areas
       end
+
+      if opts[:section]
+        sections[name] = opts[:section].to_s
+      else
+        sections.delete(name)
+      end
+
+      if opts[:unit]
+        units[name] = opts[:unit].to_s
+      else
+        units.delete(name)
+      end
+
+      if opts[:field_format]
+        field_formats[name] = opts[:field_format].to_s
+      else
+        field_formats.delete(name)
+      end
+
       hidden_settings_provider.add_hidden(name) if opts[:hidden]
 
       if GlobalSetting.respond_to?(name)

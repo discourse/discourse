@@ -89,6 +89,10 @@
   width: 100%;
   height: auto;
   display: block;
+
+  // Pulsed here rather than on the blurred waveform path, so the browser
+  // fades a cached layer instead of re-running the glow filter every frame.
+  animation: pulse-waveform 3s ease-in-out infinite;
 }
 
 .oscilloscope__grid-line {
@@ -114,7 +118,6 @@
   stroke: var(--rewind-green);
   stroke-width: 2;
   filter: url("#glow");
-  animation: pulse-waveform 3s ease-in-out infinite;
 }
 
 .oscilloscope__dot {

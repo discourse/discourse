@@ -14,7 +14,12 @@ et:
     about: Teave
     community: Kogukond
     preview: Eelvaade
+    tags: sildid
+    author: Autor
     search: Otsi
+    search_placeholder: "Otsi..."
     replies:
       one: "%{count} vastus"
       other: "%{count} vastust"
+    themes:
+      default: Vaikimisi

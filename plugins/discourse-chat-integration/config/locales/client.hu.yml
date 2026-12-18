@@ -51,9 +51,6 @@ hu:
         save: "Csatorna mentése"
         cancel: "Mégse"
         provider: "Szolgáltató"
-        channel_validation:
-          ok: "Érvényes"
-          fail: "Érvénytelen formátum"
       edit_rule_modal:
         cancel: Mégse
         provider: Szolgáltató

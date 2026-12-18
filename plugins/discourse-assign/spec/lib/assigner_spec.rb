@@ -11,11 +11,11 @@ RSpec.describe Assigner do
   let(:pm) { pm_post.topic }
 
   describe "assigning and unassigning" do
-    let(:post) { Fabricate(:post) }
+    fab!(:post)
     let(:topic) { post.topic }
     let(:secure_category) { Fabricate(:private_category, group: Fabricate(:group)) }
     let(:secure_topic) { Fabricate(:post).topic.tap { |t| t.update(category: secure_category) } }
-    let(:moderator) { Fabricate(:moderator) }
+    fab!(:moderator)
     fab!(:moderator_2, :moderator)
     let(:admin) { Fabricate(:admin) }
     let(:assigner) { described_class.new(topic, moderator_2) }
@@ -98,23 +98,11 @@ RSpec.describe Assigner do
       }.by(-1).and change { moderator_2.notifications.count }.by(1)
     end
 
-    it "can assign with note" do
-      assigner.assign(moderator, note: "tomtom best mom")
-
-      expect(topic.assignment.note).to eq "tomtom best mom"
-    end
-
     it "assign with note adds moderator post with note" do
       expect { assigner.assign(moderator, note: "tomtom best mom") }.to change {
         topic.posts.count
       }.by(1)
       expect(topic.posts.last.raw).to eq "tomtom best mom"
-    end
-
-    it "can assign with status" do
-      assigner.assign(moderator, status: "In Progress")
-
-      expect(topic.assignment.status).to eq "In Progress"
     end
 
     it "publishes topic assignment after assign and unassign" do
@@ -281,20 +269,6 @@ RSpec.describe Assigner do
       }
     end
 
-    it "does not update notification level when unassigned" do
-      assigner.assign(moderator)
-
-      expect(TopicUser.find_by(user: moderator).notification_level).to eq(
-        TopicUser.notification_levels[:watching],
-      )
-
-      assigner.unassign
-
-      expect(TopicUser.find_by(user: moderator, topic: topic).notification_level).to eq(
-        TopicUser.notification_levels[:watching],
-      )
-    end
-
     context "when assigns_by_staff_mention is set to true" do
       let(:system_user) { Discourse.system_user }
       let(:moderator) { Fabricate(:admin, username: "modi") }
@@ -324,14 +298,27 @@ RSpec.describe Assigner do
       SiteSetting.assign_mailer = AssignMailer.levels[:always]
       another_mod = Fabricate(:moderator)
 
-      Email::Sender.any_instance.expects(:send).once
-      expect(assigner.assign(moderator).fetch(:success)).to eq(true)
+      expect_enqueued_with(job: :send_assignment_email) do
+        expect(assigner.assign(moderator).fetch(:success)).to eq(true)
+      end
 
-      Email::Sender.any_instance.expects(:send).never
-      expect(assigner.assign(moderator).fetch(:success)).to eq(false)
+      expect_not_enqueued_with(job: :send_assignment_email) do
+        expect(assigner.assign(moderator).fetch(:success)).to eq(false)
+      end
 
-      Email::Sender.any_instance.expects(:send).once
-      expect(assigner.assign(another_mod).fetch(:success)).to eq(true)
+      expect_enqueued_with(job: :send_assignment_email) do
+        expect(assigner.assign(another_mod).fetch(:success)).to eq(true)
+      end
+    end
+
+    it "enqueues no notification or email when should_notify is false" do
+      SiteSetting.assign_mailer = AssignMailer.levels[:always]
+
+      assigner.assign(moderator, should_notify: false)
+      assigner.assign(moderator, status: "Done", should_notify: false)
+
+      expect(job_enqueued?(job: :assign_notification)).to eq(false)
+      expect(job_enqueued?(job: :send_assignment_email)).to eq(false)
     end
 
     describe "forbidden reasons" do
@@ -689,11 +676,6 @@ RSpec.describe Assigner do
         end
       end
 
-      it "does not queue notification if should_notify is set to false" do
-        assigner.assign(moderator, status: "Done", should_notify: false)
-        expect(job_enqueued?(job: :assign_notification)).to eq(false)
-      end
-
       it "publishes topic assignment with note" do
         assigner.assign(moderator)
 
@@ -807,9 +789,10 @@ RSpec.describe Assigner do
   end
 
   describe "unassign_on_close" do
-    let(:post) { Fabricate(:post) }
+    fab!(:post)
     let(:topic) { post.topic }
-    let(:moderator) { Fabricate(:moderator) }
+
+    fab!(:moderator)
 
     context "with topic" do
       let(:assigner) { described_class.new(topic, moderator) }
@@ -849,7 +832,7 @@ RSpec.describe Assigner do
     end
 
     context "with post" do
-      let(:post_2) { Fabricate(:post, topic: topic) }
+      fab!(:post_2) { Fabricate(:post, topic: post.topic) }
       let(:assigner) { described_class.new(post_2, moderator) }
       let(:post_3) { Fabricate(:post, topic: topic) }
       let(:assigner_2) { described_class.new(post_3, moderator) }
@@ -904,9 +887,10 @@ RSpec.describe Assigner do
   end
 
   describe "reassign_on_open" do
-    let(:post) { Fabricate(:post) }
+    fab!(:post)
     let(:topic) { post.topic }
-    let(:moderator) { Fabricate(:moderator) }
+
+    fab!(:moderator)
 
     describe "topic" do
       let(:assigner) { described_class.new(topic, moderator) }
@@ -1058,49 +1042,85 @@ RSpec.describe Assigner do
   end
 
   describe "assign_emailer" do
-    let(:post) { Fabricate(:post) }
+    fab!(:post)
+    fab!(:moderator)
+    fab!(:moderator_2, :moderator)
     let(:topic) { post.topic }
-    let(:moderator) { Fabricate(:moderator) }
-    let(:moderator_2) { Fabricate(:moderator) }
 
-    it "send an email if set to 'always'" do
+    it "delivers a self-assignment email after commit when configured to always send" do
       SiteSetting.assign_mailer = AssignMailer.levels[:always]
 
-      expect { described_class.new(topic, moderator).assign(moderator) }.to change {
+      expect do
+        Topic.transaction(requires_new: true) do
+          expect(described_class.new(topic, moderator).assign(moderator)).to eq(success: true)
+          expect(Jobs::SendAssignmentEmail.jobs).to be_empty
+        end
+      end.not_to change { ActionMailer::Base.deliveries.size }
+
+      expect_job_enqueued(
+        job: :send_assignment_email,
+        args: {
+          assignment_id: topic.reload.assignment.id,
+        },
+      )
+      expect { Jobs::SendAssignmentEmail.drain }.to change {
         ActionMailer::Base.deliveries.size
       }.by(1)
     end
 
-    it "doesn't send an email if assignee is a group" do
+    it "does not enqueue an email for a group assignment" do
       SiteSetting.assign_mailer = AssignMailer.levels[:always]
 
-      expect { described_class.new(topic, moderator).assign(assign_allowed_group) }.not_to change {
-        ActionMailer::Base.deliveries.size
-      }
+      expect_not_enqueued_with(job: :send_assignment_email) do
+        described_class.new(topic, moderator).assign(assign_allowed_group)
+      end
     end
 
-    it "doesn't send an email when assigning a user to themself" do
+    it "only enqueues an email for assignments by others under the different-users setting" do
       SiteSetting.assign_mailer = AssignMailer.levels[:different_users]
+      assigner = described_class.new(topic, moderator)
 
-      expect { described_class.new(topic, moderator).assign(moderator_2) }.to change {
-        ActionMailer::Base.deliveries.size
-      }.by(1)
+      expect_not_enqueued_with(job: :send_assignment_email) { assigner.assign(moderator) }
+      expect_enqueued_with(job: :send_assignment_email) { assigner.assign(moderator_2) }
     end
 
-    it "doesn't send an email when assigning a group to one of its members" do
-      SiteSetting.assign_mailer = AssignMailer.levels[:different_users]
-
-      expect { described_class.new(topic, moderator).assign(moderator) }.not_to change {
-        ActionMailer::Base.deliveries.size
-      }
-    end
-
-    it "doesn't send an email" do
+    it "does not enqueue an email when configured to never send" do
       SiteSetting.assign_mailer = AssignMailer.levels[:never]
 
-      expect { described_class.new(topic, moderator).assign(moderator_2) }.not_to change {
-        ActionMailer::Base.deliveries.size
-      }
+      expect_not_enqueued_with(job: :send_assignment_email) do
+        described_class.new(topic, moderator).assign(moderator_2)
+      end
+    end
+
+    it "enqueues an email when the assignee chose always and the site never sends" do
+      SiteSetting.assign_mailer = AssignMailer.levels[:never]
+      moderator.user_option.update!(email_level_when_assigned: "always")
+
+      expect_enqueued_with(job: :send_assignment_email) do
+        described_class.new(topic, moderator).assign(moderator)
+      end
+    end
+
+    it "does not enqueue an email when the assignee opted out and the site always sends" do
+      SiteSetting.assign_mailer = AssignMailer.levels[:always]
+      moderator_2.user_option.update!(email_level_when_assigned: "never")
+
+      expect_not_enqueued_with(job: :send_assignment_email) do
+        described_class.new(topic, moderator).assign(moderator_2)
+      end
+    end
+
+    it "only enqueues an email for assignments by others when the assignee chose so" do
+      SiteSetting.assign_mailer = AssignMailer.levels[:always]
+      moderator.user_option.update!(email_level_when_assigned: "different_users")
+
+      expect_not_enqueued_with(job: :send_assignment_email) do
+        described_class.new(topic, moderator).assign(moderator)
+      end
+
+      expect_enqueued_with(job: :send_assignment_email) do
+        described_class.new(Fabricate(:topic), moderator_2).assign(moderator)
+      end
     end
   end
 end

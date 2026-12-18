@@ -27,7 +27,6 @@ after_initialize do
   require_relative "app/models/post_policy_group"
   require_relative "app/models/post_policy"
   require_relative "jobs/scheduled/check_policy"
-  require_relative "lib/email_controller_helper/policy_email_unsubscriber"
   require_relative "lib/extensions/post_extension"
   require_relative "lib/extensions/post_serializer_extension"
   require_relative "lib/extensions/user_notifications_extension"
@@ -55,7 +54,7 @@ after_initialize do
 
   add_to_serializer(:user_option, :policy_email_frequency) { object.policy_email_frequency }
 
-  register_email_unsubscriber("policy_email", EmailControllerHelper::PolicyEmailUnsubscriber)
+  register_email_unsubscribe_option("policy_email", :policy_email_frequency)
 
   TopicView.default_post_custom_fields << DiscoursePolicy::HAS_POLICY
 
@@ -71,7 +70,8 @@ after_initialize do
   on(:post_process_cooked) do |doc, post|
     has_group = false
 
-    if post&.user&.in_any_groups?(SiteSetting.create_policy_allowed_groups_map)
+    if post&.user&.in_any_groups?(SiteSetting.create_policy_allowed_groups_map) &&
+         !post.system_message?
       policy = doc.search(".policy").find { |node| node.ancestors("blockquote").none? }
       if policy
         post_policy = post.post_policy || post.build_post_policy
@@ -103,8 +103,6 @@ after_initialize do
         missing.each do |id|
           new_relations << PostPolicyGroup.new(post_policy_id: post_policy.id, group_id: id)
         end
-
-        post_policy.post_policy_groups = new_relations
 
         renew_days = policy["data-renew"]
         if renew_days.to_i > 0 || PostPolicy.renew_intervals.keys.include?(renew_days)
@@ -170,7 +168,10 @@ after_initialize do
             post.custom_fields[DiscoursePolicy::HAS_POLICY] = true
             post.save_custom_fields
           end
-          post_policy.save!
+          PostPolicy.transaction do
+            post_policy.post_policy_groups = new_relations
+            post_policy.save!
+          end
         end
       end
     end

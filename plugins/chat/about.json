@@ -4,5 +4,27 @@
       "discourse-lazy-videos",
       "spoiler-alert"
     ]
+  },
+  "frontend": {
+    "staticModules": true,
+    "exports": {
+      "api/channel-title": "api/channel-title",
+      "api/chat-channel": "api/chat-channel",
+      "api/chat-header-unread-indicator": "api/chat-header-unread-indicator",
+      "api/chat-navbar": "api/chat-navbar",
+      "api/chat-new-message-modal": "api/chat-new-message-modal",
+      "api/chat-pending-thread-composer": "api/chat-pending-thread-composer",
+      "api/chat-skeleton": "api/chat-skeleton",
+      "api/chat-thread": "api/chat-thread",
+      "discourse/components/channel-title": "api/channel-title",
+      "discourse/components/chat-channel": "api/chat-channel",
+      "discourse/components/chat-skeleton": "api/chat-skeleton",
+      "discourse/components/chat-thread": "api/chat-thread",
+      "discourse/components/chat/header/icon/unread-indicator": "api/chat-header-unread-indicator",
+      "discourse/components/chat/modal/new-message": "api/chat-new-message-modal",
+      "discourse/components/chat/navbar": "api/chat-navbar",
+      "discourse/models/chat-channel": "discourse/models/chat-channel",
+      "discourse/models/chat-message": "discourse/models/chat-message"
+    }
   }
 }

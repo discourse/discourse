@@ -11,6 +11,191 @@ RSpec.describe Post do
 
   it { is_expected.to have_many(:reviewables).dependent(:destroy) }
 
+  describe ".secured" do
+    fab!(:user)
+    fab!(:topic)
+    fab!(:post) { Fabricate(:post, topic: topic) }
+    fab!(:reply) { Fabricate(:post, topic: topic, reply_to_post_number: post.post_number) }
+    fab!(:hidden_reply) do
+      Fabricate(:post, topic: topic, hidden: true, reply_to_post_number: post.post_number)
+    end
+    fab!(:deleted_reply) do
+      Fabricate(:post, topic: topic, deleted_at: Time.current, deleted_by_id: user.id)
+    end
+
+    it "adds visibility rules without erasing incoming conditions or restoring deleted posts" do
+      guardian = user.guardian
+      expect(Post.where(id: [reply.id, hidden_reply.id]).secured(guardian)).to contain_exactly(
+        reply,
+      )
+      expect(Post.secured(guardian).where(topic_id: topic.id)).to contain_exactly(post, reply)
+      expect(Post.with_deleted.secured(guardian).where(topic_id: topic.id)).to contain_exactly(
+        post,
+        reply,
+      )
+      expect(Post.secured(guardian).with_deleted.where(topic_id: topic.id)).to contain_exactly(
+        post,
+        reply,
+      )
+
+      user.update!(trust_level: TrustLevel[4])
+      expect(Post.secured(user.guardian).where(topic_id: topic.id)).to contain_exactly(post, reply)
+      expect(Post.with_deleted.secured(user.guardian).where(topic_id: topic.id)).to contain_exactly(
+        post,
+        reply,
+        deleted_reply,
+      )
+      expect(Post.secured(user.guardian).with_deleted.where(topic_id: topic.id)).to contain_exactly(
+        post,
+        reply,
+        deleted_reply,
+      )
+    end
+
+    it "composes with associations, limits, aggregates, subqueries, and OR" do
+      guardian = user.guardian
+      PostReply.create!(post: post, reply: reply)
+      PostReply.create!(post: post, reply: hidden_reply)
+      expect(post.replies.secured(guardian)).to contain_exactly(reply)
+      expect(topic.posts.secured(guardian).order(:post_number).limit(2).pluck(:id)).to eq(
+        [post.id, reply.id],
+      )
+      expect(topic.posts.secured(guardian).count).to eq(2)
+      expect(Post.where(id: topic.posts.secured(guardian).select(:id))).to contain_exactly(
+        post,
+        reply,
+      )
+      expect(
+        Post.where(id: post.id).secured(guardian).or(Post.where(id: reply.id).secured(guardian)),
+      ).to contain_exactly(post, reply)
+    end
+
+    it "merges into a foreign-root relation without losing the deletion rule" do
+      visible_bookmark = Fabricate(:bookmark, user: user, bookmarkable: reply)
+      Fabricate(:bookmark, user: user, bookmarkable: hidden_reply)
+      Fabricate(:bookmark, user: user, bookmarkable: deleted_reply)
+      bookmarks =
+        user.bookmarks.joins(
+          "INNER JOIN posts ON posts.id = bookmarks.bookmarkable_id AND bookmarks.bookmarkable_type = 'Post'",
+        )
+      expect(bookmarks.merge(Post.secured(user.guardian).with_deleted)).to contain_exactly(
+        visible_bookmark,
+      )
+    end
+
+    it "accepts nil as anonymous and leaves an admin's input relation unchanged" do
+      expect(Post.where(topic_id: topic.id).secured(nil).pluck(:id)).to match_array(
+        Post.where(topic_id: topic.id).secured(Guardian.new).pluck(:id),
+      )
+      admin = Fabricate(:admin)
+      scope = Post.with_deleted.where(id: [post.id, deleted_reply.id])
+      expect(scope.secured(admin.guardian).to_sql).to eq(scope.to_sql)
+      expect(scope.secured(admin.guardian)).to contain_exactly(post, deleted_reply)
+      expect(Post.secured(admin.guardian).where(id: deleted_reply.id)).to be_empty
+    end
+
+    it "adds no topic joins and memoizes guardian lookups across relation construction" do
+      SiteSetting.enable_category_group_moderation = true
+      group = Fabricate(:group, users: [user])
+      Fabricate(:category_moderation_group, category: topic.category, group: group)
+      guardian = user.guardian
+      cold_queries = track_sql_queries { Post.secured(guardian).to_sql }
+      warm_queries = track_sql_queries { 3.times { Post.secured(guardian).to_sql } }
+      expect(cold_queries.size).to be <= 10
+      expect(warm_queries).to be_empty
+      expect(Post.secured(guardian).to_sql).not_to match(/JOIN "topics"|LEFT OUTER JOIN/)
+    end
+  end
+
+  describe "Guardian#filter_visible_posts with a topic" do
+    fab!(:user)
+    fab!(:post) { Fabricate(:post, user: user) }
+    fab!(:other_post, :post)
+
+    it "authorizes and constrains the supplied topic while retaining incoming conditions" do
+      guardian = user.guardian
+      expect(guardian.filter_visible_posts(Post.all, topic: post.topic)).to contain_exactly(post)
+      expect(
+        guardian.filter_visible_posts(Post.where(id: other_post.id), topic: post.topic),
+      ).to be_empty
+      private_topic =
+        Fabricate(:topic, category: Fabricate(:private_category, group: Fabricate(:group)))
+      Fabricate(:post, topic: private_topic)
+      expect(guardian.filter_visible_posts(Post.all, topic: private_topic)).to be_empty
+      admin = Fabricate(:admin)
+      expect(admin.guardian.filter_visible_posts(Post.all, topic: post.topic)).to contain_exactly(
+        post,
+      )
+    end
+
+    it "fails closed for an explicit nil topic but authorizes all topics when omitted" do
+      [user.guardian, Fabricate(:admin).guardian, Guardian.new].each do |guardian|
+        scope = Post.where(id: [post.id, other_post.id])
+        expect(guardian.filter_visible_posts(scope, topic: nil)).to be_empty
+        expect(guardian.filter_visible_posts(scope)).to contain_exactly(post, other_post)
+      end
+    end
+
+    it "preserves deletion authorization in both scope orders" do
+      post.trash!(user)
+      guardian = user.guardian
+      expect(guardian.filter_visible_posts(Post.with_deleted, topic: post.topic)).to be_empty
+      expect(guardian.filter_visible_posts(Post.all, topic: post.topic).with_deleted).to be_empty
+      user.update!(trust_level: TrustLevel[4])
+      expect(
+        user.guardian.filter_visible_posts(Post.with_deleted, topic: post.topic),
+      ).to contain_exactly(post)
+    end
+
+    it "fails closed for unsaved or dirty supplied topics" do
+      topic = post.topic
+      topic.category_id = other_post.topic.category_id + 1000
+      expect(user.guardian.filter_visible_posts(Post.all, topic: topic)).to be_empty
+      expect(user.guardian.filter_visible_posts(Post.all, topic: Topic.new)).to be_empty
+    end
+  end
+
+  describe "#reply_ids visibility" do
+    it "treats nil as anonymous and retains the author's and moderator's hidden descendants" do
+      parent = Fabricate(:post)
+      hidden_reply = Fabricate(:post, topic: parent.topic, hidden: true)
+      visible_reply = Fabricate(:post, topic: parent.topic)
+      PostReply.create!(post: parent, reply: hidden_reply)
+      PostReply.create!(post: parent, reply: visible_reply)
+      expect(parent.reply_ids).to eq([{ id: visible_reply.id, level: 1 }])
+      expect(parent.reply_ids(Guardian.new)).to eq(parent.reply_ids)
+      [hidden_reply.user, Fabricate(:moderator)].each do |viewer|
+        expect(parent.reply_ids(viewer.guardian)).to eq(
+          [{ id: hidden_reply.id, level: 1 }, { id: visible_reply.id, level: 1 }],
+        )
+      end
+    end
+  end
+
+  describe ".with_visible_post_types" do
+    it "retains the type-only contract without authorizing topic or post state" do
+      private_topic =
+        Fabricate(:topic, category: Fabricate(:private_category, group: Fabricate(:group)))
+      posts =
+        Post.types.values.map do |post_type|
+          Fabricate(
+            :post,
+            topic: private_topic,
+            post_type: post_type,
+            hidden: true,
+            deleted_at: Time.current,
+          )
+        end
+      guardian = Guardian.new
+      expected =
+        posts.select { |candidate| Topic.visible_post_types(nil).include?(candidate.post_type) }
+      expect(
+        Post.with_deleted.where(id: posts.map(&:id)).with_visible_post_types(guardian),
+      ).to match_array(expected)
+      expect(Post.with_deleted.where(id: posts.map(&:id)).secured(guardian)).to be_empty
+    end
+  end
+
   describe "#hidden_reasons" do
     context "when verifying enum sequence" do
       it "'flag_threshold_reached' should be at 1st position" do
@@ -47,6 +232,12 @@ RSpec.describe Post do
     end
   end
 
+  describe ".count_words" do
+    it "counts words using the post word-counting rules" do
+      expect(described_class.count_words("hello, world! Здравствуйте 123_456")).to eq(4)
+    end
+  end
+
   # Help us build a post with a raw body
   def post_with_body(body, user = nil)
     args = post_args.merge(raw: body)
@@ -73,6 +264,94 @@ RSpec.describe Post do
   it { is_expected.not_to allow_value((" " * SiteSetting.min_post_length) + "x").for(:raw) }
 
   it { is_expected.to rate_limit }
+
+  describe "posting rate limits" do
+    fab!(:first_post, :post)
+    fab!(:other_first_post, :post)
+
+    before do
+      freeze_time
+      RateLimiter.enable
+      SiteSetting.rate_limit_create_post = 5
+      SiteSetting.rate_limit_new_user_create_post = 30
+    end
+
+    it "allows a first-day interactive bot to post again after one second, but not immediately" do
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1])
+      create_post(user: bot, topic: first_post.topic)
+
+      expect { create_post(user: bot, topic: first_post.topic) }.to raise_error(
+        RateLimiter::LimitExceeded,
+      ) { |error| expect(error.available_in).to eq(1) }
+
+      freeze_time 1.second.from_now
+      expect(create_post(user: bot, topic: first_post.topic)).to be_persisted
+    end
+
+    it "also enforces the interval when creating bot replies without validations" do
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1])
+      create_post(user: bot, topic: first_post.topic, skip_validations: true)
+
+      expect {
+        create_post(user: bot, topic: first_post.topic, skip_validations: true)
+      }.to raise_error(RateLimiter::LimitExceeded) { |error| expect(error.available_in).to eq(1) }
+    end
+
+    it "keeps the 30-second first-day interval for humans and non-interactive bots" do
+      authors = %i[user bot].map { |fabricator| Fabricate(fabricator, trust_level: TrustLevel[1]) }
+      authors.each { |author| create_post(user: author, topic: first_post.topic) }
+
+      freeze_time 1.second.from_now
+      authors.each do |author|
+        expect { create_post(user: author, topic: first_post.topic) }.to raise_error(
+          RateLimiter::LimitExceeded,
+        ) { |error| expect(error.available_in).to eq(29) }
+      end
+    end
+
+    context "with an interactive bot on its first day" do
+      let(:bot) { Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1]) }
+
+      it "uses the bot's daily quota instead of the first-day reply cap" do
+        SiteSetting.tl1_max_replies_in_first_day = 1
+        SiteSetting.max_interactive_bot_posts_per_day = 2
+        create_post(user: bot, topic: first_post.topic)
+        freeze_time 1.second.from_now
+        expect(create_post(user: bot, topic: first_post.topic)).to be_persisted
+
+        freeze_time 1.second.from_now
+        expect { create_post(user: bot, topic: first_post.topic) }.to raise_error(
+          RateLimiter::LimitExceeded,
+        ) { |error| expect(error.type).to eq("interactive_bot_posts_per_day") }
+      end
+
+      it "allows consecutive and identical replies past human limits" do
+        SiteSetting.unique_posts_mins = 5
+        SiteSetting.max_consecutive_replies = 1
+        raw = "Here is the help you requested."
+
+        create_post(user: bot, topic: first_post.topic, raw: raw)
+        freeze_time 1.second.from_now
+        expect(
+          create_post(user: bot, topic: first_post.topic, raw: "Follow-up reply."),
+        ).to be_persisted
+        freeze_time 1.second.from_now
+        expect(create_post(user: bot, topic: other_first_post.topic, raw: raw)).to be_persisted
+      end
+
+      it "does not replenish the bot's daily quota when a post is destroyed" do
+        SiteSetting.max_interactive_bot_posts_per_day = 1
+        create_post(user: bot, topic: first_post.topic).destroy!
+
+        freeze_time 1.second.from_now
+        expect {
+          create_post(user: bot, topic: first_post.topic, skip_validations: true)
+        }.to raise_error(RateLimiter::LimitExceeded) do |error|
+          expect(error.type).to eq("interactive_bot_posts_per_day")
+        end
+      end
+    end
+  end
 
   fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
   let(:topic) { Fabricate(:topic, user: user) }
@@ -1172,6 +1451,7 @@ RSpec.describe Post do
           {
             cook_method: Post.cook_methods[:regular],
             user_id: post.last_editor_id,
+            hashtag_user_ids: [post.user_id, post.last_editor_id],
             post_id: post.id,
           },
         )
@@ -1183,9 +1463,102 @@ RSpec.describe Post do
         .expects(:cook)
         .with(
           post.raw,
-          { cook_method: Post.cook_methods[:regular], user_id: user_editor.id, post_id: post.id },
+          {
+            cook_method: Post.cook_methods[:regular],
+            user_id: user_editor.id,
+            hashtag_user_ids: [post.user_id, user_editor.id],
+            post_id: post.id,
+          },
         )
       post.cook(post.raw)
+    end
+
+    it "uses an explicit rendering user without changing edit attribution" do
+      post.save
+      post.reload
+
+      rendering_user = Fabricate(:user)
+      original_last_editor_id = post.last_editor_id
+      post.rendering_user_id = rendering_user.id
+
+      PostAnalyzer
+        .any_instance
+        .expects(:cook)
+        .with(
+          post.raw,
+          {
+            cook_method: Post.cook_methods[:regular],
+            user_id: rendering_user.id,
+            hashtag_user_ids: [post.user_id, post.last_editor_id, rendering_user.id],
+            post_id: post.id,
+          },
+        )
+
+      post.cook(post.raw)
+
+      expect(post.last_editor_id).to eq(original_last_editor_id)
+    end
+
+    it "does not resolve a hashtag hidden from the explicit rendering user" do
+      category = Fabricate(:private_category, group: Fabricate(:group), slug: "rendering-secret")
+      author = Fabricate(:admin)
+      rendering_user = Fabricate(:user)
+      rendered_post = Fabricate(:post, user: author, last_editor_id: author.id)
+
+      rendered_post.rendering_user_id = rendering_user.id
+
+      expect(rendered_post.cook("#rendering-secret")).not_to include(category.name)
+    end
+
+    it "retains an explicit rendering user across reloads and rebakes" do
+      category = Fabricate(:private_category, group: Fabricate(:group), slug: "rebake-secret")
+      author = Fabricate(:admin)
+      rendering_user = Fabricate(:user)
+      rendered_post =
+        Fabricate(:post, user: author, last_editor_id: author.id, raw: "#rebake-secret")
+
+      rendered_post.rendering_user_id = rendering_user.id
+      rendered_post.save!
+
+      reloaded_post = Post.find(rendered_post.id)
+      reloaded_post.rebake!
+
+      expect(reloaded_post.reload.cooked).not_to include(category.name)
+      expect(reloaded_post.rendering_user_id).to eq(rendering_user.id)
+    end
+
+    it "does not resolve a hashtag that one of the post's writers cannot see" do
+      category = Fabricate(:private_category, group: Fabricate(:group), slug: "secret-plans")
+      admin = Fabricate(:admin)
+      authored_post = Fabricate(:post, user:, last_editor_id: admin.id)
+      revised_post = Fabricate(:post, user: admin, last_editor_id: admin.id)
+      Fabricate(:post_revision, post: revised_post, user:)
+
+      expect(authored_post.cook("#secret-plans")).not_to include(category.name)
+      expect(revised_post.cook("#secret-plans")).not_to include(category.name)
+    end
+
+    context "when the post is a system message" do
+      subject(:cooked) { system_message.cook("##{restricted_category.slug}") }
+
+      fab!(:recipient, :user)
+      fab!(:restricted_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+
+      let(:system_message) { SystemMessage.create(recipient, :welcome_user) }
+
+      context "when the recipient cannot see the category" do
+        it "does not resolve the hashtag" do
+          expect(cooked).not_to include(restricted_category.name)
+        end
+      end
+
+      context "when the recipient can see the category" do
+        before { restricted_category.groups.first.add(recipient) }
+
+        it "resolves the hashtag" do
+          expect(cooked).to include(restricted_category.name)
+        end
+      end
     end
 
     describe "mentions" do
@@ -1320,6 +1693,30 @@ RSpec.describe Post do
 
     post = Post.find(post.id)
     expect(post.custom_fields).to eq("Tommy" => "Hanks", "Vincent" => "Vega")
+  end
+
+  describe "#system_message?" do
+    fab!(:recipient, :user)
+
+    let(:system_message) { SystemMessage.create(recipient, :welcome_user) }
+
+    context "when the post is the first post of a system message topic" do
+      subject(:post) { system_message }
+
+      it { is_expected.to be_a_system_message }
+    end
+
+    context "when the post is a reply in a system message topic" do
+      subject(:reply) { Fabricate(:post, topic: system_message.topic, user: recipient) }
+
+      it { is_expected.not_to be_a_system_message }
+    end
+
+    context "when the post is the first post of a regular topic" do
+      subject(:post) { Fabricate(:post) }
+
+      it { is_expected.not_to be_a_system_message }
+    end
   end
 
   describe "#excerpt_for_topic" do
@@ -1602,6 +1999,40 @@ RSpec.describe Post do
 
     after { Discourse.redis.flushdb }
 
+    it "clears the topic excerpt of a first post until the post is unhidden" do
+      post.sync_first_post_caches
+      excerpt = post.topic.excerpt
+
+      post.hide!(PostActionType.types[:off_topic])
+      post.sync_first_post_caches
+      expect(post.topic.reload.excerpt).to be_nil
+
+      post.unhide!
+      expect(post.topic.reload.excerpt).to eq(excerpt)
+    end
+
+    it "clears localized topic excerpts of a first post until the post is unhidden" do
+      post_localization = Fabricate(:post_localization, post: post, locale: "ja")
+      topic_localization = Fabricate(:topic_localization, topic: post.topic, locale: "ja")
+      topic_localization.update_excerpt(cooked: post_localization.cooked)
+      excerpt = topic_localization.excerpt
+
+      post.hide!(PostActionType.types[:off_topic])
+      expect(topic_localization.reload.excerpt).to be_nil
+
+      post.unhide!
+      expect(topic_localization.reload.excerpt).to eq(excerpt)
+    end
+
+    it "keeps the topic excerpt when a reply is hidden" do
+      post.sync_first_post_caches
+      reply = Fabricate(:post, topic: post.topic)
+
+      expect { reply.hide!(PostActionType.types[:off_topic]) }.not_to change {
+        post.topic.reload.excerpt
+      }
+    end
+
     it "does not run post validations" do
       PostValidator.any_instance.expects(:validate).never
 
@@ -1832,6 +2263,8 @@ RSpec.describe Post do
       end
 
       it "resets the topic's bumped_at when unhiding the last visible reply" do
+        # The setup bumped the topic through a different Topic instance.
+        last_reply.topic.reload
         last_reply.unhide!
 
         expect(topic.reload.bumped_at).to eq_time(last_reply.created_at)
@@ -2394,7 +2827,83 @@ RSpec.describe Post do
     end
   end
 
-  describe "#publish_changes_to_client!" do
+  describe "#publish_change_to_clients! inside a transaction" do
+    fab!(:post)
+
+    let(:channel) { "/topic/#{post.topic_id}" }
+
+    it "publishes post changes and stats to the audience of the committed category" do
+      group = Fabricate(:group)
+      category = Fabricate(:private_category, group:)
+
+      messages =
+        MessageBus.track_publish(channel) do
+          Post.transaction(requires_new: true) do
+            post.publish_change_to_clients!(:created)
+            post.publish_change_to_clients!(:revised, reload_topic: true)
+            Topic.find(post.topic_id).update!(category:)
+          end
+        end
+
+      expect(messages).to contain_exactly(
+        have_attributes(group_ids: [group.id], data: include(type: :created, id: post.id)),
+        have_attributes(group_ids: [group.id], data: include(type: :stats, id: post.topic_id)),
+        have_attributes(
+          group_ids: [group.id],
+          data: include(type: :revised, id: post.id, reload_topic: true),
+        ),
+      )
+    end
+
+    it "keeps each post's options when the caller reuses a hash" do
+      reply = Fabricate(:post, topic: post.topic)
+      options = { skip_topic_stats: true, reload_topic: false }
+
+      messages =
+        MessageBus.track_publish(channel) do
+          Post.transaction(requires_new: true) do
+            post.publish_change_to_clients!(:created, options)
+            options[:reload_topic] = true
+            reply.publish_change_to_clients!(:created, options)
+          end
+        end
+
+      expect(messages.map(&:data)).to contain_exactly(
+        include(type: :created, id: post.id, reload_topic: false),
+        include(type: :created, id: reply.id, reload_topic: true),
+      )
+    end
+
+    it "discards post changes and topic stats when the outer transaction rolls back" do
+      messages =
+        MessageBus.track_publish(channel) do
+          Post.transaction(requires_new: true) do
+            Post.transaction(requires_new: true) do
+              post.publish_change_to_clients!(:created)
+              post.publish_change_to_clients!(:revised)
+            end
+            raise ActiveRecord::Rollback
+          end
+        end
+
+      expect(messages).to be_empty
+    end
+
+    it "skips creation but still publishes revisions for a post trashed before commit" do
+      messages =
+        MessageBus.track_publish(channel) do
+          Post.transaction(requires_new: true) do
+            post.publish_change_to_clients!(:created)
+            post.update!(deleted_at: Time.current)
+            post.publish_change_to_clients!(:revised)
+          end
+        end
+
+      expect(messages.map(&:data)).to contain_exactly(include(type: :revised, id: post.id))
+    end
+  end
+
+  describe "#publish_change_to_clients!" do
     fab!(:user1, :user)
     fab!(:user3, :user)
     fab!(:topic) { Fabricate(:private_message_topic, user: user1) }
@@ -2405,8 +2914,9 @@ RSpec.describe Post do
     end
     let(:user2) { topic.allowed_users.last }
 
-    it "send message to all users participating in private conversation" do
+    it "sends the post and topic stats to all private message participants" do
       freeze_time
+      participants = [user1.id, user2.id, user3.id]
       message = {
         id: post.id,
         post_number: post.post_number,
@@ -2421,37 +2931,22 @@ RSpec.describe Post do
       messages =
         MessageBus.track_publish("/topic/#{topic.id}") { post.publish_change_to_clients!(:created) }
 
-      created_message = messages.select { |msg| msg.data[:type] == :created }.first
-      expect(created_message).to be_present
-      expect(created_message.data).to eq(message)
-      expect(created_message.user_ids.sort).to eq([user1.id, user2.id, user3.id].sort)
-
-      stats_message = messages.select { |msg| msg.data[:type] == :created }.first
-      expect(stats_message).to be_present
-      expect(stats_message.user_ids.sort).to eq([user1.id, user2.id, user3.id].sort)
-    end
-
-    it "also publishes topic stats" do
-      messages =
-        MessageBus.track_publish("/topic/#{topic.id}") { post.publish_change_to_clients!(:created) }
-
-      stats_message = messages.select { |msg| msg.data[:type] == :stats }.first
-      expect(stats_message).to be_present
+      expect(messages).to contain_exactly(
+        have_attributes(data: message, user_ids: match_array(participants)),
+        have_attributes(data: include(type: :stats), user_ids: match_array(participants)),
+      )
     end
 
     it "skips publishing topic stats when requested" do
+      options = { skip_topic_stats: true }.freeze
+
       messages =
         MessageBus.track_publish("/topic/#{topic.id}") do
-          post.publish_change_to_clients!(:anything, { skip_topic_stats: true })
+          post.publish_change_to_clients!(:created, options)
         end
 
-      stats_message = messages.select { |msg| msg.data[:type] == :stats }.first
-      expect(stats_message).to be_blank
-
-      # ensure that :skip_topic_stats did not get merged with the message
-      other_message = messages.select { |msg| msg.data[:type] == :anything }.first
-      expect(other_message).to be_present
-      expect(other_message.data.key?(:skip_topic_stats)).to be_falsey
+      expect(messages.map(&:data)).to contain_exactly(include(type: :created))
+      expect(messages.first.data).not_to have_key(:skip_topic_stats)
     end
 
     it "includes moderators only when they can see the private message" do
@@ -2674,6 +3169,28 @@ RSpec.describe Post do
       pt_localization = Fabricate(:post_localization, post: post, locale: "pt")
 
       expect(post.get_localization).to eq(pt_localization)
+    end
+  end
+
+  describe "#destroy_same_language_localizations" do
+    it "destroys localizations sharing the post's base language" do
+      post = Fabricate(:post, locale: "pt-BR")
+      Fabricate(:post_localization, post:, locale: "pt")
+      Fabricate(:post_localization, post:, locale: "pt_BR")
+      es_localization = Fabricate(:post_localization, post:, locale: "es")
+
+      post.destroy_same_language_localizations
+
+      expect(post.localizations.reload).to contain_exactly(es_localization)
+    end
+
+    it "treats SQL wildcards in the post's locale literally" do
+      post = Fabricate(:post, locale: "%")
+      localization = Fabricate(:post_localization, post:, locale: "es")
+
+      post.destroy_same_language_localizations
+
+      expect(post.localizations.reload).to contain_exactly(localization)
     end
   end
 

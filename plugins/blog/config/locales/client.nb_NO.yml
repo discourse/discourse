@@ -14,6 +14,16 @@ nb_NO:
         preview_archive: Arkiver
         desktop: Skrivebord
         mobile: Mobil
+        save: Lagre
+        about_tab: Om
+        blog_slug: Navn i URL
+        settings_tab: Innstillinger
+        theme_tab: Drakt
+        column_name: Navn
+        column_category: Kategori
+        column_status: Status
+        path_formats:
+          custom: Egendefinert
         themes: Drakter
         theme_name: Navn på tema
         edit: Rediger
@@ -30,6 +40,9 @@ nb_NO:
         change:
           title: tittel
           body: body
+          author: forfatter
+          tags: stikkord
+        settings: Innstillinger
       review:
         copy: Kopier
         open: Åpne
@@ -44,7 +57,15 @@ nb_NO:
         edit: Rediger
         status: Status
         replies: Svar
+        title: Tittel
+      all: Alle
       drafts: Utkast
       preview: Forhåndsvis
+      article_settings:
+        kind: Type
+        tab_general: Generelt
+        tab_seo: SEO
+      path: URL
+      author: Forfatter
       unpublish: Avpubliser
       appearance_link: Utseende

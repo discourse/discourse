@@ -9,7 +9,7 @@ RSpec.describe Admin::Config::DesignWizardController do
     context "when signed in as an admin" do
       before { sign_in(admin) }
 
-      it "returns the core themes with their palette pairs" do
+      it "returns the core themes with their palette pairs and Concord" do
         ThemeField.create!(
           theme_id: Theme::CORE_THEMES["horizon"],
           name: "en",
@@ -30,6 +30,7 @@ RSpec.describe Admin::Config::DesignWizardController do
         expect(themes.map { |theme| theme["id"] }).to contain_exactly(
           Theme::CORE_THEMES["foundation"],
           Theme::CORE_THEMES["horizon"],
+          Theme::CORE_THEMES["concord"],
         )
 
         horizon = themes.find { |theme| theme["id"] == Theme::CORE_THEMES["horizon"] }
@@ -56,48 +57,26 @@ RSpec.describe Admin::Config::DesignWizardController do
           DesignWizard::PalettePairs::BUILT_IN_PAIRS.map { |pair| pair[:key] },
         )
         dracula = foundation["palette_pairs"].find { |pair| pair["key"] == "dracula" }
-        expect(dracula["light"]).to be_nil
+        expect(dracula["light"]["name"]).to eq("Dracula Light")
+        expect(dracula["dark"]["name"]).to eq("Dracula")
       end
 
-      it "excludes installed Concord from the choices by default" do
-        concord =
-          Fabricate(
-            :theme,
-            remote_theme:
-              Fabricate(
-                :remote_theme,
-                remote_url: "https://github.com/discourse/discourse-concord-theme",
-              ),
-          )
-        concord.set_default!
-
+      it "offers bundled Concord with its chat homepage and screenshots" do
         get "/admin/config/design-wizard.json"
 
-        expect(SiteSetting.concord_in_wizard).to eq(false)
-        expect(response.parsed_body["themes"].map { |theme| theme["id"] }).to contain_exactly(
-          *Theme::CORE_THEMES.values,
-        )
-        expect(response.parsed_body["current_theme"]).to include("id" => concord.id)
-      end
-
-      it "offers Concord for installation without creating a theme" do
-        SiteSetting.concord_in_wizard = true
-        expect { get "/admin/config/design-wizard.json" }.not_to change { Theme.count }
-
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["themes"].find { |theme| theme["id"] == "concord" }).to include(
+        concord =
+          response.parsed_body["themes"].find { |theme| theme["id"] == Theme.concord_theme.id }
+        expect(concord).to include(
           "default_homepage" => "chat",
           "name" => "Concord",
-          "remote_url" => "https://github.com/discourse/discourse-concord-theme",
           "description" => I18n.t("design_wizard.themes.concord.description"),
-          "palette_pairs" => [],
           "screenshot_light_url" => "/images/design-wizard/concord-light.webp",
           "screenshot_dark_url" => "/images/design-wizard/concord-dark.webp",
         )
+        expect(concord).not_to have_key("remote_url")
       end
 
       it "limits choices to core themes and Concord when other themes are installed" do
-        SiteSetting.concord_in_wizard = true
         Fabricate(:theme, name: "Concord")
         Fabricate(
           :theme,
@@ -119,12 +98,10 @@ RSpec.describe Admin::Config::DesignWizardController do
         expect(response.status).to eq(200)
         expect(response.parsed_body["themes"].map { |theme| theme["id"] }).to contain_exactly(
           *Theme::CORE_THEMES.values,
-          "concord",
         )
       end
 
-      it "hides installation choices when repository imports are restricted" do
-        SiteSetting.concord_in_wizard = true
+      it "offers bundled themes when repository imports are restricted" do
         global_setting :allowed_theme_repos, "https://github.com/discourse/other-theme"
 
         get "/admin/config/design-wizard.json"
@@ -134,8 +111,7 @@ RSpec.describe Admin::Config::DesignWizardController do
         )
       end
 
-      it "hides installation choices when theme creation is disabled" do
-        SiteSetting.concord_in_wizard = true
+      it "offers bundled themes when theme creation is disabled" do
         plugin = Plugin::Instance.new
         modifier = ->(*) { false }
         DiscoursePluginRegistry.register_modifier(
@@ -158,7 +134,6 @@ RSpec.describe Admin::Config::DesignWizardController do
       end
 
       it "returns installed Concord as a selectable default with its palette state" do
-        SiteSetting.concord_in_wizard = true
         concord =
           Fabricate(
             :theme,
@@ -176,7 +151,8 @@ RSpec.describe Admin::Config::DesignWizardController do
 
         themes = response.parsed_body["themes"]
         expect(themes.map { |theme| theme["id"] }).to contain_exactly(
-          *Theme::CORE_THEMES.values,
+          Theme.foundation_theme.id,
+          Theme.horizon_theme.id,
           concord.id,
         )
         expect(themes.find { |theme| theme["id"] == concord.id }).to include(
@@ -262,6 +238,17 @@ RSpec.describe Admin::Config::DesignWizardController do
         expect(response.parsed_body["palettes_user_selectable"]).to eq(false)
       end
 
+      it "reports palettes as user selectable when a single-mode site offers only one mode" do
+        Theme.horizon_theme.set_default!
+        horizon_palettes = ColorScheme.where(theme_id: Theme::CORE_THEMES["horizon"])
+        horizon_palettes.update_all(user_selectable: false)
+        horizon_palettes.where.not("name LIKE '% Dark'").update_all(user_selectable: true)
+
+        get "/admin/config/design-wizard.json"
+
+        expect(response.parsed_body["palettes_user_selectable"]).to eq(true)
+      end
+
       it "reports palettes as not user selectable when there are none to offer" do
         ColorScheme.where(theme_id: Theme::CORE_THEMES.values).destroy_all
         ColorScheme.where(via_wizard: true).destroy_all
@@ -310,6 +297,30 @@ RSpec.describe Admin::Config::DesignWizardController do
     context "when signed in as an admin" do
       before { sign_in(admin) }
 
+      it "stops a member's own dark palette from overriding a light-only choice" do
+        horizon = Theme.horizon_theme
+        horizon.set_default!
+        light = ColorScheme.find_by(theme_id: horizon.id, name: "Royal")
+        dark = ColorScheme.find_by(theme_id: horizon.id, name: "Royal Dark")
+        ColorScheme.where(theme_id: horizon.id).update_all(user_selectable: true)
+        admin.user_option.update!(dark_scheme_id: dark.id)
+        dark_scheme_links = -> do
+          get "/"
+          Nokogiri.HTML5(response.body).css("link.dark-scheme")
+        end
+        expect(dark_scheme_links.call).to be_present
+
+        put "/admin/config/design-wizard.json",
+            params: {
+              theme_id: horizon.id,
+              light_palette_id: light.id,
+              palettes_user_selectable: true,
+            }
+
+        expect(response.status).to eq(200)
+        expect(dark_scheme_links.call).to be_empty
+      end
+
       it "applies the design choices" do
         horizon = Theme.horizon_theme
         light = ColorScheme.find_by(theme_id: horizon.id, name: "Royal")
@@ -324,7 +335,7 @@ RSpec.describe Admin::Config::DesignWizardController do
               base_font: "lato",
               heading_font: "merriweather",
               homepage: "categories",
-              category_page_style: "categories_boxes",
+              category_page_style: "categories_and_latest_topics",
             }
 
         expect(response.status).to eq(200)
@@ -334,12 +345,11 @@ RSpec.describe Admin::Config::DesignWizardController do
         expect(SiteSetting.base_font).to eq("lato")
         expect(SiteSetting.heading_font).to eq("merriweather")
         expect(SiteSetting.default_homepage).to eq("categories")
-        expect(SiteSetting.desktop_category_page_style).to eq("categories_boxes")
+        expect(SiteSetting.desktop_category_page_style).to eq("categories_and_latest_topics")
         expect(light.reload.user_selectable).to eq(true)
       end
 
       it "applies installed Concord" do
-        SiteSetting.concord_in_wizard = true
         concord =
           Fabricate(
             :theme,
@@ -354,24 +364,6 @@ RSpec.describe Admin::Config::DesignWizardController do
 
         expect(response.status).to eq(200)
         expect(SiteSetting.default_theme_id).to eq(concord.id)
-      end
-
-      it "rejects installed Concord by default" do
-        concord =
-          Fabricate(
-            :theme,
-            remote_theme:
-              Fabricate(
-                :remote_theme,
-                remote_url: "https://github.com/discourse/discourse-concord-theme",
-              ),
-          )
-
-        expect do
-          put "/admin/config/design-wizard.json", params: { theme_id: concord.id }
-        end.not_to change { SiteSetting.default_theme_id }
-
-        expect(response.status).to eq(400)
       end
 
       it "rejects unsupported themes without changing the default" do

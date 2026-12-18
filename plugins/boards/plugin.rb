@@ -16,7 +16,6 @@ register_asset "stylesheets/boards-oneboxes.scss"
 register_asset "stylesheets/boards-topic-pill.scss"
 register_asset "stylesheets/boards-add-from-topic-menu.scss"
 register_svg_icon "table-columns"
-register_svg_icon "boards"
 
 module ::Boards
   PLUGIN_NAME = "boards"
@@ -64,10 +63,31 @@ after_initialize do
     SvgSprite.expire_cache if saved_change_to_icon?
   end
 
-  add_to_serializer(:current_user, :can_manage_boards) { scope.can_manage_boards? }
+  add_to_serializer(
+    :current_user,
+    :can_manage_boards,
+    include_condition: -> { SiteSetting.boards_enabled },
+  ) { scope.can_create_board? }
 
-  add_to_serializer(:current_user, :can_edit_any_boards) do
-    Boards::Board.open.with_any_acl_permissions(scope, %w[edit manage]).exists?
+  add_to_serializer(
+    :current_user,
+    :can_edit_any_boards,
+    include_condition: -> { SiteSetting.boards_enabled },
+  ) do
+    !scope.is_silenced? &&
+      Boards::Board.open.with_any_acl_permissions(scope, %w[edit manage]).exists?
+  end
+
+  add_to_serializer(
+    :current_user,
+    :can_see_any_boards,
+    include_condition: -> { SiteSetting.boards_enabled },
+  ) { Boards::Board.open.with_any_acl_permissions(scope, %w[view edit manage]).exists? }
+
+  register_preloaded_data("visibility") do |guardian|
+    next if guardian.authenticated?
+
+    { can_see_any_boards: Boards::Board.open.with_any_acl_permissions(guardian, %w[view]).exists? }
   end
 
   add_to_class(:topic, :board_cards_map) { @board_cards_map }
@@ -125,34 +145,27 @@ after_initialize do
 
   DiscoursePluginRegistry.register_acl_target_class(Boards::Board, self)
 
-  on(:topic_created) do |topic|
-    Boards::TopicSync.sync_topic(topic)
-  rescue StandardError => e
-    Rails.logger.warn("Boards: failed to sync topic #{topic&.id}: #{e.message}")
-  end
+  %i[topic_created topic_tags_changed topic_status_updated topic_recovered].each do |event|
+    on(event) do |topic|
+      topic_id = topic&.id
+      next unless topic_id
 
-  on(:topic_tags_changed) do |topic, _|
-    Boards::TopicSync.sync_topic(topic)
-  rescue StandardError => e
-    Rails.logger.warn("Boards: failed to sync topic #{topic&.id}: #{e.message}")
-  end
-
-  on(:topic_status_updated) do |topic, _, _|
-    Boards::TopicSync.sync_topic(topic)
-  rescue StandardError => e
-    Rails.logger.warn("Boards: failed to sync topic #{topic&.id}: #{e.message}")
-  end
-
-  on(:topic_recovered) do |topic, _|
-    Boards::TopicSync.sync_topic(topic)
-  rescue StandardError => e
-    Rails.logger.warn("Boards: failed to sync topic #{topic&.id}: #{e.message}")
+      # Card placement can hold a card lock while waiting for topic changes to commit.
+      DB.after_commit do
+        Boards::TopicSync.sync_topic(topic)
+      rescue StandardError => e
+        Rails.logger.warn("Boards: failed to sync topic #{topic_id}: #{e.message}")
+      end
+    end
   end
 
   on(:topic_destroyed) do |topic, _|
-    Boards::TopicSync.remove_topic(topic.id)
-  rescue StandardError => e
-    Rails.logger.warn("Boards: failed to remove topic #{topic&.id}: #{e.message}")
+    topic_id = topic.id
+    DB.after_commit do
+      Boards::TopicSync.remove_topic(topic_id)
+    rescue StandardError => e
+      Rails.logger.warn("Boards: failed to remove topic #{topic_id}: #{e.message}")
+    end
   end
 
   Oneboxer.register_local_handler("boards/boards") do |url, route, opts|

@@ -14,6 +14,16 @@ lt:
         preview_archive: Archyvuoti
         desktop: Darbalaukis
         mobile: Mobilus
+        save: Saugoti
+        about_tab: Apie
+        blog_slug: URL adresas
+        settings_tab: Nustatymai
+        theme_tab: Tema
+        column_name: Vardas
+        column_category: Kategorija
+        column_status: Statusas
+        path_formats:
+          custom: Pasirinktinis
         themes: Temos
         theme_name: Temos pavadinimas
         edit: Redaguoti
@@ -32,6 +42,9 @@ lt:
         change:
           title: antraštė
           body: tekstas
+          author: autorius
+          tags: žymos
+        settings: Nustatymai
       review:
         label: Pavadinimas
         create: Sukurti nuorodą
@@ -49,7 +62,16 @@ lt:
         edit: Redaguoti
         status: Statusas
         replies: Atsakymai
+        title: Antraštė
+      all: Visi
       drafts: Juodraščiai
+      pages: Puslapiai
       preview: Peržiūrėti
+      article_settings:
+        kind: Tipas
+        tab_general: Bendra
+        tab_seo: SEO
+      path: Nuoroda
+      author: Autorius
       unpublish: Atšaukti paskelbimą
       appearance_link: Išvaizda

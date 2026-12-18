@@ -38,6 +38,7 @@ bg:
         user_duration:
           one: "%{count} ден"
           other: "%{count} дни"
+        user_message: "Съобщение до потребителя"
         posts_label: "Публикации"
         category_label: "Категория"
         category_fields:
@@ -50,7 +51,7 @@ bg:
         suspend_user: "Спиране на потребителя"
         silence_user: "Заглушаване на потребителя"
         search: "Търсене"
-        time: "Време "
+        time: "Време"
         summarize: "Обобщаване"
       tool_help:
         create_category: "Създай нова категория"
@@ -85,6 +86,10 @@ bg:
       colors:
         light:
           header_background: "Хедър"
+    mcp_theme_access:
+      none: "без подкатегория"
+    mcp_app_setup:
+      none: "без подкатегория"
     reviewables:
       ai_tool_action:
         approve:
@@ -93,3 +98,8 @@ bg:
           title: "Отхвърли"
     ai_staff_action_logger:
       removed: "премахнато"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Прегледи"
+          posts: "Публикации"

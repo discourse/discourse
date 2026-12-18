@@ -44,9 +44,6 @@ et:
         save: "Salvesta kanal"
         cancel: "Loobu"
         provider: "Teenusepakkuja"
-        channel_validation:
-          ok: "Kehtiv"
-          fail: "Vigane vorming"
       edit_rule_modal:
         cancel: Loobu
         provider: Teenusepakkuja

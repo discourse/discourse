@@ -16,6 +16,18 @@ ar:
         preview_archive: أرشفة
         desktop: سطح المكتب
         mobile: الجوَّال
+        save: حفظ
+        about_tab: نبذة
+        blog_slug: المسار
+        settings_tab: الإعدادان
+        theme_tab: السمة
+        column_name: الاسم
+        column_category: الفئة
+        column_status: الحالة
+        needs_attention: يحتاج إلى انتباه
+        select_theme: تحديد السمة
+        path_formats:
+          custom: مخصَّصة
         back_to_themes: الرجوع إلى قائمة السمات
         new_theme_short: سمة جديدة
         themes: السمتان
@@ -23,6 +35,7 @@ ar:
         edit: تعديل
         activate: التنشيط
         preview: معاينة
+        customized_theme_name: "%{name} (custom)"
         import: استيراد
         export: تصدير
         active: نشطة
@@ -35,6 +48,9 @@ ar:
         change:
           title: العنوان
           body: النص الأساسي
+          author: المؤلف
+          tags: الوسوم
+        settings: الإعدادان
       review:
         create: إنشاء رابط
         copy: نسخ
@@ -51,7 +67,18 @@ ar:
         edit: تعديل
         status: الحالة
         replies: الردود
+        title: العنوان
+        page: صفحة
+      all: الكل
       drafts: المسودات
+      pages: صفحتان
       preview: معاينة
+      article_settings:
+        kind: النوع
+        kind_page: صفحة
+        tab_general: عام
+        tab_seo: تحسين محركات البحث
+      path: عنوان URL
+      author: المؤلف
       unpublish: إلغاء النشر
       appearance_link: المظهر

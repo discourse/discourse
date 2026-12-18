@@ -63,13 +63,7 @@ class ReviewableFlaggedPost < Reviewable
       actions.add_bundle("#{id}-agree", icon: "thumbs-up", label: "reviewables.actions.agree.title")
 
     if post.user_deleted? || post.trashed?
-      build_action(
-        actions,
-        :agree_and_keep_deleted,
-        icon: "far-eye-slash",
-        bundle: agree_bundle,
-        dsa_classification_required: true,
-      )
+      build_action(actions, :agree_and_keep_deleted, icon: "far-eye-slash", bundle: agree_bundle)
     elsif post.hidden?
       build_action(
         actions,
@@ -334,7 +328,9 @@ class ReviewableFlaggedPost < Reviewable
   end
 
   def perform_agree_and_hide(performed_by, args)
-    agree(performed_by, args) { |pa| post.hide!(pa.post_action_type_id) }
+    agree(performed_by, args) do |action|
+      moderation_action(performed_by:, args:).hide(post_action_type_id: action.post_action_type_id)
+    end
   end
 
   def perform_agree_and_restore(performed_by, args)
@@ -390,26 +386,26 @@ class ReviewableFlaggedPost < Reviewable
 
   def perform_delete_and_ignore(performed_by, args)
     result = perform_ignore_and_do_nothing(performed_by, args)
-    destroyer(performed_by, post).destroy
+    moderation_action(performed_by:, args:).delete
     result
   end
 
   def perform_delete_and_ignore_replies(performed_by, args)
     result = perform_ignore_and_do_nothing(performed_by, args)
-    PostDestroyer.delete_with_replies(performed_by, post, id)
+    moderation_action(performed_by:, args:).delete_with_replies
 
     result
   end
 
   def perform_delete_and_agree(performed_by, args)
     result = agree(performed_by, args)
-    destroyer(performed_by, post).destroy
+    moderation_action(performed_by:, args:).delete
     result
   end
 
   def perform_delete_and_agree_replies(performed_by, args)
     result = agree(performed_by, args)
-    PostDestroyer.delete_with_replies(performed_by, post, id)
+    moderation_action(performed_by:, args:).delete_with_replies
     result
   end
 
@@ -471,7 +467,7 @@ class ReviewableFlaggedPost < Reviewable
         automated_decision:,
       }
     when :delete_and_agree, :delete_and_ignore, :delete_and_agree_replies,
-         :delete_and_ignore_replies, :agree_and_keep_deleted
+         :delete_and_ignore_replies
       {
         decision_facts: "The flagged post was removed.",
         decision_visibility: ["DECISION_VISIBILITY_CONTENT_REMOVED"],
@@ -524,10 +520,6 @@ class ReviewableFlaggedPost < Reviewable
     end
   end
 
-  def destroyer(performed_by, post)
-    PostDestroyer.new(performed_by, post, reviewable_id: id)
-  end
-
   def notify_poster(performed_by)
     return unless performed_by.human? && performed_by.staff?
 
@@ -536,7 +528,6 @@ class ReviewableFlaggedPost < Reviewable
       user_id: post.user_id,
       message_type: "flags_disagreed",
       message_options: {
-        **Dsa::AppealInstructions.message_options,
         flagged_post_raw_content: post.raw,
         url: post.url,
       },

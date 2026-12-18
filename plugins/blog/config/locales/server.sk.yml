@@ -14,9 +14,14 @@ sk:
     about: O stránke
     community: Komunita
     preview: Náhľad
+    tags: značky
+    author: Autor
     search: Hľadať
+    search_placeholder: "Hľadať…"
     replies:
       one: "%{count} odpoveď"
       few: "%{count} odpovede"
       many: "%{count} odpovedí"
       other: "%{count} odpovedí"
+    themes:
+      default: Predvolené

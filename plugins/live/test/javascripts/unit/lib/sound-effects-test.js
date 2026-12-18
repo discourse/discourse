@@ -52,16 +52,28 @@ class MockAudioContext {
   destination = {};
   oscillators = [];
   gains = [];
+  suspendCalls = 0;
 
   resume() {
+    this.state = "running";
+    return Promise.resolve();
+  }
+
+  suspend() {
+    this.suspendCalls++;
+    this.state = "suspended";
     return Promise.resolve();
   }
 
   createOscillator() {
     const oscillator = {
       type: "sine",
+      disconnected: false,
       frequency: new MockAudioParam(),
       connect: (node) => node,
+      disconnect() {
+        this.disconnected = true;
+      },
       start(time) {
         this.startedAt = time;
       },
@@ -272,5 +284,77 @@ module("Unit | Lib | sound-effects", function (hooks) {
     } finally {
       clock.restore();
     }
+  });
+
+  test("disconnects finished nodes and suspends the AudioContext after a cue completes", async function (assert) {
+    const clock = sinon.useFakeTimers({
+      now: Date.now(),
+      toFake: ["Date", "setTimeout", "clearTimeout"],
+    });
+
+    try {
+      await playUserJoinedSound("classic");
+
+      const oscillator = this.context.oscillators[0];
+      const gain = this.context.gains[0];
+
+      oscillator.onended?.();
+      assert.true(oscillator.disconnected, "disconnects finished oscillator");
+      assert.true(gain.disconnected, "disconnects finished gain node");
+      assert.strictEqual(
+        this.context.suspendCalls,
+        0,
+        "does not suspend immediately before the cue settles"
+      );
+
+      clock.tick(900);
+      await playUserJoinedSound("classic");
+      assert.strictEqual(
+        this.context.suspendCalls,
+        0,
+        "cancels pending idle suspend when another cue starts"
+      );
+
+      clock.tick(1100);
+      assert.strictEqual(
+        this.context.suspendCalls,
+        1,
+        "suspends the AudioContext once cues finish"
+      );
+    } finally {
+      clock.restore();
+    }
+  });
+
+  test("an in-flight cue from before reset does not play on a new AudioContext", async function (assert) {
+    let resolveStaleResume;
+    this.context.state = "suspended";
+    this.context.resume = () =>
+      new Promise((resolve) => {
+        resolveStaleResume = resolve;
+      });
+
+    const staleCue = playDisconnectedSound("classic");
+
+    resetSoundEffectsForTesting();
+
+    const freshContext = new MockAudioContext();
+    window.AudioContext = class {
+      constructor() {
+        return freshContext;
+      }
+    };
+
+    await playUserJoinedSound("classic");
+    assert.strictEqual(freshContext.oscillators.length, 1);
+
+    resolveStaleResume();
+    await staleCue;
+
+    assert.strictEqual(
+      freshContext.oscillators.length,
+      1,
+      "does not schedule stale oscillators on the new AudioContext after reset"
+    );
   });
 });

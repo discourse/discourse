@@ -4,7 +4,7 @@
 # for the body and subject
 module Email
   class MessageBuilder
-    attr_reader :template_args, :reply_by_email_key
+    attr_reader :template_args, :reply_by_email_key, :html_body_source
 
     ALLOW_REPLY_BY_EMAIL_HEADER = "X-Discourse-Allow-Reply-By-Email"
     INSTRUCTIONS_SEPARATOR = "---\n"
@@ -24,16 +24,31 @@ module Email
         @template_args[:recipient_username] = @opts[:recipient_user].username
       end
 
-      if @opts[:template].present? && I18n.exists?("#{@opts[:template]}.preview")
-        @template_args[:email_preview] ||= I18n.t("#{@opts[:template]}.preview", @template_args)
+      # the instructions and preview are cooked, so the title must stay text there
+      markdown_args = @template_args
+      if @template_args[:topic_title].present?
+        markdown_args =
+          @template_args.merge(
+            topic_title: MessageBuilder.escape_markdown(@template_args[:topic_title]),
+          )
+      end
+
+      if @opts[:template].present? && I18n.exists?("#{@opts[:template]}.preview", email_locale)
+        @template_args[:email_preview] ||= I18n.t("#{@opts[:template]}.preview", markdown_args)
       end
 
       return if @template_args[:url].blank?
 
-      @template_args[:header_instructions] ||= I18n.t(
-        "user_notifications.header_instructions",
-        @template_args,
-      )
+      header_instructions_key =
+        case @opts[:topic_reply_restriction]
+        when :read_only
+          "user_notifications.header_instructions_read_only"
+        when :web_only
+          "user_notifications.header_instructions_closed"
+        else
+          "user_notifications.header_instructions"
+        end
+      @template_args[:header_instructions] ||= I18n.t(header_instructions_key, markdown_args)
       @visit_link_to_respond_key =
         DiscoursePluginRegistry.apply_modifier(
           :message_builder_visit_link_to_respond,
@@ -53,13 +68,17 @@ module Email
         if @opts[:private_reply]
           @template_args[:respond_instructions] = I18n.t(
             "user_notifications.pm_participants",
-            @template_args,
+            markdown_args,
           )
         else
           @template_args[:respond_instructions] = ""
         end
       else
-        if @opts[:only_reply_by_email]
+        if @opts[:topic_reply_restriction] == :read_only
+          respond_instructions_key = "user_notifications.respond_instructions_read_only"
+        elsif @opts[:topic_reply_restriction] == :web_only
+          respond_instructions_key = "user_notifications.visit_link_to_respond_button_only"
+        elsif @opts[:only_reply_by_email]
           respond_instructions_key = +"user_notifications.only_reply_by_email"
           if @opts[:private_reply]
             if @opts[:username] == Discourse.system_user.username
@@ -87,7 +106,7 @@ module Email
         end
         @template_args[:respond_instructions] = (
           if respond_instructions_key != ""
-            INSTRUCTIONS_SEPARATOR + I18n.t(respond_instructions_key, @template_args)
+            INSTRUCTIONS_SEPARATOR + I18n.t(respond_instructions_key, markdown_args)
           else
             ""
           end
@@ -103,14 +122,14 @@ module Email
           else
             "unsubscribe_link"
           end
-        @template_args[:unsubscribe_instructions] = I18n.t(unsubscribe_string, @template_args)
+        @template_args[:unsubscribe_instructions] = I18n.t(unsubscribe_string, markdown_args)
       end
     end
 
     def subject
       has_override =
         TranslationOverride.exists?(
-          locale: I18n.locale,
+          locale: email_locale.to_s,
           translation_key: "#{@opts[:template]}.subject_template",
         )
 
@@ -118,7 +137,8 @@ module Email
         augmented_template_args =
           @template_args.merge(
             site_name: @template_args[:email_prefix],
-            optional_re: @opts[:add_re_to_subject] ? I18n.t("subject_re") : "",
+            optional_re:
+              @opts[:add_re_to_subject] ? I18n.t("subject_re", locale: email_locale) : "",
             optional_pm: @opts[:private_reply] ? @template_args[:subject_pm] : "",
             optional_cat: format_category,
             optional_tags: format_tags,
@@ -128,7 +148,10 @@ module Email
       elsif @opts[:use_site_subject]
         subject = String.new(SiteSetting.email_subject)
         subject.gsub!("%{site_name}", @template_args[:email_prefix])
-        subject.gsub!("%{optional_re}", @opts[:add_re_to_subject] ? I18n.t("subject_re") : "")
+        subject.gsub!(
+          "%{optional_re}",
+          @opts[:add_re_to_subject] ? I18n.t("subject_re", locale: email_locale) : "",
+        )
         subject.gsub!("%{optional_pm}", @opts[:private_reply] ? @template_args[:subject_pm] : "")
         subject.gsub!("%{optional_cat}", format_category)
         subject.gsub!("%{optional_tags}", format_tags)
@@ -136,12 +159,12 @@ module Email
           subject.gsub!("%{topic_title}", @template_args[:topic_title])
         end
       elsif @opts[:use_topic_title_subject]
-        subject = @opts[:add_re_to_subject] ? I18n.t("subject_re") : ""
+        subject = @opts[:add_re_to_subject] ? I18n.t("subject_re", locale: email_locale) : ""
         subject = "#{subject}#{@template_args[:topic_title]}"
       elsif @opts[:template]
         subject_key = "#{@opts[:template]}.subject_template"
 
-        if SiteSetting.simple_email_subject && I18n.exists?("#{subject_key}_improved")
+        if SiteSetting.simple_email_subject && I18n.exists?("#{subject_key}_improved", email_locale)
           subject_key += "_improved"
         end
 
@@ -153,48 +176,32 @@ module Email
       DiscoursePluginRegistry.apply_modifier(:message_builder_subject, subject, @opts, @to)
     end
 
+    def theme_renderer
+      @theme_renderer ||=
+        ThemeRenderer.new(
+          unsubscribe_url: @template_args[:unsubscribe_url],
+          locale: @template_args[:locale],
+          preview_theme_id: @template_args[:preview_theme_id],
+        )
+    end
+
     def html_part
-      return unless html_override = @opts[:html_override]
+      locals =
+        if html_override = @opts[:html_override]
+          { html_body: interpolate_html_override(html_override).html_safe }
+        elsif rule = @opts[:community_rule]
+          {
+            html_body: moderation_notice_html(rule).html_safe,
+            email_preview: @template_args[:email_preview],
+          }
+        else
+          return
+        end
 
-      if @template_args[:unsubscribe_instructions].present?
-        unsubscribe_instructions =
-          PrettyText.cook(@template_args[:unsubscribe_instructions], sanitize: false).html_safe
-        html_override.gsub!("%{unsubscribe_instructions}", unsubscribe_instructions)
-      else
-        html_override.gsub!("%{unsubscribe_instructions}", "")
-      end
-
-      if @template_args[:email_preview].present?
-        email_preview = PrettyText.cook(@template_args[:email_preview], sanitize: false).html_safe
-        html_override.gsub!("%{email_preview}", email_preview)
-      else
-        html_override.gsub!("%{email_preview}", "")
-      end
-
-      if @template_args[:header_instructions].present?
-        header_instructions =
-          PrettyText.cook(@template_args[:header_instructions], sanitize: false).html_safe
-        html_override.gsub!("%{header_instructions}", header_instructions)
-      else
-        html_override.gsub!("%{header_instructions}", "")
-      end
-
-      if @template_args[:respond_instructions].present?
-        respond_instructions =
-          PrettyText.cook(@template_args[:respond_instructions], sanitize: false).html_safe
-        html_override.gsub!("%{respond_instructions}", respond_instructions)
-      else
-        html_override.gsub!("%{respond_instructions}", "")
-      end
+      locals[:email_theme_renderer] = theme_renderer
 
       html =
-        UserNotificationRenderer.render(
-          template: "layouts/email_template",
-          format: :html,
-          locals: {
-            html_body: html_override.html_safe,
-          },
-        )
+        UserNotificationRenderer.render(template: "layouts/email_template", format: :html, locals:)
       html = DiscoursePluginRegistry.apply_modifier(:message_builder_html_part, html, @opts, @to)
 
       Mail::Part.new do
@@ -204,40 +211,44 @@ module Email
     end
 
     def body
-      body = nil
+      @html_body_source = nil
 
       if @opts[:template]
-        %i[topic_title inviter_name].each do |key|
-          @template_args[key] = escaped_template_arg(key) if @template_args.key?(key)
-        end
-
-        if @opts.key?(:body_topic_title)
-          @template_args[:topic_title] = ERB::Util.html_escape(@opts[:body_topic_title])
-        end
-
-        augmented_template_args =
+        args =
           @template_args.merge(
             optional_re: "",
             optional_pm: "",
             optional_cat: format_category,
             optional_tags: ->(_) { format_tag_hashtags },
           )
+        key = "#{@opts[:template]}.text_body_template"
+        body = I18n.t(key, args).dup
 
-        body = I18n.t("#{@opts[:template]}.text_body_template", augmented_template_args).dup
+        # Only the copy cooked as Markdown needs escaped interpolation values.
+        unless @opts[:html_override]
+          html_args = args.dup
+          html_args[:inviter_name] = escaped_template_arg(:inviter_name) if args.key?(:inviter_name)
+          if @opts.key?(:body_topic_title)
+            html_args[:topic_title] = ERB::Util.html_escape(@opts[:body_topic_title])
+          elsif args.key?(:topic_title)
+            html_args[:topic_title] = escaped_template_arg(:topic_title)
+          end
+          html_args[:message] = @opts[:html_message] if @opts[:html_message]
+          if html_args != args
+            source = I18n.t(key, html_args).dup
+            @html_body_source = finish_body(source) if source != body
+          end
+        end
       else
         body = @opts[:body].dup
       end
 
-      if key = @template_args[:body_suffix_key]
-        paragraph = I18n.t(key, @template_args)
-        body = "#{body.rstrip}\n\n#{paragraph}"
+      if rule = @opts[:community_rule]
+        guideline = Dsa::ModerationGuideline.email_text(rule:, locale: email_locale)
+        body = "#{body.rstrip}\n\n#{guideline}"
       end
 
-      if @template_args[:unsubscribe_instructions].present?
-        body << "\n"
-        body << @template_args[:unsubscribe_instructions]
-      end
-      DiscoursePluginRegistry.apply_modifier(:message_builder_body, body, @opts, @to)
+      finish_body(body)
     end
 
     def build_args
@@ -323,6 +334,11 @@ module Email
       result.merge(MessageBuilder.custom_headers(SiteSetting.email_custom_headers))
     end
 
+    # keeps user text from adding links, images or tags to cooked Markdown
+    def self.escape_markdown(text)
+      text.gsub(/[\\\[\]<]/) { |character| "\\#{character}" }
+    end
+
     def self.custom_headers(string)
       result = {}
       string
@@ -390,6 +406,75 @@ module Email
     end
 
     private
+
+    def interpolate_html_override(html_override)
+      # these can hold user content, such as participant names or customized
+      # translations interpolating a topic title
+      %i[
+        unsubscribe_instructions
+        email_preview
+        header_instructions
+        respond_instructions
+      ].each do |key|
+        next if html_override.exclude?("%{#{key}}")
+
+        cooked = @template_args[key].present? ? PrettyText.cook(@template_args[key]) : ""
+        html_override.gsub!("%{#{key}}") { cooked }
+      end
+      html_override
+    end
+
+    def template_body
+      return @opts[:body].dup unless @opts[:template]
+
+      template_args =
+        @template_args.merge(
+          optional_re: "",
+          optional_pm: "",
+          optional_cat: format_category,
+          optional_tags: ->(_) { format_tag_hashtags },
+        )
+
+      %i[topic_title inviter_name].each do |key|
+        template_args[key] = escaped_template_arg(key) if @template_args.key?(key)
+      end
+
+      if @opts.key?(:body_topic_title)
+        template_args[:topic_title] = ERB::Util.html_escape(@opts[:body_topic_title])
+      end
+
+      I18n.t("#{@opts[:template]}.text_body_template", template_args).dup
+    end
+
+    def append_body_footer(body)
+      if key = @template_args[:body_suffix_key]
+        paragraph = I18n.t(key, @template_args)
+        body = "#{body.rstrip}\n\n#{paragraph}"
+      end
+
+      if @template_args[:unsubscribe_instructions].present?
+        body << "\n"
+        body << @template_args[:unsubscribe_instructions]
+      end
+      body
+    end
+
+    def finish_body(body)
+      body = append_body_footer(body)
+      DiscoursePluginRegistry.apply_modifier(:message_builder_body, body, @opts, @to)
+    end
+
+    def moderation_notice_html(rule)
+      user_id = @opts[:recipient_user]&.id
+      original = PrettyText.cook(CGI.unescapeHTML(template_body), user_id:)
+      guideline = Dsa::ModerationGuideline.email_html(rule:, locale: email_locale)
+      footer = PrettyText.cook(CGI.unescapeHTML(append_body_footer(+"")), user_id:)
+      "#{original}#{guideline}#{footer}"
+    end
+
+    def email_locale
+      @opts[:locale].presence || I18n.locale
+    end
 
     def escaped_template_arg(key)
       value = template_args[key].dup

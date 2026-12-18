@@ -29,6 +29,7 @@ export const EVENT_ATTRIBUTES = {
   recurrenceUntil: { default: null },
   chatEnabled: { default: null },
   livestream: { default: null },
+  allowAnonymousLivestream: { default: null },
   allDay: { default: null },
   image: { default: null },
   hosts: { default: null },
@@ -37,6 +38,7 @@ export const EVENT_ATTRIBUTES = {
 
 /** @returns {RichEditorExtension} */
 const buildExtension = (siteSettings) => ({
+  markdownFeatures: ["discourse_post_event"],
   nodeViews: {
     event: {
       component: EventNodeView,

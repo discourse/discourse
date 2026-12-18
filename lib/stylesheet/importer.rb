@@ -76,7 +76,7 @@ module Stylesheet
         CSS
 
       contents << <<~CSS if heading_font.present?
-          #{font_css(heading_font)}
+          #{font_css(heading_font) if heading_font != body_font}
           #{render_font_special_properties(heading_font, "heading")}
           :root {
             --heading-font-family: #{heading_font[:stack]};
@@ -243,13 +243,15 @@ module Stylesheet
               end
             )
 
-          contents << <<~CSS
-            @font-face {
-              font-family: '#{font[:name]}';
-              src: #{src};
-              font-weight: #{variant[:weight]};
-            }
-          CSS
+          descriptors = [
+            "font-family: '#{font[:name]}';",
+            "src: #{src};",
+            "font-weight: #{variant[:weight]};",
+          ]
+          descriptors << "font-display: #{variant[:font_display]};" if variant[:font_display]
+          descriptors << "unicode-range: #{variant[:unicode_range]};" if variant[:unicode_range]
+
+          contents << "@font-face {\n  #{descriptors.join("\n  ")}\n}\n"
         end
       end
 

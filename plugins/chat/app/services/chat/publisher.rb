@@ -24,6 +24,7 @@ module Chat
         ]
       elsif message.thread_reply?
         targets = [thread_message_bus_channel(channel.id, message.thread_id)]
+        targets.unshift(root_message_bus_channel(channel.id)) if message.broadcasted?
         targets
       else
         [root_message_bus_channel(channel.id)]
@@ -34,29 +35,22 @@ module Chat
       channel.threading_enabled || message.thread&.force
     end
 
-    def self.publish_new!(chat_channel, chat_message, staged_id)
-      message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
-      publish_to_targets!(
-        message_bus_targets,
-        chat_channel,
-        serialize_message_with_type(chat_message, :sent).merge(staged_id: staged_id),
-      )
+    def self.thread_visible_to_channel?(message)
+      !message.thread_id ||
+        (message.thread && anonymous_guardian.can_see_chat_thread?(message.thread))
+    end
 
-      if !chat_message.thread_reply? || !allow_publish_to_thread?(chat_channel, chat_message)
-        MessageBus.publish(
-          new_messages_message_bus_channel(chat_channel.id),
-          {
-            type: "channel",
-            channel_id: chat_channel.id,
-            thread_id: chat_message.thread_id,
-            message:
-              Chat::MessageSerializer.new(
-                chat_message,
-                { scope: anonymous_guardian, root: false },
-              ).as_json,
-          },
-          permissions(chat_channel),
-        )
+    def self.publish_new!(chat_channel, chat_message, staged_id)
+      publish_message_update!(chat_channel, chat_message, :sent, staged_id: staged_id)
+
+      if !thread_visible_to_channel?(chat_message)
+        publish_new_message_indicator(chat_channel, chat_message) if chat_message.broadcasted?
+        return
+      end
+
+      if !chat_message.thread_reply? || chat_message.broadcasted? ||
+           !allow_publish_to_thread?(chat_channel, chat_message)
+        publish_new_message_indicator(chat_channel, chat_message)
       end
 
       if chat_message.thread_reply? && allow_publish_to_thread?(chat_channel, chat_message)
@@ -67,11 +61,7 @@ module Chat
             channel_id: chat_channel.id,
             thread_id: chat_message.thread_id,
             force_thread: chat_message.thread&.force,
-            message:
-              Chat::MessageSerializer.new(
-                chat_message,
-                { scope: anonymous_guardian, root: false },
-              ).as_json,
+            message: serialize_message_for_unread_tracking(chat_message),
           },
           permissions(chat_channel),
         )
@@ -80,7 +70,25 @@ module Chat
       end
     end
 
+    # Drives channel-level unread badges for messages visible in the channel stream.
+    def self.publish_new_message_indicator(chat_channel, chat_message)
+      MessageBus.publish(
+        new_messages_message_bus_channel(chat_channel.id),
+        {
+          type: "channel",
+          channel_id: chat_channel.id,
+          thread_id: chat_message.thread_id,
+          message: serialize_message_for_unread_tracking(chat_message),
+        },
+        permissions(chat_channel),
+      )
+    end
+
     def self.publish_thread_original_message_metadata!(thread)
+      # The preview carries reply content to the whole channel audience, which
+      # must not see it once the thread is hidden.
+      return if !anonymous_guardian.can_see_chat_thread?(thread)
+
       preview =
         ::Chat::ThreadPreviewSerializer.new(
           thread,
@@ -100,6 +108,8 @@ module Chat
     end
 
     def self.publish_thread_created!(chat_channel, chat_message, thread_id)
+      return if !thread_visible_to_channel?(chat_message)
+
       publish_to_channel!(
         chat_channel,
         serialize_message_with_type(chat_message, :thread_created, { thread_id: thread_id }),
@@ -118,33 +128,73 @@ module Chat
       )
     end
 
+    def self.user_channel_mute_message_bus_channel(user_id)
+      "/chat/user-channel-mute/#{user_id}"
+    end
+
+    def self.publish_user_channel_mute!(membership)
+      MessageBus.publish(
+        user_channel_mute_message_bus_channel(membership.user_id),
+        {
+          channel_id: membership.chat_channel_id,
+          muted: membership.muted,
+          muted_until: membership.muted_until,
+        },
+        user_ids: [membership.user_id],
+      )
+    end
+
     def self.publish_processed!(chat_message)
       chat_channel = chat_message.chat_channel
-      message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
-      publish_to_targets!(
-        message_bus_targets,
-        chat_channel,
-        serialize_message_with_type(chat_message, :processed),
-      )
+      publish_message_update!(chat_channel, chat_message, :processed)
     end
 
     def self.publish_edit!(chat_channel, chat_message)
-      message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
-      publish_to_targets!(
-        message_bus_targets,
-        chat_channel,
-        serialize_message_with_type(chat_message, :edit),
-      )
+      publish_message_update!(chat_channel, chat_message, :edit)
     end
 
     def self.publish_refresh!(chat_channel, chat_message)
-      message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
-      publish_to_targets!(
-        message_bus_targets,
-        chat_channel,
-        serialize_message_with_type(chat_message, :refresh),
-      )
+      publish_message_update!(chat_channel, chat_message, :refresh)
     end
+
+    def self.publish_message_update!(
+      channel,
+      message,
+      type,
+      targets: calculate_publish_targets(channel, message),
+      **attributes
+    )
+      payload = serialize_message_with_type(message, type, attributes)
+      if thread_visible_to_channel?(message)
+        publish_to_targets!(targets, channel, payload)
+        return
+      end
+
+      if message.broadcasted? && targets.include?(root_message_bus_channel(channel.id))
+        publish_to_channel!(channel, payload)
+      end
+
+      thread_target = thread_message_bus_channel(channel.id, message.thread_id)
+      return unless targets.include?(thread_target) && message.thread&.original_message
+
+      user_ids = channel_moderator_ids(channel)
+      return if user_ids.empty?
+
+      publish_to_targets!([thread_target], channel, payload, permissions: { user_ids: user_ids })
+    end
+
+    def self.channel_moderator_ids(channel)
+      candidates = User.staff
+      if channel.direct_message_channel?
+        candidates = candidates.where(id: channel.allowed_user_ids)
+      elsif channel.category_channel? && SiteSetting.enable_category_group_moderation
+        members = GroupUser.where(group_id: channel.chatable.moderating_group_ids)
+        candidates = candidates.or(User.where(id: members.select(:user_id)))
+      end
+
+      candidates.real.filter_map { |user| user.id if user.guardian.can_join_chat_channel?(channel) }
+    end
+    private_class_method :channel_moderator_ids
 
     def self.publish_reaction!(chat_channel, chat_message, action, user, emoji)
       message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
@@ -166,7 +216,30 @@ module Chat
     end
 
     def self.publish_delete!(chat_channel, chat_message)
+      # A broadcasted reply lives in both streams; each recomputes its own latest.
+      if chat_message.broadcasted?
+        if allow_publish_to_thread?(chat_channel, chat_message)
+          publish_to_targets!(
+            [thread_message_bus_channel(chat_channel.id, chat_message.thread_id)],
+            chat_channel,
+            delete_payload(
+              chat_message,
+              chat_message.thread.latest_not_deleted_message_id(anchor_message_id: chat_message.id),
+            ),
+          )
+        end
+        publish_to_channel!(
+          chat_channel,
+          delete_payload(
+            chat_message,
+            chat_channel.latest_not_deleted_message_id(anchor_message_id: chat_message.id),
+          ),
+        )
+        return
+      end
+
       message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
+
       latest_not_deleted_message_id =
         if chat_message.thread_reply? && chat_channel.threading_enabled
           chat_message.thread.latest_not_deleted_message_id(anchor_message_id: chat_message.id)
@@ -176,18 +249,24 @@ module Chat
       publish_to_targets!(
         message_bus_targets,
         chat_channel,
-        {
-          type: "delete",
-          deleted_id: chat_message.id,
-          deleted_at: chat_message.deleted_at,
-          deleted_by_id: chat_message.deleted_by_id,
-          latest_not_deleted_message_id: latest_not_deleted_message_id,
-        },
+        delete_payload(chat_message, latest_not_deleted_message_id),
       )
+    end
+
+    def self.delete_payload(chat_message, latest_not_deleted_message_id)
+      {
+        type: "delete",
+        deleted_id: chat_message.id,
+        deleted_at: chat_message.deleted_at,
+        deleted_by_id: chat_message.deleted_by_id,
+        latest_not_deleted_message_id: latest_not_deleted_message_id,
+      }
     end
 
     def self.publish_bulk_delete!(chat_channel, deleted_message_ids)
       channel_permissions = permissions(chat_channel)
+      broadcasted_ids =
+        Chat::Message.with_deleted.where(id: deleted_message_ids, broadcasted: true).pluck(:id)
       Chat::Thread
         .grouped_messages(message_ids: deleted_message_ids)
         .each do |group|
@@ -203,9 +282,11 @@ module Chat
 
           # Don't need to publish to the main channel if the messages deleted
           # were a part of the thread (except the original message ID, since
-          # that shows in the main channel).
+          # that shows in the main channel, and broadcasted replies, which
+          # also show in the main channel).
           deleted_message_ids =
-            deleted_message_ids - (group.thread_message_ids - [group.original_message_id])
+            deleted_message_ids -
+              ((group.thread_message_ids - [group.original_message_id]) - broadcasted_ids)
         end
 
       return if deleted_message_ids.empty?
@@ -217,12 +298,7 @@ module Chat
     end
 
     def self.publish_restore!(chat_channel, chat_message)
-      message_bus_targets = calculate_publish_targets(chat_channel, chat_message)
-      publish_to_targets!(
-        message_bus_targets,
-        chat_channel,
-        serialize_message_with_type(chat_message, :restore),
-      )
+      publish_message_update!(chat_channel, chat_message, :restore)
     end
 
     def self.publish_flag!(chat_message, user, reviewable, score)
@@ -306,6 +382,7 @@ module Chat
         data[:unread_thread_overview] = ::Chat::TrackingStateReportQuery.call(
           guardian: user.guardian,
           channel_ids: [channel.id],
+          include_channels: false,
           include_threads: true,
           include_read: false,
           include_last_reply_details: true,
@@ -508,13 +585,21 @@ module Chat
 
     private
 
+    def self.serialize_message_for_unread_tracking(chat_message)
+      Chat::MessageSerializer
+        .new(chat_message, { scope: anonymous_guardian, root: false })
+        .as_json
+        .merge(created_at: chat_message.created_at.iso8601(3))
+    end
+    private_class_method :serialize_message_for_unread_tracking
+
     def self.permissions(channel)
       if channel.category_channel? && channel.read_restricted?
         group_ids =
           channel.allowed_group_ids.map do |group_id|
             Chat.restricted_category_message_bus_audience_id(group_id)
           end
-        return { group_ids: }
+        return { group_ids:, user_ids: channel.allowed_user_ids.presence }.compact
       end
 
       group_ids = channel.allowed_group_ids.presence

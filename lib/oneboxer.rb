@@ -126,7 +126,16 @@ module Oneboxer
 
   def self.invalidate(url)
     Discourse.cache.delete(onebox_cache_key(url))
+    Discourse.cache.delete(onebox_cache_key(url, external_only: true))
     Discourse.cache.delete(onebox_failed_cache_key(url))
+  end
+
+  def self.external_url?(url)
+    uri = Addressable::URI.parse(url.to_s).normalize
+    uri.scheme.in?(%w[http https]) && uri.hostname.present? &&
+      !HostnameNormalizer.equivalent?(uri.hostname, Discourse.current_hostname)
+  rescue Addressable::URI::InvalidURIError
+    false
   end
 
   def self.inline_data_for(url)
@@ -296,8 +305,11 @@ module Oneboxer
     { preview: "", onebox: "" }
   end
 
-  def self.onebox_cache_key(url)
-    "onebox__#{url}"
+  def self.onebox_cache_key(url, external_only: false)
+    policy =
+      "#{Digest::SHA1.hexdigest(PrettyText.allowed_src_pattern.source)}__" if SiteSetting.block_hotlinked_media
+    scope = "external__" if external_only
+    "onebox__#{scope}#{policy}#{url}"
   end
 
   def self.onebox_failed_cache_key(url)
@@ -306,7 +318,12 @@ module Oneboxer
 
   def self.onebox_raw(url, opts = {})
     url = UrlHelper.normalized_encode(url).to_s
-    local_onebox(url, opts) || external_onebox(url)
+    if opts[:external_only]
+      return blank_onebox unless external_url?(url)
+      external_onebox(url, external_only: true)
+    else
+      local_onebox(url, opts) || external_onebox(url)
+    end
   rescue => e
     # no point warning here, just cause we have an issue oneboxing a url
     # we can later hunt for failed oneboxes by searching logs if needed
@@ -325,7 +342,7 @@ module Oneboxer
       when "topics"
         local_topic_html(url, route, opts)
       when "users"
-        local_user_html(url, route, opts)
+        local_user_html(url, route)
       when "list"
         local_category_html(url, route)
       else
@@ -466,12 +483,14 @@ module Oneboxer
     [title, excerpt]
   end
 
-  def self.local_user_html(url, route, opts)
+  def self.local_user_html(url, route)
     username = route[:username] || ""
 
     if user = User.find_by(username_lower: username.downcase)
       return if SiteSetting.allow_users_to_hide_profile && user.user_option&.hide_profile?
-      return unless Guardian.new(User.find_by(id: opts[:user_id])).can_see_profile?(user)
+      # The onebox is baked into cooked HTML that every reader gets, so only show
+      # profile details that anonymous visitors can see.
+      return if Guardian.new.restrict_user_fields?(user)
       name = user.name if SiteSetting.enable_names
 
       args = {
@@ -531,13 +550,20 @@ module Oneboxer
     allowed += SiteSetting.allowed_iframes.split("|")
   end
 
-  def self.external_onebox(url, available_strategies = nil)
-    key = onebox_cache_key(url)
+  def self.external_onebox(url, available_strategies = nil, external_only: false)
+    # Only reuse cached previews generated under the same destination policy.
+    key = onebox_cache_key(url, external_only:)
     cached = Discourse.cache.read(key)
     return cached if cached
 
-    result = compute_external_onebox(url, available_strategies)
-    Discourse.cache.write(key, result, expires_in: external_onebox_ttl(result))
+    policy = method(:external_url?) if external_only
+    result =
+      FinalDestination.with_url_policy(policy) do
+        compute_external_onebox(url, available_strategies)
+      end
+    if key == onebox_cache_key(url, external_only:)
+      Discourse.cache.write(key, result, expires_in: external_onebox_ttl(result))
+    end
     result
   end
 
@@ -594,6 +620,14 @@ module Oneboxer
       content_type: fd.content_type,
     }
 
+    if SiteSetting.block_hotlinked_media
+      onebox_options[:preview_transformers] = [
+        lambda do |env|
+          PrettyText.sanitize_hotlinked_media(env[:node]) if env[:node_name] == "#document-fragment"
+        end,
+      ]
+    end
+
     onebox_options[:cookie] = fd.cookie if fd.cookie
 
     preview_result = Onebox.preview(uri.to_s, onebox_options)
@@ -640,6 +674,11 @@ module Oneboxer
   def self.preview_error_onebox(args, is_fragment = false)
     args[:title] ||= args[:link] if args[:link]
     args[:error_message] = PrettyText.unescape_emoji(args[:error_message]) if args[:error_message]
+
+    if SiteSetting.block_hotlinked_media && args[:favicon] &&
+         !args[:favicon].match?(PrettyText.allowed_src_pattern)
+      args.delete(:favicon)
+    end
 
     template_name = is_fragment ? "preview_error_fragment_onebox" : "preview_error_onebox"
     Mustache.render(template(template_name), args)
@@ -704,7 +743,6 @@ module Oneboxer
       force_get_hosts: force_get_hosts,
       force_custom_user_agent_hosts: force_custom_user_agent_hosts,
       preserve_fragment_url_hosts: preserve_fragment_url_hosts,
-      timeout: 5,
       headers: {
         "Accept-Language" => accept_language,
       },

@@ -48,12 +48,29 @@ class RagDocumentSource < ActiveRecord::Base
     "pending"
   end
 
+  def with_target_lock
+    transaction do
+      next unless AiAgent.lock.exists?(target_id)
+
+      begin
+        lock!
+      rescue ActiveRecord::RecordNotFound
+        next
+      end
+
+      yield
+    end
+  end
+
   def promote_pending_upload!(upload)
-    with_lock do
+    with_target_lock do
       return if pending_upload_id != upload.id
 
+      status = RagDocumentFragment.indexing_status(target, [upload]).fetch(upload.id)
+      return unless status[:total].positive? && status[:left].zero?
+
       old_upload_id = upload_id
-      UploadReference.ensure_exist!(upload_ids: [upload.id], target:)
+      UploadReference.find_or_create_by!(upload:, target:)
       update_columns(
         upload_id: upload.id,
         pending_upload_id: nil,
@@ -100,7 +117,9 @@ class RagDocumentSource < ActiveRecord::Base
 
   def validate_url
     uri = URI.parse(url.to_s)
-    valid = uri.scheme.in?(%w[http https]) && uri.host.present? && uri.userinfo.blank?
+    valid =
+      uri.scheme.in?(%w[http https]) && uri.host.present? && uri.userinfo.blank? &&
+        FinalDestination.new(uri.to_s).validate_uri
     errors.add(:url, :invalid) if !valid
   rescue URI::InvalidURIError
     errors.add(:url, :invalid)

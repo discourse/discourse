@@ -238,6 +238,9 @@ after_initialize do
     ]
 
     register_modifier(:admin_assistant_tools) { |tools, _agent| tools + admin_assistant_tools }
+    DiscourseAi.register_admin_assistant_unavailable_explanation do |context|
+      DiscourseWorkflows::AdminAssistant::Capability.unavailable_explanation(context&.user)
+    end
 
     DiscourseAi.register_feature(
       module_name: :discourse_workflows,
@@ -245,6 +248,10 @@ after_initialize do
       agent_klass: DiscourseWorkflows::AiWorkflowAuthor,
       enabled_by_setting: "discourse_workflows_ai_authoring_enabled",
       plugin: self,
+      entry_point: {
+        path: "/admin/plugins/discourse-workflows/workflows/new",
+        label: "discourse_workflows.new_workflow",
+      },
     )
 
     DiscourseAi.register_tools(

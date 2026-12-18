@@ -10,7 +10,7 @@ describe "Bundle analyzer" do
     toolbar.open_bundle_analyzer
   end
 
-  it "warns that a development build's sizes are not what anyone downloads" do
+  it "explains development build sizes, then opens and closes a module card" do
     expect(analyzer).to have_development_warning
     expect(analyzer).to have_no_report
 
@@ -21,9 +21,15 @@ describe "Bundle analyzer" do
 
     # Only a production build compresses, so there is nothing to report here.
     expect(analyzer).to have_unmeasured_sizes
+
+    expect(analyzer).to have_no_expanded_card("discourse")
+    analyzer.toggle_card("discourse")
+    expect(analyzer).to have_expanded_card("discourse")
+    analyzer.toggle_card("discourse")
+    expect(analyzer).to have_no_expanded_card("discourse")
   end
 
-  it "lists what the page loaded, and narrows to a filter" do
+  it "narrows the report by search text or by plugin and core scopes" do
     analyzer.dismiss_development_warning
 
     expect(analyzer).to have_card("discourse")
@@ -32,24 +38,9 @@ describe "Bundle analyzer" do
 
     expect(analyzer).to have_no_card("discourse")
     expect(analyzer.filter_text).to eq("No Such Module Anywhere")
-  end
 
-  it "opens a card on click, and closes it again" do
-    analyzer.dismiss_development_warning
-
-    expect(analyzer).to have_no_expanded_card("discourse")
-
-    analyzer.toggle_card("discourse")
-
-    expect(analyzer).to have_expanded_card("discourse")
-
-    analyzer.toggle_card("discourse")
-
-    expect(analyzer).to have_no_expanded_card("discourse")
-  end
-
-  it "shows plugins and core separately" do
-    analyzer.dismiss_development_warning
+    analyzer.filter("")
+    expect(analyzer).to have_card("discourse")
     analyzer.select_scope("plugins")
 
     expect(analyzer).to have_no_card("discourse")

@@ -11,6 +11,19 @@ it:
       go_back: "Torna Indietro"
       title: "Segnala contenuti illegali"
       email: "Indirizzo e-mail"
+    code_editor:
+      search:
+        replace: "Sostituisci"
+        next: "Avanti"
+        previous: "Precedente"
+        close: "Chiudi"
+        go: "Vai"
+      fold:
+        to: "a"
+      liquid:
+        sections:
+          tags: "etichette"
+          filters: "Filtri"
     user_api_key:
       authorize: "Autorizza"
       deny: "Annulla"
@@ -32,6 +45,7 @@ it:
         access_permission_editor: "Redattore"
         access_permission_owner: "Proprietario"
         access_permission_remove: "Rimuovi"
+        grantee_removed: "Rimosso %{name}"
     number:
       format:
         separator: ","
@@ -237,7 +251,7 @@ it:
       pt:
         name: Portoghese
       pt_BR:
-        name: Portoghese
+        name: Portoghese brasiliano
       ro:
         name: Rumeno
       ru:
@@ -324,6 +338,7 @@ it:
       removed: "Rimosso %{label}"
       move_up: "Sposta su"
       move_down: "Sposta giù"
+      move_to: "sposta in"
       position: "%{position} di %{total}"
     emails_are_disabled: "Tutte le e-mail in uscita sono state disabilitate a livello globale da un amministratore. Non sarà inviato nessun tipo di notifica via e-mail."
     emails_are_disabled_non_staff: "La posta in uscita è stata disattivata per gli utenti al di fuori dello staff."
@@ -438,25 +453,18 @@ it:
       title: "Argomenti nuovi e non letti"
       pill: "Suggeriti"
       pm_title: "Messaggi Suggeriti"
-    admin_onboarding_banner:
-      start_posting:
-        back: "Indietro"
     design_wizard:
       back: "Indietro"
       next: "Avanti"
       sections:
-        theme: "Tema"
         fonts: "Caratteri"
+        logo: "Logo"
         homepage: "Homepage"
-        search: "Cerca"
       theme:
         selected: "Selezionato"
-      colors:
-        light: "Chiaro"
-        dark: "Scuro"
       fonts:
-        base_font: "Font di base"
-        heading_font: "Carattere dell'intestazione"
+        base_font: "Corpo"
+        heading_font: "Titoli"
       homepage:
         topics: "Argomenti"
         categories: "Categorie"
@@ -703,23 +711,6 @@ it:
         reviewable_known_source: "%{reviewableType} (dal plugin '%{pluginName}')"
         ignore_all: "Ignora tutto"
         enable_plugins: "Abilita i plugin"
-      explain:
-        why: "spiega perché questo oggetto è stato aggiunto alla coda"
-        formula: "Formula"
-        subtotal: "Totale parziale"
-        total: "Totale"
-        min_score_visibility: "Punteggio minimo per visibilità"
-        score_to_hide: "Punteggio per nascondere messaggio"
-        take_action_bonus:
-          name: "ha preso provvedimenti"
-          title: "Quando un membro dello staff sceglie di intervenire, la segnalazione riceve un bonus."
-        user_accuracy_bonus:
-          name: "precisione dell'utente"
-          title: "Agli utenti le cui segnalazioni sono state storicamente accettate viene concesso un bonus."
-        trust_level_bonus:
-          name: "livello di attendibilità"
-        type_bonus:
-          name: "tipo di bonus"
       revise_and_reject_post:
         title: "Revisione"
         reason: "Motivo"
@@ -776,19 +767,6 @@ it:
           reason_placeholder: "Motivo..."
           confirm_button: "Conferma la rimozione"
           cancel_button: "Annulla"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (dell'ultima segnalazione)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (delle ultime %{count} segnalazioni)"
-        agreed:
-          one: "%{count}% a favore"
-          other: "%{count}% a favore"
-        disagreed:
-          one: "%{count}% contrario"
-          other: "%{count}% contrari"
-        ignored:
-          one: "%{count}% ignorato"
-          other: "%{count}% ignorati"
       topics:
         topic: "Argomento"
         reviewable_count: "Conteggio"
@@ -871,6 +849,8 @@ it:
         delimiter: "o"
         something_else_wrong: "C'è qualcosa che non va con questo %{reviewable_type}?"
       types:
+        reviewable_flagged_profile:
+          noun: "profilo"
         reviewable_flagged_post:
           title: "Messaggio segnalato"
           flagged_by: "Segnalato da"
@@ -986,6 +966,8 @@ it:
       this_weekend: "Questo fine settimana"
       start_of_next_business_week: "Lunedì"
       start_of_next_business_week_alt: "Lunedì prossimo"
+      start_of_next_business_week_saturday: "sabato"
+      start_of_next_business_week_sunday: "domenica"
       next_week: "La prossima settimana"
       two_weeks: "Due settimane"
       next_month: "Il prossimo mese"
@@ -1384,6 +1366,23 @@ it:
         rate_limit_error: "Gli archivi degli account possono essere scaricati una volta al giorno, riprova domani."
       new_private_message: "Nuovo Messaggio"
       private_message: "Messaggio"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Visite"
+        visit_days:
+          one: "%{formatted_number} giorno"
+          other: "%{formatted_number} giorni"
+        replies: "Risposte"
+        more_groups: "+%{count} altri"
+        trust_level: "Livello di attendibilità"
+        featured_topic_replies:
+          one: "%{formatted_number} risposta"
+          other: "%{formatted_number} risposte"
+        featured_topic_likes:
+          one: "%{formatted_number} Mi piace"
+          other: "%{formatted_number} Mi piace"
       private_messages: "Messaggi"
       upcoming_changes:
         for_user:
@@ -1767,9 +1766,6 @@ it:
         show_key_description: "Inserisci manualmente"
         short_description: |
           Proteggi il tuo account con codici di sicurezza monouso o chiavi di sicurezza fisiche.
-        extended_description: |
-          L'autenticazione a due fattori aggiunge ulteriore sicurezza al tuo account richiedendo un token usa e getta oltre alla tua password. I token possono essere generati su dispositivi <a href="https://www.google.com/search?q=authenticator+apps+for+android" target='_blank'>Android</a> e <a href="https://www.google.com/search?q=authenticator+apps+for+ios">iOS</a> .
-        oauth_enabled_warning: "Tieni presente che gli accessi ai social saranno disabilitati dopo aver attivato l'autenticazione a due fattori sul tuo account."
         use: "Usa l'app Authenticator"
         enforced_with_oauth_notice: "È necessario abilitare l'autenticazione a due fattori. Ti verrà richiesta solo quando effettui l'accesso con password, non con metodi di accesso social o tramite autenticazione esterna."
         enforced_notice: "È necessario abilitare l'autenticazione a due fattori prima di accedere a questo sito."
@@ -1822,7 +1818,6 @@ it:
         never_used: "Mai usata"
         not_allowed_error: "Il processo di registrazione della passkey è scaduto, è stato annullato o non è consentito."
         already_added_error: "Hai già registrato questa passkey. Non devi registrarla di nuovo."
-        confirm_button: "o usa una passkey"
       change_about:
         title: "Modifica i dati personali"
         error: "Si è verificato un errore durante la modifica del valore."
@@ -2057,6 +2052,7 @@ it:
         redeemed_tab_with_count: "Accettati (%{count})"
         invited_via: "Invito"
         invited_via_link: "Link %{key} (%{count} / %{max} accettati)"
+        invited_via_link_without_key: "Link (%{count} / %{max} riscattati)"
         groups: "Gruppi"
         topic: "Argomento"
         sent: "Creato/Ultimo Invio"
@@ -2193,6 +2189,7 @@ it:
         cannot_send_password_reset_email: "Invio e-mail di reimpostazione password non riuscito."
         instructions: "Conferma la tua identità per completare questa azione."
         fine_print: "Ti chiediamo di confermare la tua identità perché si tratta di un'azione potenzialmente sensibile. Una volta effettuata l'autenticazione, ti verrà chiesto di riautenticarti solo dopo alcune ore di inattività."
+        confirm_code: "Conferma"
       password:
         title: "Password"
         too_short:
@@ -2576,7 +2573,6 @@ it:
       not_allowed_from_ip_address: "Non puoi accedere da quell'indirizzo IP."
       admin_not_allowed_from_ip_address: "Non puoi accedere come amministratore da quell'indirizzo IP."
       resend_activation_email: "Clicca qui per inviare nuovamente l'email di attivazione."
-      omniauth_disallow_totp: "Il tuo account ha l'autenticazione a due fattori abilitata. Accedi con la tua password."
       activate_account: "Attiva account"
       resend_title: "Invia Nuovamente Email Attivazione"
       change_email: "Cambia Indirizzo Email"
@@ -2738,6 +2734,9 @@ it:
         size_too_small: "%{provided_file_size} è più piccolo del minimo consentito %{min_file_size}"
     emoji_picker:
       filter_placeholder: Ricerca per emoji
+      search_placeholder: "Cerca per nome emoji e alias..."
+      no_results: "Nessun risultato"
+      favorites: "Utilizzati di frequente"
       smileys_&_emotion: Smileys ed Emotion
       people_&_body: Persone e parti del corpo
       animals_&_nature: Animali e Natura
@@ -2771,6 +2770,10 @@ it:
       emoji: "Emoji :)"
       more_emoji: "altro…"
       options: "Opzioni"
+      ai_content:
+        code: "Codice"
+        quote: "Cita"
+        details: "Dettagli"
       whisper: "sussurro"
       unlist: "invisibile"
       add_warning: "Questo è un avvertimento ufficiale."
@@ -3342,8 +3345,6 @@ it:
         actions: "Azioni Multiple"
         move_messages_to_inbox: "Sposta nella posta in arrivo"
         archive_messages: "Sposta in archivio"
-        change_notification_level: "Modifica livello di notifica"
-        choose_new_category: "Scegli la nuova categoria per gli argomenti:"
         selected_count:
           one: "%{count} selezionato"
           other: "%{count} selezionati"
@@ -3418,6 +3419,16 @@ it:
         one: "%{count} risposta"
         other: "%{count} risposte"
       collapse: "Comprimi"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Appuntato"
+        replies_count:
+          one: "%{count} risposta"
+          other: "%{count} risposte"
+        likes_count:
+          one: "%{count} \"Mi piace\""
+          other: "%{count} \"Mi piace\""
       no_replies: "Ancora nessuna risposta."
       deleted_post_placeholder: "[eliminato]"
       ignored_post_placeholder: "[ignorato]"
@@ -3426,9 +3437,6 @@ it:
       new_topic: "Nuovo argomento"
       new_message: "Nuovo messaggio"
     topic:
-      filter_to:
-        one: "%{count} messaggio in questo argomento"
-        other: "%{count} messaggi in questo argomento"
       create: "Nuovo Argomento"
       create_long: "Crea un nuovo argomento"
       open_draft: "Apri Bozza"
@@ -3564,7 +3572,7 @@ it:
         back_description: "Torna indietro al tuo ultimo messaggio non letto"
         replies_short: "%{current} / %{total}"
       progress:
-        title: Avanzamento lettura argomento
+        title: "Avanzamento lettura argomento"
         jump_prompt: "vai a…"
         jump_prompt_of:
           one: "di %{count} messaggio"
@@ -3812,10 +3820,8 @@ it:
           label: "selezionato"
           title: "Clicca per rimuovere un messaggio dalla selezione"
         select_replies:
-          label: "seleziona +risposte"
           title: "Aggiungi il messaggio e tutte le risposte alla selezione"
         select_below:
-          label: "seleziona +seguenti"
           title: "Aggiungi questo messaggio e tutti quelli seguenti alla selezione"
         delete: elimina i selezionati
         cancel: annulla selezione
@@ -3833,6 +3839,7 @@ it:
         clear_all: "Deseleziona tutto"
         actions: "Azioni collettive"
     post:
+      ai_generated: "IA"
       confirm_delete: "Vuoi davvero eliminare questo messaggio?"
       quote_reply: "Cita"
       quote_reply_shortcut: "Cita (o premi q)"
@@ -4067,15 +4074,8 @@ it:
           edit_post: "Modifica Messaggio"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Mostra il risultato con le aggiunte e le rimozioni in linea"
-            button: "HTML"
-          side_by_side:
-            title: "Mostra le differenze dei risultati affiancati"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Mostra le differenze nei sorgenti affiancati"
-            button: "Sorgente"
+          content: "Contenuto"
+          raw: "Sorgente"
       raw_email:
         displays:
           raw:
@@ -4127,6 +4127,7 @@ it:
     category:
       none: "(nessuna categoria)"
       all: "Tutte le categorie"
+      choose: "Categoria…"
       edit: "Modifica"
       edit_title: "Modifica questa categoria"
       edit_dialog_title: "Modifica: %{categoryName}"
@@ -4170,35 +4171,25 @@ it:
       save_error: Si è verificato un errore durante il salvataggio della categoria.
       validations:
         icon_required: "Seleziona un'icona."
+      icon_search_placeholder: "Cerca…"
       description: "Descrizione"
       logo_description: "Proporzioni consigliate 1:1 con dimensione minima di 200px. Se lasciato vuoto, non verrà mostrata alcuna immagine."
       style: "Stile"
-      icon: "Icona"
-      emoji: "Emoji"
       background_color: "Colore"
       foreground_color: "Colore del testo"
       color_validations:
         cant_be_empty: "non può essere vuoto"
       styles:
-        type: "Stile"
         icon: "Icona"
         emoji: "Emoji"
         square: "Quadrato"
-        options:
-          square: "Quadrato"
-          icon: "Icona"
-          emoji: "Emoji"
       color_used: "Colore in uso"
-      predefined_colors: "Opzioni di colore predefinite"
-      color_placeholder: "Qualsiasi colore web"
       delete_confirm: "Vuoi cancellare questa categoria?"
       delete_error: "Si è verificato un errore durante la cancellazione della categoria."
       list: "Elenca le categorie"
       no_description: "Aggiungi una descrizione alla categoria."
       change_in_category_topic: "Modifica descrizione"
       latest_topics: "Argomenti più recenti"
-      description_expand: "Mostra altro"
-      description_collapse: "Mostra meno"
       already_used: "Questo colore è già stato usato in un'altra categoria."
       color_palette: "Schema di colori"
       security: "Sicurezza"
@@ -4346,6 +4337,8 @@ it:
         left:
           one: "%{count} rimanente"
           other: "%{count} rimanenti..."
+    flagging_profile:
+      action: "Segnala"
     flagging_topic:
       title: "Grazie per aver contribuito alla civile convivenza della nostra community!"
       action: "Segnala Argomento"
@@ -4807,9 +4800,17 @@ it:
       forward: "Inoltra"
       share: "Condividi"
       dismiss: "Ignora"
+    mobile_tab_bar:
+      new_topic: "Nuovo argomento"
+      create: "Crea"
+      more: "Altro"
+      back: "Indietro"
+      topics: "Argomenti"
+      drafts:
+        one: "Bozze (%{count})"
+        other: "Bozze (%{count})"
     safe_mode:
       enabled: "La modalità sicura è attiva, per disattivarla chiudi il browser"
-    theme_preview_notice: "Al momento stai visualizzando in anteprima un tema. Chiudi questa scheda o finestra del browser per tornare alla configurazione normale del sito."
     image_removed: "(immagine rimossa)"
     pause_notifications:
       title: "Sospendi le notifiche per…"
@@ -5150,6 +5151,43 @@ it:
             bookmarks: "Argomenti in %{category} senza etichette che hai aggiunto ai segnalibri"
             default: "Argomenti %{filter} in %{category} senza etichette"
         categories: "Tutte le categorie"
+    command_center:
+      clear_input: "Annulla ricerca"
+      back_to_parent: "Indietro"
+      groups:
+        recent: "Recenti"
+        navigation: "Navigazione"
+        user: "Account"
+        categories: "categorie"
+        tags: "etichette"
+        users: "Utenti"
+        groups: "Gruppi"
+        topics: "Argomenti"
+        admin: "Amministrazione"
+        reports: "Report"
+        admin_settings: "Impostazioni del sito"
+        search: "Cerca"
+      scopes:
+        admin: "Amministrazione"
+      actions:
+        insert_link: "Inserisci link"
+        upload_file: "Carica file"
+        create_topic: "Nuovo Argomento"
+        log_out: "Disconnetti"
+        reply_to_topic: "Rispondi all'argomento"
+        tracking_watching: "In osservazione"
+        tracking_tracking: "Contenuto seguito"
+        tracking_regular: "Abituale"
+        tracking_muted: "Silenziate"
+      subtitles:
+        category: "Categoria"
+        tag: "Etichetta"
+        user: "Utente"
+        group: "Gruppo"
+        admin_page: "Amministrazione"
+        admin_theme: "Tema"
+        admin_report: "Report"
+        active: "Attivi"
   admin_js:
     type_to_filter: "Digita per filtrare…"
     settings: "Impostazioni"
@@ -5195,11 +5233,11 @@ it:
           title: "Avanzato"
       upcoming_changes:
         name: "Nome"
-        enabled: "Abilitato"
+        enabled: "Abilitato?"
+        feedback: "Feedback"
         select_groups: "Seleziona gruppi…"
+        settings: "Impostazioni"
         preview: "Anteprima"
-        enabled_for_options:
-          everyone: "Chiunque"
         statuses:
           experimental: "Sperimentale"
         impact_roles:
@@ -5462,9 +5500,6 @@ it:
         trust_levels:
           title: "Livelli di attendibilità"
           header_description: "Le impostazioni del livello di attendibilità ti consentono di perfezionare i requisiti e le notifiche per il sistema di progressione della tua community, che promuove automaticamente gli utenti a livelli di attendibilità più elevati man mano che dimostrano un coinvolgimento costante e positivo con il tuo forum."
-        user_api:
-          title: "API utente"
-          header_description: "Configura quali gruppi di utenti possono accedere all'API, nonché quali ambiti sono consentiti"
         group_permissions:
           title: "Autorizzazioni di gruppo"
           header_description: "Qui vengono gestite tutte le autorizzazioni delle app basate sui gruppi, che controllano l'accesso a varie funzionalità all'interno di Discourse"
@@ -5588,9 +5623,6 @@ it:
             server_settings:
               title: "Impostazioni del server"
               header_description: "Configura le impostazioni per le e-mail inviate ai tuoi membri"
-            preview_summary:
-              title: "Anteprima del riepilogo"
-              header_description: "Vedi in anteprima il contenuto delle e-mail di riepilogo inviate agli utenti inattivi"
             advanced_test:
               title: "Test avanzato"
               header_description: "Scopri come Discourse elabora le e-mail ricevute"
@@ -5642,7 +5674,6 @@ it:
           header_description: "I plugin arricchiscono la tua community con funzionalità aggiuntive. Di seguito sono elencati sia i plugin preinstallati che quelli personalizzati."
         api_keys:
           title: "Chiavi API"
-          header_description: "La funzionalità delle chiavi API consente di integrare in modo sicuro Discourse con sistemi esterni e automatizzare le azioni. Gli amministratori possono creare chiavi con ambiti specifici per controllare l'accesso alle risorse e ai dati sensibili. Gli ambiti limitano la funzionalità, garantendo una maggiore sicurezza."
           keywords: "token|ambito"
         webhooks:
           title: "Webhook"
@@ -5899,19 +5930,19 @@ it:
         no_custom_groups: "Crea un nuovo gruppo personalizzato"
       api_keys:
         title: "Chiavi API"
-        description: "La funzionalità delle chiavi API consente di integrare in modo sicuro Discourse con sistemi esterni e automatizzare le azioni. Gli amministratori possono creare chiavi con ambiti specifici per controllare l'accesso alle risorse e ai dati sensibili. Gli ambiti limitano la funzionalità, garantendo una maggiore sicurezza."
         add: "Aggiungi chiave API"
         edit: "Modifica"
         save: "Salva"
         cancel: "Annulla"
         continue: "Continua"
-        copy_key: "Copia"
         back: "Torna alle chiavi API"
         revoke: "Revoca"
         undo_revoke: "Annulla la revoca"
         revoked: "Revocata"
         delete: Elimina definitivamente
         no_api_keys: "Non hai ancora alcuna chiave API."
+        ip_access:
+          any: "Qualsiasi"
       api:
         generate_master: "Genera una chiave API Master"
         none: "Non ci sono chiavi API attive al momento."
@@ -5940,16 +5971,21 @@ it:
         single_user: "Utente singolo"
         user_placeholder: Inserisci nome utente
         description_placeholder: A cosa servirà questa chiave?
+        ip:
+          site: "Predefinito del sito"
+          default_label: "Predefinito del sito:"
         save: Salva
-        new_key: Nuova Chiave API
         revoked: Revocata
+        expires: Scadenza
+        expired: Scaduto
+        never_expires: Mai
+        expiry:
+          title: Scadenza
+          never: Mai
+          until: "Fino a %{date}"
         delete: Elimina definitivamente
-        not_shown_again: Questa chiave non verrà più visualizzata. Assicurati di prenderne una copia prima di continuare.
         continue: Continua
         scopes:
-          description: |
-            Quando si utilizzano gli ambiti, è possibile limitare una chiave API a un set specifico di endpoint.
-            È inoltre possibile definire quali parametri saranno consentiti. Utilizzare le virgole per separare più valori.
           title: Ambiti
           one_or_more: È necessario selezionare almeno un ambito.
           granular: Granulare
@@ -6264,14 +6300,6 @@ it:
           company_name: "Nome"
           company_url: "Sito web"
           company_url_placeholder: "https://example-co.com"
-          governing_law: "Diritto applicabile"
-          governing_law_placeholder: "Provincia, Stato o Paese"
-          governing_law_help: |
-            Specifica la giurisdizione per i termini legali del sito, in genere quella in cui l'azienda è registrata oppure opera.
-          city_for_disputes: "Sede per eventuali controversie"
-          city_for_disputes_placeholder: "Città"
-          city_for_disputes_help: |
-            Specifica la città in cui risolvere le controversie legali relative a questo forum.
           extra_groups:
             heading: "Elenco gruppi"
             description: "Gruppi aggiuntivi da visualizzare nella pagina Informazioni."
@@ -6336,20 +6364,15 @@ it:
             title: "Altre opzioni"
         themes_and_components:
           breadcrumb_title: "Personalizza"
-          install: "Installa"
           theme_site_settings:
             title: "Impostazioni del tema del sito"
           themes:
             title: "Temi"
-            themes_intro: "Per iniziare, installa un nuovo tema oppure creane uno tuo da zero utilizzando queste risorse."
-            new_theme: "Nuovo tema"
             back: "Torna ai temi"
             install: "Installa"
           components:
             title: "Componenti"
             description: "Personalizzazioni che modificano gli elementi visivi del design del forum o aggiungono funzionalità extra al front-end"
-            components_intro: "Per iniziare, installa un nuovo componente oppure creane uno tuo da zero utilizzando queste risorse."
-            new_component: "Nuovo componente"
             back: "Torna ai componenti"
             install: "Installa"
             name: "Nome"
@@ -6538,7 +6561,6 @@ it:
         install: "Installa"
         delete: "Cancella"
         delete_confirm: 'Sei sicuro di voler eliminare "%{theme_name}"?'
-        bulk_delete: "Continuare?"
         color: "Colore"
         opacity: "Opacità"
         copy: "Duplica"
@@ -6575,9 +6597,6 @@ it:
           themes_intro_new: "Per iniziare, installa un nuovo tema oppure creane uno tuo da zero utilizzando queste risorse."
           components_intro_new: "Per iniziare, installa un nuovo componente oppure creane uno tuo da zero utilizzando queste risorse."
           themes_intro_img_alt: "Nuovo segnaposto di tema"
-          beginners_guide_title: "Guida per principianti all'uso dei Temi di Discourse"
-          developers_guide_title: "Guida per sviluppatori ai Temi di Discourse"
-          browse_themes: "Sfoglia i temi della comunità"
           customize_desc: "Personalizza:"
           title: "Temi"
           description: "I temi sono ampie personalizzazioni che modificano più elementi dello stile del design del tuo forum e spesso includono anche funzionalità front-end aggiuntive."
@@ -6634,16 +6653,9 @@ it:
             one: "%{count} selezionato"
             other: "%{count} selezionati"
           cancel: "Annulla"
-          broken_theme_tooltip: "Questo tema presenta errori nel codice CSS, HTML o YAML"
           broken_theme: "Disabilita il tema non funzionante"
-          disabled_component_tooltip: "Questo Componente è stato disabilitato"
-          default_theme_tooltip: "Questo è il tema predefinito del sito"
           updates_available_tooltip: "Sono disponibili aggiornamenti per questo tema"
           update_available: "Necessita di aggiornamento"
-          and_x_more:
-            one: "e %{count} altro."
-            other: "e altri %{count}."
-          collapse: Comprimi
           uploads: "Caricamenti"
           no_uploads: "Puoi caricare le risorse associate al tuo tema come il tipo di carattere e le immagini"
           add_upload: "Aggiungi Caricamento"
@@ -6734,6 +6746,7 @@ it:
           footer:
             text: "Fondo pagina"
             title: "HTML di base da visualizzare in fondo alla pagina"
+          email: "E-mail"
           embedded_scss:
             text: "CSS incorporato"
             title: "CSS da includere quando i commenti di Discourse vengono incorporati in un altro sito"
@@ -6803,8 +6816,6 @@ it:
           dark: "scuro"
           title: "Colori"
           edit: "Modifica"
-          set_default_light: "Imposta come schema chiaro sul tema predefinito (%{theme})"
-          set_default_dark: "Imposta come schema scuro sul tema predefinito (%{theme})"
           saved_refreshing: "Salvato! Aggiornamento dei colori..."
           from_theme: "Dal tema: %{name}"
           filters:
@@ -6899,7 +6910,6 @@ it:
         settings: "Impostazioni"
         templates: "Modelli"
         templates_title: "Modelli di e-mail"
-        preview_digest: "Anteprima del riepilogo"
         advanced_test:
           title: "Test avanzato"
           desc: "Vedi come Discourse elabora le email ricevute. Per elaborare correttamente le email, devi incollare qui sotto l'intero messaggio email originale."
@@ -6925,7 +6935,10 @@ it:
         send_test: "Invia un'e-mail di prova"
         sent_test: "inviata!"
         delivery_method: "Metodo di consegna"
-        preview_digest_desc: "Vedi in anteprima il contenuto delle email riepilogative inviate agli utenti inattivi."
+        preview_types:
+          digest: "Riepilogo"
+        preview_default_theme: "Predefinito del sito"
+        preview_subject: "Oggetto"
         refresh: "Aggiorna"
         send_digest_label: "Invia questo risultato a:"
         send_digest: "Invia"
@@ -6935,7 +6948,6 @@ it:
         text: "testo"
         html_preview: "Anteprima Contenuto Email"
         last_seen_user: "Ultimo utente visto:"
-        no_result: "Nessun risultato trovato per il riepilogo. "
         reply_key: "Chiave di risposta"
         post_link_with_smtp: "Dettagli posta e SMTP"
         skipped_reason: "Salta il motivo"
@@ -7018,6 +7030,8 @@ it:
           no_previous: "Non c'è un valore precedente."
           deleted: "Nessun nuovo valore. Il registro è stato cancellato."
           filter_date_time: "Filtra data e ora"
+          api_key_allowed_ips_default: "Predefinito del sito"
+          api_key_allowed_ips_none: "Nessuna"
           actions:
             permanently_delete_post_revisions: "elimina definitivamente le revisioni dei messaggi"
             delete_user: "cancella l'utente"
@@ -7301,6 +7315,15 @@ it:
               description: "Per i campi di input, puoi specificare il tipo di input previsto (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Anteprima del modello"
+        tabs:
+          template: "Modello"
+          translations: "Traduzioni"
+        translations:
+          kinds:
+            description: "Descrizione"
+            choice: "Opzione"
+          save: "Salva la traduzione"
+          preview: "Anteprima"
         field_placeholders:
           validations: "inserisci le convalide qui"
           id: "inserisci-id-qui"
@@ -7320,6 +7343,13 @@ it:
         help: "Usa questo strumento per impersonare un account utente ai fini del debugging. Una volta finito dovrai disconnetterti."
         not_found: "Impossibile trovare questo utente."
         invalid: "Spiacenti, non puoi impersonare questo utente."
+      bot_roles:
+        timeframe:
+          day: "1 giorno"
+          week: "1 settimana"
+          custom: "Data e ora personalizzate"
+          forever: "Per sempre"
+        until: "Fino a %{date}"
       users:
         title: "Utenti"
         description: "Visualizza e gestisci gli utenti."
@@ -7424,7 +7454,6 @@ it:
         silence_duration: "Per quanto tempo l'utente sarà silenziato? "
         silence_reason_title: "Motivo del silenzio"
         silence_reason_placeholder: "Motivo Silenzio"
-        silence_message: "Messaggio Email"
         suspended_until: "(fino a %{until})"
         suspend_forever: "Sospendi definitivamente"
         cant_suspend: "Questo utente non può essere sospeso."
@@ -7452,7 +7481,6 @@ it:
         admin: "Amministratore?"
         suspended: "Sospeso?"
         staged: "Temporaneo?"
-        show_admin_profile: "Amministratore"
         manage_user: "Gestisci utente"
         show_public_profile: "Mostra Profilo Pubblico"
         action_logs: "Log Azioni"
@@ -7597,10 +7625,7 @@ it:
         confirm_cancel_penalty: "Sei sicuro di voler scartare la penalità?"
         trust_level_2_users: "Utenti con livello di attendibilità 2"
         trust_level_3_requirements: "Requisiti per livello di attendibilità 3"
-        trust_level_locked_tip: "il livello di attendibilità è bloccato, il sistema non promuoverà né degraderà l'utente"
-        trust_level_unlocked_tip: "il livello di attendibilità è sbloccato, il sistema può promuovere o degradare l'utente"
-        lock_trust_level: "Blocca livello di attendibilità"
-        unlock_trust_level: "Sblocca livello di attendibilità"
+        trust_level_automatic: "Automatico"
         silenced_count: "Silenziati"
         suspended_count: "Sospesi"
         last_six_months: "Ultimi 6 mesi"
@@ -7712,6 +7737,8 @@ it:
       site_text:
         description: "Puoi personalizzare qualsiasi testo sul tuo forum."
         search_label: "Cerca"
+        preview:
+          default: "Predefinito"
         theme_disabled: "Disabilitati"
         filters: "Filtri"
         status:
@@ -7760,6 +7787,36 @@ it:
             label: "Aggiungi Emoji"
         nav_title: "Impostazioni"
         no_results: "Nessun risultato trovato."
+        sections:
+          ungrouped: "Altri"
+        units:
+          days:
+            one: "al giorno"
+            other: "giorni"
+          hours:
+            one: "ora"
+            other: "ore"
+          minutes:
+            one: "minuto"
+            other: "minuti"
+          months:
+            one: "mese"
+            other: "mesi"
+          percent:
+            one: "percentuale"
+            other: "percentuale"
+          posts:
+            one: "messaggio"
+            other: "messaggi"
+          tags:
+            one: "etichetta"
+            other: "etichette"
+          topics:
+            one: "argomento"
+            other: "argomenti"
+          users:
+            one: "utente"
+            other: "utenti"
         more_site_setting_results:
           one: "C'è più di %{count} risultato. Restringi i criteri di ricerca o seleziona una categoria."
           other: "Ci sono più di %{count} risultati. Restringi i criteri di ricerca o seleziona una categoria."
@@ -7861,7 +7918,7 @@ it:
           modal_title: Raggruppamento Distintivi
         granted_by: Assegnato da
         granted_at: Assegnata in data
-        reason_help: (Un collegamento a un messaggio o argomento)
+        reason_help: Un collegamento a un messaggio o argomento
         save: Salva
         delete: Cancella
         delete_confirm: Sei sicuro di voler cancellare questo distintivo?

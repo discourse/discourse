@@ -52,15 +52,40 @@ ug:
             canned_reply:
               label: "جاۋاب"
     discourse_ai:
+      review_assessment:
+        outcome_spam: "ئەخلەت خەت"
+        outcome_inappropriate: "نامۇۋاپىق"
+      review_bulk:
+        refresh: "يېڭىلا"
+        columns:
+          user: "ئىشلەتكۈچى"
+          reason: "سەۋەبى"
+          created: "قۇرغان ۋاقتى"
+          status: "ھالەت"
+        status:
+          applying: "قوللىنىۋاتىدۇ…"
+      review_scan:
+        pagination:
+          previous: "ئالدىنقى"
+          next: "كېيىنكى"
       copied: "كۆچۈرۈلدى"
       ai_decoded_transcript:
         arguments: "ئۆزگەرگۈچى"
         type: "تىپى"
         error: "خاتالىق"
         response: "ئىنكاس"
+      post_image_captions:
+        image_descriptions:
+          apply: "قوللان"
       discourse_workflows:
         ai_agent:
           mode: "ھالەت"
+        ai_tool:
+          arguments: "ئۆزگەرگۈچى"
+          list_item: "تىزىم تۈرى"
+          add_list_item: "تۈر قوش"
+        mcp_tool:
+          arguments: "ئۆزگەرگۈچى"
         classify:
           text: "تېكىست"
           upload_ids: "سۈرەت"
@@ -77,19 +102,28 @@ ug:
       llm_selector:
         none: "يوق"
       features:
-        disabled: "(چەكلەندى)"
-        groups: "گۇرۇپپا:"
+        table:
+          status: "ھالەت"
+          enabled: "قوزغىتىلدى"
+          feature: "ئىقتىدار"
+          llm: "LLM"
+          groups: "گۇرۇپپا"
+        who_can_use:
+          no_one: "ھېچكىم"
+        status:
+          "on": "ئوچۇق"
+          "off": "تاقاق"
+        chatbot:
+          places:
+            personal_messages: "شەخسىي ئۇچۇر"
+            chat_direct_messages: "سۆھبەت ئۇچۇرى"
+            none: "ئىشلەتكىلى بولمايدۇ"
         no_agent: "تەڭشەلمىدى"
         no_groups: "يوق"
         edit: "تەڭشەك"
-        expand_list:
-          one: "(%{count} تېخىمۇ كۆپ)"
-          other: "(%{count} تېخىمۇ كۆپ)"
-        collapse_list: "(ئازراق كۆرسەت)"
         nav:
           enabled: "قوزغىتىلدى"
         filters:
-          all: "ھەممىسى"
           reset: "ئەسلىگە قايتۇر"
         sentiment:
           enabled: "قوزغىتىلدى"
@@ -98,6 +132,9 @@ ug:
         ai_helper:
           setting_groups:
             automation: "ئاپتوماتلاشتۇرۇش"
+        review_queue:
+          setting_groups:
+            settings: "تەڭشەك"
         image_caption:
           setting_groups:
             settings: "تەڭشەك"
@@ -107,7 +144,20 @@ ug:
         select_option: "تاللانما تاللىنىدۇ..."
       translations:
         title: "تەرجىمە"
-        category_scope: "سەھىپە"
+        sections:
+          advanced: "ئالىي"
+        settings:
+          ai_translation_category_scope:
+            label: "سەھىپە"
+          ai_translation_personal_messages:
+            label: "شەخسىي ئۇچۇر"
+            choices:
+              none: "يوق"
+              all: "ھەممىسى"
+          content_localization_language_switcher:
+            choices:
+              none: "ھېچكىم"
+              all: "ھەممەيلەن"
         model_progress:
           detail:
             retry: "قايتا سىنا"
@@ -124,6 +174,8 @@ ug:
               title: "سەھىپە"
             tag:
               title: "بەلگە"
+        admin_actions:
+          enabled: "قوزغىتىلدى"
         stats:
           eta_minutes:
             one: "%{count} مىنۇت"
@@ -189,6 +241,40 @@ ug:
           summary_stage: "خۇلاسە"
           save: "ساقلا"
       ai_agent:
+        external:
+          replies: "جاۋاب:"
+          access: "زىيارەت"
+          status: "ھالەت"
+          no_groups: "يوق"
+          list_status:
+            disabled: "چەكلەندى"
+            active: "ئاكتىپ"
+          setup:
+            roles:
+              title:
+                admin: "باشقۇرغۇچى"
+                moderator: "رىياسەتچى"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          content: "مەزمۇن"
+          categories_tags: "سەھىپە ۋە بەلگە"
+          moderation: "رىياسەتچىلىك"
+          site_settings: "بېكەت تەڭشىكى"
+          appearance: "كۆرۈنۈش"
+          users: "ئىشلەتكۈچى"
+        tool_summary:
+          more: "+%{count} تېخىمۇ كۆپ"
+          fewer: "ئازراق كۆرسەت"
+        tools_modal:
+          description: "چۈشەندۈرۈش"
+          group: "گۇرۇپپا"
+          all_groups: "بارلىق گۇرۇپپىلار"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "تاللاندى"
+          mcp_server_assigned: "تەقسىملەنگەن"
+          configure: "سەپلە"
         name: "ئىسمى"
         edit: "تەھرىر"
         export: "چىقار"
@@ -196,9 +282,6 @@ ug:
         user: ئىشلەتكۈچى
         save: "ساقلا"
         enabled: "قوزغىتىلدى؟"
-        mcp_tools_modal:
-          select_all: "ھەممىنى تاللا"
-          clear_all: "ھەممىنى تازىلا"
         duplicate: "كۆپەيت"
         copy_name: "%{name} نىڭ كۆچۈرۈلمىسى"
         delete: "ئۆچۈر"
@@ -223,6 +306,8 @@ ug:
         name: "ئىسمى"
         description: "چۈشەندۈرۈش"
         summary: "خۇلاسە"
+        select_credential: "تاللا"
+        done: "تامام"
         script: "قوليازما"
         save: "ساقلا"
         remove_parameter: "چىقىرىۋەت"
@@ -241,6 +326,55 @@ ug:
         edit: "تەھرىر"
         delete: "ئۆچۈر"
         embedding: "سىڭدۈرمە"
+      concepts:
+        edit: "تەھرىر"
+        seed:
+          refresh: "يېڭىلا"
+        delete: "ئۆچۈر"
+        columns:
+          status: "ھالەت"
+          topics: "تېما"
+          posts: "يازما"
+        statuses:
+          all: "بارلىق ھالەت"
+          active: "ئاكتىپ"
+        form:
+          name: "ئىسمى"
+          description: "چۈشەندۈرۈش"
+          aliases: "تەخەللۇس"
+          status: "ھالەت"
+        shared_topics_count:
+          one: "%{count} تېما"
+          other: "%{count} تېما"
+        tagged_topics: "بەلگە سېلىنغان تېما"
+        topic_columns:
+          topic: "تېما"
+          primary: "ئاساسىي"
+          relevance: "مۇناسىۋىتى"
+        primary_badge: "ئاساسىي"
+        promote_to_tag:
+          tag_name: "بەلگە ئىسمى"
+        views:
+          list: "تىزىم"
+        activity:
+          views: "كۆرۈلۈشى"
+          posts: "يازما"
+          topics: "تېما"
+          negative: "سەلبىي"
+          neutral: "بىتەرەپ"
+          positive: "ئىجابىي"
+          top_topics: "قىزغىن تېما"
+          participant_posts:
+            one: "%{count} يازما"
+            other: "%{count} يازما"
+        hierarchy:
+          topics_count:
+            one: "%{count} تېما"
+            other: "%{count} تېما"
+          columns:
+            level: "دەرىجە"
+          tree:
+            preset_label: "كۆرسەت"
       decision_models:
         no_preset: "يوق"
         display_name: "ئىسمى"
@@ -366,9 +500,8 @@ ug:
             total_count: "جەمئىي"
       summarization:
         chat:
-          title: "ئۇچۇرنى خۇلاسىلە"
-          description: "تۆۋەندىكى تاللانما تاللانسا لازىملىق ۋاقىت دائىرىسىدە يوللانغان سۆھبەتنى خۇلاسىلەيدۇ."
-          summarize: "خۇلاسە"
+          title: "سۈنئىي ئەقىلدە خۇلاسىلانغان"
+          panel_title: "خۇلاسە"
           since:
             one: "ئاخىرقى %{count} سائەت"
             other: "ئاخىرقى %{count} سائەت"

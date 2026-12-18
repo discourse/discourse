@@ -14,11 +14,14 @@ class Blog::Publication::Publish
   model :publication
   policy :can_publish_article
   policy :blog_ready, class_name: Blog::Policy::Ready
+  policy :blog_published, class_name: Blog::Publication::Policy::BlogPublished
 
   only_if(:releasing_current_draft) do
     step :submit_current_draft
     step :approve_current_draft
   end
+
+  step :ensure_public_category
 
   transaction do
     model :publication, :lock_publication
@@ -27,6 +30,7 @@ class Blog::Publication::Publish
     model :working_copy
     policy :releasable, class_name: Blog::Publication::Policy::Releasable
     policy :not_published_as_page
+    model :revision, :release_revision
     model :publication, :stage_release
     try(ActiveRecord::RecordInvalid, ActiveRecord::RecordNotSaved) do
       only_if(:has_discussion) { step :revise_discussion }
@@ -38,6 +42,8 @@ class Blog::Publication::Publish
     step :clear_schedule
     step :log_publication
   end
+
+  only_if(:discussion_awaits_embedding) { step :sync_discussion_embedding }
 
   private
 
@@ -78,6 +84,16 @@ class Blog::Publication::Publish
     end
   end
 
+  def ensure_public_category(publication:)
+    Blog::EnsurePublicCategory.call(params: { blog_id: publication.blog_id }) do
+      on_failure do
+        fail!(
+          Blog::Readiness.new(publication.blog).error || I18n.t("blog.errors.category_unavailable"),
+        )
+      end
+    end
+  end
+
   def lock_publication(topic:)
     Blog::Publication.lock_for_topic(topic)
   end
@@ -101,6 +117,10 @@ class Blog::Publication::Publish
 
   def not_published_as_page(working_copy:)
     !PublishedPage.exists?(topic_id: working_copy.id)
+  end
+
+  def release_revision(publication:, revision:)
+    publication.release_revision(revision)
   end
 
   def stage_release(guardian:, publication:, revision:)
@@ -137,6 +157,7 @@ class Blog::Publication::Publish
 
   def save_release(publication:)
     publication.save!
+    DB.after_commit { Blog::AnonymousResponses.expire! }
   end
 
   def record_path(publication:)
@@ -157,5 +178,15 @@ class Blog::Publication::Publish
       topic_id: publication.discussion_topic_id,
       revision_id: revision.id,
     )
+  end
+
+  def discussion_awaits_embedding(publication:)
+    blog = publication.blog
+    blog.show_discussion && !Blog::DiscussionEmbedding.embeddable?(blog)
+  end
+
+  def sync_discussion_embedding
+    Blog::DiscussionEmbedding.sync
+    DB.after_commit { Blog::AnonymousResponses.expire! }
   end
 end

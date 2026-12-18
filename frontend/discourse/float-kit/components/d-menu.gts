@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { type ComponentLike } from "@glint/template";
@@ -309,7 +308,11 @@ export default class DMenu<Data = unknown> extends Component<
     {{#if this.menuInstance.expanded}}
       {{#if this.menuInstance.renderInModal}}
         <DModal
-          aria-label={{this.options.ariaLabel}}
+          aria-label={{unless
+            this.options.ariaLabelledBy
+            this.options.ariaLabel
+          }}
+          aria-labelledby={{this.options.ariaLabelledBy}}
           class={{dConcatClass
             "fk-d-menu-modal"
             (concat this.options.identifier "-content")

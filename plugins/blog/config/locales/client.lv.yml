@@ -12,6 +12,13 @@ lv:
         preview_archive: Arhīvs
         desktop: Personālais dators
         mobile: Mobilais
+        save: Saglabāt
+        about_tab: Par
+        settings_tab: Iestatījumi
+        theme_tab: Tēma
+        column_name: Vārds
+        column_category: Sadaļa
+        column_status: Statuss
         themes: Dizaini
         edit: Labot
         preview: Priekšskatījums
@@ -25,6 +32,8 @@ lv:
         change:
           title: virsraksts
           body: saturs
+          tags: birkas
+        settings: Iestatījumi
       review:
         copy: Kopēt
         open: Atvērt
@@ -37,5 +46,12 @@ lv:
         edit: Labot
         status: Statuss
         replies: Atbildes
+        title: Virsraksts
+      all: Visi
       drafts: Melnraksti
       preview: Priekšskatījums
+      article_settings:
+        kind: Tips
+        tab_general: Vispārīgi
+        tab_seo: SEO
+      path: URL

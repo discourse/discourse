@@ -14,4 +14,8 @@ be:
     about: Пра тэму
     community: Супольнасць
     preview: Перадпрагляд
+    tags: Цэтлікі
+    author: аўтар
     search: Пошук
+    themes:
+      default: Прадвызначаная

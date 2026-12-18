@@ -15,6 +15,10 @@ module DiscourseAi
           }
         end
 
+        def self.upfront?
+          true
+        end
+
         def self.custom_system_message
           "You were trained on OLD data, lean on search to get up to date information from the web"
         end
@@ -44,10 +48,10 @@ module DiscourseAi
           escaped_query = CGI.escape(query)
           uri =
             URI(
-              "https://www.googleapis.com/customsearch/v1?key=#{api_key}&cx=#{cx}&q=#{escaped_query}&num=10",
+              "#{SiteSetting.ai_google_custom_search_url}?key=#{api_key}&cx=#{cx}&q=#{escaped_query}&num=10",
             )
 
-          body = Net::HTTP.get(uri)
+          body = FinalDestination::HTTP.get_response(uri).body
 
           parse_search_json(body, escaped_query, llm)
         end

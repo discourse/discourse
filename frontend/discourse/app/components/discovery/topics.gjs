@@ -1,8 +1,7 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import EmptyCategory from "discourse/components/discovery/empty-category";
 import DiscoveryTopicsList from "discourse/components/discovery-topics-list";
 import EmptyTopicFilter from "discourse/components/empty-topic-filter";
 import NewListHeaderControlsWrapper from "discourse/components/new-list-header-controls-wrapper";
@@ -12,6 +11,7 @@ import List from "discourse/components/topic-list/list";
 import hideApplicationFooter from "discourse/helpers/hide-application-footer";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { isEmptyCategoryList } from "discourse/lib/empty-category";
 import { filterTypeForMode } from "discourse/lib/filter-mode";
 import { applyBehaviorTransformer } from "discourse/lib/transformer";
 import PeriodChooser from "discourse/select-kit/components/period-chooser";
@@ -104,10 +104,23 @@ export default class DiscoveryTopics extends Component {
     return !this.new || this.currentUser?.unified_new_enabled;
   }
 
+  get showEmptyCategory() {
+    return isEmptyCategoryList({
+      category: this.args.category,
+      tag: this.args.tag,
+      list: this.args.model,
+    });
+  }
+
   get showEmptyFilterEducationInFooter() {
     const topicsLength = this.args.model.get("topics.length");
 
-    if (!this.allLoaded || topicsLength > 0 || !this.currentUser) {
+    if (
+      !this.allLoaded ||
+      topicsLength > 0 ||
+      !this.currentUser ||
+      this.showEmptyCategory
+    ) {
       return false;
     }
 
@@ -251,7 +264,6 @@ export default class DiscoveryTopics extends Component {
       {{/if}}
       <span>
         <PluginOutlet
-          @connectorTagName="div"
           @name="before-topic-list"
           @outletArgs={{lazyHash category=@category tag=@tag}}
         />
@@ -288,9 +300,16 @@ export default class DiscoveryTopics extends Component {
         />
       {{/if}}
 
+      {{#if this.showEmptyCategory}}
+        <EmptyCategory
+          @category={{@category}}
+          @createTopic={{@createTopic}}
+          @createTopicDisabled={{@createTopicDisabled}}
+        />
+      {{/if}}
+
       <span class="after-topic-list-plugin-outlet-wrapper">
         <PluginOutlet
-          @connectorTagName="div"
           @name="after-topic-list"
           @outletArgs={{lazyHash
             category=@category

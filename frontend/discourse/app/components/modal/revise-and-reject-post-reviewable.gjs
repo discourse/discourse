@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
@@ -72,6 +71,7 @@ export default class ReviseAndRejectPostReviewable extends Component {
     <DsaModeration
       @onSubmit={{this.rejectAndSendPM}}
       @options={{@model.classificationOptions}}
+      @reviewableId={{@model.reviewable.id}}
       as |flow|
     >
       <DModal

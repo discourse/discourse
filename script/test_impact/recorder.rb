@@ -28,7 +28,6 @@ require "json"
 require "open3"
 require "socket"
 require "tmpdir"
-require "zlib"
 
 module TestImpact
   class Recorder
@@ -191,17 +190,18 @@ module TestImpact
     end
 
     # Coverage goes through script/test_impact/cdp_coverage's own connection:
-    # through the test's Playwright client a page's coverage takes minutes, and
+    # through the test driver a page's coverage takes minutes, and
     # specs can't make HTTP requests (WebMock).
     def start_js(page)
-      return if Recorder.ports.empty?
       target_id =
-        page.driver.with_playwright_page do |pw|
+        page.driver.with_browser_page do |pw|
+          next if Recorder.ports.empty?
           session = pw.context.new_cdp_session(pw)
           session.send_message("Target.getTargetInfo").dig("targetInfo", "targetId")
         ensure
           session&.detach
         end
+      return unless target_id
       @js_output = File.join(Dir.tmpdir, "test-impact-js-#{Process.pid}.json")
       @js_process =
         Open3.popen2(
@@ -220,11 +220,20 @@ module TestImpact
     end
 
     def stop_js(_page)
-      stdin, _stdout, waiter = @js_process
+      stdin, stdout, waiter = @js_process
       return if !waiter
       @js_process = nil
-      stdin.puts("take")
-      stdin.close
+      begin
+        stdin.puts("take")
+      rescue Errno::EPIPE
+        # Resetting the browser session can close the target before teardown.
+        warn "test impact: coverage helper exited before JavaScript collection"
+        waiter.join(5)
+        return
+      ensure
+        stdin.close
+        stdout.close
+      end
       return if !waiter.join(60)&.value&.success? || !File.exist?(@js_output)
       JSON
         .parse(File.read(@js_output))
@@ -277,6 +286,7 @@ module TestImpact
       }
       @out.puts(JSON.generate(methods:, js_functions:, boot: @boot || {}, gems:))
       @out.close
+      raise "test impact: gzip failed (#{$?})" unless $?.success?
     end
 
     private
@@ -289,7 +299,7 @@ module TestImpact
           dir = File.join(ROOT, "tmp", "test_impact")
           FileUtils.mkdir_p(dir)
           name = "recording-#{ENV["TEST_ENV_NUMBER"] || "0"}-#{Process.pid}.jsonl.gz"
-          Zlib::GzipWriter.open(File.join(dir, name))
+          IO.popen(%w[gzip -c], "w", out: File.join(dir, name))
         end
     end
 

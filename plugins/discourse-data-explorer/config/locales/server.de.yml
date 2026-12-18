@@ -27,10 +27,41 @@ de:
         run_sql: "SQL-Abfrage ausgeführt"
         submit_query: "Generierte Abfrage %{name} wurde übermittelt"
   discourse_data_explorer:
+    admin_assistant:
+      generating: "Abfrageentwurf wird erstellt und getestet"
+      create_summary: "Diese Data-Explorer-Abfrage speichern?"
+      not_allowed: "Nur Administratoren können Data-Explorer-Abfragen erstellen."
+      invalid_request: "Die Abfrageanfrage ist leer oder zu lang. Gib eine kürzere Beschreibung ein."
+      invalid_draft: "Diese Referenz auf den Abfrageentwurf ist ungültig, nicht verfügbar oder abgelaufen. Bitte erstelle einen neuen Entwurf."
+      incomplete_draft: "Dem generierten Abfrageentwurf fehlt der Name oder das SQL. Bitte erstelle einen neuen Entwurf."
+      requester_not_admin: "Der Administrator, der diese Abfrage angefordert hat, hat keinen Administratorzugriff mehr. Fordere einen neuen Entwurf über ein Administratorkonto an."
+      approval_required: "Zum Speichern dieser Abfrage ist die Genehmigung durch einen Menschen erforderlich."
+      draft_used: "Dieser Abfrageentwurf wurde bereits verwendet oder wird gerade gespeichert. Bitte erstelle einen neuen Entwurf."
+      generation_failed: "Die Abfrage konnte nicht erstellt werden. Versuche es erneut oder formuliere deine Anfrage genauer."
+      creation_failed: "Die Abfrage konnte nicht gespeichert werden. Es wurde keine Abfrage erstellt."
+      unavailable_prompt: "Das Erstellen von Data-Explorer-Abfragen ist in dieser Unterhaltung nicht verfügbar. Grund: %{reason} Wenn ein Administrator dich bittet, eine Data-Explorer-Abfrage zu erstellen, nenne ihm diesen Grund. Sage nicht nur, dass dir ein Werkzeug fehlt, und verweise ihn nicht einfach auf Data Explorer, ohne zu erklären, warum."
+      availability:
+        available: "Das Erstellen von Data-Explorer-Abfragen ist verfügbar. Das Speichern erfordert eine ausdrückliche Genehmigung."
+        restricted: "Das Erstellen von Data-Explorer-Abfragen ist auf dieser Website nicht verfügbar."
+        disabled: "Data Explorer oder Discourse AI ist deaktiviert. Ein Administrator muss die erforderlichen Plug-ins aktivieren, bevor Abfragen erstellt werden können."
+        generation_disabled: "Die KI-Abfragegenerierung ist deaktiviert. Ein Administrator muss sie aktivieren, bevor Abfragen über den Chat erstellt werden können."
+        unconfigured: "Das KI-Modell zur Abfragegenerierung von Data Explorer ist nicht konfiguriert oder nicht verwendbar."
+    mcp:
+      query_failed: "Die Abfrage konnte nicht ausgeführt werden: %{message}"
+      query_not_found: "Abfrage nicht gefunden"
+      groups_not_found: "Eine oder mehrere Gruppen existieren nicht."
+      no_changes: "Gib mindestens ein Abfragefeld zum Aktualisieren an."
+      invalid_fields: "Abfragefelder dürfen keine Nullzeichen enthalten. Name und SQL dürfen nicht leer sein."
     ai:
       error_agent_not_configured: "Der KI-Agent ist nicht konfiguriert. Bitte überprüfe die Einstellungen für die KI-Funktionen."
       error_no_sql_returned: "Die KI hat keine gültige SQL-Abfrage zurückgegeben. Bitte versuche es erneut oder gib die Abfrage manuell ein."
     errors:
+      query_execution_failed: "Die Abfrage konnte nicht ausgeführt werden."
+      tags_contain_comma: "dürfen keine Kommas enthalten"
+      tags_exceed_count: "sind auf %{max} pro Abfrage begrenzt, automatische Schlagwörter nicht mitgezählt"
+      tags_exceed_length: "dürfen jeweils höchstens %{max} Zeichen lang sein"
+      tags_include_custom_tag: "dürfen das Schlagwort „custom“ nicht enthalten, da es für von Benutzern erstellte Abfragen reserviert ist"
+      tags_include_default_tag: "dürfen das Schlagwort „default“ nicht enthalten, da es für Systemabfragen reserviert ist"
       tool_not_allowed: "Du darfst dieses Tool nicht verwenden"
     discourse_workflows:
       sql_action:
@@ -73,3 +104,8 @@ de:
 
           Bericht erstellt um %{created_at} (%{timezone})
       upload_appendix: "Anhang: [%{filename}|attachment](%{short_url})"
+  mcp:
+    oauth:
+      scopes:
+        mcp_data_explorer_read: "Daten-Explorer-Abfragen ansehen und ausführen"
+        mcp_data_explorer_write: "Daten-Explorer-Abfragen erstellen, bearbeiten und löschen"

@@ -26,8 +26,6 @@ zh_CN:
         title: 博客
         go_to_editor: 前往编辑器
         open_blog: 打开博客
-        safe_mode: 无需自定义代码即可打开
-        identity: 博客标识
         blog_title: 博客名称
         tagline: 标语
         accent: 强调色
@@ -74,11 +72,20 @@ zh_CN:
         css_description: 纯 CSS 文件，最大 65,536 字节。在基础样式表之后加载。
         js: 自定义 JavaScript
         js_description: 纯 JavaScript，最多 65,536 字节。脚本标签不会被解析——要加载另一个脚本，请添加一个脚本元素（document.createElement("script")）。
-        save: 保存身份
-        saved: 博客身份已保存。重新加载博客即可查看更改。
-        identity_tab: 身份
-        identity_description: 所有博客主题共享的名称、简介和“关于”内容。
-        themes_index_description: 选择要编辑的主题。草稿更改在您激活之前将保持私密状态。
+        save: 保存
+        about_tab: 关于
+        blog_slug: 缩略名
+        blog_url: 自定义域名
+        settings_tab: 设置
+        theme_tab: 主题
+        published_status: 已发布
+        column_name: 名称
+        column_category: 类别
+        column_status: 状态
+        needs_attention: 需要关注
+        select_theme: 选择主题
+        path_formats:
+          custom: 自定义
         thumbnail:
           journal: 日记
           headline: 保持好奇心。
@@ -89,8 +96,6 @@ zh_CN:
         preview_short: 预览草稿
         new_theme_short: 新主题
         git_source: Git 源
-        no_themes: 尚未保存任何主题
-        no_themes_description: 您可以根据现有设计创建主题，也可以从 Git 导入主题。
         themes: 主题
         themes_description: 保留多个设计稿并进行迭代，而无需更改实时博客的显示内容。读者看到的是最后激活的快照，而不是您的草稿编辑或 Git 更新。
         theme_name: 主题名称
@@ -99,19 +104,23 @@ zh_CN:
         preview: 预览
         theme_actions: 主题操作
         local_edits_badge: 本地编辑
+        preset_description: 博客内容包含在内
+        customized_theme_name: "%{name}（自定义）"
         new_theme_name: 新博客主题
-        new_theme: 来自 active design 的新主题
+        start_from: 从
+        start_from_included: 包含的主题
+        start_from_drafts: 已保存的草稿
+        start_from_confirm: "从 %{name}重新开始？您在此页面上所做的更改将会丢失。"
         import: 导入
         import_description: "从 Git 仓库或 ZIP 文件导入主题。导入操作会创建新的草稿，而不会更改当前主题。"
         import_source: 从
         import_file: ZIP文件
         theme_file: 主题文件
         choose_theme_file: 选择 ZIP 文件
-        import_file_description: "请选择导出的博客主题 ZIP 文件（最大 2 MB）。不支持导出 Discourse 论坛主题。"
+        import_file_description: "请选择导出的博客主题 ZIP 文件（最大 10 MB）。不支持导出 Discourse 论坛主题。"
         export: 导出
         export_description: "将上次保存的版本下载为 ZIP 文件。导出前请保存所有更改。"
         import_git: Git 仓库
-        git_description: "导入一个包含 blog-theme.json（版本、名称、强调色、纸张颜色、墨水颜色）、可选的 blog.css 和 blog.js 的公共 HTTPS 仓库，以及（对于版本 2）位于根目录的可选 templates/*.liquid 覆盖文件。文件为纯文本文件，无需构建步骤。导入操作仅创建草稿。"
         repository: 公共 Git 仓库 URL
         branch: 分支（留空则使用默认值）
         active_theme: "当前设计： %{name} · 修订版 %{revision}"
@@ -122,7 +131,7 @@ zh_CN:
         save_before_activate: 请在激活此草稿之前保存更改。
         activate_theme: 激活已保存的草稿
         activate_confirm: "启用 %{name}？这将替换读者看到的界面设计。您保存的其他主题仍然可用。"
-        activated: 主题已激活。实时博客现在使用此已保存的版本。
+        activated: 主题已激活。读者现在看到的是此设计。
         pull_git: 从 Git 拉取最新版本
         pull_confirm: 拉取最新提交？这将替换已保存的草稿，包括本地编辑。当前设计不会改变。
         local_edits: 此草稿自上次从 Git 导入以来已进行本地修改。
@@ -145,7 +154,6 @@ zh_CN:
           changes_pending: 在线文章已过期
           scheduled: "发布 %{date}"
           unpublished: 已从博客中删除
-        will_publish_to: "将发布到 %{url}"
         last_updated: "最后更新于 %{age}"
         published_as: "发布于 %{date}"
         view_live: 查看在线
@@ -156,7 +164,6 @@ zh_CN:
         last_published: "最后发布于 %{date}"
         unpublished_notice: 公众讨论仍将继续进行。
         preview: 预览
-        preview_scheduled: 预览计划版本
         share_for_review: 创建预览链接
         share_for_review_hint: 收集对草案的私人反馈意见
         publish_changes: 发布更改
@@ -186,13 +193,15 @@ zh_CN:
           body: 正文
           path: 路径
           excerpt: 摘录
+          cover: 封面图片
+          author: 作者
           featured: 精选标签
+          tags: 标签
           published_at: 发布日期
         show_diff: 显示差异
         hide_diff: 隐藏差异
         diff_error: 更改幅度过大，无法以差异比较的形式显示。请改用预览功能。
-        settings: 文章设置
-        settings_hint: 路径、摘录、日期、特色
+        settings: 设置
         feedback:
           none: 目前还没有私人反馈
           show: 显示反馈
@@ -214,7 +223,6 @@ zh_CN:
         page_title: 审阅草稿
         expires: "过期时间 %{date}"
         manage: 分享以供审阅和反馈
-        discard_metadata: 放弃未保存的发布设置并分享已保存的文章？
         intro: 任何拥有链接的人都可以阅读草稿并留下私人反馈。
         label: 标签
         label_placeholder: 例如，编辑会议
@@ -263,11 +271,12 @@ zh_CN:
       editor_title: 博客编辑器
       editor_description: 草稿在您发布之前始终保持私密状态。您可以编辑文章以发布、安排发布时间或进行更正。
       editor_table:
-        article: 文章
+        blog: 博客
         edit: 编辑
         status: 状态
         published: 已发布
         replies: 回复
+        title: 标题
         edits_pending: 待编辑
         edits_need_approval: 修改需要审批
         more_actions: 更多操作
@@ -275,21 +284,28 @@ zh_CN:
         view_on_blog: 在博客上查看
       new_draft: 新草稿
       settings: 配置博客设置
-      all: 所有文章
+      all: 所有
       drafts: 草稿
       published: 已发布
       visit_blog: 访问博客
       public_discussion: 公开讨论
       not_published: 博客上没有
+      pages: 页面
       preview: 预览
       load_more: 加载更多
       unpublish_confirm: 删除此博客文章？该主题及其回复仍将在社区内公开。已存在于信息流和搜索引擎中的副本无法撤回。
-      path: 文章路径
-      path_hint: 路径以斜杠 (/) 开头，并使用小写字母、数字、连字符和可选的路径段。更改后，旧路径会自动重定向。
+      article_settings:
+        kind: 类型
+        kind_article: 文章
+        tab_general: 常规
+        tab_seo: 搜索引擎优化
+      blog_field: 博客
+      path: URL
       excerpt: 摘录
-      excerpt_hint: 文章卡片和搜索预览的简短介绍。留空则生成文章摘录。
-      date: 发布日期
-      date_hint: 留空则使用首次发布时间。对于导入的文章，请选择过去的日期。日期采用 UTC 时间。
+      cover: 封面图片
+      cover_alt: 封面图片的替代文本
+      cover_alt_hint: 为无法看到封面图片的人描述该图片。
+      author: 作者
       featured: 首页专题
       save: 保存设置
       unpublish: 取消发布

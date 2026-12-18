@@ -32,6 +32,24 @@ describe UserCreator do
       expect(created_user).to be_email_confirmed
     end
 
+    it "assigns hidden fields during trusted provisioning" do
+      hidden_field = Fabricate(:user_field, show_on_signup: false, editable: false)
+
+      created_user =
+        described_class.create(
+          admin.guardian,
+          username: "provisioned_fields",
+          email: "provisioned-fields@example.com",
+          password: "correct horse battery staple",
+          user_fields: {
+            hidden_field.id.to_s => "provisioned",
+          },
+        )
+
+      expect(created_user).to be_persisted
+      expect(created_user.reload.user_fields).to eq(hidden_field.id.to_s => "provisioned")
+    end
+
     it "preserves requested inactive and unapproved state" do
       created_user =
         described_class.create(
@@ -49,6 +67,29 @@ describe UserCreator do
       expect(created_user).not_to be_approved
     end
 
+    it "does not activate a configured developer email without mailbox control" do
+      Rails.configuration.stubs(:developer_emails).returns(["dev-cat@example.com"])
+
+      created_user =
+        described_class.create(
+          admin.guardian,
+          username: "dev_cat",
+          email: "dev-cat@example.com",
+          name: "Dev Cat",
+          password: "correct horse battery staple",
+          active: true,
+          approved: true,
+        )
+
+      expect(created_user).to be_persisted
+      expect(created_user).not_to be_active
+      expect(created_user).not_to be_email_confirmed
+      expect(
+        created_user.email_tokens.where(scope: EmailToken.scopes[:signup], confirmed: false),
+      ).to be_present
+      expect(Jobs::CriticalUserEmail.jobs.last["args"].first["type"]).to eq("signup")
+    end
+
     it "assigns an uploaded avatar through the existing avatar permission" do
       upload = Fabricate(:upload, user: admin)
 
@@ -58,6 +99,36 @@ describe UserCreator do
           username: "avatar_cat",
           email: "avatar-cat@example.com",
           name: "Avatar Cat",
+          password: "correct horse battery staple",
+          upload_id: upload.id,
+        )
+
+      expect(created_user.reload.uploaded_avatar_id).to eq(upload.id)
+      expect(created_user.user_avatar.custom_upload_id).to eq(upload.id)
+    end
+
+    it "requires avatar uploads to belong to the acting user before creating an account" do
+      upload = Fabricate(:upload)
+
+      expect do
+        described_class.create(
+          admin.guardian,
+          username: "avatar_cat",
+          email: "avatar-cat@example.com",
+          password: "correct horse battery staple",
+          upload_id: upload.id,
+        )
+      end.to raise_error(UserCreator::UploadNotFound).and not_change(User, :count)
+    end
+
+    it "accepts avatar uploads associated with the acting user through deduplication" do
+      upload = Fabricate(:upload, uploaders: [admin])
+
+      created_user =
+        described_class.create(
+          admin.guardian,
+          username: "avatar_cat",
+          email: "avatar-cat@example.com",
           password: "correct horse battery staple",
           upload_id: upload.id,
         )
