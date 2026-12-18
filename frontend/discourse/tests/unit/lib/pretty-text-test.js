@@ -352,6 +352,123 @@ module("Unit | Utility | pretty-text", function (hooks) {
     );
   });
 
+  test("bounds reference definition expansion", function (assert) {
+    const title = "x".repeat(15_900);
+    const linkCooked = build().cook(
+      `[a]: /u "${title}"\n\n${"[a] ".repeat(200)}`
+    );
+    const imageCooked = build().cook(
+      `[a]: /i.png "${title}"\n\n${"![a] ".repeat(200)}`
+    );
+
+    assert.true(
+      linkCooked.length < 200_000,
+      "repeated link reference uses stay bounded"
+    );
+    assert.true(
+      linkCooked.includes('href="/u"'),
+      "in-budget link references keep their href"
+    );
+    assert.true(
+      imageCooked.length < 200_000,
+      "repeated image reference uses stay bounded"
+    );
+    assert.true(
+      imageCooked.includes('src="/i.png"'),
+      "in-budget image references keep their src"
+    );
+
+    const mixedCooked = build().cook(
+      `[a]: /u "${title}"\n\n${"[a] ".repeat(200)}[b]bold[/b]`
+    );
+    assert.true(
+      mixedCooked.length < 200_000,
+      "mixed reference and inline bbcode output stays bounded"
+    );
+    assert.true(
+      mixedCooked.includes('<span class="bbcode-b">bold</span>'),
+      "inline bbcode sharing the paragraph with collapsed references still cooks"
+    );
+
+    const attachmentCooked = build().cook(
+      `[a]: /file.pdf "${title}"\n\n${"[file|attachment][a] ".repeat(200)}`
+    );
+    assert.true(
+      attachmentCooked.length < 200_000,
+      "repeated attachment reference links stay bounded"
+    );
+    assert.true(
+      attachmentCooked.includes('class="attachment"'),
+      "in-budget attachment reference link keeps its attachment class"
+    );
+    assert.true(
+      attachmentCooked.includes("[file|attachment]"),
+      "over-budget attachment reference links collapse without crashing"
+    );
+
+    const bbcodeHref = `https://example.com/${"y".repeat(15_900)}`;
+    const bbcodeUrlCooked = build().cook(
+      `[a]: ${bbcodeHref}\n\n${"[url]*[a]*[/url] ".repeat(200)}`
+    );
+    assert.true(
+      bbcodeUrlCooked.length < 200_000,
+      "references expanded through url bbcode stay bounded"
+    );
+
+    const exactTitle = "x".repeat(998);
+    const explicitBbcodeCooked = build().cook(
+      `[a]: /u "${exactTitle}"\n[guide]: https://example.com/guide\n\n${"[a] ".repeat(100)}\n\n[url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]`
+    );
+    assert.true(
+      explicitBbcodeCooked.includes("[<em>guide</em>]"),
+      "reference-derived url bbcode collapses when budget reaches zero"
+    );
+    assert.true(
+      explicitBbcodeCooked.includes(
+        '<a href="https://example.com/guide" data-bbcode="true">Explicit guide</a>'
+      ),
+      "explicit url bbcode matching a reference destination stays clickable at zero remaining budget"
+    );
+
+    const altBudgetCooked = build().cook(
+      `[a]: /u "${"x".repeat(9_998)}"\n[writer]: /writer\n\n${"![By [a]](/i.png) ".repeat(12)}\n\n[Writer][writer]\n\n![By [writer]](/portrait.png)`
+    );
+    assert.true(
+      altBudgetCooked.includes('<a href="/writer">Writer</a>'),
+      "references inside image alt text do not exhaust budget for visible links"
+    );
+    assert.true(
+      altBudgetCooked.includes('alt="By writer"'),
+      "image alt text keeps rendered plain text instead of collapsing nested references"
+    );
+
+    const collapsedWatchedCooked = build({
+      ...rawOpts,
+      watchedWordsLink: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(creditword)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "creditword",
+            replacement: "https://example.com/watched",
+            case_sensitive: false,
+          },
+      },
+    }).cook(
+      `[a]: /u "${"x".repeat(9_998)}"\n[credit]: /credit\n\n${"[a] ".repeat(10)}\n\n[creditword][credit]\n\n![creditword][credit]`
+    );
+    assert.false(
+      collapsedWatchedCooked.includes("https://example.com/watched"),
+      "collapsed reference labels do not get rewritten by watched word links"
+    );
+    assert.true(
+      collapsedWatchedCooked.includes("[creditword]"),
+      "collapsed reference link labels render as literal text"
+    );
+    assert.true(
+      collapsedWatchedCooked.includes("![creditword]"),
+      "collapsed reference image labels render as literal text"
+    );
+  });
+
   test("simple quotes", function (assert) {
     assert.cooked(
       "> nice!",
@@ -1808,6 +1925,172 @@ var bar = 'bar';
 
     assert.cookedOptions("test fun funny", opts, "<p>test times funny</p>");
     assert.cookedOptions("constructor", opts, "<p>constructor</p>");
+  });
+
+  test("watched words replace every match in a token-dense paragraph", function (assert) {
+    const opts = {
+      watchedWordsReplace: {
+        "(?:\\W|^)(fun)(?=\\W|$)": {
+          word: "fun",
+          replacement: "times",
+          case_sensitive: false,
+        },
+      },
+    };
+
+    const segments = Array.from({ length: 100 }, () => "**fun**");
+    const expected = Array.from(
+      { length: 100 },
+      () => "<strong>times</strong>"
+    );
+
+    assert.cookedOptions(
+      segments.join(" "),
+      opts,
+      `<p>${expected.join(" ")}</p>`
+    );
+  });
+
+  test("watched words replace stays consistent alongside emojis, links, and censorship", function (assert) {
+    const opts = {
+      censoredRegexp: [
+        {
+          "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(red cat)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+            { case_sensitive: false },
+        },
+      ],
+      watchedWordsReplace: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))((?:(?<!\\S)\\S*|(?<=\\S)[\\p{L}\\p{M}\\p{N}\\p{Pc}]*)red cap)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "*red cap",
+            replacement: "raincap",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(betis)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "betis",
+            replacement: ":poop:",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(cat)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "cat",
+            replacement: "blue",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(go go)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "go go",
+            replacement: "go",
+            case_sensitive: false,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(york)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "york",
+            replacement: "<b>Y</b>",
+            case_sensitive: false,
+            html: true,
+          },
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(astrafiller)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "astrafiller",
+            case_sensitive: false,
+          },
+      },
+      watchedWordsLink: {
+        "(?:(?<![\\p{L}\\p{M}\\p{N}\\p{Pc}]))(new york)(?:(?![\\p{L}\\p{M}\\p{N}\\p{Pc}]))":
+          {
+            word: "new york",
+            replacement: "https://example.com/ny",
+            case_sensitive: false,
+          },
+      },
+    };
+
+    assert.cookedOptions(
+      "red cap/infrared cap :smile:",
+      opts,
+      `<p>raincap/raincap <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></p>`
+    );
+    assert.cookedOptions(
+      "betis BETIS",
+      opts,
+      `<p><img src="/images/emoji/twitter/poop.png?v=${v}" title=":poop:" class="emoji only-emoji" alt=":poop:" loading="lazy" width="20" height="20"> <img src="/images/emoji/twitter/poop.png?v=${v}" title=":poop:" class="emoji only-emoji" alt=":poop:" loading="lazy" width="20" height="20"></p>`
+    );
+    assert.cookedOptions(
+      ":smile: betis",
+      opts,
+      `<p><img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji only-emoji" alt=":smile:" loading="lazy" width="20" height="20"> <img src="/images/emoji/twitter/poop.png?v=${v}" title=":poop:" class="emoji only-emoji" alt=":poop:" loading="lazy" width="20" height="20"></p>`
+    );
+    assert.cookedOptions(
+      "**betis**",
+      opts,
+      `<p><strong><img src="/images/emoji/twitter/poop.png?v=${v}" title=":poop:" class="emoji only-emoji" alt=":poop:" loading="lazy" width="20" height="20"></strong></p>`
+    );
+    assert.cookedOptions(
+      '<a href="https://example.com">betis</a>',
+      opts,
+      `<p><a href="https://example.com"><img src="/images/emoji/twitter/poop.png?v=${v}" title=":poop:" class="emoji only-emoji" alt=":poop:" loading="lazy" width="20" height="20"></a></p>`
+    );
+    assert.cookedOptions(
+      "**:smile:**\ncat",
+      opts,
+      `<p><strong><img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji only-emoji" alt=":smile:" loading="lazy" width="20" height="20"></strong><br>\nblue</p>`
+    );
+    assert.cookedOptions(
+      "[:wave:](https://example.com)\ncat",
+      opts,
+      `<p><a href="https://example.com"><img src="/images/emoji/twitter/wave.png?v=${v}" title=":wave:" class="emoji only-emoji" alt=":wave:" loading="lazy" width="20" height="20"></a><br>\nblue</p>`
+    );
+    assert.cookedOptions("red cat", opts, "<p>■■■■■■■</p>");
+    assert.cookedOptions(
+      "go go GO GO :heart:",
+      opts,
+      `<p>go go <img src="/images/emoji/twitter/heart.png?v=${v}" title=":heart:" class="emoji" alt=":heart:" loading="lazy" width="20" height="20"></p>`
+    );
+    assert.cookedOptions(
+      "[cat :smile:](https://example.com)",
+      opts,
+      `<p><a href="https://example.com">cat <img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20"></a></p>`
+    );
+    assert.cookedOptions(
+      '<a href="https://example.com">new york</a>',
+      opts,
+      '<p><a href="https://example.com">new <b>Y</b></a></p>'
+    );
+    assert.cookedOptions(
+      "Before astrafiller after",
+      opts,
+      "<p>Before  after</p>"
+    );
+
+    const spaceReplaceOpts = {
+      siteSettings: { watched_words_regular_expressions: true },
+      watchedWordsReplace: {
+        "( )": {
+          word: " ",
+          replacement: "hello",
+          case_sensitive: false,
+        },
+      },
+    };
+    assert.cookedOptions(
+      ":smile: :heart:",
+      spaceReplaceOpts,
+      `<p><img src="/images/emoji/twitter/smile.png?v=${v}" title=":smile:" class="emoji" alt=":smile:" loading="lazy" width="20" height="20">hello<img src="/images/emoji/twitter/heart.png?v=${v}" title=":heart:" class="emoji" alt=":heart:" loading="lazy" width="20" height="20"></p>`
+    );
+  });
+
+  test("quote headers use the display name captured by the last username attribute", function (assert) {
+    assert.cooked(
+      '[quote="A, post:2, username:x, post:3, username:y"]\nhello\n[/quote]',
+      '<aside class="quote no-group" data-username="y" data-display-name="A, post:2, username:x" data-post="3">\n<div class="title">\n<div class="quote-controls"></div>\n A, post:2, username:x:</div>\n<blockquote>\n<p>hello</p>\n</blockquote>\n</aside>'
+    );
+
+    assert.cooked(
+      '[quote="A, post:2, username:x, post:3"]\nhello\n[/quote]',
+      '<aside class="quote no-group" data-username="x" data-display-name="A" data-post="3">\n<div class="title">\n<div class="quote-controls"></div>\n A:</div>\n<blockquote>\n<p>hello</p>\n</blockquote>\n</aside>'
+    );
   });
 
   test("watched words link", function (assert) {

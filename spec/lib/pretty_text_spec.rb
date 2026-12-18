@@ -2217,6 +2217,269 @@ HTML
   describe "watched words - replace & link" do
     after { Discourse.redis.flushdb }
 
+    it "keeps censoring occurrences that follow an earlier match in the same run" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*red cat")
+
+      censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
+      expect(PrettyText.cook("red cat/red cat")).to eq("<p>#{censored}/#{censored}</p>")
+      expect(PrettyText.cook("red cat/infrared cat")).to eq(
+        "<p>#{censored}/#{WordWatcher::REPLACEMENT_LETTER * "infrared cat".size}</p>",
+      )
+    end
+
+    it "keeps censoring leading wildcards with two inner wildcards across repeated and consecutive matches" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*r*d c*t")
+
+      censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
+      prefixed_censored = WordWatcher::REPLACEMENT_LETTER * "infrared cat".size
+      checklist_censored = WordWatcher::REPLACEMENT_LETTER * "red checklist".size
+      prefixed_checklist_censored = WordWatcher::REPLACEMENT_LETTER * "infrared checklist".size
+      long_inner = "r#{"e" * 20}d c#{"a" * 20}t"
+
+      expect(PrettyText.cook("red cat/infrared cat")).to eq(
+        "<p>#{censored}/#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat/deep-infrared cat")).to eq(
+        "<p>#{censored}/deep-#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat和infrared cat")).to eq(
+        "<p>#{censored}和#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook(long_inner)).to eq(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * long_inner.size}</p>",
+      )
+      expect(PrettyText.cook("red checklist/red checklist")).to eq(
+        "<p>#{checklist_censored}/#{checklist_censored}</p>",
+      )
+      expect(PrettyText.cook("infrared checklist/infrared checklist")).to eq(
+        "<p>#{prefixed_checklist_censored}/#{prefixed_checklist_censored}</p>",
+      )
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*r*d c*t",
+        replacement: "good",
+      )
+      expect(PrettyText.cook("red checklist/red checklist")).to eq("<p>good/good</p>")
+      expect(PrettyText.cook("infrared checklist/infrared checklist")).to eq("<p>good/good</p>")
+    end
+
+    it "keeps replacing and linking words that follow an earlier match in the same run" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*red cat",
+        replacement: "good",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "*blue cat",
+        replacement: "https://example.com/",
+      )
+
+      expect(PrettyText.cook("red cat/red cat")).to eq("<p>good/good</p>")
+      expect(PrettyText.cook("red cat/infrared cat :smile:")).to include("<p>good/good <img ")
+      expect(PrettyText.cook("blue cat/blue cat").scan("https://example.com/").size).to eq(2)
+    end
+
+    it "renders emojis from watched-word replacements and updates only-emoji sizing" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "betis",
+        replacement: ":poop:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*red cap",
+        replacement: ":smile:",
+      )
+
+      triple = PrettyText.cook("betis BETIS betis")
+      expect(triple.scan('title=":poop:"').size).to eq(3)
+      expect(triple.scan("only-emoji").size).to eq(3)
+
+      combined = PrettyText.cook(":smile: betis")
+      expect(combined).to include('title=":smile:"')
+      expect(combined).to include('title=":poop:"')
+      expect(combined.scan("only-emoji").size).to eq(2)
+
+      four = PrettyText.cook("betis betis betis betis")
+      expect(four.scan('title=":poop:"').size).to eq(4)
+      expect(four).not_to include("only-emoji")
+
+      wildcard_emoji = PrettyText.cook("red cap/infrared cap")
+      expect(wildcard_emoji.scan('title=":smile:"').size).to eq(2)
+      expect(wildcard_emoji).not_to include("only-emoji")
+
+      expect(PrettyText.cook("**betis**")).to include("only-emoji")
+      expect(PrettyText.cook('<a href="https://example.com">betis</a>')).to include("only-emoji")
+
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "astrapark",
+        replacement: "garden",
+      )
+      bold_then_replace = PrettyText.cook("**:smile:**\nastrapark")
+      expect(bold_then_replace).to include("only-emoji")
+      expect(bold_then_replace).to include("garden")
+
+      link_then_replace = PrettyText.cook("[:wave:](https://example.com)\nastrapark")
+      expect(link_then_replace).to include("only-emoji")
+      expect(link_then_replace).to include("garden")
+
+      SiteSetting.enable_emoji = false
+      expect(PrettyText.cook("betis")).to eq("<p>:poop:</p>")
+    end
+
+    it "applies censorship before watched-word replacements and links" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "red cat")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "cat",
+        replacement: ":poop:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "red",
+        replacement: "https://example.com/",
+      )
+
+      expect(PrettyText.cook("red cat")).to eq("<p>#{"■" * 7}</p>")
+      expect(PrettyText.cook("red cat :smile:")).to start_with("<p>#{"■" * 7} <img ")
+    end
+
+    it "applies watched-word replacements once without leaking into links, mentions, hashtags, or disabled features" do
+      Fabricate(:user, username: "astratown")
+      category = Fabricate(:category, slug: "astratown", name: "astratown")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "astratown",
+        replacement: "astracity",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "go go",
+        replacement: "go",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "dog",
+        replacement: "cat",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "cat",
+        replacement: "mouse",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "new york",
+        replacement: "https://example.com/ny",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "york",
+        replacement: "<b>Y</b>",
+        html: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "astrafiller",
+        replacement: nil,
+      )
+
+      expect(PrettyText.cook("go go go go :heart:")).to start_with("<p>go go <img ")
+      expect(PrettyText.cook("go go GO GO :heart:")).to start_with("<p>go go <img ")
+      expect(PrettyText.cook("dog :heart:")).to start_with("<p>cat <img ")
+      expect(PrettyText.cook("new york :heart:")).to include(
+        '<a href="https://example.com/ny" rel="noopener nofollow ugc">new york</a> <img ',
+      )
+      expect(PrettyText.cook("[ASTRATOWN :smile:](https://example.com)")).to include(
+        ">ASTRATOWN <img ",
+      )
+      expect(PrettyText.cook('<a href="https://example.com">new york</a>')).to eq(
+        '<p><a href="https://example.com" rel="noopener nofollow ugc">new <b>Y</b></a></p>',
+      )
+
+      mention_and_hashtag = PrettyText.cook("@astratown #astratown astratown :smile:")
+      expect(mention_and_hashtag).to have_tag(
+        "a",
+        text: "@astratown",
+        with: {
+          class: "mention",
+          href: "/u/astratown",
+        },
+      )
+      expect(mention_and_hashtag).to have_tag(
+        "a",
+        text: "astratown",
+        with: {
+          class: "hashtag-cooked",
+          href: "/c/astratown/#{category.id}",
+        },
+      )
+      expect(mention_and_hashtag).to include("astracity <img ")
+
+      cooked_then_raw = PrettyText.cook("#astratown #astramissing astratown")
+      expect(cooked_then_raw).to include("astracity")
+      expect(cooked_then_raw).to include("#astramissing")
+
+      raw_then_cooked = PrettyText.cook("#astramissing #astratown astratown")
+      expect(raw_then_cooked).to include("astracity")
+      expect(raw_then_cooked).to include("#astramissing")
+
+      disabled_cooked = PrettyText.cook("astratown :smile:", features_override: ["emoji"])
+      expect(disabled_cooked).to start_with("<p>astratown <img ")
+
+      expect(PrettyText.cook("Before astrafiller after")).to eq("<p>Before  after</p>")
+    end
+
+    it "handles HTML replacements with emojis, regexp anchors, astral characters, and match caps" do
+      SiteSetting.watched_words_regular_expressions = true
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "^foo",
+        replacement: "<b>START</b>",
+        html: true,
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "𐐀",
+        replacement: "<b>ASTRAL</b>",
+        html: true,
+      )
+
+      expect(PrettyText.cook("foo foo :heart:")).to start_with("<p><b>START</b> foo <img ")
+      expect(PrettyText.cook("𐐀 :heart:")).to start_with("<p><b>ASTRAL</b> <img ")
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "tok",
+        replacement: "<b>X</b>",
+        html: true,
+      )
+      expect(PrettyText.cook("#{"tok " * 105}:heart:").scan("<b>X</b>").size).to eq(100)
+    end
+
     # Makes sure that mini_racer/libv8-node env doesn't regress
     it "finishes in a timely matter" do
       sql = 1500.times.map { |i| <<~SQL }.join
@@ -2557,6 +2820,12 @@ HTML
     expect(expected).to be_same_dom(actual)
   end
 
+  it "does not use a close tag outside the enclosing link label" do
+    cooked = PrettyText.cook("[a [img]x b](http://example.com) [/img] c")
+    html = '<p><a href="http://example.com" rel="noopener nofollow ugc">a [img]x b</a> [/img] c</p>'
+    expect(cooked).to eq(html)
+  end
+
   it "supports email bbcode" do
     cooked = PrettyText.cook "[email]sam@sam.com[/email]"
     html = '<p><a href="mailto:sam@sam.com" data-bbcode="true">sam@sam.com</a></p>'
@@ -2767,6 +3036,113 @@ HTML
     end
   end
 
+<<<<<<< refs/backport/target
+=======
+  describe "links inside tables" do
+    it "keeps pipes inside complete links and images within their cells" do
+      cooked = PrettyText.cook <<~MD
+        | Kind | Content |
+        | --- | --- |
+        | Link | [x\\]y|z](https://example.com/link) |
+        | Destination | [destination](<https://example.com/a|b> 'title|value') |
+        | Image | ![rocket|large](https://example.com/rocket.png) |
+        | Reference | [ref|label][ref] |
+
+        [ref]: https://example.com/reference
+      MD
+
+      doc = Nokogiri::HTML5.fragment(cooked)
+      expect(doc.css("tbody tr").map { |row| row.css("td").map(&:text) }).to eq(
+        [["Link", "x]y|z"], %w[Destination destination], ["Image", ""], %w[Reference ref|label]],
+      )
+      expect(doc.css("tbody a").map { |link| [link.text, link["href"], link["title"]] }).to eq(
+        [
+          ["x]y|z", "https://example.com/link", nil],
+          %w[destination https://example.com/a%7Cb title|value],
+          ["ref|label", "https://example.com/reference", nil],
+        ],
+      )
+      expect(doc.at_css("tbody img")["alt"]).to eq("rocket|large")
+    end
+  end
+
+  describe "reference expansion budget" do
+    let(:title) { "x" * 15_900 }
+
+    it "bounds repeated reference links and images while keeping inline bbcode intact" do
+      link = PrettyText.cook(%([a]: /u "#{title}"\n\n) + ("[a] " * 200) + "[b]bold[/b]")
+      image = PrettyText.cook(%([a]: /i.png "#{title}"\n\n) + ("![a] " * 200))
+
+      expect(link.bytesize).to be < 200_000
+      expect(link).to include('href="/u"')
+      expect(link).to include('<span class="bbcode-b">bold</span>')
+      expect(image.bytesize).to be < 200_000
+      expect(image).to include('src="/i.png"')
+    end
+
+    it "collapses over-budget attachment reference links without failing" do
+      cooked = PrettyText.cook(%([a]: /file.pdf "#{title}"\n\n) + ("[file|attachment][a] " * 200))
+
+      expect(cooked.bytesize).to be < 200_000
+      expect(cooked).to include('class="attachment"')
+      expect(cooked).to include("[file|attachment]")
+    end
+
+    it "bounds reference links expanded through url bbcode without dropping explicit bbcode urls" do
+      exact_title = "x" * 998
+      cooked =
+        PrettyText.cook(
+          %([a]: /u "#{exact_title}"\n[guide]: https://example.com/guide\n\n) + ("[a] " * 100) +
+            "\n\n[url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]\n\n[url]https://example.com/guide[/url]",
+        )
+      doc = Nokogiri::HTML5.fragment(cooked)
+      expect(cooked).to include("[<em>guide</em>]")
+      expect(doc.css('a[href="https://example.com/guide"]').map(&:text)).to eq(
+        ["Explicit guide", "https://example.com/guide"],
+      )
+    end
+
+    it "keeps collapsed reference labels out of mentions and watched-word links while retaining censorship" do
+      Fabricate(:user, username: "refreader")
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "secret")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "creditword",
+        replacement: "https://example.com/watched",
+      )
+
+      exact_title = "x" * 9_998
+      raw =
+        %([a]: /u "#{exact_title}"\n[credit]: /credit\n\n) + ("[a] " * 10) +
+          "\n\n[By secret @refreader creditword][credit]\n\n![By secret @refreader creditword][credit]"
+
+      cooked = PrettyText.cook(raw)
+      analyzer = PostAnalyzer.new(raw, nil)
+
+      expect(analyzer.raw_mentions).to eq([])
+      expect(cooked).not_to include('class="mention"')
+      expect(cooked).not_to include("https://example.com/watched")
+      expect(cooked).not_to include("secret")
+      expect(cooked).to include("[By #{"■" * 6} @refreader creditword]")
+      expect(cooked).to include("![By #{"■" * 6} @refreader creditword]")
+    end
+
+    it "does not charge reference links inside image descriptions against the visible budget" do
+      exact_title = "x" * 9_998
+      raw =
+        %([a]: /u "#{exact_title}"\n[writer]: /writer\n\n) + ("![By [a]](/i.png) " * 12) +
+          "\n\n[Writer][writer]\n\n![By [writer]](/portrait.png)"
+
+      cooked = PrettyText.cook(raw)
+      doc = Nokogiri::HTML5.fragment(cooked)
+
+      expect(doc.at_css('a[href="/writer"]')&.text).to eq("Writer")
+      expect(doc.at_css('img[src="/portrait.png"]')&.[]("alt")).to eq("By writer")
+    end
+  end
+
+>>>>>>> refs/backport/source
   describe "upload decoding" do
     it "can decode upload:// for default setup" do
       set_cdn_url("https://cdn.com")
@@ -3299,7 +3675,7 @@ HTML
     end
 
     it "cooks many unclosed replace-style inline bbcode tags in roughly linear time" do
-      raw = "[code]" * 6000
+      raw = "[img]" * 8000 + "[/İ" * 8000
       expect(cook_duration(raw)).to be < 2
     end
 
@@ -3314,6 +3690,96 @@ HTML
     it "cooks a long line starting with a block bbcode tag in roughly linear time" do
       raw = "[excerpt]" + ("[x=" * 6_000) + (" a" * 6_000) + "]"
       expect(cook_duration(raw)).to be < 2
+    end
+  end
+
+  describe "cooking adversarial inputs in roughly linear time" do
+    def cook_duration(raw)
+      PrettyText.cook("warm up the v8 context")
+      start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      PrettyText.cook(raw)
+      Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+    end
+
+    it "cooks a token-dense paragraph with watched words and emoji in roughly linear time" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "fun",
+        replacement: "times",
+      )
+
+      absent_raw = "a\n" * 16_000
+      expect(cook_duration(absent_raw)).to be < 2
+
+      present_raw = ("fun\n" * 8_000) + (":smile:\n" * 500)
+      expect(cook_duration(present_raw)).to be < 2
+
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "smile",
+        replacement: "https://example.com/",
+      )
+      expect(cook_duration(":smile: " * 2_000)).to be < 2
+    end
+
+    it "cooks a quote header with many username attributes in roughly linear time" do
+      raw = "[quote=\"a, #{(["username:x"] * 50_000).join(",")}\"]\nx\n[/quote]"
+      expect(cook_duration(raw)).to be < 2
+    end
+
+    it "cooks a tag with many bare HTML attributes in roughly linear time" do
+      raw = "<div #{"a " * 12_000}>x</div>"
+      PrettyText.cook("warm up the v8 context")
+      cooked = nil
+      elapsed = Benchmark.realtime { cooked = PrettyText.cook(raw) }
+
+      expect(cooked).to eq("<div>x</div>")
+      expect(elapsed).to be < 2
+    end
+
+    it "cooks watched-word wildcards in bounded time for JS actions" do
+      single_inner_raw = "f" * 4_000
+      multi_inner_raw = ("a," * 15_900).chomp(",")
+
+      %i[replace link censor].each do |action|
+        WatchedWord.destroy_all
+        replacement = action == :link ? "https://example.com/" : "fudge"
+        Fabricate(:watched_word, action: WatchedWord.actions[action], word: "*f*ck*", replacement:)
+
+        expect(cook_duration(single_inner_raw)).to be < 2,
+        "#{action} single-inner wildcard cook exceeded budget"
+
+        WatchedWord.destroy_all
+        Fabricate(:watched_word, action: WatchedWord.actions[action], word: "*r*r*x", replacement:)
+
+        expect(cook_duration("r" * 32_000)).to be < 2,
+        "#{action} two-inner leading wildcard cook exceeded budget"
+        expect(cook_duration("r和" * 16_000)).to be < 2,
+        "#{action} two-inner leading wildcard CJK cook exceeded budget"
+
+        WatchedWord.destroy_all
+        Fabricate.build(
+          :watched_word,
+          action: WatchedWord.actions[action],
+          word: "*a*a*a*a*a*b",
+          replacement:,
+        ).save!(validate: false)
+        WordWatcher.clear_cache!
+
+        expect(cook_duration(multi_inner_raw)).to be < 2,
+        "#{action} multi-inner wildcard cook exceeded budget"
+
+        case action
+        when :replace
+          expect(PrettyText.cook("aaaaab")).to match_html("<p>fudge</p>")
+        when :link
+          expect(PrettyText.cook("aaaaab")).to include('href="https://example.com/"')
+        when :censor
+          expect(PrettyText.cook("aaaaab")).to include(WordWatcher::REPLACEMENT_LETTER)
+        end
+      end
     end
   end
 end
