@@ -42,6 +42,16 @@ describe GroupOwnerManager do
       end
     end
 
+    it "refuses to notify when the caller is silenced" do
+      owner.update!(silenced_till: 1.year.from_now)
+
+      expect {
+        described_class.add(owner.guardian, group, usernames: user.username, notify_users: true)
+      }.to raise_error(Discourse::InvalidAccess)
+
+      expect(group.group_users.find_by(user:)).to be_nil
+    end
+
     it "refuses an automatic group" do
       automatic = Group.find(Group::AUTO_GROUPS[:trust_level_1])
 
