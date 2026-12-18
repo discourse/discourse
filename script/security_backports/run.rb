@@ -100,8 +100,9 @@ class SecurityBackports
   end
 
   def eligible?(pr)
-    pr.dig("user", "login") == "tgxworld" && pr.fetch("title").start_with?("SECURITY:") &&
-      pr.dig("base", "ref") == MAIN && pr.dig("head", "repo", "full_name") == @repository
+    !pr["draft"] && pr.dig("user", "login") == "tgxworld" &&
+      pr.fetch("title").start_with?("SECURITY:") && pr.dig("base", "ref") == MAIN &&
+      pr.dig("head", "repo", "full_name") == @repository
   end
 
   def versions
