@@ -540,13 +540,27 @@ module("Unit | Model | category", function (hooks) {
     stub.restore();
   });
 
-  test("asyncFindByIds batches requests to the server id limit", async function (assert) {
+  test("asyncFindByIds batches requests concurrently to the server id limit", async function (assert) {
     sinon.stub(Category, "MAX_FIND_IDS").value(2);
 
     const requestedIds = [];
-    pretender.get("/categories/find", (request) => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    let releaseFirstBatch;
+
+    pretender.get("/categories/find", async (request) => {
       const ids = request.queryParams.ids.map((id) => parseInt(id, 10));
       requestedIds.push(ids);
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+
+      if (requestedIds.length === 1) {
+        await new Promise((resolve) => (releaseFirstBatch = resolve));
+      } else {
+        releaseFirstBatch?.();
+      }
+
+      inFlight -= 1;
       return response({
         categories: ids.map((id) => ({ id, slug: `category-${id}` })),
       });
@@ -562,6 +576,7 @@ module("Unit | Model | category", function (hooks) {
       [[10000, 10001], [10002]],
       "requests are split into batches"
     );
+    assert.strictEqual(maxInFlight, 2, "batches are fetched concurrently");
     assert.deepEqual(
       categories.map((category) => category.id),
       ids,
