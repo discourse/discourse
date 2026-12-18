@@ -1721,6 +1721,7 @@ export default class TopicController extends Controller {
     if (data.reload_topic) {
       topic.reload(opts).then(() => {
         this.appEvents.trigger("header:update-topic", topic);
+        this.appEvents.trigger("topic:reloaded", topic);
         if (data.refresh_stream) {
           this.send("postChangedRoute", currentPostNumber || 1);
           postStream.refresh({ nearPost: currentPostNumber });
@@ -1881,9 +1882,10 @@ export default class TopicController extends Controller {
     const topic = this.model;
 
     if (data.reload_topic) {
-      topic
-        .reload()
-        .then(() => this.appEvents.trigger("header:update-topic", topic));
+      topic.reload().then(() => {
+        this.appEvents.trigger("header:update-topic", topic);
+        this.appEvents.trigger("topic:reloaded", topic);
+      });
       return;
     }
 

@@ -2897,8 +2897,6 @@ pt:
       yourself_confirm:
         title: "Esqueceu-se de adicionar os destinatários?"
         body: "De momento esta mensagem está a ser enviada apenas para si!"
-      slow_mode:
-        error: "Este tópico está em modo lento. Você já publicou recentemente; pode publicar novamente em %{timeLeft}."
       admin_options_title: "Configurações opcionais da equipa para este tópico"
       composer_actions:
         reply: Responder
@@ -3372,27 +3370,40 @@ pt:
       jump_reply_button: "Ir para publicação"
       deleted: "Este tópico foi eliminado"
       slow_mode_update:
-        select: "Os usuários só podem postar neste tópico uma vez a cada:"
-        description: "Para promover um debate ponderado em debates rápidos ou controversos, os usuários devem esperar antes de postar de novo neste tópico."
         enable: "Ativar "
         update: "Atualização"
-        enabled_until: "Ativado até:"
-        remove: "Desativar"
-        hours: "Horas:"
-        minutes: "Minutos:"
-        seconds: "Segundos:"
+        hours: "horas"
+        minutes: "minutos"
         durations:
           10_minutes: "10 Minutos"
           15_minutes: "15 Minutos"
           30_minutes: "30 Minutos"
-          45_minutes: "45 Minutos"
           1_hour: "1 Hora"
           2_hours: "2 Horas"
           4_hours: "4 Horas"
           8_hours: "8 Horas"
           12_hours: "12 Horas"
           24_hours: "24 Horas"
-          custom: "Duração Personalizada"
+        ends_options:
+          later_today: "Hoje, mais tarde"
+          tomorrow: "Amanhã"
+          next_week: "Próxima semana"
+          next_month: "Próximo mês"
+      slow_mode_notice:
+        edit: "Editar"
+        units:
+          minute:
+            one: "minuto"
+            other: "%{count} minutos"
+          hour:
+            one: "hora"
+            other: "%{count} horas"
+          hours_label:
+            one: "%{count} hora"
+            other: "%{count} horas"
+          minutes_label:
+            one: "%{count} minuto"
+            other: "%{count} minutos"
       topic_status_update:
         title: "Temporizador do Tópico"
         save: "Definir Temporizador"
@@ -3894,15 +3905,7 @@ pt:
           edit_post: "Editar Publicação"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Mostrar o resultado renderizado com adições e remoções em linha."
-            button: "HTML"
-          side_by_side:
-            title: "Mostrar as diferenças do resultado renderizado lado a lado"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Mostrar as diferenças da fonte original lado a lado"
-            button: "Original"
+          raw: "Original"
       raw_email:
         displays:
           raw:
@@ -3999,8 +4002,6 @@ pt:
       delete_error: "Ocorreu um erro ao eliminar a categoria."
       no_description: "Por favor adicione uma descrição para esta categoria."
       latest_topics: "Tópicos recentes"
-      description_expand: "Mostrar mais"
-      description_collapse: "Mostrar menos"
       already_used: "Esta cor já foi usada para outra categoria"
       security: "Segurança"
       security_add_group: "Adicionar um grupo"
@@ -4572,7 +4573,6 @@ pt:
               content: "Revisão"
             invite:
               content: "Convidar"
-      back_to_admin: "Voltar ao painel de administração"
       no_results:
         title: "Sem resultados"
       search: "Pesquisar"
@@ -4900,8 +4900,6 @@ pt:
           title: "Componentes"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Pré-visualizar o conteúdo dos emails de resumo enviados aos utilizadores inativos"
             templates:
               title: "Templates"
         email_logs:
@@ -5143,6 +5141,9 @@ pt:
         impersonate_all_users: Personificar qualquer usuário
         user_placeholder: Digite o nome de usuário
         description_placeholder: Para que essa chave será usada?
+        ip:
+          site: "Padrão do site"
+          default_label: "Padrão do site:"
         save: Guardar
         revoked: Revogado
         expires: Expira
@@ -5151,12 +5152,8 @@ pt:
         expiry:
           title: Expira
           never: Nunca
-        not_shown_again: Esta chave não será exibida novamente. Certifique-se de tirar uma cópia antes de continuar.
         continue: Continuar
         scopes:
-          description: |
-            Ao usar escopos, você pode restringir uma chave de API a um conjunto específico de endpoints.
-            Você também pode definir quais parâmetros serão permitidos. Use vírgulas para separar valores múltiplos.
           title: Escopos
           global: Global
           resource: Recurso
@@ -5514,6 +5511,7 @@ pt:
             text: "Depois do Cabeçalho"
           footer:
             text: "Rodapé"
+          email: "E-mail"
           embedded_scss:
             text: "CSS incorporado"
           color_definitions:
@@ -5601,14 +5599,16 @@ pt:
         user: "Utilizador"
         test_email_address: "endereço de email para testar"
         sent_test: "enviado!"
-        preview_digest_desc: "Pré-visualizar o conteúdo dos emails de resumo enviados aos utilizadores inativos."
+        preview_types:
+          digest: "Resumo"
+        preview_default_theme: "Padrão do site"
+        preview_subject: "Assunto"
         refresh: "Atualizar"
         send_digest_label: "Enviar este resultado para:"
         send_digest: "Enviar"
         format: "Formato"
         html: "html"
         text: "texto"
-        no_result: "Não foram encontrados resultados para resumo."
         incoming_emails:
           from_address: "De"
           to_addresses: "Para"
@@ -5664,10 +5664,11 @@ pt:
           details: "Detalhes"
           previous_value: "Anterior"
           new_value: "Novo"
-          show: "Exibir"
           modal_title: "Detalhes"
           no_previous: "Não há valor anterior."
           deleted: "Não há nenhum valor novo. O registo foi removido."
+          api_key_allowed_ips_default: "Padrão do site"
+          api_key_allowed_ips_none: "Nenhuma"
           actions:
             delete_user: "remover utilizador"
             change_trust_level: "modificar Nível de Confiança"
@@ -5810,6 +5811,14 @@ pt:
               key: "máximo"
             type:
               key: "tipo"
+        tabs:
+          template: "Modelo"
+          translations: "Traduções"
+        translations:
+          kinds:
+            description: "Descrição"
+          save: "Guarda a tradução"
+          preview: "Pré-visualização"
       impersonate:
         title: "Personificar"
         help: "Utilize este ferramenta de forma a personificar uma conta de utilizador para fins de depuração. Terá de encerrar a sessão assim que terminar."
@@ -6065,6 +6074,7 @@ pt:
         save: "guardar"
         cancel: "cancelar"
       site_settings:
+        no_category: "Sem categoria"
         nav_title: "Configurações"
         no_results: "Não foi encontrado nenhum resultado."
         sections:
@@ -6135,6 +6145,8 @@ pt:
         default_categories:
           modal_yes: "Sim"
           modal_no: "Não, apenas aplicar a mudança daqui em diante"
+        ip_address_list:
+          remove_entry: "Remover %{entry}"
         file_types_list:
           add_image_types: "Imagens"
       badges:

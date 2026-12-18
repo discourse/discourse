@@ -13,7 +13,10 @@ import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import AiReviewAssessment from "./ai-review-assessment.gjs";
+import AiReviewAssessment, {
+  assessmentScores,
+  suggestedActionLabel,
+} from "./ai-review-assessment.gjs";
 
 const PENDING = "pending";
 const APPLYING = "applying";
@@ -65,6 +68,23 @@ class Row {
     this.error = saved?.error;
   }
 
+  get actionLabel() {
+    if (this.action) {
+      return suggestedActionLabel(
+        this.suggestion.assessment,
+        this.action.label
+      );
+    }
+  }
+
+  get actionLinksToReview() {
+    return (
+      this.status === PENDING &&
+      this.blockedReason === "needs_input" &&
+      Boolean(this.actionLabel)
+    );
+  }
+
   get selectable() {
     return (
       this.action &&
@@ -95,7 +115,7 @@ class Row {
     if (this.status !== PENDING) {
       return i18n(`discourse_ai.review_bulk.status.${this.status}`);
     }
-    if (this.blockedReason) {
+    if (this.blockedReason && !this.actionLinksToReview) {
       return i18n(`discourse_ai.review_bulk.blocked.${this.blockedReason}`);
     }
   }
@@ -339,19 +359,29 @@ export default class AiReviewBulk extends Component {
         <table class="d-table ai-review-bulk__table">
           <thead class="d-table__header">
             <tr class="d-table__row">
-              <th class="d-table__header-cell ai-review-bulk__select">
+              <th
+                class="d-table__header-cell ai-review-bulk__select"
+                scope="col"
+              >
                 <span class="sr-only">{{i18n
                     "discourse_ai.review_bulk.select_all"
                   }}</span>
               </th>
-              {{#each
-                (array "item" "user" "reason" "created" "action" "status")
-                as |column|
-              }}
-                <th class="d-table__header-cell">{{i18n
-                    (concat "discourse_ai.review_bulk.columns." column)
-                  }}</th>
-              {{/each}}
+              <th class="d-table__header-cell ai-review-bulk__item" scope="col">
+                {{i18n "discourse_ai.review_bulk.columns.item"}}
+              </th>
+              <th
+                class="d-table__header-cell ai-review-bulk__assessment"
+                scope="col"
+              >
+                {{i18n "discourse_ai.review_bulk.columns.assessment"}}
+              </th>
+              <th
+                class="d-table__header-cell ai-review-bulk__confidence"
+                scope="col"
+              >
+                {{i18n "discourse_ai.review_assessment.confidence"}}
+              </th>
             </tr>
           </thead>
           <tbody class="d-table__body">
@@ -379,16 +409,29 @@ export default class AiReviewBulk extends Component {
                 </td>
                 <td class="d-table__cell ai-review-bulk__item">
                   <div class="ai-review-bulk__title">
-                    <span class="ai-review-bulk__type">{{row.typeLabel}}</span>
-                    <LinkTo @model={{row.suggestion.id}} @route="review.show">
-                      {{or
-                        row.suggestion.title
-                        (i18n
-                          "discourse_ai.review_bulk.untitled"
-                          id=row.suggestion.id
-                        )
+                    <LinkTo
+                      title={{i18n
+                        "discourse_ai.review_bulk.open_item"
+                        id=row.suggestion.id
                       }}
-                    </LinkTo>
+                      @model={{row.suggestion.id}}
+                      @route="review.show"
+                    >{{or row.suggestion.title row.typeLabel}}</LinkTo>
+                  </div>
+                  <div class="ai-review-bulk__meta">
+                    {{#if row.suggestion.username}}
+                      <span
+                        class="ai-review-bulk__user"
+                      >{{row.suggestion.username}}</span>
+                    {{/if}}
+                    {{#if row.reasons}}
+                      <span
+                        class="ai-review-bulk__reason"
+                      >{{row.reasons}}</span>
+                    {{/if}}
+                    <span class="ai-review-bulk__created">{{dAgeWithTooltip
+                        row.suggestion.created_at
+                      }}</span>
                   </div>
                   {{#if row.suggestion.excerpt}}
                     <div
@@ -397,49 +440,62 @@ export default class AiReviewBulk extends Component {
                     >{{row.suggestion.excerpt}}</div>
                   {{/if}}
                 </td>
-                <td
-                  class="d-table__cell ai-review-bulk__user"
-                >{{row.suggestion.username}}</td>
-                <td
-                  class="d-table__cell ai-review-bulk__reason"
-                >{{row.reasons}}</td>
-                <td
-                  class="d-table__cell ai-review-bulk__created"
-                >{{dAgeWithTooltip row.suggestion.created_at}}</td>
-                <td class="d-table__cell ai-review-bulk__action">
+                <td class="d-table__cell ai-review-bulk__assessment">
                   <AiReviewAssessment
                     @assessment={{row.suggestion.assessment}}
+                    @inlineDetails={{true}}
                   />
-                  {{#if row.action.label}}
-                    <span
+                  {{#if row.actionLabel}}
+                    <div
                       class={{dConcatClass
                         "ai-review-bulk__action-label"
                         (if row.action.destructive "--destructive")
                       }}
-                    >{{row.action.label}}</span>
+                    >
+                      {{#if row.actionLinksToReview}}
+                        <LinkTo
+                          class="ai-review-bulk__open"
+                          @model={{row.suggestion.id}}
+                          @route="review.show"
+                        >{{row.actionLabel}}
+                          {{dIcon "up-right-from-square"}}</LinkTo>
+                      {{else}}
+                        {{row.actionLabel}}
+                      {{/if}}
+                    </div>
                   {{/if}}
+                  <span aria-live="polite" class="ai-review-bulk__status">
+                    {{#if row.statusLabel}}
+                      {{#if (eq row.status "pending")}}
+                        <LinkTo
+                          aria-label={{row.statusLabel}}
+                          class="ai-review-bulk__open"
+                          @model={{row.suggestion.id}}
+                          @route="review.show"
+                        >{{row.statusLabel}}
+                          {{dIcon "up-right-from-square"}}</LinkTo>
+                      {{else}}
+                        {{row.statusLabel}}
+                      {{/if}}
+                    {{/if}}
+                  </span>
                 </td>
-                <td
-                  aria-live="polite"
-                  class="d-table__cell ai-review-bulk__status"
-                >
-                  {{#if (and (eq row.status "pending") (not row.selectable))}}
-                    <LinkTo
-                      aria-label={{or
-                        row.statusLabel
-                        (i18n
-                          "discourse_ai.review_bulk.open_item"
-                          id=row.suggestion.id
-                        )
-                      }}
-                      class="ai-review-bulk__open"
-                      @model={{row.suggestion.id}}
-                      @route="review.show"
-                    >{{row.statusLabel}}
-                      {{dIcon "up-right-from-square"}}</LinkTo>
-                  {{else}}
-                    {{row.statusLabel}}
-                  {{/if}}
+                <td class="d-table__cell ai-review-bulk__confidence">
+                  {{#let
+                    (assessmentScores row.suggestion.assessment row.actionLabel)
+                    as |scores|
+                  }}
+                    {{#if scores.length}}
+                      <dl class="ai-review-bulk__scores">
+                        {{#each scores as |score|}}
+                          <div class="ai-review-bulk__score">
+                            <dt>{{score.label}}</dt>
+                            <dd>{{score.percent}}</dd>
+                          </div>
+                        {{/each}}
+                      </dl>
+                    {{/if}}
+                  {{/let}}
                 </td>
               </tr>
             {{/each}}

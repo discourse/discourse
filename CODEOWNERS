@@ -43,6 +43,16 @@ acl_* @martin-brennan
 # Boards
 /plugins/boards/ @martin-brennan
 
+# Stylesheet-only changes to the ACL, Upcoming Changes and Boards areas above
+# don't need a review from @martin-brennan. A pattern with no owner unsets
+# ownership, and `*.*css` covers both .scss and .css.
+*access-control*.*css
+**/*access-control*/**/*.*css
+*upcoming-change*.*css
+**/*upcoming-change*/**/*.*css
+/frontend/discourse/app/static/dev-tools/upcoming-changes-debug/**/*.*css @discourse/dev-xp
+/plugins/boards/**/*.*css
+
 # UI Kit
 **/ui-kit/ @megothss
 *ui-kit* @megothss

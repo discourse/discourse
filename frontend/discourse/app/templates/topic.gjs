@@ -20,6 +20,7 @@ import SelectedPosts from "discourse/components/selected-posts";
 import SharedDraftControls from "discourse/components/shared-draft-controls";
 import SignupCta from "discourse/components/signup-cta";
 import SlowModeInfo from "discourse/components/slow-mode-info";
+import SlowModeNotice from "discourse/components/slow-mode-notice";
 import TopicAdminMenu from "discourse/components/topic-admin-menu";
 import TopicCategory from "discourse/components/topic-category";
 import TopicContentLanguagePreferences from "discourse/components/topic-content-language-preferences";
@@ -296,6 +297,12 @@ export default <template>
 
               {{/if}}
             </TopicTitle>
+
+            <SlowModeNotice
+              @showTopicSlowModeUpdate={{routeAction "showTopicSlowModeUpdate"}}
+              @topic={{@controller.model}}
+              @user={{@controller.currentUser}}
+            />
 
             {{#if @controller.model.publishedPage}}
               <div class="published-page-notice">
@@ -636,6 +643,9 @@ export default <template>
                     {{/if}}
 
                     <SlowModeInfo
+                      @showTopicSlowModeUpdate={{routeAction
+                        "showTopicSlowModeUpdate"
+                      }}
                       @topic={{@controller.model}}
                       @user={{@controller.currentUser}}
                     />

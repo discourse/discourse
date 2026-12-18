@@ -892,6 +892,23 @@ RSpec.describe PostCreator do
     end
   end
 
+  describe "oversized body" do
+    fab!(:topic) { Fabricate(:topic, user: user) }
+
+    it "reports length validation instead of host spam when the body exceeds max_post_length" do
+      SiteSetting.newuser_spam_host_threshold = 1
+      new_user = Fabricate(:user, trust_level: TrustLevel[0])
+      oversized = "https://example.com " + ("a" * SiteSetting.max_post_length)
+      oversized_creator = PostCreator.new(new_user, raw: oversized, topic_id: topic.id)
+
+      expect(oversized_creator.valid?).to eq(false)
+      expect(oversized_creator.spam?).to eq(false)
+      expect(oversized_creator.errors.full_messages.first).to include(
+        "Body is limited to #{SiteSetting.max_post_length} characters",
+      )
+    end
+  end
+
   # more integration testing ... maximise our testing
   describe "existing topic" do
     fab!(:topic) { Fabricate(:topic, user: user, title: "topic title with 25 chars") }
@@ -1009,14 +1026,18 @@ RSpec.describe PostCreator do
         topic.update!(slow_mode_seconds: one_day)
       end
 
-      it "fails if the user recently posted in this topic" do
-        Fabricate(:post, topic: topic, user: user, created_at: 10.minutes.ago)
+      it "fails if the user recently posted in this topic with remaining cooldown time" do
+        freeze_time do
+          Fabricate(:post, topic: topic, user: user, created_at: 10.minutes.ago)
 
-        post = creator.create
+          post = creator.create
 
-        expect(post).to be_blank
-        expect(creator.errors.count).to eq 1
-        expect(creator.errors.messages[:base][0]).to match I18n.t(:slow_mode_enabled)
+          expect(post).to be_blank
+          expect(creator.errors.count).to eq(1)
+          expect(creator.errors.messages[:base][0]).to eq(
+            I18n.t(:slow_mode_enabled, time: RateLimiter.time_left(86_400 - 600)),
+          )
+        end
       end
 
       it "creates the topic if the user last post is older than the slow mode interval" do
@@ -1037,6 +1058,85 @@ RSpec.describe PostCreator do
 
         expect(post).to be_present
         expect(post_creator.errors.count).to be_zero
+      end
+
+      it "enforces allowed groups for non-staff with specific errors, allows members and staff, and clears on disable or ClearSlowMode" do
+        group = Fabricate(:group, name: "alpha_group")
+        second_group = Fabricate(:group, name: "beta_group")
+        secret_group =
+          Fabricate(:group, name: "secret_group", visibility_level: Group.visibility_levels[:staff])
+        slow_mode =
+          TopicSlowMode.create!(
+            topic:,
+            allowed_group_ids: [group.id, second_group.id, secret_group.id],
+            notice: "Hold on",
+          )
+        guardian = user.guardian
+
+        expect(guardian.can_create_post?(topic)).to eq(false)
+        expect(creator.create).to be_blank
+        expect(creator.errors.full_messages).to contain_exactly(
+          I18n.t("slow_mode.restricted_groups", groups: "alpha_group or beta_group"),
+        )
+        expect(creator.errors.full_messages.first).not_to include(secret_group.name)
+
+        # When every allowed group is invisible to the user, fall back to "certain groups"
+        slow_mode.update!(allowed_group_ids: [secret_group.id])
+        hidden_creator = PostCreator.new(user, raw: "hidden group reply", topic_id: topic.id)
+        expect(hidden_creator.create).to be_blank
+        expect(hidden_creator.errors.full_messages).to contain_exactly(
+          I18n.t("slow_mode.restricted_certain_groups"),
+        )
+        expect(hidden_creator.errors.full_messages.first).not_to include(secret_group.name)
+
+        # Closed topics still return generic topic_not_found instead of slow mode wording
+        topic.update!(closed: true)
+        closed_creator = PostCreator.new(user, raw: "closed topic reply", topic_id: topic.id)
+        expect(closed_creator.create).to be_blank
+        expect(closed_creator.errors.full_messages).to contain_exactly(I18n.t(:topic_not_found))
+        topic.update!(closed: false)
+
+        slow_mode.update!(allowed_group_ids: [group.id])
+
+        staff_creator = PostCreator.new(admin, raw: "staff reply", topic_id: topic.id)
+        expect(staff_creator.create).to be_present
+
+        group.add(user)
+        user_member_creator = PostCreator.new(user.reload, raw: "member reply", topic_id: topic.id)
+        expect(user_member_creator.create).to be_present
+
+        group.remove(user)
+        user.reload
+        expect(user.guardian.can_create_post?(topic)).to eq(false)
+
+        # Updating slow_mode touches topic so Guardian memoization stays fresh
+        fresh_guardian = user.guardian
+        expect(fresh_guardian.can_create_post?(topic)).to eq(false)
+        freeze_time(1.minute.from_now) do
+          slow_mode.update!(allowed_group_ids: [])
+          expect(fresh_guardian.can_create_post?(topic.reload)).to eq(true)
+        end
+
+        # Group destroy cleans up allowed_group_ids
+        slow_mode.update!(allowed_group_ids: [group.id])
+        group.destroy!
+        expect(slow_mode.reload.allowed_group_ids).to eq([])
+
+        # ClearSlowMode job clears topic_slow_mode and publishes MessageBus reload
+        timer =
+          Fabricate(
+            :topic_timer,
+            topic:,
+            status_type: TopicTimer.types[:clear_slow_mode],
+            execute_at: 1.minute.ago,
+          )
+        messages =
+          MessageBus.track_publish("/topic/#{topic.id}") do
+            Jobs::ClearSlowMode.new.execute(topic_timer_id: timer.id)
+          end
+        expect(topic.reload.slow_mode_seconds).to eq(0)
+        expect(topic.topic_slow_mode).to be_nil
+        expect(messages.map(&:data)).to contain_exactly(reload_topic: true)
       end
     end
   end

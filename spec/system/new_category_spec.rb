@@ -13,7 +13,8 @@ describe "New Category" do
     category_page.visit_new_category
     form.field("name").fill_in("New Category")
     expect(form.field("description_mode")).to have_value("simple")
-    find(".d-editor-input.ProseMirror").send_keys("A category for **new topics**.")
+    expect(page).to have_no_content(I18n.t("js.category.description_mode.topic_after_create"))
+    composer.rich_editor.send_keys("A category for **new topics**.")
     category_page.save_settings
 
     expect(page).to have_current_path(%r{\A/c/new-category/\d+\z})
@@ -27,11 +28,13 @@ describe "New Category" do
     expect(composer.category_chooser).to have_selected_name("New Category")
   end
 
-  it "opens the About topic after creating a category in Topic mode" do
+  it "takes the creator to the About topic when they choose it for the description" do
     category_page.visit_new_category
     form.field("name").fill_in("New Category")
     form.field("description_mode").select("topic")
+    expect(form).to have_no_field_with_name("simple_description")
     expect(page).to have_content(I18n.t("js.category.description_mode.topic_after_create"))
+    expect(page).to have_no_content(I18n.t("js.category.description_mode.topic_help"))
 
     category_page.save_settings
 

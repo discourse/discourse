@@ -249,8 +249,8 @@ register_html_builder("server:before-head-close", &event_schema_markup)
 register_html_builder("server:before-head-close-crawler", &event_schema_markup)
 
 after_initialize do
-  UserOption.prepend DiscourseEvents::UserOptionExtension
-  UserUpdater::OPTION_ATTR.push(:event_reminder_preference)
+  reloadable_patch { UserOption.prepend DiscourseEvents::UserOptionExtension }
+  register_editable_user_option(:event_reminder_preference)
   add_to_serializer(:user_option, :event_reminder_preference) { object.event_reminder_preference }
 
   if respond_to?(:register_discourse_workflows_node)
@@ -314,7 +314,9 @@ after_initialize do
   require_relative "jobs/regular/discourse_post_event/warm_event_onebox"
   require_relative "jobs/regular/discourse_post_event/warm_livestream_onebox"
   require_relative "jobs/regular/discourse_post_event/warm_recording_onebox"
+  require_relative "jobs/regular/discourse_post_event/refresh_event_oneboxes"
   require_relative "jobs/regular/discourse_post_event/publish_livestream_chat_transcript"
+  require_relative "jobs/onceoff/backfill_event_oneboxes"
   require_relative "lib/discourse_events/events/chat_channel_sync"
   require_relative "lib/discourse_events/events/email_renderer"
   require_relative "lib/discourse_events/events/excerpt"
@@ -322,6 +324,7 @@ after_initialize do
   require_relative "lib/discourse_events/events/agenda"
   require_relative "lib/discourse_events/events/onebox_data"
   require_relative "lib/discourse_events/events/onebox_occurrence"
+  require_relative "lib/discourse_events/events/stored_onebox_policy"
   require_relative "lib/discourse_events/events/parser"
   require_relative "lib/discourse_events/events/validator"
   require_relative "lib/discourse_events/events/export_csv_controller_extension"
@@ -391,12 +394,14 @@ after_initialize do
     where(id: SiteSetting.discourse_post_event_allowed_on_groups_map)
   end
 
-  TopicView.on_preload do |topic_view|
-    if SiteSetting.discourse_post_event_enabled
-      topic_view.instance_variable_set(
-        :@posts,
-        topic_view.posts.includes(event: [:image_upload, :event_dates, { event_hosts: :user }]),
-      )
+  reloadable_patch do
+    TopicView.on_preload do |topic_view|
+      if SiteSetting.discourse_post_event_enabled
+        topic_view.instance_variable_set(
+          :@posts,
+          topic_view.posts.includes(event: [:image_upload, :event_dates, { event_hosts: :user }]),
+        )
+      end
     end
   end
 
@@ -431,16 +436,18 @@ after_initialize do
     end,
   ) { DiscourseEvents::Events::EventSerializer.new(object.event, scope: scope, root: false) }
 
-  TopicView.on_preload do |topic_view|
-    if SiteSetting.discourse_post_event_enabled
-      # always set the store (even when empty) and avoid a per-post query for every post in the topic
-      topic_view.set_preloaded_post_data(
-        :event_oneboxes,
-        DiscourseEvents::Events::OneboxData.build(
-          posts: topic_view.posts,
-          guardian: topic_view.guardian,
-        ),
-      )
+  reloadable_patch do
+    TopicView.on_preload do |topic_view|
+      if SiteSetting.discourse_post_event_enabled
+        # always set the store (even when empty) and avoid a per-post query for every post in the topic
+        topic_view.set_preloaded_post_data(
+          :event_oneboxes,
+          DiscourseEvents::Events::OneboxData.build(
+            posts: topic_view.posts,
+            guardian: topic_view.guardian,
+          ),
+        )
+      end
     end
   end
 
@@ -523,7 +530,7 @@ after_initialize do
   end
 
   add_preloaded_topic_list_custom_field DiscourseEvents::Events::TOPIC_POST_EVENT_STARTS_AT
-  CategoryList.preloaded_topic_custom_fields << DiscourseEvents::Events::TOPIC_POST_EVENT_STARTS_AT
+  add_preloaded_category_list_topic_custom_field DiscourseEvents::Events::TOPIC_POST_EVENT_STARTS_AT
 
   add_to_serializer(
     :topic_view,
@@ -557,7 +564,7 @@ after_initialize do
   ) { object.event_starts_at }
 
   add_preloaded_topic_list_custom_field DiscourseEvents::Events::TOPIC_POST_EVENT_ENDS_AT
-  CategoryList.preloaded_topic_custom_fields << DiscourseEvents::Events::TOPIC_POST_EVENT_ENDS_AT
+  add_preloaded_category_list_topic_custom_field DiscourseEvents::Events::TOPIC_POST_EVENT_ENDS_AT
 
   add_to_serializer(
     :topic_view,
@@ -589,7 +596,7 @@ after_initialize do
   ) { object.event_ends_at }
 
   add_preloaded_topic_list_custom_field DiscourseEvents::Events::TOPIC_POST_EVENT_ALL_DAY
-  CategoryList.preloaded_topic_custom_fields << DiscourseEvents::Events::TOPIC_POST_EVENT_ALL_DAY
+  add_preloaded_category_list_topic_custom_field DiscourseEvents::Events::TOPIC_POST_EVENT_ALL_DAY
 
   add_to_serializer(
     :topic_view,
@@ -649,7 +656,7 @@ after_initialize do
 
   register_post_custom_field_type(DiscourseEvents::CALENDAR_CUSTOM_FIELD, :string)
   register_post_custom_field_type(DiscourseEvents::GROUP_TIMEZONES_CUSTOM_FIELD, :json)
-  TopicView.default_post_custom_fields << DiscourseEvents::GROUP_TIMEZONES_CUSTOM_FIELD
+  topic_view_post_custom_fields_allowlister { [DiscourseEvents::GROUP_TIMEZONES_CUSTOM_FIELD] }
 
   register_user_custom_field_type(DiscourseEvents::HOLIDAY_CUSTOM_FIELD, :boolean)
 
@@ -903,6 +910,12 @@ after_initialize do
     ids
   end
 
+  on(:site_setting_changed) do |name|
+    if DiscourseEvents::Events::StoredOneboxPolicy::SETTINGS.include?(name)
+      Jobs.enqueue(:refresh_event_oneboxes)
+    end
+  end
+
   on(:site_setting_changed) do |name, old_val, new_val|
     next if name != :discourse_post_event_allowed_custom_fields
 
@@ -970,7 +983,7 @@ after_initialize do
   register_notification_consolidation_plan(reminders_consolidation_plan)
   register_notification_consolidation_plan(invitation_consolidation_plan)
 
-  Report.add_report("currently_away") do |report|
+  add_report("currently_away") do |report|
     group_filter = report.filters.dig(:group) || Group::AUTO_GROUPS[:staff]
     report.add_filter("group", type: "group", default: group_filter)
 

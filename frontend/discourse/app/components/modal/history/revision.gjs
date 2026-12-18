@@ -1,19 +1,69 @@
 import Component from "@glimmer/component";
+import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import DSegmentedControl from "discourse/components/d-segmented-control";
 import PluginOutlet from "discourse/components/plugin-outlet";
+import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import lazyHash from "discourse/helpers/lazy-hash";
+import DButton from "discourse/ui-kit/d-button";
+import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
-import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default class Revision extends Component {
+  @service capabilities;
   @service site;
   @service siteSettings;
+
+  get contentOptions() {
+    return ["rendered", "raw"].map((value) => ({
+      value,
+      label: i18n(`post.revisions.displays.${value}`),
+      class: `revision-display__${value}`,
+    }));
+  }
+
+  get layoutOptions() {
+    return ["unified", "split"].map((value) => ({
+      value,
+      label: i18n(`post.revisions.displays.${value}`),
+      class: `revision-display__${value}`,
+      icon: value === "unified" ? "far-square" : "table-columns",
+    }));
+  }
+
+  get layoutLabel() {
+    return i18n(
+      `post.revisions.displays.${this.args.isUnified ? "unified" : "split"}`
+    );
+  }
+
+  get layoutTitle() {
+    return i18n("post.revisions.displays.current_layout", {
+      layout: this.layoutLabel,
+    });
+  }
+
+  @action
+  selectContent(value) {
+    this.args.setContent(value === "raw");
+  }
+
+  @action
+  selectLayout(value) {
+    this.args.setLayout(value === "unified");
+  }
+
+  @action
+  async selectMenuLayout(close, value) {
+    await close();
+    this.selectLayout(value);
+  }
 
   <template>
     <div id="revision">
@@ -163,61 +213,55 @@ export default class Revision extends Component {
         {{/if}}
       </div>
 
-      {{#if this.site.desktopView}}
-        <div id="display-modes">
-          <ul class="nav nav-pills">
-            <li>
-              <a
-                aria-label={{i18n "post.revisions.displays.inline.title"}}
-                class={{dConcatClass
-                  "inline-mode"
-                  (if (eq @viewMode "inline") "active")
-                }}
-                href
-                title={{i18n "post.revisions.displays.inline.title"}}
-                {{on "click" @displayInline}}
-              >
-                {{dIcon "far-square"}}
-                {{i18n "post.revisions.displays.inline.button"}}
-              </a>
-            </li>
-            <li>
-              <a
-                aria-label={{i18n "post.revisions.displays.side_by_side.title"}}
-                class={{dConcatClass
-                  "side-by-side-mode"
-                  (if (eq @viewMode "side_by_side") "active")
-                }}
-                href
-                title={{i18n "post.revisions.displays.side_by_side.title"}}
-                {{on "click" @displaySideBySide}}
-              >
-                {{dIcon "table-columns"}}
-                {{i18n "post.revisions.displays.side_by_side.button"}}
-              </a>
-            </li>
-            <li>
-              <a
-                aria-label={{i18n
-                  "post.revisions.displays.side_by_side_markdown.title"
-                }}
-                class={{dConcatClass
-                  "side-by-side-markdown-mode"
-                  (if (eq @viewMode "side_by_side_markdown") "active")
-                }}
-                href
-                title={{i18n
-                  "post.revisions.displays.side_by_side_markdown.title"
-                }}
-                {{on "click" @displaySideBySideMarkdown}}
-              >
-                {{dIcon "table-columns"}}
-                {{i18n "post.revisions.displays.side_by_side_markdown.button"}}
-              </a>
-            </li>
-          </ul>
-        </div>
-      {{/if}}
+      <div class="revision-display" id="display-modes">
+        <DSegmentedControl
+          @items={{this.contentOptions}}
+          @label="post.revisions.displays.content"
+          @name="revision-content"
+          @onSelect={{this.selectContent}}
+          @value={{if @isRaw "raw" "rendered"}}
+        />
+        {{#if this.capabilities.viewport.sm}}
+          <DSegmentedControl
+            @items={{this.layoutOptions}}
+            @label="post.revisions.displays.layout"
+            @name="revision-layout"
+            @onSelect={{this.selectLayout}}
+            @value={{if @isUnified "unified" "split"}}
+          />
+        {{else}}
+          <DMenu
+            @identifier="revision-layout"
+            @inline={{true}}
+            @title={{this.layoutTitle}}
+            @triggerClass="btn-default revision-display__layout-trigger"
+          >
+            <:trigger>{{this.layoutLabel}} {{dIcon "angle-down"}}</:trigger>
+            <:content as |menu|>
+              <DDropdownMenu as |dropdown|>
+                {{#each this.layoutOptions as |option|}}
+                  <dropdown.item>
+                    <DButton
+                      class={{option.class}}
+                      @action={{fn
+                        this.selectMenuLayout
+                        menu.close
+                        option.value
+                      }}
+                      @ariaPressed={{eq
+                        option.value
+                        (if @isUnified "unified" "split")
+                      }}
+                      @icon={{option.icon}}
+                      @translatedLabel={{option.label}}
+                    />
+                  </dropdown.item>
+                {{/each}}
+              </DDropdownMenu>
+            </:content>
+          </DMenu>
+        {{/if}}
+      </div>
     </div>
   </template>
 }

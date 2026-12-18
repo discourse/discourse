@@ -82,7 +82,7 @@ export default class FormTemplateFieldWrapper extends Component {
     if (this.args.content) {
       // Content used when no id exists yet
       // (i.e. previewing while creating a new template)
-      this.#loadTemplate(this.args.content);
+      this.#loadTemplate(this.args.content, this.args.translations);
     } else if (this.args.id) {
       this.#fetchTemplate(this.args.id);
     }

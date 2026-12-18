@@ -49,7 +49,7 @@ after_initialize do
 
   SeedFu.fixture_paths << Rails.root.join("plugins/discourse-solved/db/fixtures").to_s
 
-  UserUpdater::OPTION_ATTR.push(:notify_on_solved)
+  register_editable_user_option(:notify_on_solved)
   add_to_serializer(:user_option, :notify_on_solved) { object.notify_on_solved }
 
   reloadable_patch do
@@ -81,21 +81,23 @@ after_initialize do
   if SiteSetting.solved_enabled
     register_category_list_topics_preloader_associations(solved_topic_answer_preload)
     register_topic_preloader_associations(solved_topic_answer_preload)
-    Search.custom_topic_eager_load { [solved_topic_answer_preload] }
+    register_search_topic_eager_load { [solved_topic_answer_preload] }
   end
 
-  TopicView.on_preload do |topic_view|
-    next unless SiteSetting.solved_enabled
+  reloadable_patch do
+    TopicView.on_preload do |topic_view|
+      next unless SiteSetting.solved_enabled
 
-    solved = topic_view.topic.solved
-    next unless solved
+      solved = topic_view.topic.solved
+      next unless solved
 
-    ActiveRecord::Associations::Preloader.new(
-      records: [solved],
-      associations: {
-        topic_answers: [{ post: :user }, :accepter],
-      },
-    ).call
+      ActiveRecord::Associations::Preloader.new(
+        records: [solved],
+        associations: {
+          topic_answers: [{ post: :user }, :accepter],
+        },
+      ).call
+    end
   end
 
   register_preloaded_category_custom_fields(DiscourseSolved::ENABLE_ACCEPTED_ANSWERS_CUSTOM_FIELD)
@@ -163,7 +165,7 @@ after_initialize do
     result[:html] if result.success?
   end
 
-  Report.add_report("accepted_solutions", admin_only_related_items: true) do |report|
+  add_report("accepted_solutions", admin_only_related_items: true) do |report|
     report.data = []
 
     accepted_solutions =

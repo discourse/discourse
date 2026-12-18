@@ -37,20 +37,13 @@ class Admin::FormTemplatesController < Admin::AdminController
     params.require(:name)
     params.require(:template)
 
-    template = FormTemplate.new
-    template.save_with_localizations!(template_params, localization_changes)
+    template = FormTemplate.create!(template_params)
     render_serialized(template, AdminFormTemplateSerializer, root: "form_template")
   end
 
   def show
-    templates = FormTemplate.all
-    templates = templates.includes(:localizations) if SiteSetting.content_localization_enabled
-    render_serialized(
-      templates.find(params[:id]),
-      AdminFormTemplateSerializer,
-      root: "form_template",
-      include_localizations: SiteSetting.content_localization_enabled,
-    )
+    template = FormTemplate.find(params[:id])
+    render_serialized(template, AdminFormTemplateSerializer, root: "form_template")
   end
 
   def edit
@@ -59,7 +52,14 @@ class Admin::FormTemplatesController < Admin::AdminController
 
   def update
     template = FormTemplate.find(params[:id])
-    template.save_with_localizations!(template_params, localization_changes)
+    template.assign_attributes(template_params)
+
+    if template.template_changed? && !params[:confirm_translation_removal] && template.valid?
+      removals = template.translation_removals
+      return render json: { translation_removals: removals }, status: :conflict if removals.present?
+    end
+
+    template.save!
     render_serialized(template, AdminFormTemplateSerializer, root: "form_template")
   end
 
@@ -73,57 +73,7 @@ class Admin::FormTemplatesController < Admin::AdminController
   private
 
   def template_params
-    if SiteSetting.content_localization_enabled && params.key?(:locale) && !params[:locale].nil? &&
-         !params[:locale].is_a?(String)
-      raise Discourse::InvalidParameters.new(:locale)
-    end
-
-    permitted = %i[name template output_template]
-    permitted << :locale if SiteSetting.content_localization_enabled
-    params.permit(*permitted)
-  end
-
-  def localization_changes
-    return [] if !SiteSetting.content_localization_enabled || !params.key?(:localizations)
-
-    rows = params[:localizations]
-    raise Discourse::InvalidParameters.new(:localizations) if !rows.is_a?(Array)
-
-    changes = rows.map { |row| parse_localization_change(row) }
-    ids = changes.filter_map { |change| change[:id] }
-    locales = changes.filter_map { |change| change[:locale] }
-    if ids.uniq != ids || locales.uniq != locales
-      raise Discourse::InvalidParameters.new(:localizations)
-    end
-
-    changes
-  end
-
-  def parse_localization_change(row)
-    invalid = Discourse::InvalidParameters.new(:localizations)
-    raise invalid if !row.is_a?(ActionController::Parameters)
-
-    id =
-      if row.key?(:id)
-        value = row[:id]
-        raise invalid if !value.is_a?(Integer) && !value.is_a?(String)
-        parsed = Integer(value.to_s, 10)
-        raise invalid if parsed <= 0
-        parsed
-      end
-
-    if row[:_destroy] == true
-      raise invalid if id.nil?
-      return { id:, _destroy: true }
-    end
-
-    if !row[:locale].is_a?(String) || !row[:translations].is_a?(ActionController::Parameters)
-      raise invalid
-    end
-
-    { id:, locale: row[:locale], translations: row[:translations].to_unsafe_h }
-  rescue ArgumentError
-    raise invalid
+    params.permit(:name, :template, :output_template)
   end
 
   def ensure_form_templates_enabled

@@ -1,8 +1,6 @@
-import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import BotRoleKeyAuditLink from "discourse/admin/components/bot-role-key-audit-link";
-import StaffActions from "discourse/admin/components/staff-actions";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -13,234 +11,243 @@ import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
+function wrapParts(value) {
+  return value.split(/(?<=_)(?=[^_])/);
+}
+
+const LogFilter = <template>
+  <DButton
+    class="staff-logs__filter"
+    ...attributes
+    @action={{fn @filter @value}}
+    @display="link"
+    @translatedTitle={{@value}}
+  >
+    <span>{{#each (wrapParts @value) as |part|}}{{part}}<wbr />{{/each}}</span>
+  </DButton>
+</template>;
+
+const LogUser = <template>
+  <div class="d-table__value-wrapper" ...attributes>
+    <LinkTo @model={{@user}} @route="adminUser">
+      {{#let
+        (i18n "admin.user.show_admin_profile_for_user" username=@user.username)
+        as |label|
+      }}
+        {{dAvatar @user imageSize="tiny" alt=label title=label loading="lazy"}}
+      {{/let}}
+    </LinkTo>
+    <LogFilter @filter={{@filter}} @value={{@user.username}} />
+  </div>
+</template>;
+
+const LogContext = <template>
+  {{#if (or @item.context @item.bot_role_key_audit)}}
+    <div class="context staff-logs__content" ...attributes>
+      <b>{{i18n "admin.logs.staff_actions.context"}}:</b>
+      {{#if @item.bot_role_key_audit}}
+        <div class="staff-logs__key-audit">{{@item.context}}</div>
+        {{#if @item.bot_role_key_audit.count}}
+          <BotRoleKeyAuditLink @audit={{@item.bot_role_key_audit}}>{{i18n
+              "admin.bot_roles.view_audited_keys"
+            }}</BotRoleKeyAuditLink>
+        {{/if}}
+      {{else if (eq @item.action_name "upcoming_change_toggled")}}
+        {{trustHTML @item.context}}
+      {{else}}
+        {{@item.context}}
+      {{/if}}
+    </div>
+  {{/if}}
+</template>;
+
 export default <template>
   <div class="staff-action-logs-controls">
-    <div class="staff-action-logs-controls__left">
-      {{#if @controller.filtersExists}}
-        <div class="staff-action-logs-filters">
+    {{#if @controller.filtersExists}}
+      <div
+        class="staff-action-logs-controls__filters staff-action-logs-filters"
+      >
+        <DButton
+          class="clear-filters filter btn-default"
+          @action={{@controller.resetFilters}}
+          @label="admin.logs.staff_actions.clear_filters"
+        />
+        {{#each @controller.activeFilters as |filter|}}
           <DButton
-            class="clear-filters filter btn-default"
-            @action={{@controller.clearAllFilters}}
-            @label="admin.logs.staff_actions.clear_filters"
+            class="filter btn-default"
+            @action={{fn @controller.clearFilter filter.key}}
+            @suffixIcon="xmark"
+            @translatedLabel={{i18n
+              "admin.logs.staff_actions.active_filter"
+              label=(i18n filter.label)
+              value=filter.value
+            }}
+            @translatedTitle={{filter.value}}
           />
-          {{#if @controller.actionFilter}}
-            <DButton
-              class="filter btn-default"
-              @action={{fn @controller.clearFilter "actionFilter"}}
-              @suffixIcon="xmark"
-              @translatedLabel={{concat
-                (i18n "admin.logs.action")
-                ": "
-                @controller.actionFilter
-              }}
-            />
-          {{/if}}
-          {{#if @controller.filters.acting_user}}
-            <DButton
-              class="filter btn-default staff-action-logs-filters__staff-user"
-              @action={{fn @controller.clearFilter "acting_user"}}
-              @suffixIcon="xmark"
-              @translatedLabel={{concat
-                (i18n "admin.logs.staff_actions.staff_user")
-                ": "
-                @controller.filters.acting_user
-              }}
-              @translatedTitle={{@controller.filters.acting_user}}
-            />
-          {{/if}}
-          {{#if @controller.filters.target_user}}
-            <DButton
-              class="filter btn-default"
-              @action={{fn @controller.clearFilter "target_user"}}
-              @suffixIcon="xmark"
-              @translatedLabel={{concat
-                (i18n "admin.logs.staff_actions.target_user")
-                ": "
-                @controller.filters.target_user
-              }}
-            />
-          {{/if}}
-          {{#if @controller.filters.subject}}
-            <DButton
-              class="filter btn-default"
-              @action={{fn @controller.clearFilter "subject"}}
-              @suffixIcon="xmark"
-              @translatedLabel={{concat
-                (i18n "admin.logs.staff_actions.subject")
-                ": "
-                @controller.filters.subject
-              }}
-            />
-          {{/if}}
-        </div>
-      {{else}}
+        {{/each}}
+      </div>
+    {{else}}
+      <div class="staff-action-logs-controls__filters">
         {{i18n "admin.logs.staff_actions.filter"}}
         <ComboBox
           @content={{@controller.userHistoryActions}}
           @id="staff-action-logs-action-filter"
           @onChange={{@controller.filterActionIdChanged}}
           @options={{hash none="admin.logs.staff_actions.all"}}
-          @value={{@controller.filterActionId}}
-        />
-      {{/if}}
-
-      <div class="date-filter-container">
-        <DDateTimeInputRange
-          @from={{@controller.startDate}}
-          @onChange={{@controller.onChangeDateRange}}
-          @showFromTime={{false}}
-          @showToTime={{false}}
-          @to={{@controller.endDate}}
         />
       </div>
-    </div>
+    {{/if}}
 
-    <div class="staff-action-logs-controls__right">
-      <DButton
-        class="btn-default export-staff-action-logs"
-        @action={{@controller.exportStaffActionLogs}}
-        @icon="download"
-        @label="admin.export_csv.button_text"
-      />
-    </div>
+    <DDateTimeInputRange
+      class="staff-action-logs-controls__dates"
+      @from={{@controller.startDate}}
+      @onChange={{@controller.onChangeDateRange}}
+      @showFromTime={{false}}
+      @showToTime={{false}}
+      @to={{@controller.endDate}}
+    />
+
+    <DButton
+      class="btn-default export-staff-action-logs"
+      @action={{@controller.exportStaffActionLogs}}
+      @icon="download"
+      @label="admin.export_csv.button_text"
+    />
   </div>
 
-  <div class="clearfix"></div>
-
-  <StaffActions>
+  {{#if @controller.model.content}}
     <DLoadMore
-      @action={{@controller.loadMore}}
-      @isLoading={{@controller.initialModelLoading}}
+      class="staff-logs__container"
+      @action={{@controller.model.loadMore}}
+      @enabled={{@controller.model.canLoadMore}}
+      @isLoading={{@controller.model.loadingMore}}
     >
-      {{#if @controller.model.content}}
-        <table class="table staff-logs grid">
-          <thead>
-            <th>{{i18n "admin.logs.staff_actions.staff_user"}}</th>
-            <th>{{i18n "admin.logs.action"}}</th>
-            <th>{{i18n "admin.logs.staff_actions.subject"}}</th>
-            <th>{{i18n "admin.logs.staff_actions.when"}}</th>
-            <th>{{i18n "admin.logs.staff_actions.details"}}</th>
-            <th>{{i18n "admin.logs.staff_actions.context"}}</th>
-          </thead>
-          <tbody>
-            {{#each @controller.model.content as |item|}}
-              <tr class="admin-list-item" data-user-history-id={{item.id}}>
-                <td class="staff-users">
-                  <div class="staff-user">
-                    {{#if item.acting_user}}
-                      <LinkTo @model={{item.acting_user}} @route="adminUser">
-                        {{dAvatar item.acting_user imageSize="tiny"}}
-                      </LinkTo>
-                      <DButton
-                        class="staff-user__filter"
-                        @action={{fn
-                          @controller.filterByStaffUser
-                          item.acting_user
-                        }}
-                        @display="link"
-                        @translatedLabel={{item.acting_user.username}}
-                        @translatedTitle={{item.acting_user.username}}
-                      />
-                    {{else}}
-                      <span
-                        class="deleted-user"
-                        title={{i18n "admin.user.deleted"}}
-                      >
-                        {{dIcon "trash-can"}}
-                      </span>
-                    {{/if}}
-                  </div>
-                </td>
-                <td class="col value action">
-                  <a
-                    href
-                    {{on "click" (fn @controller.filterByAction item)}}
-                  >{{item.actionName}}</a>
-                </td>
-                <td class="col value subject">
-                  <div class="subject">
+      <table class="d-table staff-logs">
+        <thead class="d-table__header">
+          <tr class="d-table__row">
+            <th class="d-table__header-cell --user" scope="col">{{i18n
+                "admin.logs.staff_actions.staff_user"
+              }}</th>
+            <th class="d-table__header-cell --action" scope="col">{{i18n
+                "admin.logs.action"
+              }}</th>
+            <th class="d-table__header-cell --subject" scope="col">{{i18n
+                "admin.logs.staff_actions.subject"
+              }}</th>
+            <th class="d-table__header-cell" scope="col">{{i18n
+                "admin.logs.staff_actions.details"
+              }}</th>
+            <th class="d-table__header-cell --when" scope="col">{{i18n
+                "admin.logs.staff_actions.when"
+              }}</th>
+          </tr>
+        </thead>
+        <tbody class="d-table__body">
+          {{#each @controller.model.content as |item|}}
+            <tr class="d-table__row" data-user-history-id={{item.id}}>
+              <td class="d-table__cell --overview staff-user">
+                {{#if item.acting_user}}
+                  <LogUser
+                    @filter={{fn @controller.filterBy "acting_user"}}
+                    @user={{item.acting_user}}
+                  />
+                {{else}}
+                  <span title={{i18n "admin.user.deleted"}}>
+                    {{dIcon "trash-can"}}
+                    <span class="sr-only">{{i18n "admin.user.deleted"}}</span>
+                  </span>
+                {{/if}}
+              </td>
+              <td class="d-table__cell --detail">
+                <span class="d-table__mobile-label">{{i18n
+                    "admin.logs.action"
+                  }}</span>
+                <DButton
+                  class="staff-logs__filter"
+                  @action={{fn @controller.filterByAction item}}
+                  @display="link"
+                  @translatedLabel={{item.actionName}}
+                />
+              </td>
+              {{#if (or item.target_user item.subject)}}
+                <td class="d-table__cell --detail">
+                  <span class="d-table__mobile-label">{{i18n
+                      "admin.logs.staff_actions.subject"
+                    }}</span>
+                  <div class="staff-logs__content">
                     {{#if item.target_user}}
-                      <LinkTo
-                        @model={{item.target_user}}
-                        @route="adminUser"
-                      >{{dAvatar item.target_user imageSize="tiny"}}</LinkTo>
-                      <a
-                        href
-                        {{on
-                          "click"
-                          (fn @controller.filterByTargetUser item.target_user)
-                        }}
-                      >{{item.target_user.username}}</a>
+                      <LogUser
+                        @filter={{fn @controller.filterBy "target_user"}}
+                        @user={{item.target_user}}
+                      />
                     {{/if}}
                     {{#if item.subject}}
-                      <a
-                        href
-                        title={{item.subject}}
-                        {{on
-                          "click"
-                          (fn @controller.filterBySubject item.subject)
-                        }}
-                      >{{item.subject}}</a>
+                      <LogFilter
+                        @filter={{fn @controller.filterBy "subject"}}
+                        @value={{item.subject}}
+                      />
                     {{/if}}
                   </div>
                 </td>
-                <td class="col value created-at">{{dAgeWithTooltip
-                    item.created_at
-                  }}</td>
-                <td
-                  class="col value details
-                    {{if
-                      (eq item.action_name 'api_key_update')
-                      '--api-key-update'
-                    }}"
-                >
+              {{else}}
+                <td class="d-table__cell --empty"></td>
+              {{/if}}
+              {{#if
+                (or
+                  item.formattedDetails
+                  item.useCustomModalForDetails
+                  item.useModalForDetails
+                  item.context
+                  item.bot_role_key_audit
+                )
+              }}
+                <td class="d-table__cell --detail details">
+                  <span class="d-table__mobile-label">{{i18n
+                      "admin.logs.staff_actions.details"
+                    }}</span>
                   <div>
-                    {{trustHTML item.formattedDetails}}
+                    {{#if item.formattedDetails}}
+                      <div class="staff-logs__content">{{trustHTML
+                          item.formattedDetails
+                        }}</div>
+                    {{/if}}
                     {{#if item.useCustomModalForDetails}}
-                      <a
-                        href
-                        {{on
-                          "click"
-                          (fn @controller.showCustomDetailsModal item)
-                        }}
-                      >{{dIcon "circle-info"}}
-                        {{i18n "admin.logs.staff_actions.show"}}</a>
+                      <DButton
+                        class="staff-logs__show"
+                        @action={{fn @controller.showCustomDetailsModal item}}
+                        @display="link"
+                        @icon="circle-info"
+                        @label="admin.logs.staff_actions.show_changes"
+                      />
                     {{/if}}
                     {{#if item.useModalForDetails}}
-                      <a
-                        href
-                        {{on "click" (fn @controller.showDetailsModal item)}}
-                      >{{dIcon "circle-info"}}
-                        {{i18n "admin.logs.staff_actions.show"}}</a>
+                      <DButton
+                        class="staff-logs__show"
+                        @action={{fn @controller.showDetailsModal item}}
+                        @display="link"
+                        @icon="circle-info"
+                        @label="admin.logs.staff_actions.show"
+                      />
                     {{/if}}
+                    <LogContext @item={{item}} />
                   </div>
                 </td>
-                <td class="col value context">
-                  {{#if item.bot_role_key_audit}}
-                    <div class="staff-actions__key-audit">{{item.context}}</div>
-                    {{#if item.bot_role_key_audit.count}}
-                      <BotRoleKeyAuditLink
-                        @audit={{item.bot_role_key_audit}}
-                      >{{i18n
-                          "admin.bot_roles.view_audited_keys"
-                        }}</BotRoleKeyAuditLink>
-                    {{/if}}
-                  {{else if (@controller.showHtmlSafeContext item)}}
-                    {{trustHTML item.context}}
-                  {{else}}
-                    {{item.context}}
-                  {{/if}}
-                </td>
-              </tr>
-            {{/each}}
-          </tbody>
-        </table>
-      {{else if (not @controller.model.loadingMore)}}
-        {{i18n "search.no_results"}}
-      {{/if}}
-      <DConditionalLoadingSpinner
-        @condition={{@controller.model.loadingMore}}
-      />
+              {{else}}
+                <td class="d-table__cell --empty"></td>
+              {{/if}}
+              <td class="d-table__cell --when">
+                <span class="sr-only">{{i18n
+                    "admin.logs.staff_actions.when"
+                  }}</span>
+                {{dAgeWithTooltip item.created_at}}
+              </td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
     </DLoadMore>
-  </StaffActions>
+  {{else if (not @controller.model.loadingMore)}}
+    {{i18n "search.no_results"}}
+  {{/if}}
+  <DConditionalLoadingSpinner @condition={{@controller.model.loadingMore}} />
 </template>

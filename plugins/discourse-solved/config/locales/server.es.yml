@@ -48,7 +48,6 @@ es:
     solved_add_schema_markup: "Añade el marcado del esquema de QAPage al HTML."
     enable_solved_tags: "Etiquetas que permitirán a los usuarios seleccionar soluciones."
     prioritize_solved_topics_in_search: "Prioriza los temas resueltos en los resultados de búsqueda."
-    enable_support_category_type_setup: "Activa la opción del tipo de categoría «Soporte» durante la configuración de creación de categorías."
     enable_solved_shared_issues: "Añade un botón «A mí también» a los temas sin resolver de las categorías de soporte, que permite a los miembros indicar que tienen el mismo problema y suscribirse a las notificaciones sobre la solución del tema."
     show_who_marked_solved: "Mostrar quién ha marcado el tema como resuelto. Esto se indica en la primera publicación del tema y en la publicación de respuesta en una descripción emergente."
     keywords:

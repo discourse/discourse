@@ -66,6 +66,7 @@ class Group < ActiveRecord::Base
   before_destroy :cache_group_users_for_destroyed_event, prepend: true
   after_destroy :expire_cache
   after_destroy :clear_acls
+  after_destroy :remove_from_topic_slow_modes
   after_save :destroy_deletions
   after_save :update_primary_group
   after_save :update_title
@@ -94,6 +95,10 @@ class Group < ActiveRecord::Base
 
   def clear_acls
     Jobs.enqueue(:cleanup_acls_for_deleted, group_id: id)
+  end
+
+  def remove_from_topic_slow_modes
+    TopicSlowMode.remove_group!(id)
   end
 
   validate :name_format_validator
@@ -1017,7 +1022,7 @@ class Group < ActiveRecord::Base
   end
 
   def staff?
-    STAFF_GROUPS.include?(name.to_sym)
+    STAFF_GROUPS.any? { |group| AUTO_GROUPS[group] == id }
   end
 
   def self.member_of(groups, user)

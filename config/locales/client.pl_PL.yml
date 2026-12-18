@@ -1637,6 +1637,9 @@ pl_PL:
           muted_tags_instructions: "Użytkownicy nie będą powiadamiani o nowych tematach z tymi tagami i nie pojawią się one w najnowszych."
         logs:
           title: "Logi"
+          all_actions: "Wszystkie działania"
+          filter_subject: "Filtruj według tematu…"
+          no_results: "Brak dzienników pasujących do tych filtrów."
           when: "Kiedy"
           action: "Akcja"
           acting_user: "Użytkownik odpowiedzialny"
@@ -3354,6 +3357,7 @@ pl_PL:
       logging_in_as: Logowanie jako %{email}
       confirm_button: Dokończ logowanie
     code_login:
+      login_title: "Zaloguj się za pomocą kodu"
       email_label: "E-mail"
       continue_button: "Kontynuuj"
       check_your_email: "Sprawdź swoją pocztę e-mail"
@@ -3363,7 +3367,7 @@ pl_PL:
       resend_countdown: "Wyślij ponownie kod (%{count}s)"
       code_resent: "Wysłaliśmy nowy kod."
       use_different_email: "Użyj innego adresu e-mail"
-      use_password_instead: "Zamiast tego zaloguj się za pomocą hasła"
+      use_password_instead: "Zamiast tego użyj hasła"
       email_me_code: "Wyślij mi na e-mail jednorazowy kod logowania"
       signup_title: "Utwórz swoje konto"
       signup_email_instructions: "Podaj swój adres e-mail, aby dołączyć do tej społeczności."
@@ -3943,7 +3947,20 @@ pl_PL:
         title: "Nie zapomniałeś/łaś dodać odbiorców?"
         body: "Aktualnie ta wiadomość będzie wysłana tylko do ciebie!"
       slow_mode:
-        error: "Ten temat jest w trybie powolnym. Opublikowałeś już niedawno post; możesz napisać kolejny za %{timeLeft}."
+        title: "Włączony jest tryb powolny"
+        can_post_status: "Możesz teraz publikować wpisy."
+        can_post_detail: "Po wykonaniu tej czynności będziesz musiał odczekać %{duration} , aby móc ponownie wysłać wiadomość."
+        cooldown_status: "Możesz ponownie zamieścić wpis pod adresem %{time}."
+        cooldown_detail: "Kontynuuj pisanie, Twój szkic został zapisany."
+        restricted_status: "Tylko członkowie %{groups} mogą teraz odpowiedzieć."
+        restricted_status_certain_groups: "Tylko wybrane grupy mogą teraz odpowiadać."
+        restricted_detail: "Twój szkic został zapisany na wypadek, gdyby coś się zmieniło."
+        reply_in: "Odpowiedz w %{countdown}"
+        cooldown_tooltip: "Możesz ponownie zamieścić wpis pod adresem %{time}"
+        restricted_tooltip: "Tylko członkowie %{groups} mogą odpowiadać, gdy włączony jest tryb powolny"
+        restricted_tooltip_certain_groups: "Tylko niektóre grupy mogą odpowiadać, gdy włączony jest tryb powolny"
+        posted_toast_title: "Odpowiedź wysłana"
+        posted_toast_message: "Tryb powolny jest włączony. Możesz znowu pisać tutaj: %{time}."
       user_not_seen_in_a_while:
         single: "Osoba, do której piszesz, <b>%{usernames}</b>, nie była tu widziana od bardzo dawna – %{time_ago}. Może nie otrzymać Twojej wiadomości. Możesz poszukać alternatywnych metod kontaktu %{usernames}."
         multiple: "Następujące osoby, do których piszesz: <b>%{usernames}</b>, nie były tu widziane od bardzo dawna - %{time_ago}. Mogą one nie otrzymać Twojej wiadomości. Możesz poszukać innych metod kontaktu z nimi."
@@ -4287,6 +4304,7 @@ pl_PL:
       select_all: "Wybierz wszystko"
       clear_all: "Wyczyść wszystkie"
       too_short: "Wyszukiwana fraza jest zbyt krótka."
+      request_failed: "Wystąpił problem z wczytaniem wyników wyszukiwania. Spróbuj ponownie."
       open_advanced: "Otwórz wyszukiwanie zaawansowane"
       clear_search: "Wyczyść wyszukiwanie"
       sort_or_bulk_actions: "Sortuj lub zbiorczo wybierz wyniki"
@@ -5002,29 +5020,89 @@ pl_PL:
       deleted: "Temat został usunięty"
       slow_mode_update:
         title: "Tryb powolny"
-        select: "Użytkownicy mogą publikować w tym temacie tylko raz na:"
-        description: "Aby promować przemyślaną dyskusję w popularnych lub spornych dyskusjach, użytkownicy muszą poczekać przed ponownym opublikowaniem odpowiedzi w tym temacie."
+        subtitle: "Zwolnij tempo w gorącym lub szybko zmieniającym się temacie. Personel nie będzie miał na to wpływu."
+        post_once_every: "Publikuj raz na"
+        ends: "Koniec"
+        ends_never_help: "Pozostaje widoczne, dopóki moderator nie wyłączy go."
+        ends_at_help: "Wyłącza <strong>%{date}</strong>."
+        limit_groups_title: "Ogranicz liczbę osób, które mogą odpowiadać"
+        limit_groups_description: "Tylko członkowie tych grup mogą publikować. Wszyscy inni nadal mogą czytać i polubić wpisy. Zespół zawsze może odpowiedzieć."
+        limit_groups_placeholder: "Wybierz grupy…"
+        limit_groups_required: "Wybierz co najmniej jedną grupę."
+        show_notice_title: "Pokaż powiadomienie"
+        show_notice_description: "Wyjaśnij, dlaczego temat został spowolniony. Informacja jest wyświetlana na górze tematu."
         enable: "Włącz"
         update: "Aktualizuj"
-        enabled_until: "Włączone do:"
-        remove: "Wyłącz"
-        hours: "Godziny:"
-        minutes: "Minuty:"
-        seconds: "Sekundy:"
+        turn_off: "Wyłącz tryb powolny"
+        hours: "godzin"
+        minutes: "minut"
+        invalid_duration: "Wprowadź czas trwania wynoszący co najmniej 1 minutę."
+        invalid_end_time: "Wybierz przyszłą datę i godzinę."
         durations:
           10_minutes: "10 minut"
           15_minutes: "15 minut"
           30_minutes: "30 minut"
-          45_minutes: "45 minut"
           1_hour: "1 godzina"
           2_hours: "2 godziny"
           4_hours: "4 godziny"
           8_hours: "8 godzin"
           12_hours: "12 godzin"
           24_hours: "24 godziny"
-          custom: "Niestandardowy czas trwania"
+          custom: "Niestandardowe…"
+        ends_options:
+          never: "Do momentu wyłączenia"
+          later_today: "Później dzisiaj"
+          tomorrow: "Jutro"
+          two_days: "Za dwa dni"
+          next_week: "Następny tydzień"
+          two_weeks: "Za dwa tygodnie"
+          next_month: "Następny miesiąc"
+          custom: "Wybierz datę i godzinę…"
       slow_mode_notice:
-        duration: "Proszę odczekać %{duration} pomiędzy wpisami w tym temacie"
+        title: "Włączony jest tryb powolny"
+        edit: "Edytuj"
+        edit_title: "Edytuj tryb wolny"
+        remove_title: "Wyłącz tryb wolny"
+        one_post_every: "Jeden wpis co %{duration}"
+        members_can_reply: "Członkowie %{groups} mogą odpowiadać"
+        certain_groups_can_reply: "Niektóre grupy mogą odpowiadać"
+        until_turned_off: "Do momentu wyłączenia"
+        ends_on: "Kończy się %{date}"
+        heading: "Tryb wolny: jeden wpis co %{duration}"
+        staff_detail_unrestricted_forever: "Działa, dopóki się tego nie wyłączy. Personel nie jest objęty."
+        staff_detail_unrestricted_until: "Kończy się %{date}. Personel nie jest objęty."
+        staff_detail_restricted_forever: "Członkowie %{groups} mogą odpowiadać. Włączone do momentu wyłączenia. Personel nie jest objęty."
+        staff_detail_restricted_until: "Członkowie %{groups} mogą odpowiadać. Koniec %{date}. Personel nie jest objęty."
+        staff_detail_certain_groups_forever: "Niektóre grupy mogą odpowiedzieć. Włączony aż do wyłączenia. Personel nie jest objęty."
+        staff_detail_certain_groups_until: "Niektóre grupy mogą odpowiadać. Koniec %{date}. Personel nie jest objęty."
+        member_can_post_detail: "Możesz teraz publikować wpisy."
+        cooldown_heading: "Możesz ponownie opublikować w %{time}"
+        cooldown_detail: "Włączony jest tryb powolny: jeden wpis co %{duration}."
+        restricted_heading: "Tylko członkowie %{groups} mogą odpowiadać, gdy włączony jest tryb powolny"
+        restricted_heading_certain_groups: "Tylko niektóre grupy mogą odpowiadać, gdy włączony jest tryb powolny"
+        restricted_detail: "Nadal możesz czytać wpisy, je polubić i zgłaszać."
+        units:
+          minute:
+            one: "minuta"
+            few: "%{count} minut"
+            many: "%{count} minuty"
+            other: "%{count} minuty"
+          hour:
+            one: "godzina"
+            few: "%{count} godziny"
+            many: "%{count} godzin"
+            other: "%{count} godzin"
+          hours_label:
+            one: "%{count} godzina"
+            few: "%{count} godziny"
+            many: "%{count} godzin"
+            other: "%{count} godzin"
+          minutes_label:
+            one: "%{count} minuta"
+            few: "%{count} minut"
+            many: "%{count} minuty"
+            other: "%{count} minuty"
+          hours_and_minutes: "%{hours} %{minutes}"
       topic_status_update:
         title: "Timer tematów"
         save: "Ustaw czas"
@@ -5739,15 +5817,15 @@ pl_PL:
           edit_post: "Edytuj wpis"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Pokaż opublikowaną wersję wraz z elementami dodanymi i usuniętymi w treści."
-            button: "HTML"
-          side_by_side:
-            title: "Pokaż wersje opublikowane do porównania obok siebie."
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Pokaż porównanie źródeł w formie tekstowej obok siebie"
-            button: "Źródło"
+          content: "Treść"
+          layout: "Układ"
+          current_layout: "Układ: %{layout}"
+          rendered: "Sformatowany"
+          raw: "Źródło"
+          unified: "Ujednolicony"
+          split: "Obok siebie"
+          before: "Przed"
+          after: "Po"
       raw_email:
         displays:
           raw:
@@ -5892,6 +5970,15 @@ pl_PL:
         groups_required: "Wybierz co najmniej jedną grupę dla tego trybu zatwierdzania."
       name: "Nazwa kategorii"
       name_and_style: "Nazwa kategorii i styl"
+      description_mode:
+        topic: "O temacie"
+        simple: "Krótki opis"
+        topic_help: "Pierwszy akapit tematu „O mnie” stanowi krótki opis kategorii. Pozostałą część możesz wykorzystać na szczegółowe wskazówki, obrazy lub inne elementy tematu."
+        topic_after_create: "Po utworzeniu kategorii otwiera się nowy, przypięty temat „O tej kategorii”, który możesz edytować. Pierwszy akapit stanowi krótki opis kategorii. Pozostałą część możesz wykorzystać na szczegółowe wytyczne, obrazy lub inne elementy tematu."
+        topic_after_save: "Po zapisaniu kategorii Discourse tworzy przypięty temat „O tej kategorii”, który możesz edytować. Pierwszy akapit staje się krótkim opisem kategorii. Pozostałą część możesz wykorzystać na szczegółowe wytyczne, obrazy lub inne elementy tematu."
+        edit_topic: "Edytuj temat „O nas”"
+        editor_label: "Opis kategorii"
+        placeholder: "Napisz krótki opis swojej kategorii…"
       choose_style: "Wybierz styl kategorii (aktualnie %{style})"
       choose_style_with_icon: "Wybierz styl kategorii (aktualnie ikona %{name})"
       choose_style_with_emoji: "Wybierz styl kategorii (aktualnie emoji %{name})"
@@ -5927,11 +6014,9 @@ pl_PL:
       change_in_category_topic: "Edytuj opis"
       latest_topics: "Ostatnie tematy"
       view_all_topics: "Wyświetl wszystkie tematy (%{number})"
-      description_updated: "Opis zaktualizowano"
-      description_expand: "Pokaż więcej"
-      description_collapse: "Pokaż mniej"
       already_used: "Ten kolor jest używany przez inną kategorię"
       color_palette: "Paleta kolorów"
+      text_color_palette: "Paleta kolorów tekstu"
       security: "Bezpieczeństwo"
       security_add_group: "Dodaj grupę"
       permissions:
@@ -6175,6 +6260,8 @@ pl_PL:
         many: "%{count} jeszcze"
         other: "%{count} jeszcze"
     topic_statuses:
+      slow_mode:
+        help: "Włączony jest tryb wolny"
       warning:
         help: "To jest oficjalne ostrzeżenie."
       bookmarked:
@@ -7072,7 +7159,6 @@ pl_PL:
         forum:
           label: Forum
       back_to_forum: "Powrót do forum"
-      back_to_admin: "Powrót do panelu administracyjnego"
       filter_links: "Filtruj linki..."
       clear_filter: "Wyczyść filtr"
       no_results:
@@ -8100,8 +8186,8 @@ pl_PL:
               title: "Ustawienia serwera"
               header_description: "Skonfiguruj ustawienia wiadomości e-mail wysyłanych do członków."
             preview_summary:
-              title: "Podgląd podsumowania"
-              header_description: "Podgląd treści zestawienia wysyłanego e-mailem do nieaktywnych użytkowników"
+              title: "Podgląd wiadomości e-mail"
+              header_description: "Podgląd wiadomości e-mail wychodzących przy użyciu wybranego użytkownika i języka"
             advanced_test:
               title: "Zaawansowany test"
               header_description: "Zobacz, jak Discourse przetwarza otrzymane wiadomości e-mail"
@@ -8153,7 +8239,7 @@ pl_PL:
           header_description: "Wtyczki wzbogacają Twoją społeczność o dodatkowe funkcje. Poniżej znajdziesz zarówno wtyczki preinstalowane, jak i niestandardowe."
         api_keys:
           title: "Klucze API"
-          header_description: "Funkcja kluczy API umożliwia bezpieczną integrację Discourse z systemami zewnętrznymi i automatyzację działań. Administratorzy mogą tworzyć klucze z określonymi zakresami, aby kontrolować dostęp do zasobów i poufnych danych. Zakresy ograniczają funkcjonalność, zapewniając większe bezpieczeństwo."
+          header_description: "Zarządzaj kluczami dostępu do zewnętrznego interfejsu API."
           keywords: "token|zakres"
         webhooks:
           title: "Webhooki"
@@ -8877,7 +8963,7 @@ pl_PL:
         no_custom_groups: "Utwórz nową niestandardową grupę"
       api_keys:
         title: "Klucze API"
-        description: "Funkcja kluczy API umożliwia bezpieczną integrację Discourse z systemami zewnętrznymi i automatyzację działań. Administratorzy mogą tworzyć klucze o określonych zakresach, aby kontrolować dostęp do zasobów i wrażliwych danych. Zakresy ograniczają funkcjonalność, zapewniając zwiększone bezpieczeństwo."
+        description: "Zarządzaj kluczami dostępu do zewnętrznego interfejsu API."
         add: "Dodaj klucz API"
         edit: "Edytuj"
         save: "Zapisz"
@@ -8893,9 +8979,16 @@ pl_PL:
         delete: Usuń bezpowrotnie
         no_api_keys: "Nie masz jeszcze żadnych kluczy API."
         filtered_by_username: "Wyświetlanie kluczy API dla %{username}"
+        filtered_by_uses_default: "Aktywne klucze korzystające z domyślnej listy adresów IP"
         show_all: "Pokaż wszystkie klucze"
         no_keys_for_user: "Brak kluczy API dla tego konta."
+        no_keys_using_default: "Żaden aktywny klucz nie korzysta z domyślnej listy adresów IP."
         load_more: "Załaduj więcej kluczy"
+        ip_access:
+          title: "Dostęp IP"
+          any: "Dowolny"
+          restricted: "Ograniczone"
+          blocked: "Zablokowany"
       api:
         generate_master: "Generuj główny klucz API"
         none: "Nie ma teraz aktywnych kluczy API."
@@ -8924,6 +9017,41 @@ pl_PL:
         single_user: "Pojedynczy użytkownik"
         user_placeholder: Wprowadź nazwę użytkownika
         description_placeholder: Do czego będzie używany ten klucz?
+        allowed_ips: Dozwolone adresy IP
+        ip:
+          title: "Dostęp IP"
+          site: "Domyślny na stronie"
+          only: "Tylko określone adresy IP"
+          extend: "Domyślna witryna + określone adresy IP"
+          block: "Zablokuj wszystkie żądania"
+          default_label: "Domyślny na stronie:"
+          edit_default: "Edytuj domyślne"
+          required: "Dodaj adres IP lub zakres CIDR."
+          any: "Dowolny adres IP"
+          blocked: "Wszystkie żądania zostały zablokowane."
+          confirm_site: "Czy zastąpić adresy IP tego klucza domyślnymi adresami witryny?"
+          save_site: "Użyj domyślnej witryny"
+          confirm_create_blocked: "Strona domyślnie blokuje wszystkie żądania. Czy mimo to utworzyć ten klucz?"
+          create_blocked: "Utwórz zablokowany klucz"
+          invalid: "Nieprawidłowa lista. Wszystkie żądania zablokowane."
+          repair: "Zablokowano z powodu nieprawidłowego wpisu. Edytuj listę lub wybierz domyślną witrynę."
+          default_empty_blocked: "Domyślnie witryna jest pusta. Wszystkie żądania są zablokowane."
+          default_invalid_blocked: "Domyślna wartość witryny jest nieprawidłowa. Wszystkie żądania zostały zablokowane."
+          default_empty_own_only: "Domyślnie pole witryny jest puste. Obowiązują tylko adresy IP tego klucza."
+          default_invalid_own_only: "Domyślna wartość witryny jest nieprawidłowa. Obowiązują tylko adresy IP tego klucza."
+          unrestricted_default: "Domyślnie dozwolone są wszystkie adresy IP. Wybierz „Tylko określone adresy IP”, aby ograniczyć dostęp."
+          unrestricted_entries: "Zakresy te dopuszczają wszystkie adresy IP."
+          combined_any: "Razem zakresy te dopuszczają dowolny adres IP."
+          entries:
+            one: "%{count} wpis"
+            few: "%{count} wpisy"
+            many: "%{count} wpisów"
+            other: "%{count} wpisów"
+          confirm_blocked: "Spowoduje to zatrzymanie wszystkich żądań wykorzystujących ten klucz."
+          confirm_any: "Umożliwi to wysyłanie żądań z dowolnego adresu IP."
+          save_blocked: "Zablokuj wszystkie żądania"
+          save_any: "Zezwól na wszystkie adresy IP"
+          saved: "Zaktualizowano dostęp IP"
         save: Zapisz
         new_key: Nowy klucz
         revoked: Unieważniono
@@ -8942,14 +9070,12 @@ pl_PL:
           expires_at: Wygasa dnia
           timezone: "Czas podany jest w Twojej lokalnej strefie czasowej (%{zone})"
           future: Wybierz datę i godzinę w przyszłości.
-          never_warning: Ten klucz będzie działał, dopóki nie zostanie unieważniony. Ustaw datę ważności, aby wyciekły lub zapomniany klucz przestał działać automatycznie.
+          never_warning: Klucz ten pozostaje aktywny aż do jego odwołania.
         delete: Usuń bezpowrotnie
-        not_shown_again: Ten klucz nie będzie ponownie wyświetlany. Upewnij się, że wykonałeś/łaś kopię, zanim przejdziesz dalej.
+        not_shown_again: Skopiuj ten klucz teraz. Nie zobaczysz go już więcej.
         continue: Kontynuuj
         scopes:
-          description: |
-            Korzystanie z interfejsu API o określonym zakresie umożliwia bardziej szczegółowe dostosowywanie uprawnień.
-            Możesz określić, które parametry będą dozwolone. Użyj przecinków, aby oddzielić wiele wartości.
+          description: "Wybierz punkty końcowe i parametry opcjonalne. Oddziel wartości przecinkami."
           title: Zakresy
           one_or_more: Należy wybrać co najmniej jeden zakres.
           granular: Ograniczony
@@ -9791,6 +9917,19 @@ pl_PL:
           footer:
             text: "Stopka"
             title: "Podstawowy kod HTML do renderowania na dole strony"
+          email: "E-mail"
+          email_header_text:
+            text: "Tekst nagłówka"
+            title: "Opcjonalny nagłówek wiadomości e-mail w postaci zwykłego tekstu. Pozostaw puste, aby uzyskać tekst z nagłówka HTML. Klucze tłumaczeniowe są zastępowane automatycznie."
+          email_footer_text:
+            text: "Tekst stopki"
+            title: "Opcjonalna stopka e-maila w formacie zwykłego tekstu. Pozostaw puste pole, aby uzyskać tekst ze stopki HTML. Klucze tłumaczenia i adres URL do wypisania się z subskrypcji zostaną zastąpione automatycznie."
+          email_header:
+            text: "Nagłówek wiadomości e-mail"
+            title: "Podstawowy kod HTML, który będzie wyświetlany na górze wszystkich wychodzących wiadomości e-mail. Link do wypisania się z subskrypcji i wszelkie klucze tłumaczenia motywu zostaną zastąpione automatycznie."
+          email_footer:
+            text: "Stopka wiadomości e-mail"
+            title: "Podstawowy kod HTML, który będzie wyświetlany na dole wszystkich wychodzących wiadomości e-mail. Link do wypisania się z subskrypcji i wszelkie klucze tłumaczenia motywu zostaną zastąpione automatycznie."
           embedded_scss:
             text: "Osadzony CSS"
             title: "CSS, który należy uwzględnić, gdy komentarze Discourse są osadzone w innej witrynie"
@@ -9969,13 +10108,16 @@ pl_PL:
           reset_confirm: "Czy na pewno chcesz zresetować do domyślnego %{fieldName} i stracić wszystkie zmiany?"
           save_error_with_reason: "Twoje zmiany nie zostały zapisane. %{error}"
           instructions: "Dostosuj szablon, w którym renderowane są wszystkie wiadomości e-mail w formacie HTML, i nadaj mu styl za pomocą CSS."
+          theme_fields_git_guidance: "W przypadku motywu zainstalowanego z Gita, edytuj pliki email/header.html i email/footer.html w repozytorium. Opcjonalne pliki email/header.txt i email/footer.txt zastępują wersje tekstowe."
+          theme_fields_description: "Nagłówek i stopka wiadomości e-mail są dostarczane przez domyślny motyw witryny i wstawiane za pomocą symboli zastępczych w tym szablonie HTML."
+          theme_fields_edit: "Edytuj nagłówek i stopkę wiadomości e-mail w %{themeName}"
       email:
         title: "E-maile"
         description: "Dostosuj szablony używane do tworzenia wiadomości e-mail, wyświetl podgląd podsumowania wiadomości e-mail, które zostaną wysłane, i przeglądaj dzienniki wiadomości e-mail."
         settings: "Ustawienia"
         templates: "Szablony"
         templates_title: "Szablony e-mail"
-        preview_digest: "Podgląd podsumowania"
+        preview_digest: "Podgląd wiadomości e-mail"
         advanced_test:
           title: "Zaawansowany test"
           desc: "Zobacz, jak Discourse przetwarza otrzymane e-maile. Aby móc poprawnie przetworzyć wiadomość e-mail, wklej poniżej całą oryginalną wiadomość e-mail."
@@ -10001,7 +10143,34 @@ pl_PL:
         send_test: "Wyślij e-mail testowy"
         sent_test: "wysłany!"
         delivery_method: "Metoda dostawy"
-        preview_digest_desc: "Podgląd treści zestawienia wysyłanego e-mailem do nieaktywnych użytkowników."
+        preview_digest_desc: "Podgląd wiadomości e-mail wychodzących przy użyciu wybranego użytkownika i języka."
+        preview_type: "Typ wiadomości"
+        preview_types:
+          digest: "Podsumowanie"
+          password_reset: "Link do resetowania hasła"
+          password_reset_code: "Kod resetowania hasła"
+          email_login_code: "Kod logowania e-mail"
+          signup: "Aktywacja konta"
+          activation_reminder: "Przypomnienie o aktywacji konta"
+          email_login: "Link do logowania e-mail"
+          admin_login: "Link do logowania administratora"
+          account_created: "Konto utworzone"
+          confirm_new_email: "Potwierdź nowy adres e-mail"
+          test_email: "E-mail testowy"
+          template: "Szablon: %{name}"
+        preview_saved_template: "Podgląd zapisanego szablonu"
+        preview_user_locale: "Wybrany język użytkownika"
+        preview_theme: "Motyw marki"
+        preview_default_theme: "Domyślny na stronie"
+        preview_stale: "Wybór został zmieniony. Odśwież podgląd przed wysłaniem."
+        preview_missing_translations:
+          one: "Brak klucza tłumaczenia motywu: %{keys}"
+          few: "Brak kluczy tłumaczenia motywu: %{keys}"
+          many: "Brak kluczy tłumaczenia motywu: %{keys}"
+          other: "Brak kluczy tłumaczenia motywu: %{keys}"
+        preview_locale: "Podgląd języka"
+        template_preview_notice: "Podgląd szablonów pozostawia tokeny zastępcze nierozwiązane. Linki, dynamiczna zawartość i specjalistyczny kod HTML mogą różnić się od wysłanych wiadomości."
+        preview_subject: "Temat"
         refresh: "Odśwież"
         send_digest_label: "Wyślij ten wynik do:"
         send_digest: "Wyślij"
@@ -10011,7 +10180,7 @@ pl_PL:
         text: "text"
         html_preview: "Podgląd zawartości wiadomości e-mail"
         last_seen_user: "Ostatnio widziany użytkownik:"
-        no_result: "Brak wyników przy przetwarzaniu. "
+        no_result: "Podgląd jest niedostępny."
         reply_key: "Klucz odpowiedzi"
         post_link_with_smtp: "Szczegóły poczty i SMTP"
         skipped_reason: "Pomiń powód"
@@ -10081,6 +10250,7 @@ pl_PL:
           filter: "Filtr:"
           title: "Działania personelu"
           clear_filters: "Pokaż wszystko"
+          active_filter: "%{label}: %{value}"
           staff_user: "Użytkownik"
           target_user: "Wskazany użytkownik"
           subject: "Temat"
@@ -10089,7 +10259,8 @@ pl_PL:
           details: "Szczegóły"
           previous_value: "Poprzedni"
           new_value: "Nowy"
-          show: "Pokaż"
+          show: "Pokaż szczegóły"
+          show_changes: "Pokaż zmiany"
           scheduled_duration: "Zaplanowany czas trwania"
           scheduled_expiry: "Planowany termin wygaśnięcia"
           indefinite: "Nieokreślony"
@@ -10097,15 +10268,27 @@ pl_PL:
           no_previous: "Nie ma wcześniejszej wartości."
           deleted: "Nie ma nowej wartości. Zapis został usunięty."
           filter_date_time: "Filtruj datę i godzinę"
+          api_key_allowed_ips: "Dozwolone adresy IP"
+          api_key_allowed_ips_default: "Domyślny na stronie"
+          api_key_allowed_ips_none: "Brak"
           actions:
             permanently_delete_post_revisions: "trwale usuń wersje wpisu"
+            mcp_access_rule_updated: "Zaktualizuj regułę dostępu MCP"
+            mcp_access_rule_deleted: "Usuń regułę dostępu MCP"
+            mcp_authorization_revoked: "Odwołaj autoryzację MCP"
+            mcp_client_created: "Utwórz klienta MCP OAuth"
             mcp_client_updated: "aktualizacja klienta MCP OAuth"
+            mcp_client_trust_updated: "Zmiana statusu zaufania klienta MCP OAuth"
+            mcp_primitives_updated: "Zaktualizuj możliwości MCP"
+            mcp_primitive_emergency_block_updated: "Blokowanie lub odblokowywanie możliwości MCP"
+            create_user: "Utwórz użytkownika"
             delete_user: "usunięcie użytkownika"
             create_bot: "Utwórz bota"
             change_bot_interactivity: "Zmień interaktywność bota"
             change_trust_level: "zmiana poziomu zaufania"
             change_username: "zmień nazwę użytkownika"
             change_site_setting: "zmiana ustawień serwisu"
+            update_site_setting_localizations: "Zaktualizuj tłumaczenia ustawień witryny"
             change_theme: "Zmień motyw"
             delete_theme: "Usuń motyw"
             change_site_text: "zmiana tekstu serwisu"
@@ -10136,6 +10319,7 @@ pl_PL:
             revoke_moderation: "cofnąć moderację"
             backup_create: "Wykonaj kopię zapasową"
             deleted_tag: "usunięty tag"
+            update_dashboard_sections: "Aktualizuj sekcje pulpitu administracyjnego"
             update_directory_columns: "zaktualizuj kolumny katalogu"
             deleted_unused_tags: "usunięto nieużywane tagi"
             created_tag: "utworzono tag"
@@ -10227,6 +10411,7 @@ pl_PL:
             upcoming_change_toggled: "nadchodząca zmiana przełączona"
             upcoming_change_available: "nadchodząca zmiana dostępna"
             change_site_setting_groups: "zmień grupy ustawień witryny"
+            discourse_id_register: "Zarejestruj witrynę za pomocą identyfikatora Discourse"
             discourse_id_regenerate_credentials: "wygeneruj ponownie dane uwierzytelniające Discourse ID"
             configure_category_type: "skonfiguruj typ kategorii"
             unconfigure_category_type: "usuń konfigurację typu kategorii"
@@ -10344,6 +10529,12 @@ pl_PL:
       form_templates:
         nav_title: "Szablony"
         title: "Szablony formularzy"
+        back: "Powrót do szablonów formularzy"
+        translation_removal_confirm:
+          one: "Ta zmiana usuwa %{count} tłumaczenie (%{languages}). Tłumaczenia usuniętych pól, usuniętych opcji wyboru i zmienionych nazw opcji wyboru nie mogą zostać zachowane. Czy mimo to zapisać?"
+          few: "Ta zmiana usuwa %{count} tłumaczenia (%{languages}). Tłumaczenia usuniętych pól, usuniętych opcji wyboru i zmienionych nazw opcji wyboru nie mogą zostać zachowane. Czy mimo to zapisać?"
+          many: "Ta zmiana usuwa %{count} tłumaczeń (%{languages}). Tłumaczenia usuniętych pól, usuniętych opcji wyboru i zmienionych nazw opcji wyboru nie mogą zostać zachowane. Czy mimo to zapisać?"
+          other: "Ta zmiana usuwa %{count} tłumaczeń (%{languages}). Tłumaczenia usuniętych pól, usuniętych opcji wyboru i zmienionych nazw opcji wyboru nie mogą zostać zachowane. Czy mimo to zapisać?"
         help: "Utwórz strukturę szablonu formularza, której można używać do tworzenia nowych tematów."
         new_template: "Nowy szablon"
         list_table:
@@ -10414,6 +10605,35 @@ pl_PL:
               description: "W przypadku pól wejściowych można określić typ danych wejściowych, których należy się spodziewać (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Podgląd szablonu"
+        tabs:
+          template: "Szablon"
+          translations: "Tłumaczenia"
+        translations:
+          description: "Przetłumacz tekst, który ludzie widzą po wypełnieniu tego formularza. Każda kategoria korzystająca z tego formularza wyświetla tłumaczenia."
+          source_language: "Język oryginalny"
+          language: "Język tłumaczenia"
+          choose_language: "Wybierz język"
+          locale_progress: "%{language} (przetłumaczono %{translated} z %{total})"
+          locale_needs_review:
+            one: "%{language} (%{count} tłumaczenie wymaga przeglądu)"
+            few: "%{language} (%{count} tłumaczenia wymagają przeglądu)"
+            many: "%{language} (%{count} tłumaczeń wymaga przeglądu)"
+            other: "%{language} (%{count} tłumaczeń wymaga przeglądu)"
+          hint: "Pozostaw pole tłumaczenia puste, aby wyświetlić tekst oryginalny."
+          name_section: "Nazwa formularza"
+          kinds:
+            label: "Etykieta"
+            description: "Opis"
+            placeholder: "Symbol zastępczy"
+            none_label: "Tekst, gdy nic nie jest zaznaczone"
+            choice: "Opcja"
+          original_changed: "Oryginał uległ zmianie po przetłumaczeniu. Poprzedni oryginał brzmiał „%{previous}”. Zaktualizuj tłumaczenie lub je zachowaj."
+          keep: "Zachowaj tłumaczenie"
+          save: "Zapisz tłumaczenie"
+          saved: "Tłumaczenie zapisane"
+          preview: "Podgląd"
+          delete: "Usuń tłumaczenie"
+          delete_confirm: "Chcesz usunąć tłumaczenie tego formularza na język %{language}?"
         field_placeholders:
           validations: "tutaj wprowadź walidacje"
           id: "wpisz-id-tutaj"
@@ -11081,6 +11301,7 @@ pl_PL:
       site_settings:
         title: "Ustawienia witryny"
         description: "Skonfiguruj ustawienia swojej witryny Discourse, aby dostosować jej wygląd, funkcjonalność i wrażenia użytkownika."
+        no_category: "Brak kategorii"
         depends_on_notice:
           one: "To ustawienie jest stosowane tylko wtedy, gdy włączono %{dependencyLinks}."
           few: "To ustawienie jest stosowane tylko wtedy, gdy włączono %{dependencyLinks}."
@@ -11260,6 +11481,14 @@ pl_PL:
           already_listed: "Już na liście"
           color: "Kolor %{position}"
           new_color: "Nowy kolor"
+        ip_address_list:
+          count: "%{count} / %{max}"
+          invalid_empty: "Adres IP nie może być pusty."
+          invalid_entry: '„%{entry}” nie jest adresem IP ani zakresem CIDR.'
+          list_label: "Dozwolone adresy IP"
+          placeholder: "IP lub CIDR, np. 192.0.2.1 lub 2001:db8::/32"
+          remove_entry: "Usuń %{entry}"
+          too_many: "Limit: %{max} wpisów. Adresy grupowe z CIDR."
         json_schema:
           edit: Uruchom edytor
           modal_title: "Edytuj %{name}"
@@ -11279,6 +11508,26 @@ pl_PL:
           allowed_user_locales:
             prompt: "Użytkownicy, których zapisany język został usunięty, będą używać domyślnego języka witryny. Zapisane przez nich wybory zostaną zachowane i użyte ponownie, jeśli te języki będą później dozwolone. Czy chcesz kontynuować?"
             confirm: "Tak, zaktualizuj języki interfejsu"
+          api_key_default_allowed_ips:
+            prompt: "Zmienić domyślne ustawienia kluczy API? Adresy IP specyficzne dla kluczy nadal obowiązują."
+            prompt_with_count:
+              one: "Zmienić domyślne ustawienie dla %{count} aktywnego klucza? Adresy IP specyficzne dla klucza nadal obowiązują."
+              few: "Zmienić domyślne ustawienie dla %{count} aktywnych kluczy? Adresy IP specyficzne dla klucza nadal obowiązują."
+              many: "Zmienić domyślne ustawienie dla %{count} aktywnych kluczy? Adresy IP specyficzne dla klucza nadal obowiązują."
+              other: "Zmienić domyślne ustawienie dla %{count} aktywnych kluczy? Adresy IP specyficzne dla klucza nadal obowiązują."
+            clear: "Wyczyścić ustawienia domyślne? Tylko adresy IP ustawione dla poszczególnych kluczy będą nadal działać."
+            clear_with_count:
+              one: "Czy wyczyścić ustawienia domyślne dla %{count} aktywnego klucza? Tylko adresy IP ustawione na kluczu będą nadal działać."
+              few: "Czy wyczyścić ustawienia domyślne dla %{count} aktywnych kluczy? Tylko adresy IP ustawione na kluczu będą nadal działać."
+              many: "Czy wyczyścić ustawienia domyślne dla %{count} aktywnych kluczy? Tylko adresy IP ustawione na kluczu będą nadal działać."
+              other: "Czy wyczyścić ustawienia domyślne dla %{count} aktywnych kluczy? Tylko adresy IP ustawione na kluczu będą nadal działać."
+            open: "Czy zezwolić na używanie kluczy API domyślnych z dowolnego adresu IP?"
+            open_with_count:
+              one: "Czy zezwolić na %{count} aktywny klucz z dowolnego adresu IP?"
+              few: "Czy zezwolić na %{count} aktywne klucze z dowolnego adresu IP?"
+              many: "Czy zezwolić na %{count} aktywnych kluczy z dowolnego adresu IP?"
+              other: "Czy zezwolić na %{count} aktywnych kluczy z dowolnego adresu IP?"
+            confirm: "Aktualizuj domyślne"
           min_password_length:
             prompt: "Zamierzasz zmienić swoją politykę dotyczącą haseł. Będzie to miało wpływ na wszystkich użytkowników, którzy od tej pory będą zmieniać swoje hasła. Czy na pewno chcesz kontynuować?"
             confirm: "Tak, zaktualizuj politykę haseł"

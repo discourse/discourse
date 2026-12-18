@@ -18,6 +18,9 @@ es:
         categories:
           documentation: "Documentación"
   js:
+    category_types:
+      documentation:
+        permission_hint: "Por defecto, solo el personal puede crear nuevos temas de documentación. Usa %{settings} para cambiarlo."
     documentation:
       placement:
         section_unavailable: "La sección seleccionada está llena o ya no está disponible. Tu tema se publicará sin añadirlo a la barra lateral."
@@ -47,6 +50,7 @@ es:
         add_all: "Añadir todos los temas"
         later: "Organizar más tarde"
       simple_mode:
+        label: "Simplificar la lista de temas, usar avatares más pequeños en las publicaciones y contraer los comentarios por defecto."
         show_comments:
           one: "Mostrar %{count} comentario"
           other: "Mostrar %{count} comentarios"

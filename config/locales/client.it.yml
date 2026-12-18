@@ -2911,8 +2911,6 @@ it:
       yourself_confirm:
         title: "Hai dimenticato di aggiungere i destinatari?"
         body: "Per ora il messaggio sarà inviato solo a te stesso!"
-      slow_mode:
-        error: "Questo argomento è in modalità lenta. Hai già pubblicato qualcosa di recente, potrai scrivere di nuovo tra %{timeLeft}."
       user_not_seen_in_a_while:
         single: "La persona a cui stai inviando messaggi, <b>%{usernames}</b>, non si fa vedere qui da molto tempo: %{time_ago}. Potrebbe non ricevere il tuo messaggio. Prova a usare metodi alternativi per contattare %{usernames}."
         multiple: "Le seguenti persone a cui stai inviando messaggi: <b>%{usernames}</b>, non si fanno vedere qui da molto tempo: %{time_ago}. Potrebbero non ricevere il tuo messaggio. Prova a usare metodi alternativi per contattarli."
@@ -3498,27 +3496,43 @@ it:
       jump_reply_button: "Vai al messaggio"
       deleted: "L'argomento è stato eliminato"
       slow_mode_update:
-        select: "Gli utenti possono pubblicare in questo argomento solo una volta ogni:"
-        description: "Per promuovere discussioni ponderate in argomenti in rapida evoluzione o controversi, gli utenti devono attendere prima di pubblicare nuovamente in questo argomento."
+        limit_groups_placeholder: "Seleziona gruppi…"
         enable: "Attiva"
         update: "Aggiorna"
-        enabled_until: "Abilitato fino a:"
-        remove: "Disattiva"
-        hours: "Ore:"
-        minutes: "Minuti:"
-        seconds: "Secondi:"
+        hours: "ore"
+        minutes: "minuti"
         durations:
           10_minutes: "10 minuti"
           15_minutes: "15 minuti"
           30_minutes: "30 Minuti"
-          45_minutes: "45 Minuti"
           1_hour: "1 ora"
           2_hours: "2 Ore"
           4_hours: "4 ore"
           8_hours: "8 Ore"
           12_hours: "12 Ore"
           24_hours: "24 Ore"
-          custom: "Durata personalizzata"
+          custom: "Personalizzato…"
+        ends_options:
+          later_today: "Più tardi oggi"
+          tomorrow: "Domani"
+          next_week: "La prossima settimana"
+          next_month: "Il prossimo mese"
+      slow_mode_notice:
+        edit: "Modifica"
+        ends_on: "Termina tra %{date}"
+        units:
+          minute:
+            one: "minuto"
+            other: "%{count} minuti"
+          hour:
+            one: "ora"
+            other: "%{count} ore"
+          hours_label:
+            one: "%{count} ora"
+            other: "%{count} ore"
+          minutes_label:
+            one: "%{count} minuto"
+            other: "%{count} minuti"
       topic_status_update:
         title: "Timer Argomento"
         save: "Imposta Timer"
@@ -4074,15 +4088,8 @@ it:
           edit_post: "Modifica Messaggio"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Mostra il risultato con le aggiunte e le rimozioni in linea"
-            button: "HTML"
-          side_by_side:
-            title: "Mostra le differenze dei risultati affiancati"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Mostra le differenze nei sorgenti affiancati"
-            button: "Sorgente"
+          content: "Contenuto"
+          raw: "Sorgente"
       raw_email:
         displays:
           raw:
@@ -4197,8 +4204,6 @@ it:
       no_description: "Aggiungi una descrizione alla categoria."
       change_in_category_topic: "Modifica descrizione"
       latest_topics: "Argomenti più recenti"
-      description_expand: "Mostra altro"
-      description_collapse: "Mostra meno"
       already_used: "Questo colore è già stato usato in un'altra categoria."
       color_palette: "Schema di colori"
       security: "Sicurezza"
@@ -5632,9 +5637,6 @@ it:
             server_settings:
               title: "Impostazioni del server"
               header_description: "Configura le impostazioni per le e-mail inviate ai tuoi membri"
-            preview_summary:
-              title: "Anteprima del riepilogo"
-              header_description: "Vedi in anteprima il contenuto delle e-mail di riepilogo inviate agli utenti inattivi"
             advanced_test:
               title: "Test avanzato"
               header_description: "Scopri come Discourse elabora le e-mail ricevute"
@@ -5686,7 +5688,6 @@ it:
           header_description: "I plugin arricchiscono la tua community con funzionalità aggiuntive. Di seguito sono elencati sia i plugin preinstallati che quelli personalizzati."
         api_keys:
           title: "Chiavi API"
-          header_description: "La funzionalità delle chiavi API consente di integrare in modo sicuro Discourse con sistemi esterni e automatizzare le azioni. Gli amministratori possono creare chiavi con ambiti specifici per controllare l'accesso alle risorse e ai dati sensibili. Gli ambiti limitano la funzionalità, garantendo una maggiore sicurezza."
           keywords: "token|ambito"
         webhooks:
           title: "Webhook"
@@ -5943,7 +5944,6 @@ it:
         no_custom_groups: "Crea un nuovo gruppo personalizzato"
       api_keys:
         title: "Chiavi API"
-        description: "La funzionalità delle chiavi API consente di integrare in modo sicuro Discourse con sistemi esterni e automatizzare le azioni. Gli amministratori possono creare chiavi con ambiti specifici per controllare l'accesso alle risorse e ai dati sensibili. Gli ambiti limitano la funzionalità, garantendo una maggiore sicurezza."
         add: "Aggiungi chiave API"
         edit: "Modifica"
         save: "Salva"
@@ -5955,6 +5955,8 @@ it:
         revoked: "Revocata"
         delete: Elimina definitivamente
         no_api_keys: "Non hai ancora alcuna chiave API."
+        ip_access:
+          any: "Qualsiasi"
       api:
         generate_master: "Genera una chiave API Master"
         none: "Non ci sono chiavi API attive al momento."
@@ -5983,6 +5985,9 @@ it:
         single_user: "Utente singolo"
         user_placeholder: Inserisci nome utente
         description_placeholder: A cosa servirà questa chiave?
+        ip:
+          site: "Predefinito del sito"
+          default_label: "Predefinito del sito:"
         save: Salva
         revoked: Revocata
         expires: Scadenza
@@ -5993,12 +5998,8 @@ it:
           never: Mai
           until: "Fino a %{date}"
         delete: Elimina definitivamente
-        not_shown_again: Questa chiave non verrà più visualizzata. Assicurati di prenderne una copia prima di continuare.
         continue: Continua
         scopes:
-          description: |
-            Quando si utilizzano gli ambiti, è possibile limitare una chiave API a un set specifico di endpoint.
-            È inoltre possibile definire quali parametri saranno consentiti. Utilizzare le virgole per separare più valori.
           title: Ambiti
           one_or_more: È necessario selezionare almeno un ambito.
           granular: Granulare
@@ -6759,6 +6760,7 @@ it:
           footer:
             text: "Fondo pagina"
             title: "HTML di base da visualizzare in fondo alla pagina"
+          email: "E-mail"
           embedded_scss:
             text: "CSS incorporato"
             title: "CSS da includere quando i commenti di Discourse vengono incorporati in un altro sito"
@@ -6922,7 +6924,6 @@ it:
         settings: "Impostazioni"
         templates: "Modelli"
         templates_title: "Modelli di e-mail"
-        preview_digest: "Anteprima del riepilogo"
         advanced_test:
           title: "Test avanzato"
           desc: "Vedi come Discourse elabora le email ricevute. Per elaborare correttamente le email, devi incollare qui sotto l'intero messaggio email originale."
@@ -6948,7 +6949,10 @@ it:
         send_test: "Invia un'e-mail di prova"
         sent_test: "inviata!"
         delivery_method: "Metodo di consegna"
-        preview_digest_desc: "Vedi in anteprima il contenuto delle email riepilogative inviate agli utenti inattivi."
+        preview_types:
+          digest: "Riepilogo"
+        preview_default_theme: "Predefinito del sito"
+        preview_subject: "Oggetto"
         refresh: "Aggiorna"
         send_digest_label: "Invia questo risultato a:"
         send_digest: "Invia"
@@ -6958,7 +6962,6 @@ it:
         text: "testo"
         html_preview: "Anteprima Contenuto Email"
         last_seen_user: "Ultimo utente visto:"
-        no_result: "Nessun risultato trovato per il riepilogo. "
         reply_key: "Chiave di risposta"
         post_link_with_smtp: "Dettagli posta e SMTP"
         skipped_reason: "Salta il motivo"
@@ -7036,13 +7039,15 @@ it:
           details: "Dettagli"
           previous_value: "Precedente"
           new_value: "Nuovo"
-          show: "Mostra"
           modal_title: "Dettagli"
           no_previous: "Non c'è un valore precedente."
           deleted: "Nessun nuovo valore. Il registro è stato cancellato."
           filter_date_time: "Filtra data e ora"
+          api_key_allowed_ips_default: "Predefinito del sito"
+          api_key_allowed_ips_none: "Nessuna"
           actions:
             permanently_delete_post_revisions: "elimina definitivamente le revisioni dei messaggi"
+            create_user: "Crea utente"
             delete_user: "cancella l'utente"
             change_trust_level: "cambia livello di attendibilità"
             change_username: "cambia nome utente"
@@ -7324,6 +7329,15 @@ it:
               description: "Per i campi di input, puoi specificare il tipo di input previsto (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Anteprima del modello"
+        tabs:
+          template: "Modello"
+          translations: "Traduzioni"
+        translations:
+          kinds:
+            description: "Descrizione"
+            choice: "Opzione"
+          save: "Salva la traduzione"
+          preview: "Anteprima"
         field_placeholders:
           validations: "inserisci le convalide qui"
           id: "inserisci-id-qui"
@@ -7772,6 +7786,7 @@ it:
       site_settings:
         title: "Impostazioni del sito"
         description: "Configura le impostazioni del tuo sito Discourse per personalizzarne l'aspetto, le funzionalità e l'esperienza utente."
+        no_category: "Nessuna categoria"
         discard:
           one: "Annulla modifica"
           other: "Annulla modifiche"

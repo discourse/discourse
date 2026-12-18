@@ -944,35 +944,76 @@
   &__preview-button {
     margin-left: auto;
   }
+}
 
-  &__localizations {
-    margin-bottom: 1rem;
+.form-templates__edit-header {
+  margin-bottom: var(--space-4);
+}
 
-    --expanding-text-area-min-height: 6em;
-    --expanding-text-area-max-height: 16em;
-  }
-
-  &__localization-text {
-    box-sizing: border-box;
-    inline-size: 100%;
-    font-family: monospace;
-  }
-
-  &__localization-row {
+.form-template-translations {
+  &__languages {
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    margin-bottom: 1.5rem;
   }
 
-  &__localization-controls {
+  &__language label {
+    display: block;
+    font-weight: bold;
+  }
+
+  &__hint {
+    color: var(--primary-medium);
+  }
+
+  &__group {
+    gap: var(--space-4);
+  }
+
+  // original text beside its translation; stacks on small screens
+  &__group .form-kit__field {
+    @include viewport.from(sm) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: var(--space-4);
+      width: 100%;
+
+      .form-kit__container-content {
+        width: 100%;
+      }
+    }
+  }
+
+  &__group .form-kit__container-title {
+    padding-top: var(--space-2);
+    font-weight: normal !important;
+    font-size: var(--font-0);
+    overflow-wrap: anywhere;
+  }
+
+  &__review {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--d-border-radius);
+    background: var(--highlight-low);
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
 
-    label {
-      margin: 0;
+    @include viewport.from(sm) {
+      margin-inline-start: calc(50% + var(--space-2));
+    }
+
+    span {
+      flex: 1 1 12rem;
+    }
+
+    .d-icon {
+      color: var(--danger);
     }
   }
 }

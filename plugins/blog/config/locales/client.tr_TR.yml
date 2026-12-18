@@ -34,7 +34,6 @@ tr_TR:
         edit: Düzenle
         activate: Etkinleştir
         preview: Ön izle
-        customize: Kişiselleştir
         customized_theme_name: "%{name} (özel)"
         import: İçe Aktar
         export: Dışarı Aktar
@@ -50,7 +49,7 @@ tr_TR:
           body: gövde
           author: yazar
           tags: etiketler
-        settings_button: Ayarlar
+        settings: Ayarlar
       review:
         create: Bağlantı oluştur
         copy: Kopyala
@@ -74,7 +73,11 @@ tr_TR:
       pages: Sayfa
       preview: Ön izle
       article_settings:
+        kind: Tür
         kind_page: Sayfa
+        tab_general: Genel
+        tab_seo: SEO
+      path: URL
       author: Yazar
       unpublish: Yayından kaldır
       appearance_link: Görünüm

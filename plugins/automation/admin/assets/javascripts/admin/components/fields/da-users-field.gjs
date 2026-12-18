@@ -7,12 +7,12 @@ import DAFieldLabel from "./da-field-label.gjs";
 
 export default class UsersField extends BaseField {
   @action
-  onChangeUsers(users) {
+  onChangeUsers(users, items) {
     if (isBlank(users)) {
       users = undefined;
     }
 
-    this.mutValue(users);
+    this.mutValue(users, items);
   }
 
   <template>

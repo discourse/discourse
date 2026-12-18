@@ -73,13 +73,18 @@ pt:
               label: "Responder"
     discourse_ai:
       title: "IA"
+      review_assessment:
+        show_details: "Detalhes"
+        action: "Ação"
+        outcome_spam: "Lixo Eletrónico"
+        outcome_inappropriate: "Inapropriado"
       review_bulk:
         refresh: "Atualizar"
-        columns:
-          user: "Utilizador"
-          reason: "Sinalizado como"
-          created: "Criado"
-          status: "Estado"
+      review_scan:
+        all: "Todos"
+        pagination:
+          previous: "Anterior"
+          next: "Próximo"
       copied: "Copiado"
       ai_decoded_transcript:
         type: "Tipo"
@@ -391,6 +396,13 @@ pt:
           primary: "Principal"
           relevance: "Relevância"
         primary_badge: "Principal"
+        activity:
+          posts: "Mensagens"
+          topics: "Tópicos"
+          top_topics: "Melhores tópicos"
+          participant_posts:
+            one: "%{count} mensagem"
+            other: "%{count} mensagens"
         hierarchy:
           topics_count:
             one: "%{count} tópico"

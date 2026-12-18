@@ -420,7 +420,6 @@ nb_NO:
   staff_category_description: "Privat kategori for diskusjoner blant staben. Emner er kun synlige for administratorer og moderatorer."
   category:
     topic_prefix: "Om kategorien %{category} "
-    post_template: "%{replace_paragraph}\n\nBruk de følgende avsnittene for en lengre beskrivelse, eller for å formulere retningslinjer eller regler for kategorien:\n\n- Hvorfor skal folk bruke denne kategorien? Hva er den ment for?\n\n- Hvordan skiller den seg fra de andre kategoriene vi allerede har?\n\n- Hva skal emner i denne kategorien generelt sett inneholde?\n\n- Trenger vi denne kategorien? Kan vi slå den sammen med en annen kategori eller underkategori?\n"
     errors:
       not_found: "Kategorien finnes ikke!"
       uncategorized_parent: "Ukategorisert kan ikke ha en foreldrekategori"
@@ -632,23 +631,11 @@ nb_NO:
         remove: "Dette emnet er ikke lenger et banner. Det vil ikke lenger vises øverst på hver side."
   unsubscribed:
     topic_description: "For å melde deg på %{link} igjen, bruk varslingskontrollene til høyre for eller i bunnen av emnet."
-    private_topic_description: "For å melde deg på igjen, bruk varslingskontrollene til høyre for eller i bunnen av emnet."
   unsubscribe:
     unsubscribe: "Avmeld"
-    stop_watching_topic: "Slutt å følge dette emnet, %{link}"
-    mute_topic: "Ignorer alle varslene for dette emnet, %{link}"
     unwatch_category: "Slutt å følge alle emner i %{category}"
-    mailing_list_mode: "Slå av e-postlistemodus"
     different_user_description: "Du er allerede logget inn som en annen bruker enn den vi sendte e-posten til. Vennligst logg ut eller bytt til anonym modus før du prøver igjen."
     log_out: "Logg ut"
-    digest_frequency:
-      never: "aldri"
-      every_30_minutes: "hvert 30 minutt"
-      every_hour: "hver time"
-      daily: "daglig"
-      weekly: "ukentlig"
-      every_month: "hver måned"
-      every_six_months: "hver sjette måned"
   user_api_key:
     authorize: "Autoriser"
     deny: "Avbryt"

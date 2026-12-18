@@ -9,6 +9,7 @@ RSpec.describe "Documentation category type" do
   let(:category_type_card) { PageObjects::Components::CategoryTypeCard.new }
   let(:composer) { PageObjects::Components::Composer.new }
   let(:editor) { PageObjects::Components::DocIndexEditor.new }
+  let(:permission_row) { PageObjects::Components::CategoryPermissionRow.new }
   let(:settings) { PageObjects::Components::DocCategorySettings.new }
   let(:topic_page) { PageObjects::Pages::Topic.new }
   let(:sidebar) { PageObjects::Components::DocCategorySidebar.new }
@@ -18,6 +19,28 @@ RSpec.describe "Documentation category type" do
     SiteSetting.documentation_enabled = true
     SiteSetting.documentation_index_editor = true
     sign_in(admin)
+  end
+
+  it "lets admins adjust who can create topics from the visibility hint" do
+    SiteSetting.documentation_enabled = false
+    category_page.visit_new_category
+    settings.documentation_card.click
+    settings.fill_category_name("Product docs")
+
+    hint =
+      I18n.t(
+        "js.category_types.documentation.permission_hint",
+        settings: I18n.t("js.category.show_advanced"),
+      )
+    expect(page).to have_content(hint)
+    click_link I18n.t("js.category.show_advanced")
+    expect(page).to have_current_path("/new-category/security")
+    expect(permission_row).to have_group_permission(Group[:staff].name)
+    permission_row.toggle_group_permission(Group[:everyone].name, "create")
+    editor.switch_to_general_tab
+
+    expect(page).to have_field(I18n.t("js.category.name_and_style"), with: "Product docs")
+    expect(page).to have_no_content(hint)
   end
 
   it "lets admins draft the first sidebar before enabling Documentation on save" do

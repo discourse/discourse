@@ -1,5 +1,5 @@
 import { getOwner } from "@ember/owner";
-import { click, render } from "@ember/test-helpers";
+import { clearRender, click, render } from "@ember/test-helpers";
 import { modifier } from "ember-modifier";
 import { module, test } from "qunit";
 import sinon from "sinon";
@@ -451,5 +451,50 @@ module("Integration | Component | Nested | Post", function (hooks) {
     assert
       .dom(".select-post")
       .hasText(i18n("topic.multi_select.selected_post.label"));
+  });
+
+  test("tearing down preloaded children caches them without firing tree-changed", async function (assert) {
+    const childPost = this.store.createRecord("post", {
+      id: 49,
+      post_number: 49,
+      topic: this.topic,
+      user_id: 2,
+      username: "child-user",
+      avatar_template: "/letter_avatar_proxy/v4/letter/c/25/49.png",
+      cooked: "<p>Child reply</p>",
+      created_at: "2026-01-01T00:00:00.000Z",
+      actions_summary: [],
+      direct_reply_count: 0,
+      total_descendant_count: 0,
+    });
+    this.post.setProperties({
+      direct_reply_count: 1,
+      total_descendant_count: 1,
+    });
+    this.children = [{ post: childPost, children: [] }];
+
+    const appEvents = getOwner(this).lookup("service:app-events");
+    let treeChangedCount = 0;
+    const onTreeChanged = () => treeChangedCount++;
+    appEvents.on("nested-replies:tree-changed", onTreeChanged);
+
+    try {
+      await renderComponent(this);
+      assert.dom('[data-post-id="49"]').exists("renders the preloaded child");
+
+      await clearRender();
+
+      assert.true(
+        this.fetchedChildrenCache.has("1:2"),
+        "preserves children in cache on teardown"
+      );
+      assert.strictEqual(
+        treeChangedCount,
+        0,
+        "cloaking/unmount teardown does not trigger minimap tree rebuilds"
+      );
+    } finally {
+      appEvents.off("nested-replies:tree-changed", onTreeChanged);
+    }
   });
 });

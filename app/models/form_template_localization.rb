@@ -1,12 +1,19 @@
 # frozen_string_literal: true
 
+# Stores one language of a form template. Each translated text keeps the
+# source text it was translated from, so a later source edit can be detected:
+#
+#   {
+#     "name" => { "text" => "Rapport de bug", "source" => "Bug report" },
+#     "fields" => {
+#       "platform" => {
+#         "label" => { "text" => "Plateforme", "source" => "Platform" },
+#         "choices" => { "PC" => { "text" => "Ordinateur", "source" => "PC" } },
+#       },
+#     },
+#   }
 class FormTemplateLocalization < ActiveRecord::Base
   include LocaleMatchable
-
-  COPY_KEYS = %w[label description]
-  PLACEHOLDER_TYPES = %w[input textarea composer]
-  CHOICE_TYPES = %w[dropdown multi-select]
-  NONE_LABEL_TYPES = CHOICE_TYPES + %w[tag-chooser]
 
   belongs_to :form_template, inverse_of: :localizations
 
@@ -23,77 +30,126 @@ class FormTemplateLocalization < ActiveRecord::Base
             }
   validate :validate_source_locale, :validate_translations
 
-  def translations_for(fields)
-    return {} if !translations.is_a?(Hash) || !fields.is_a?(Array)
+  def self.max_text_length
+    SiteSetting.max_form_template_content_length
+  end
 
-    fields.each_with_object({}) do |field, overlay|
-      next if !field.is_a?(Hash)
+  def entry(item)
+    entry = translations.dig(*path(item)) if translations.is_a?(Hash)
+    entry if entry.is_a?(Hash)
+  end
 
-      id = translation_key(field["id"])
-      next if id.nil?
+  def current_text(item)
+    entry = entry(item)
+    entry["text"] if entry && entry["source"] == item.source
+  end
 
-      copy = translations[id]
-      next if !copy.is_a?(Hash)
+  def store(item, text:, source:)
+    *parents, key = path(item)
+    updated = translations.is_a?(Hash) ? translations.deep_dup : {}
+    parents.inject(updated) { |node, part| node[part] ||= {} }[key] = {
+      "text" => text,
+      "source" => source,
+    }
+    self.translations = updated
+  end
 
-      field_overlay = copy_for(field, copy)
-      overlay[id] = field_overlay if field_overlay.present?
+  def remove(item)
+    *parents, key = path(item)
+    updated = translations.is_a?(Hash) ? translations.deep_dup : {}
+    parent = parents.inject(updated) { |node, part| node[part] if node.is_a?(Hash) }
+    parent.delete(key) if parent.is_a?(Hash)
+    self.translations = updated
+  end
+
+  # Keeps only entries for texts the source template still has.
+  def prune(items)
+    kept = items.filter_map { |item| [item, entry(item)] if entry(item) }
+    self.translations = {}
+    kept.each { |item, entry| store(item, text: entry["text"], source: entry["source"]) }
+  end
+
+  def entry_count
+    entries.size
+  end
+
+  def empty?
+    translations.blank? || (translations["name"].blank? && translations["fields"].blank?)
+  end
+
+  def editor_entries(items)
+    items.filter_map do |item|
+      entry = entry(item)
+      next if !entry
+
+      item
+        .as_json
+        .slice(:field_id, :attribute, :choice)
+        .merge(text: entry["text"], source: entry["source"])
     end
+  end
+
+  # Composer overlay keyed by field id. Texts whose source changed are left out.
+  def overlay(items)
+    items.each_with_object({}) do |item, overlay|
+      next if item.name?
+
+      text = current_text(item)
+      next if text.nil?
+
+      field = overlay[item.field_id] ||= {}
+      if item.choice?
+        (field["choices"] ||= {})[item.choice] = text
+      else
+        field[item.attribute] = text
+      end
+    end
+  end
+
+  def translated_name(name)
+    entry = translations["name"] if translations.is_a?(Hash)
+    entry["text"] if entry.is_a?(Hash) && entry["source"] == name
   end
 
   private
 
-  def copy_for(field, copy)
-    type = field["type"]
-    keys = COPY_KEYS.dup
-    keys << "placeholder" if PLACEHOLDER_TYPES.include?(type)
-    keys << "none_label" if NONE_LABEL_TYPES.include?(type)
-
-    overlay =
-      copy
-        .slice(*keys)
-        .select do |key, value|
-          field["attributes"].is_a?(Hash) && field["attributes"][key].present? &&
-            valid_text?(value) &&
-            (key != "description" || FormTemplateYamlValidator.safe_html?(value))
-        end
-
-    if CHOICE_TYPES.include?(type) && field["tag_group"].blank? && field["choices"].is_a?(Array) &&
-         copy["choices"].is_a?(Hash)
-      choices =
-        copy["choices"].slice(*field["choices"].filter_map { |choice| translation_key(choice) })
-      choices.select! { |_, value| valid_text?(value) }
-      overlay["choices"] = choices if choices.present?
-    end
-
-    overlay
-  end
-
-  def translation_key(value)
-    case value
-    when Float, Integer
-      browser_number_key(value.to_f)
-    when String
-      value if !value.include?("\0")
-    when TrueClass, FalseClass
-      value.to_s
-    end
-  end
-
-  # JavaScript uses decimal notation for magnitudes in [1e-6, 1e21).
-  def browser_number_key(number)
-    return if !number.finite?
-    return "0" if number.zero?
-
-    if number.abs >= 1e-6 && number.abs < 1e21
-      BigDecimal(number.to_s).to_s("F").delete_suffix(".0")
+  def path(item)
+    if item.name?
+      ["name"]
+    elsif item.choice?
+      ["fields", item.field_id, "choices", item.choice]
     else
-      mantissa, exponent = number.to_s.split("e")
-      "#{mantissa.delete_suffix(".0")}e#{exponent.sub("-0", "-")}"
+      ["fields", item.field_id, item.attribute]
     end
   end
 
-  def valid_text?(value)
-    value.is_a?(String) && value.present? && !value.include?("\0")
+  # [attribute, entry] pairs; a malformed node is returned as an invalid entry.
+  def entries
+    entries = []
+    entries << ["name", translations["name"]] if translations.key?("name")
+    fields = translations["fields"] || {}
+    return entries << ["fields", fields] if !fields.is_a?(Hash)
+
+    fields.each_value do |copy|
+      next entries << ["field", copy] if !copy.is_a?(Hash)
+
+      copy.each do |attribute, value|
+        if attribute == "choices" && value.is_a?(Hash)
+          value.each_value { |entry| entries << ["choice", entry] }
+        else
+          entries << [attribute, value]
+        end
+      end
+    end
+    entries
+  end
+
+  def valid_entry?(attribute, entry)
+    return false if !entry.is_a?(Hash)
+
+    text = entry["text"]
+    text.is_a?(String) && text.present? && !text.include?("\0") && entry["source"].is_a?(String) &&
+      (attribute != "description" || FormTemplateYamlValidator.safe_html?(text))
   end
 
   def validate_source_locale
@@ -105,66 +161,21 @@ class FormTemplateLocalization < ActiveRecord::Base
   end
 
   def validate_translations
-    if !translations.is_a?(Hash) || translations.empty?
+    if !translations.is_a?(Hash) || empty?
       errors.add(:translations, I18n.t("form_templates.errors.invalid_translations"))
       return
     end
 
-    max_length = SiteSetting.max_form_template_content_length
-    if translations.to_json.length > max_length
-      errors.add(
-        :translations,
-        :too_long,
-        message:
-          I18n.t(
-            "form_templates.errors.translations_too_long",
-            language: locale.to_s.truncate(20),
-            count: max_length,
-          ),
-      )
+    if entries.any? { |attribute, entry| !valid_entry?(attribute, entry) }
+      errors.add(:translations, I18n.t("form_templates.errors.invalid_translations"))
       return
     end
 
-    valid = translations_for(form_template&.parsed_fields)
-    paths = invalid_translation_paths(valid).take(3)
-    if paths.present?
+    if entries.sum { |_, entry| entry["text"].length } > self.class.max_text_length
       errors.add(
         :translations,
-        I18n.t(
-          "form_templates.errors.invalid_translation_paths",
-          language: locale.to_s.truncate(20),
-          paths: paths.join(", "),
-        ),
+        I18n.t("form_templates.errors.translations_too_long", count: self.class.max_text_length),
       )
-    end
-  rescue Psych::Exception
-    errors.add(:translations, I18n.t("form_templates.errors.invalid_translations"))
-  end
-
-  def invalid_translation_paths(valid)
-    Enumerator.new do |paths|
-      translations.each do |id, copy|
-        field = valid[id]
-        if !copy.is_a?(Hash) || copy.empty?
-          paths << id.to_s.truncate(40).inspect
-          next
-        end
-
-        copy.each do |key, value|
-          accepted = field&.[](key)
-          next if accepted == value && field&.key?(key)
-
-          path = "#{id.to_s.truncate(40).inspect}.#{key.to_s.truncate(40).inspect}"
-          if key == "choices" && value.is_a?(Hash) && value.present?
-            value.each do |choice, label|
-              next if accepted&.key?(choice) && accepted[choice] == label
-              paths << "#{path}.#{choice.to_s.truncate(40).inspect}"
-            end
-          else
-            paths << path
-          end
-        end
-      end
     end
   end
 end

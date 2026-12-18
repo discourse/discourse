@@ -26,26 +26,47 @@ fr:
         find_queries: "Requêtes d'exemple trouvées pour %{search}"
         run_sql: "Requête SQL exécutée"
         submit_query: "Requête générée %{name} envoyée"
+    tools:
+      catalog_names:
+        get_query: "Obtenir une requête Data Explorer"
+        run_query: "Exécuter une requête Data Explorer"
+        create_query: "Créer une requête Data Explorer"
+        update_query: "Mettre à jour une requête Data Explorer"
+        delete_query: "Supprimer une requête Data Explorer"
   discourse_data_explorer:
     admin_assistant:
-      generating: "Génération et test d'un brouillon de requête"
-      create_summary: "Enregistrer cette requête Data Explorer ?"
-      not_allowed: "Seuls les administrateurs peuvent créer des requêtes Data Explorer."
+      generating: "Génération et test d'une requête"
+      not_allowed: "Seuls les administrateurs peuvent générer des requêtes Data Explorer."
       invalid_request: "La demande de requête est vide ou trop longue. Veuillez fournir une description plus courte."
-      invalid_draft: "Cette référence de brouillon de requête est invalide, indisponible ou expirée. Veuillez générer un nouveau brouillon."
-      incomplete_draft: "Il manque le nom ou le SQL du brouillon de requête généré. Veuillez générer un nouveau brouillon."
-      requester_not_admin: "L'administrateur qui a demandé cette requête n'a plus d'accès administrateur. Veuillez demander un nouveau brouillon depuis un compte administrateur."
-      approval_required: "L'enregistrement de cette requête nécessite une approbation humaine."
-      draft_used: "Ce brouillon de requête a déjà été utilisé ou est en cours d'enregistrement. Veuillez générer un nouveau brouillon."
       generation_failed: "La requête n'a pas pu être générée. Réessayez ou précisez votre demande."
-      creation_failed: "La requête n'a pas pu être enregistrée. Aucune requête n'a été créée."
-      unavailable_prompt: "La création de requêtes Data Explorer n'est pas disponible dans cette conversation. Raison : %{reason} Lorsqu'un administrateur vous demande de créer une requête Data Explorer, indiquez-lui cette raison. Ne vous contentez pas de dire qu'il vous manque un outil ou de le renvoyer vers Data Explorer sans expliquer pourquoi."
+      unavailable_prompt: "La génération de requêtes Data Explorer n'est pas disponible dans cette conversation. Raison : %{reason} Lorsqu'un administrateur vous demande d'écrire une requête Data Explorer, indiquez-lui cette raison. Ne vous contentez pas de dire qu'il vous manque un outil et ne le renvoyez pas vers Data Explorer sans expliquer pourquoi."
       availability:
-        available: "La création de requêtes Data Explorer est disponible. L'enregistrement nécessite une approbation explicite."
-        restricted: "La création de requêtes Data Explorer n'est pas disponible sur ce site."
-        disabled: "Data Explorer ou Discourse AI est désactivé. Un administrateur doit activer les extensions requises avant de pouvoir créer des requêtes."
-        generation_disabled: "La génération de requêtes par l'IA est désactivée. Un administrateur doit l'activer avant de pouvoir créer des requêtes via le chat."
+        available: "La génération de requêtes Data Explorer est disponible. L'enregistrement nécessite une approbation explicite."
+        restricted: "La génération de requêtes Data Explorer n'est pas disponible sur ce site."
+        disabled: "Data Explorer ou Discourse AI est désactivé. Un administrateur doit activer les extensions requises avant de pouvoir générer des requêtes."
+        generation_disabled: "La génération de requêtes par IA est désactivée. Un administrateur doit l'activer avant de pouvoir générer des requêtes via le chat."
         unconfigured: "Le modèle d'IA de génération de requêtes de Data Explorer n'est pas configuré ou n'est pas utilisable."
+    agent_tools:
+      not_allowed: "Vous n'êtes pas autorisé à effectuer cette action sur les requêtes Data Explorer."
+      approval_required: "La modification d'une requête Data Explorer nécessite l'approbation d'une personne."
+      database_error: "Data Explorer n'a pas pu effectuer cette opération en raison d'une erreur de base de données."
+      no_groups: "Aucun (supprime l'accès des groupes)"
+      legacy_request: "Cette demande a été faite avant une mise à jour de Data Explorer et ne peut pas être enregistrée. Rejetez-la et posez à nouveau la question à l'assistant."
+      discourse_get_query:
+        help: "Lire une requête Data Explorer enregistrée"
+        summary: "Lire une requête Data Explorer"
+      discourse_run_query:
+        help: "Exécuter une requête Data Explorer enregistrée"
+        summary: "A exécuté une requête Data Explorer"
+      discourse_create_query:
+        help: "Enregistrer une nouvelle requête Data Explorer"
+        summary: "Enregistrer cette requête Data Explorer ?"
+      discourse_update_query:
+        help: "Modifier une requête Data Explorer enregistrée"
+        summary: "Modifier cette requête Data Explorer ?"
+      discourse_delete_query:
+        help: "Supprimer une requête Data Explorer enregistrée"
+        summary: "Supprimer cette requête Data Explorer ?"
     mcp:
       query_failed: "La requête n'a pas pu être exécutée : %{message}"
       query_not_found: "Requête introuvable"

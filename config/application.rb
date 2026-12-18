@@ -223,12 +223,7 @@ module Discourse
       Plugin.initialization_guard { Discourse.activate_plugins! }
     end
 
-    # Use discourse-fonts gem to symlink fonts and generate .scss file
-    fonts_path = File.join(config.root, "public/fonts")
-    if !File.exist?(fonts_path) || File.realpath(fonts_path) != DiscourseFonts.path_for_fonts
-      File.delete(fonts_path) if File.exist?(fonts_path)
-      Discourse::Utils.atomic_ln_s(DiscourseFonts.path_for_fonts, fonts_path)
-    end
+    Discourse::Utils.atomic_ln_s(DiscourseFonts.path_for_fonts, config.root.join("public/fonts"))
 
     require "stylesheet/manager"
     require "svg_sprite"

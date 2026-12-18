@@ -35,7 +35,6 @@ ar:
         edit: تعديل
         activate: التنشيط
         preview: معاينة
-        customize: تخصيص
         customized_theme_name: "%{name} (custom)"
         import: استيراد
         export: تصدير
@@ -51,7 +50,7 @@ ar:
           body: النص الأساسي
           author: المؤلف
           tags: الوسوم
-        settings_button: الإعدادان
+        settings: الإعدادان
       review:
         create: إنشاء رابط
         copy: نسخ
@@ -75,7 +74,11 @@ ar:
       pages: صفحتان
       preview: معاينة
       article_settings:
+        kind: النوع
         kind_page: صفحة
+        tab_general: عام
+        tab_seo: تحسين محركات البحث
+      path: عنوان URL
       author: المؤلف
       unpublish: إلغاء النشر
       appearance_link: المظهر

@@ -217,6 +217,7 @@ class ExternalUploadManager
       # FinalDestination includes the port, otherwise we will get a
       # `SignatureDoesNotMatch` error.
       include_port_in_host_header: uri.scheme == "http" && uri.port != 80,
+      total_timeout: 1.hour,
     )
   end
 end

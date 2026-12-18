@@ -96,7 +96,7 @@ es:
         help: "Asignar tema a ti mismo"
       assign_mailer:
         never: "Nunca"
-        different_users: "Solo si quien asigna y quien es asignado son diferentes usuarios"
+        different_users: "Solo cuando me lo asigne otra persona"
         always: "Siempre"
       reminders_frequency:
         description: "Frecuencia para recibir recordatorios de temas asignados."
@@ -113,6 +113,8 @@ es:
               assignable_levels:
                 title: "Quién puede asignar este grupo"
     user:
+      email_level_when_assigned:
+        label: "Enviarme un correo electrónico cuando se me asigne un tema o una publicación"
       notification_level_when_assigned:
         label: "Cuando se asigne"
         watch_topic: "Ver tema"

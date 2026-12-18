@@ -1071,7 +1071,9 @@ CREATE TABLE public.ai_reviewable_suggestions (
     negative_action_name character varying,
     outcome_detail character varying,
     custom_instructions_used boolean DEFAULT false NOT NULL,
-    reviewable_version integer
+    reviewable_version integer,
+    action_probabilities jsonb,
+    issue_probability double precision
 );
 
 
@@ -5424,7 +5426,13 @@ CREATE TABLE public.discourse_post_event_events (
     image_upload_id bigint,
     livestream boolean DEFAULT false NOT NULL,
     recording_url character varying(1000),
-    allow_anonymous_livestream boolean DEFAULT false NOT NULL
+    allow_anonymous_livestream boolean DEFAULT false NOT NULL,
+    livestream_onebox text,
+    livestream_onebox_url text,
+    livestream_onebox_policy text,
+    recording_onebox text,
+    recording_onebox_url text,
+    recording_onebox_policy text
 );
 
 
@@ -12580,6 +12588,40 @@ ALTER SEQUENCE public.topic_search_data_topic_id_seq OWNED BY public.topic_searc
 
 
 --
+-- Name: topic_slow_modes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.topic_slow_modes (
+    id bigint NOT NULL,
+    topic_id bigint NOT NULL,
+    allowed_group_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
+    notice text,
+    cooked_notice text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: topic_slow_modes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.topic_slow_modes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: topic_slow_modes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.topic_slow_modes_id_seq OWNED BY public.topic_slow_modes.id;
+
+
+--
 -- Name: topic_tags; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -14004,7 +14046,8 @@ CREATE TABLE public.user_options (
     chat_channel_list_filter_starred integer DEFAULT 0 NOT NULL,
     chat_channel_list_filter_dms integer DEFAULT 0 NOT NULL,
     event_reminder_preference integer DEFAULT 0 NOT NULL,
-    hidden_composer_toolbar_buttons character varying[] DEFAULT '{}'::character varying[] NOT NULL
+    hidden_composer_toolbar_buttons character varying[] DEFAULT '{}'::character varying[] NOT NULL,
+    email_level_when_assigned integer
 );
 
 
@@ -16971,6 +17014,13 @@ ALTER TABLE ONLY public.topic_links ALTER COLUMN id SET DEFAULT nextval('public.
 --
 
 ALTER TABLE ONLY public.topic_localizations ALTER COLUMN id SET DEFAULT nextval('public.topic_localizations_id_seq'::regclass);
+
+
+--
+-- Name: topic_slow_modes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.topic_slow_modes ALTER COLUMN id SET DEFAULT nextval('public.topic_slow_modes_id_seq'::regclass);
 
 
 --
@@ -20016,6 +20066,14 @@ ALTER TABLE ONLY public.topic_search_data
 
 
 --
+-- Name: topic_slow_modes topic_slow_modes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.topic_slow_modes
+    ADD CONSTRAINT topic_slow_modes_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: topic_tags topic_tags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -21498,6 +21556,13 @@ CREATE INDEX idx_posts_user_id_deleted_at ON public.posts USING btree (user_id) 
 --
 
 CREATE UNIQUE INDEX idx_rag_document_sources_target_url ON public.rag_document_sources USING btree (target_type, target_id, url_digest);
+
+
+--
+-- Name: idx_reviewable_scores_on_workflow_context; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_reviewable_scores_on_workflow_context ON public.reviewable_scores USING btree (context, reviewable_id) WHERE starts_with((context)::text, 'discourse_workflows:workflow:'::text);
 
 
 --
@@ -25897,6 +25962,13 @@ CREATE INDEX index_topic_search_data_on_topic_id_and_version_and_locale ON publi
 
 
 --
+-- Name: index_topic_slow_modes_on_topic_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_topic_slow_modes_on_topic_id ON public.topic_slow_modes USING btree (topic_id);
+
+
+--
 -- Name: index_topic_tags_on_tag_id_and_topic_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27387,6 +27459,15 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261218021026'),
+('20261217174640'),
+('20261217162113'),
+('20261216225114'),
+('20261216155718'),
+('20261216114454'),
+('20261215211536'),
+('20261215163826'),
+('20261215123628'),
 ('20261215055845'),
 ('20261215015105'),
 ('20261215012353'),

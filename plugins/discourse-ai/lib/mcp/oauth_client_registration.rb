@@ -54,11 +54,6 @@ module DiscourseAi
                   I18n.t("discourse_ai.mcp_servers.errors.oauth_client_registration_failed_no_id")
           end
 
-          server.store_dynamic_registration!(
-            client_id: client_id,
-            client_secret: registration["client_secret"],
-          )
-
           registration
         rescue JSON::ParserError
           raise DiscourseAi::Mcp::Client::Error,
