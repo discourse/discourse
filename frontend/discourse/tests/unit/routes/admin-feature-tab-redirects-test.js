@@ -93,6 +93,9 @@ const COVERED_PAGES = [
   "adminConfig.mcp.index",
   "adminConfig.mcp.settings",
   "adminCustomizeRobotsTxt",
+  "adminEmbedding.crawlers",
+  "adminEmbedding.index",
+  "adminEmbedding.postsAndTopics",
 ];
 
 // A route's info with its parents', as the router builds it.

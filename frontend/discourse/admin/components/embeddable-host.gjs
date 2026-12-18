@@ -71,10 +71,10 @@ export default class EmbeddableHost extends Component {
       </td>
       <td class="d-table__cell --detail">
         <div class="d-table__mobile-label">
-          {{#if @controller.embedding.embed_by_username}}
+          {{#if @embedding.embed_by_username}}
             {{i18n
               "admin.embedding.post_author_with_default"
-              author=@controller.embedding.embed_by_username
+              author=@embedding.embed_by_username
             }}
           {{else}}
             {{i18n "admin.embedding.post_author"}}
