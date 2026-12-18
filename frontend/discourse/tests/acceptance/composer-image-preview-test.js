@@ -424,6 +424,58 @@ acceptance("Composer - Image Preview", function (needs) {
         "deletes the bracketed upload instead of the following upload"
       );
   });
+
+  test("Image controls refuse ambiguous mutations on repeated uploads and edit only the chosen duplicate alt text", async function (assert) {
+    await visit("/");
+    await click("#create-topic");
+
+    const nestedDraft = [
+      "![Summit [east [morning]]|160x100](upload://summit.png)",
+      "![detail|150x100](upload://lake.png)",
+      "Keep this sentence.",
+      "![overview|200x130](upload://lake.png)",
+    ].join("\n\n");
+
+    await fillIn(".d-editor-input", nestedDraft);
+
+    await click(
+      ".button-wrapper[data-image-index='1'] .scale-btn[data-scale='50']"
+    );
+    assert
+      .dom(".d-editor-input")
+      .hasValue(
+        nestedDraft,
+        "does not resize another upload occurrence when preview and draft matches disagree"
+      );
+
+    await click(".button-wrapper[data-image-index='1'] .delete-image-button");
+    assert
+      .dom(".d-editor-input")
+      .hasValue(
+        nestedDraft,
+        "does not delete another upload occurrence when preview and draft matches disagree"
+      );
+
+    const duplicate = "![Summit [east]|160x100](upload://summit.png)";
+    await fillIn(
+      ".d-editor-input",
+      `${duplicate}\n\nKeep this sentence.\n\n${duplicate}`
+    );
+
+    await click(".button-wrapper[data-image-index='1'] .alt-text-edit-btn");
+    await fillIn(
+      ".button-wrapper[data-image-index='1'] .alt-text-input",
+      "Sunrise"
+    );
+    await click(".button-wrapper[data-image-index='1'] .alt-text-edit-ok");
+
+    assert
+      .dom(".d-editor-input")
+      .hasValue(
+        `${duplicate}\n\nKeep this sentence.\n\n![Sunrise|160x100](upload://summit.png)`,
+        "updates only the second identical upload description"
+      );
+  });
 });
 
 acceptance(

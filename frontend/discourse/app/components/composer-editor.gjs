@@ -421,7 +421,8 @@ export default class ComposerEditor extends Component {
     this.appEvents.trigger(
       `${this.composerEventPrefix}:replace-text`,
       match,
-      replacement
+      replacement,
+      { regex: IMAGE_MARKDOWN_REGEX, index }
     );
 
     this.resetImageControls(buttonWrapper);
@@ -536,9 +537,17 @@ export default class ComposerEditor extends Component {
         !editor.textarea.readOnly &&
         editor.value === rawText;
 
+      const hasExactAlignment =
+        matches.length === this._previewImageSources.size &&
+        [...this._previewImageSources.entries()].every(
+          ([previewIndex, expectedSrc]) =>
+            matchSources[previewIndex] === expectedSrc
+        );
+
       const onSaveAlt =
         editor instanceof TextareaTextManipulation &&
         src &&
+        hasExactAlignment &&
         matchSources[index] === src &&
         count(matchSources, src) === count([...sources.values()], src) &&
         isCurrent()
@@ -636,24 +645,16 @@ export default class ComposerEditor extends Component {
       return null;
     }
 
-    const expectedSrc = this._previewImageSources?.get(index);
-    if (expectedSrc) {
-      const matchSrc = match[5].split(/\s/, 1)[0];
-      if (matchSrc !== expectedSrc) {
+    if (this._previewImageSources?.size > 0) {
+      if (matches.length !== this._previewImageSources.size) {
         return null;
       }
 
-      const matchCount = matches.filter(
-        (item) => item[5].split(/\s/, 1)[0] === expectedSrc
-      ).length;
-      let previewCount = 0;
-      for (const src of this._previewImageSources.values()) {
-        if (src === expectedSrc) {
-          previewCount++;
+      for (const [previewIndex, expectedSrc] of this._previewImageSources) {
+        const candidate = matches[previewIndex];
+        if (!candidate || candidate[5].split(/\s/, 1)[0] !== expectedSrc) {
+          return null;
         }
-      }
-      if (matchCount !== previewCount) {
-        return null;
       }
     }
 
