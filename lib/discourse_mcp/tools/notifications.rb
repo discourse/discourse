@@ -14,7 +14,11 @@ module DiscourseMcp
         limit = arguments.fetch("limit", 50).to_i.clamp(1, 100)
         private_messages_scoped = request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ)
         notifications =
-          Notification.where(user_id: request_context.user_id).visible.includes(:topic).order(id: :desc)
+          Notification
+            .where(user_id: request_context.user_id)
+            .visible
+            .includes(:topic)
+            .order(id: :desc)
         notifications = filter_chat_notifications_by_scope(notifications, request_context)
         if !private_messages_scoped
           notifications =
