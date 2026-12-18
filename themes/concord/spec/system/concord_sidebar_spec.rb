@@ -8,6 +8,8 @@ RSpec.describe "Concord sidebar" do
   fab!(:voice_room) { Fabricate(:live_room, name: "Campfire", public: true, creator: admin) }
 
   fab!(:theme) do
+    SiteSetting.force_hostname = Capybara.server_host
+    Theme.clear_cache!
     SystemThemesManager.sync_theme!("concord")
     Theme.concord_theme
   end
