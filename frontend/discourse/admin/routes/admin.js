@@ -84,16 +84,14 @@ export default class AdminRoute extends DiscourseRoute {
     });
   }
 
-  recordVisit() {
+  async recordVisit() {
     if (!this.#usesNewNavigation) {
       return;
     }
-    const page = pageForRoute(this.router.currentRoute);
-    if (page) {
-      this.adminFeaturesHistory.record({
-        ...page,
-        url: this.router.currentURL,
-      });
+    const url = this.router.currentURL;
+    const page = await pageForRoute(this.router.currentRoute);
+    if (page && !this.isDestroying) {
+      this.adminFeaturesHistory.record({ ...page, url });
     }
   }
 

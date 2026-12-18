@@ -1,5 +1,6 @@
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
 
 const PAGES = {
@@ -18,19 +19,60 @@ function params(routeInfo) {
   return all;
 }
 
+let reportTitles;
+
+// Report titles come from the reports list (one request per session), not
+// the report itself, which can be slow to compute.
+async function reportTitle(type) {
+  reportTitles ??= ajax("/admin/reports").then(
+    ({ reports }) => new Map(reports.map((r) => [r.type, r.title])),
+    () => (reportTitles = null)
+  );
+  return (await reportTitles)?.get(type);
+}
+
+const DETAIL_TITLES = {
+  "adminReports.show": (route) => reportTitle(route.params.type),
+};
+
+// A detail page's own name: its report's title, or its model's name.
+async function detailTitle(routeInfo) {
+  for (let route = routeInfo; route; route = route.parent) {
+    const title = await DETAIL_TITLES[route.name]?.(route);
+    if (title) {
+      return title;
+    }
+    const model = route.attributes;
+    const name = model?.name || model?.title || model?.username;
+    if (typeof name === "string" && name) {
+      return name;
+    }
+  }
+}
+
 // Spike: the current admin page as a favorite. Pages the IA doesn't know
 // about are named from the document title.
-export function currentAdminPage(router) {
-  const page = pageForRoute(router.currentRoute) ?? {
+export async function currentAdminPage(router) {
+  const url = router.currentURL;
+  const page = (await pageForRoute(router.currentRoute)) ?? {
     title: document.title.split(" - ")[0],
     icon: "link",
   };
-  return { ...page, url: router.currentURL };
+  return { ...page, url };
+}
+
+function isOwnPage(found, routeInfo) {
+  return (
+    found.route === routeInfo ||
+    (routeInfo.name.endsWith(".index") && found.route === routeInfo.parent)
+  );
 }
 
 // Spike: a title and icon for the current admin page, for history and
-// favorites. Pages the IA doesn't know about return undefined.
-export function pageForRoute(routeInfo) {
+// favorites: "{Feature} › {tab}" for a tab, "{Feature} › {name}" for a page
+// under it (a report, a badge, a user). Pages the IA doesn't know about
+// return undefined.
+export async function pageForRoute(routeInfo) {
   if (!routeInfo) {
     return;
   }
@@ -55,6 +97,13 @@ export function pageForRoute(routeInfo) {
   const found = featureTabForRoute(routeInfo);
   if (found) {
     const { item, tab } = found;
+    if (!isOwnPage(found, routeInfo)) {
+      const detail = await detailTitle(routeInfo);
+      return {
+        title: detail ? `${item.name} › ${detail}` : item.name,
+        icon: item.icon,
+      };
+    }
     const title =
       item.tabs.length > 1 ? `${item.name} › ${tab.name}` : item.name;
     return { title, icon: item.icon };

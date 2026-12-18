@@ -7,14 +7,16 @@ export default class AdminFeatureFavorite extends Component {
   @service adminFeaturesFavorites;
   @service router;
 
-  toggle = () => this.adminFeaturesFavorites.toggle(this.page);
-
-  get page() {
-    return currentAdminPage(this.router);
-  }
+  toggle = async () => {
+    const url = this.router.currentURL;
+    if (this.adminFeaturesFavorites.has(url)) {
+      return this.adminFeaturesFavorites.remove(url);
+    }
+    return this.adminFeaturesFavorites.add(await currentAdminPage(this.router));
+  };
 
   get isFavorite() {
-    return this.adminFeaturesFavorites.has(this.page.url);
+    return this.adminFeaturesFavorites.has(this.router.currentURL);
   }
 
   <template>

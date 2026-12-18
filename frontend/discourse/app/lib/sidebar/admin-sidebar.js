@@ -29,7 +29,7 @@ const SECTION_HEADER_ACTIONS = {
     action: async ({ adminFeaturesFavorites, router }) => {
       const { currentAdminPage } =
         await import("discourse/admin/lib/admin-ia-page");
-      return adminFeaturesFavorites.add(currentAdminPage(router));
+      return adminFeaturesFavorites.add(await currentAdminPage(router));
     },
   },
   design_wizard: {
