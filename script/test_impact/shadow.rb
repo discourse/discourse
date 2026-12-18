@@ -15,13 +15,14 @@ module TestImpact
       failures = failures - retries
       files = failures.filter_map { |location| test_file(location) }.uniq.sort
       unknown = failures.count { |location| !test_file(location) }
-      selected, missed = files.partition { |file| selected?(file) }
+      prediction = %w[none list full].include?(@mode)
+      selected, missed = prediction ? files.partition { |file| selected?(file) } : [[], []]
       outcome =
-        if !%w[none list full].include?(@mode) || !%w[success failure].include?(status)
+        if !prediction || !%w[success failure].include?(status)
           "inconclusive"
-        elsif status == "success"
+        elsif status == "success" && failures.empty?
           "passing"
-        elsif unknown.positive? || files.empty?
+        elsif status == "success" || unknown.positive? || files.empty?
           "inconclusive"
         elsif @mode == "full"
           "fallback"
@@ -32,7 +33,17 @@ module TestImpact
         else
           "partial"
         end
-      { mode: @mode, status:, outcome:, selected:, missed:, unknown:, retries:, paths: @paths }
+      {
+        mode: @mode,
+        status:,
+        outcome:,
+        files:,
+        selected:,
+        missed:,
+        unknown:,
+        retries:,
+        paths: @paths,
+      }
     end
 
     private
@@ -75,6 +86,7 @@ if $PROGRAM_NAME == __FILE__
     job: ARGV.fetch(1),
     sha: ENV["GITHUB_SHA"],
     run: ENV["GITHUB_RUN_ID"],
+    attempt: ENV["GITHUB_RUN_ATTEMPT"],
     map: ENV["TEST_IMPACT_MAP_RUN"],
   )
   File.write("tmp/test-impact-shadow.json", JSON.pretty_generate(result))

@@ -204,6 +204,8 @@ job predicts its selection (including experimental CSS selection when the map
 supports it), then runs the full suite. The prediction never sets
 `TEST_IMPACT_MODE`. The job summary and `test-impact-shadow-*` artifacts record
 the map run, prediction, failing files and any RSpec retries that cleared.
+Combine with `test-impact-record` to collect CSS usage for a subsequent run.
+The current prediction still uses the previous map.
 
 For failing jobs, `caught` means every observed failing file was selected,
 `partial` means some were selected and `missed` means none were selected.
