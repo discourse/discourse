@@ -81,7 +81,14 @@ const TOOL_GROUPS = {
     "SaveAppearanceChange",
     "ThemeAppHandoff",
   ],
-  users: ["Assign", "GrantBadge", "ListUsers"],
+  users: [
+    "Assign",
+    "GrantBadge",
+    "ListUsers",
+    "GetUser",
+    "GetUserSummary",
+    "ListUserPosts",
+  ],
   data: [
     "DbSchema",
     "DataTableQuery",

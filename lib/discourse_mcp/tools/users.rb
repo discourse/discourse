@@ -375,9 +375,15 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        user = ToolHelpers.visible_user!(arguments.fetch("username"), request_context.guardian)
+        ToolHelpers.text_and_structured(
+          read!(arguments.fetch("username"), guardian: request_context.guardian),
+        )
+      end
 
-        details = {
+      def self.read!(username, guardian:)
+        user = ToolHelpers.visible_user!(username, guardian)
+
+        {
           id: user.id,
           username: user.username,
           name: SiteSetting.enable_names? ? user.name : nil,
@@ -387,7 +393,6 @@ module DiscourseMcp
           admin: user.admin,
           moderator: user.moderator,
         }
-        ToolHelpers.text_and_structured(details)
       end
     end
 
@@ -407,14 +412,24 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        user = ToolHelpers.visible_user!(arguments.fetch("username"), guardian)
+        ToolHelpers.text_and_structured(
+          list!(
+            arguments.fetch("username"),
+            guardian: request_context.guardian,
+            page: arguments["page"],
+            limit: arguments["limit"],
+          ),
+        )
+      end
+
+      def self.list!(username, guardian:, page: nil, limit: nil)
+        user = ToolHelpers.visible_user!(username, guardian)
         unless guardian.can_see_user_actions?(user, [UserAction::NEW_TOPIC, UserAction::REPLY])
           raise DiscourseMcp::ToolError, I18n.t("mcp.errors.user_not_found")
         end
 
-        page = arguments.fetch("page", 0)
-        limit = arguments.fetch("limit", 30)
+        page ||= 0
+        limit ||= 30
         actions =
           UserAction.stream(
             user_id: user.id,
@@ -428,7 +443,7 @@ module DiscourseMcp
         has_more = actions.length > limit
         posts = actions.first(limit).map { |action| ToolHelpers.user_post_json(action) }
 
-        ToolHelpers.text_and_structured(posts:, meta: { page:, limit:, has_more: })
+        { posts:, meta: { page:, limit:, has_more: } }
       end
     end
 
@@ -476,8 +491,13 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        user = ToolHelpers.visible_user!(arguments.fetch("username"), guardian)
+        ToolHelpers.text_and_structured(
+          read!(arguments.fetch("username"), guardian: request_context.guardian),
+        )
+      end
+
+      def self.read!(username, guardian:)
+        user = ToolHelpers.visible_user!(username, guardian)
         summary =
           UserSummarySerializer.new(UserSummary.new(user, guardian), scope: guardian, root: false)
         serialized = summary.as_json.deep_symbolize_keys
@@ -491,7 +511,7 @@ module DiscourseMcp
         result[:most_replied_to_users] = serialized[:most_replied_to_users] || []
         result[:top_categories] = serialized[:top_categories] || []
         result[:badges] = serialized[:badges] || []
-        ToolHelpers.text_and_structured(result)
+        result
       end
     end
 
