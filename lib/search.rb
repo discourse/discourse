@@ -995,6 +995,19 @@ class Search
     @visible_tags ||= DiscourseTagging.visible_tags(@guardian)
   end
 
+  def resolve_tag_synonyms(tag_names)
+    synonym_map =
+      visible_tags
+        .where_name(tag_names)
+        .where.not(target_tag_id: nil)
+        .includes(:target_tag)
+        .to_h { |synonym| [synonym.name.downcase, synonym.target_tag.name.downcase] }
+
+    return tag_names if synonym_map.empty?
+
+    tag_names.map { |name| synonym_map[name] || name }
+  end
+
   def resolve_all_tag_groups(raw_names)
     requested_names = raw_names.reject(&:blank?).uniq
     return if requested_names.empty?
@@ -1582,18 +1595,16 @@ class Search
     joiner: nil,
     weight_filter: nil,
     prefix_match: true,
-    param: :term,
     extra_term: nil,
     extra_weight_filter: nil
   )
-    normalized = normalize_tsquery_term!(term, param:)
+    normalized = normalize_tsquery_term!(term)
     build_validated_tsquery(
       normalized,
       ts_config:,
       joiner:,
       weight_filter:,
       prefix_match:,
-      param:,
       extra_term:,
       extra_weight_filter:,
     )
@@ -1611,18 +1622,20 @@ class Search
     term.to_s.gsub("?", " ")[0, MAX_SEARCH_TERM_LENGTH]
   end
 
-  def self.ensure_bounded_tsquery!(term, param: :term)
-    raise Discourse::InvalidParameters.new(param) if term.to_s.length > MAX_SEARCH_TERM_LENGTH
+  def self.ensure_bounded_tsquery!(term)
+    if term.to_s.length > MAX_SEARCH_TERM_LENGTH
+      raise Discourse::InvalidParameters.new(I18n.t("search.term_too_long"))
+    end
 
     term
   end
 
   SIMPLE_RAW_TSQUERY_REGEX = /\A[A-Za-z0-9]+(?:\s*\|\s*[A-Za-z0-9]+)*\z/
 
-  def self.validate_plainto_tsquery!(term, param: :term)
+  def self.validate_plainto_tsquery!(term)
     return if term.blank?
 
-    ensure_bounded_tsquery!(term, param:)
+    ensure_bounded_tsquery!(term)
     upper_bound = max_ascii_tsquery_operands(term)
     return if upper_bound && upper_bound <= MAX_SEARCH_TERM_WORDS
 
@@ -1631,11 +1644,13 @@ class Search
         ["SELECT NUMNODE(PLAINTO_TSQUERY(:ts_config, :term))", { ts_config:, term: }],
       )
     nodes = ActiveRecord::Base.connection.select_value(sql).to_i
-    raise Discourse::InvalidParameters.new(param) if (nodes + 1) / 2 > MAX_SEARCH_TERM_WORDS
+    if (nodes + 1) / 2 > MAX_SEARCH_TERM_WORDS
+      raise Discourse::InvalidParameters.new(I18n.t("search.term_too_long"))
+    end
   end
 
-  def self.validate_raw_tsquery!(ts_query, param: :term)
-    ensure_bounded_tsquery!(ts_query, param:)
+  def self.validate_raw_tsquery!(ts_query)
+    ensure_bounded_tsquery!(ts_query)
     if ts_query.ascii_only? && SIMPLE_RAW_TSQUERY_REGEX.match?(ts_query) &&
          ts_query.count("|") + 1 <= MAX_SEARCH_TERM_WORDS
       return ts_query
@@ -1650,14 +1665,14 @@ class Search
       )
     nodes, operands = ActiveRecord::Base.connection.select_rows(sql).first.map(&:to_i)
     if operands > MAX_SEARCH_TERM_WORDS || nodes > MAX_SEARCH_TERM_WORDS * 4
-      raise Discourse::InvalidParameters.new(param)
+      raise Discourse::InvalidParameters.new(I18n.t("search.term_too_long"))
     end
 
     ts_query
   end
 
-  def self.normalize_tsquery_term!(term, param: :term)
-    unaccent(ensure_bounded_tsquery!(term, param:)).to_s.gsub("?", " ")
+  def self.normalize_tsquery_term!(term)
+    unaccent(ensure_bounded_tsquery!(term)).to_s.gsub("?", " ")
   end
   private_class_method :normalize_tsquery_term!
 
@@ -1684,14 +1699,13 @@ class Search
     joiner: nil,
     weight_filter: nil,
     prefix_match: true,
-    param: :term,
     extra_term: nil,
     extra_weight_filter: nil,
     validated: false
   )
     weighted = format_weighted_tsquery_term(normalized, weight_filter, prefix_match:)
     tsquery = build_tsquery_sql(weighted, ts_config:, joiner:)
-    validate_tsquery_operands!(tsquery, normalized, param:) if !validated && normalized.present?
+    validate_tsquery_operands!(tsquery, normalized) if !validated && normalized.present?
 
     if extra_term.present?
       tsquery =
@@ -1711,12 +1725,12 @@ class Search
   end
   private_class_method :build_validated_tsquery
 
-  def self.validate_tsquery_operands!(tsquery, normalized, param: :term)
+  def self.validate_tsquery_operands!(tsquery, normalized)
     upper_bound = max_ascii_tsquery_operands(normalized)
     return if upper_bound && upper_bound <= MAX_SEARCH_TERM_WORDS
 
     if ts_query_operand_count(tsquery) > MAX_SEARCH_TERM_WORDS
-      raise Discourse::InvalidParameters.new(param)
+      raise Discourse::InvalidParameters.new(I18n.t("search.term_too_long"))
     end
   end
   private_class_method :validate_tsquery_operands!
@@ -1946,7 +1960,7 @@ class Search
       search_term =
         if @term.present?
           bounded_term = Search.bound_tsquery_term(@term)
-          Search.validate_plainto_tsquery!(bounded_term, param: :term)
+          Search.validate_plainto_tsquery!(bounded_term)
           Search.escape_string(bounded_term)
         end
       ts_config = default_ts_config
