@@ -204,6 +204,17 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.verifySteps(["sam@example.com"]);
   });
 
+  test("today's email logs URL keeps its filters in the tab", async function (assert) {
+    pretender.get("/admin/email-logs/sent.json", (request) => {
+      assert.step(request.queryParams.address);
+      return response([]);
+    });
+
+    await visit("/admin/email-logs?address=sam%40example.com");
+
+    assert.verifySteps(["sam@example.com"]);
+  });
+
   test("sidebar shows pinned links and a flat Features section", async function (assert) {
     await visit("/admin");
 

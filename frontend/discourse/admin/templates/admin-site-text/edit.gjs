@@ -34,8 +34,9 @@ export default <template>
     {{else}}
       <LinkTo
         class="go-back"
+        @models={{array "member-experience" "localization" "site-texts"}}
         @query={{hash locale=@controller.locale theme_id=@controller.themeId}}
-        @route="adminSiteText.index"
+        @route="adminFeatures.item.tab"
       >
         {{dIcon "arrow-left"}}
         {{i18n "admin.site_text.go_back"}}

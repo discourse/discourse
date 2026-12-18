@@ -213,7 +213,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/customize/components",
+      "/admin/features/appearance/themes-and-components/components",
       "removes both params in a single URL update"
     );
     assert.dom(".d-filter-controls__input").hasValue("");

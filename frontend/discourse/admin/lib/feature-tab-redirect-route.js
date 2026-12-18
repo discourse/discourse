@@ -1,13 +1,12 @@
-import { getOwner } from "@ember/owner";
 import Route from "@ember/routing/route";
 import { service } from "@ember/service";
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
 
 // Today's pages live in feature tabs: their routes only send the URL, with
-// its query params, to the tab named by `featureTab` (section, item, tab),
-// or else to the tab that covers the route in the registry. Tab query params
-// the URL doesn't name are cleared, so an old URL opens the tab as it says
-// rather than with filters left from an earlier visit.
+// its query string, to the tab named by `featureTab` (section, item, tab),
+// or else to the tab that covers the route in the registry. Going by URL
+// keeps params only the tab's lists read (e.g. a status filter) and opens
+// the tab as the URL says, not with filters left from an earlier visit.
 export default class FeatureTabRedirectRoute extends Route {
   @service router;
 
@@ -21,15 +20,17 @@ export default class FeatureTabRedirectRoute extends Route {
       return;
     }
 
-    const tabParams = getOwner(this).lookup(
-      "controller:adminFeatures.item.tab"
-    ).queryParams;
-    this.router.replaceWith("adminFeatures.item.tab", ...featureTab, {
-      queryParams: {
-        ...Object.fromEntries(tabParams.map((name) => [name, null])),
-        ...transition.to.queryParams,
-      },
-    });
+    // A visited URL keeps its whole query string, params the route doesn't
+    // declare included; a named transition only has the route's params.
+    const query =
+      transition.intent?.url?.split("?")[1] ??
+      new URLSearchParams(
+        Object.entries(transition.to.queryParams ?? {}).filter(
+          ([, value]) => value !== null && value !== undefined
+        )
+      ).toString();
+    const url = `/admin/features/${featureTab.join("/")}`;
+    this.router.replaceWith(query ? `${url}?${query}` : url);
   }
 }
 

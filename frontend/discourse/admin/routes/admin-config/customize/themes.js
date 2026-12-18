@@ -1,22 +1,5 @@
-import { loadConfigThemes } from "discourse/admin/lib/config-themes";
-import DiscourseRoute from "discourse/routes/discourse";
-import { i18n } from "discourse-i18n";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminConfigThemesAndComponentsThemesRoute extends DiscourseRoute {
-  queryParams = {
-    repoUrl: { replace: true },
-    repoName: { replace: true },
-  };
-
-  async model(params) {
-    return {
-      themes: await loadConfigThemes(),
-      repoUrl: params.repoUrl,
-      repoName: params.repoName,
-    };
-  }
-
-  titleToken() {
-    return i18n("admin.config_areas.themes_and_components.themes.title");
-  }
+export default class AdminConfigThemesAndComponentsThemesRoute extends FeatureTabRedirectRoute {
+  featureTab = ["appearance", "themes-and-components", "themes"];
 }

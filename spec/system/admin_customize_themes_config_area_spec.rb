@@ -35,7 +35,7 @@ describe "Admin Customize Themes Config Area Page" do
 
     install_modal.close
 
-    expect(page).to have_current_path("/admin/config/customize/themes")
+    expect(page).to have_current_path("/admin/features/appearance/themes-and-components/themes")
   end
 
   it "allows to delete not system and not default theme" do

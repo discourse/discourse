@@ -11,6 +11,10 @@ const REDIRECTS = [
   "admin.backups.logs",
   "admin.backups.settings",
   "adminBadges.index",
+  "adminConfig.customize.components",
+  "adminConfig.customize.index",
+  "adminConfig.customize.themeSiteSettings",
+  "adminConfig.customize.themes",
   "adminConfig.flags.index",
   "adminConfig.flags.settings",
   "adminCustomizeFormTemplates.index",
@@ -73,6 +77,9 @@ const COVERED_PAGES = [
   "adminCustomizeRobotsTxt",
 ];
 
+// The tab a redirect's URL names.
+const tabOf = (url) => url.split("?")[0].split("/").slice(3);
+
 function tabExists([sectionId, itemId, tabId]) {
   return adminIaSections()
     .find((section) => section.id === sectionId)
@@ -100,16 +107,17 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     }
   });
 
-  test("the URL's query params come along and the others are cleared", function (assert) {
+  test("the URL's query string comes along", function (assert) {
     const route = this.owner.lookup("route:adminApiKeys.index");
     const replaceWith = sinon.stub(route.router, "replaceWith");
 
-    route.beforeModel({ to: { queryParams: { username: "bot" } } });
+    route.beforeModel({
+      to: { queryParams: { username: "bot", order: null } },
+    });
 
-    const [, ...tab] = replaceWith.firstCall.args;
-    assert.deepEqual(tab.slice(0, 3), ["developers", "api-keys", "api-keys"]);
-    assert.strictEqual(tab[3].queryParams.username, "bot");
-    assert.strictEqual(tab[3].queryParams.order, null, "clears the others");
+    assert.deepEqual(replaceWith.firstCall.args, [
+      "/admin/features/developers/api-keys/api-keys?username=bot",
+    ]);
   });
 
   test("watched word actions open their tab", function (assert) {
@@ -120,8 +128,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       to: { params: { action_id: "require_approval" }, queryParams: {} },
     });
 
-    assert.deepEqual(replaceWith.firstCall.args.slice(0, 4), [
-      "adminFeatures.item.tab",
+    assert.deepEqual(tabOf(replaceWith.firstCall.args[0]), [
       "moderation",
       "watched-words",
       "require-approval",
@@ -141,7 +148,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
         to: { name, params: {}, queryParams: {}, parent: { name: parent } },
       });
 
-      assert.true(tabExists(replaceWith.firstCall.args.slice(1, 4)), name);
+      assert.true(tabExists(tabOf(replaceWith.firstCall.args[0])), name);
       replaceWith.restore();
     }
   });
@@ -153,7 +160,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
 
       route.beforeModel({ to: { name, params: {}, queryParams: {} } });
 
-      assert.true(tabExists(replaceWith.firstCall.args.slice(1, 4)), name);
+      assert.true(tabExists(tabOf(replaceWith.firstCall.args[0])), name);
       replaceWith.restore();
     }
   });

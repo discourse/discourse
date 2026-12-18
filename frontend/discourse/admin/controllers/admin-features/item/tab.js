@@ -10,15 +10,18 @@ import { service } from "@ember/service";
 export default class AdminFeaturesItemTabController extends Controller {
   @service router;
 
+  @tracked address = null;
   @tracked asc = null;
   @tracked created_by_id = null;
   @tracked created_from = null;
   @tracked created_through = null;
   @tracked email_type = null;
   @tracked end_date = null;
+  @tracked error = null;
   @tracked field = null;
   @tracked filter = null;
   @tracked filters = null;
+  @tracked from = null;
   @tracked last_seen_at = null;
   @tracked list = null;
   @tracked locale = null;
@@ -28,23 +31,33 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked overridden = null;
   @tracked q = null;
   @tracked range = null;
+  @tracked reply_key = null;
+  @tracked repoName = null;
+  @tracked repoUrl = null;
   @tracked start_date = null;
+  @tracked status = null;
+  @tracked subject = null;
   @tracked theme_id = null;
+  @tracked to = null;
   @tracked type = null;
   @tracked untranslated = null;
+  @tracked user = null;
   @tracked username = null;
   @tracked uses_default = null;
 
   queryParams = [
+    "address",
     "asc",
     "created_by_id",
     "created_from",
     "created_through",
     "email_type",
     "end_date",
+    "error",
     "field",
     "filter",
     "filters",
+    "from",
     "last_seen_at",
     "list",
     "locale",
@@ -54,10 +67,17 @@ export default class AdminFeaturesItemTabController extends Controller {
     "overridden",
     "q",
     "range",
+    "reply_key",
+    "repoName",
+    "repoUrl",
     "start_date",
+    "status",
+    "subject",
     "theme_id",
+    "to",
     "type",
     "untranslated",
+    "user",
     "username",
     "uses_default",
   ];

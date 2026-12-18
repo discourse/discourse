@@ -1,10 +1,5 @@
-import { service } from "@ember/service";
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminConfigThemesAndComponentsIndexRoute extends DiscourseRoute {
-  @service router;
-
-  beforeModel() {
-    this.router.replaceWith("adminConfig.customize.themes");
-  }
+export default class AdminConfigThemesAndComponentsIndexRoute extends FeatureTabRedirectRoute {
+  featureTab = ["appearance", "themes-and-components", "themes"];
 }

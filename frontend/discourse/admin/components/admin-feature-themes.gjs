@@ -5,7 +5,8 @@ import { loadConfigThemes } from "discourse/admin/lib/config-themes";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
-// Spike: Themes & components › Themes is today's themes page, in the tab.
+// Spike: Themes & components › Themes is the themes page, in the tab.
+// `?repoUrl=&repoName=` (theme install links) open the install modal.
 export default class AdminFeatureThemes extends Component {
   @tracked themes = null;
 
@@ -24,7 +25,11 @@ export default class AdminFeatureThemes extends Component {
 
   <template>
     <DConditionalLoadingSpinner @condition={{eq this.themes null}}>
-      <Themes @themes={{this.themes}} />
+      <Themes
+        @repoName={{@queryParams.repoName}}
+        @repoUrl={{@queryParams.repoUrl}}
+        @themes={{this.themes}}
+      />
     </DConditionalLoadingSpinner>
   </template>
 }
