@@ -7,11 +7,12 @@ import { waitForPromise } from "@ember/test-waiters";
 import { modifier } from "ember-modifier";
 import type { MomentInput } from "moment";
 import EscapeLayer from "discourse/lib/-internals/escape-layer";
-import type { CapabilitiesService } from "discourse/services/capabilities";
 import {
+  basePikadayOptions,
   dayButtonDate,
   handleDayKeyDown,
-} from "discourse/ui-kit/d-date-picker";
+} from "discourse/lib/pikaday";
+import type { CapabilitiesService } from "discourse/services/capabilities";
 import { i18n } from "discourse-i18n";
 
 /** Legacy global supplied by the application, without introducing a module import. */
@@ -240,32 +241,13 @@ export default class DDateInput extends Component<DDateInputSignature> {
     let min: Date | null = null;
 
     const picker = new Pikaday({
+      ...basePikadayOptions(),
       field,
       container: container || element.querySelector(".picker-container"),
       bound,
       format,
-      firstDay: 1,
-      i18n: {
-        previousMonth: i18n("dates.previous_month"),
-        nextMonth: i18n("dates.next_month"),
-        months: moment.months(),
-        weekdays: moment.weekdays(),
-        weekdaysShort: moment.weekdaysShort(),
-      },
       parse: (value: string) => parseCalendarDate(value, format),
-      // Pikaday's document-wide handler edits the date from keys pressed in
-      // the field or anywhere else on the page.
-      keyboardInput: false,
       blurFieldOnSelect: false,
-      // Pikaday's patch then leaves the field's own label alone.
-      ariaLabel: null,
-      // The popup hides once the field loses focus, so Tab must skip it.
-      onDraw: bound
-        ? (drawn: { el: HTMLElement }) =>
-            drawn.el
-              .querySelectorAll("button")
-              .forEach((button) => button.setAttribute("tabindex", "-1"))
-        : undefined,
       // Expanded, the field keeps Enter from modals, so it commits the text.
       onOpen: bound
         ? () => field.setAttribute("aria-expanded", "true")
