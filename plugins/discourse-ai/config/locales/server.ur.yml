@@ -11,7 +11,16 @@ ur:
     emotion_neutral:
       title: "😐 نیوٹرل"
   discourse_ai:
+    review_queue:
+      reasons:
+        new_topics_unless_allowed_groups: "نئے موضوع کی منظوری"
+        invite_only: "فقط دعوت"
     tools:
+      catalog_names:
+        create_category: "زمرہ بنائیں"
+        delete_category: "زمرہ مٹائیں"
+        edit_category: "زمرہ اپ ڈیٹ کریں"
+        list_categories: "زمرہ جات کی فہرست دیکھیں"
       presets:
         image_generation_custom:
           name: "اپنی مرضی کا"
@@ -94,6 +103,9 @@ ur:
       edit_category:
         errors:
           not_found: "زُمرہ نہیں ملا."
+      get_category:
+        errors:
+          not_found: "زُمرہ نہیں ملا."
       set_category_permissions:
         errors:
           not_found: "زُمرہ نہیں ملا."
@@ -142,3 +154,8 @@ ur:
     ai_staff_action_logger:
       updated: "اپ ڈیٹ"
       removed: "ہٹا دیا"
+    concepts:
+      activity_report:
+        metrics:
+          views: "مشاهدات"
+          posts: "دھاگے"

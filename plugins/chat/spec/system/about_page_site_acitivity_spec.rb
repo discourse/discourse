@@ -16,7 +16,7 @@ describe "Chat messages site activity in the about page" do
   end
 
   it "displays the number of chat messages in the last 7 days" do
-    about_page.visit
+    visit "/about"
 
     expect(about_page.site_activities.custom("chat-messages")).to have_custom_count(
       I18n.t("js.about.activities.chat_messages", count: 3, formatted_number: "3"),

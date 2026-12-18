@@ -38,6 +38,7 @@ hr:
           other: "Vlasnici"
       manage:
         name: "Ime"
+        board_description: "Opis"
         slug: "Puž"
         constraint_categories: "Kategorije"
         constraint_tags: "Oznake"

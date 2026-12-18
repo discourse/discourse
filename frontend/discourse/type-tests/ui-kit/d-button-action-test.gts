@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import DButton from "discourse/ui-kit/d-button";
 
 interface Topic {

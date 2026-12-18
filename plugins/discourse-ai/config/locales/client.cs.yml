@@ -48,15 +48,20 @@ cs:
             canned_reply:
               label: "Odpověď"
     discourse_ai:
+      review_assessment:
+        show_details: "Podrobnosti"
+        action: "Akce"
+        outcome_spam: "Spam"
+        outcome_inappropriate: "Nevhodné"
       review_bulk:
         refresh: "Aktualizovat"
-        columns:
-          user: "Uživatel"
-          reason: "Nahlášeno jako"
-          created: "Vytvořený"
-          status: "Stav"
       dsa_classification:
         suggest: "Navrhnout s AI"
+      review_scan:
+        all: "Vše"
+        pagination:
+          previous: "Předchozí"
+          next: "Další"
       copied: "Zkopírováno"
       ai_decoded_transcript:
         tool: "Nástroj"
@@ -258,11 +263,41 @@ cs:
       ai_agent:
         external:
           replies: "Odpovědi:"
-          read: "Čas čtení:"
-          reply: "Odpověď:"
           access: "Přístup"
           title_model: "Model"
           status: "Stav"
+          no_groups: "Žádný"
+          list_status:
+            disabled: "Vypnuto"
+            active: "Aktivní"
+          setup:
+            roles:
+              title:
+                admin: "Administrace"
+                moderator: "Moderátor"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
+        tool_groups:
+          content: "Obsah"
+          categories_tags: "Kategorie a štítky"
+          moderation: "Moderování"
+          site_settings: "Nastavení webu"
+          appearance: "Vzhled"
+          users: "Uživatelé"
+        tool_summary:
+          more: "+%{count} další"
+          fewer: "Ukázat méně"
+        tools_modal:
+          description: "Popis"
+          group: "Skupina"
+          tool: "Nástroj"
+          selected: "vybráno (%{count})"
+          all_groups: "Všechny skupiny"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "vybrané"
+          mcp_server_assigned: "Přiděleno"
+          mcp_server_unassigned: "Nepřiděleno"
         name: "Jméno"
         edit: "Upravit"
         export: "Export"
@@ -271,9 +306,6 @@ cs:
         user: Uživatel
         save: "Uložit"
         enabled: "Zapnuto?"
-        mcp_tools_modal:
-          select_all: "Vybrat vše"
-          clear_all: "Zrušit vše"
         duplicate: "Duplikovat"
         copy_name: "Kopie %{name}"
         delete: "Smazat"
@@ -300,6 +332,8 @@ cs:
         name: "Název"
         description: "Popis"
         summary: "Souhrn"
+        select_credential: "vybrat"
+        done: "Hotovo"
         save: "Uložit"
         remove_parameter: "Smazat"
         parameter_required: "Povinné"
@@ -347,6 +381,28 @@ cs:
         primary_badge: "Primární"
         promote_to_tag:
           tag_name: "Název štítku"
+        views:
+          list: "Seznam"
+        activity:
+          posts: "Příspěvky"
+          topics: "Témata"
+          neutral: "Neutrální"
+          top_topics: "Nejlepší témata"
+          participant_posts:
+            one: "%{count} příspěvek"
+            few: "%{count} příspěvků"
+            many: "%{count} příspěvky"
+            other: "%{count} příspěvky"
+        hierarchy:
+          topics_count:
+            one: "%{count} téma"
+            few: "%{count} témata"
+            many: "%{count} témat"
+            other: "%{count} témat"
+          columns:
+            level: "Úroveň"
+          tree:
+            preset_label: "Zobrazit"
       decision_models:
         no_preset: "Žádný"
         display_name: "Jméno"

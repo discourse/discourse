@@ -62,6 +62,7 @@ module Stylesheet
           stylesheet,
           filename: filename,
           style: :compressed,
+          charset: false,
           source_map_file: source_map_file,
           source_map_contents: true,
           load_paths: load_paths,

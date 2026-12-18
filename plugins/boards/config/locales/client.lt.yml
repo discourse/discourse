@@ -36,6 +36,7 @@ lt:
           other: "Valdytojai"
       manage:
         name: "Vardas"
+        board_description: "Aprašymas"
         constraint_categories: "Kategorijos"
         constraint_tags: "Žymos"
         columns:

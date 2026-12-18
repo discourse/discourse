@@ -1,8 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { cancel } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -221,7 +219,7 @@ export default class ConfirmSession extends Component {
       const result = await ajax("/u/confirm-session.json", {
         type: "POST",
         data: {
-          email_code: this.#emailCode,
+          login_code: this.#emailCode,
           origin: this.#currentOrigin(),
         },
       });

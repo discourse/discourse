@@ -17,6 +17,9 @@ da:
         close: "Luk"
       fold:
         to: "til"
+      liquid:
+        sections:
+          tags: "tags"
     user_api_key:
       authorize: "Autoriser"
       deny: "Annuller"
@@ -38,6 +41,7 @@ da:
         access_permission_editor: "Redaktør"
         access_permission_owner: "Ejer"
         access_permission_remove: "Fjern"
+        grantee_removed: "Fjernede %{name}"
     number:
       format:
         separator: "."
@@ -239,7 +243,7 @@ da:
       pt:
         name: Portugisisk
       pt_BR:
-        name: Portugisisk
+        name: Brasiliansk portugisisk
       ro:
         name: Rumænsk
       ru:
@@ -326,6 +330,7 @@ da:
       removed: "Fjernede %{label}"
       move_up: "Flyt op"
       move_down: "Flyt ned"
+      move_to: "flyt til"
       position: "%{position} af %{total}"
     emails_are_disabled: "Alle udgående emails er blevet globalt deaktiveret af en administrator. Ingen email notifikationer af nogen slags vil blive sendt."
     emails_are_disabled_non_staff: "Udgående post er slået fra alle andre end personalet."
@@ -657,23 +662,6 @@ da:
         reviewable_known_source: "%{reviewableType} (fra '%{pluginName}' plugin)"
         ignore_all: "Ignorer alle"
         enable_plugins: "Aktivér plugins"
-      explain:
-        why: "forklar hvorfor dette punkt endte i køen"
-        formula: "Formular"
-        subtotal: "Mellemtotal"
-        total: "Total"
-        min_score_visibility: "Minimum score for synlighed"
-        score_to_hide: "Score for at Skjule Indlæg"
-        take_action_bonus:
-          name: "tog handling"
-          title: "Når en medarbejder vælger at tage handling, får denne markering en bonus"
-        user_accuracy_bonus:
-          name: "bruger nøjagtighed"
-          title: "Brugere, hvis markeringer historisk er blevet bekræftet/godkendt, får en bonus."
-        trust_level_bonus:
-          name: "tillidsniveau"
-        type_bonus:
-          name: "skriv bonus"
       revise_and_reject_post:
         title: "Revidere"
         reason: "Begrundelse"
@@ -723,19 +711,6 @@ da:
           reason_placeholder: "Grund..."
           confirm_button: "Bekræft fjernelse"
           cancel_button: "Annuller"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (af sidste flagmarkering)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (af de sidste %{count} flagmarkerede)"
-        agreed:
-          one: "%{count}% er enige"
-          other: "%{count}% er enige"
-        disagreed:
-          one: "%{count}% er uenig"
-          other: "%{count}% er uenige"
-        ignored:
-          one: "%{count}% ignorerert"
-          other: "%{count}% ignoreret"
       topics:
         topic: "Emne"
         reviewable_count: "Antal"
@@ -920,6 +895,8 @@ da:
       this_weekend: "Denne weekend"
       start_of_next_business_week: "Mandag"
       start_of_next_business_week_alt: "Næste mandag"
+      start_of_next_business_week_saturday: "Lørdag"
+      start_of_next_business_week_sunday: "Søndag"
       next_week: "Næste uge"
       two_weeks: "To uger"
       next_month: "Næste måned"
@@ -1310,6 +1287,23 @@ da:
         rate_limit_error: "Kontoarkiver kan downloades én gang om dagen, prøv venligst igen i morgen."
       new_private_message: "Ny Besked"
       private_message: "Besked"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Besøg"
+        visit_days:
+          one: "%{formatted_number} dag"
+          other: "%{formatted_number} dage"
+        replies: "Svar"
+        more_groups: "+%{count} mere"
+        trust_level: "Tillidsniveau"
+        featured_topic_replies:
+          one: "%{formatted_number} svar"
+          other: "%{formatted_number} svar"
+        featured_topic_likes:
+          one: "%{formatted_number} synes om"
+          other: "%{formatted_number} synes om"
       private_messages: "Beskeder"
       upcoming_changes:
         for_user:
@@ -2553,8 +2547,6 @@ da:
       yourself_confirm:
         title: "Glemte du at tilføje modtagere?"
         body: "Lige nu bliver denne besked kun sendt til dig selv!"
-      slow_mode:
-        error: "Dette emne er i langsom tilstand. Du skrev allerede for nyligt; du kan poste igen om %{timeLeft}."
       admin_options_title: "Valgfrie staff-indstillinger for dette emne"
       composer_actions:
         reply: Svar
@@ -2868,8 +2860,6 @@ da:
         actions: "Handlinger på flere indlæg"
         move_messages_to_inbox: "Flyt til indbakke"
         archive_messages: "Flyt til arkiv"
-        change_notification_level: "Skift Notifikationsniveau"
-        choose_new_category: "Vælg den nye kategori for emnerne:"
         selected_count:
           one: "%{count} valgt"
           other: "%{count} valgt"
@@ -2927,6 +2917,16 @@ da:
         one: "%{count} svar"
         other: "%{count} svar"
       collapse: "Fold sammen"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fastgjort"
+        replies_count:
+          one: "%{count} svar"
+          other: "%{count} svar"
+        likes_count:
+          one: "%{count} Synes om"
+          other: "%{count} Synes om"
       no_replies: "Ingen svar, endnu."
       deleted_post_placeholder: "[slettet]"
       ignored_post_placeholder: "[ignorerede]"
@@ -2935,9 +2935,6 @@ da:
       new_topic: "Nyt emne"
       new_message: "Ny meddelelse"
     topic:
-      filter_to:
-        one: "%{count} indlæg i emnet"
-        other: "%{count} indlæg i emnet"
       create: "Nyt emne"
       create_long: "Opret et nyt emne"
       open_draft: "Åbn kladde"
@@ -2989,27 +2986,43 @@ da:
       jump_reply_button: "Hop til indlæg"
       deleted: "Emnet er blevet slettet"
       slow_mode_update:
-        select: "Brugere må kun skrive i dette emne en gang hver:"
-        description: "For at fremme tankevækkende diskussioner i hurtige eller omstridte diskussioner, skal brugerne vente, før de poster igen i dette emne."
+        limit_groups_placeholder: "Vælg grupper…"
         enable: "Aktivér"
         update: "Opdater"
-        enabled_until: "Aktiveret indtil:"
-        remove: "Deaktiver"
-        hours: "Timer:"
-        minutes: "Minutter:"
-        seconds: "Sekunder:"
+        hours: "timer"
+        minutes: "minutter"
         durations:
           10_minutes: "10 Minutter"
           15_minutes: "15 Minutter"
           30_minutes: "30 Minutter"
-          45_minutes: "45 Minutter"
           1_hour: "1 Time"
           2_hours: "2 Timer"
           4_hours: "4 Timer"
           8_hours: "8 Timer"
           12_hours: "12 Timer"
           24_hours: "24 Timer"
-          custom: "Brugerdefineret Varighed"
+          custom: "Brugerdefineret…"
+        ends_options:
+          later_today: "Senere i dag"
+          tomorrow: "I morgen"
+          next_week: "Næste uge"
+          next_month: "Næste måned"
+      slow_mode_notice:
+        edit: "Rediger"
+        ends_on: "Slutter %{date}"
+        units:
+          minute:
+            one: "minut"
+            other: "%{count} minutter"
+          hour:
+            one: "time"
+            other: "%{count} timer"
+          hours_label:
+            one: "%{count} time"
+            other: "%{count} timer"
+          minutes_label:
+            one: "%{count} minut"
+            other: "%{count} minutter"
       topic_status_update:
         title: "Emne Timer"
         save: "Indstil timerfunktion"
@@ -3504,15 +3517,7 @@ da:
           edit_post: "Ret Indlæg"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Vis det renderede output med tilføjelser og ændringer indlejret"
-            button: "HTML"
-          side_by_side:
-            title: "Vis de renderede output-diffs ved siden af hinanden"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Vis forskellen på den rå kildekode side om side"
-            button: "Rå"
+          raw: "Rå"
       raw_email:
         displays:
           raw:
@@ -3560,6 +3565,7 @@ da:
     category:
       none: "(ingen kategori)"
       all: "Alle kategorier"
+      choose: "Kategori…"
       edit: "Rediger"
       edit_title: "Rediger denne kategori"
       edit_dialog_title: "Rediger: %{categoryName}"
@@ -3609,8 +3615,6 @@ da:
       no_description: "Der er ingen beskrivelse for denne kategori."
       change_in_category_topic: "Rediger beskrivelse"
       latest_topics: "Seneste emner"
-      description_expand: "Vis mere"
-      description_collapse: "Vis mindre"
       already_used: "Denne farve er blevet brugt af en anden kategori"
       security: "Sikkerhed"
       security_add_group: "Tilføj en gruppe"
@@ -4362,6 +4366,42 @@ da:
         multi_tag:
           default: "Emner tagget %{tags}"
         categories: "Alle kategorier"
+    command_center:
+      clear_input: "Ryd søgning"
+      back_to_parent: "Tilbage"
+      groups:
+        recent: "Nye"
+        navigation: "Navigation"
+        user: "Konto"
+        categories: "kategorier"
+        tags: "tags"
+        users: "Brugere"
+        groups: "Grupper"
+        topics: "Emner"
+        admin: "Admin"
+        reports: "Rapporter"
+        search: "Søg"
+      scopes:
+        admin: "Admin"
+      actions:
+        insert_link: "Indsæt link"
+        upload_file: "Overfør en fil"
+        create_topic: "Nyt emne"
+        log_out: "Log ud"
+        reply_to_topic: "Besvar emne"
+        tracking_watching: "Overvåger"
+        tracking_tracking: "Følger"
+        tracking_regular: "Almindelig"
+        tracking_muted: "Stille!"
+      subtitles:
+        category: "Kategori"
+        tag: "Mærke"
+        user: "Bruger"
+        group: "Gruppe"
+        admin_page: "Admin"
+        admin_theme: "Tema"
+        admin_report: "Rapport"
+        active: "Aktiv"
   admin_js:
     type_to_filter: "Skriv for at filtrere…"
     settings: "Indstillinger"
@@ -4580,8 +4620,6 @@ da:
           title: "Spam"
         trust_levels:
           title: "Tillidsniveauer"
-        user_api:
-          title: "Bruger API"
         group_permissions:
           title: "Gruppetilladelser"
         dashboard:
@@ -4894,7 +4932,6 @@ da:
         save: "Gem"
         cancel: "Annuller"
         continue: "Fortsæt"
-        copy_key: "Kopier"
         back: "Tilbage til API-nøgler"
         revoke: "Tilbagekald"
         revoked: "Tilbagekaldt"
@@ -4921,15 +4958,20 @@ da:
         impersonate_all_users: Efterlign enhver bruger
         user_placeholder: Indtast brugernavn
         description_placeholder: Hvad skal denne nøgle bruges til?
+        ip:
+          site: "Standard for websted"
+          default_label: "Standard for websted:"
         save: Gem
-        new_key: Ny API-nøgle
         revoked: Tilbagekaldt
-        not_shown_again: Denne nøgle vil ikke blive vist igen. Sørg for at tage en kopi før du fortsætter.
+        expires: Udløber
+        expired: Udløbet
+        never_expires: Aldrig
+        expiry:
+          title: Udløber
+          never: Aldrig
+          until: "Indtil %{date}"
         continue: Fortsæt
         scopes:
-          description: |
-            Når du bruger anvendelsesområder, kan du begrænse en API-nøgle til et bestemt sæt endepunkter.
-            Du kan også definere hvilke parametre der vil blive tilladt. Brug kommaer til at adskille flere værdier.
           title: Anvendelsesområder
           read_only: Læs kun
           global: Globalt
@@ -5179,15 +5221,12 @@ da:
           delete: "Slet"
         themes_and_components:
           breadcrumb_title: "Tilpasning"
-          install: "Installér"
           themes:
             title: "Temaer"
-            new_theme: "Nyt tema"
             back: "Tilbage til temaer"
             install: "Installér"
           components:
             title: "komponenter"
-            new_component: "Ny komponent"
             back: "Tilbage til komponenter"
             install: "Installér"
             name: "Navn"
@@ -5330,7 +5369,6 @@ da:
         install: "Installér"
         delete: "Slet"
         delete_confirm: 'Er du sikker på, at du vil slette "%{theme_name}"?'
-        bulk_delete: "Er du sikker?"
         color: "Farve"
         opacity: "Gennemsigtighed"
         copy: "Dupliker"
@@ -5360,9 +5398,6 @@ da:
           theme_name: "Tema navn"
           component_name: "Komponent navn"
           themes_intro: "Vælg et eksisterende tema, eller installer et nyt for at komme i gang"
-          beginners_guide_title: "Begyndervejledning til brug af Discourse Temaer"
-          developers_guide_title: "Udviklervejledning til brug af Discourse Temaer"
-          browse_themes: "Gennemse fællesskabs temaer"
           customize_desc: "Tilpas:"
           title: "Temaer"
           create: "Opret"
@@ -5408,15 +5443,8 @@ da:
             one: "%{count} valgt"
             other: "%{count} valgt"
           cancel: "Annuller"
-          broken_theme_tooltip: "Dette tema har fejl i dets CSS, HTML eller YAML"
-          disabled_component_tooltip: "Denne komponent er deaktiveret"
-          default_theme_tooltip: "Dette tema er sidens standard tema"
           updates_available_tooltip: "Opdateringer er tilgængelige til dette tema"
           update_available: "Skal opdateres"
-          and_x_more:
-            one: "og %{count} mere."
-            other: "og %{count} mere."
-          collapse: Fald sammen
           uploads: "Overførsler"
           no_uploads: "Du kan overføre aktiver tilknyttet dit tema, f.eks. skrifttyper og billeder"
           add_upload: "Tilføj overførsel"
@@ -5483,6 +5511,7 @@ da:
             text: "Efter sidehoved"
           footer:
             text: "Sidefod"
+          email: "E-mail"
           embedded_scss:
             text: "Indlejret CSS"
           color_definitions:
@@ -5607,7 +5636,10 @@ da:
         test_email_address: "e-mail-adress der skal testes"
         send_test: "Send test e-mail"
         sent_test: "sendt!"
-        preview_digest_desc: "Forhåndsvis indholdet af de opsamlings-emails der sendes til inaktive brugere"
+        preview_types:
+          digest: "Statistik"
+        preview_default_theme: "Standard for websted"
+        preview_subject: "Emne"
         refresh: "Opdatér"
         send_digest_label: "Send dette resultat til:"
         send_digest: "Send"
@@ -5616,7 +5648,6 @@ da:
         html: "html"
         text: "text"
         html_preview: "Forhåndsvisning af E-mail"
-        no_result: "Ingen resultater for sammenfatning."
         reply_key: "Svar nøgle"
         incoming_emails:
           from_address: "Fra"
@@ -5686,10 +5717,11 @@ da:
           details: "Detaljer"
           previous_value: "Forrige"
           new_value: "Ny"
-          show: "Vis"
           modal_title: "Detaljer"
           no_previous: "Der er ingen forrig værdi."
           deleted: "Ingen ny værdi. Rækken blev slettet."
+          api_key_allowed_ips_default: "Standard for websted"
+          api_key_allowed_ips_none: "Ingen"
           actions:
             delete_user: "slet bruger"
             change_trust_level: "skift tillidsniveau"
@@ -5919,6 +5951,15 @@ da:
             type:
               key: "type"
               type: "streng"
+        tabs:
+          template: "Skabelon"
+          translations: "Oversættelser"
+        translations:
+          kinds:
+            description: "Beskrivelse"
+            choice: "Mulighed"
+          save: "Gem oversættelse"
+          preview: "Forhåndsvisning"
         field_placeholders:
           id: "indtast-id-her"
           choices:
@@ -5930,6 +5971,13 @@ da:
         help: "Brug dette værktøj til at udgive dig for en anden bruger til brug for debugging. Du skal logge ud når du er færdig."
         not_found: "Den bruger findes ikke."
         invalid: "Beklager, du kan ikke udgive dig for den bruger."
+      bot_roles:
+        timeframe:
+          day: "1 dag"
+          week: "1 uge"
+          custom: "Brugerdefineret dato og tid"
+          forever: "Forevigt"
+        until: "Indtil %{date}"
       users:
         title: "Brugere"
         create: "Tilføj admin-bruger"
@@ -6027,7 +6075,6 @@ da:
         admin: "Admin?"
         suspended: "Suspenderet?"
         staged: "Forhåndsoprettet?"
-        show_admin_profile: "Admin"
         manage_user: "Administrer bruger"
         show_public_profile: "Vis offentlig profil"
         action_logs: "Aktivitetslog"
@@ -6150,9 +6197,7 @@ da:
         confirm_cancel_penalty: "Er du sikker på, at du vil kassere straffen?"
         trust_level_2_users: "Tillids niveau 2 brugere"
         trust_level_3_requirements: "Fortrolighedsniveau 3 påkrævet"
-        trust_level_locked_tip: "tillidsniveau er låst, systemet kan ikke forfremme eller degradere bruger"
-        lock_trust_level: "Lås tillidsniveau"
-        unlock_trust_level: "Lås tillidsniveau op"
+        trust_level_automatic: "Automatisk"
         silenced_count: "Mådeholdt (silenced)"
         suspended_count: "Suspenderet"
         last_six_months: "Seneste 6 måneder"
@@ -6264,6 +6309,7 @@ da:
         save: "gem"
         cancel: "annuller"
       site_settings:
+        no_category: "Ingen kategori"
         save:
           one: "Gem ændring"
           other: "Gem alle ændringer"
@@ -6276,6 +6322,36 @@ da:
             label: "Tilføj Humørikon"
         nav_title: "Indstillinger"
         no_results: "Ingen resultater fundet."
+        sections:
+          ungrouped: "Andre"
+        units:
+          days:
+            one: "dag"
+            other: "dage"
+          hours:
+            one: "time"
+            other: "timer"
+          minutes:
+            one: "minut"
+            other: "minutter"
+          months:
+            one: "måned"
+            other: "måneder"
+          percent:
+            one: "procent"
+            other: "procent"
+          posts:
+            one: "indlæg"
+            other: "indlæg"
+          tags:
+            one: "mærke"
+            other: "mærker"
+          topics:
+            one: "emne"
+            other: "emner"
+          users:
+            one: "bruger"
+            other: "brugere"
         clear_filter: "Ryd"
         add_url: "tilføj URL"
         add_host: "tilføj server"

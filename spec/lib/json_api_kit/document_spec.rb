@@ -41,6 +41,15 @@ RSpec.describe JsonApiKit::Document do
       it "renders an individual resource" do
         expect(document.to_h.fetch(:data)).to include(id: topic.id.to_s)
       end
+
+      context "when the resource is not addressable" do
+        let(:resource) { Class.new(super()) { addressable false } }
+
+        it "omits top-level links and Location", :aggregate_failures do
+          expect(document.to_h).not_to have_key(:links)
+          expect(document.headers(status: :created)).to be_empty
+        end
+      end
     end
 
     context "when the input is an array" do
@@ -48,6 +57,18 @@ RSpec.describe JsonApiKit::Document do
 
       it "preserves the supplied order" do
         expect(rendered_ids).to eq([other_topic.id.to_s, topic.id.to_s])
+      end
+
+      context "when the resource is not addressable" do
+        let(:resource) { Class.new(super()) { addressable false } }
+
+        it "keeps collection links" do
+          expect(document.to_h).to have_key(:links)
+        end
+
+        it "omits member links" do
+          expect(document.to_h.fetch(:data)).to all(exclude(:links))
+        end
       end
     end
 

@@ -31,12 +31,12 @@ import {
   metaModifier,
   paste,
   selectText,
+  settledAfterFrame,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import {
   dragPointer,
-  settleGestureFrame,
   stubPointerCapture,
 } from "discourse/tests/helpers/ui-kit/pointer-gesture-helper";
 import { i18n } from "discourse-i18n";
@@ -414,14 +414,14 @@ acceptance(`Composer`, function (needs) {
 
     await visit("/");
     const replyControl = find("#reply-control");
-    const headerHeight = headerOffset();
-    replyControl.style.maxHeight = `${initialWindowHeight - headerHeight}px`;
+    replyControl.style.transition = "none";
+    replyControl.style.maxHeight = "none";
     await click("#create-topic");
 
     const initialComposerHeight = replyControl.offsetHeight;
+    const headerHeight = headerOffset();
 
     innerHeightStub.value(expandedWindowHeight);
-    replyControl.style.maxHeight = `${expandedWindowHeight - headerHeight}px`;
     window.dispatchEvent(new Event("resize"));
     await settled();
 
@@ -471,7 +471,7 @@ acceptance(`Composer`, function (needs) {
       clientY: to,
       pointerId: 1,
     });
-    await settleGestureFrame();
+    await settledAfterFrame();
 
     assert.strictEqual(
       document.documentElement.style.getPropertyValue("--composer-height"),
@@ -522,7 +522,7 @@ acceptance(`Composer`, function (needs) {
       clientY: to,
       pointerId: 1,
     });
-    await settleGestureFrame();
+    await settledAfterFrame();
     assert
       .dom(replyControl)
       .hasClass("clear-transitions", "clears transitions on the first move");

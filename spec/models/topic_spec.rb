@@ -188,6 +188,44 @@ RSpec.describe Topic do
           end
         end
       end
+
+      describe "watched words requiring approval" do
+        before do
+          Fabricate(:watched_word, word: "approve", action: WatchedWord.actions[:require_approval])
+        end
+
+        def edit_title(to:, by:)
+          edited = Fabricate(:topic, title: "This is a perfectly ordinary title")
+          edited.title = to
+          edited.acting_user = by
+          edited.valid?
+          edited.errors[:base]
+        end
+
+        it "rejects title edits adding them" do
+          expect(edit_title(to: "Please approve this ordinary title", by: Fabricate(:user))).to eq(
+            [I18n.t(:edit_adds_words_needing_approval)],
+          )
+        end
+
+        it "accepts title edits from staff" do
+          expect(
+            edit_title(to: "Please approve this ordinary title", by: Fabricate(:moderator)),
+          ).to be_empty
+        end
+      end
+
+      it "skips max_emojis validation when the title exceeds max_topic_title_length" do
+        SiteSetting.max_emojis_in_title = 1
+
+        base = "The quick brown fox jumps over the lazy dog near the river bank. "
+        title = "#{base * 5}:smile: :smile: :smile:"
+        topic = Fabricate.build(:topic, title: title)
+
+        expect(topic).not_to be_valid
+        expect(topic.errors[:title].size).to eq(1)
+        expect(topic.errors[:title].first).to include("is too long")
+      end
     end
   end
 
@@ -678,7 +716,20 @@ RSpec.describe Topic do
     it "escapes markdown metacharacters that can break a link title" do
       topic = Fabricate.build(:topic, title: "Party](https://evil.example) \\ oops")
 
-      expect(topic.markdown_link_title).to eq("Party\\]\\(https://evil.example\\) \\\\ oops")
+      expect(topic.markdown_link_title).to eq("Party\\](https://evil.example) \\\\ oops")
+    end
+
+    it "preserves the intended link destination when the title contains parentheses" do
+      topic =
+        Fabricate.build(:topic, title: "Party](https://evil.example) (archived event) \\ oops")
+
+      markdown = "[#{topic.markdown_link_title}](https://safe.example/topic)"
+      fragment = Nokogiri::HTML5.fragment(PrettyText.cook(markdown))
+      links = fragment.css("a")
+
+      expect(links.length).to eq(1)
+      expect(links.first["href"]).to eq("https://safe.example/topic")
+      expect(links.first.text).to eq(topic.title)
     end
   end
 
@@ -817,6 +868,50 @@ RSpec.describe Topic do
       SiteSetting.search_ignore_accents = true
 
       expect(Topic.similar_to("'bad quotes'", "'bad quotes'")).to eq([])
+    end
+
+    it "rejects titles exceeding search term length or operand limits" do
+      at_word_limit = (1..Search::MAX_SEARCH_TERM_WORDS).map { |index| "w#{index}" }.join(" ")
+      over_word_limit = (1..Search::MAX_SEARCH_TERM_WORDS + 1).map { |index| "w#{index}" }.join(" ")
+      at_length_limit = "a" * Search::MAX_SEARCH_TERM_LENGTH
+      over_length_limit = "a" * (Search::MAX_SEARCH_TERM_LENGTH + 1)
+
+      expect { Topic.similar_to(at_word_limit, "") }.not_to raise_error
+      expect { Topic.similar_to(at_length_limit, "") }.not_to raise_error
+      expect { Topic.similar_to(over_word_limit, "") }.to raise_error(Discourse::InvalidParameters)
+      expect { Topic.similar_to(over_length_limit, "") }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+      expect { Topic.similar_to("a" * 301 + "'" * 199, "'" * 100 + "b" * 100) }.not_to raise_error
+    end
+
+    it "keeps the combined title and body ranking query within MAX_SEARCH_TERM_WORDS" do
+      title = (1..30).map { |index| "titlew#{index}" }.join(" ")
+      raw = (1..25).map { |index| "bodyw#{index}" }.join(" ")
+
+      queries = track_sql_queries { Topic.similar_to(title, raw) }
+      rank_sql = queries.find { |sql| sql.include?("ts_rank(") }
+      expect(rank_sql).to be_present
+
+      tsquery_expr = rank_sql[/ts_rank\(search_data,\s*(.+?)\)\s+DESC/m, 1]
+      expect(tsquery_expr).to be_present
+      operands = (DB.query_single("SELECT numnode(#{tsquery_expr})").first.to_i + 1) / 2
+      expect(operands).to be <= Search::MAX_SEARCH_TERM_WORDS
+    end
+
+    it "accepts in-budget titles and bodies that expand past 500 characters after unaccenting" do
+      SiteSetting.search_ignore_accents = true
+      german_title = ("straße " * 11) + ("a" * 413)
+
+      expect { Topic.similar_to(german_title, "\u2026" * 170) }.not_to raise_error
+      expect { Search.execute(german_title) }.not_to raise_error
+    end
+
+    it "avoids extra NUMNODE queries for ordinary ASCII similar topic lookups" do
+      long_body = ("Hello, world! I need help configuring SSO login on my forum. " * 10)
+      queries = track_sql_queries { Topic.similar_to("How to configure Discourse SSO?", long_body) }
+
+      expect(queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
     end
 
     context "with plugin similar_topic_candidate_ids modifier" do
@@ -2548,11 +2643,7 @@ RSpec.describe Topic do
     end
 
     it "sets topic status update user to system user if given user is not staff or a TL4 user" do
-      topic.set_or_create_timer(
-        TopicTimer.types[:close],
-        3,
-        by_user: Fabricate.build(:user, id: 444),
-      )
+      topic.set_or_create_timer(TopicTimer.types[:close], 3, by_user: user)
       expect(topic.topic_timers.first.user).to eq(Discourse.system_user)
     end
 
@@ -3228,6 +3319,41 @@ RSpec.describe Topic do
       )
     end
 
+    it "uses the regular topic quota for interactive bots on their first day" do
+      freeze_time
+      bot = Fabricate(:bot, interactive_bot: true, trust_level: TrustLevel[1])
+      SiteSetting.tl1_max_topics_in_first_day = 1
+      SiteSetting.max_topics_per_day = 2
+
+      create_post(user: bot)
+      freeze_time 30.seconds.from_now
+      expect(create_post(user: bot)).to be_persisted
+
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot) }.to raise_error(RateLimiter::LimitExceeded) do |error|
+        expect(error.type).to eq("topics-per-day")
+      end
+    end
+
+    it "keeps first-day topic and reply caps for non-interactive bots" do
+      freeze_time
+      bot = Fabricate(:bot, trust_level: TrustLevel[1])
+      SiteSetting.tl1_max_topics_in_first_day = 1
+      SiteSetting.tl1_max_replies_in_first_day = 1
+      topic = create_post(user: bot).topic
+
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot) }.to raise_error(RateLimiter::LimitExceeded) do |error|
+        expect(error.type).to eq("first-day-topics-per-day")
+      end
+
+      create_post(user: bot, topic: topic)
+      freeze_time 30.seconds.from_now
+      expect { create_post(user: bot, topic: topic) }.to raise_error(
+        RateLimiter::LimitExceeded,
+      ) { |error| expect(error.type).to eq("first-day-replies-per-day") }
+    end
+
     it "starts counting when the account is created" do
       start = Time.now.tomorrow.beginning_of_day
 
@@ -3351,6 +3477,39 @@ RSpec.describe Topic do
       SiteSetting.embed_truncate = false
       expect(post.topic.expandable_first_post?).to eq(false)
     end
+
+    it "is false when the topic embed has been soft-deleted" do
+      post = Fabricate(:post)
+      embed = Fabricate(:topic_embed, post:, content_truncated: true)
+      embed.trash!
+
+      expect(post.topic.expandable_first_post?).to eq(false)
+      expect(Topic.find(post.topic_id).expandable_first_post?).to eq(false)
+    end
+
+    it "queries only content_truncated without loading the full topic_embed row" do
+      post = Fabricate(:post)
+      Fabricate(:topic_embed, post:, content_truncated: true, embed_content_cache: "x" * 1000)
+      topic = Topic.find(post.topic_id)
+
+      queries = track_sql_queries { expect(topic.expandable_first_post?).to eq(true) }
+
+      expect(topic.association(:topic_embed)).not_to be_loaded
+      expect(queries.length).to eq(1)
+      expect(queries.first).to include("content_truncated")
+      expect(queries.first).not_to include("embed_content_cache")
+      expect(queries.first).not_to include("topic_embeds.*")
+    end
+
+    it "reuses an already loaded topic_embed without querying" do
+      post = Fabricate(:post)
+      Fabricate(:topic_embed, post:, content_truncated: false)
+      topic = Topic.includes(:topic_embed).find(post.topic_id)
+
+      queries = track_sql_queries { expect(topic.expandable_first_post?).to eq(false) }
+
+      expect(queries).to be_empty
+    end
   end
 
   it "has custom fields" do
@@ -3471,6 +3630,19 @@ RSpec.describe Topic do
       expect(topic.errors[:featured_link]).to be_present
     end
 
+    it "only reports the category error when the category is missing" do
+      SiteSetting.allow_uncategorized_topics = false
+      Category.find(SiteSetting.uncategorized_category_id).update!(
+        topic_featured_link_allowed: false,
+      )
+      topic.category = nil
+      topic.featured_link = "https://github.com/discourse/discourse"
+
+      expect(topic).not_to be_valid
+      expect(topic.errors[:category_id]).to be_present
+      expect(topic.errors[:featured_link]).to be_empty
+    end
+
     context "when category restricts present" do
       let!(:link_category) { Fabricate(:link_category) }
       let(:link_topic) { Fabricate(:topic, category: link_category) }
@@ -3485,6 +3657,9 @@ RSpec.describe Topic do
         topic.category = Fabricate(:category_with_definition, topic_featured_link_allowed: false)
         topic.featured_link = "https://github.com/discourse/discourse"
         expect(topic.save).to be_falsey
+        expect(topic.errors.full_messages).to contain_exactly(
+          "Featured Link is not allowed in this category.",
+        )
       end
 
       it "if category changes to disallow it, topic remains valid" do
@@ -4408,6 +4583,25 @@ RSpec.describe Topic do
       SiteSetting.nested_replies_default = true
       pm = Fabricate(:private_message_topic)
       expect(pm.nested_view?).to eq(false)
+    end
+  end
+
+  describe "#is_category_topic?" do
+    fab!(:topic)
+
+    it "memoizes false results and resets on reload" do
+      fresh_topic = Topic.find(topic.id)
+
+      queries =
+        track_sql_queries do
+          expect(fresh_topic.is_category_topic?).to eq(false)
+          expect(fresh_topic.is_category_topic?).to eq(false)
+        end
+
+      expect(queries.size).to eq(1)
+
+      Fabricate(:category, topic_id: fresh_topic.id)
+      expect(fresh_topic.reload.is_category_topic?).to eq(true)
     end
   end
 end

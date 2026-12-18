@@ -180,6 +180,13 @@ module DiscourseAi
           ]
         end
 
+        def can_enable_setting?(name)
+          SiteSetting.type_supervisor.to_db_value(name.to_sym, true)
+          true
+        rescue Discourse::InvalidParameters
+          false
+        end
+
         def bot_features
           feature_cache[:bot] ||= [
             new(
@@ -322,7 +329,7 @@ module DiscourseAi
         def chatbot_agents_metadata
           agents =
             AiAgent
-              .where(enabled: true)
+              .where("enabled OR external_bot")
               .where.not(id: SiteSetting.ai_image_caption_agent.to_i)
               .order(:name)
               .select(&:supports_bot_user?)
@@ -336,7 +343,8 @@ module DiscourseAi
             {
               id: agent.id,
               name: agent.name,
-              chatbot: chatbot_ids.include?(agent.id),
+              external_bot: agent.external_bot?,
+              chatbot: agent.external_bot? ? agent.enabled? : chatbot_ids.include?(agent.id),
               personal_messages: agent.allow_personal_messages,
               topic_mentions: agent.allow_topic_mentions,
               chat_direct_messages: agent.allow_chat_direct_messages,

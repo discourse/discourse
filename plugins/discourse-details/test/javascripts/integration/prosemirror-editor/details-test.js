@@ -1,4 +1,4 @@
-import { click, settled } from "@ember/test-helpers";
+import { click, find, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import {
@@ -129,10 +129,11 @@ module(
       const [editor] = await setupRichEditor(assert, detailsMarkdown);
 
       const detailsCss = ".d-editor-input details";
-      const summaryCss = `${detailsCss} summary`;
+      const summary = find(`${detailsCss} summary`);
+      const doc = editor.view.state.doc;
       assert.dom(detailsCss).hasAttribute("open");
 
-      await click(summaryCss);
+      await click(summary);
       assert.dom(detailsCss).doesNotHaveAttribute("open");
       assert.strictEqual(
         editor.value,
@@ -140,9 +141,12 @@ module(
         "closing keeps the AI marker"
       );
 
-      // click elsewhere first to avoid a double-click being detected
-      await click(`${detailsCss} p`);
-      await click(summaryCss);
+      assert.strictEqual(
+        editor.view.state.doc,
+        doc,
+        "toggling leaves the document unchanged"
+      );
+      await click(summary);
 
       assert.dom(detailsCss).hasAttribute("open");
     });

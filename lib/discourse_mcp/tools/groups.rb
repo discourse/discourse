@@ -167,15 +167,16 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(
+          list!(arguments, guardian: request_context.guardian, modifier_context: request_context),
+        )
+      end
+
+      def self.list!(arguments, guardian:, modifier_context: nil)
         page = arguments.fetch("page", 0)
         limit = arguments.fetch("limit", 36)
         result =
-          GroupDirectoryQuery.new(
-            user: request_context.user,
-            guardian:,
-            modifier_context: request_context,
-          ).call(
+          GroupDirectoryQuery.new(user: guardian.user, guardian:, modifier_context:).call(
             username: arguments["username"],
             filter: arguments["filter"],
             type: arguments["type"],
@@ -197,7 +198,7 @@ module DiscourseMcp
             .pluck(:id)
             .to_set
 
-        ToolHelpers.text_and_structured(
+        {
           groups:
             groups.map do |group|
               GroupSupport.group_json(
@@ -213,7 +214,7 @@ module DiscourseMcp
             total: result.total,
             has_more: (page + 1) * limit < result.total,
           },
-        )
+        }
       rescue Discourse::NotFound
         raise ToolError, I18n.t("mcp.errors.group_not_found")
       end
@@ -230,10 +231,12 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(group: SchemaDefinition::OBJECT)
 
       def self.call(arguments:, request_context:)
-        group = GroupSupport.find_visible!(arguments, request_context.guardian)
-        ToolHelpers.text_and_structured(
-          group: GroupSupport.group_detail_json(group, request_context.guardian),
-        )
+        ToolHelpers.text_and_structured(read!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.read!(arguments, guardian:)
+        group = GroupSupport.find_visible!(arguments, guardian)
+        { group: GroupSupport.group_detail_json(group, guardian) }
       end
     end
 
@@ -255,17 +258,21 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(list!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.list!(arguments, guardian:)
         group = GroupSupport.find_visible!({ "name" => arguments.fetch("name") }, guardian)
         guardian.ensure_can_see_group_members!(group)
 
-        users = group.listed_users.includes(:user_option, :user_stat)
+        users = group.listed_users(guardian).includes(:user_option, :user_stat)
         users = GroupSupport.filter_users(users, arguments["filter"], guardian)
         direction = arguments.fetch("ascending", true) ? "ASC" : "DESC"
         order =
           case arguments.fetch("order", "username")
           when "last_posted_at", "last_seen_at"
-            "users.#{arguments.fetch("order")} #{direction} NULLS LAST"
+            column = arguments.fetch("order")
+            "CASE WHEN #{guardian.can_see_profile_sql} THEN users.#{column} END #{direction} NULLS LAST"
           when "added_at"
             "group_users.created_at #{direction}"
           else
@@ -278,7 +285,7 @@ module DiscourseMcp
         users = users.offset(offset).limit(limit).to_a
         memberships = group.group_users.where(user: users).index_by(&:user_id)
 
-        ToolHelpers.text_and_structured(
+        {
           members:
             users.map do |member|
               membership = memberships.fetch(member.id)
@@ -301,7 +308,7 @@ module DiscourseMcp
             total:,
             has_more: offset + limit < total,
           },
-        )
+        }
       end
     end
 
@@ -322,7 +329,10 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(list!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.list!(arguments, guardian:)
         group = GroupSupport.find_visible!({ "name" => arguments.fetch("name") }, guardian)
         guardian.ensure_can_edit!(group)
 
@@ -339,7 +349,7 @@ module DiscourseMcp
         limit = arguments.fetch("limit", 50)
         requests = requests.offset(offset).limit(limit)
 
-        ToolHelpers.text_and_structured(
+        {
           requests:
             requests.map do |request|
               {
@@ -356,7 +366,7 @@ module DiscourseMcp
             total:,
             has_more: offset + limit < total,
           },
-        )
+        }
       end
     end
 
@@ -811,11 +821,14 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(list!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.list!(arguments, guardian:)
         if arguments["before_post_id"].present? && arguments["before"].present?
           raise ToolError, I18n.t("mcp.errors.group_post_single_cursor")
         end
 
-        guardian = request_context.guardian
         group = GroupSupport.find_visible!({ "name" => arguments.fetch("name") }, guardian)
         guardian.ensure_can_see_group_members!(group)
         limit = arguments.fetch("limit", 20)
@@ -828,7 +841,7 @@ module DiscourseMcp
         has_more = posts.length > limit
         posts = posts.first(limit)
 
-        ToolHelpers.text_and_structured(
+        {
           posts:
             posts.map do |post|
               ToolHelpers.evidence_post_json(
@@ -841,7 +854,7 @@ module DiscourseMcp
             has_more:,
             next_before_post_id: has_more ? posts.last&.id : nil,
           },
-        )
+        }
       end
     end
   end

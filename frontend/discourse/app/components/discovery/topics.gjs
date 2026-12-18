@@ -1,6 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import EmptyCategory from "discourse/components/discovery/empty-category";
@@ -266,7 +264,6 @@ export default class DiscoveryTopics extends Component {
       {{/if}}
       <span>
         <PluginOutlet
-          @connectorTagName="div"
           @name="before-topic-list"
           @outletArgs={{lazyHash category=@category tag=@tag}}
         />
@@ -313,7 +310,6 @@ export default class DiscoveryTopics extends Component {
 
       <span class="after-topic-list-plugin-outlet-wrapper">
         <PluginOutlet
-          @connectorTagName="div"
           @name="after-topic-list"
           @outletArgs={{lazyHash
             category=@category

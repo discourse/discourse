@@ -40,12 +40,18 @@ gl:
             canned_reply:
               label: "Responder"
     discourse_ai:
+      review_assessment:
+        show_details: "Detalles"
+        action: "Acción"
+        outcome_spam: "Lixo"
+        outcome_inappropriate: "Inapropiado"
       review_bulk:
         refresh: "Actualizar"
-        columns:
-          user: "Usuario"
-          created: "Creado"
-          status: "Estado"
+      review_scan:
+        all: "Todas"
+        pagination:
+          previous: "Anterior"
+          next: "Seguinte"
       copied: "Copiado"
       ai_decoded_transcript:
         type: "Tipo"
@@ -189,10 +195,32 @@ gl:
       ai_agent:
         external:
           replies: "Réplicas:"
-          read: "Lidas:"
-          reply: "Responder:"
           access: "Acceso"
           status: "Estado"
+          no_groups: "Ningunha"
+          list_status:
+            disabled: "Desactivado"
+            active: "Activo"
+          setup:
+            roles:
+              title:
+                admin: "Administrador"
+                moderator: "Moderador"
+        tool_groups:
+          moderation: "Moderación"
+          appearance: "Aparencia"
+          users: "Usuarios"
+        tool_summary:
+          more: "+%{count} máis"
+          fewer: "Amosar menos"
+        tools_modal:
+          description: "Descrición"
+          group: "Grupo"
+          selected: "seleccionados (%{count})"
+          all_groups: "Todos os grupos"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "seleccionado"
+          mcp_server_assigned: "Asignado"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"
@@ -225,6 +253,8 @@ gl:
         name: "Nome"
         description: "Descrición"
         summary: "Resumo"
+        select_credential: "seleccionar"
+        done: "Feito"
         save: "Gardar"
         remove_parameter: "Retirar"
         parameter_required: "Obrigatorio"
@@ -265,6 +295,22 @@ gl:
         primary_badge: "Primario"
         promote_to_tag:
           tag_name: "Nome da etiqueta"
+        activity:
+          posts: "Publicacións"
+          topics: "Temas"
+          neutral: "Neutro"
+          top_topics: "Temas destacados"
+          participant_posts:
+            one: "%{count} publicación"
+            other: "%{count} publicacións"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            other: "%{count} temas"
+          columns:
+            level: "Nivel"
+          tree:
+            preset_label: "Amosar"
       decision_models:
         no_preset: "Ningunha"
         display_name: "Nome"

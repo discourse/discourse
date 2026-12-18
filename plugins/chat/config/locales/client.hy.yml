@@ -5,6 +5,18 @@
 # https://translate.discourse.org/
 
 hy:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "Ընդհանուր"
+        units:
+          messages:
+            one: "ուղարկել"
+            other: "հաղորդագրություն"
+        chat_archive_destination_topic_status:
+          open: "Բացել"
+          closed: "Փակված է"
   js:
     admin:
       site_settings:

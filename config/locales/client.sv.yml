@@ -63,6 +63,10 @@ sv:
         folded_lines: "Dolda rader"
         unfolded_lines: "Utfällda rader"
         to: "till"
+      liquid:
+        sections:
+          tags: "taggar"
+          filters: "Filter"
     user_api_key:
       title: 'Auktorisera ”%{application_name}”'
       authorize: "Godkänn"
@@ -119,6 +123,7 @@ sv:
         access_permission_remove: "Ta bort"
         access_permission_remove_description: "Ta bort behörigheten för den här mottagaren"
         add_group: "Lägg till användare eller grupp"
+        grantee_removed: "Borttagna %{name}"
         mandatory_acl_tooltip: "Den här behörigheten är obligatorisk för %{name} och kan inte tas bort"
         mandatory: "Obligatorisk"
         disallowed: "Ej tillåten"
@@ -431,6 +436,8 @@ sv:
       announcement: "Flyttade %{label} till plats %{position} av %{total}"
       announcement_cross_list: "Flyttade %{label} till %{list}, plats %{position} av %{total}"
       handle: "Ändra ordning på %{label}"
+      actions: "Åtgärder för %{label}"
+      actions_description: "Använd piltangenterna för att flytta mellan raderna. Tryck på Retur för att visa åtgärder."
       handle_description: "Använd piltangenterna för att flytta mellan raderna. Tryck på Retur för att visa flyttalternativ."
       handle_description_drag_only: "Dra för att flytta raden."
       remove: "Ta bort %{label}"
@@ -439,6 +446,7 @@ sv:
       move_down: "Flytta ned"
       move_to_top: "Flytta längst upp"
       move_to_bottom: "Flytta längst ned"
+      move_to: "flytta till"
       move_to_list: "Flytta till %{list}"
       position: "%{position} av %{total}"
       at_start: "%{label} ligger redan först"
@@ -605,19 +613,6 @@ sv:
       expand: "Visa konfigurationsstegen"
       collapse: "Dölj konfigurationsstegen"
       dismiss: "Stäng introduktionen"
-      tabs_label: "Så konfigurerar du din gemenskap"
-      step_by_step: "Steg för steg"
-      agent:
-        tab: "Med en AI-agent"
-        intro: "Klistra in den här instruktionen i din AI-agent. Den ansluter till webbplatsen, frågar vad du vill göra och visar en plan innan den ändrar något."
-        prompt: "Hjälp mig att konfigurera min Discourse-webbplats på %{site_url}. Anslut till dess MCP-server på %{mcp_url} (instruktioner: %{instructions_url}) och anropa discourse_get_setup_guide. Visa mig sedan en plan innan du ändrar något."
-        copy_prompt: "Kopiera instruktionen"
-        prompt_copied: "Instruktionen har kopierats"
-        safety_note: "Klistra aldrig in ett lösenord eller en token i chatten. Du kan när som helst koppla från agenter under MCP-appar i <a href='%{preferences_url}'>säkerhetsinställningarna</a>."
-        hide: "Dölj den här fliken"
-        connected: "Din AI-agent är ansluten. Fortsätt chatta med den."
-        show_prompt: "Visa instruktionen"
-        hide_prompt: "Dölj instruktionen"
       select_theme:
         title: "Anpassa webbplatsen"
         description: "Ge webbplatsen en egen prägel med logotyp, färger och layout."
@@ -985,26 +980,6 @@ sv:
         enable_plugins: "Aktivera insticksmoduler"
         delete_confirm: "Vill du ta bort alla objekt i granskningskön som skapats av inaktiverade insticksmoduler?"
         ignore_success: "Alla objekt i granskningskön som skapats av inaktiverade insticksmoduler har tagits bort."
-      explain:
-        why: "förklara varför detta föremål hamnade i kön"
-        title: "Poängsättning av objekt i granskningskön"
-        formula: "Formel"
-        subtotal: "Delsumma"
-        total: "Totalt"
-        min_score_visibility: "Lägsta poäng för att synas"
-        score_to_hide: "Poäng för att dölja inlägg"
-        take_action_bonus:
-          name: "agerade"
-          title: "När personal väljer att agera får flaggning en ökad bonus."
-        user_accuracy_bonus:
-          name: "noggrannhet av användare"
-          title: "Användare vars flaggor historiskt har fått medhåll ges en bonus."
-        trust_level_bonus:
-          name: "förtroendenivå"
-          title: "Flaggor som skickats in av användare med högre förtroendenivå får högre poäng."
-        type_bonus:
-          name: "typ bonus"
-          title: "Vissa flaggtyper kan få extra poäng av personalen för att prioriteras högre."
       revise_and_reject_post:
         title: "Revidera"
         reason: "Anledning"
@@ -1074,19 +1049,6 @@ sv:
           reason_placeholder: "Anledning..."
           confirm_button: "Bekräfta borttagning"
           cancel_button: "Avbryt"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (av den senaste flaggan)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (av de senaste %{count} flaggorna)"
-        agreed:
-          one: "%{count} % instämmer"
-          other: "%{count} % instämmer"
-        disagreed:
-          one: "%{count} % bestrider"
-          other: "%{count} % bestrider"
-        ignored:
-          one: "%{count} % ignorerar"
-          other: "%{count} % ignorerar"
       topics:
         topic: "Ämne"
         reviewable_count: "Räkna"
@@ -1352,6 +1314,10 @@ sv:
       this_weekend: "Detta veckoslut"
       start_of_next_business_week: "Måndag"
       start_of_next_business_week_alt: "Nästa måndag"
+      start_of_next_business_week_saturday: "lördag"
+      start_of_next_business_week_saturday_alt: "Nästa lördag"
+      start_of_next_business_week_sunday: "söndag"
+      start_of_next_business_week_sunday_alt: "Nästa söndag"
       next_week: "Nästa vecka"
       two_weeks: "Två veckor"
       next_month: "Nästa månad"
@@ -1765,7 +1731,30 @@ sv:
         rate_limit_error: "Kontoarkiv kan laddas ner en gång per dag, försök igen imorgon."
       new_private_message: "Nytt meddelande"
       private_message: "Meddelande"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Besök"
+        visit_days:
+          one: "%{formatted_number} dag"
+          other: "%{formatted_number} dagar"
+        topics_started: "Startade ämnen"
+        replies: "Svar"
+        more_groups: "+%{count} till"
+        trust_level: "Förtroendenivå"
+        featured_topic_replies:
+          one: "%{formatted_number} svar"
+          other: "%{formatted_number} svar"
+        featured_topic_likes:
+          one: "%{formatted_number} gilla-markering"
+          other: "%{formatted_number} gilla-markeringar"
+      private_message_user: "Skicka ett personligt meddelande till %{username}"
       private_messages: "Meddelanden"
+      filter_posts_in_topic:
+        one: "Visa %{count} inlägg av %{username} i det här ämnet"
+        other: "Visa %{count} inlägg av %{username} i det här ämnet"
+      delete_user: "Radera %{username}"
       upcoming_changes:
         title: "Kommande ändringar"
         for_user:
@@ -1798,6 +1787,7 @@ sv:
         mute_option: "Tystad"
         mute_option_title: "Du får inga aviseringar, privata meddelanden eller direktmeddelanden i chatten från den här användaren."
         normal_option: "Normal"
+        notification_level_for_user: "Aviseringar från %{username}: %{level}"
         normal_option_title: "Du kommer att aviseras om denna användare svarar dig, citerar dig eller nämner dig."
       notification_schedule:
         title: "Aviseringsschema"
@@ -1854,7 +1844,6 @@ sv:
         perm_default: "Aktivera aviseringar"
         perm_denied_btn: "Behörighet nekad"
         perm_denied_expl: "Du nekade tillåtelse för aviseringar. Tillåt aviseringar via din webbläsares inställningar."
-        disable: "Inaktivera aviseringar"
         enable: "Aktivera aviseringar"
         enable_failed: "Det gick inte att aktivera notiser. Webbläsaren blockerade begäran eller så är tjänsten för aviseringar inte tillgänglig."
         each_browser_note: "Obs: Du måste ändra den här inställningen i varje webbläsare du använder. Alla aviseringar kommer att inaktiveras om du pausar aviseringar från användarmenyn, oavsett denna inställning."
@@ -2276,6 +2265,7 @@ sv:
         never_used: "Aldrig använd"
         not_allowed_error: "Registreringsprocessen för inloggningsnycklar dröjde antingen för länge, avbröts eller tillåts inte."
         already_added_error: "Du har redan registrerat denna inloggningsnyckel.\nDu behöver inte registrera den igen."
+        confirm_button: "Bekräfta med inloggningsnyckel"
         external_login_required: "Logga ut och logga in igen för att bekräfta din identitet innan du hanterar inloggningsnycklar."
       change_about:
         title: "Ändra Om mig"
@@ -3060,9 +3050,9 @@ sv:
       resend_countdown: "Skicka verifieringskoden igen (%{count} s)"
       code_resent: "Vi har skickat en ny kod."
       use_different_email: "Använd en annan e-postadress"
-      use_password_instead: "Logga in med lösenord i stället"
       email_me_code: "Skicka mig en engångskod för inloggning via e-post"
       signup_title: "Skapa ditt konto"
+      signup_email_instructions: "Ange din e-postadress för att gå med i den här gemenskapen."
       user_fields_title: "Nästan klar"
       user_fields_instructions: "Fyll i några uppgifter till för att skapa kontot."
       signup_details_title: "Välj användarnamn och profilbild"
@@ -3398,77 +3388,9 @@ sv:
       bad_api_key: "Åtkomstnyckeln för Klipy saknas eller är ogiltig. Kontrollera inställningen för GIF-tjänstens nyckel."
       error_rate_limit: "Webbplatsen har nått gränsen för GIF-sökningar via API:t. Vänta en stund och försök igen."
       error_search_too_long: "Korta sökningen till färre än 50 tecken och försök igen."
-    codemirror:
-      expression:
-        sections:
-          recommended: "Rekommenderat"
-          properties: "Egenskaper"
-          methods: "Metoder"
-          metadata: "Metadata"
-          globals: "Globala variabler"
-        methods:
-          string:
-            length: "Antalet tecken i strängen."
-            includes: "Returnerar true om strängen innehåller delsträngen."
-            startsWith: "Returnerar true om strängen börjar med de angivna tecknen."
-            endsWith: "Returnerar true om strängen slutar med de angivna tecknen."
-            split: "Delar upp strängen i en array med delsträngar."
-            replaceAll: "Ersätter alla förekomster av en söksträng."
-            replace: "Ersätter den första förekomsten av en söksträng."
-            trim: "Tar bort blanktecken i början och slutet av strängen."
-            trimStart: "Tar bort blanktecken från början av strängen."
-            trimEnd: "Tar bort blanktecken från slutet av strängen."
-            toLowerCase: "Omvandlar strängen till gemener."
-            toUpperCase: "Omvandlar strängen till versaler."
-            slice: "Returnerar en del av strängen."
-            substring: "Returnerar delen av strängen mellan två index."
-            indexOf: "Returnerar indexet för den första förekomsten, eller -1 om den inte hittas."
-            match: "Matchar strängen mot ett reguljärt uttryck."
-            concat: "Slår ihop en eller flera strängar."
-          number:
-            toFixed: "Formaterar talet med ett fast antal decimaler."
-            toString: "Returnerar en strängrepresentation av talet."
-            toPrecision: "Formaterar talet med angiven precision."
-            toLocaleString: "Returnerar en strängrepresentation som följer lokalinställningarna."
-          boolean:
-            toString: "Omvandlar true till 'true' och false till 'false'."
-          array:
-            length: "Antalet element i arrayen."
-            map: "Skapar en ny array med resultaten av att anropa en funktion på varje element."
-            filter: "Skapar en ny array med de element som uppfyller villkoret."
-            find: "Returnerar det första element som uppfyller villkoret."
-            includes: "Returnerar true om arrayen innehåller det angivna värdet."
-            join: "Slår ihop alla element till en sträng."
-            slice: "Returnerar en ytlig kopia av en del av arrayen."
-            sort: "Sorterar arrayens element på plats."
-            reverse: "Vänder på elementens ordning."
-            reduce: "Reducerar arrayen till ett enda värde."
-            indexOf: "Returnerar värdets första index, eller -1 om det inte hittas."
-            concat: "Slår ihop arrayer och/eller värden till en ny array."
-          date:
-            toISOString: "Returnerar datumet som en ISO 8601-sträng."
-            toLocaleDateString: "Returnerar en datumsträng som följer lokalinställningarna."
-            getTime: "Returnerar antalet millisekunder sedan Unix-epoken."
-            getFullYear: "Returnerar året med fyra siffror."
-            getMonth: "Returnerar månaden (0-11)."
-            getDate: "Returnerar dagen i månaden (1-31)."
-            getHours: "Returnerar timmen (0-23)."
-            getMinutes: "Returnerar minuterna (0-59)."
-            toLocaleString: "Returnerar en datum- och tidssträng som följer lokalinställningarna."
-        globals:
-          Math: "Matematiska konstanter och funktioner (Math.round, Math.random med flera)"
-          JSON: "JSON-tolkning och serialisering (JSON.parse, JSON.stringify)."
-          Object: "Verktyg för objekt (Object.keys, Object.values, Object.entries)."
-          Array: "Array-verktyg (Array.isArray, Array.from)."
-          String: "Konstruktorn String och dess verktyg."
-          Number: "Number-verktyg (Number.isInteger, Number.parseFloat)."
-          Date: "Konstruktorn Date. Använd new Date() för att skapa datum."
-          parseInt: "Tolkar en sträng och returnerar ett heltal."
-          parseFloat: "Tolkar en sträng och returnerar ett flyttal."
-          encodeURIComponent: "Kodar en URI-komponent genom att ersätta specialtecken."
-          decodeURIComponent: "Avkodar en kodad URI-komponent."
-          isNaN: "Returnerar true om värdet är NaN."
-          isFinite: "Returnerar true om värdet är ett ändligt tal."
+    composer_picker:
+      tabs:
+        gifs: "GIF-bilder"
     composer:
       autocomplete:
         username_missing: "Det valda förslaget saknar användarnamn."
@@ -3667,8 +3589,6 @@ sv:
       yourself_confirm:
         title: "Glömde du lägga till mottagare?"
         body: "Just nu skickas det här meddelandet bara till dig själv!"
-      slow_mode:
-        error: "Detta ämne är i långsamt läge. Du publicerade nyligen, och kan publicera igen om %{timeLeft}."
       user_not_seen_in_a_while:
         single: "Personen du skickar meddelanden till, <b>%{usernames}</b>, har inte setts här på väldigt länge – %{time_ago}. De kanske inte får ditt meddelande. Kanske vill du söka efter alternativa metoder för att kontakta %{usernames}?"
         multiple: "Följande personer du skickar meddelanden till, <b>%{usernames}</b>, har inte setts här på väldigt länge – %{time_ago}. De kanske inte får ditt meddelande. Kanske vill du söka efter alternativa metoder för att kontakta dem?"
@@ -4233,8 +4153,6 @@ sv:
         convert_to_public_topic: "Gör ämnen offentliga"
         convert_to_private_message: "Gör om till personliga meddelanden"
         notification_level: "Uppdatera aviseringar"
-        change_notification_level: "Ändra aviseringsnivå"
-        choose_new_category: "Välj den nya kategorin för ämnena:"
         selected_count:
           one: "%{count} har valts"
           other: "%{count} har valts"
@@ -4410,6 +4328,19 @@ sv:
       focused_path: "Sökväg till det valda svaret"
       return_to_branch: "Gå tillbaka till tråden med %{username}"
       all_replies: "Alla svar"
+      minimap:
+        aria_value_op: "Ursprungligt inlägg"
+        op: "OP"
+        bottom: "End"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fäst"
+        replies_count:
+          one: "%{count} svar"
+          other: "%{count} svar"
+        likes_count:
+          one: "%{count} gilla-markering"
+          other: "%{count} gilla-markeringar"
       category_settings:
         default_nested_view: "Använd trådad vy som standard för ämnen i den här kategorin"
         convert_existing: "Konvertera befintliga ämnen"
@@ -4446,9 +4377,6 @@ sv:
       add_to_reply: "Lägg till i ett svar"
       added_to_reply: "Sparat. Innehållet läggs till nästa gång du öppnar ett svar."
     topic:
-      filter_to:
-        one: "%{count} inlägg i ämnet"
-        other: "%{count} inlägg i ämnet"
       create: "Nytt ämne"
       create_shared_draft: "Nytt delat utkast"
       create_long: "Skapa ett nytt ämne"
@@ -4549,29 +4477,44 @@ sv:
       deleted: "Ämnet har raderats"
       slow_mode_update:
         title: "Långsamt läge"
-        select: "Användare får bara publicera i detta ämne en gång varje:"
-        description: "För att främja tankeväckande diskussioner i snabba eller omtvistade diskussioner måste användarna vänta innan de publicerar i det här ämnet igen."
+        ends: "Slutar"
+        limit_groups_placeholder: "Välj grupper…"
         enable: "Aktivera"
         update: "Uppdatera"
-        enabled_until: "Aktiverat till:"
-        remove: "Inaktivera"
-        hours: "Timmar:"
-        minutes: "Minuter:"
-        seconds: "Sekunder:"
+        hours: "timmar"
+        minutes: "minuter"
         durations:
           10_minutes: "10 minuter"
           15_minutes: "15 minuter"
           30_minutes: "30 minuter"
-          45_minutes: "45 minuter"
           1_hour: "1 timme"
           2_hours: "2 timmar"
           4_hours: "4 timmar"
           8_hours: "8 timmar"
           12_hours: "12 timmar"
           24_hours: "24 timmar"
-          custom: "Anpassad varaktighet"
+          custom: "Anpassat…"
+        ends_options:
+          later_today: "Senare idag"
+          tomorrow: "Imorgon"
+          next_week: "Nästa vecka"
+          next_month: "Nästa månad"
       slow_mode_notice:
-        duration: "Vänta %{duration} mellan dina inlägg i det här ämnet"
+        edit: "Redigera"
+        ends_on: "Slutar %{date}"
+        units:
+          minute:
+            one: "minut"
+            other: "%{count} minuter"
+          hour:
+            one: "timme"
+            other: "%{count} timmar"
+          hours_label:
+            one: "%{count} timme"
+            other: "%{count} timmar"
+          minutes_label:
+            one: "%{count} minut"
+            other: "%{count} minuter"
       topic_status_update:
         title: "Ämnestidtagning"
         save: "Ställ in timer"
@@ -5208,15 +5151,8 @@ sv:
           edit_post: "Ändra inlägg"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Visa resultat med tillägg och borttagningar inbäddade"
-            button: "HTML"
-          side_by_side:
-            title: "Visa skillnader i renderad utmatning sida vid sida"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Visa skillnader i rådatan sida vid sida"
-            button: "Rå"
+          content: "Innehåll"
+          raw: "Rå"
       raw_email:
         displays:
           raw:
@@ -5396,9 +5332,6 @@ sv:
       change_in_category_topic: "Redigera beskrivning"
       latest_topics: "Aktuella ämnen"
       view_all_topics: "Visa alla ämnen (%{number})"
-      description_updated: "Beskrivningen har uppdaterats"
-      description_expand: "Visa mer"
-      description_collapse: "Visa mindre"
       already_used: "Den här färgen används redan av en annan kategori"
       color_palette: "Färgpalett"
       security: "Säkerhet"
@@ -5586,6 +5519,7 @@ sv:
           other: "%{count} kvar"
     flagging_profile:
       action: "Flagga"
+      flag_user: "Flagga %{username}"
       anonymous_description: 'Om du vill anmäla olagligt innehåll i den här profilen skickar du e-post till <a href="mailto:%{email}?subject=%{subject}&amp;body=%{url}">%{email}</a>.'
       by_you:
         spam: "Du har flaggat den här profilen som skräppost. Moderatorerna har meddelats."
@@ -6441,7 +6375,6 @@ sv:
         forum:
           label: Forum
       back_to_forum: "Tillbaka till forumet"
-      back_to_admin: "Tillbaka till adminområdet"
       filter_links: "Filtrera länkar..."
       clear_filter: "Rensa filter"
       no_results:
@@ -6468,6 +6401,7 @@ sv:
       select_template: "Välj formulärmallar"
     form_templates:
       upload_field:
+        type_and_extension_required: "Välj en fil av typen %{types} med något av följande filnamnstillägg: %{extensions}."
         upload: "Bild"
         uploading: "Laddar upp"
       errors:
@@ -6577,6 +6511,53 @@ sv:
         categories: "Alla kategorier"
     language_switcher:
       title: "Byt webbplatsspråk"
+    command_center:
+      clear_input: "Rensa sökning"
+      back_to_parent: "Tillbaka"
+      groups:
+        recent: "Senaste"
+        navigation: "Navigering"
+        user: "Konto"
+        categories: "kategorier"
+        tags: "taggar"
+        users: "Användare"
+        groups: "Grupper"
+        topics: "Ämnen"
+        admin: "Admin"
+        reports: "Rapporter"
+        admin_settings: "Webbplatsinställningar"
+        search: "Sök"
+      scopes:
+        admin: "Admin"
+      actions:
+        insert_link: "Infoga länk"
+        upload_file: "Ladda upp fil"
+        create_topic: "Nytt ämne"
+        edit_category: "Redigera kategori"
+        new_message: "Nytt privat meddelande"
+        toggle_bulk_select: "Växla massmarkering"
+        color_mode: "Färgläge"
+        log_out: "Logga ut"
+        reply_to_topic: "Svara på ämne"
+        bookmark_topic: "Bokmärk ämnet"
+        edit_topic_bookmark: "Redigera ämnets bokmärke"
+        share_topic: "Dela ämne"
+        tracking_watching: "Bevakar"
+        tracking_tracking: "Följer"
+        tracking_regular: "Vanlig"
+        tracking_muted: "Tystat"
+        close_topic: "Stäng ämne"
+      subtitles:
+        category: "Kategori"
+        tag: "Tagg"
+        user: "Användare"
+        group: "Grupp"
+        command: "Kommando"
+        admin_page: "Admin"
+        admin_theme: "Tema"
+        admin_report: "Rapport"
+        admin_upcoming_change: "Kommande ändring"
+        active: "Aktiv"
   admin_js:
     type_to_filter: "Skriv för att filtrera…"
     settings: "Inställningar"
@@ -6838,6 +6819,11 @@ sv:
             preset_description: "Börja med inställningar för ett vanligt program för MCP eller konfigurera klienten för OAuth manuellt."
             use_preset: "Konfigurera"
             presets:
+              codex: "Codex"
+              chatgpt: "ChatGPT"
+              claude_code: "Claude Code"
+              mcp_inspector: "MCP Inspector"
+              visual_studio_code: "Visual Studio Code"
               custom: "Anpassad"
             preset_descriptions:
               codex: "Använd standardadressen för lokal omdirigering."
@@ -7211,9 +7197,6 @@ sv:
         trust_levels:
           title: "Förtroendenivåer"
           header_description: "Förtroendenivåinställningarna låter dig finjustera kraven och aviseringarna för gemenskapens förtroendenivåsystem, som automatiskt befordrar användare till högre förtroendenivåer när de visar ett stadigt och positivt engagemang i forumet"
-        user_api:
-          title: "Användar-API"
-          header_description: "Konfigurera vilka användargrupper som får använda API:t och vilka behörighetsomfattningar som tillåts"
         group_permissions:
           title: "Gruppbehörigheter"
           header_description: "Här hanteras alla gruppbehörigheter för funktionerna i Discourse"
@@ -7355,9 +7338,6 @@ sv:
             server_settings:
               title: "Serverinställningar"
               header_description: "Konfigurera inställningar för e-postmeddelanden som skickas till medlemmarna"
-            preview_summary:
-              title: "Förhandsgranska sammanfattningen"
-              header_description: "Förhandsgranska innehållet i sammanfattningen som skickas via e-post till inaktiva användare"
             advanced_test:
               title: "Avancerat test"
               header_description: "Se hur Discourse behandlar inkommande e-post"
@@ -7409,7 +7389,6 @@ sv:
           header_description: "Insticksmoduler ger forumet fler funktioner. Både förinstallerade och egna insticksmoduler visas nedan."
         api_keys:
           title: "API-nycklar"
-          header_description: "Med API-nycklar kan du integrera Discourse säkert med externa system och automatisera åtgärder. Administratörer kan skapa nycklar med särskilda behörighetsområden som begränsar åtkomsten till resurser och känsliga uppgifter. Behörighetsområdena begränsar vad nyckeln kan göra och stärker säkerheten."
           keywords: "åtkomsttoken|behörighetsområde"
         webhooks:
           title: "Webhookar"
@@ -8061,20 +8040,28 @@ sv:
         no_custom_groups: "Skapa en egen grupp"
       api_keys:
         title: "API-nycklar"
-        description: "Med API-nycklar kan du integrera Discourse säkert med externa system och automatisera åtgärder. Administratörer kan skapa nycklar med särskilda behörighetsomfattningar som styr åtkomsten till resurser och känsliga data. Omfattningarna begränsar funktionerna och stärker säkerheten."
         add: "Lägg till API-nyckel"
         edit: "Redigera"
         save: "Spara"
         cancel: "Avbryt"
         continue: "Fortsätt"
-        copy_key: "Kopiera"
+        copy_key: "Kopiera API-nyckel"
         key_copied_to_clipboard: "API-nyckeln har kopierats till urklipp"
+        key_copy_failed: "Det gick inte att kopiera API-nyckeln"
         back: "Tillbaka till API-nycklar"
         revoke: "Upphäv"
         undo_revoke: "Återställ nyckeln"
         revoked: "Återkallad"
         delete: Radera permanent
         no_api_keys: "Du har inga API-nycklar än."
+        filtered_by_username: "Visar API-nycklar för %{username}"
+        show_all: "Visa alla nycklar"
+        no_keys_for_user: "Det finns inga API-nycklar för det här kontot."
+        load_more: "Läs in fler nycklar"
+        ip_access:
+          any: "Valfri"
+          restricted: "Begränsad"
+          blocked: "Blockerad"
       api:
         generate_master: "Generera API-huvudnyckel"
         none: "Det finns inga aktiva API-nycklar just nu."
@@ -8103,16 +8090,22 @@ sv:
         single_user: "Enskild användare"
         user_placeholder: Ange användarnamn
         description_placeholder: Vad används denna nyckel till?
+        ip:
+          site: "Standard för webbplatsen"
+          default_label: "Standard för webbplatsen:"
         save: Spara
-        new_key: Ny API-nyckel
+        new_key: Skapa ny nyckel
         revoked: Upphävd
+        expires: Utgår
+        expired: Utgången
+        never_expires: Aldrig
+        expiry:
+          title: Utgår
+          never: Aldrig
+          until: "Tills %{date}"
         delete: Radera permanent
-        not_shown_again: Denna nyckel kommer inte att visas igen. Försäkra dig om att du har tagit en kopia innan du fortsätter.
         continue: Fortsätt
         scopes:
-          description: |
-            När du använder omfång kan du begränsa en API-nyckel till en specifik uppsättning slutpunkter.
-            Du kan också definiera vilka parametrar som ska tillåtas. Använd kommatecken för att separera flera värden.
           title: Omfattningar
           one_or_more: Minst ett behörighetsområde måste väljas.
           granular: Granulär
@@ -8142,6 +8135,8 @@ sv:
               delete: Ta bort ett inlägg.
               recover: Återställ ett inlägg.
               list: Lista över senaste inlägg och privata inlägg. RSS stöds också.
+            private_messages:
+              list: Lista personliga meddelanden i en användares listor för Inkorg, Skickat, Nya, Olästa och Arkiv. Nycklar som gäller alla användare måste begränsas till specifika användarnamn.
             revisions:
               read: "Hämta den senaste eller en viss inläggsversion."
               modify: "Dölja eller visa inläggsversioner, ta bort dem från listan, lägga tillbaka dem eller återställa dem."
@@ -8500,22 +8495,17 @@ sv:
             title: "Fler alternativ"
         themes_and_components:
           breadcrumb_title: "Anpassa"
-          install: "Installera"
           theme_site_settings:
             title: "Temats webbplatsinställningar"
             description: "Inställningar som ger teman större kontroll över hela webbplatsupplevelsen genom att åsidosätta ett mindre antal grundläggande webbplatsinställningar."
           themes:
             title: "Teman"
             description: "Teman som ändrar webbplatsens utseende och upplevelse för alla användare."
-            themes_intro: "Kom igång genom att installera ett nytt tema eller skapa ett eget från grunden med hjälp av de här resurserna."
-            new_theme: "Nytt tema"
             back: "Tillbaka till teman"
             install: "Installera"
           components:
             title: "Komponenter"
             description: "Anpassningar som ändrar synliga delar av forumets utseende eller lägger till funktioner i gränssnittet"
-            components_intro: "Kom igång genom att installera en ny komponent eller skapa en egen från grunden med hjälp av de här resurserna."
-            new_component: "Ny komponent"
             back: "Tillbaka till komponenter"
             install: "Installera"
             name: "Namn"
@@ -8719,9 +8709,6 @@ sv:
         install: "Installera"
         delete: "Radera"
         delete_confirm: 'Är du säker på att du vill radera "%{theme_name}"?'
-        bulk_delete: "Är du säker?"
-        bulk_themes_delete_confirm: "Följande teman avinstalleras och blir inte längre tillgängliga för några användare på webbplatsen:"
-        bulk_components_delete_confirm: "Följande temakomponenter avinstalleras och blir inte längre tillgängliga för några användare på webbplatsen:"
         color: "Färg"
         opacity: "Opacitet"
         copy: "Duplicera"
@@ -8763,9 +8750,6 @@ sv:
           themes_intro_new: "Installera ett nytt tema för att komma igång eller skapa ett eget från grunden med hjälp av resurserna här."
           components_intro_new: "Kom igång genom att installera en ny komponent eller skapa en egen från grunden med hjälp av de här resurserna."
           themes_intro_img_alt: "Platshållarbild för nytt tema"
-          beginners_guide_title: "Nybörjarguide för användning av Discourse-teman"
-          developers_guide_title: "Utvecklarguide för Discourse-teman"
-          browse_themes: "Visa gemenskapens teman"
           install_more_themes: "Installera fler teman"
           install_more_themes_description: "Bläddra bland populära teman från gemenskapen eller installera ett från en fil eller ett git-arkiv."
           customize_desc: "Anpassa:"
@@ -8832,16 +8816,9 @@ sv:
             one: "%{count} har valts"
             other: "%{count} har valts"
           cancel: "Avbryt"
-          broken_theme_tooltip: "Detta tema har fel i sin CSS, HTML eller YAML"
           broken_theme: "Inaktivera trasigt tema"
-          disabled_component_tooltip: "Den här komponenten har inaktiverats"
-          default_theme_tooltip: "Detta tema är webbplatsens standardtema"
           updates_available_tooltip: "Uppdateringar finns tillgängliga för detta tema"
           update_available: "Behöver uppdateras"
-          and_x_more:
-            one: "och ytterligare %{count}."
-            other: "och ytterligare %{count}."
-          collapse: Förminska
           uploads: "Uppladdningar"
           no_uploads: "Du kan ladda upp tillgångar som är kopplade till ditt tema, t.ex. teckensnitt och bilder"
           add_upload: "Lägg till uppladdning"
@@ -8956,6 +8933,7 @@ sv:
           footer:
             text: "Sidfot"
             title: "Grundläggande HTML som renderas längst ned på sidan"
+          email: "E-postadress"
           embedded_scss:
             text: "Inbäddad CSS"
             title: "CSS som används när Discourse-kommentarer bäddas in på en annan webbplats"
@@ -9132,7 +9110,6 @@ sv:
         settings: "Inställningar"
         templates: "Mallar"
         templates_title: "E-postmallar"
-        preview_digest: "Förhandsgranska sammanfattning"
         advanced_test:
           title: "Avancerat test"
           desc: "Se hur Discourse hanterar mottagen e-post. För att kunna hantera e-posten korrekt klistrar du in hela e-postmeddelandet i original nedanför."
@@ -9158,7 +9135,11 @@ sv:
         send_test: "Skicka testmejl"
         sent_test: "skickat!"
         delivery_method: "Leveransmetod"
-        preview_digest_desc: "Förhandsgranska innehållet i sammanfattningen som skickas via e-post till inaktiva användare."
+        preview_types:
+          digest: "Sammanfattning"
+          password_reset_code: "Kod för återställning av lösenord"
+        preview_default_theme: "Standard för webbplatsen"
+        preview_subject: "Ämne"
         refresh: "Uppdatera"
         send_digest_label: "Skicka detta resultat till:"
         send_digest: "Skicka"
@@ -9168,7 +9149,6 @@ sv:
         text: "text"
         html_preview: "Förhandsgranskning e-postinnehåll "
         last_seen_user: "Senast aktiv:"
-        no_result: "Hittade inga resultat för sammanfattning."
         reply_key: "Svarsnyckel"
         post_link_with_smtp: "Inläggs- och SMTP-information"
         skipped_reason: "Orsak till uteblivet utskick"
@@ -9246,7 +9226,7 @@ sv:
           details: "Detaljer"
           previous_value: "Föregående"
           new_value: "Ny"
-          show: "Visa"
+          show: "Visa information"
           scheduled_duration: "Planerad varaktighet"
           scheduled_expiry: "Planerat slutdatum"
           indefinite: "Utan slutdatum"
@@ -9254,9 +9234,12 @@ sv:
           no_previous: "Det finns inget tidigare värde."
           deleted: "Inget nytt värde. Registreringen raderades."
           filter_date_time: "Filtrera datum och tid"
+          api_key_allowed_ips_default: "Standard för webbplatsen"
+          api_key_allowed_ips_none: "Ingen"
           actions:
             permanently_delete_post_revisions: "radera inläggsversioner permanent"
             mcp_client_updated: "uppdatera MCP OAuth-klient"
+            create_user: "Skapa botkonto"
             delete_user: "radera användare"
             create_bot: "skapa botkonto"
             change_bot_interactivity: "ändra botkontots interaktivitet"
@@ -9566,6 +9549,16 @@ sv:
               description: "För inmatningsfält kan du ange vilken typ av inmatning som bör förväntas (text|e-post|datum|nummer|url|tel|färg)"
         preview_modal:
           title: "Förhandsgranskningsmall"
+        tabs:
+          template: "Mall"
+          translations: "Översättningar"
+        translations:
+          kinds:
+            label: "Text"
+            description: "Beskrivning"
+            choice: "Alternativ"
+          save: "Spara översättning"
+          preview: "Förhandsvisning"
         field_placeholders:
           validations: "ange valideringar här"
           id: "ange-id-här"
@@ -9589,6 +9582,13 @@ sv:
         not_found: "Användaren kan ej hittas."
         invalid: "Tyvärr får du inte imitera den användaren."
         error: "Oj! Ett oväntat fel inträffade."
+      bot_roles:
+        timeframe:
+          day: "1 dag"
+          week: "1 vecka"
+          custom: "Anpassa datum och tid"
+          forever: "För alltid"
+        until: "Tills %{date}"
       users:
         title: "Användare"
         description: "Visa och hantera användare."
@@ -9677,7 +9677,7 @@ sv:
           help: "Botar är användarkonton som inte kan logga in och som används för integrationer och automatiserade inlägg."
           interactive_bot: "Interaktiv"
           interactive_column: "Interaktiv?"
-          interactive_bot_description: "Meddela boten om omnämnanden i forumet, direkta svar och personliga meddelanden som riktas till den. Om chatt är aktiverat visas boten också i listan där man väljer mottagare för direktmeddelanden."
+          interactive_bot_description: "Meddela boten när någon omnämner den, svarar på den eller skickar ett personligt meddelande. Visa den i listan för direktmeddelanden i Chat."
           generate_api_key: "Generera API-nyckel"
           generate_api_key_description: "Det behövs bara för externa tjänster som agerar som den här boten. Discourse-insticksmoduler behöver ingen API-nyckel."
           scope_mode_description: "Nyckeln har bara den här botens behörigheter."
@@ -9782,7 +9782,7 @@ sv:
         admin: "Administratör?"
         suspended: "Avstängd?"
         staged: "Arrangerad?"
-        show_admin_profile: "Administratör"
+        show_admin_profile_for_user: "Administrationssida för %{username}"
         manage_user: "Hantera användare"
         show_public_profile: "Visa offentlig profil"
         action_logs: "Åtgärdslogg"
@@ -9945,10 +9945,12 @@ sv:
         confirm_cancel_penalty: "Är du säker på att du vill ångra bestraffningen?"
         trust_level_2_users: "Användare med förtroendenivå 2"
         trust_level_3_requirements: "Krav för förtroendenivå 3"
-        trust_level_locked_tip: "förtroendenivå är låst, systemet kommer ej att befordra eller degradera användare"
-        trust_level_unlocked_tip: "förtroendenivån är olåst, systemet kan befordra eller degradera användare"
-        lock_trust_level: "Lås förtroendenivå"
-        unlock_trust_level: "Lås upp förtroendenivå"
+        trust_level_locked: "Låst"
+        trust_level_automatic: "Automatisk"
+        trust_level_locked_tip: "Automatisk höjning och sänkning av förtroendenivån är inaktiverad."
+        trust_level_unlocked_tip: "Discourse kan automatiskt höja eller sänka den här användarens förtroendenivå."
+        lock_trust_level: "Lås förtroendenivån"
+        unlock_trust_level: "Lås upp förtroendenivån"
         silenced_count: "Tystad"
         suspended_count: "Avstängd"
         last_six_months: "Senaste 6 månaderna"
@@ -10130,6 +10132,7 @@ sv:
       site_settings:
         title: "Webbplatsinställningar"
         description: "Konfigurera inställningarna för Discourse och anpassa webbplatsens utseende, funktioner och användarupplevelse."
+        no_category: "Ingen kategori"
         depends_on_notice:
           one: "Den här inställningen tillämpas bara när %{dependencyLinks} är aktiverad."
           other: "Den här inställningen tillämpas bara när %{dependencyLinks} är aktiverade."
@@ -10151,6 +10154,51 @@ sv:
             label: "Lägg till emoji"
         nav_title: "Inställningar"
         no_results: "Inga resultat hittades."
+        sections:
+          ungrouped: "Övrigt"
+        units:
+          characters:
+            one: "tecken"
+            other: "tecken"
+          days:
+            one: "dag"
+            other: "dagar"
+          hours:
+            one: "timme"
+            other: "timmar"
+          megapixels:
+            one: "megapixel"
+            other: "megapixlar"
+          mentions:
+            one: "omnämnande"
+            other: "omnämningar"
+          milliseconds:
+            one: "millisekund"
+            other: "millisekunder"
+          minutes:
+            one: "minut"
+            other: "minuter"
+          months:
+            one: "månad"
+            other: "månader"
+          percent:
+            one: "procent"
+            other: "procent"
+          posts:
+            one: "inlägg"
+            other: "inlägg"
+          seconds:
+            one: "andra"
+            other: "sekunder"
+          tags:
+            one: "tagg"
+            other: "taggar"
+          topics:
+            one: "ämne"
+            other: "ämnen"
+          users:
+            one: "användare"
+            other: "användare"
         more_site_setting_results:
           one: "Det är över %{count} resultat. Förfina din sökning eller välj en kategori."
           other: "Det är över %{count} resultat. Förfina din sökning eller välj en kategori."
@@ -10217,6 +10265,8 @@ sv:
           modal_no: "Nej, tillämpa enbart ändringar fr.o.m. nu"
         simple_list:
           add_item: "Lägg till objekt…"
+        ip_address_list:
+          remove_entry: "Ta bort %{entry}"
         json_schema:
           edit: Öppna redigerare
           modal_title: "Redigera %{name}"

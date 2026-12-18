@@ -112,7 +112,15 @@ class GroupsController < ApplicationController
     # Redirect user to groups index page if they can no longer see the group
     return redirect_with_client_support groups_path if !guardian.can_see?(group)
 
-    render json: success_json
+    render json:
+             success_json.merge(
+               flair_url: group.flair_url,
+               flair_type: group.flair_type,
+               flair_icon: group.flair_type == :icon ? group.flair_url : nil,
+               flair_upload_id: group.flair_upload_id,
+               flair_bg_color: group.flair_bg_color,
+               flair_color: group.flair_color,
+             )
   rescue GroupUpdater::ExistingUsersConfirmationRequired => error
     render status: :unprocessable_entity,
            json: {
@@ -267,7 +275,7 @@ class GroupsController < ApplicationController
         "(SELECT value FROM user_custom_fields ucf WHERE ucf.user_id = users.id AND ucf.name = #{ActiveRecord::Base.connection.quote(params[:order_field])}) #{dir} NULLS LAST"
     end
 
-    users = group.listed_users
+    users = group.listed_users(guardian)
     users = users.left_joins(:user_option, :user_stat) if order_by_activity
     total = users.count
 
@@ -319,7 +327,8 @@ class GroupsController < ApplicationController
     render json: success_json.merge!(usernames: result[:usernames], emails: result[:emails])
   rescue GroupMemberAdder::EmailsNotAllowed,
          GroupMemberAdder::TooManyUsers,
-         GroupMemberAdder::AlreadyMembers => error
+         GroupMemberAdder::AlreadyMembers,
+         Invite::UserExists => error
     render_json_error(error.message)
   rescue RateLimiter::LimitExceeded => error
     render_json_error(
@@ -467,12 +476,13 @@ class GroupsController < ApplicationController
 
     group_histories =
       GroupHistory
-        .with_filters(group, params[:filters])
+        .with_filters(group, params.permit(filters: GroupHistory.filters)[:filters])
         .preload(:group)
         .limit(page_size)
         .offset(offset * page_size)
 
     render_json_dump(
+      actions: GroupHistory.actions.keys,
       logs:
         serialize_data(
           group_histories,

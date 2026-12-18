@@ -17,7 +17,7 @@ de:
     unassign_on_close: "Hebe die Zuweisung des Themas automatisch auf, wenn es geschlossen wird. HINWEIS: Es wird kein separater Beitrag dabei erstellt."
     reassign_on_open: "Wenn ein Thema eröffnet wird, ordne zuvor zugeordnete Benutzer/Gruppen neu zu"
     invite_on_assign: "Wenn eine persönliche Nachricht einem Benutzer oder einer Gruppe zugeordnet wird, lade ihn/sie zu der PN ein, wenn er/sie nicht bereits Teilnehmer ist."
-    assign_mailer: "Wann für Zuordnungen Benachrichtigungs-E-Mails gesendet werden"
+    assign_mailer: "Standardeinstellung dafür, wann Benutzer per E-Mail über ihnen zugewiesene Themen und Beiträge benachrichtigt werden. Benutzer können dies in ihren E-Mail-Einstellungen überschreiben."
     remind_assigns: "Benutzer an ausstehende Zuordnungen erinnern."
     remind_assigns_frequency: "Häufigkeit, mit der Benutzer an zugeordnete Themen erinnert werden."
     pending_assign_reminder_threshold: "Anzahl ausstehender Zuweisungen zum Auslösen einer Erinnerungsbenachrichtigung."
@@ -46,6 +46,7 @@ de:
     already_assigned: "Thema ist bereits @%{username} zugeordnet"
     too_many_assigns: "@%{username} hat bereits die maximale Anzahl der zugeordneten Themen erreicht (%{max})."
     too_many_assigns_for_topic: "Das Limit von %{limit} Zuordnungen pro Thema wurde erreicht."
+    assignment_note_too_long: "Die Notiz zur Zuweisung darf maximal %{note_max} Zeichen lang sein."
     forbidden_assigner_not_allowed: "Du kannst Themen nur in Kategorien zuordnen, die für deine Gruppen zugelassen sind."
     forbidden_assign_to: "@%{username} kann nicht zugeordnet werden, da die Person nicht zu den zugeordneten zulässigen Gruppen gehört."
     forbidden_assignee_not_pm_participant: "@%{username} kann nicht zugeordnet werden, da die Person keinen Zugriff auf diese PN hat. Du kannst @%{username} Zugriff gewähren, indem du die Person zu dieser PN einlädst."
@@ -64,6 +65,11 @@ de:
       weekly: "wöchentlich"
       monthly: "monatlich"
       quarterly: "vierteljährlich"
+    discourse_workflows:
+      assign_topic:
+        error: "Zuweisung fehlgeschlagen: %{reason}"
+      check_assignment:
+        unknown_target_type: "Unbekannter Zuweisungszieltyp: %{target_type}"
   assign_mailer:
     title: "Mailer zuordnen"
     subject_template: "[%{email_prefix}] %{assignee_name} hat dir „%{topic_title}“ zugeordnet!"
@@ -76,6 +82,9 @@ de:
 
       Wenn dich das interessiert, klicke auf den folgenden Link:
       [%{topic_link}](%{topic_link})
+  unsubscribe:
+    types:
+      assignment: "Keine E-Mail senden, wenn mir ein Thema oder Beitrag zugewiesen wird"
   pending_assigns_reminder:
     title: "Du hast %{pending_assignments} ausstehende Zuordnungen"
     body: |

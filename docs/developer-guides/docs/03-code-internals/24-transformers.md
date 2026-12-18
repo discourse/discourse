@@ -41,6 +41,17 @@ api.registerValueTransformer("home-logo-href", ({ value, context }) => {
 });
 ```
 
+The `user-card-avatar-link` transformer receives the avatar link as `{ href, label? }` and the context as `{ user, currentUser, topic, post }`. The topic and post can be absent. Supply a label to expose the link to keyboard and screen reader users.
+
+```js
+api.registerValueTransformer("user-card-avatar-link", ({ value, context }) => {
+  if (context.currentUser?.admin && context.user.id === botUserId) {
+    return { href: botSettingsPath, label: settingsLabel };
+  }
+  return value;
+});
+```
+
 ## Behavior Transformers
 
 Behavior transformers are similar, but instead of receiving and returning a value, they wrap some original behavior, and can optionally call the original implementation.

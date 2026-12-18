@@ -94,14 +94,14 @@ class FinalDestination
       true
     end
 
-    def self.lookup_and_filter_ips(name, timeout: nil)
+    def self.lookup_and_filter_ips(name, timeout: nil, allow_private: false)
       begin
         ips = lookup_ips(name, timeout: timeout)
       rescue SocketError
         raise LookupFailedError, "FinalDestination: lookup failed"
       end
 
-      return ips if host_bypasses_checks?(name)
+      return ips if allow_private || host_bypasses_checks?(name)
 
       ips.filter! { |ip| FinalDestination::SSRFDetector.ip_allowed?(ip) }
 

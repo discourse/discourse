@@ -1,7 +1,6 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { fn, get } from "@ember/helper";
-import { on } from "@ember/modifier";
+import { get } from "@ember/helper";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
@@ -35,6 +34,7 @@ import { showAlert } from "discourse/lib/post-action-feedback";
 import { survivingPenalty } from "discourse/lib/reviewable-penalty";
 import { resolveReviewableComponent } from "discourse/lib/reviewable-registry";
 import { manuallyTrack } from "discourse/lib/tracked-tools";
+import { applyValueTransformer } from "discourse/lib/transformer";
 import { clipboardCopy } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
 import Composer from "discourse/models/composer";
@@ -49,6 +49,13 @@ import dDasherize from "discourse/ui-kit/helpers/d-dasherize";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
+
+const ReviewableSummary = <template>
+  <PluginOutlet
+    @name="reviewable-item-summary"
+    @outletArgs={{lazyHash reviewable=@reviewable}}
+  />
+</template>;
 
 const PENALTY_TOAST_KEY = "reviewable-author-penalty";
 
@@ -101,6 +108,7 @@ export function registerReviewableTypeLabel(reviewableType, labelKey) {
 }
 
 export default class ReviewableItem extends Component {
+  @service capabilities;
   @service dialog;
   @service modal;
   @service siteSettings;
@@ -228,8 +236,11 @@ export default class ReviewableItem extends Component {
   }
 
   get primaryBundles() {
-    return (this.args.reviewable?.bundled_actions ?? []).filter(
-      (bundle) => !bundle.secondary
+    const { reviewable } = this.args;
+    return applyValueTransformer(
+      "reviewable-primary-bundles",
+      (reviewable?.bundled_actions ?? []).filter((bundle) => !bundle.secondary),
+      { reviewable }
     );
   }
 
@@ -414,7 +425,7 @@ export default class ReviewableItem extends Component {
   }
 
   @action
-  async perform(performableAction) {
+  async perform(performableAction, { actionParams } = {}) {
     if (this.updating) {
       return;
     }
@@ -432,20 +443,17 @@ export default class ReviewableItem extends Component {
         modalClass: actionModalClass,
       })
     ) {
-      return this._performConfirmed(
-        performableAction,
-        {},
-        {
-          modalClass: actionModalClass,
-        }
-      );
+      return this._performConfirmed(performableAction, actionParams, {
+        modalClass: actionModalClass,
+      });
     }
 
     if (message) {
       if (await this.#claimReviewable()) {
         const confirmOptions = {
           message,
-          didConfirm: () => this._performConfirmed(performableAction),
+          didConfirm: () =>
+            this._performConfirmed(performableAction, actionParams),
           // Claiming happens before the prompt, so release it if nothing is performed.
           didCancel: () => this.#unclaimAutomaticReviewable(),
         };
@@ -461,13 +469,14 @@ export default class ReviewableItem extends Component {
         this.modal.show(actionModalClass, {
           model: {
             reviewable: this.args.reviewable,
-            performConfirmed: this._performConfirmed,
+            performConfirmed: (selected, data) =>
+              this._performConfirmed(selected, { ...actionParams, ...data }),
             action: performableAction,
           },
         });
       }
     } else {
-      return this._performConfirmed(performableAction);
+      return this._performConfirmed(performableAction, actionParams);
     }
   }
 
@@ -867,6 +876,9 @@ export default class ReviewableItem extends Component {
                 {{/each}}
               </div>
             {{else}}
+              {{#if this.capabilities.viewport.sm}}
+                <ReviewableSummary @reviewable={{@reviewable}} />
+              {{/if}}
               <DAsyncContent
                 @asyncData={{this.resolveReviewableComponent}}
                 @context={{@reviewable.type}}
@@ -935,6 +947,10 @@ export default class ReviewableItem extends Component {
               />
             {{/if}}
           </div>
+
+          {{#unless (or this.editing this.capabilities.viewport.sm)}}
+            <ReviewableSummary @reviewable={{@reviewable}} />
+          {{/unless}}
         </div>
 
         <div class="review-item__aside">
@@ -1008,6 +1024,11 @@ export default class ReviewableItem extends Component {
                   {{/if}}
                 {{/if}}
               </div>
+            {{else}}
+              <PluginOutlet
+                @name="reviewable-before-actions"
+                @outletArgs={{lazyHash reviewable=@reviewable disabled=true}}
+              />
             {{/if}}
           {{/unless}}
 

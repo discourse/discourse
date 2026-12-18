@@ -42,15 +42,15 @@ export default class LiveRoomSidebarContextMenu extends Component {
   }
 
   @action
-  openRoomInfo() {
+  async openRoomInfo() {
+    await this.args.close();
     this.modal.show(LiveRoomInfoModal, { model: { room: this.room } });
-    this.args.close();
   }
 
   @action
-  openInviteModal() {
+  async openInviteModal() {
+    await this.args.close();
     this.modal.show(LiveInviteUsersModal, { model: { room: this.room } });
-    this.args.close();
   }
 
   @action
@@ -65,11 +65,11 @@ export default class LiveRoomSidebarContextMenu extends Component {
   }
 
   @action
-  editRoom() {
+  async editRoom() {
+    await this.args.close();
     this.modal.show(LiveRoomInfoModal, {
       model: { room: this.room, isEditing: true },
     });
-    this.args.close();
   }
 
   @action

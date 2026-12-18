@@ -4,7 +4,8 @@ module PageObjects
   module Pages
     class Styleguide < PageObjects::Pages::Base
       def visit_index
-        visit("/styleguide")
+        visit "/styleguide"
+        find(".styleguide-contents .d-page-header__title")
         self
       end
 

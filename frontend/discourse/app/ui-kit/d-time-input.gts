@@ -1,10 +1,11 @@
 import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
+import type Owner from "@ember/owner";
 import { type TrustedHTML, trustHTML } from "@ember/template";
 import { isPresent } from "@ember/utils";
 import type { ComponentLike } from "@glint/template";
+import deprecated from "discourse/lib/deprecated";
 import ComboBoxUntyped from "discourse/select-kit/components/combo-box";
 import I18n, { i18n } from "discourse-i18n";
 
@@ -119,6 +120,18 @@ interface DTimeInputSignature {
  * time such as `14:30` or `2:30 pm`.
  */
 export default class DTimeInput extends Component<DTimeInputSignature> {
+  constructor(owner: Owner, args: DTimeInputSignature["Args"]) {
+    super(owner, args);
+
+    deprecated(
+      '<DTimeInput> is deprecated. Use a native <input type="time">: its value is the time as "HH:mm" in 24-hour form.',
+      {
+        since: "2026.11.0",
+        id: "discourse.d-time-input",
+      }
+    );
+  }
+
   get hours() {
     return isPresent(this.args.date) ? this.args.date.hours() : this.args.hours;
   }

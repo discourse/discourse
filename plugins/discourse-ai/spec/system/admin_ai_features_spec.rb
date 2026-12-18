@@ -45,6 +45,39 @@ RSpec.describe "Admin AI features configuration" do
     expect(page).to have_css(".form-kit__field")
   end
 
+  it "opens the Bot section from external bot setup and toggles an external agent without scrolling" do
+    SiteSetting.ai_bot_enabled = false
+    agent = Fabricate(:ai_agent, external_bot: true, user: Fabricate(:bot, interactive_bot: true))
+
+    visit "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/external"
+    click_link "Review in Features"
+
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features?expand=bot")
+    expect(page).to have_css(
+      "[data-module-name='bot'] .ai-features-module-row__expand[aria-expanded='true']",
+    )
+
+    page.refresh
+    toggle = ai_features_page.chatbot_toggle(agent)
+    expect(toggle).to be_checked
+    page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", toggle.label_component)
+    scroll_position = page.evaluate_script("window.scrollY")
+
+    toggle.toggle
+    expect(toggle).to be_unchecked
+    expect(agent.reload).not_to be_enabled
+    expect(page.evaluate_script("window.scrollY")).to be_within(1).of(scroll_position)
+
+    toggle.toggle
+    expect(toggle).to be_checked
+    expect(agent.reload).to be_enabled
+    expect(page.evaluate_script("window.scrollY")).to be_within(1).of(scroll_position)
+    expect(SiteSetting.ai_bot_enabled).to eq(false)
+
+    find("[data-module-name='bot'] .ai-features-module-row__expand").click
+    expect(page).to have_no_css(".ai-features-chatbot-agents")
+  end
+
   it "lists Discover and Ask AI as separate search features" do
     ask_ai_agent = Fabricate(:ai_agent)
     query_rewriter = Fabricate(:ai_agent)
@@ -208,15 +241,32 @@ RSpec.describe "Admin AI features configuration" do
     ai_features_page.click_set_up_module("review_queue")
     form.field("ai_reviewable_action_suggestions_enabled").check
     form.field("ai_reviewable_action_decision_model").select(model.id.to_s)
-    form.field("ai_reviewable_action_min_confidence").fill_in("0.85")
+    form.field("ai_reviewable_detection_min_confidence").fill_in("0.9")
+    form.field("ai_reviewable_action_min_confidence").fill_in("0.75")
     form.submit
     expect(PageObjects::Components::Toasts.new).to have_success(I18n.t("js.saved"))
 
-    ai_features_page.visit
+    click_link I18n.t("js.discourse_ai.features.back")
     ai_features_page.toggle_enabled
     ai_features_page.expand_module("review_queue")
     expect(ai_features_page).to have_feature_decision_model("reviewable_action", model)
-    expect(SiteSetting.ai_reviewable_action_min_confidence).to eq(0.85)
+    expect(SiteSetting.ai_reviewable_detection_min_confidence).to eq(0.9)
+    expect(SiteSetting.ai_reviewable_action_min_confidence).to eq(0.75)
+  end
+
+  it "returns to filtered AI suggestions after saving review instructions" do
+    SiteSetting.ai_reviewable_action_decision_model = Fabricate(:decision_model).id
+    SiteSetting.ai_reviewable_action_suggestions_enabled = true
+    queue = "/review/bulk?outcome=spam&score_type=reason%3Afast_typer"
+    visit(queue)
+    find(".ai-scan-summary__instructions").click
+
+    form.field("ai_reviewable_action_custom_instructions").fill_in("Allow links to our docs.")
+    form.submit
+    expect(PageObjects::Components::Toasts.new).to have_success(I18n.t("js.saved"))
+
+    click_link I18n.t("js.review.back_to_queue")
+    expect(page).to have_current_path(queue)
   end
 
   it "lets admins discover mixed sentiment backends without workflows" do

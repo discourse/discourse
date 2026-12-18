@@ -144,15 +144,20 @@ lt:
               label: "Slėpti temą"
     discourse_ai:
       title: "AI"
+      review_assessment:
+        show_details: "Detalės"
+        action: "Veiksmai"
+        outcome_spam: "Šlamštas"
+        outcome_inappropriate: "Nederamas"
       review_bulk:
         refresh: "Atnaujinti"
-        columns:
-          user: "Narys"
-          reason: "Pažymėta kaip"
-          created: "Sukurta"
-          status: "Statusas"
         status:
           applying: "Pritaikoma…"
+      review_scan:
+        all: "Visi"
+        pagination:
+          previous: "Buvęs"
+          next: "Kitas"
       copied: "Nukopijuota"
       ai_decoded_transcript:
         tool: "Įrankis"
@@ -266,6 +271,7 @@ lt:
             enabled_features: "Įjungtos funkcijos"
             automation: "Automatizavimas"
         review_queue:
+          ai_reviewable_action_custom_instructions: "Individualūs nurodymai"
           setting_groups:
             settings: "Nustatymai"
         image_caption:
@@ -425,11 +431,38 @@ lt:
       ai_agent:
         external:
           replies: "Atsakymai:"
-          read: "Skaitykite:"
-          reply: "Atsakyti:"
           access: "Prieiga"
           title_model: "Modelis"
           status: "Statusas"
+          no_groups: "Nėra"
+          list_status:
+            disabled: "Išjungta"
+            active: "Aktyvus"
+          setup:
+            roles:
+              title:
+                admin: "Administratorius"
+                moderator: "Moderatorius"
+        tool_groups:
+          content: "Turinys"
+          categories_tags: "Kategorijos ir žymos"
+          moderation: "Moderavimas"
+          site_settings: "Svetainės nustatymai"
+          appearance: "Išvaizda"
+          users: "Vartotojai"
+        tool_summary:
+          more: "+dar %{count}"
+          fewer: "Rodyti mažiau"
+        tools_modal:
+          description: "Aprašymas"
+          group: "Grupė"
+          tool: "Įrankis"
+          selected: "pasirinkta (%{count})"
+          all_groups: "Visos grupės"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "pasirinktas"
+          mcp_server_assigned: "Priskirta"
+          configure: "Konfigūruoti"
         name: "Vardas"
         edit: "Redaguoti"
         export: "Eksportuoti"
@@ -464,6 +497,8 @@ lt:
         name: "Vardas"
         description: "Aprašymas"
         summary: "Santrauka"
+        select_credential: "pasirinkti"
+        done: "Baigta"
         save: "Saugoti"
         remove_parameter: "Pašalinti"
         parameter_required: "Privalomi"
@@ -510,6 +545,32 @@ lt:
         secondary_badge: "Antrinis"
         promote_to_tag:
           tag_name: "Žymos pavadinimas"
+        activity:
+          posts: "Pranešimai"
+          topics: "Temos"
+          neutral: "Neutrali"
+          top_topics: "Top temos"
+          add_to_dashboard: "Pridėti prie skydelio"
+          participant_posts:
+            one: "%{count} pranešimas"
+            few: "%{count} pranešimai"
+            many: "%{count} pranešimų"
+            other: "%{count} pranešimų"
+          participant_reactions:
+            one: "%{count} reakcija"
+            few: "%{count} reakcijos"
+            many: "%{count} reakcijų"
+            other: "%{count} reakcijų"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            few: "%{count} temų"
+            many: "%{count} temų"
+            other: "%{count} temų"
+          columns:
+            level: "Lygis"
+          tree:
+            preset_label: "Rodyti"
       decision_models:
         no_preset: "Nieko"
         display_name: "Vardas"

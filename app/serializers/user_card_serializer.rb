@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class UserCardSerializer < BasicUserSerializer
+  class FeaturedTopicSerializer < BasicTopicSerializer
+    attributes :category_id, :like_count
+  end
+
   include UserStatusMixin
 
   attr_accessor :topic_post_count
@@ -229,7 +233,11 @@ class UserCardSerializer < BasicUserSerializer
   end
 
   def featured_topic
-    BasicTopicSerializer.new(object.user_profile.featured_topic, scope: scope, root: false).as_json
+    FeaturedTopicSerializer.new(
+      object.user_profile.featured_topic,
+      scope: scope,
+      root: false,
+    ).as_json
   end
 
   def include_timezone?

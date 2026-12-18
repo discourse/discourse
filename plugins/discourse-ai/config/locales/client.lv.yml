@@ -38,12 +38,17 @@ lv:
             canned_reply:
               label: "Atbilde"
     discourse_ai:
+      review_assessment:
+        show_details: "Detaļas"
+        action: "Darbība"
+        outcome_spam: "Spams"
       review_bulk:
         refresh: "Pārlādēt"
-        columns:
-          user: "Lietotājs"
-          created: "Radīts"
-          status: "Statuss"
+      review_scan:
+        all: "Visi"
+        pagination:
+          previous: "Iepriekšējais"
+          next: "Nākamais"
       copied: "Nokopēts"
       ai_decoded_transcript:
         type: "Tips"
@@ -186,10 +191,27 @@ lv:
       ai_agent:
         external:
           replies: "Atbildes:"
-          read: "Lasīts:"
-          reply: "Atbilde:"
           access: "Piekļuve"
           status: "Statuss"
+          no_groups: "Nav"
+          list_status:
+            disabled: "Atslēgt"
+            active: "Aktīvs"
+          setup:
+            roles:
+              title:
+                admin: "Administrators"
+                moderator: "Moderātors"
+        tool_groups:
+          users: "Lietotāji"
+        tool_summary:
+          more: "+vēl %{count}"
+        tools_modal:
+          description: "Apraksts"
+          group: "Grupa"
+          selected: "izvēlēti (%{count})"
+          all_groups: "Visas grupas"
+          group_count: "%{name} (%{count})"
         name: "Vārds"
         edit: "Labot"
         export: "Eksportēt"
@@ -218,6 +240,8 @@ lv:
         name: "Vārds"
         description: "Apraksts"
         summary: "Kopsavilkums"
+        select_credential: "izvēlēties"
+        done: "Pabeigt"
         save: "Saglabāt"
         remove_parameter: "Atcelt"
         parameter_required: "Nepieciešams"
@@ -255,6 +279,20 @@ lv:
           primary: "Primārais"
           relevance: "Nozīmīgums"
         primary_badge: "Primārais"
+        activity:
+          posts: "Ieraksti"
+          topics: "Tēmas"
+          participant_posts:
+            zero: "%{count} raksti"
+            one: "%{count} raksts"
+            other: "%{count} raksti"
+        hierarchy:
+          topics_count:
+            zero: "%{count} tēmas"
+            one: "%{count} tēma"
+            other: "%{count} tēmas"
+          tree:
+            preset_label: "Parādīt"
       decision_models:
         no_preset: "Nav"
         display_name: "Vārds"

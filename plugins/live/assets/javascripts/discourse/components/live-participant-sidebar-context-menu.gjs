@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import FlagModal from "discourse/components/modal/flag";
@@ -102,10 +101,16 @@ export default class LiveParticipantSidebarContextMenu extends Component {
     return !!this.participant.speak_invited_at;
   }
 
+  // Inviting and muting reach only members the server can still see.
+  get isReconnecting() {
+    return !!this.participant.reconnecting;
+  }
+
   get canInviteToSpeak() {
     return (
       this.canManageRoom &&
       this.isStageRoom &&
+      !this.isReconnecting &&
       !this.participant.external_agent &&
       !this.isCurrentUser &&
       !this.participantIsSpeakerOrMod &&
@@ -157,6 +162,7 @@ export default class LiveParticipantSidebarContextMenu extends Component {
   get canMuteForEveryone() {
     return (
       this.canManageRoom &&
+      !this.isReconnecting &&
       !this.isCurrentUser &&
       !this.participant.external_agent &&
       (!this.isStageRoom || this.participantIsSpeakerOrMod) &&
@@ -255,8 +261,8 @@ export default class LiveParticipantSidebarContextMenu extends Component {
   }
 
   @action
-  sendFile() {
-    this.args.close();
+  async sendFile() {
+    await this.args.close();
     this.modal.show(LiveSendFileModal, {
       model: { room: this.room, participant: this.participant },
     });
@@ -300,8 +306,8 @@ export default class LiveParticipantSidebarContextMenu extends Component {
   }
 
   @action
-  flag() {
-    this.args.close();
+  async flag() {
+    await this.args.close();
     this.modal.show(FlagModal, {
       model: {
         flagTarget: new LiveFlag(this.room),

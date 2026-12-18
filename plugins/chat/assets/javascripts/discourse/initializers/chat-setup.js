@@ -32,13 +32,14 @@ class ChatSetupInit {
     this.appEvents.on("discourse:focus-changed", this, "_handleFocusChanged");
 
     withPluginApi((api) => {
-      api.addUserNavSidebarLink("preferences", {
+      api.registerCommandCenterUserLink("preferences", {
         name: "preferences-chat",
         route: "preferences.chat",
         label: "chat.title_capitalized",
         icon: "d-chat",
-        displayed: ({ siteSettings, currentUser, user }) =>
-          siteSettings.chat_enabled && (user?.can_chat || currentUser?.admin),
+        displayed: ({ siteSettings, currentUser }) =>
+          siteSettings.chat_enabled &&
+          (currentUser.can_chat || currentUser.admin),
       });
 
       api.registerReviewableComponent(
@@ -123,7 +124,11 @@ class ChatSetupInit {
 
       api.registerHashtagType("channel", new ChannelHashtagType(owner));
 
-      if (this.siteSettings.enable_emoji) {
+      // the composer picker has an inline button on every device
+      const unifiedPicker =
+        this.siteSettings.enable_composer_picker_and_rich_chat;
+
+      if (this.siteSettings.enable_emoji && !unifiedPicker) {
         api.registerChatComposerButton({
           label: "chat.emoji",
           id: "emoji",
@@ -134,8 +139,8 @@ class ChatSetupInit {
           action(context) {
             const didSelectEmoji = (emoji) => {
               const composer = owner.lookup(`service:chat-${context}-composer`);
-              composer.textarea.addText(
-                composer.textarea.getSelected(),
+              composer.editor.addText(
+                composer.editor.getSelected(),
                 `:${emoji}:`
               );
             };
@@ -155,6 +160,37 @@ class ChatSetupInit {
       }
 
       api.registerChatComposerButton({
+        id: "toggle-editor",
+        label: "chat.composer.rich_text",
+        position: "dropdown",
+        shortcut: "ctrl+m",
+        toggled() {
+          return this.useRichEditor;
+        },
+        // the menu stays open, so focus stays on the switch
+        action() {
+          this.toggleEditor({ refocus: false });
+        },
+        displayed() {
+          return !!this.currentUser && this.canUseRichEditor;
+        },
+      });
+
+      api.registerChatComposerButton({
+        id: "toggle-formatting",
+        label: "chat.composer.formatting_bar",
+        position: "dropdown",
+        shortcut: "mod+shift+f",
+        toggled() {
+          return this.showFormattingBar;
+        },
+        action: "toggleFormattingBar",
+        displayed() {
+          return !!this.currentUser && this.canUseRichEditor;
+        },
+      });
+
+      api.registerChatComposerButton({
         id: "chat-upload-btn",
         icon: "far-image",
         label: "chat.upload",
@@ -167,7 +203,7 @@ class ChatSetupInit {
         },
       });
 
-      if (this.siteSettings.enable_gifs) {
+      if (this.siteSettings.enable_gifs && !unifiedPicker) {
         api.registerChatComposerButton({
           id: "gifs",
           label: "gifs.composer_title",
@@ -212,7 +248,7 @@ class ChatSetupInit {
 
       document.body.classList.add("chat-enabled");
 
-      this.chatService.loadChannels();
+      this.chatService.loadChannels({ silent: true }).catch(() => {});
 
       const chatNotificationManager = owner.lookup(
         "service:chat-notification-manager"

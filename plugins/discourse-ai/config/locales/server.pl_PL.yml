@@ -10,6 +10,17 @@ pl_PL:
       llm_model:
         name: "Identyfikator modelu"
         max_prompt_tokens: "Okno kontekstowe"
+    errors:
+      models:
+        ai_tool:
+          attributes:
+            tool_name:
+              reserved: "jest zarezerwowane dla wbudowanego narzędzia. Wprowadź inną nazwę narzędzia."
+        ai_agent:
+          attributes:
+            tools:
+              duplicate_tool: "uwzględnij %{tool} więcej niż raz. Wybierz tylko raz."
+              conflicting_tool_names: "uwzględnij %{builtin_tool} i %{custom_tool}. Oba używają nazwy narzędzia %{tool_name}. Wybierz jedno."
   dashboard:
     problem:
       ai_spam_scan_errors: "Funkcja wykrywania spamu AI nie mogła przeskanować postów, ponieważ jej model AI nie odpowiedział. Sprawdź konfigurację modelu, dostępność dostawcy lub problemy z kredytem. <a href='%{base_path}/admin/plugins/discourse-ai/ai-spam'>Sprawdź ustawienia wykrywania spamu</a>."
@@ -78,9 +89,9 @@ pl_PL:
     ai_ask_ai_report_max_asks: "Maksymalna liczba zapytań analizowanych w raporcie. Obejmuje wszystkie zapytania w wybranym okresie lub najnowsze zapytania do tego limitu, w zależności od tego, która liczba jest mniejsza. Większe raporty wymagają szerszego kontekstu modelu i mogą kosztować więcej."
     ai_ask_ai_report_recipient_groups: "Grupy otrzymujące automatyczne cotygodniowe raporty PW i mogą być uwzględniane w ręcznych raportach PW. Raporty zawierają pytania użytkowników. Pozostaw puste, aby automatyczne raporty były widoczne tylko na pulpicie."
     discourse_ai_enabled: "Włącz wtyczkę Discourse AI."
-    enable_ai_bot_starred_conversations: "Zezwól użytkownikom na wyróżnianie rozmów botów AI i wyświetlanie ich w sekcji oznaczonej gwiazdką na pasku bocznym."
     ai_default_llm_model: "Domyślny model języka dla funkcji i agentów AI, który nie określa własnego"
     ai_artifact_security: "System artefaktów AI generuje ramki IFRAME z kodem, który można uruchomić. Tryb ścisły wymusza dodatkowe kliknięcie, aby uruchomić kod. Tryb łagodny uruchamia kod natychmiast. Tryb hybrydowy pozwala użytkownikowi na podanie danych w trybie artefakt-sztuczna inteligencja-autorun, aby wyświetlić je natychmiast. Tryb wyłączony wyłącza system artefaktów."
+    ai_artifact_authoring_allowed_groups: "Zaufane grupy, które mogą tworzyć i edytować artefakty AI we własnych wpisch z możliwością edycji. Jeśli nie wybrano żadnych grup, tylko administratorzy mogą publikować treści bezpośrednio. Kod artefaktu może rozpoznawać zalogowanych użytkowników i korzystać z pamięci artefaktów w ich imieniu. Nie daje to jednak samodzielnych uprawnień do udostępniania. Ustaw opcję „ {{setting:ai_artifact_security}} ” na „strict”, żeby podgląd w poście wymagał kliknięcia."
     ai_toxicity_enabled: "Włącz moduł toksyczności."
     ai_toxicity_inference_service_api_endpoint: "Adres URL, pod którym działa interfejs API modułu toksyczności"
     ai_toxicity_inference_service_api_key: "Klucz dla API toksyczności"
@@ -164,7 +175,7 @@ pl_PL:
     ai_bot_show_model_name: "Pokaż nazwę modelu w postach bota AI i odpowiedziach czatu."
     ai_bot_enabled_llms: "Dostępne do wyboru LLM-y do rozmów z botami AI"
     ai_bot_enable_chat_warning: "Wyświetl ostrzeżenie po zainicjowaniu czatu PW. Można to pominąć, edytując ciąg tłumaczenia: discourse_ai.ai_bot.pm_warning"
-    ai_bot_allowed_groups: "Członkowie tych grup mogą prowadzić rozmowy z botami AI. Agenci, którzy zezwalają na wiadomości prywatne, korzystają z własnych, dozwolonych grup. Użytkownicy anonimowi nie mogą korzystać z bota; po dodaniu tego ustawienia mogą jedynie przeglądać stronę rozmów z botem AI i są proszeni o zalogowanie się w celu zadania pytania."
+    ai_bot_allowed_groups: "Członkowie tych grup mogą rozpoczynać rozmowy ze strony rozmów AI, jeśli należą również do jednej z dozwolonych grup agenta. To ustawienie nie ma wpływu na wzmianki, wiadomości prywatne ani czaty poza tą stroną. Użytkownicy anonimowi nie mogą korzystać z bota; po dodaniu tego ustawienia mogą jedynie przeglądać stronę rozmów bota AI i są proszeni o zalogowanie się w celu zadania pytania."
     ai_bot_debugging_allowed_groups: "Zezwól tym grupom na wyświetlanie przycisku debugowania w postach, który wyświetla surowe żądanie i odpowiedź AI"
     ai_bot_public_sharing_allowed_groups: "Zezwól tym grupom na udostępnianie osobistych wiadomości AI publicznie za pośrednictwem unikalnego, publicznie dostępnego linku. Uwaga: jeśli Twoja witryna wymaga logowania, udostępnianie również będzie wymagało logowania."
     ai_bot_add_to_header: "Wyświetl przycisk w nagłówku, aby rozpocząć wiadomość prywatną z botem AI"
@@ -200,8 +211,10 @@ pl_PL:
     ai_discord_allowed_guilds: "Gildie (serwery) Discord, na których bot może wyszukiwać"
     ai_translation_enabled: "Włącz funkcję tłumaczenia AI"
     ai_reviewable_action_suggestions_enabled: "Generuj sugestie działań dla oczekujących na sprawdzenie elementów w kolejce."
-    ai_reviewable_action_decision_model: "Wyślij elementy oczekujące na sprawdzenie, w tym oznaczone treści prywatne, do tego modelu decyzyjnego w celu uzyskania sugestii działań. Pozostaw puste, aby wyłączyć."
-    ai_reviewable_action_min_confidence: "Minimalny poziom ufności wymagany do wyświetlenia sugerowanej czynności przeglądu, od 0 do 1."
+    ai_reviewable_action_decision_model: "Model otrzymuje elementy oczekujące, w tym oznaczone treści prywatne. W przypadku odpowiedzi może również otrzymywać publiczne fragmenty z tego samego tematu. Dzienniki audytu AI mogą przechowywać te fragmenty. Pozostaw puste, aby wyłączyć."
+    ai_reviewable_detection_min_confidence: "Jak pewna musi być sztuczna inteligencja, że zgłoszony problem występuje lub nie występuje. Na przykład 0,85 oznacza 85% pewności."
+    ai_reviewable_action_min_confidence: "Jak bardzo sztuczna inteligencja musi być pewna konkretnego działania moderacyjnego, zanim je zaleci."
+    ai_reviewable_action_custom_instructions: "Do przyszłych skanów. Przykład: użytkownicy często wklejają przetłumaczone wersje robocze. Samo szybkie pisanie nie jest spamem."
     ai_dsa_classification_decision_model: "Wybierz model używany do sugerowania reguł i kategorii społeczności podczas klasyfikacji DSA. Pozostaw puste, aby wyłączyć sugestie."
     ai_translation_locale_detector_decision_model: "Model decyzyjny, który wykrywa język treści przed jej przetłumaczeniem. Treści w języku, którego nie można poprawnie przetłumaczyć, są pozostawiane agentowi wykrywającemu ustawienia regionalne. Pozostaw puste pole, aby wykryć wszystkie języki za pomocą agenta."
     ai_translation_category_scope: "Wybierz kategorie, z których może korzystać tłumaczenie AI. Opcje uwzględnienia i wykluczenia użyj {{setting:ai_translation_categories}}. Prywatne wiadomości są kontrolowane przez {{setting:ai_translation_personal_messages}}."
@@ -256,6 +269,9 @@ pl_PL:
       flagged_by_toxicity: Wtyczka AI oznaczyła to po sklasyfikowaniu jako toksyczne.
       flagged_by_nsfw: Wtyczka AI oznaczyła to po sklasyfikowaniu co najmniej jednego z załączonych obrazów jako NSFW.
   reports:
+    concept_activity:
+      title: "Działalność koncepcyjna"
+      description: "Które z nich wywnioskowały koncepcje, które ludzie oglądali i o których publikowali w danym okresie, wraz z nastrojami panującymi we wpisach, koncepcjami dotyczącymi sąsiadów i głównymi uczestnikami."
     sentiment_analysis:
       title: "Analiza sentymentu"
       description: "Raport ten umożliwia analizę nastrojów dotyczących postów pogrupowanych według kategorii, przypisując każdemu postowi i kategorii pozytywne, negatywne i neutralne oceny."
@@ -349,6 +365,25 @@ pl_PL:
       title: "😲 Niespodzianka"
       description: "Wpisy oznaczone jako „zaskoczenie” przy użyciu wybranego modułu klasyfikacji emocji."
   discourse_ai:
+    review_queue:
+      approve_user: "Zatwierdź użytkownika"
+      fast_typing_time: "Szybkie pisanie (%{seconds}s)"
+      reasons:
+        fast_typer: "Szybkie pisanie"
+        suspect_user: "Podejrzany profil"
+        auto_silence_regex: "Wzór pierwszego wpisu"
+        watched_word: "Obserwowane słowo"
+        email_spam: "Nagłówek spamu e-mail"
+        email_auth_res_enqueue: "Uwierzytelnianie poczty e-mail"
+        post_count: "Pierwsze wpisy"
+        group: "Zatwierdzenie grupy"
+        new_topics_unless_allowed_groups: "Zatwierdzenie nowego tematu"
+        category: "Zatwierdzenie kategorii"
+        staged: "Użytkownik etapowy"
+        must_approve_users: "Zatwierdzenie konta"
+        invite_only: "Tylko zaproszenie"
+        contains_media: "Wbudowane multimedia"
+        queued_by_staff: "W kolejce przez personel"
     ask_ai_reports:
       no_model: "Przed wygenerowaniem raportów skonfiguruj domyślny model języka sztucznej inteligencji."
       no_asks: "W tym okresie nie ma pytań odpowiadających ustawieniom raportu."
@@ -362,6 +397,7 @@ pl_PL:
       disclaimer: "Obserwacje generowane przez sztuczną inteligencję opisują zadane pytania, a nie jakość czy przydatność odpowiedzi. Sugerowane działania następcze to możliwości zbadania tematu, a nie potwierdzone luki. Pytania mogą dotyczyć wielu przedmiotów."
     ai_artifact:
       share_version_conflict: "Ten link publikuje już inną wersję. Odśwież i wybierz „Aktualizuj przypiętą wersję”, aby ją zmienić."
+      stale_version: "Ten artefakt ma nowszą wersję. Pobierz najnowszą wersję i spróbuj ponownie."
       uploads_cannot_be_shared: "Ten artefakt odwołuje się do przesłanych plików, które mogą być prywatne. Usuń odniesienia do przesłanych plików przed opublikowaniem samodzielnego linku."
       errors:
         max_keys_exceeded:
@@ -396,6 +432,8 @@ pl_PL:
         errors:
           decision_model_not_found: "Nie znaleziono modelu decyzyjnego o identyfikatorze %{id}"
           classify_failed: "Model decyzyjny '%{decision_model}' nie mógł odpowiedzieć: %{error}"
+          invalid_question_name: "„%{name}” nie może być użyte jako nazwa pytania, ponieważ w dalszych krokach będzie ono używane do odwoływania się do odpowiedzi. Używaj tylko liter, cyfr i podkreśleń, rozpoczynając od litery."
+          invalid_question_name_with_suggestion: "„%{name}” nie może być użyte jako nazwa pytania, ponieważ w dalszych krokach będzie ono używane do odwoływania się do odpowiedzi. Używaj tylko liter, cyfr i podkreśleń, na przykład „%{suggestion}”."
       uploads:
         not_found: "Nie znaleziono przesłania %{upload_id}"
         not_visible: "%{username} nie można zobaczyć przesłania %{upload_id}"
@@ -406,6 +444,38 @@ pl_PL:
         skipped: "Przesłanie %{upload_id} (%{filename}) nie zostało wysłane: %{message}"
     tools:
       custom_name: "%{name} (niestandardowe)"
+      api_run_failed: "Niestandardowe narzędzie AI nie mogło zostać ukończone."
+      catalog_names:
+        change_topic_category: "Zmień kategorię tematu"
+        change_topic_tags: "Zmień tagi tematu"
+        create_category: "Utwórz kategorię"
+        create_tag: "Utwórz tag"
+        delete_category: "Usuń kategorię"
+        edit_category: "Aktualizuj kategorię"
+        edit_tag: "Zaktualizuj tag"
+        find_category: "Znajdź kategorie"
+        get_category: "Pobierz ustawienia kategorii"
+        get_user: "Uzyskaj użytkownika"
+        get_user_summary: "Uzyskaj podsumowanie użytkownika"
+        list_user_posts: "Wyświetl wpisy użytkowników"
+        get_setup_guide: "Pobierz przewodnik po konfiguracji witryny"
+        get_source_version: "Pobierz wersję źródłową"
+        read_source: "Przeczytaj źródło"
+        search_source: "Wyszukaj źródło"
+        list_webhooks: "Wyświetl listę webhooków"
+        get_webhook: "Uzyskaj webhook"
+        list_webhook_deliveries: "Wyświetl listę dostaw z webhooków"
+        list_authoring_guides: "Wymień poradniki tworzenia"
+        read_authoring_guide: "Przeczytaj przewodnik tworzenia"
+        list_themes: "Wyświetl motywy"
+        get_theme: "Uzyskaj motyw"
+        list_categories: "Wymień kategorie"
+        get_post_replies: "Uzyskaj odpowiedzi na wpisy"
+        get_topic_view_stats: "Uzyskaj statystyki wyświetleń tematu"
+        list_latest_posts: "Wyświetl najnowsze wpisy"
+        list_topics: "Wyświetl tematy"
+        list_tags: "Wymień tagi"
+        set_category_permissions: "Ustaw uprawnienia kategorii"
       presets:
         browse_web_jina:
           name: "Przeglądaj sieć (jina.ai)"
@@ -425,8 +495,6 @@ pl_PL:
           name: "Nano Banana 2.1"
         image_generation_gemini_pro:
           name: "Nano Banana Pro"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -481,8 +549,10 @@ pl_PL:
         repeated_tool_list_cursor: "Serwer MCP powtórzył kursor stronicowania listy narzędzi."
         failure_limit: "Powtarzające się awarie MCP uniemożliwiły dalsze połączenia w tej turze. Wyjaśnij błąd i niedokończoną pracę; nie zgłaszaj sukcesu ani nie próbuj ponownie."
         oauth_authorization_required: "Aby móc korzystać z tego serwera MCP, wymagana jest autoryzacja OAuth. Połącz go z %{issuer} z poziomu interfejsu administratora."
+        oauth_authorization_server_changed: "Serwer autoryzacji OAuth zmienił się z %{previous_issuer} na %{discovered_issuer}. Odłącz ten serwer MCP i sprawdź jego dane uwierzytelniające klienta OAuth przed połączeniem się z nowym serwerem autoryzacji."
         oauth_discovery_failed: "Nie można znaleźć szczegółów autoryzacji OAuth dla tego serwera MCP."
         oauth_discovery_failed_with_status: "Wykrywanie OAuth nie powiodło się, status %{status}."
+        oauth_discovery_missing: "Brakuje punktów końcowych autoryzacji OAuth. Połącz ponownie ten serwer MCP."
         oauth_not_configured: "Protokół OAuth nie jest skonfigurowany dla tego serwera MCP."
         oauth_refresh_token_missing: "Brak tokenu odświeżania OAuth. Połącz ponownie ten serwer MCP."
         oauth_save_before_connect: "Przed testowaniem połączenia OAuth zapisz serwer MCP."
@@ -572,6 +642,9 @@ pl_PL:
       decision_reason: "Model decyzyjny ocenił ten wpis jako %{probability}% prawdopodobieństwa, że jest spamem."
       decision_refused: "Model decyzyjny nie odpowiedział, więc wpis nie został oznaczony."
     ai_bot:
+      admin_assistant_access:
+        settings_off: "Te ustawienia witryny są wyłączone: %{settings}."
+        upcoming_changes_off: "Te nadchodzące zmiany są wyłączone: %{settings}. Włącz je na stronie „Nadchodzące zmiany”, a nie w ustawieniach witryny."
       sources:
         historical: "AI Discourse"
         spam_detection: "Wykrywanie spamu"
@@ -633,6 +706,7 @@ pl_PL:
         no_user_for_agent: "Wybrany agent AI nie ma żadnego użytkownika konwersacji"
         target_unavailable: "Nie możesz już odpowiadać w tej konwersacji"
       reply_error: "Przepraszamy, wygląda na to, że nasz system napotkał nieoczekiwany problem podczas próby udzielenia odpowiedzi.\n\n[details='Szczegóły błędu']\n%{details}\n[/details]"
+      tool_discovery_failed: "Nie udało mi się dokończyć tej odpowiedzi za pomocą dostępnych narzędzi. Spróbuj ponownie."
       context_preparation_error: "Nie udało mi się bezpiecznie przygotować tej konwersacji bez utraty historii (%{reason}). Proszę spróbować ponownie. Jeśli problem będzie się powtarzał, rozpocznij nową konwersację z potrzebnym kontekstem, zmniejsz ostatnie żądanie lub dane wyjściowe narzędzia albo użyj modelu z większym oknem kontekstowym."
       default_pm_prefix: "[PW bota AI bez tytułu]"
       thinking: "Myślenie"
@@ -686,6 +760,9 @@ pl_PL:
           existing_palettes: "Zapisuje wybór palet, które witryna już ma, bez konieczności wprowadzania zmian w witrynie, dzięki czemu można je najpierw podejrzeć."
           theme: "Zapisuje nowy motyw bazujący na Foundation, domyślnym projekcie Core, nie czyniąc go jednak motywem domyślnym, dzięki czemu można go najpierw wyświetlić w podglądzie."
           component: "Zapisuje te style jako komponent bieżącego motywu, wyłączone, dzięki czemu można je najpierw wyświetlić. Witryna zachowuje swój motyw i układ."
+        earlier_preview_label: "Wcześniejszy podgląd"
+        earlier_preview_removed: "Usunięto po zapisaniu"
+        save_appearance_replaces_draft: "Zastępuje on wcześniejszy podgląd %{name}, który nie został jeszcze opublikowany."
         save_appearance_question: "Czy chcesz to zapisać?"
         activate_appearance_title: "Opublikuj na żywo: %{name}"
         activate_appearance_details: "Wszyscy zobaczą to od razu po zatwierdzeniu. [Najpierw wyświetl podgląd](%{preview_url}). Możesz później wrócić do poprzedniego widoku."
@@ -781,12 +858,13 @@ pl_PL:
         details_shortened: "Szczegóły zostały skrócone, aby pasowały do czatu."
       agents:
         forced_default_llm_required: "Wybierz domyślny model języka, zanim zaczniesz wymagać od agenta, aby zawsze go używał."
-        interactive_bot_required: "Wybierz aktywnego interaktywnego bota"
+        interactive_bot_required: "Wybierz aktywnego, interaktywnego bota bez uprawnień personelu"
+        connected_bot_required: "Powiązane konto musi być aktywnym interaktywnym botem bez niezarządzanych ról personelu"
         bot_already_connected: "Ten bot jest już połączony z agentem"
+        api_key_description: "Zewnętrzny agent AI: %{name}"
         bot_user_unsupported: "Ten agent jest używany wewnętrznie przez funkcję i nie może mieć użytkownika bota"
         cannot_delete_system_agent: "Nie można usunąć agentów systemowych, zamiast tego należy je wyłączyć"
         cannot_edit_system_agent: "Można zmienić tylko nazwy agentów systemowych, nie można edytować narzędzi ani komunikatów systemowych, zamiast tego należy je wyłączyć i utworzyć kopię"
-        cannot_have_duplicate_tools: "Nie można mieć duplikatów narzędzi"
         native_tool_requires_forced_llm: "Narzędzia natywne dostawcy wymagają domyślnego LLM z włączoną opcją „Wymuś domyślny LLM”"
         native_tool_unsupported_by_llm: "Wybrany domyślny program LLM nie obsługuje żadnego z włączonych narzędzi natywnych dostawcy"
         invalid_subagent_ids: "Identyfikatory podagentów muszą być listą liczb całkowitych"
@@ -962,21 +1040,57 @@ pl_PL:
           base_query:
             name: "Podstawowe zapytanie wyszukiwania"
             description: "Zapytanie bazowe do użycia podczas wyszukiwania. Przykłady: „site:example.com” będzie obejmować tylko wyniki z domeny example.com, „before:2022-01-01” będzie obejmować tylko wyniki z 2021 roku i starsze. Ten tekst jest dodawany przed zapytaniem wyszukiwania."
+        categories:
+          read_private:
+            name: "Przeczytaj prywatne"
+            description: "Uwzględnij kategorie widoczne dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
+        tags:
+          read_private:
+            name: "Przeczytaj prywatne"
+            description: "Uwzględnij tagi i liczbę tematów z kategorii widocznych dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
         read:
           read_private:
             name: "Czytaj prywatnie"
-            description: "Zezwól na dostęp do wszystkich tematów, do których użytkownik ma dostęp (domyślnie uwzględniane są tylko tematy publiczne)"
+            description: "Uwzględnij tematy widoczne dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
         read_post:
           read_private:
             name: "Przeczytaj prywatne"
-            description: "Zezwól na dostęp do wpisów, które może zobaczyć użytkownik wnioskujący (domyślnie uwzględniane są tylko posty publiczne)"
+            description: "Uwzględnij wpisów widoczne dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
           max_invocations:
             name: "Maksymalna liczba wywołań"
             description: "Maksymalna liczba uruchomień tego narzędzia podczas jednej tury agenta; pozostaw puste pole, aby nie było limitu"
+        discourse_get_post_replies:
+          read_private:
+            name: "Przeczytaj prywatne"
+            description: "Uwzględnij tematy widoczne dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
+        discourse_get_user:
+          read_private:
+            name: "Odczytaj prywatne"
+            description: "Uwzględnij profile widoczne dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
+        discourse_get_user_summary:
+          read_private:
+            name: "Odczytaj prywatne"
+            description: "Uwzględnij aktywność widoczną dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
+        discourse_list_user_posts:
+          read_private:
+            name: "Odczytaj prywatne"
+            description: "Uwzględnij wpisy widoczne dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "Przeczytaj prywatne"
+            description: "Uwzględnij liczbę wyświetleń tematów widocznych dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
+        discourse_list_latest_posts:
+          read_private:
+            name: "Przeczytaj prywatne"
+            description: "Uwzględnij wpisy z kategorii widocznych dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
+        discourse_topic_list:
+          read_private:
+            name: "Odczytaj prywatne"
+            description: "Uwzględnij tematy widoczne dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
         search:
           search_private:
             name: "Wyszukaj prywatnie"
-            description: "Uwzględnij wszystkie tematy, do których użytkownik ma dostęp w wynikach wyszukiwania (domyślnie uwzględniane są tylko tematy publiczne)"
+            description: "Wyszukaj tematy widoczne dla wnioskodawcy. Agent może korzystać z prywatnych wyników w konwersacjach współdzielonych."
           max_results:
             name: "Maksymalna liczba wyników"
             description: "Maksymalna liczba wyników do uwzględnienia w wyszukiwaniu - jeśli zostaną użyte puste reguły domyślne, liczba zostanie przeskalowana w zależności od użytego modelu. Najwyższa wartość to 100."
@@ -1011,8 +1125,12 @@ pl_PL:
           help: "Umożliwia modelowi pisanie i uruchamianie kodu Python w piaskownicy dostawcy, gdy agent jest wymuszony do obsługiwanego Gemini LLM."
       tool_summary:
         load_admin_tools: "Narzędzia do administrowania obciążeniem"
+        tool_discovery: "Znajdź i załaduj narzędzia"
         theme_app_handoff: "Sprawdzanie, jak tworzyć motywy za pomocą aplikacji AI"
+        connect_ai_app: "Sprawdzanie sposobu podłączenia aplikacji AI"
         install_popular_theme: "Zainstaluj motyw"
+        discourse_list_themes: "Wyświetl motywy"
+        discourse_get_theme: "Uzyskaj motyw"
         enable_mcp_theme_access: "Pozwól aplikacjom AI tworzyć motywy"
         load_discourse_website_page: "Załaduj stronę internetową Discourse"
         read_artifact: "Przeczytaj artefakt sieciowy"
@@ -1028,6 +1146,7 @@ pl_PL:
         random_picker: "Losowy selektor"
         categories: "Wymień kategorie"
         find_category: "Znajdź kategorię"
+        get_category: "Pobierz kategorię"
         users: "Wyświetl użytkowników"
         flag_post: "Oflaguj post"
         close_topic: "Zamknij temat"
@@ -1049,6 +1168,9 @@ pl_PL:
         set_slow_mode: "Ustaw tryb powolny"
         move_posts: "Przenieś wpisy"
         grant_badge: "Przyznaj odznakę"
+        discourse_get_user: "Uzyskaj użytkownika"
+        discourse_get_user_summary: "Uzyskaj podsumowanie użytkownika"
+        discourse_list_user_posts: "Wyświetl wpisy użytkowników"
         list_reviewables: "Kolejka do przeglądu listy"
         perform_reviewable_action: "Działanie kolejki przeglądu"
         add_reviewable_note: "Dodaj notatkę do kolejki przeglądu"
@@ -1063,12 +1185,26 @@ pl_PL:
         google: "Szukaj w Google"
         read: "Przeczytaj temat"
         read_post: "Przeczytaj wpis"
+        discourse_get_post_replies: "Uzyskaj odpowiedzi na wpisy"
+        discourse_get_topic_view_stats: "Uzyskaj statystyki wyświetleń tematu"
+        discourse_list_latest_posts: "Wyświetl najnowsze wpisy"
+        discourse_topic_list: "Wyświetl tematy"
         setting_context: "Wyszukaj kontekst ustawienia witryny"
         schema: "Wyszukaj schemat bazy danych"
         search_settings: "Wyszukiwanie ustawień witryny"
         search_discourse_navigation: "Przeszukiwanie nawigacji witryny"
         read_site_setting: "Odczytaj ustawienia witryny"
         list_upcoming_changes: "Wyświetl nadchodzące zmiany"
+        list_mcp_activity: "Wyświetl aktywność swojego agenta AI"
+        discourse_get_setup_guide: "Pobierz przewodnik po konfiguracji witryny"
+        discourse_source_version: "Pobierz wersję źródłową"
+        discourse_read_source: "Przeczytaj źródło"
+        discourse_search_source: "Wyszukaj źródło"
+        discourse_list_webhooks: "Wyświetl listę webhooków"
+        discourse_get_webhook: "Uzyskaj webhook"
+        discourse_list_webhook_events: "Wyświetl listę dostaw z webhooków"
+        discourse_list_authoring_guides: "Wymień poradniki tworzenia"
+        discourse_read_authoring_guide: "Przeczytaj przewodnik tworzenia"
         change_site_setting: "Zmień ustawienia witryny"
         generate_appearance_change: "Budowanie palet"
         save_appearance_change: "Zapisz zmianę wyglądu"
@@ -1084,8 +1220,12 @@ pl_PL:
         researcher_dry_run: "Przygotowywanie badań"
       tool_help:
         load_admin_tools: "Załaduj narzędzia administracyjne potrzebne do realizacji żądania."
+        tool_discovery: "Znajdź i załaduj wybrane narzędzia dla bieżącej odpowiedzi."
         theme_app_handoff: "Wyjaśnij, jak tworzyć motywy za pomocą aplikacji AI za pośrednictwem serwera MCP"
+        connect_ai_app: "Wyjaśnij, jak połączyć własną aplikację AI z tą witryną za pośrednictwem serwera MCP"
         install_popular_theme: "Zainstaluj gotowy motyw obsługiwany przez Discourse bez jego udostępniania"
+        discourse_list_themes: "Wyświetl listę motywów i elementów motywów tej strony"
+        discourse_get_theme: "Odczytaj kod, ustawienia i tłumaczenia motywu"
         enable_mcp_theme_access: "Pozwól aplikacjom AI tworzyć motywy za pośrednictwem serwera MCP"
         load_discourse_website_page: "Załaduj nazwaną stronę z oficjalnej witryny Discourse"
         read_artifact: "Odczytaj artefakt sieciowy za pomocą bota AI"
@@ -1101,6 +1241,7 @@ pl_PL:
         random_picker: "Wybierz losową liczbę lub losowy element listy"
         categories: "Wyświetl wszystkie publicznie widoczne kategorie na forum"
         find_category: "Znajdź kategorię według nazwy, w tym kategorie prywatne, wraz z uprawnieniami"
+        get_category: "Odczytaj ustawienia kategorii, którą zarządzasz według identyfikatora"
         users: "Wyświetl użytkowników na forum"
         flag_post: "Oflaguj bieżący wpis do sprawdzenia przez zespół"
         close_topic: "Zamknij lub otwórz temat"
@@ -1119,9 +1260,11 @@ pl_PL:
         delete_category: "Usuń pustą kategorię"
         change_topic_category: "Przenieś temat do innej kategorii"
         set_topic_timer: "Ustaw minutnik dla tematu, aby go zamknąć, otworzyć, usunąć lub przesunąć"
-        set_slow_mode: "Włączanie lub wyłączanie trybu powolnego w temacie"
         move_posts: "Przenieś wpisy do nowego lub istniejącego tematu"
         grant_badge: "Przyznaj użytkownikowi odznakę"
+        discourse_get_user: "Odczytaj profil użytkownika"
+        discourse_get_user_summary: "Odczytaj podsumowanie aktywności użytkownika"
+        discourse_list_user_posts: "Wyświetl listę tematów i odpowiedzi użytkownika"
         list_reviewables: "Wyświetl listę oczekujących na przegląd elementów w kolejce z opcjonalnym filtrowaniem"
         perform_reviewable_action: "Wykonaj działanie w kolejce przeglądu"
         add_reviewable_note: "Dodaj notatkę do elementu w kolejce przeglądu"
@@ -1138,12 +1281,26 @@ pl_PL:
         google: "Wyszukaj zapytanie w Google"
         read: "Przeczytaj temat publiczny na forum"
         read_post: "Przeczytaj jeden konkretny wpis na forum"
+        discourse_get_post_replies: "Pobierz odpowiedzi na wpis lub wpisy, na które odpowiada"
+        discourse_get_topic_view_stats: "Uzyskaj dzienną liczbę wyświetleń dla danego tematu"
+        discourse_list_latest_posts: "Wyświetl najnowsze wpisy na forum"
+        discourse_topic_list: "Wyświetl najnowsze tematy na forum"
         setting_context: "Wyszukaj kontekst ustawienia witryny"
         schema: "Wyszukaj schemat bazy danych"
         search_settings: "Wyszukaj ustawienia witryny"
         search_discourse_navigation: "Znajdź zweryfikowane linki do dostępnych stron w tej witrynie"
         read_site_setting: "Odczytaj aktualną wartość ustawienia witryny"
         list_upcoming_changes: "Wyświetl listę dostępnych nadchodzących zmian i stan ich wdrożenia"
+        list_mcp_activity: "Wypisz agentów AI, z którymi nawiązałeś połączenie przez MCP, i wypisz, co ostatnio zrobili"
+        discourse_get_setup_guide: "Pobierz przewodnik dotyczący konfiguracji tej witryny z jej aktualnymi ustawieniami"
+        discourse_source_version: "Zgłoś wersję Discourse i rewizję Git tej witryny"
+        discourse_read_source: "Przeczytaj plik źródłowy w sekcji Discourse tej witryny"
+        discourse_search_source: "Znajdź tekst w plikach źródłowych Discourse tej witryny"
+        discourse_list_webhooks: "Wyświetl listę webhooków tej witryny"
+        discourse_get_webhook: "Odczytaj jeden z webhooków tej witryny"
+        discourse_list_webhook_events: "Wyświetl listę ostatnich dostaw webhooka"
+        discourse_list_authoring_guides: "Wymień umiejętności tworzenia witryny i przewodniki dla programistów"
+        discourse_read_authoring_guide: "Przeczytaj poradnik dla autorów lub przewodnik dla programistów"
         change_site_setting: "Zmień wartość ustawienia witryny"
         generate_appearance_change: "Twórz czytelne palety i wybieraj czcionki z kolorów marki lub strony internetowej"
         save_appearance_change: "Zapisz palety lub nowy motyw bez ich aktywacji"
@@ -1156,6 +1313,7 @@ pl_PL:
         researcher: "Informacje o forum badawczym z wykorzystaniem bota AI"
       tool_description:
         load_admin_tools: "Ładowanie narzędzi administracyjnych"
+        tool_discovery: "Znajdowanie i ładowanie narzędzi dla tej odpowiedzi"
         load_discourse_website_page: "Załadowano stronę %{page_name} z oficjalnej witryny Discourse"
         read_artifact: "Odczytaj artefakt sieciowy za pomocą bota AI"
         view_image: "Przeanalizowano obraz dostępny podczas tego zadania"
@@ -1192,6 +1350,9 @@ pl_PL:
         set_slow_mode: "Ustawianie trybu powolnego w temacie %{topic_id} (%{slow_mode_seconds}s)"
         move_posts: "Przenoszenie wpisów %{post_ids} z tematu %{topic_id}"
         grant_badge: "Przyznanie odznaki „%{badge_name}” użytkownikowi %{username}"
+        discourse_get_user: "Odczytaj profil %{username}"
+        discourse_get_user_summary: "Odczytaj podsumowanie aktywności %{username}"
+        discourse_list_user_posts: "Wyświetlono wpisy %{username}"
         list_reviewables: "Wyświetlanie listy elementów kolejki przeglądu (typ: %{type})"
         perform_reviewable_action: "Wykonywanie %{action} na %{reviewable_id} do przejrzenia"
         add_reviewable_note: "Dodawanie notatki do %{reviewable_id} do przeglądu"
@@ -1199,6 +1360,10 @@ pl_PL:
         mark_as_solved: "Oznaczanie wpisu %{post_id} jako rozwiązany (rozwiązany: %{solved})"
         read: "Czytanie: <a href='%{url}'>%{title}</a>"
         read_post: "Czytanie wpisu: <a href='%{url}'>%{title}</a>"
+        discourse_get_post_replies: "Masz odpowiedzi wokół wpisu %{post_id}"
+        discourse_get_topic_view_stats: "Otrzymano dzienną liczbę wyświetleń dla tematu %{topic_id}"
+        discourse_list_latest_posts: "Wyświetlono najnowsze wpisy"
+        discourse_topic_list: "Wyświetlono najnowsze tematy"
         time: "Czas w %{timezone} wynosi %{time}"
         summarize: "Podsumowano <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Ustaw ostateczne krótkie podsumowanie tematu"
@@ -1216,6 +1381,7 @@ pl_PL:
           few: "Znaleziono %{count} kategorie pasujące do „%{query}”"
           many: "Znaleziono %{count} kategorii pasujących do „%{query}”"
           other: "Znaleziono %{count} kategorii pasujących do „%{query}”"
+        get_category: "Odczytaj ustawienia kategorii"
         users:
           one: "Znaleziono %{count} użytkownika"
           few: "Znaleziono %{count} użytkowników"
@@ -1264,7 +1430,23 @@ pl_PL:
           many: "Znaleziono %{count} miejsc docelowych"
           other: "Znaleziono %{count} miejsc docelowych"
         read_site_setting: "Ustawienia witryny do odczytania %{setting_name}"
+        discourse_get_setup_guide: "Przeczytaj przewodnik konfiguracji witryny"
+        discourse_source_version: "Sprawdzono wersję Discourse witryny"
+        discourse_read_source: "Przeczytaj plik źródłowy %{path}"
+        discourse_search_source: "Przeszukano źródło pod kątem '%{query}'"
+        discourse_list_webhooks: "Wyświetlono webhooki witryny"
+        discourse_get_webhook: "Odczytaj webhook %{webhook_id}"
+        discourse_list_webhook_events: "Wymieniono dostawy webhooka %{webhook_id}"
+        discourse_list_authoring_guides: "Wymieniono poradniki tworzenia"
+        discourse_read_authoring_guide: "Przeczytaj przewodnik tworzenia %{path}"
+        discourse_list_themes: "Wymieniono motywy witryny"
+        discourse_get_theme: "Odczytaj motyw %{theme_id}"
         list_upcoming_changes: "Lista nadchodzących zmian"
+        list_mcp_activity:
+          one: "Wyświetlanie aktywności agenta AI z ostatniego dnia"
+          few: "Wyświetlanie aktywności agenta AI z ostatnich %{count} dni"
+          many: "Wyświetlanie aktywności agenta AI z ostatnich %{count} dni"
+          other: "Wyświetlanie aktywności agenta AI z ostatnich %{count} dni"
         change_site_setting: "Zmiana ustawień witryny %{setting_name} na '%{value}'"
         generate_appearance_change: "Zbudowane palety"
         list_appearance_changes: "Wymienione zmiany w wyglądzie"
@@ -1338,6 +1520,7 @@ pl_PL:
         errors:
           not_found: "Nie znaleziono wpisu."
           not_allowed: "Nie masz uprawnień do edycji tego wpisu."
+          title_not_allowed: "Nie masz uprawnień do zmiany tytułu tego tematu."
           nothing_to_edit: "Należy podać tekst surowy lub tytuł."
           no_reason: "Wymagane jest podanie powodu edycji."
           revision_failed: "Nie udało się poprawić wpisu."
@@ -1385,6 +1568,11 @@ pl_PL:
         errors:
           no_query: "Trzeba podać nazwę kategorii albo slug."
           not_allowed: "Wyszukiwanie kategorii jest dostępne tylko dla osób zarządzających kategoriami w prywatnych rozmowach."
+      get_category:
+        errors:
+          invalid_id: "Wymagany jest pozytywny identyfikator kategorii."
+          not_allowed: "Ustawienia kategorii dostępne są wyłącznie dla osób zarządzających kategoriami w prywatnej rozmowie z agentem AI."
+          not_found: "Nie odnaleziono kategorii."
       set_category_permissions:
         errors:
           unavailable: "Na tej stronie nie ma możliwości zmiany uprawnień dla kategorii."
@@ -1508,6 +1696,29 @@ pl_PL:
           invalid_value: "Nieprawidłowa wartość: %{error}"
           failed: "Nie udało się zmienić ustawień witryny."
         success: "Ustawienie witryny %{setting_name} zostało zmienione na „%{value}”."
+      list_mcp_activity:
+        errors:
+          not_allowed: "Tylko administratorzy mogą przeglądać aktywność agentów AI."
+      mcp_tool:
+        invalid_arguments: "Argumenty narzędzia są nieprawidłowe: %{problems}"
+      get_setup_guide:
+        errors:
+          not_allowed: "Tylko administratorzy mogą zapoznać się z przewodnikiem konfiguracji witryny."
+      get_source_version:
+        errors:
+          not_allowed: "Tylko administratorzy mogą sprawdzić wersję źródłową witryny."
+      source:
+        errors:
+          not_allowed: "Tylko administratorzy mogą odczytać kod źródłowy witryny."
+      webhooks:
+        errors:
+          not_allowed: "Tylko administratorzy mogą odczytywać webhooki witryny."
+      authoring_guides:
+        errors:
+          not_allowed: "Tylko administratorzy mogą czytać przewodniki tworzenia witryny."
+      themes:
+        errors:
+          not_allowed: "Tylko administratorzy mogą odczytywać motywy witryny."
       list_upcoming_changes:
         errors:
           not_allowed: "Tylko administratorzy mogą przeglądać nadchodzące zmiany."
@@ -1567,6 +1778,8 @@ pl_PL:
       already_default: "%{name} jest już domyślnym motywem."
       theme_already_default: "Ten motyw jest już motywem domyślnym."
       theme_repo_not_allowed: "Ta witryna nie może zainstalować tego motywu."
+      not_revisable: "Tego podglądu nie da się zmienić: nie należy on do administratora, jest aktywny lub czeka na zatwierdzenie, ktoś go zmienił ręcznie, jest przeznaczony dla motywu, którego strona obecnie nie używa, lub wybiera tylko palety kolorów, które strona już ma. Wprowadź osobną zmianę."
+      revision_styles_invalid: "Style z %{name} nie przechodzą kontroli z tymi kolorami, więc nie mogą zostać przeniesione. Opisz style ponownie, aby je zachować."
       saved: "Zapisano bez zmiany strony. Udostępnij link do podglądu, a następnie zapytaj, czy chcesz go udostępnić. Czcionki zmieniają się po udostępnieniu."
       live: "%{name} jest aktywny. Poproś administratora o odświeżenie strony, aby go zobaczyć, ponieważ strony już otwarte zachowują stary wygląd, dopóki się nie załadują."
       switched_back: "Powrócono do %{name}. Poproś administratora o odświeżenie strony, aby ją zobaczyć, ponieważ strony już otwarte zachowują stary wygląd, dopóki nie zostaną ponownie załadowane."
@@ -1627,6 +1840,13 @@ pl_PL:
         theme_components: "Gotowe elementy motywu, takie jak niestandardowe linki w nagłówku: %{base_url}/admin/config/customize/components"
     mcp_app_setup:
       none: "żadne"
+      not_allowed: "Tylko administratorzy mogą tutaj podłączać własne aplikacje AI."
+      unavailable: "Podłączenie własnej aplikacji AI nie jest tutaj możliwe."
+      private_only: "Funkcja ta działa tylko w prywatnej rozmowie z asystentem, ponieważ wyświetla listę podłączonych aplikacji."
+      server_locked: "Globalne ustawienie wyłącza serwer MCP, więc nie można go tu włączyć."
+      starter_messages:
+        site_setup: "Pomóż mi skonfigurować moją witrynę Discourse pod adresem %{site_url}. Wywołaj discourse_get_setup_guide, a następnie pokaż mi plan, zanim cokolwiek zmienisz."
+        general: "Jestem administratorem witryny Discourse %{site_url}i jesteś z nią połączony. Zapytaj mnie, co chcę zrobić, a następnie pokaż mi plan, zanim cokolwiek zmienisz."
       notes:
         approved_domains: "Aplikacje mogą logować się tylko z zatwierdzonych domen (%{domains}). Jeśli strona logowania aplikacji wskazuje, że jest prywatna, dodaj jej domenę, na przykład claude.ai lub chatgpt.com, w ustawieniach MCP: %{settings_url}"
         pre_registered_only: "Aplikacje mogą się logować dopiero po zarejestrowaniu ich przez administratora w klientach MCP: %{clients_url}"
@@ -1742,6 +1962,11 @@ pl_PL:
         few: "Nie mogliśmy usunąć tego modelu, ponieważ używa go %{settings} . Zaktualizuj ustawienia i spróbuj ponownie."
         many: "Nie mogliśmy usunąć tego modelu, ponieważ używa go %{settings} . Zaktualizuj ustawienia i spróbuj ponownie."
         other: "Nie mogliśmy usunąć tego modelu, ponieważ używa go %{settings} . Zaktualizuj ustawienia i spróbuj ponownie."
+      delete_site_default: "To jest domyślny model Twojej witryny. Potwierdź, że chcesz wyczyścić ustawienia domyślne i usunąć ten model."
+      delete_site_default_in_use: "To jest domyślny model Twojej witryny i nadal jest potrzebny. Wybierz inny domyślny model przed jego usunięciem."
+      delete_site_default_changed: "Domyślny model witryny został zmieniony. Otwórz ponownie okno dialogowe usuwania, aby sprawdzić, co zostanie zmienione."
+      delete_agent_update_failed: "Nie udało się przełączyć agenta %{agent} na domyślny model witryny. %{errors}"
+      cannot_delete_builtin: "Nie można usunąć wbudowanego modelu."
       cannot_edit_builtin: "Nie możesz edytować wbudowanego modelu."
     agents:
       malformed_examples: "Podane przykłady mają błędny format."
@@ -1797,6 +2022,11 @@ pl_PL:
         disabled: "Funkcja tłumaczenia AI nie jest w pełni skonfigurowana."
         all_posts_translated: "Wszystkie wpisy tego tematu są już przetłumaczone."
     concepts:
+      activity_report:
+        dashboard_label: "Koncepcje"
+        metrics:
+          views: "Odsłony"
+          posts: "Wpisy"
       filter:
         description: "Filtruj tematy według wywnioskowanej koncepcji"
         concepts_any: "Uwzględnij tematy pasujące do którejkolwiek z tych koncepcji"

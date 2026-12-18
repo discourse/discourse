@@ -5,15 +5,38 @@
 # https://translate.discourse.org/
 
 sv:
+  admin_js:
+    admin:
+      api:
+        scopes:
+          descriptions:
+            automation:
+              trigger_automation: "Utlös en automatisering via API"
   js:
+    admin:
+      logs:
+        staff_actions:
+          actions:
+            create_automation: skapa automatisering
+            update_automation: uppdatera automatisering
+            delete_automation: radera automatisering
     discourse_automation:
       title: Automatisering
+      table_title: Automatiseringar
+      workflows_notice:
+        title: "Automatiseringar är en äldre produkt; vi rekommenderar Arbetsflöden i stället."
+        description: "Arbetsflöden är vårt nya verktyg med en visuell arbetsyta där du kan dra och släppa för att bygga komplexa automatiseringar i flera steg."
+        action: Gå till Arbetsflöden
+      create: Lägg till automatisering
+      update: Uppdatera automatisering
       back: Tillbaka
       edit: Redigera
       select_script: Välj ett skript
       select_trigger: Välj en utlösare
       confirm_automation_reset: Den här åtgärden återställer skriptet och utlösningsalternativen, det nya tillståndet sparas, vill du fortsätta?
       confirm_automation_trigger: Denna åtgärd kommer att utlösa automatisering, vill du fortsätta?
+      no_automation_yet: Inga automatiseringar har konfigurerats ännu.
+      filter_placeholder: Filtrera efter namn eller beskrivning...
       edit_automation:
         trigger_section:
           forced: Denna utlösare tvingas av skript.
@@ -57,8 +80,10 @@ sv:
           fields:
             categories:
               label: Kategorier
+              description: Utlös bara om det flaggade ämnet finns i någon av de här kategorierna
             tags:
               label: Taggar
+              description: Utlös bara om det flaggade ämnet har någon av de här taggarna
         not_found: Kunde inte hitta utlösaren `%{trigger}` för automatisering `%{automation}`, se till att det tillhörande insticksprogrammet är installerat.
         user_badge_granted:
           fields:
@@ -147,6 +172,9 @@ sv:
               label: Ämnes-ID
         post_created_edited:
           fields:
+            original_post_only:
+              label: Endast första inlägget
+              description: Utlöses bara om inlägget är ämnets första inlägg
             action_type:
               label: Händelsetyp
               description: "Valfritt: utlös bara automatiseringen när någon skapar eller redigerar ett inlägg"
@@ -155,8 +183,25 @@ sv:
               description: Kommer att utlösas endast om inlägg skapas av användare inom dessa förtroendenivåer, standard är samtliga förtroendenivåer
             restricted_tags:
               label: Taggar
+              description: Valfritt, utlöses bara om inlägget har någon av de här taggarna
             restricted_categories:
               label: Kategorier
+              description: Valfritt, utlöses bara om inläggets ämne ligger i någon av de här kategorierna
+            exclude_subcategories:
+              label: Uteslut underkategorier
+              description: Valfritt, utlöses bara för ämnen som ligger direkt i någon av kategorierna ovan
+            restricted_archetype:
+              label: Typ av ämne
+              description: Valfritt, tillåt bara utlösning för ämnen eller personliga meddelanden
+            restricted_groups:
+              label: Begränsade grupper
+              description: Valfritt, utlöses bara om inläggsskaparen tillhör någon av de här grupperna
+            restricted_inbox_groups:
+              label: Begränsade gruppinkorgar
+              description: Valfritt, utlöses bara om inlägget tillhör ett personligt meddelande i någon av gruppinkorgarna
+            excluded_groups:
+              label: Uteslutna grupper
+              description: Valfritt, hoppa över utlösningen om inläggsskaparen tillhör någon av de här grupperna
             ignore_automated:
               label: Ignorera automatiska inlägg
               description: Hoppa över utlösaren om avsändaren använder en e-postadress som inte tar emot svar eller kommer från en automatisk källa. Gäller bara inlägg som kommer via e-post
@@ -166,8 +211,17 @@ sv:
             first_topic_only:
               label: Endast användarens första ämne
               description: Utlös bara automatiseringen när användaren skapar sitt första ämne på webbplatsen
+            skip_via_email:
+              label: "Uteslut e-postinlägg"
+              description: "Utlös inte automatiseringen om inlägget skapades via e-post"
+            post_features:
+              label: Inläggsegenskaper
+              description: "Valfritt, begränsa utlösningen till inlägg med de här egenskaperna"
           created: Skapade
           edited: Redigerade
+          topics: Ämnen (alla kategorier)
+          personal_messages: Endast personliga meddelanden
+          public_topics: Ämnen (bara offentliga kategorier)
           with_images: Bilder
           with_links: Länkar
           with_code: Kod
@@ -211,6 +265,23 @@ sv:
             valid_trust_levels:
               label: Giltiga förtroendenivåer
               description: Kommer att utlösas endast om inlägg skapas av användare inom dessa förtroendenivåer, standard är samtliga förtroendenivåer
+        topic_tags_changed:
+          trigger_on_modes:
+            tags_added_or_removed: Taggar har lagts till eller tagits bort
+            tags_added: Taggar har lagts till
+            tags_removed: Taggar har tagits bort
+          fields:
+            watching_categories:
+              label: Kategorier att bevaka
+              description: Utlöses bara om ämnet tillhör någon av de här kategorierna
+            watching_tags:
+              label: Taggar att bevaka
+              description: Utlöses bara om ämnet har någon av de här taggarna
+            trigger_on:
+              label: Utlös när
+            trigger_with_pms:
+              label: Utlös även för personliga meddelanden
+              description: Utlöses även om taggarna ändrades i ett personligt meddelande
         after_post_cook:
           fields:
             valid_trust_levels:
@@ -223,6 +294,14 @@ sv:
               label: Taggar
               description: 'Valfritt: utlös bara automatiseringen om inlägget har någon av de här taggarna'
       scriptables:
+        email_on_flagged_post:
+          fields:
+            email_template:
+              label: E-postmall
+              description: Stöder automatiseringsplatshållare
+            recipients:
+              label: Mottagare
+              description: Användare eller e-postadresser som ska meddelas
         not_found: Kunde inte hitta skript `%{script}` för automatisering `%{automation}`, se till att den tillhörande pluginen är installerad
         zapier_webhook:
           fields:
@@ -245,6 +324,12 @@ sv:
             tags:
               label: Taggar
               description: Lista över taggar som ska läggas till i ämnet.
+            closed_automatically:
+              label: Automatiskt stängda ämnen
+              description: Lägg till taggar på ämnen som stängts automatiskt.
+            closed_manually:
+              label: Manuellt stängda ämnen
+              description: Lägg till taggar på ämnen som stängts manuellt.
         post:
           fields:
             creator:
@@ -355,6 +440,7 @@ sv:
               label: PM
             sender:
               label: Avsändare för PM
+              description: "Se till att avsändaren har rätt behörighet att skicka personliga meddelanden till mottagaren"
         close_topic:
           fields:
             topic:
@@ -371,6 +457,12 @@ sv:
               label: "Användaranpassat fältnamn"
         set_topic_timer:
           title: Ställ in ämnestimer
+          fields:
+            type:
+              label: Typ av timer
+            duration:
+              label: Tidslängd
+      unnamed_automation: "Automatisering utan namn"
       models:
         script:
           name:
@@ -379,6 +471,14 @@ sv:
           name:
             label: Trigger
         automation:
+          runs_today: "%{count} i dag"
+          runs_this_week: "%{count} den här veckan"
+          runs_this_month: "%{count} den här månaden"
+          recent_errors:
+            one: "%{count} fel den senaste tiden"
+            other: "%{count} fel den senaste tiden"
+          runs:
+            label: Körningar
           name:
             label: Namn
           trigger:
@@ -389,11 +489,16 @@ sv:
             label: Version
           status:
             label: Status
+          enabled:
+            label: "Aktivera automatisering"
           disabled:
             label: Inaktiverad
           placeholders:
             label: Platshållare
           last_updated_at:
             label: Senaste uppdatering
+          last_run:
+            label: Senaste körning
           last_updated_by:
             label: Uppdaterad av
+          enable_toggle_disabled: "Du kan aktivera automatiseringen när alla obligatoriska fält är ifyllda."

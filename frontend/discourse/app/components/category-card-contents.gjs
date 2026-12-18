@@ -1,5 +1,4 @@
 import { concat } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action, computed } from "@ember/object";
 import { cancel, later } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -100,13 +99,21 @@ export default class CategoryCardContents extends CardContentsBase {
     });
   }
 
-  @computed("category.topic_url", "currentUser.admin")
+  @computed(
+    "category.description_mode",
+    "category.topic_url",
+    "currentUser.admin"
+  )
   get canEditDescription() {
     if (!this.currentUser || !this.category) {
       return false;
     }
 
-    return this.currentUser.admin && !isEmpty(this.category.topic_url);
+    return (
+      this.currentUser.admin &&
+      this.category.description_mode !== "simple" &&
+      !isEmpty(this.category.topic_url)
+    );
   }
 
   @computed("category")

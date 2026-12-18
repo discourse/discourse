@@ -120,11 +120,13 @@ module Helpers
     from: "two@foo.com",
     to: "team@bar.com",
     subject: "Wide",
-    date: "Fri, 15 Jan 2016 00:12:43 +0100"
+    date: "Fri, 15 Jan 2016 00:12:43 +0100",
+    boundary: "wide"
   )
     body = +""
-    parts.times { body << "--wide\nContent-Type: text/plain\n\nhello\n" }
-    body << "--wide--\n"
+    parts.times { body << "--#{boundary}\nContent-Type: text/plain\n\nhello\n" }
+    body << "--#{boundary}--\n"
+    boundary_param = boundary.nil? ? "" : "; boundary=\"#{boundary}\""
 
     <<~EMAIL
       Return-Path: <#{from}>
@@ -134,7 +136,7 @@ module Helpers
       Date: #{date}
       Message-ID: <wide@foo.bar.mail>
       MIME-Version: 1.0
-      Content-Type: multipart/mixed; boundary="wide"
+      Content-Type: multipart/mixed#{boundary_param}
 
       #{body}
     EMAIL

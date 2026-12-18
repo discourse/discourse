@@ -14,6 +14,10 @@ gl:
         close: "Pechar"
       fold:
         to: "para o"
+      liquid:
+        sections:
+          tags: "etiquetas"
+          filters: "Filtros"
     user_api_key:
       authorize: "Autorizar"
       deny: "Cancelar"
@@ -34,6 +38,7 @@ gl:
         access_permission_editor: "Editor"
         access_permission_owner: "Propietario"
         access_permission_remove: "Retirar"
+        grantee_removed: "Retirou ao %{name} o"
     number:
       format:
         separator: ","
@@ -184,6 +189,7 @@ gl:
     topic_admin_menu: "accións do tema"
     reorder:
       removed: "Retirou ao %{label} o"
+      move_to: "mover a"
       position: "%{position} de %{total}"
     emails_are_disabled: "Todos as mensaxes de correo saíntes foron desactivadas globalmente por un administrador. Non se enviará ningún tipo de notificación por correo electrónico."
     software_update_prompt:
@@ -410,23 +416,6 @@ gl:
     review:
       order_by: "Ordenar por"
       in_reply_to: "en resposta a"
-      explain:
-        why: "explica por que este elemento acabou na fila de espera"
-        formula: "Fórmula"
-        subtotal: "Subtotal"
-        total: "Total"
-        min_score_visibility: "Puntuación mínima para visibilidade"
-        score_to_hide: "Puntuación para agochar publicación"
-        take_action_bonus:
-          name: "tomou medidas"
-          title: "Cando un membro do equipo escolle tomar medidas, a alerta recibe unha bonificación."
-        user_accuracy_bonus:
-          name: "precisión do usuario"
-          title: "Os usuarios con alertas que fosen repetidamente aceptadas reciben unha bonificación."
-        trust_level_bonus:
-          name: "nivel de confianza"
-        type_bonus:
-          name: "tipo de bonificación"
       revise_and_reject_post:
         reason: "Motivo"
         optional: "opcional"
@@ -467,19 +456,6 @@ gl:
         scrub_record:
           reason_placeholder: "Razón..."
           cancel_button: "Cancelar"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (%{count} alertas en total)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (%{count} alertas en total)"
-        agreed:
-          one: "%{count}% concordou"
-          other: "%{count}% concordaron"
-        disagreed:
-          one: "%{count}% non concordou"
-          other: "%{count}% non concordaron"
-        ignored:
-          one: "%{count}% ignorou"
-          other: "%{count}% ignoraron"
       topics:
         topic: "Tema"
         reviewable_count: "Número"
@@ -614,6 +590,8 @@ gl:
       this_weekend: "Esta fin de semana"
       start_of_next_business_week: "Luns"
       start_of_next_business_week_alt: "O vindeiro luns"
+      start_of_next_business_week_saturday: "Sábado"
+      start_of_next_business_week_sunday: "Domingo"
       next_week: "A vindeira semana"
       two_weeks: "Dúas semanas"
       next_month: "O vindeiro mes"
@@ -957,6 +935,22 @@ gl:
       edit: "Editar preferencias"
       new_private_message: "Nova mensaxe"
       private_message: "Mensaxe"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Visitas"
+        visit_days:
+          one: "%{formatted_number} día"
+          other: "%{formatted_number} días"
+        replies: "Réplicas"
+        more_groups: "+%{count} máis"
+        featured_topic_replies:
+          one: "%{formatted_number} resposta"
+          other: "%{formatted_number} respostas"
+        featured_topic_likes:
+          one: "%{formatted_number} gústame"
+          other: "%{formatted_number} gústame"
       private_messages: "Mensaxes"
       upcoming_changes:
         for_user:
@@ -2207,8 +2201,6 @@ gl:
         toggle: "cambiar a selección en bloque dos temas"
         actions: "Accións en bloque"
         move_messages_to_inbox: "Mover á caixa de entrada"
-        change_notification_level: "Cambiar o nivel de notificacións"
-        choose_new_category: "Seleccionar a nova categoría dos temas:"
         progress:
           one: "Progreso: <strong>%{count}</strong> tema"
           other: "Progreso: <strong>%{count}</strong> temas"
@@ -2250,6 +2242,16 @@ gl:
         one: "%{count} resposta"
         other: "%{count} repostas"
       collapse: "Pregar"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Fixado"
+        replies_count:
+          one: "%{count} resposta"
+          other: "%{count} repostas"
+        likes_count:
+          one: "%{count} gústame"
+          other: "%{count} gústame"
       no_replies: "Aínda sen respostas."
       deleted_post_placeholder: "[eliminado]"
       ignored_post_placeholder: "[ignorado]"
@@ -2257,9 +2259,6 @@ gl:
     share_target:
       new_message: "Nova mensaxe"
     topic:
-      filter_to:
-        one: "%{count} publicación no tema"
-        other: "%{count} publicacións no tema"
       create: "Novo tema"
       open_draft: "Abrir borrador"
       private_message: "Iniciar unha mensaxe"
@@ -2303,26 +2302,40 @@ gl:
       bumped_at: "Últimas: %{date}"
       deleted: "Eliminouse o tema"
       slow_mode_update:
-        select: "Os usuarios só poden publicar neste tema unha vez cada:"
-        description: "Para promover unha discusión reflexiva en discusións rápidas ou polémicas, os usuarios deben esperar antes de publicar de novo neste tema."
         enable: "Activar"
         update: "Actualizar"
-        remove: "Desactivar"
-        hours: "Horas:"
-        minutes: "Minutos:"
-        seconds: "Segundos:"
+        hours: "horas"
+        minutes: "minutos"
         durations:
           10_minutes: "10 minutos"
           15_minutes: "15 minutos"
           30_minutes: "30 Minutos"
-          45_minutes: "45 minutos"
           1_hour: "1 hora"
           2_hours: "2 Horas"
           4_hours: "4 horas"
           8_hours: "8 horas"
           12_hours: "12 horas"
           24_hours: "24 horas"
-          custom: "Duración personalizada"
+        ends_options:
+          later_today: "Hoxe, máis tarde"
+          tomorrow: "Mañá"
+          next_week: "A vindeira semana"
+          next_month: "O vindeiro mes"
+      slow_mode_notice:
+        edit: "Editar"
+        units:
+          minute:
+            one: "minuto"
+            other: "%{count} minutos"
+          hour:
+            one: "hora"
+            other: "%{count} horas"
+          hours_label:
+            one: "%{count} hora"
+            other: "%{count} horas"
+          minutes_label:
+            one: "%{count} minuto"
+            other: "%{count} minutos"
       topic_status_update:
         title: "Temporizador do tema"
         save: "Estabelecer temporizador"
@@ -2779,15 +2792,7 @@ gl:
           edit_post: "Editar publicación"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Amosar o resultado coas adicións e eliminacións inseridas"
-            button: "HTML"
-          side_by_side:
-            title: "Amosar o resultado coas diferenzas comparadas"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Amosar a fonte crúa coas diferenzas comparadas"
-            button: "En bruto"
+          raw: "En bruto"
       raw_email:
         displays:
           raw:
@@ -2827,6 +2832,7 @@ gl:
     category:
       none: "(sen categoría)"
       all: "Todas as categorías"
+      choose: "Categoría…"
       edit: "Editar"
       edit_dialog_title: "Editar: %{categoryName}"
       view: "Ver os temas na categoría"
@@ -3445,6 +3451,38 @@ gl:
         multi_tag:
           default: "Temas etiquetados %{tags}"
         categories: "Todas as categorías"
+    command_center:
+      back_to_parent: "Volver"
+      groups:
+        recent: "Recentes"
+        navigation: "Navegación"
+        user: "Conta"
+        categories: "categorías"
+        tags: "etiquetas"
+        users: "Usuarios"
+        groups: "Grupos"
+        topics: "Temas"
+        admin: "Administrador"
+        reports: "Informes"
+        search: "Buscar"
+      scopes:
+        admin: "Administrador"
+      actions:
+        create_topic: "Novo tema"
+        log_out: "Saír da sesión"
+        reply_to_topic: "Responder ao tema"
+        tracking_watching: "Observando"
+        tracking_tracking: "Seguimento"
+        tracking_regular: "Normal"
+        tracking_muted: "Silenciado"
+      subtitles:
+        category: "Categoría"
+        tag: "Etiqueta"
+        user: "Usuario"
+        group: "Grupo"
+        admin_page: "Administrador"
+        admin_theme: "Tema"
+        active: "Activo"
   admin_js:
     settings: "Configuración"
     admin:
@@ -3618,8 +3656,6 @@ gl:
           title: "Seguranza"
         spam:
           title: "Lixo"
-        user_api:
-          title: "API de usuario"
         dashboard:
           title: "Panel"
         users:
@@ -3666,8 +3702,6 @@ gl:
           title: "Compoñentes"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Visualiza o contido das mensaxes de correo e o compendio enviado a usuarios inactivos"
             templates:
               title: "Modelos"
         email_logs:
@@ -3883,7 +3917,6 @@ gl:
         save: "Gardar"
         cancel: "Cancelar"
         continue: "Continuar"
-        copy_key: "Copiar"
         revoke: "Revogar"
         revoked: "Revogada"
       api:
@@ -3906,15 +3939,20 @@ gl:
         impersonate_all_users: Suplantar calquera usuario
         user_placeholder: Escribe un nome de usuario
         description_placeholder: Para que se usa esta chave?
+        ip:
+          site: "Predeterminado do sitio"
+          default_label: "Predeterminado do sitio:"
         save: Gardar
-        new_key: Nova clave API
         revoked: Revogada
-        not_shown_again: Esta clave non se amosará de novo. Asegúrese de ter unha copia antes de continuar.
+        expires: Caduca
+        expired: Caducou
+        never_expires: Nunca
+        expiry:
+          title: Caduca
+          never: Nunca
+          until: "Ata %{date}"
         continue: Continuar
         scopes:
-          description: |
-            Ao utilizar ámbitos, pode restrinxir unha clave API a un conxunto específico de resultados.
-            Tamén pode definir que parámetros se permitirán. Utilice comas para separar varios valores.
           title: Ámbitos
           resource: Recurso
           action: Acción
@@ -4063,7 +4101,6 @@ gl:
           delete: "Eliminar"
         themes_and_components:
           breadcrumb_title: "Personalizar"
-          install: "Instalar"
           themes:
             title: "Temas"
             install: "Instalar"
@@ -4208,9 +4245,6 @@ gl:
           theme_name: "Nome do tema"
           component_name: "Nome do compoñente"
           themes_intro: "Seleccione un tema existente ou instale un novo para comezar"
-          beginners_guide_title: "Guía de uso dos temas do Discourse para principiantes"
-          developers_guide_title: "Guía de uso dos temas do Discourse para desenvolvedores"
-          browse_themes: "Explorar temas da comunidade"
           customize_desc: "Personalizar:"
           title: "Temas"
           create: "Crear"
@@ -4248,14 +4282,7 @@ gl:
           inactive_themes: "Temas inactivos:"
           inactive_components: "Compoñentes non utilizados:"
           cancel: "Cancelar"
-          broken_theme_tooltip: "Este tema ten erros no CSS, HTML ou YAML"
-          disabled_component_tooltip: "Este compoñente foi desactivado"
-          default_theme_tooltip: "Este tema é o predeterminado do sitio"
           updates_available_tooltip: "Hai actualizacións dispoñíbeis para este tema"
-          and_x_more:
-            one: "e %{count} máis."
-            other: "e %{count} máis."
-          collapse: Reducir
           uploads: "Cargas"
           no_uploads: "Pode cargar recursos asociados co seu tema como tipos de letra e imaxes"
           add_upload: "Engadir carga"
@@ -4317,6 +4344,7 @@ gl:
             text: "Despois da cabeceira"
           footer:
             text: "Rodapé"
+          email: "Enderezo de correo"
           embedded_scss:
             text: "CSS encaixado"
           color_definitions:
@@ -4423,7 +4451,10 @@ gl:
         user: "Usuario"
         test_email_address: "enderezo de mensaxe de correo de proba"
         sent_test: "enviada!"
-        preview_digest_desc: "Visualiza o contido das mensaxes de correo e o compendio enviado a usuarios inactivos."
+        preview_types:
+          digest: "Resumo"
+        preview_default_theme: "Predeterminado do sitio"
+        preview_subject: "Asunto"
         refresh: "Actualizar"
         send_digest_label: "Enviar este resultado a:"
         send_digest: "Enviar"
@@ -4431,7 +4462,6 @@ gl:
         html: "html"
         text: "texto"
         html_preview: "Visualización do contido do correo electrónico"
-        no_result: "Non se atoparon resultados para o resumo."
         incoming_emails:
           from_address: "De"
           to_addresses: "A"
@@ -4494,10 +4524,11 @@ gl:
           details: "Detalles"
           previous_value: "Anterior"
           new_value: "Novo"
-          show: "Amosar"
           modal_title: "Detalles"
           no_previous: "Non hai ningún valor previo."
           deleted: "Non hai ningún valor. O rexistro foi eliminado."
+          api_key_allowed_ips_default: "Predeterminado do sitio"
+          api_key_allowed_ips_none: "Ningunha"
           actions:
             delete_user: "eliminar usuario"
             change_trust_level: "cambiar nivel de confianza"
@@ -4683,11 +4714,24 @@ gl:
               key: "máximo"
             type:
               key: "tipo"
+        tabs:
+          translations: "Traducións"
+        translations:
+          kinds:
+            description: "Descrición"
+          preview: "Visualizar"
       impersonate:
         title: "Suplantar"
         help: "Usar esta ferramenta para suplantar unha conta de usuario co obxecto de detectar e corrixir erros. Deberá saír da sesión ao rematar."
         not_found: "Non é posíbel atopar o usuario."
         invalid: "Sentímolo pero non pode suplantar este usuario."
+      bot_roles:
+        timeframe:
+          day: "1 día"
+          week: "1 semana"
+          custom: "Personalizar data e hora"
+          forever: "Sempre"
+        until: "Ata %{date}"
       users:
         title: "Usuarios"
         create: "Engadir usuario administrador"
@@ -4776,7 +4820,6 @@ gl:
         admin: "Administrador?"
         suspended: "Suspendido?"
         staged: "Transitorio?"
-        show_admin_profile: "Administración"
         show_public_profile: "Amosar o perfil público"
         action_logs: "Rexistros de accións"
         ip_lookup: "Busca de IP"
@@ -4886,9 +4929,7 @@ gl:
         confirm_cancel_penalty: "Confirma que quere eliminar a penalización?"
         trust_level_2_users: "Usuarios con nivel 2 de confianza"
         trust_level_3_requirements: "Requirimentos para o nivel de confianza 3"
-        trust_level_locked_tip: "o nivel de confianza está bloqueado, o sistema non promocionará nin rebaixará o usuario"
-        lock_trust_level: "Bloquear o nivel de confianza"
-        unlock_trust_level: "Desbloquear o nivel de confianza"
+        trust_level_automatic: "Automático"
         silenced_count: "Silenciado"
         suspended_count: "Suspendido"
         other_matches_list:
@@ -4985,8 +5026,39 @@ gl:
         save: "gardar"
         cancel: "cancelar"
       site_settings:
+        no_category: "Sen categoría"
         nav_title: "Configuración"
         no_results: "Non se atoparon resultados."
+        sections:
+          ungrouped: "Outro"
+        units:
+          days:
+            one: "día"
+            other: "días"
+          hours:
+            one: "hora"
+            other: "horas"
+          minutes:
+            one: "minuto"
+            other: "minutos"
+          months:
+            one: "mes"
+            other: "meses"
+          percent:
+            one: "porcentaxe"
+            other: "porcentaxe"
+          posts:
+            one: "publicación"
+            other: "publicacións"
+          tags:
+            one: "etiqueta"
+            other: "etiquetas"
+          topics:
+            one: "tema"
+            other: "temas"
+          users:
+            one: "usuario"
+            other: "usuarios"
         clear_filter: "Borrar"
         add_url: "engadir URL"
         add_host: "engadir servidor"

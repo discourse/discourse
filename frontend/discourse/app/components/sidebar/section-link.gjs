@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { hash } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -9,9 +7,10 @@ import { LinkTo } from "@ember/routing";
 import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
+import onLongPress from "discourse/modifiers/on-long-press";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import SectionLinkLabel from "./section-link-label.gjs";
+import SectionLabel from "./section-label.gjs";
 import SectionLinkPrefix from "./section-link-prefix.gjs";
 
 /**
@@ -67,6 +66,10 @@ export default class SectionLink extends Component {
 
   get wrapperClass() {
     let classNames = ["sidebar-section-link-wrapper"];
+
+    if (this.handlesLongPress) {
+      classNames.push("has-long-press-menu");
+    }
 
     if (this.hovering || this.hoverActionActive) {
       classNames.push("--hovering");
@@ -151,6 +154,22 @@ export default class SectionLink extends Component {
     }
   }
 
+  get hasHoverIcon() {
+    return this.args.hoverType === "icon" || this.args.hoverType === "menu";
+  }
+
+  get hasContextMenu() {
+    return (
+      this.args.hoverType === "menu" &&
+      !!this.args.hoverValue &&
+      !!this.args.hoverAction
+    );
+  }
+
+  get handlesLongPress() {
+    return this.hasContextMenu && this.capabilities.touch;
+  }
+
   get shouldRenderHoverAction() {
     if (!this.args.hoverValue) {
       return false;
@@ -175,6 +194,20 @@ export default class SectionLink extends Component {
       return;
     }
     this.hovering = false;
+  }
+
+  @action
+  openContextMenu(event) {
+    if (this.hasContextMenu && !event.defaultPrevented) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.runHoverAction(event);
+    }
+  }
+
+  @action
+  openLongPressMenu(_element, event) {
+    this.runHoverAction(event);
   }
 
   @action
@@ -253,6 +286,13 @@ export default class SectionLink extends Component {
           @scrollIntoView
           this.sidebarState.canScrollDownToActiveLink
         }}
+        {{on "contextmenu" this.openContextMenu}}
+        {{onLongPress
+          null
+          this.openLongPressMenu
+          enabled=this.handlesLongPress
+          suppressLinkActivation=true
+        }}
         {{on "mouseenter" this.hoveringSectionLink}}
         {{on "mouseleave" this.stopHoveringSectionLink}}
       >
@@ -274,10 +314,10 @@ export default class SectionLink extends Component {
               @prefixValue={{@prefixValue}}
             />
 
-            <SectionLinkLabel class={{@contentCSSClass}}>
+            <SectionLabel class={{@contentCSSClass}}>
               {{@content}}
               <@contentComponent />
-            </SectionLinkLabel>
+            </SectionLabel>
 
             {{#if @badgeText}}
               <span class="sidebar-section-link-content-badge">
@@ -313,7 +353,7 @@ export default class SectionLink extends Component {
                   type="button"
                   {{on "click" this.runHoverAction}}
                 >
-                  {{#if (eq @hoverType "icon")}}
+                  {{#if this.hasHoverIcon}}
                     {{dIcon @hoverValue class="hover-icon"}}
                   {{/if}}
                 </button>
@@ -339,10 +379,10 @@ export default class SectionLink extends Component {
               @prefixValue={{@prefixValue}}
             />
 
-            <SectionLinkLabel class={{@contentCSSClass}}>
+            <SectionLabel class={{@contentCSSClass}}>
               {{@content}}
               <@contentComponent />
-            </SectionLinkLabel>
+            </SectionLabel>
 
             {{#if @badgeText}}
               <span class="sidebar-section-link-content-badge">
@@ -377,7 +417,7 @@ export default class SectionLink extends Component {
                   type="button"
                   {{on "click" this.runHoverAction}}
                 >
-                  {{#if (eq @hoverType "icon")}}
+                  {{#if this.hasHoverIcon}}
                     {{dIcon @hoverValue class="hover-icon"}}
                   {{/if}}
                 </button>

@@ -107,13 +107,12 @@ module DiscourseAi
           AiAgent.all_agents.filter do |agent|
             next false if !user.in_any_groups?(agent.allowed_group_ids)
 
-            if agent.system
-              instance = agent.new
-              instance.required_tools == [] || (instance.required_tools - available_tools).empty?
-            else
-              true
-            end
+            !agent.system || agent.required_tools_available?(available_tools)
           end
+        end
+
+        def required_tools_available?(available_tools)
+          (new.required_tools - available_tools).empty?
         end
 
         def find_by(id: nil, name: nil, user:)
@@ -132,12 +131,23 @@ module DiscourseAi
           tools = [
             Tools::ListCategories,
             Tools::FindCategory,
+            Tools::GetCategory,
             Tools::ListUsers,
+            Tools::GetCurrentUser,
+            Tools::GetUser,
+            Tools::GetUserSummary,
+            Tools::ListUserPosts,
+            Tools::ListUserActions,
+            Tools::ListDirectoryItems,
             Tools::Time,
             Tools::Search,
             Tools::SearchUploadedDocuments,
             Tools::Read,
             Tools::ReadPost,
+            Tools::GetPostReplies,
+            Tools::GetTopicViewStats,
+            Tools::ListLatestPosts,
+            Tools::ListTopics,
             Tools::FlagPost,
             Tools::CloseTopic,
             Tools::SuspendUser,
@@ -151,11 +161,23 @@ module DiscourseAi
             Tools::SetCategoryPermissions,
             Tools::DeleteCategory,
             Tools::ChangeTopicCategory,
+            Tools::ListTagGroups,
+            Tools::GetTagGroup,
             Tools::SetTopicTimer,
             Tools::SetSlowMode,
             Tools::MovePosts,
             Tools::GrantBadge,
+            Tools::ListGroups,
+            Tools::GetGroup,
+            Tools::ListGroupMembers,
+            Tools::ListGroupMembershipRequests,
+            Tools::ListGroupPosts,
             Tools::ListReviewables,
+            Tools::GetReviewQueueCount,
+            Tools::GetReviewable,
+            Tools::ListReviewableTopics,
+            Tools::GetPostRevision,
+            Tools::GetUserModerationSummary,
             Tools::PerformReviewableAction,
             Tools::AddReviewableNote,
             Tools::DbSchema,
@@ -163,7 +185,19 @@ module DiscourseAi
             Tools::SearchDiscourseNavigation,
             Tools::SettingContext,
             Tools::ReadSiteSetting,
+            Tools::GetSetupGuide,
+            Tools::ListReports,
+            Tools::GetSourceVersion,
+            Tools::ReadSource,
+            Tools::SearchSource,
+            Tools::ListAuthoringGuides,
+            Tools::ReadAuthoringGuide,
             Tools::ListUpcomingChanges,
+            Tools::ListMcpActivity,
+            Tools::ConnectAiApp,
+            Tools::ListWebhooks,
+            Tools::GetWebhook,
+            Tools::ListWebhookDeliveries,
             Tools::LoadAdminTools,
             Tools::ChangeSiteSetting,
             Tools::GenerateAppearanceChange,
@@ -172,6 +206,8 @@ module DiscourseAi
             Tools::RevertAppearanceChange,
             Tools::ListAppearanceChanges,
             Tools::InstallPopularTheme,
+            Tools::ListThemes,
+            Tools::GetTheme,
             Tools::ThemeAppHandoff,
             Tools::EnableMcpThemeAccess,
             Tools::RandomPicker,
@@ -198,6 +234,7 @@ module DiscourseAi
             tools << Tools::CreateTag
             tools << Tools::EditTag
             tools << Tools::ChangeTopicTags
+            tools << Tools::SearchTagGroups
           end
 
           # Image generation tools - use custom UI-configured tools
@@ -465,10 +502,37 @@ module DiscourseAi
       end
 
       def prepare_next_completion(prompt:, context:, llm:)
+        return if !context.tool_discovery
+
+        tools = context.tool_discovery.active_tools
+        return if tools == context.runtime_tools
+
+        (tools - Array(context.runtime_tools)).each do |tool|
+          prompt.append_system_instructions(tool.system_message_for(context))
+        end
+        context.runtime_tools = tools
+        context.runtime_tools_llm_model_id = llm&.llm_model&.id
+        prompt.tools = tools.map(&:signature)
+      end
+
+      # Explanations for features this agent can't offer in the context.
+      def unavailable_feature_messages(_context)
+        []
       end
 
       def craft_prompt(context, llm: nil)
         available_tools = runtime_tools(llm: llm, context: context)
+        # site context can be what the model needs to decide which tool to load
+        context_tools = available_tools
+        context.tool_discovery =
+          if context.allow_tool_discovery && context.server_owned_tools && @ai_agent
+            selected_tool_count =
+              @ai_agent.tools.to_a.size + available_tools.count { |tool| tool <= Tools::Mcp }
+            if selected_tool_count >= ToolDiscovery::MINIMUM_SELECTED_TOOLS
+              ToolDiscovery.for(available_tools, forced_tools: force_tool_use)
+            end
+          end
+        available_tools = context.tool_discovery.active_tools if context.tool_discovery
         context.runtime_tools = available_tools
         context.runtime_tools_llm_model_id = llm&.llm_model&.id
         messages = delegated_vision_messages(context, llm)
@@ -476,8 +540,13 @@ module DiscourseAi
 
         prompt_insts = <<~TEXT.strip
           #{system_insts}
-          #{available_tools.map(&:custom_system_message).compact_blank.join("\n")}
+          #{available_tools.map { |tool| tool.system_message_for(context) }.compact_blank.join("\n")}
+          #{unavailable_feature_messages(context).join("\n")}
           TEXT
+
+        if (catalog = context.tool_discovery&.prompt_catalog.presence)
+          prompt_insts << "\nDeferred tool names (search discovery for others): #{catalog}"
+        end
 
         if context.custom_instructions.present?
           prompt_insts << "\n"
@@ -506,7 +575,7 @@ module DiscourseAi
         prompt.max_pixels = self.class.vision_max_pixels if self.class.vision_enabled
         prompt.tools = available_tools.map(&:signature) if available_tools
         prompt.native_tools = native_tools if native_tools.present?
-        available_tools.each do |tool|
+        context_tools.each do |tool|
           tool.inject_prompt(prompt: prompt, context: context, agent: self)
         end
         prompt

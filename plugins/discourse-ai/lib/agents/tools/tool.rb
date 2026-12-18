@@ -38,11 +38,27 @@ module DiscourseAi
           end
 
           def help
-            I18n.t("discourse_ai.ai_bot.tool_help.#{signature[:name]}")
+            I18n.t("discourse_ai.ai_bot.tool_help.#{translation_key || signature[:name]}")
+          end
+
+          def translation_key
+            nil
           end
 
           def custom_system_message
             nil
+          end
+
+          # custom tools build their message from the reply's context
+          def system_message_for(_context)
+            custom_system_message
+          end
+
+          # Discovery loads the signature and system message on demand unless this is true.
+          # Return true when the system message tells the model when to use the tool.
+          # inject_prompt always runs upfront, so put context the model needs to pick a tool there.
+          def upfront?
+            false
           end
 
           def allow_partial_tool_calls?
@@ -55,6 +71,11 @@ module DiscourseAi
 
           def mandatory_approval?
             false
+          end
+
+          # Approvals carry the tool's parameters, so admin-only tools keep them from moderators.
+          def reviewable_by_moderator?
+            true
           end
 
           # Tools that can take minutes, so conversations can tell the user it is still working.
@@ -116,11 +137,11 @@ module DiscourseAi
         end
 
         def summary
-          I18n.t("discourse_ai.ai_bot.tool_summary.#{name}")
+          I18n.t("discourse_ai.ai_bot.tool_summary.#{translation_key}")
         end
 
         def details
-          I18n.t("discourse_ai.ai_bot.tool_description.#{name}", description_args)
+          I18n.t("discourse_ai.ai_bot.tool_description.#{translation_key}", description_args)
         end
 
         def approval_title
@@ -199,7 +220,7 @@ module DiscourseAi
         end
 
         def help
-          I18n.t("discourse_ai.ai_bot.tool_help.#{name}")
+          I18n.t("discourse_ai.ai_bot.tool_help.#{translation_key}")
         end
 
         def options
@@ -284,7 +305,9 @@ module DiscourseAi
           headers: {},
           follow_redirects: false,
           method: :get,
-          body: nil
+          body: nil,
+          max_body_bytes: nil,
+          timeout: nil
         )
           raise "Expecting caller to use a block" if !block_given?
 
@@ -306,6 +329,7 @@ module DiscourseAi
                 validate_uri: true,
                 max_redirects: 5,
                 follow_canonical: true,
+                default_user_agent: DiscourseAi::AiBot::USER_AGENT,
               )
 
             uri = fd.resolve
@@ -339,6 +363,9 @@ module DiscourseAi
             uri.hostname,
             uri.port,
             use_ssl: uri.scheme == "https",
+            max_body_bytes: max_body_bytes,
+            read_timeout: timeout,
+            total_timeout: timeout,
           ) { |http| http.request(request) { |response| yield response, uri } }
         end
 
@@ -383,6 +410,10 @@ module DiscourseAi
 
         def guardian
           Guardian.new(context.user || acting_user)
+        end
+
+        def translation_key
+          self.class.translation_key || name
         end
 
         def reason

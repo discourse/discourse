@@ -10,9 +10,15 @@ es:
       site_settings:
         categories:
           poll: "Encuesta de Discourse"
+      logs:
+        staff_actions:
+          actions:
+            poll_closed: "Encuesta cerrada"
+            poll_opened: "Encuesta abierta"
   js:
     poll:
       title: "Encuesta"
+      closed_by: "Cerrada por %{username}"
       dynamic:
         enabled_hint: "Se pueden añadir o eliminar opciones."
       voters:
@@ -51,10 +57,19 @@ es:
             one: "Elige <strong>%{count}</strong> opción."
             other: "Elige <strong>%{count} opciones</strong>."
           between_min_and_max_options: "Elige entre <strong>%{min} y %{max} opciones</strong>."
+      vote_recorded: "Se ha registrado tu voto."
+      voted_choices:
+        title: "Has votado por:"
       cast-votes:
         title: "Emite tus votos"
         label: "Votar"
+        update_title: "Actualizar tu voto"
+        update_label: "Actualizar voto"
+      amend-vote:
+        title: "Cambiar tu voto"
+        label: "Cambiar voto"
       keep-vote:
+        title: "Volver sin cambiar tu voto"
         label: "Atrás"
       show-results:
         title: "Mostrar los resultados de la encuesta"
@@ -120,6 +135,7 @@ es:
       error_while_fetching_voters: "Lo sentimos, se produjo un error al mostrar los votantes."
       error_while_exporting_results: "Lo sentimos, ha habido un error al exportar los resultados de la encuesta."
       ui_builder:
+        edit: Editar encuesta
         title: Crear encuesta
         insert: Insertar encuesta
         help:
@@ -157,6 +173,7 @@ es:
           label: Permitir que se añadan o borren opciones después de publicar
         poll_title:
           label: Título (opcional)
+          placeholder: Título de la encuesta
         poll_options:
           label: Opciones (una por línea)
           add: Añadir opción

@@ -13,6 +13,8 @@ pt_BR:
   js:
     discourse_reactions:
       reactions_title: "Reações"
+      reaction:
+        forbidden: "Você não tem permissão para reagir ou alterar sua reação a esta postagem."
       picker:
         react_with: "Reaja a esta postagem com: %{reaction}"
         cant_remove_reaction: "Você não pode mais remover sua reação"
@@ -32,9 +34,30 @@ pt_BR:
         cant_remove: "Você não pode mais remover sua curtida"
         unauthenticated: "Cadastre-se ou faça login para curtir esta postagem"
     discourse_workflows:
+      node_unavailable:
+        requires_reactions: "Requer que o plugin Reactions esteja ativado"
+      nodes:
+        "action:post_reaction": "Reagir à postagem"
+        "trigger:post_reaction_changed": "Reação à postagem alterada"
+      node_descriptions:
+        "action:post_reaction": "Adicionar ou remover uma reação em uma postagem"
+        "trigger:post_reaction_changed": "É acionado quando uma reação em uma postagem é adicionada, substituída ou removida. O usuário é quem criou a postagem; o ator é quem reagiu."
+        "trigger:post_reaction_changed_v1": "É acionado quando uma reação em uma postagem é adicionada, substituída ou removida. O usuário é quem reagiu, não quem criou a postagem."
+      post_reaction:
+        operations:
+          add: "Adicionar reação"
+          remove: "Remover reação"
+        reaction: "Reação"
+        if_exists: "Se o usuário já reagiu"
+        if_exists_description: "Cada usuário só pode ter uma reação por postagem"
+        if_exists_keep: "Manter a reação existente"
+        if_exists_replace: "Substituir a reação existente"
       post_reaction_changed:
         changes_added: "Adicionado"
+        changes_replaced: "Substituída"
         changes_removed: "Removido(a)"
+        reaction: "Reação"
+        reaction_description: "Acionar somente quando esta reação for adicionada, substituída ou removida. Deixe em branco para corresponder a qualquer reação."
     notifications:
       reaction_1_user_multiple_posts:
         one: "reagiu a %{count} da sua postagem"

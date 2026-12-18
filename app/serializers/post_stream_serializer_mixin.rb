@@ -7,6 +7,10 @@ module PostStreamSerializerMixin
     klass.attributes :user_badges
   end
 
+  def include_post_stream?
+    !@options[:skip_post_stream]
+  end
+
   def include_stream?
     true
   end
@@ -16,7 +20,7 @@ module PostStreamSerializerMixin
   end
 
   def include_user_badges?
-    badges_to_include.present?
+    !@options[:skip_post_stream] && badges_to_include.present?
   end
 
   def user_badges
@@ -47,7 +51,7 @@ module PostStreamSerializerMixin
   end
 
   def include_timeline_lookup?
-    !object.is_mega_topic?
+    !@options[:skip_post_stream] && !object.is_mega_topic?
   end
 
   def timeline_lookup
@@ -56,17 +60,55 @@ module PostStreamSerializerMixin
 
   def posts
     @posts ||=
-      (object.posts || []).map do |post|
-        post.topic = object.topic
+      begin
+        post_list = object.posts || []
+        base_can_act_opts = build_base_can_act_opts if post_list.present?
 
-        serializer = PostSerializer.new(post, scope: scope, root: false)
-        serializer.add_raw = true if @options[:include_raw]
-        serializer.topic_view = object
+        post_list.map do |post|
+          post.topic = object.topic
 
-        serializer.notice_created_by_users = post_notice_created_by_users if scope.is_staff?
+          serializer = PostSerializer.new(post, scope: scope, root: false)
+          serializer.add_raw = true if @options[:include_raw]
+          serializer.topic_view = object
+          serializer.base_can_act_opts = base_can_act_opts
 
-        serializer.as_json
+          serializer.notice_created_by_users = post_notice_created_by_users if scope.is_staff?
+
+          serializer.as_json
+        end
       end
+  end
+
+  def self.build_base_can_act_opts(topic_view, guardian)
+    post_action_type_view = topic_view.post_action_type_view
+    opts = {
+      post_action_type_view: post_action_type_view,
+      notify_flag_types: post_action_type_view.notify_flag_types,
+      additional_message_types: post_action_type_view.additional_message_types,
+      disabled_flag_types: post_action_type_view.disabled_flag_types,
+      dsa_reporting_enabled: SiteSetting.dsa_reporting_enabled,
+      allow_flagging_staff: SiteSetting.allow_flagging_staff?,
+      allow_all_users_to_flag_illegal_content: SiteSetting.allow_all_users_to_flag_illegal_content,
+      allow_likes_in_anonymous_mode: SiteSetting.allow_likes_in_anonymous_mode?,
+    }
+
+    if guardian.authenticated?
+      user = guardian.user
+      opts[:is_anonymous] = user.anonymous?
+      if !opts[:is_anonymous]
+        opts[:is_silenced] = user.silenced?
+        if !opts[:is_silenced]
+          opts[:can_send_pm] = user.in_any_groups?(SiteSetting.personal_message_enabled_groups_map)
+          opts[:can_flag_post] = user.in_any_groups?(SiteSetting.flag_post_allowed_groups_map)
+        end
+      end
+    end
+
+    opts
+  end
+
+  def build_base_can_act_opts
+    PostStreamSerializerMixin.build_base_can_act_opts(object, scope)
   end
 
   def post_notice_created_by_users

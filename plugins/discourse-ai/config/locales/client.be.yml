@@ -37,12 +37,17 @@ be:
             canned_reply:
               label: "Адказаць"
     discourse_ai:
+      review_assessment:
+        show_details: "Падрабязнасці"
+        action: "Дзеянне"
+        outcome_spam: "Спам"
+        outcome_inappropriate: "неадпаведныя"
       review_bulk:
         refresh: "Абнавіць"
-        columns:
-          user: "Карыстальнік"
-          created: "Створана"
-          status: "Статус"
+      review_scan:
+        all: "Усе"
+        pagination:
+          next: "Далей"
       ai_decoded_transcript:
         type: "Тып"
         error: "памылка"
@@ -165,10 +170,25 @@ be:
       ai_agent:
         external:
           replies: "Адказы:"
-          read: "Прачытана:"
-          reply: "Адказваць:"
           access: "Доступ"
           status: "Статус"
+          no_groups: "Няма"
+          list_status:
+            disabled: "Адключаныя"
+            active: "Актыўныя"
+          setup:
+            roles:
+              title:
+                admin: "адміністратар"
+                moderator: "запавольнік"
+        tool_groups:
+          moderation: "Мадэрацыя"
+          users: "карыстальнікаў"
+        tools_modal:
+          description: "Апісанне"
+          group: "Група"
+          all_groups: "Усе групы"
+          mcp_server_assigned: "Прызначаны"
         name: "Назва"
         edit: "Рэдагаваць"
         export: "Экспарт"
@@ -191,6 +211,8 @@ be:
         name: "Імя"
         description: "Апісанне"
         summary: "вынік"
+        select_credential: "Выбраць"
+        done: "Выканана"
         save: "Захаваць"
         remove_parameter: "выдаліць"
         parameter_required: "абавязковыя"
@@ -226,6 +248,24 @@ be:
         tagged_topics: "Tagged тэмы"
         topic_columns:
           topic: "Тэма"
+        activity:
+          posts: "Допісаў"
+          topics: "тэмы"
+          neutral: "нейтральны"
+          top_topics: "Папулярныя тэмы"
+          participant_posts:
+            one: "%{count} допіс"
+            few: "%{count} допісы"
+            many: "%{count} допісаў"
+            other: "%{count} допісу"
+        hierarchy:
+          topics_count:
+            one: "%{count} тэма"
+            few: "%{count} тэмы"
+            many: "%{count} тэм"
+            other: "%{count} тэма"
+          columns:
+            level: "ўзровень"
       decision_models:
         no_preset: "Няма"
         display_name: "Імя"

@@ -45,6 +45,7 @@ export default class AdminSiteSettingsChangesBanner extends Component {
   <template>
     {{#if (gt this.dirtyCount 0)}}
       <DFloatingControlBar
+        @discardDisabled={{this.siteSettingChangeTracker.isSaving}}
         @discardLabel={{this.discardLabel}}
         @label={{this.bannerLabel}}
         @onDiscard={{this.discard}}

@@ -238,6 +238,47 @@ RSpec.describe JsonApiKit::Resource do
     end
   end
 
+  describe ".addressable" do
+    context "when the value is not a boolean" do
+      it "raises an argument error" do
+        expect { Class.new(described_class) { addressable :no } }.to raise_error(
+          ArgumentError,
+          /addressable must be true or false/,
+        )
+      end
+    end
+  end
+
+  describe ".addressable?" do
+    context "when the resource declares none" do
+      it { is_expected.to be_addressable }
+    end
+
+    context "when the resource declares itself not addressable" do
+      subject(:resource) { Class.new(described_class) { addressable false } }
+
+      it { is_expected.not_to be_addressable }
+    end
+
+    context "when a resource inherits from another" do
+      subject(:resource) { Class.new(parent) }
+
+      let(:parent) { Class.new(described_class) { addressable false } }
+
+      it { is_expected.not_to be_addressable }
+
+      context "when it declares its own setting" do
+        before { resource.addressable(true) }
+
+        it { is_expected.to be_addressable }
+
+        it "leaves its parent's setting alone" do
+          expect(parent).not_to be_addressable
+        end
+      end
+    end
+  end
+
   describe ".schema" do
     it "returns a schema for the model it exposes" do
       expect(topic_resource.schema.model).to eq(Topic)

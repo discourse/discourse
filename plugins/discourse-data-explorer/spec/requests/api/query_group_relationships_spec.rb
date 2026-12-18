@@ -70,6 +70,16 @@ RSpec.describe DiscourseDataExplorer::QueryGroupRelationshipsController, type: :
 
         expect(response).to have_http_status(:not_found)
       end
+
+      context "when group IDs are empty" do
+        let(:group_ids) { [] }
+
+        it "returns not found" do
+          add_groups
+
+          expect(response).to have_http_status(:not_found)
+        end
+      end
     end
 
     context "when the user is not an admin" do
@@ -114,6 +124,18 @@ RSpec.describe DiscourseDataExplorer::QueryGroupRelationshipsController, type: :
 
       expect(response).to have_http_status(:no_content)
       expect(query.reload.group_ids).to contain_exactly(first_group.id)
+    end
+
+    context "when the query is hidden and group IDs are empty" do
+      let(:group_ids) { [] }
+
+      before { query.update!(hidden: true) }
+
+      it "returns not found" do
+        remove_groups
+
+        expect(response).to have_http_status(:not_found)
+      end
     end
   end
 end

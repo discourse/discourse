@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { assert } from "@ember/debug";
-import { fn, hash } from "@ember/helper";
 import { trustHTML } from "@ember/template";
 import { modifier as modifierFn } from "ember-modifier";
 import DFloatPortal from "discourse/float-kit/components/d-float-portal";
@@ -146,7 +145,15 @@ export default class DFloatBody extends Component<DFloatBodySignature> {
    * actually resolves, and let `ariaLabel` name the float in every other case.
    */
   get contentAriaLabelledby(): string | null | undefined {
-    if (this.#hasPresentationalRole || this.contentAriaLabel) {
+    if (this.#hasPresentationalRole) {
+      return;
+    }
+
+    if (this.options.ariaLabelledBy) {
+      return this.options.ariaLabelledBy;
+    }
+
+    if (this.contentAriaLabel) {
       return;
     }
 
@@ -155,7 +162,7 @@ export default class DFloatBody extends Component<DFloatBodySignature> {
   }
 
   get contentAriaLabel(): string | null | undefined {
-    if (this.#hasPresentationalRole) {
+    if (this.#hasPresentationalRole || this.options.ariaLabelledBy) {
       return;
     }
 

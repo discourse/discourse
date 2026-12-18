@@ -3,6 +3,7 @@ import Controller from "@ember/controller";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isSettingValueTrue } from "discourse/admin/models/site-setting";
+import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
 import {
   findSetting,
@@ -44,6 +45,32 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
   @service router;
 
   @tracked settings = [];
+  @tracked reviewOrigin = null;
+
+  get backLink() {
+    if (this.reviewOrigin) {
+      return { ...this.reviewOrigin, label: "review.back_to_queue" };
+    }
+    return {
+      route: "adminPlugins.show.discourse-ai-features",
+      label: "discourse_ai.features.back",
+    };
+  }
+
+  get uncertainCount() {
+    return this.model?.reviewScanSummary?.counts?.uncertain ?? 0;
+  }
+
+  @action
+  canRescanUncertain(data) {
+    return (
+      this.model?.module_name === "review_queue" &&
+      isSettingValueTrue(data?.ai_reviewable_action_suggestions_enabled) &&
+      Boolean(data.ai_reviewable_action_decision_model) &&
+      this.uncertainCount > 0 &&
+      !this.model?.reviewScanSummary?.blocker
+    );
+  }
 
   @action
   onRegisterFormApi(api) {
@@ -57,6 +84,12 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
 
   @action
   settingDefinition(setting) {
+    if (this.model?.module_name === "review_queue") {
+      return {
+        ...setting.definition,
+        label: i18n(`discourse_ai.features.review_queue.${setting.setting}`),
+      };
+    }
     const labelKey = SENTIMENT_SETTING_LABELS[setting.setting];
     if (!labelKey) {
       return setting.definition;
@@ -137,9 +170,29 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
     );
 
     if (success) {
+      let message = i18n("saved");
+
+      if (data.rescanUncertain && this.canRescanUncertain(data)) {
+        try {
+          await ajax("/review/bulk/scan.json", {
+            type: "POST",
+            data: { operation: "rescan" },
+          });
+          message = i18n("discourse_ai.review_scan.admin.saved_and_rescanning");
+        } catch {
+          this.toasts.error({
+            data: {
+              message: i18n("discourse_ai.review_scan.admin.rescan_failed"),
+            },
+          });
+          this.router.refresh("adminPlugins.show.discourse-ai-features");
+          return;
+        }
+      }
+
       this.toasts.success({
-        data: { message: i18n("saved") },
-        duration: 2000,
+        data: { message },
+        duration: "short",
       });
 
       this.router.refresh("adminPlugins.show.discourse-ai-features");
@@ -148,7 +201,7 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
         data: {
           message: i18n("discourse_ai.features.settings_save_error"),
         },
-        duration: 4000,
+        duration: "long",
       });
     }
   }

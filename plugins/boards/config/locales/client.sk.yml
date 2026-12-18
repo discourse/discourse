@@ -46,6 +46,7 @@ sk:
           other: "Vlastníci"
       manage:
         name: "Meno"
+        board_description: "Popis"
         slug: "Slug"
         constraint_categories: "Kategórie"
         constraint_tags: "Značky"

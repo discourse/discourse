@@ -31,10 +31,18 @@ module DiscourseAi
         end
 
         if fields.include?("description")
+          source =
+            (
+              if category.description_mode_simple?
+                category.simple_description
+              else
+                category.description_excerpt
+              end
+            )
           localization.description =
-            if category.description_excerpt.present?
+            if source.present?
               PostRawTranslator.new(
-                text: category.description_excerpt,
+                text: source,
                 target_locale:,
                 llm_model: post_raw_llm_model,
               ).translate

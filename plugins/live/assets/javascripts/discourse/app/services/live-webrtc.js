@@ -225,6 +225,7 @@ export default class LiveWebrtcService extends Service {
   @tracked cameraQuality = preferredCameraQuality();
   @tracked screenQuality = preferredScreenQuality();
   @tracked screenContent = preferredScreenContent();
+  @tracked cameraPermissionGranted = false;
 
   #connectingRoomIds = new Set();
   #activeRoomIds = new Set();
@@ -255,6 +256,9 @@ export default class LiveWebrtcService extends Service {
   #boundVideoTrackIds = new WeakMap();
   #cameraRestorePromise = null;
   #queuedCameraRestoreRoomId = null;
+  #cameraPermissionStatus = null;
+  #cameraPermissionChangeHandler = null;
+  #cameraPermissionSyncPromise = null;
 
   #signaling;
   #peerManager;
@@ -370,7 +374,7 @@ export default class LiveWebrtcService extends Service {
       onStreamChanged: () => this.#syncLocalStreamState(),
       onSuppressionFailed: () => {
         this.toasts.error({
-          duration: 5000,
+          duration: "long",
           data: {
             message: i18n("live.voice_settings.noise_suppression_failed"),
           },
@@ -416,7 +420,7 @@ export default class LiveWebrtcService extends Service {
         getOwner(this).lookup("service:composer").open(opts),
       showError: (messageKey) =>
         this.toasts.error({
-          duration: 5000,
+          duration: "long",
           data: { message: i18n(messageKey) },
         }),
     });
@@ -433,12 +437,12 @@ export default class LiveWebrtcService extends Service {
         }),
       showNotice: (messageKey) =>
         this.toasts.success({
-          duration: 5000,
+          duration: "long",
           data: { message: i18n(messageKey) },
         }),
       showError: (messageKey) =>
         this.toasts.error({
-          duration: 8000,
+          duration: "extra-long",
           data: { message: i18n(messageKey) },
         }),
     });
@@ -454,8 +458,14 @@ export default class LiveWebrtcService extends Service {
     });
 
     this.#presencePending = new PresencePendingPeers({
+      // Pending peers came from an early offer, which a reconnecting member's
+      // listing doesn't confirm.
       onExpired: (roomId, userId) => {
-        if (!this.#meshSignals.shouldMaintainPeerConnection(roomId, userId)) {
+        if (
+          !this.#meshSignals.shouldMaintainPeerConnection(roomId, userId, {
+            allowReconnecting: false,
+          })
+        ) {
           this.#peerManager.destroy(roomId, userId);
         }
       },
@@ -489,7 +499,7 @@ export default class LiveWebrtcService extends Service {
       },
       showError: (messageKey) =>
         this.toasts.error({
-          duration: 5000,
+          duration: "long",
           data: { message: i18n(messageKey) },
         }),
     });
@@ -560,12 +570,12 @@ export default class LiveWebrtcService extends Service {
       },
       showError: (messageKey) =>
         this.toasts.error({
-          duration: 8000,
+          duration: "extra-long",
           data: { message: i18n(messageKey) },
         }),
       showNotice: (messageKey) =>
         this.toasts.default({
-          duration: 8000,
+          duration: "extra-long",
           data: { message: i18n(messageKey) },
         }),
     });
@@ -644,6 +654,7 @@ export default class LiveWebrtcService extends Service {
     this.watchingRoomId = null;
     this.#cameraRestorePromise = null;
     this.#queuedCameraRestoreRoomId = null;
+    this.#detachCameraPermissionStatus();
     this.#localVideo.destroy();
     this.#localAudio.stop();
     this.#transcription.destroy();
@@ -801,6 +812,16 @@ export default class LiveWebrtcService extends Service {
       this.hasActiveRoom &&
       !this.pttEnabled &&
       this.#canPublishMediaIn(this.activeRoomId)
+    );
+  }
+
+  get canToggleCamera() {
+    return (
+      this.hasActiveRoom &&
+      (this.localVideoKind === "camera" ||
+        (this.connectionStateFor(this.activeRoomId) === "connected" &&
+          this.cameraPermissionGranted &&
+          this.canPublishCamera(this.activeRoomId)))
     );
   }
 
@@ -1179,6 +1200,12 @@ export default class LiveWebrtcService extends Service {
     liveLog.info("[live] join response received");
 
     this.#roomTransports.set(room.id, response?.transport ?? "mesh");
+    if (this.#isMeshRoom(room.id)) {
+      this.liveRooms?.subscribeToSignals(
+        room.id,
+        response?.signal_message_bus_last_id
+      );
+    }
     if (response?.participant_session_id) {
       this.#roomSessions.set(room.id, response.participant_session_id);
     }
@@ -1223,6 +1250,7 @@ export default class LiveWebrtcService extends Service {
     // caused audio to fail on first join).
     this.#activeRoomIds.add(room.id);
     this.#setActiveRoomId(room.id);
+    this.#syncCameraPermission();
 
     if (!this.#isMeshRoom(room.id)) {
       const connected = await this.#livekit.connect(
@@ -1690,11 +1718,13 @@ export default class LiveWebrtcService extends Service {
     return this.#mediaAllowedIn(room, room?.screen_share_allowed);
   }
 
+  // Matches the server's cap, which counts only present members.
   videoPublisherCount(roomId) {
     const room = this.liveRooms?.roomById(roomId);
     return (room?.active_participants || []).filter(
       (participant) =>
-        participant?.is_video_on || participant?.is_screen_sharing
+        !participant?.reconnecting &&
+        (participant?.is_video_on || participant?.is_screen_sharing)
     ).length;
   }
 
@@ -2229,7 +2259,7 @@ export default class LiveWebrtcService extends Service {
     if (payload.recording) {
       if (!startedBySelf) {
         this.toasts.default({
-          duration: 8000,
+          duration: "extra-long",
           data: {
             icon: "record-vinyl",
             message: i18n("live.room.recording_started_toast"),
@@ -2238,7 +2268,7 @@ export default class LiveWebrtcService extends Service {
       }
     } else {
       this.toasts.default({
-        duration: 5000,
+        duration: "long",
         data: { message: i18n("live.room.recording_stopped_toast") },
       });
     }
@@ -2270,7 +2300,7 @@ export default class LiveWebrtcService extends Service {
     if (!stillAllowed) {
       this.#localVideo.stop().catch(() => {});
       this.toasts.default({
-        duration: 5000,
+        duration: "long",
         data: { message: i18n("live.video.room_disabled") },
       });
     }
@@ -2285,7 +2315,7 @@ export default class LiveWebrtcService extends Service {
     playMuteSound(this.currentUser?.chat_sound);
     this.liveRooms?.setParticipantMuted(roomId, this.currentUser?.id, true);
     this.toasts.default({
-      duration: 5000,
+      duration: "long",
       data: { message: i18n("live.stage.muted_by_moderator") },
     });
   }
@@ -2445,7 +2475,7 @@ export default class LiveWebrtcService extends Service {
       this.#handleKicked(roomId);
     } else if (payload.type === "chat_disabled") {
       this.toasts.default({
-        duration: 8000,
+        duration: "extra-long",
         data: { message: i18n("live.chat.disabled_for_group_call") },
       });
     } else if (payload.type === "room_updated") {
@@ -2479,7 +2509,7 @@ export default class LiveWebrtcService extends Service {
       participants
     )) {
       this.toasts.default({
-        duration: 8000,
+        duration: "extra-long",
         data: {
           icon: "record-vinyl",
           message: i18n("live.local_recording.started_toast", { username }),
@@ -2616,6 +2646,9 @@ export default class LiveWebrtcService extends Service {
     this.#teardownRoom(roomId);
 
     if (this.#activeRoomIds.size === 0) {
+      if (this.localVideoKind) {
+        this.#localVideo.stop({ broadcast: false }).catch(() => {});
+      }
       this.#localAudio.stop();
     }
   }
@@ -2677,7 +2710,7 @@ export default class LiveWebrtcService extends Service {
 
       if (wasAfk && this.#idleTracker.wasAutoMuted) {
         this.toasts.success({
-          duration: 5000,
+          duration: "long",
           data: {
             message: i18n("live.idle.auto_muted"),
             actions: [
@@ -2739,7 +2772,7 @@ export default class LiveWebrtcService extends Service {
 
     const name = roomNames[0] || "the room";
     this.toasts.default({
-      duration: 8000,
+      duration: "extra-long",
       data: { message: i18n("live.idle.disconnected", { room: name }) },
     });
   }
@@ -2764,5 +2797,70 @@ export default class LiveWebrtcService extends Service {
   #handlePttRelease() {
     this.pttActive = false;
     this.#setMicEnabled(false);
+  }
+
+  #syncCameraPermission() {
+    if (this.#cameraPermissionStatus) {
+      this.cameraPermissionGranted =
+        this.#cameraPermissionStatus.state === "granted";
+      return Promise.resolve(this.cameraPermissionGranted);
+    }
+
+    if (this.#cameraPermissionSyncPromise) {
+      return this.#cameraPermissionSyncPromise;
+    }
+
+    const sync = this.#queryCameraPermission().finally(() => {
+      if (this.#cameraPermissionSyncPromise === sync) {
+        this.#cameraPermissionSyncPromise = null;
+      }
+    });
+    this.#cameraPermissionSyncPromise = sync;
+    return sync;
+  }
+
+  async #queryCameraPermission() {
+    if (!navigator.permissions?.query) {
+      this.cameraPermissionGranted = false;
+      return false;
+    }
+
+    try {
+      const status = await navigator.permissions.query({ name: "camera" });
+      if (this.isDestroying) {
+        return false;
+      }
+      this.#attachCameraPermissionStatus(status);
+      return this.cameraPermissionGranted;
+    } catch {
+      if (!this.isDestroying) {
+        this.cameraPermissionGranted = false;
+      }
+      return false;
+    }
+  }
+
+  #attachCameraPermissionStatus(status) {
+    this.#detachCameraPermissionStatus();
+    this.#cameraPermissionStatus = status;
+    this.cameraPermissionGranted = status.state === "granted";
+    this.#cameraPermissionChangeHandler = () => {
+      if (this.isDestroying) {
+        return;
+      }
+      this.cameraPermissionGranted = status.state === "granted";
+    };
+    status.addEventListener?.("change", this.#cameraPermissionChangeHandler);
+  }
+
+  #detachCameraPermissionStatus() {
+    if (this.#cameraPermissionStatus && this.#cameraPermissionChangeHandler) {
+      this.#cameraPermissionStatus.removeEventListener?.(
+        "change",
+        this.#cameraPermissionChangeHandler
+      );
+    }
+    this.#cameraPermissionStatus = null;
+    this.#cameraPermissionChangeHandler = null;
   }
 }

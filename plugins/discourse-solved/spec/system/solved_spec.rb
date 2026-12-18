@@ -35,10 +35,13 @@ describe "Solved" do
     # Let the HTTP response render first, then deliver the duplicate after the toggle.
     channel = "/topic/#{topic.id}"
     page.execute_script("window.MessageBus.pause()")
-    messages = MessageBus.track_publish(channel) { topic_page.accept_solution(solver_post) }
+    messages =
+      MessageBus.track_publish(channel) do
+        topic_page.accept_solution(solver_post)
+        expect(topic_page).to have_accepted_solution(solver_post)
+      end
     accepted_message = messages.find { |message| message.data[:type] == :accepted_solution }
     expect(accepted_message).to be_present
-    expect(topic_page).to have_accepted_solution(solver_post)
     expect(topic_page).to have_solution_info
     expect(topic_page).to have_solution_content(solver_post, content: "The answer is 42")
     expect(topic_page).to have_solution_authors(post: solver_post, solver:, accepter:)

@@ -197,6 +197,10 @@ tr_TR:
     emotion_surprise:
       title: "😲 Şaşırma"
   discourse_ai:
+    review_queue:
+      reasons:
+        new_topics_unless_allowed_groups: "Yeni konu onayı"
+        invite_only: "Sadece davetliler"
     ai_artifact:
       errors:
         max_keys_exceeded:
@@ -211,6 +215,12 @@ tr_TR:
     unknown_model: "Bilinmeyen YZ modeli"
     tools:
       custom_name: "%{name} (özel)"
+      catalog_names:
+        create_category: "Kategori oluştur"
+        delete_category: "Kategoriyi sil"
+        edit_category: "Kategoriyi güncelle"
+        list_categories: "Kategorileri listele"
+        list_tags: "Etiketleri listele"
       presets:
         browse_web_jina:
           name: "Web'de gezinin (jina.ai)"
@@ -222,8 +232,6 @@ tr_TR:
           name: "Görüntü oluşturma..."
         image_generation_custom:
           name: "Özel"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -365,7 +373,6 @@ tr_TR:
       agents:
         cannot_delete_system_agent: "Sistem aracıları silinemez; bunun yerine lütfen devre dışı bırakın"
         cannot_edit_system_agent: "Sistem öğelerinin yalnızca adı değiştirilebilir; araçları veya sistem komut satırını düzenleyemezsiniz; bunun yerine bunları devre dışı bırakıp bir kopyasını oluşturabilirsiniz"
-        cannot_have_duplicate_tools: "Eş kopya araçlara sahip olunamaz"
         github_helper:
           name: "GitHub Yardımcısı"
           description: "GitHub ile ilgili görevlere ve sorulara yardımcı olma konusunda uzmanlaşmış YZ Bot"
@@ -511,11 +518,9 @@ tr_TR:
         read:
           read_private:
             name: "Özel oku"
-            description: "Kullanıcının erişebildiği tüm konulara erişim izni ver (varsayılan olarak yalnızca herkese açık konular dâhil edilir)"
         search:
           search_private:
             name: "Özel ara"
-            description: "Kullanıcının erişebildiği tüm konuları arama sonuçlarına dâhil et (varsayılan olarak yalnızca herkese açık konular dâhil edilir)"
           max_results:
             name: "Maksimum sonuç sayısı"
             description: "Aramaya dâhil edilecek maksimum sonuç sayısı; boşsa varsayılan kurallar kullanılır ve kullanılan modele bağlı olarak sayım ölçeklendirilir. En yüksek değer 100'dür."
@@ -597,7 +602,6 @@ tr_TR:
         create_category: "Yeni bir kategori oluştur"
         change_topic_category: "Bir konuyu başka bir kategoriye taşı"
         set_topic_timer: "Bir konuyu kapatmak, açmak, silmek veya öne çıkarmak için zamanlayıcı ayarla"
-        set_slow_mode: "Bir konuda yavaş modu etkinleştirme veya devre dışı bırakma"
         move_posts: "Gönderileri yeni veya mevcut bir konuya taşı"
         grant_badge: "Bir kullanıcıya rozet ver"
         list_reviewables: "İnceleme kuyruğundaki öğeleri isteğe bağlı filtrelemeyle listele"
@@ -743,6 +747,9 @@ tr_TR:
         errors:
           tagging_disabled: "Bu sitede etiketleme özelliği etkin değildir."
       edit_category:
+        errors:
+          not_found: "Kategori bulunamadı."
+      get_category:
         errors:
           not_found: "Kategori bulunamadı."
       set_category_permissions:
@@ -925,6 +932,11 @@ tr_TR:
       errors:
         disabled: "AI çeviri özelliği tam olarak yapılandırılmamıştır."
         all_posts_translated: "Bu konudaki tüm gönderiler zaten çevrilmiştir."
+    concepts:
+      activity_report:
+        metrics:
+          views: "Görüntülemeler"
+          posts: "Gönderi"
     llm_credit_allocation:
       limit_exceeded_user: "Bu topluluk bugün için AI kredi limitine ulaşmıştır. Lütfen %{reset_time} sonra tekrar deneyin veya daha fazla bilgi için site yöneticinize başvurun."
       limit_exceeded_admin: "AI kredi limitinize ulaştınız. Lütfen %{reset_time} sonra tekrar deneyin."

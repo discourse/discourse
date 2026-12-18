@@ -70,6 +70,9 @@ gl:
       edit_category:
         errors:
           not_found: "Non foi posíbel atopar a categoría."
+      get_category:
+        errors:
+          not_found: "Non foi posíbel atopar a categoría."
       set_category_permissions:
         errors:
           not_found: "Non foi posíbel atopar a categoría."
@@ -118,3 +121,8 @@ gl:
     ai_staff_action_logger:
       updated: "actualizado"
       removed: "retirado"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Visualizacións"
+          posts: "Publicacións"

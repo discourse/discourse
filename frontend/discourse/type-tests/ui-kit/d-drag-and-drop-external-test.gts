@@ -1,4 +1,3 @@
-import { array } from "@ember/helper";
 import dDragAndDropAutoScroll from "discourse/ui-kit/modifiers/d-drag-and-drop-auto-scroll";
 import dDragAndDropExternalTarget, {
   ExternalDropTargetEvent,

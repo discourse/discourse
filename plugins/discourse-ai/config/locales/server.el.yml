@@ -24,8 +24,17 @@ el:
     overall_sentiment:
       yaxis: "Ημερομηνία"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "Μόνο κατόπιν πρόσκλησης"
     unknown_model: "Άγνωστο μοντέλο AI"
     tools:
+      catalog_names:
+        create_category: "Δημιουργία κατηγορίας"
+        delete_category: "Διαγραφή κατηγορίας"
+        edit_category: "Ενημέρωση κατηγορίας"
+        list_categories: "Λίστα κατηγοριών"
+        list_tags: "Λίστα ετικετών"
       presets:
         image_generation_custom:
           name: "Προσαρμοσμένο"
@@ -122,6 +131,9 @@ el:
       edit_category:
         errors:
           not_found: "Η κατηγορία δεν βρέθηκε."
+      get_category:
+        errors:
+          not_found: "Η κατηγορία δεν βρέθηκε."
       set_category_permissions:
         errors:
           not_found: "Η κατηγορία δεν βρέθηκε."
@@ -175,3 +187,8 @@ el:
     translation:
       errors:
         all_posts_translated: "Όλες οι αναρτήσεις σε αυτό το θέμα είναι ήδη μεταφρασμένες."
+    concepts:
+      activity_report:
+        metrics:
+          views: "Προβολές"
+          posts: "Αναρτήσεις"

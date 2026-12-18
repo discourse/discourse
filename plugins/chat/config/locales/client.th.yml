@@ -5,6 +5,17 @@
 # https://translate.discourse.org/
 
 th:
+  admin_js:
+    admin:
+      site_settings:
+        sections:
+          chat_general: "ทั่วไป"
+        units:
+          messages:
+            other: "ข้อความ"
+        chat_archive_destination_topic_status:
+          open: "เปิด"
+          closed: "ปิด"
   js:
     admin:
       site_settings:

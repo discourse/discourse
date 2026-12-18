@@ -9,7 +9,15 @@ cs:
     overall_sentiment:
       yaxis: "Datum"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "Pouze pro zvané"
     tools:
+      catalog_names:
+        create_category: "Vytvořit kategorii"
+        delete_category: "Smazat kategorii"
+        list_categories: "Přehled kategorií"
+        list_tags: "Seznam značek"
       presets:
         image_generation_custom:
           name: "Přizpůsobené"
@@ -110,6 +118,9 @@ cs:
       edit_category:
         errors:
           not_found: "Kategorie nebyla nalezena."
+      get_category:
+        errors:
+          not_found: "Kategorie nebyla nalezena."
       set_category_permissions:
         errors:
           not_found: "Kategorie nebyla nalezena."
@@ -157,3 +168,8 @@ cs:
     ai_staff_action_logger:
       updated: "aktualizováno"
       removed: "odstraněno"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Zobrazení"
+          posts: "Příspěvky"

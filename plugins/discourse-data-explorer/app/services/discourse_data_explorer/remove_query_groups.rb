@@ -11,7 +11,10 @@ module DiscourseDataExplorer
       validates :group_ids, presence: true
     end
 
-    step :revoke_group_access
+    transaction do
+      model :query, :lock_query
+      step :revoke_group_access
+    end
 
     private
 
@@ -21,6 +24,10 @@ module DiscourseDataExplorer
 
     def fetch_query(params:)
       Query.visible.find_by(id: params.id)
+    end
+
+    def lock_query(query:)
+      Query.visible.lock.find_by(id: query.id)
     end
 
     def revoke_group_access(query:, params:)

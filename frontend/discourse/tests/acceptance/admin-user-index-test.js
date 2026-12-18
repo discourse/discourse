@@ -35,6 +35,10 @@ acceptance("Admin - User Index", function (needs) {
         id: -1234,
         username: "helper_bot",
         name: "Helper bot",
+        sources: [
+          { label: "Connected service", url: "/admin/config/about" },
+          { label: "Former integration" },
+        ],
         active: true,
         admin: false,
         moderator: false,
@@ -275,6 +279,33 @@ acceptance("Admin - User Index", function (needs) {
     assert
       .dom(".admin-user__bot-indicator")
       .doesNotExist("human accounts have no bot indicator");
+    assert
+      .dom("section.details:first-of-type .admin-user__api-keys")
+      .doesNotExist("human accounts keep API keys out of top details");
+    assert
+      .dom(".admin-user__api-keys a[href='/admin/api/keys?username=sam']")
+      .hasText(
+        i18n("admin.api.manage_keys"),
+        "filters managed keys to the human account"
+      );
+  });
+
+  test("shows links and plain labels for a bot's sources", async function (assert) {
+    await visit("/admin/users/-1234/helper_bot");
+
+    assert
+      .dom(".admin-user__bot-source a")
+      .hasText("Connected service", "shows the source label")
+      .hasAttribute("href", "/admin/config/about", "links to the source");
+    assert
+      .dom(".admin-user__bot-source .value")
+      .includesText(
+        "Former integration",
+        "shows sources without a URL as text"
+      );
+    assert
+      .dom(".admin-user__bot-source a")
+      .exists({ count: 1 }, "only linked sources have anchors");
   });
 
   test("can edit username", async function (assert) {

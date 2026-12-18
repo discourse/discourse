@@ -123,6 +123,75 @@ acceptance("Admin - Upcoming Changes - URL filters", function (needs) {
   });
 });
 
+acceptance("Admin - Upcoming Changes - Site settings", function (needs) {
+  needs.user();
+  needs.settings({ mobile_footer_navigation: false });
+
+  needs.pretender((server, helper) => {
+    let enabled = false;
+    server.get("/admin/site_settings", () =>
+      helper.response({
+        site_settings: [
+          {
+            setting: "mobile_footer_navigation_tabs",
+            humanized_name: "Mobile footer navigation tabs",
+            description: "Choose which tabs to display.",
+            default: "*",
+            value: "*",
+            category: "required",
+            type: "string",
+            depends_on: ["mobile_footer_navigation"],
+            depends_on_humanized_names: ["Mobile footer navigation"],
+            depends_on_values: { mobile_footer_navigation: [true] },
+            depends_on_upcoming_change_values: {
+              mobile_footer_navigation: enabled,
+            },
+            depends_behavior: "hidden",
+          },
+        ],
+      })
+    );
+    server.get("/admin/config/upcoming-changes", () =>
+      helper.response({
+        upcoming_changes: [
+          buildChange(
+            "mobile_footer_navigation",
+            "experimental",
+            "feature",
+            "all_members",
+            enabled ? "everyone" : "no_one"
+          ),
+        ],
+      })
+    );
+    server.put("/admin/config/upcoming-changes/toggle", (request) => {
+      enabled = JSON.parse(request.requestBody).enabled;
+      return helper.response({ success: "OK" });
+    });
+  });
+
+  test("refreshes dependent site settings after toggling a rollout", async function (assert) {
+    const settingsPath = "/admin/site_settings";
+    const upcomingChangesPath = "/admin/config/upcoming-changes";
+    const setting = '[data-setting="mobile_footer_navigation_tabs"]';
+    const toggle =
+      ".upcoming-change-row[data-upcoming-change='mobile_footer_navigation'] .upcoming-change__enabled";
+
+    await visit(settingsPath);
+    assert.dom(setting).doesNotExist("the setting starts hidden");
+
+    await visit(upcomingChangesPath);
+    await click(toggle);
+    await visit(settingsPath);
+    assert.dom(setting).exists("enabling the rollout reveals the setting");
+
+    await visit(upcomingChangesPath);
+    await click(toggle);
+    await visit(settingsPath);
+    assert.dom(setting).doesNotExist("disabling the rollout hides the setting");
+  });
+});
+
 acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
   needs.user();
 

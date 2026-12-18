@@ -78,8 +78,8 @@ RSpec.describe "Nested view" do
       expect(nested_view).to have_nested_view
       expect(nested_view).to have_root_post(root_reply)
 
-      nested_view.scroll_post_near_top(root_reply)
-      previous_scroll_y = page.evaluate_script("window.scrollY")
+      previous_scroll_y = nested_view.user_scroll_by(distance: 400)
+      expect(previous_scroll_y).to be > 250
 
       page.go_back
       expect(topic_list).to have_topic(topic)
@@ -87,7 +87,7 @@ RSpec.describe "Nested view" do
       page.go_forward
       expect(nested_view).to have_nested_view
       try_until_success(reason: "nested topic cache restores after browser forward") do
-        expect(page.evaluate_script("window.scrollY")).to be_within(250).of(previous_scroll_y)
+        expect(nested_view.current_scroll_position).to be_within(250).of(previous_scroll_y)
       end
     end
   end
@@ -110,13 +110,13 @@ RSpec.describe "Nested view" do
       expect(nested_view).to have_no_top_replies_button
     end
 
-    it "lets users access topic actions before sorting replies" do
+    it "lets users access topic actions before replies" do
       reader = Fabricate(:user, refresh_auto_groups: true)
       sign_in(reader)
 
       nested_view.visit_nested(topic)
 
-      expect(nested_view).to have_topic_actions_above_controls
+      expect(nested_view).to have_topic_actions_above_roots
       expect(nested_view).to have_share_topic_action
       expect(nested_view).to have_bookmark_topic_action
       expect(nested_view).to have_flag_topic_action
@@ -380,7 +380,8 @@ RSpec.describe "Nested view" do
       nested_view.visit_nested(topic)
       nested_view.scroll_post_near_top(great_grandchild_reply)
 
-      previous_scroll_y = nested_view.trigger_replies_toggle(great_grandchild_reply)
+      previous_scroll_y = nested_view.current_scroll_position
+      nested_view.click_replies_toggle(great_grandchild_reply)
       expect(page).to have_current_path(
         %r{/t/#{topic.slug}/#{topic.id}/#{great_grandchild_reply.post_number}},
       )
@@ -391,7 +392,7 @@ RSpec.describe "Nested view" do
       expect(page).to have_current_path(%r{/t/#{topic.slug}/#{topic.id}$})
       expect(nested_view).to have_no_mobile_focus
       try_until_success(reason: "scroll anchor restores after focused view closes") do
-        expect(page.evaluate_script("window.scrollY")).to be_within(250).of(previous_scroll_y)
+        expect(nested_view.current_scroll_position).to be_within(250).of(previous_scroll_y)
       end
     end
 
@@ -570,6 +571,42 @@ RSpec.describe "Nested view" do
 
       expect(nested_view).to have_suggested_topics
       expect(nested_view).to have_suggested_topic(other_topic)
+    end
+  end
+
+  describe "single-request loading" do
+    fab!(:root_reply) { Fabricate(:post, topic: topic, user: Fabricate(:user), raw: "Root reply") }
+
+    it "renders a cold page load from preloaded HTML without an extra /n/ JSON request" do
+      nested_view.visit_nested(topic)
+
+      expect(nested_view).to have_nested_view
+      expect(nested_view).to have_root_post(root_reply)
+
+      resource_urls =
+        page.evaluate_script("performance.getEntriesByType('resource').map((entry) => entry.name)")
+      expect(resource_urls.select { |url| url.include?("/n/") }).to be_empty
+      expect(resource_urls.select { |url| url.include?("/t/#{topic.id}.json") }).to be_empty
+    end
+
+    it "loads a nested topic from /latest in a single /t/:id.json request without hitting /n/" do
+      visit("/latest")
+      expect(page).to have_css("tr[data-topic-id='#{topic.id}'] a.raw-topic-link")
+
+      page.execute_script("performance.clearResourceTimings()")
+      find("tr[data-topic-id='#{topic.id}'] a.raw-topic-link").click
+
+      expect(nested_view).to have_nested_view
+      expect(nested_view).to have_root_post(root_reply)
+
+      resource_urls =
+        page.evaluate_script("performance.getEntriesByType('resource').map((entry) => entry.name)")
+      topic_json_urls = resource_urls.select { |url| url.include?("/t/#{topic.id}.json") }
+      nested_json_urls = resource_urls.select { |url| url.include?("/n/") }
+
+      expect(topic_json_urls.size).to eq(1)
+      expect(topic_json_urls.first).to include("nested_view=true")
+      expect(nested_json_urls).to be_empty
     end
   end
 

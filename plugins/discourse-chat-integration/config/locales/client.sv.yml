@@ -88,9 +88,6 @@ sv:
         save: "Spara kanal"
         cancel: "Avbryt"
         provider: "Leverantör"
-        channel_validation:
-          ok: "Giltig"
-          fail: "Ogiltigt format"
       edit_rule_modal:
         edit_title: Redigera regel
         create_title: Skapa regel
@@ -148,6 +145,7 @@ sv:
               title: Webhook-URL
               help: URL:en till webbkroken som skapats i Discord-serverns inställningar ska ha formatet https://discord.com/api/webhooks/<webhook-id>/<webhook-token>
         guilded:
+          title: "Guilded"
           param:
             name:
               title: "Namn"
@@ -223,6 +221,7 @@ sv:
           errors:
             invalid_channel: "Den kanalen finns inte hos Microsoft Teams"
         powerautomate:
+          title: "Microsoft Power Automate"
           param:
             name:
               title: "Namn"

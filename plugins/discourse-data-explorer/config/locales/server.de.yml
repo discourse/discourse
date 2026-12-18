@@ -26,11 +26,63 @@ de:
         find_queries: "Beispielabfragen für %{search} gefunden"
         run_sql: "SQL-Abfrage ausgeführt"
         submit_query: "Generierte Abfrage %{name} wurde übermittelt"
+    tools:
+      catalog_names:
+        get_query: "Daten-Explorer-Abfrage abrufen"
+        run_query: "Daten-Explorer-Abfrage ausführen"
+        create_query: "Daten-Explorer-Abfrage erstellen"
+        update_query: "Daten-Explorer-Abfrage aktualisieren"
+        delete_query: "Daten-Explorer-Abfrage löschen"
   discourse_data_explorer:
+    admin_assistant:
+      generating: "Abfrage wird erstellt und getestet"
+      not_allowed: "Nur Administratoren können Daten-Explorer-Abfragen erstellen."
+      invalid_request: "Die Abfrageanfrage ist leer oder zu lang. Gib eine kürzere Beschreibung ein."
+      generation_failed: "Die Abfrage konnte nicht erstellt werden. Versuche es erneut oder formuliere deine Anfrage genauer."
+      unavailable_prompt: "Das Erstellen von Daten-Explorer-Abfragen ist in dieser Unterhaltung nicht verfügbar. Grund: %{reason} Wenn ein Administrator dich bittet, eine Daten-Explorer-Abfrage zu schreiben, nenne ihm diesen Grund. Sag nicht nur, dass dir ein Werkzeug fehlt, und verweise ihn nicht ohne Erklärung an den Daten-Explorer."
+      availability:
+        available: "Das Erstellen von Daten-Explorer-Abfragen ist verfügbar. Zum Speichern ist eine ausdrückliche Genehmigung erforderlich."
+        restricted: "Das Erstellen von Daten-Explorer-Abfragen ist auf dieser Website nicht verfügbar."
+        disabled: "Daten-Explorer oder Discourse AI ist deaktiviert. Ein Administrator muss die erforderlichen Plug-ins aktivieren, bevor Abfragen erstellt werden können."
+        generation_disabled: "Das KI-gestützte Erstellen von Abfragen ist deaktiviert. Ein Administrator muss es aktivieren, bevor Abfragen über den Chat erstellt werden können."
+        unconfigured: "Das KI-Modell zur Abfragegenerierung von Data Explorer ist nicht konfiguriert oder nicht verwendbar."
+    agent_tools:
+      not_allowed: "Du darfst dies mit Daten-Explorer-Abfragen nicht tun."
+      approval_required: "Das Ändern einer Daten-Explorer-Abfrage muss von einem Benutzer genehmigt werden."
+      database_error: "Der Daten-Explorer konnte dies aufgrund eines Datenbankfehlers nicht abschließen."
+      no_groups: "Keine (entfernt den Gruppenzugriff)"
+      legacy_request: "Diese Anfrage wurde vor einem Update des Daten-Explorers gestellt und kann nicht gespeichert werden. Lehne sie ab und frag den Assistenten erneut."
+      discourse_get_query:
+        help: "Eine gespeicherte Daten-Explorer-Abfrage lesen"
+        summary: "Lies eine Daten-Explorer-Abfrage"
+      discourse_run_query:
+        help: "Führe eine gespeicherte Daten-Explorer-Abfrage aus"
+        summary: "Daten-Explorer-Abfrage ausgeführt"
+      discourse_create_query:
+        help: "Speichere eine neue Daten-Explorer-Abfrage"
+        summary: "Diese Daten-Explorer-Abfrage speichern?"
+      discourse_update_query:
+        help: "Ändere eine gespeicherte Daten-Explorer-Abfrage"
+        summary: "Diese Daten-Explorer-Abfrage ändern?"
+      discourse_delete_query:
+        help: "Lösche eine gespeicherte Daten-Explorer-Abfrage"
+        summary: "Diese Daten-Explorer-Abfrage löschen?"
+    mcp:
+      query_failed: "Die Abfrage konnte nicht ausgeführt werden: %{message}"
+      query_not_found: "Abfrage nicht gefunden"
+      groups_not_found: "Eine oder mehrere Gruppen existieren nicht."
+      no_changes: "Gib mindestens ein Abfragefeld zum Aktualisieren an."
+      invalid_fields: "Abfragefelder dürfen keine Nullzeichen enthalten. Name und SQL dürfen nicht leer sein."
     ai:
       error_agent_not_configured: "Der KI-Agent ist nicht konfiguriert. Bitte überprüfe die Einstellungen für die KI-Funktionen."
       error_no_sql_returned: "Die KI hat keine gültige SQL-Abfrage zurückgegeben. Bitte versuche es erneut oder gib die Abfrage manuell ein."
     errors:
+      query_execution_failed: "Die Abfrage konnte nicht ausgeführt werden."
+      tags_contain_comma: "dürfen keine Kommas enthalten"
+      tags_exceed_count: "sind auf %{max} pro Abfrage begrenzt, automatische Schlagwörter nicht mitgezählt"
+      tags_exceed_length: "dürfen jeweils höchstens %{max} Zeichen lang sein"
+      tags_include_custom_tag: "dürfen das Schlagwort „custom“ nicht enthalten, da es für von Benutzern erstellte Abfragen reserviert ist"
+      tags_include_default_tag: "dürfen das Schlagwort „default“ nicht enthalten, da es für Systemabfragen reserviert ist"
       tool_not_allowed: "Du darfst dieses Tool nicht verwenden"
     discourse_workflows:
       sql_action:
@@ -73,3 +125,8 @@ de:
 
           Bericht erstellt um %{created_at} (%{timezone})
       upload_appendix: "Anhang: [%{filename}|attachment](%{short_url})"
+  mcp:
+    oauth:
+      scopes:
+        mcp_data_explorer_read: "Daten-Explorer-Abfragen ansehen und ausführen"
+        mcp_data_explorer_write: "Daten-Explorer-Abfragen erstellen, bearbeiten und löschen"

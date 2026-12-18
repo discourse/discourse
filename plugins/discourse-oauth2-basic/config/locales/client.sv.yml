@@ -13,3 +13,7 @@ sv:
       site_settings:
         categories:
           discourse_oauth2_basic: "Inloggning med OAuth2"
+      config:
+        login:
+          sub_pages:
+            oauth2: "OAuth2"

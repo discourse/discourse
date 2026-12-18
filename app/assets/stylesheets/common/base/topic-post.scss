@@ -1245,7 +1245,7 @@ aside.quote {
   }
 
   &.raw-email {
-    cursor: pointer;
+    padding: 0;
   }
 
   &.edits {
@@ -1305,6 +1305,7 @@ pre {
 
   .codeblock-button-wrapper {
     position: absolute;
+    inset-inline-end: 0;
     display: flex;
   }
 

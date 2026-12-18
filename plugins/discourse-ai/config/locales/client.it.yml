@@ -163,15 +163,21 @@ it:
               description: "Quando viene specificato un valore, imposta il limite massimo del numero di token generabili dal modello. Rispetta il limite massimo di token di output del LLM"
     discourse_ai:
       title: "IA"
+      review_assessment:
+        show_details: "Dettagli"
+        action: "Azione"
+        outcome_not_spam: "Non è spam"
+        outcome_spam: "Spam"
+        outcome_inappropriate: "Inappropriato"
       review_bulk:
         refresh: "Aggiorna"
-        columns:
-          user: "Utente"
-          reason: "Contrassegnato come"
-          created: "Creato"
-          status: "Stato"
       dsa_classification:
         suggest: "Suggerisci con l'IA"
+      review_scan:
+        all: "Tutte"
+        pagination:
+          previous: "Precedente"
+          next: "Avanti"
       copied: "Copiato"
       ai_decoded_transcript:
         tool: "Strumento"
@@ -280,6 +286,7 @@ it:
           setting_groups:
             automation: "Automazione"
         review_queue:
+          ai_reviewable_action_custom_instructions: "Istruzioni personalizzate"
           setting_groups:
             settings: "Impostazioni"
         image_caption:
@@ -480,12 +487,44 @@ it:
         external:
           replies: "Risposte:"
           bot: "Bot"
-          read: "Letti:"
-          reply: "Rispondi:"
           access: "Accesso"
           title_model: "Modello"
           status: "Stato"
+          no_groups: "Nessuna"
+          list_status:
+            disabled: "Disabilitati"
+            active: "Attivi"
+          setup:
+            roles:
+              title:
+                admin: "Amministrazione"
+                moderator: "Moderatore"
+          instructions:
+            username_placeholder: "<bot username>"
+            user_id_placeholder: "<bot user ID>"
         ai_tools: "Strumenti"
+        tool_groups:
+          content: "Contenuto"
+          categories_tags: "Categorie ed etichette"
+          moderation: "Moderazione"
+          site_settings: "Impostazioni del sito"
+          appearance: "Aspetto"
+          users: "Utenti"
+        tool_summary:
+          more: "+%{count} altri"
+          fewer: "Mostrane di meno"
+        tools_modal:
+          configured_status: "Configurate"
+          description: "Descrizione"
+          group: "Gruppo"
+          tool: "Strumento"
+          selected: "selezionati (%{count})"
+          all_groups: "Tutti i gruppi"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "selezionato"
+          mcp_server_assigned: "Assegnato"
+          mcp_server_unassigned: "Non assegnato"
+          configure: "Configura"
         tool_strategies:
           all: "Applica a tutte le risposte"
           replies:
@@ -516,8 +555,6 @@ it:
         save: "Salva"
         enabled: "Abilitato?"
         tools: "Strumenti abilitati"
-        mcp_tools_modal:
-          clear_all: "Deseleziona tutto"
         forced_tools: "Strumenti forzati"
         allowed_groups: "Gruppi ammessi"
         duplicate: "Duplica"
@@ -593,13 +630,13 @@ it:
         overwrite: "Sovrascrivi"
         no_tools: "Non hai ancora creato nessuno strumento"
         name: "Nome"
-        name_help: "Il nome verrà visualizzato nell'interfaccia utente di Discourse e potrai usarlo come identificatore breve per trovare lo strumento in varie impostazioni. Deve essere univoco (condizione obbligatoria)"
         new: "Nuovo strumento"
         tool_name: "Nome strumento"
         description: "Descrizione"
         description_help: "Una descrizione chiara dello scopo dello strumento per il modello linguistico"
         summary: "Riepilogo"
-        summary_help: "Il riepilogo degli strumenti ha lo scopo di essere visualizzato agli utenti finali"
+        select_credential: "seleziona"
+        done: "Fatto"
         script: "Script"
         parameters: "Parametri"
         save: "Salva"
@@ -607,11 +644,8 @@ it:
         add_parameter: "Aggiungi parametro"
         remove_parameter: "Rimuovi"
         parameter_required: "Obbligatorie"
-        parameter_enum: "Enumerazione"
         parameter_name: "Nome del parametro"
         parameter_description: "Descrizione del parametro"
-        enum_value: "Valore enumerativo"
-        add_enum_value: "Aggiungi valore enumerativo"
         credential_not_set: "(non impostato)"
         edit: "Modifica"
         test: "Test"
@@ -619,7 +653,6 @@ it:
         saved: "Strumento salvato"
         confirm_delete: "Vuoi davvero eliminare questo strumento?"
         test_modal:
-          title: "Prova lo strumento IA"
           run: "Esegui test"
           result: "Risultato del test"
       secrets:
@@ -657,6 +690,26 @@ it:
         primary_badge: "Primario"
         promote_to_tag:
           tag_name: "Nome etichetta"
+        views:
+          list: "Elenco"
+        activity:
+          posts: "Messaggi"
+          topics: "Argomenti"
+          negative: "Negativo"
+          neutral: "Neutrale"
+          positive: "Positivo"
+          top_topics: "Argomenti di punta"
+          participant_posts:
+            one: "%{count} messaggio"
+            other: "%{count} messaggi"
+        hierarchy:
+          topics_count:
+            one: "%{count} argomento"
+            other: "%{count} argomenti"
+          columns:
+            level: "Livello"
+          tree:
+            preset_label: "Mostra"
       decision_models:
         no_preset: "Nessuna"
         display_name: "Nome"

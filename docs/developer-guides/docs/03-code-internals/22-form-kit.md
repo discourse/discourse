@@ -533,8 +533,6 @@ The field yields a single field object. The control component determined by `@ty
 
 `field.Control` is the control component determined by `@type`. You can pass control-specific attributes directly to it (e.g., `@height`, `@lang`, `placeholder`).
 
-> :information_source: `field.Control` is the supported API. Older yielded names such as `field.Input` are deprecated.
-
 ### field
 
 The yielded `field` object provides access to the field's data and helpers:
@@ -572,20 +570,26 @@ Controls, as we use the term here, refer to the UI widgets that allow a user to 
 
 ## @format
 
-Controls accept a `@format` property which can be: `small`, `medium`, `large`, or `full`.
+Controls accept a `@format` property which can be: `small`, `medium`, `large`, `max`, or `full`.
 
 Form Kit sets defaults for each control, but you can override them using `@format`:
 
-- small: `100px`
-- medium: `220px`
-- large: `400px`
+- small: `75px`
+- medium: `200px`
+- large: `325px`
+- max: `75ch`
 - full: `100%`
+
+Below the `sm` breakpoint (40rem), every format except `small` fills the row.
 
 Additionally, the following CSS variables are provided to customize these defaults:
 
 - small: `--form-kit-small-input`
 - medium: `--form-kit-medium-input`
 - large: `--form-kit-large-input`
+- max: `--form-kit-max-input`
+
+The variables are defined on the page's root, so a control outside a form can use them to match one.
 
 ## @labelFormat
 
@@ -677,6 +681,7 @@ Common control arguments:
 - `@usedColors`: array of already-used colors
 - `@collapseSwatches`: collapse swatches into a menu
 - `@collapseSwatchesLabel`: label for the collapsed swatches button
+- `@hideEditPresets`: hide the admin link to category color settings for fixed palettes
 - `@allowNamedColors`: allow named colors instead of only hex values
 - `@fallbackValue`: value to restore on blur when left blank
 

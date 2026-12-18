@@ -8,6 +8,12 @@ de:
   js:
     adplugin:
       advertisement_label: "WERBUNG"
+      gam_adunit: "GAM-Anzeigenblock"
+      gam_adunit_placeholder: "z. B. /6355419/Travel/Europe/France/Paris"
+      gam_keywords: "GAM-Keywords"
+      gam_keywords_placeholder: "Durch Kommas getrennt, z. B. reisen,europa"
+      gtm_taxonomy: "GTM-Taxonomie"
+      gtm_taxonomy_placeholder: "z. B. reisen/europa/frankreich/paris"
   admin_js:
     admin:
       site_settings:
@@ -59,6 +65,9 @@ de:
           tabs:
             ads: "Anzeigen"
             settings: "Einstellungen"
+          above_site_header:
+            title: "Über der Kopfzeile der Website"
+            description: "Anzeigen, die oben auf der Seite, über der Kopfzeile der Website, gezeigt werden sollen."
           topic_list_top:
             title: "Anzeigen oben bei der Themenliste"
             description: "Anzeigen, die oben auf den Themenlisten-Seiten gezeigt werden sollen."
@@ -78,6 +87,25 @@ de:
             title: "Zwischen verschachtelten Stammantworten"
             description: "Anzeigen sollen in der Ansicht mit verschachtelten Antworten zwischen den Stammantworten eingeblendet werden, nach jeweils N Stammantworten."
         dfp_settings:
+          title: "DFP / GAM"
+          nav_title: "DFP / GAM"
+          description: "Lege GAM-Anzeigenblöcke, Targeting-Keywords und GTM-Taxonomien für einzelne Kategorien fest. Kategorien ohne Eintrag verwenden die globalen DFP-Einstellungen."
+          nav_description: "GAM-Anzeigenblöcke, Keywords und GTM-Taxonomien pro Kategorie."
           category: "Kategorie"
+          category_description: "Wähle die Kategorie aus, die diese Konfiguration verwenden soll. Unterkategorien benötigen eine eigene Konfiguration."
+          gam_adunit_description: "Der vollständige Pfad des Google-Ad-Manager-Anzeigenblocks. Leer lassen, um den globalen Anzeigenblock zu verwenden."
+          gam_keywords_description: "Durch Kommas getrennte Targeting-Werte, die bei Anzeigenanfragen für diese Kategorie mitgesendet werden."
+          gtm_taxonomy_description: "Optionale Metadaten für Theme-Integrationen. Zum Senden an Google Tag Manager ist eine Theme-Komponente erforderlich."
+          add: "Kategoriekonfiguration hinzufügen"
+          back: "Kategoriekonfigurationen"
+          new_title: "Kategoriekonfiguration hinzufügen"
+          edit_title: "Kategoriekonfiguration bearbeiten"
+          edit: "Kategoriekonfiguration bearbeiten"
+          delete: "Kategoriekonfiguration löschen"
+          confirm_delete: "Bist du sicher, dass du diese Kategoriekonfiguration löschen möchtest?"
+          empty: "Es wurden noch keine kategoriespezifischen GAM-Konfigurationen hinzugefügt."
           not_set: "Nicht festgelegt"
+          unknown_category: "Unbekannte Kategorie"
           save: "Speichern"
+          save_success: "Kategoriekonfiguration gespeichert."
+          delete_success: "Kategoriekonfiguration gelöscht."

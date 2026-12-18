@@ -5,6 +5,11 @@
 # https://translate.discourse.org/
 
 ru:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_topic_voting: "Голосование за темы в Discourse"
   js:
     category:
       sort_options:
@@ -12,6 +17,7 @@ ru:
     topic_voting:
       notification_label:
         vote_released: "Голосование вернулось"
+        voting_closed: "Голосование закрыто"
       hot_nav_help: "Главные темы последних событий, включая те, по которым недавно проводилось голосование."
       voted: "Вы голосовали по этой теме"
       vote_title: "Проголосовать"
@@ -48,5 +54,13 @@ ru:
           topic_upvote: "Когда пользователь голосует за тему"
           topic_unvote: "Когда пользователь отменяет голосование по теме"
     discourse_workflows:
+      node_unavailable:
+        requires_topic_voting: "Для этого нужно включить голосование за темы"
+      nodes:
+        "trigger:topic_received_vote": "Тема получила голос"
+      node_descriptions:
+        "trigger:topic_received_vote": "Срабатывает, когда пользователь голосует за тему"
       topic_received_vote:
+        category_ids_description: "Запускать только для тем в этих категориях. Оставьте поле пустым, чтобы учитывать все категории."
         tag_names: "Теги"
+        tag_names_description: "Запускать только для тем, у которых есть хотя бы один из этих тегов"

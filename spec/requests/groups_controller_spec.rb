@@ -517,6 +517,26 @@ RSpec.describe GroupsController do
   end
 
   describe "#show" do
+    it "does not send invalid stored icons to the group editor" do
+      group.add_owner(user)
+      sign_in(user)
+
+      ["bars hidden", "https://example.com/icon.png"].each do |icon|
+        group.update_columns(flair_icon: icon)
+
+        get "/groups/#{group.name}.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["group"]["flair_icon"]).to be_blank
+        expect(response.parsed_body["group"]["flair_url"]).to be_blank
+      end
+
+      group.update_columns(flair_icon: " heart ")
+      get "/groups/#{group.name}.json"
+      expect(response.parsed_body["group"]["flair_icon"]).to eq("heart")
+      expect(response.parsed_body["group"]["flair_url"]).to eq("heart")
+    end
+
     shared_examples "group show behavior" do |path_prefix, param|
       it "ensures the group can be seen" do
         sign_in(user)
@@ -1552,6 +1572,36 @@ RSpec.describe GroupsController do
         sign_in(user)
       end
 
+      it "rejects CSS declarations in group flair fields" do
+        {
+          flair_bg_color: "fff;position:fixed",
+          flair_color: "fff;position:fixed",
+          flair_icon: "icon);position:fixed",
+        }.each do |field, value|
+          put "/groups/#{group.id}.json", params: { group: { field => value } }
+
+          expect(response.status).to eq(422)
+          expect(group.reload.public_send(field)).to be_blank
+        end
+
+        put "/groups/#{group.id}.json", params: { group: { flair_icon: "bars hidden" } }
+
+        expect(response.status).to eq(422)
+        expect(group.reload.flair_icon).to be_blank
+      end
+
+      it "preserves an invalid stored icon when another setting changes" do
+        upload = Fabricate(:upload, user: user)
+        group.update_columns(flair_icon: "bars hidden", flair_upload_id: upload.id)
+
+        put "/groups/#{group.id}.json", params: { group: { full_name: "Updated group 猫" } }
+
+        expect(response.status).to eq(200)
+        expect(group.reload.full_name).to eq("Updated group 猫")
+        expect(group.flair_icon).to eq("bars hidden")
+        expect(group.flair_upload_id).to eq(upload.id)
+      end
+
       it "updates the group" do
         group.update!(
           allow_membership_requests: false,
@@ -1599,6 +1649,14 @@ RSpec.describe GroupsController do
         expect(group.flair_bg_color).to eq("FFF")
         expect(group.flair_color).to eq("BBB")
         expect(group.flair_url).to eq("fa-circle-half-stroke")
+        expect(response.parsed_body).to include(
+          "flair_url" => "fa-circle-half-stroke",
+          "flair_type" => "icon",
+          "flair_icon" => "fa-circle-half-stroke",
+          "flair_upload_id" => nil,
+          "flair_bg_color" => "FFF",
+          "flair_color" => "BBB",
+        )
         expect(group.bio_raw).to eq("testing")
         expect(group.full_name).to eq("awesome team")
         expect(group.public_admission).to eq(true)
@@ -1656,6 +1714,19 @@ RSpec.describe GroupsController do
 
         expect(response.status).to eq(200)
         expect(group.reload.flair_upload_id).to eq(own_upload.id)
+        expect(response.parsed_body).to include(
+          "flair_url" => group.flair_url,
+          "flair_type" => "image",
+          "flair_icon" => nil,
+          "flair_upload_id" => own_upload.id,
+        )
+
+        put "/groups/#{group.id}.json", params: { group: { flair_upload_id: nil } }
+        expect(response.parsed_body).to include(
+          "flair_url" => nil,
+          "flair_type" => nil,
+          "flair_upload_id" => nil,
+        )
       end
 
       it "allows a group owner to set the flair to a deduplicated upload they uploaded" do
@@ -2273,6 +2344,69 @@ RSpec.describe GroupsController do
       expect(response.parsed_body["meta"]["total"]).to eq(Group[:admins].human_users.count)
     end
 
+    context "when the group has inactive members" do
+      fab!(:inactive_member) { Fabricate(:user, active: false) }
+      fab!(:inactive_owner) { Fabricate(:user, active: false) }
+
+      before do
+        group.add(inactive_member)
+        group.add_owner(inactive_owner)
+      end
+
+      it "does not list inactive members to anonymous users" do
+        get "/groups/#{group.name}/members.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
+          user1.id,
+          user2.id,
+          user3.id,
+        )
+        expect(response.parsed_body["owners"]).to be_empty
+        expect(response.parsed_body["meta"]["total"]).to eq(3)
+      end
+
+      it "lists inactive members to non-staff group owners" do
+        owner = Fabricate(:user)
+        group.add_owner(owner)
+        sign_in(owner)
+
+        get "/groups/#{group.name}/members.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
+          user1.id,
+          user2.id,
+          user3.id,
+          owner.id,
+          inactive_member.id,
+          inactive_owner.id,
+        )
+        expect(response.parsed_body["owners"].pluck("id")).to contain_exactly(
+          owner.id,
+          inactive_owner.id,
+        )
+        expect(response.parsed_body["meta"]["total"]).to eq(6)
+      end
+
+      it "lists inactive members to staff" do
+        sign_in(moderator)
+
+        get "/groups/#{group.name}/members.json"
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["members"].pluck("id")).to contain_exactly(
+          user1.id,
+          user2.id,
+          user3.id,
+          inactive_member.id,
+          inactive_owner.id,
+        )
+        expect(response.parsed_body["owners"].pluck("id")).to contain_exactly(inactive_owner.id)
+        expect(response.parsed_body["meta"]["total"]).to eq(5)
+      end
+    end
+
     it "allows members to be sorted by supported columns" do
       sign_in(Fabricate(:user, trust_level: TrustLevel[2]))
 
@@ -2546,6 +2680,18 @@ RSpec.describe GroupsController do
         expect(group.reload.users).to include(other_user)
         invite = Invite.find_by!(email: "newcomer@example.com", invited_by: owner)
         expect(invite.groups).to eq([group])
+      end
+
+      it "does not resolve existing email addresses for a non-staff group owner" do
+        owner = Fabricate(:user, trust_level: TrustLevel[2], refresh_auto_groups: true)
+        group.add_owner(owner)
+        sign_in(owner)
+
+        put "/groups/#{group.id}/members.json", params: { emails: other_user.email }
+
+        expect(response.status).to eq(422)
+        expect(response.body).not_to include(other_user.username)
+        expect(group.reload.users).not_to include(other_user)
       end
 
       it "can make incremental adds" do
@@ -3050,6 +3196,32 @@ RSpec.describe GroupsController do
           )
           expect(group.group_users.where(owner: true).map(&:user)).to contain_exactly(user, admin)
         end
+      end
+    end
+
+    describe "silenced group owners" do
+      fab!(:silenced_owner) do
+        Fabricate(:user, trust_level: TrustLevel[2], refresh_auto_groups: true)
+      end
+
+      before do
+        group.add_owner(silenced_owner)
+        silenced_owner.update!(silenced_till: 1.year.from_now)
+        Jobs.run_immediately!
+        sign_in(silenced_owner)
+      end
+
+      it "does not deliver a system message to a user added as a member" do
+        expect {
+          put "/groups/#{group.id}/members.json",
+              params: {
+                usernames: other_user.username,
+                notify_users: true,
+              }
+        }.not_to change { Topic.private_messages.count }
+
+        expect(response.status).to eq(403)
+        expect(group.reload.users).not_to include(other_user)
       end
     end
 
@@ -3580,7 +3752,12 @@ RSpec.describe GroupsController do
         expect(response.status).to eq(200)
       end
 
-      it "filters the group history" do
+      it "rejects invalid history dates" do
+        get "/groups/#{group.name}/logs.json", params: { filters: { start_date: "invalid" } }
+        expect(response.status).to eq(400)
+      end
+
+      it "returns all available actions even when filtering the group history" do
         GroupActionLogger.new(admin, group).log_add_user_to_group(user)
         GroupActionLogger.new(admin, group).log_remove_user_from_group(user)
 
@@ -3593,6 +3770,9 @@ RSpec.describe GroupsController do
 
         expect(response.status).to eq(200)
 
+        expect(response.parsed_body["actions"]).to match_array(
+          GroupHistory.actions.keys.map(&:to_s),
+        )
         logs = response.parsed_body["logs"]
 
         expect(logs.count).to eq(1)

@@ -452,6 +452,34 @@ module DiscourseAi
       end
       private_class_method :uses_theme_palettes?
 
+      # Whether a saved change that isn't live yet can be replaced by a
+      # revision: nobody changed it by hand, it isn't going live, and no
+      # approval to make it live is waiting.
+      def self.revisable?(change, user:)
+        change.draft? && !change.activation_pending? && change.theme_unchanged? &&
+          change.palettes_exist? && palettes_unchanged?(change) &&
+          user.guardian.can_edit_theme?(change.theme) && !activation_requested?(change)
+      end
+
+      # The palettes a preview created, which nobody edited since it was saved.
+      def self.palettes_unchanged?(change)
+        change.palettes.none? { |palette| palette.updated_at > change.created_at }
+      end
+
+      def self.activation_requested?(change)
+        ReviewableAiToolAction
+          .where(status: Reviewable.statuses[:pending])
+          .where(
+            target_type: "AiToolAction",
+            target_id:
+              AiToolAction
+                .where(tool_name: Tools::ActivateAppearanceChange.name)
+                .where("tool_parameters ->> 'appearance_change_id' = ?", change.id.to_s)
+                .select(:id),
+          )
+          .exists?
+      end
+
       def self.safe_mode_url
         "#{Discourse.base_url}/?safe_mode=no_themes"
       end

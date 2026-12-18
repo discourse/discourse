@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 
@@ -20,8 +19,9 @@ export default class SettingFieldCategory extends Component {
         @onChange={{this.onChange}}
         @options={{hash
           allowUncategorized=true
-          none=true
+          autoInsertNoneItem=true
           disabled=@field.disabled
+          none="admin.site_settings.no_category"
         }}
         @value={{this.categoryId}}
       />

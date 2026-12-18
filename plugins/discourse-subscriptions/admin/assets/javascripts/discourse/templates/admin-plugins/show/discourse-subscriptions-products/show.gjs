@@ -1,5 +1,4 @@
 import { Input, Textarea } from "@ember/component";
-import { array } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";

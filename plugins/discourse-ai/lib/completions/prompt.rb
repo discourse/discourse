@@ -44,7 +44,7 @@ module DiscourseAi
       end
 
       def self.transient_user?(message)
-        synthetic_user?(message) || PromptHints.budget_hint?(message)
+        synthetic_user?(message) || PromptHints.transient_hint?(message)
       end
 
       def self.user_request?(message)
@@ -117,6 +117,13 @@ module DiscourseAi
 
         self.tools = tools
         @tool_choice = tool_choice
+      end
+
+      def append_system_instructions(text)
+        return if text.blank? || messages.first&.dig(:type) != :system
+
+        @system_message_text = "#{messages.first[:content]}\n#{text}"
+        messages.first[:content] = @system_message_text
       end
 
       def user_request_index(preferred = nil)

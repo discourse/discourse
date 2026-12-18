@@ -40,10 +40,10 @@ export default class FullCalendar extends Component {
 
   @controller topic;
 
+  @tracked beforeEventsElement = null;
   @tracked isRendered = false;
 
   calendar = null;
-
   // TODO: remove this workaround when updating to fullcalendar v7
   forceUpdateSize = modifierFn((element) => {
     const observer = new ResizeObserver(() => {
@@ -56,6 +56,8 @@ export default class FullCalendar extends Component {
       observer.disconnect();
     };
   });
+
+  #eventLoadId = 0;
 
   willDestroy() {
     this.calendar?.destroy?.();
@@ -104,7 +106,7 @@ export default class FullCalendar extends Component {
   }
 
   @action
-  async setupCalendar(element) {
+  async setupCalendar(element, [hasBeforeEvents]) {
     const calendarModule = await loadFullCalendar();
 
     this.calendar = new calendarModule.Calendar(element, {
@@ -120,13 +122,18 @@ export default class FullCalendar extends Component {
       selectable: true,
       events: async (info, successCallback, failureCallback) => {
         if (this.args.onLoadEvents) {
+          const loadId = ++this.#eventLoadId;
+
           try {
             this.loadingSlider.transitionStarted();
             const events = await this.args.onLoadEvents(info);
             successCallback(events);
-            this.loadingSlider.transitionEnded();
           } catch (error) {
             failureCallback(error);
+          } finally {
+            if (loadId === this.#eventLoadId) {
+              this.loadingSlider.transitionEnded();
+            }
           }
         }
       },
@@ -146,6 +153,7 @@ export default class FullCalendar extends Component {
         await this.activeTooltip?.close?.();
       },
       eventDidMount: ({ el, event }) => {
+        this.args.onEventDidMount?.(el, event);
         const { postEvent } = event.extendedProps;
         if (postEvent?.recurrence) {
           el.classList.add("fc-recurring-event");
@@ -214,6 +222,14 @@ export default class FullCalendar extends Component {
     });
 
     this.calendar.render();
+    if (hasBeforeEvents) {
+      const slot = document.createElement("div");
+      this.calendar.el.insertBefore(
+        slot,
+        this.calendar.el.querySelector(".fc-view-harness")
+      );
+      this.beforeEventsElement = slot;
+    }
     this.isRendered = true;
   }
 
@@ -226,6 +242,11 @@ export default class FullCalendar extends Component {
   }
 
   <template>
+    {{#if this.beforeEventsElement}}
+      {{#in-element this.beforeEventsElement insertBefore=null}}
+        {{yield to="beforeEvents"}}
+      {{/in-element}}
+    {{/if}}
     {{#if this.showPlaceholder}}
       <CalendarPlaceholder
         @height={{@height}}
@@ -236,7 +257,7 @@ export default class FullCalendar extends Component {
     <div
       aria-busy={{if this.showPlaceholder "true"}}
       ...attributes
-      {{didInsert this.setupCalendar}}
+      {{didInsert this.setupCalendar (has-block "beforeEvents")}}
       {{didUpdate
         this.updateCalendar
         @events

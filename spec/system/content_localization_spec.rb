@@ -381,6 +381,7 @@ describe "Content Localization" do
         expect(edit_localized_post_dialog).to be_open
         expect(page).to have_no_css("#fast-edit-input")
 
+        expect(topic_page).to have_no_selection_toolbar
         page.send_keys(:escape)
         expect(edit_localized_post_dialog).to be_closed
 
@@ -837,7 +838,7 @@ describe "Content Localization" do
   end
 
   context "with author localization" do
-    fab!(:author) { Fabricate(:user, locale: "en") }
+    fab!(:author) { Fabricate(:user, locale: "en", refresh_auto_groups: true) }
     fab!(:author_post) do
       Fabricate(:post, topic:, user: author, locale: "en", raw: "Author's original post")
     end

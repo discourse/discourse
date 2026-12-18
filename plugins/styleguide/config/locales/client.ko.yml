@@ -108,6 +108,10 @@ ko:
           title: "헤더 아이콘"
         spinners:
           title: "스피너"
+        pill:
+          neutral: "내일"
+          locked: "읽기 전용"
+          category_name: "스태프"
         empty_state:
           title: "빈 상태"
         tooltips:

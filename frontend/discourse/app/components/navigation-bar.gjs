@@ -1,6 +1,5 @@
 import Component from "@glimmer/component";
 import { concat } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import NavigationItem from "discourse/components/navigation-item";
@@ -79,7 +78,6 @@ export default class NavigationBarComponent extends Component {
                 {{/each}}
                 <dropdown.item>
                   <PluginOutlet
-                    @connectorTagName="span"
                     @name="extra-nav-item"
                     @outletArgs={{lazyHash
                       category=@category
@@ -94,7 +92,6 @@ export default class NavigationBarComponent extends Component {
         </li>
         <li>
           <PluginOutlet
-            @connectorTagName="span"
             @name="inline-extra-nav-item"
             @outletArgs={{lazyHash category=@category filterMode=@filterMode}}
           />
@@ -110,7 +107,6 @@ export default class NavigationBarComponent extends Component {
           />
         {{/each}}
         <PluginOutlet
-          @connectorTagName="li"
           @name="extra-nav-item"
           @outletArgs={{lazyHash
             category=@category

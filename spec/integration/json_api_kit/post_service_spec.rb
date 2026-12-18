@@ -394,5 +394,17 @@ RSpec.describe JsonApiKitPostSpec::GroupsController, type: :request do
         end
       end
     end
+
+    context "when the content type is application/json" do
+      let(:headers) { super().merge("CONTENT_TYPE" => "application/json") }
+
+      it_behaves_like "a created group"
+
+      it "keeps the document out of controller parameters" do
+        create_group
+
+        expect(controller.params.keys).to contain_exactly("controller", "action")
+      end
+    end
   end
 end

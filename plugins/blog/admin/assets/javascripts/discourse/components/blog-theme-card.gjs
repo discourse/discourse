@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { array, concat, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -124,16 +124,24 @@ export default class BlogThemeCard extends Component {
               {{/unless}}
             {{else if this.titleIsPlain}}
               <span class="theme-card__title">{{@theme.name}}</span>
-              <p class="theme-card__description">{{i18n "blog.admin.revision"}}
-                {{@theme.revision}}</p>
+              {{#unless @theme.description}}
+                <p class="theme-card__description">{{i18n
+                    "blog.admin.revision"
+                  }}
+                  {{@theme.revision}}</p>
+              {{/unless}}
             {{else}}
               <LinkTo
                 class="theme-card__title"
                 @model={{@theme.id}}
                 @route="adminPlugins.show.discourse-blog-themes.edit"
               >{{@theme.name}}</LinkTo>
-              <p class="theme-card__description">{{i18n "blog.admin.revision"}}
-                {{@theme.revision}}</p>
+              {{#unless @theme.description}}
+                <p class="theme-card__description">{{i18n
+                    "blog.admin.revision"
+                  }}
+                  {{@theme.revision}}</p>
+              {{/unless}}
             {{/if}}
           </:title>
 
@@ -194,14 +202,14 @@ export default class BlogThemeCard extends Component {
                       <DButton
                         class="btn-default blog-theme-card__button customize"
                         @disabled={{true}}
-                        @translatedLabel={{i18n "blog.admin.customize"}}
+                        @translatedLabel={{i18n "blog.admin.edit"}}
                       />
                     {{else}}
                       <LinkTo
                         class="btn btn-default btn-text blog-theme-card__button customize"
                         @query={{hash from=@theme.id}}
                         @route="adminPlugins.show.discourse-blog-themes.new"
-                      >{{i18n "blog.admin.customize"}}</LinkTo>
+                      >{{i18n "blog.admin.edit"}}</LinkTo>
                     {{/if}}
                   {{else}}
                     <DButton
@@ -268,7 +276,8 @@ export default class BlogThemeCard extends Component {
                             {{#unless @theme.preset}}
                               <dropdown.item>
                                 <a
-                                  class="btn btn-transparent blog-theme-card__button export"
+                                  class="btn btn-transparent raw-link blog-theme-card__button export"
+                                  download
                                   href={{this.exportUrl}}
                                 >{{dIcon "download"}}
                                   {{i18n "blog.admin.export"}}</a>

@@ -23,7 +23,6 @@ sq:
         edit: Redaktoni
         activate: Aktivizoni
         preview: Parashikimi
-        customize: Personalizo
         import: Importo
         export: Eksporto
         active: Aktiv
@@ -37,7 +36,7 @@ sq:
           title: titulli
           body: trupi
           tags: etiketat
-        settings_button: Rregullimet
+        settings: Rregullimet
       review:
         create: Krijoni lidhje
         copy: Kopjo
@@ -56,3 +55,8 @@ sq:
       all: Të gjitha
       drafts: Drafte
       preview: Parashikimi
+      article_settings:
+        kind: Lloji
+        tab_general: Karakteristika të përgjithshme
+        tab_seo: SEO
+      path: URL

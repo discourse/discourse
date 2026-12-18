@@ -109,7 +109,7 @@ class Field {
     if (this.controlType !== "color") {
       throw new Error(`Unsupported control type: ${this.controlType}`);
     }
-    return this.element.querySelector(".form-kit__control-color-input-picker");
+    return this.element.querySelector(".d-color-input__picker");
   }
 
   value() {
@@ -228,9 +228,7 @@ class Field {
     if (this.controlType !== "color") {
       throw new Error(`Unsupported control type: ${this.controlType}`);
     }
-    return !!this.element.querySelector(
-      ".form-kit__control-color-input-prefix"
-    );
+    return !!this.element.querySelector(".d-color-input__prefix");
   }
 
   swatches() {
@@ -294,14 +292,19 @@ class Field {
         );
         await click(radio);
         break;
-      case "color":
-        const swatch = this.element.querySelector(
-          `.form-kit__control-color-swatch[data-color="${value.toUpperCase()}"]`
+      case "color": {
+        const paletteButton = this.element.querySelector(
+          ".form-kit__control-color-swatches-btn"
         );
-        if (swatch) {
-          await click(swatch);
+        const selector = `.form-kit__control-color-swatch[data-color="${value.toUpperCase()}"]`;
+        if (paletteButton) {
+          await click(paletteButton);
+          await click(`.color-swatches-menu-content ${selector}`);
+        } else {
+          await click(this.element.querySelector(selector));
         }
         break;
+      }
       default:
         throw new Error("Unsupported field type");
     }

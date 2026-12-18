@@ -25,6 +25,10 @@ ur:
         close: "بند کریں"
       fold:
         to: "کیلئے"
+      liquid:
+        sections:
+          tags: "ٹیگز"
+          filters: "فِلٹر"
     user_api_key:
       title: '"%{application_name} " کو مجاز بنائیں'
       authorize: "مجاز بنائیں"
@@ -80,6 +84,7 @@ ur:
         access_permission_remove: "مٹائیں"
         access_permission_remove_description: "اس سے مفید ہونے کی اجازت ہٹائیں"
         add_group: "صارف یا گروپ شامل کریں"
+        grantee_removed: "%{name} ہٹا دیا گیا"
         mandatory_acl_tooltip: "یہ اجازت %{name} کے لیے لازمی ہے اور اسے ہٹایا نہیں جا سکتا"
         mandatory: "لازمی"
         disallowed: "غیر مجاز"
@@ -297,7 +302,7 @@ ur:
       pt:
         name: پرتگالی
       pt_BR:
-        name: پرتگالی
+        name: برازیلی پرتگالی
       ro:
         name: رومانیہ
       ru:
@@ -394,6 +399,7 @@ ur:
       move_down: "نیچے جائیں"
       move_to_top: "اوپر جائیں"
       move_to_bottom: "نیچے جائیں"
+      move_to: "میں منتقل کریں"
       move_to_list: "%{list} میں منتقل کریں"
       position: "%{total} میں سے %{position}"
       at_start: "%{label} پہلے ہی پہلا ہے"
@@ -884,23 +890,6 @@ ur:
         reviewable_known_source: "%{reviewableType} ('%{pluginName}' اضافی سہولت سے)"
         ignore_all: "سب کو نظر انداز کریں"
         enable_plugins: "اضافی سہولتوں کو فعال کریں"
-      explain:
-        why: "وضاحت کریں کہ یہ شے آخر میں قطار میں کیوں داخل ہو گئی"
-        formula: "فارمولا"
-        subtotal: "جزوی میزان"
-        total: "حاصل جمع"
-        min_score_visibility: "نموداری کیلئے کم از کم اسکور"
-        score_to_hide: "دھاگے چھپانے کیلئے اسکور"
-        take_action_bonus:
-          name: "کارروائی کی"
-          title: "جب سٹاف کا ایک ممبر کارروائی کرنے کا انتخاب کرتا ہے تو فلَیگ کو بَونَس دیا جاتا ہے۔"
-        user_accuracy_bonus:
-          name: "صارف کی درستگی"
-          title: "جن اراکین کے فلَیگز کے ساتھ تاریخی طور پر اتفاق کیا گیا ہو انہیں بَونَس دیا جاتا ہے۔"
-        trust_level_bonus:
-          name: "اعتماد کی سطح"
-        type_bonus:
-          name: "قِسم بَونَس"
       revise_and_reject_post:
         title: "نظر ثانی"
         reason: "وجہ"
@@ -966,19 +955,6 @@ ur:
           reason_placeholder: "وجہ..."
           confirm_button: "ہٹانے کی تصدیق کریں"
           cancel_button: "منسوخ"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (آخری فلیگ)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (آخری %{count} فلیگ)"
-        agreed:
-          one: "%{count}٪ متفق"
-          other: "%{count}٪ متفق"
-        disagreed:
-          one: "%{count}٪ عدم اتفاق"
-          other: "%{count}٪ عدم اتفاق"
-        ignored:
-          one: "%{count}٪ نظر انداز"
-          other: "%{count}٪ نظر انداز"
       topics:
         topic: "موضوع"
         reviewable_count: "شمار"
@@ -1215,6 +1191,8 @@ ur:
       this_weekend: "اس ہفتے کے آخر میں"
       start_of_next_business_week: "پیر"
       start_of_next_business_week_alt: "اگلے پیر"
+      start_of_next_business_week_saturday: "ہفتہ"
+      start_of_next_business_week_sunday: "اتوار"
       next_week: "اگلے ہفتے"
       two_weeks: "دو ہفتے"
       next_month: "اگلے ماہ"
@@ -1625,6 +1603,23 @@ ur:
         rate_limit_error: "اکاؤنٹ آرکائیوز کو دن میں ایک بار ڈاؤن لوڈ کیا جا سکتا ہے، براہ کرم کل دوبارہ کوشش کریں۔"
       new_private_message: "نیا پیغام"
       private_message: "پیغام"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "دورے"
+        visit_days:
+          one: "%{formatted_number} دن"
+          other: "%{formatted_number} دن"
+        replies: "جوابات"
+        more_groups: "+%{count} مزید"
+        trust_level: "فعالیت کا درجہ"
+        featured_topic_replies:
+          one: "%{formatted_number} جواب"
+          other: "%{formatted_number} جوابات"
+        featured_topic_likes:
+          one: "%{formatted_number} پسند"
+          other: "%{formatted_number} پسندیدگیاں"
       private_messages: "پیغامات"
       upcoming_changes:
         title: "آنے والی تبدیلیاں"
@@ -1713,7 +1708,6 @@ ur:
         perm_default: "اطلاعات دکھائیں"
         perm_denied_btn: "اجازت نامنظور"
         perm_denied_expl: "آپ نے اطلاعات کے لئے اجازت دینے سے انکار کر دیا۔ اپنے براؤزر کی ترتیبات سے اطلاعات کی اجازت دیں۔"
-        disable: "اطلاعات کو غیر فعال کریں"
         enable: "اطلاعات کو فعال کریں"
         each_browser_note: "نوٹ: آپ کو اپنے استعمال کردہ ہر براؤزر پر اس ترتیب کو تبدیل کرنا ہوگا۔ اگر آپ اس ترتیب سے قطع نظر رکن مینو سے اطلاعات کو روکتے ہیں تو تمام اطلاعات غیر فعال ہو جائیں گی۔"
         consent_prompt: "جب لوگ آپ کے دھاگوں کا جواب دیں تو کیا آپ براہ راست اطلاعات چاہتے ہیں؟"
@@ -2864,7 +2858,6 @@ ur:
       resend_countdown: "کوڈ دوبارہ بھیجیں (%{count}س)"
       code_resent: "ہم نے ایک نیا کوڈ بھیجا۔"
       use_different_email: "ایک مختلف ای میل استعمال کریں"
-      use_password_instead: "اس کے بجائے اپنےپاس ورڈ سے لاگ ان کریں"
       email_me_code: "مجھے ایک مرتبہ استعمال ہونے والا لاگ ان کوڈ ای میل کریں"
       signup_title: "اپنا اکاؤنٹ بنائیں"
       user_fields_title: "تقریباً مکمل"
@@ -3166,25 +3159,9 @@ ur:
       powered_by: "بدولت Klipy"
       no_results: "GIFs کی تلاش کے لیے اوپر ایک لفظ درج کریں۔"
       browse_categories: "زمرہ کے مطابق براؤز کریں"
-    codemirror:
-      expression:
-        sections:
-          recommended: "تجویز کردہ"
-          properties: "خصوصیات"
-          methods: "طریقہ ہائے کار"
-          metadata: "میٹا ڈیٹا"
-          globals: "عناصر العامہ"
-        methods:
-          string:
-            length: "سٹرنگ میں حروف کی تعداد۔"
-          array:
-            join: "تمام عناصر کی اسٹرنگ بناتا ہے"
-          date:
-            getFullYear: "یہ سال کو چار ہندسوں کی شکل میں لوٹاتا ہے۔"
-            getMonth: "مہینہ واپس کریں (0-11)۔"
-            getDate: "مہینہ کے دن (1-31) واپس کریں۔"
-            getHours: "گھنٹہ (0-23) واپس کریں۔"
-            getMinutes: "منٹ (0-59) واپس کریں۔"
+    composer_picker:
+      tabs:
+        gifs: "GIFs"
     composer:
       autocomplete:
         username_missing: "منتخب کردہ خودکار تکمیل کا نتیجہ اسمِ صارف سے عاری ہے۔"
@@ -3375,8 +3352,6 @@ ur:
       yourself_confirm:
         title: "کیا آپ وصول کنندگان کو شامل کرنا بھول گئے؟"
         body: "اِس وقت یہ پیغام صرف اپنے آپ کو بھیجا جا رہا ہے!"
-      slow_mode:
-        error: "یہ موضوع سست موڈ میں ہے۔ آپ نے حال ہی میں پوسٹ کیا ہے؛ %{timeLeft} میں دوبارہ پوسٹ کرسکتے ہیں۔"
       user_not_seen_in_a_while:
         single: "جس شخص کو آپ میسج کر رہے ہیں، <b>%{usernames}</b>، وہ یہاں بہت عرصے سے نہیں دیکھا گیا ہے – %{time_ago}۔ ہو سکتا ہے وہ آپ کا پیغام وصول نہ کریں۔ آپ %{usernames}سے رابطہ کرنے کے متبادل طریقے تلاش کر سکتے ہیں۔"
         multiple: "درج ذیل لوگوں کو آپ میسج کر رہے ہیں: <b>%{usernames}</b>, بہت عرصے سے یہاں نہیں دیکھا گیا ہے – %{time_ago}۔ ہو سکتا ہے وہ آپ کا پیغام وصول نہ کریں۔ آپ ان سے رابطہ کرنے کے متبادل طریقے تلاش کر سکتے ہیں۔"
@@ -3877,8 +3852,6 @@ ur:
         convert_to_public_topic: "عوامی موضوعات بنائیں"
         convert_to_private_message: "ذاتی پیغامات بنائیں"
         notification_level: "اطلاعات کو اپ ڈیٹ کریں"
-        change_notification_level: "نوٹیفیکیشن لیول تبدیل کریں"
-        choose_new_category: "موضوعات کیلئے نئے زمرہ کا انتخاب کریں:"
         selected_count:
           one: "%{count} کا انتخاب"
           other: "%{count} کا انتخاب"
@@ -4026,6 +3999,19 @@ ur:
       focused_path: "مرکوز جوابی راہ"
       return_to_branch: "%{username} کی شاخ پر واپسی"
       all_replies: "تمام جوابات"
+      minimap:
+        aria_value_op: "اصل پوسٹ"
+        op: "راقم"
+        bottom: "اینڈ"
+        thread_position: "%{current}/ %{total}"
+        thread_position_more: "%{current}/ %{total}+"
+        pinned: "پن کیا ہوا"
+        replies_count:
+          one: "%{count} جواب"
+          other: "%{count} جوابات"
+        likes_count:
+          one: "%{count} پسندیدگی"
+          other: "%{count} پسندیدگیاں"
       category_settings:
         default_nested_view: "اس زمرے کے موضوعات کے لیے ڈیفالٹ میں جواب در جواب نظارہ استعمال کریں"
       no_replies: "ابھی تک کوئی جوابات نہیں۔"
@@ -4055,9 +4041,6 @@ ur:
       new_message: "نیا پیغام"
       add_to_reply: "جواب میں شامل کریں"
     topic:
-      filter_to:
-        one: "موضوع میں %{count} پوسٹ"
-        other: "ٹاپک میں %{count} پوسٹس"
       create: "نیا موضوع"
       create_shared_draft: "نیا مشترکہ مسودہ"
       create_long: "ایک نیا موضوع بنائیں"
@@ -4158,29 +4141,42 @@ ur:
       deleted: "موضوع مٹادیا گیا ہے"
       slow_mode_update:
         title: "سست موڈ"
-        select: "اراکین اس موضوع میں پوسٹ کر سکتے ہیں اس عرصہ میں صرف ایک بار :"
-        description: "تیزی سے چلنے والی یا متنازعہ بحثوں میں سوچ بچار کو فروغ دینے کے لیے، اراکین کو اس موضوع پر دوبارہ پوسٹ کرنے سے پہلے انتظار کرنا چاہیے۔"
+        limit_groups_placeholder: "گروپس کا انتخاب"
         enable: "فعال کریں"
         update: "اپ ڈیٹ"
-        enabled_until: "اس وقت تک فعال:"
-        remove: "غیر فعال کریں"
-        hours: "گھنٹے:"
-        minutes: "منٹ:"
-        seconds: "سیکنڈ:"
+        hours: "گھنٹے"
+        minutes: "منٹ"
         durations:
           10_minutes: "10 منٹ"
           15_minutes: "15 منٹ"
           30_minutes: "30 منٹ"
-          45_minutes: "45 منٹ"
           1_hour: "1 گھنٹہ"
           2_hours: "2 گھنٹے"
           4_hours: "4 گھنٹے"
           8_hours: "8 گھنٹے"
           12_hours: "12 گھنٹے"
           24_hours: "24 گھنٹے"
-          custom: "اپنی مرضی کے مطابق مدت"
+          custom: "حسب ضرورت…"
+        ends_options:
+          later_today: "آج بعد میں"
+          tomorrow: "کَل"
+          next_week: "اگلے ہفتے"
+          next_month: "اگلے ماہ"
       slow_mode_notice:
-        duration: "براہ کرم اس عنوان پر اپنی پوسٹس کے درمیان %{duration} کا انتظار کریں"
+        edit: "ترمیم کریں"
+        units:
+          minute:
+            one: "منٹ"
+            other: "%{count} منٹس"
+          hour:
+            one: "گھنٹہ"
+            other: "%{count} گھنٹے"
+          hours_label:
+            one: "%{count} گھنٹہ"
+            other: "%{count} گھنٹے"
+          minutes_label:
+            one: "%{count} منٹ"
+            other: "%{count} منٹس"
       topic_status_update:
         title: "موضوع ٹائمر"
         save: "ٹائمر مقرر کریں"
@@ -4792,15 +4788,8 @@ ur:
           edit_post: "پوسٹ میں ترمیم کریں"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "پیش کیا گیا نتیجہ اضافوں اور کمیوں کو ساتھ اِن لائن دکھائیں"
-            button: "HTML"
-          side_by_side:
-            title: "پیش کیے گیے نتیجہ کے اختلافات ساتھ ساتھ دکھائیں"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "رَا سورس کے اختلافات ساتھ ساتھ دکھائیں"
-            button: "رَا"
+          content: "مواد"
+          raw: "رَا"
       raw_email:
         displays:
           raw:
@@ -4862,6 +4851,7 @@ ur:
     category:
       none: "(کوئی زمرہ نہیں)"
       all: "تمام زمرہ جات"
+      choose: "زمرہ…"
       edit: "ترمیم"
       edit_title: "اس زمرے میں ترمیم"
       edit_dialog_title: "ترمیم: %{categoryName}"
@@ -4953,9 +4943,6 @@ ur:
       no_description: "براہ مہربانی اس زمرہ کی تفصیل شامل کریں۔"
       change_in_category_topic: "تفصیل میں ترمیم کریں"
       latest_topics: "تازہ ترین ٹاپک"
-      description_updated: "تفصیل اپ ڈیٹ ہو گئی"
-      description_expand: "مزید دکھائیں"
-      description_collapse: "کم دکھائیں"
       already_used: "یہ رنگ دوسرے زمرہ کیلیے استعمال ہو چکا ہے۔"
       color_palette: "رنگوں کا مجموعہ"
       security: "سیکورٹی"
@@ -6005,6 +5992,48 @@ ur:
             bookmarks: "%{category} میں موضوعات ان دہجیوں کے بغیر جنہیں آپ نے بک مارک کیا"
             default: "%{filter} موضوعات %{category} میں بغیر دہجیوں کے"
         categories: "تمام زمرہ جات"
+    command_center:
+      clear_input: "تلاش صاف کریں"
+      back_to_parent: "واپس"
+      groups:
+        recent: "حالیہ"
+        navigation: "نیویگیشن"
+        user: "اکاؤنٹ"
+        categories: "زمرہ جات"
+        tags: "ٹیگز"
+        users: "اراکین"
+        groups: "گروپس"
+        topics: "موضوعات"
+        admin: "منتظم"
+        reports: "گزارشات"
+        admin_settings: "سائٹ کی ترتیبات"
+        search: "تلاش"
+      scopes:
+        admin: "منتظم"
+      actions:
+        insert_link: "رابطہ داخل کریں"
+        create_topic: "نیا موضوع"
+        edit_category: "زمرہ ترمیم کریں"
+        log_out: "لاگ آُوٹ"
+        reply_to_topic: "موضوع کو جواب"
+        bookmark_topic: "موضوع کو بک مارک کریں"
+        edit_topic_bookmark: "موضوع کے بک مارک میں ترمیم کریں"
+        share_topic: "موضوع کا اشتراک کریں"
+        tracking_watching: "دیکھنا"
+        tracking_tracking: "ٹریک کرنا"
+        tracking_regular: "معتبر"
+        tracking_muted: "خاموش"
+      subtitles:
+        category: "زُمرَہ"
+        tag: "ٹیگ"
+        user: "رکن"
+        group: "گروپ"
+        command: "کمانڈ"
+        admin_page: "منتظم"
+        admin_theme: "تھیم"
+        admin_report: "گزارش"
+        admin_upcoming_change: "آنے والی تبدیلی"
+        active: "فعال"
   admin_js:
     type_to_filter: "کو فلٹر کرنے کے لیے ٹائپ کریں…"
     settings: "ترتیبات"
@@ -6363,9 +6392,6 @@ ur:
         trust_levels:
           title: "فعالیت کے درجات"
           header_description: "فعالیت کے درجہ کی ترتیبات آپ کو اپنی کمیونٹی کے ترقی کے نظام کے تقاضوں اور اطلاعات کو ٹھیک کرنے کی اجازت دیتی ہیں، جو اراکین کو خود بخود اعلیٰ فعالیت کے درجہ پر ترقی دیتی ہے کیونکہ وہ آپ کے فورم کے ساتھ مستقل، مثبت مشغولیت کا مظاہرہ کرتے ہیں۔"
-        user_api:
-          title: "یُوزَر API"
-          header_description: "تعین کریں کہ کون سے صارفین کا مجموعہ API تک رسائی حاصل کر سکتے ہیں، نیز کن اسکوپس کی اجازت ہے۔"
         group_permissions:
           title: "گروپ کی اجازتیں"
           header_description: "تمام گروپ پر مبنی ایپ کی اجازتوں کی تنظیم یہاں کی جاتی ہیں، جو Discourse کی مختلف خصوصیات تک رسائی کا تعین کرتی ہیں"
@@ -6500,9 +6526,6 @@ ur:
             server_settings:
               title: "سرور کی ترتیبات"
               header_description: "ان ای میلز کے لیے ترتیبات بنائیں جو آپ کے اراکین کو بھیجی جاتی ہیں۔"
-            preview_summary:
-              title: "خلاصے کی جھلک دیکھیں"
-              header_description: "غیر فعال اراکین کو بھیجی گئی خلاصہ کی ای میلز کے مواد کا جائزہ لیں"
             advanced_test:
               title: "اعلی درجے کی جانچ"
               header_description: "دیکھیں کہ Discourse کے عمل کو ای میلز کیسے موصول ہوئیں"
@@ -6554,7 +6577,6 @@ ur:
           header_description: "اضافی سہولتیں نئی خصوصیات کے ذریعے آپ کی کمیونٹی کو بہتر بناتی ہیں۔ ذیل میں پہلے سے نصب شدہ اور اپنی مرضی کی سہولتیں درج ہیں"
         api_keys:
           title: "رسائی کی کنجیاں"
-          header_description: "رسائی کی کنجیوں کا فیچر آپ کو Discourse کے ساتھ نتھی کرتا ہے اور Discourse کو دوسرے نظاموں کے ساتھ محفوظ طریقے سے جوڑنے اور کام خودکار بنانے کی سہولت دیتا ہے۔ منتظمین مخصوص اختیارات کے ساتھ کنجیاں بنا سکتے ہیں تاکہ وسائل اور حساس معلومات تک رسائی کو قابو میں رکھا جا سکے۔ یہ اختیارات کام کرنے کی صلاحیت کو محدود کرتی ہیں اور سیکیورٹی کو مزید بہتر بناتی ہیں"
           keywords: "رسائی کوڈ/اختیارات"
         webhooks:
           title: "ویب ہکس"
@@ -6694,7 +6716,7 @@ ur:
             trust_level_pipeline:
               title: "فعالیت کے درجات کا کھاتہ"
               trust_levels:
-                "0": "نوارد"
+                "0": "نووارد"
                 "1": "آشنا"
                 "2": "معتمد"
                 "3": "معتبر"
@@ -7015,19 +7037,20 @@ ur:
         no_custom_groups: "ایک نیا \"اپنی مرضی کا\" گروپ بنائیں"
       api_keys:
         title: "اے پی آئی کلیدیں"
-        description: "The API keys feature lets you securely integrate Discourse with external systems and automate actions. Admins can create keys with specific scopes to control access to resources and sensitive data. Scopes limit functionality, ensuring enhanced security."
         add: "اے پی آئی کلید شامل کریں"
         edit: "ترمیم کریں"
         save: "محفوظ کریں"
         cancel: "منسوخ"
         continue: "جاری رکھی"
-        copy_key: "کاپی"
         back: "اے پی آئی کلیدیں پر واپس جائیں"
         revoke: "منسوخ کریں"
         undo_revoke: "منسوخی واپس لیں"
         revoked: "منسوخ"
         delete: مستقل طور پر حذف کریں
         no_api_keys: "ابھی تک آپ نے کوئی اے پی آئی کلید نہیں بنائی"
+        ip_access:
+          any: "کوئی بھی"
+          restricted: "محدود"
       api:
         generate_master: "ماسٹر API کِی تخلیق کریں"
         none: "کوئی فعال API کیز اِس وقت موجود نہیں ہیں۔"
@@ -7056,16 +7079,20 @@ ur:
         single_user: "اکیلا رکن"
         user_placeholder: رکن نام درج کریں۔
         description_placeholder: اس چابی کو کس کام کے لیے استعمال کیا جائے گا؟
+        ip:
+          site: "سائٹ ڈیفالٹ"
+          default_label: "سائٹ ڈیفالٹ:"
         save: محفوظ کریں
-        new_key: نئی API چابی
         revoked: منسوخ
+        expires: میعاد ختم
+        expired: میعاد ختم ہوگئی
+        never_expires: کبھی نہیں
+        expiry:
+          title: میعاد ختم
+          never: کبھی نہیں
         delete: مستقل طور پر حذف کریں
-        not_shown_again: یہ چابی دوبارہ نہیں دکھائی جائے گی۔ یقینی بنائیں کہ آپ جاری رکھنے سے پہلے ایک کاپی کرلیں۔
         continue: جاری رکھی
         scopes:
-          description: |
-            اسکوپس استعمال کرتے وقت، آپ API چابی کو اختتامی پوائنٹس کے مخصوص سیٹ تک محدود کر سکتے ہیں۔
-            آپ یہ بھی وضاحت کر سکتے ہیں کہ کن پیرامیٹرز کی اجازت ہوگی۔ متعدد اقدار کو الگ کرنے کے لیے کوما استعمال کریں۔
           title: اسکوپس
           one_or_more: کم از کم ایک دائرہ کار منتخب کرنا ضروری۔
           granular: دانے دار
@@ -7435,20 +7462,15 @@ ur:
             title: "مزید اختیارات"
         themes_and_components:
           breadcrumb_title: "مرضی کے مطابق بنائیں"
-          install: "انسٹال"
           theme_site_settings:
             title: "سائٹ تھیم کی ترتیبات"
           themes:
             title: "تِھیمز"
-            themes_intro: "شروع کرنے کے لیے ایک نئی تھیم انسٹال کریں، یا ان وسائل کا استعمال کرتے ہوئے شروع سے اپنی تخلیق کریں۔"
-            new_theme: "نئی تھیم"
             back: "تھیمز پر واپسی"
             install: "انسٹال"
           components:
             title: "اجزاء"
             description: "تبدیلیاں جو آپ کے فورم کے ڈیزائن کے سطحی عناصر کو تبدیل، یا اضافی فرنٹ اینڈ خصوصیات شامل کرتی ہیں۔"
-            components_intro: "شروع کرنے کے لیے ایک نیا جزو انسٹال کریں، یا ان وسائل کا استعمال کرتے ہوئے شروع سے اپنا تخلیق کریں۔"
-            new_component: "نیا جزو"
             back: "اجزاء پر واپسی"
             install: "انسٹال"
             name: "نام"
@@ -7636,7 +7658,6 @@ ur:
         install: "انسٹال"
         delete: "حذف کریں"
         delete_confirm: 'کیا آپ واقعی "%{theme_name}" مٹانا چاہتے ہیں؟'
-        bulk_delete: "کیا آپ پر یقین ہیں؟"
         color: "رنگ"
         opacity: "دھندلاپن"
         copy: "نقل"
@@ -7675,9 +7696,6 @@ ur:
           themes_intro: " شروعات کیلئے، ایک موجودہ تھیم منتخب کریں یا ایک نئی انسٹال کریں"
           themes_intro_new: "شروع کرنے کے لیے ایک نئی تھیم انسٹال کریں، یا ان وسائل کا استعمال کرتے ہوئے ابتداء سے اپنی تخلیق کریں۔"
           components_intro_new: "شروع کرنے کے لیے ایک نیا جزو انسٹال کریں، یا ان وسائل کا استعمال کرتے ہوئے شروع سے اپنا تخلیق کریں۔"
-          beginners_guide_title: "Discourse تِھیمز کا استعمال کرنے کیلئے ابتدائی رہنمائی"
-          developers_guide_title: "Discourse تِھیمز کیلئے ڈویلپر رہنمائی"
-          browse_themes: "کمیونٹی تِھیمز دیکھیں"
           install_more_themes: "مزید تھیمز انسٹال کریں"
           customize_desc: "مرضی کے مطابق بنائیں:"
           title: "تِھیمز"
@@ -7729,16 +7747,9 @@ ur:
           setting_was_saved: "تھیم کی سیٹنگ محفوظ ہو گئی"
           inactive_components: "غیر استعمال شدہ کمپنَینٹ:"
           cancel: "منسوخ"
-          broken_theme_tooltip: "اِس تِھیم کے CSS، HTML یا YAML میں غلطیاں موجود ہیں"
           broken_theme: "خراب تھیم کو غیر فعال کریں"
-          disabled_component_tooltip: "یہ کمپنَینٹ غیر فعال کردیا گیا ہے"
-          default_theme_tooltip: "یہ تِھیم سائٹ کی ڈیفالٹ تِھیم ہے"
           updates_available_tooltip: "اِس تِھیم کیلئے اَپ ڈیٹس دستیاب ہیں۔"
           update_available: "اپ ڈیٹ کی ضرورت ہے"
-          and_x_more:
-            one: "اور %{count} مزید۔"
-            other: "اور %{count} مزید۔"
-          collapse: بند کریں
           uploads: "اَپ لوڈز"
           no_uploads: "آپ اپنی تِھیم کے ساتھ منسلک اثاثے، جیسے کہ فونٹ اور تصاویر، اَپ لوڈ کر سکتے ہیں"
           add_upload: "اَپ لوڈ شامل کریں"
@@ -7833,6 +7844,7 @@ ur:
           footer:
             text: "فوٹر"
             title: "بنیادی HTML صفحہ کے نچلے حصے میں پیش کیا جانا ہے۔"
+          email: "ای میل"
           embedded_scss:
             text: "اَیمبَیڈ کیا ہوا CSS"
           color_definitions:
@@ -7947,7 +7959,6 @@ ur:
         settings: "ترتیبات"
         templates: "ٹَیمپلیٹ"
         templates_title: "ای میل کے سانچے"
-        preview_digest: "خلاصے کی جھلک دیکھیں"
         advanced_test:
           title: "اعلی درجے کی جانچ"
           desc: "ملاحظہ کریں کہ کس طرح ڈِسکورس موصول ای میلز کو پراسس کرتا ہے۔ ای میل کو صحیح پراسس کرنے کے قابل ہونے کیلئے، براہ مہربانی پورے اصل ای میل پیغام کو نیچے پیسٹ کریں۔"
@@ -7973,7 +7984,10 @@ ur:
         send_test: "ٹیسٹ ای میل بھیجیں"
         sent_test: "بھیج دی گئی!"
         delivery_method: "طریقۂ ترسیل"
-        preview_digest_desc: "غیر فعال اراکین کو بھیجے گئے ڈائجسٹ اِی میلز کے متن کا مشاہدہ کریں۔"
+        preview_types:
+          digest: "Summary"
+        preview_default_theme: "سائٹ ڈیفالٹ"
+        preview_subject: "مضمون"
         refresh: "رِیفریش"
         send_digest_label: "اس رِزَلٹ کو بھیجیں:"
         send_digest: "بھیجیں"
@@ -7983,7 +7997,6 @@ ur:
         text: "ٹَیکسٹ"
         html_preview: "ای میل مواد کی جھلک دیکھیں"
         last_seen_user: "آخری بار دیکھا گیا صارف:"
-        no_result: "ڈائجسٹ کیلئے کوئی نتائج نہیں پائے گئے۔"
         reply_key: "جواب دینے کی کلید"
         post_link_with_smtp: "دھاگے اور SMTP کی تفصیلات"
         skipped_reason: "وجہ کو چھوڑیں"
@@ -8061,11 +8074,12 @@ ur:
           details: "تفصیلات"
           previous_value: "پچھلی"
           new_value: "نئی"
-          show: "دکھائیں"
           modal_title: "تفصیلات"
           no_previous: "کوئی پچھلی وَیلیو نہیں ہے۔"
           deleted: "کوئی نئی قدر نہیں۔ اِنْدِراج مٹادیا گیا۔"
           filter_date_time: "تاریخ اور وقت کو فلٹر کریں"
+          api_key_allowed_ips_default: "سائٹ ڈیفالٹ"
+          api_key_allowed_ips_none: "کوئی نہیں"
           actions:
             permanently_delete_post_revisions: "دھاگے کی نظرثانییوں کو مستقل طور پر مٹائیں"
             delete_user: "صارف کو حذف کریں"
@@ -8312,6 +8326,16 @@ ur:
               type: "اسٹرنگ"
         preview_modal:
           title: "سانچہ دیکھیں"
+        tabs:
+          template: "سانچہ"
+          translations: "ترجمہ"
+        translations:
+          kinds:
+            label: "عنوان"
+            description: "تفصیل"
+            choice: "اختيار"
+          save: "ترجمہ محفوظ"
+          preview: "جھلک دیکھیں"
         field_placeholders:
           validations: "یہاں توثیق درج کریں"
           id: "آئی-ڈی"
@@ -8332,6 +8356,10 @@ ur:
         help: "ڈِیبَگ مقاصد کیلئے اِس آلے کو استعمال کر کہ ایک صارف کے اکاؤنٹ کی نقالی کریں۔ کام ختم ہونے کے بعد آپ کے ایک دفعہ لاگ آؤٹ کرنا ہو گا۔"
         not_found: "یہ صارف نہیں تلاش کیا جا سکا۔"
         invalid: "معذرت، آپ اِس صارف کی نقالی نہیں کرسکتے۔"
+      bot_roles:
+        timeframe:
+          custom: "حسب ضرورت تاریخ اور وقت"
+          forever: "ہمیشہ کیلئے"
       users:
         title: "اراکین"
         description: "صارفین کو دیکھیں اور منظم کریں۔"
@@ -8474,7 +8502,6 @@ ur:
         admin: "منتظم؟"
         suspended: "معطل کردہ؟"
         staged: "عارضی؟"
-        show_admin_profile: "منتظم"
         manage_user: "صارف کا نظم کریں"
         show_public_profile: "پبلک پروفائل دکھائیں"
         action_logs: "عوامل کے لاگز"
@@ -8620,10 +8647,7 @@ ur:
         confirm_cancel_penalty: "کیا آپ واقعی جرمانہ رد کرنا چاہتے ہیں؟"
         trust_level_2_users: "فعالیت کے درجہ 2 پہ اراکین"
         trust_level_3_requirements: "فعالیت کے درجہ 3 تقاضے"
-        trust_level_locked_tip: "فعالیت کا درجہ مقفل ہے، سسٹم رکن کو فروغ یا تنزلی نہیں کرے گا"
-        trust_level_unlocked_tip: "فعالیت کا درجہ غیر مقفل ہے، سسٹم رکن کو فروغ یا تنزلی کر سکتا ہے۔"
-        lock_trust_level: "فعالیت کا درجہ بند"
-        unlock_trust_level: "فعالیت کا درجہ کھولیں"
+        trust_level_automatic: "خود کار طریقے سے"
         silenced_count: "خاموش"
         suspended_count: "معطل کردہ"
         last_six_months: "گزشتہ 6 ماہ"
@@ -8732,6 +8756,7 @@ ur:
         not_found: "ترتیبات نہیں ملیں"
       site_settings:
         title: "سائٹ کی ترتیبات"
+        no_category: "کوئی زمرہ نہیں"
         depends_on_values_notice:
           one: "یہ ترتیب صرف اس وقت لاگو ہوتی ہیں جب %{dependencyLinks} کو مطابقت پذیر قدر پر سیٹ کیا گیا ہو۔"
           other: "یہ ترتیب صرف اس وقت لاگو ہوتی ہے جب %{dependencyLinks} کو مطابقت پذیر اقدار پر سیٹ کیا گیا ہو۔"
@@ -8750,6 +8775,36 @@ ur:
             label: "ایموجی شامل کریں"
         nav_title: "ترتیبات"
         no_results: "کوئی نتائج نہیں پائے گئے۔"
+        sections:
+          ungrouped: "دیگر"
+        units:
+          days:
+            one: "دن"
+            other: "دن"
+          hours:
+            one: "گھنٹہ"
+            other: "گھنٹے"
+          minutes:
+            one: "منٹ"
+            other: "منٹ"
+          months:
+            one: "ماہ"
+            other: "مہینے"
+          percent:
+            one: "فیصد"
+            other: "فیصد"
+          posts:
+            one: "دھاگہ"
+            other: "پوسٹ`"
+          tags:
+            one: "ٹیگ"
+            other: "ٹیگز"
+          topics:
+            one: "موضوع"
+            other: "موضوعات"
+          users:
+            one: "رکن"
+            other: "اراکین"
         clear_filter: "صاف کریں"
         add_url: "URL شامل کریں"
         add_host: "ہَوسٹ شامل کریں"
@@ -8808,6 +8863,8 @@ ur:
           modal_no: "نہیں، صرف آگے بڑھتے ہوئے تبدیلی کا اطلاق کریں"
         simple_list:
           add_item: "آئٹم شامل کریں…"
+        ip_address_list:
+          remove_entry: "%{entry} ہٹائیں"
         json_schema:
           edit: ایڈیٹر لانچ کریں
           modal_title: "%{name}میں ترمیم"

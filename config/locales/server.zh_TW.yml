@@ -528,7 +528,6 @@ zh_TW:
   removed_direct_reply_full_quotes: "已自動移除對整個上一個貼文的引用。"
   watched_words_auto_tag: "自動加上標籤的主題"
   create_pm_on_existing_topic: "抱歉，您無法在既有主題中建立私人訊息。"
-  slow_mode_enabled: "此主題目前處於慢速模式。"
   just_posted_that: "與您最近發布的內容過于相似"
   invalid_characters: "含有無效字元"
   is_invalid: "語意似乎不清楚，這是完整的句子嗎？"
@@ -659,20 +658,6 @@ zh_TW:
       body: |
         您加入 @%{group_name} 的申請已獲接受，現在您已是成員。
   education:
-    until_posts:
-      other: "%{count} 篇貼文"
-    "new-topic": |
-      感謝您為 %{site_name} 做出貢獻！
-
-      發布前，請選擇一個分類或標籤，將此主題與相關討論歸在一起，方便其他人找到。
-
-      如需更多參與社群的提示與建議，請[查看我們的社群準則](%{base_path}/guidelines)。
-    "new-reply": |
-      感謝您為 %{site_name} 做出貢獻！
-
-      請記得，我們都是真實的人。請善待其他社群成員。
-
-      如需更多參與社群的提示與建議，請[查看我們的社群準則](%{base_path}/guidelines)。
     dominating_topic: 您在此主題中已發布許多內容！也請考慮讓其他人有參與的機會。
     get_a_room:
       other: 您已回覆 @%{reply_username} %{count} 次，知道也可以改傳私人訊息給對方嗎？
@@ -689,6 +674,8 @@ zh_TW:
         category_id: "分類"
       post:
         raw: "正文"
+      post_localization:
+        raw: "內文"
       user_profile:
         bio_raw: "自我介紹"
       user:
@@ -790,6 +777,9 @@ zh_TW:
             base:
               too_many_sidebar_urls: "最多允許 %{limit} 筆記錄，但收到 %{count} 筆。"
         api_key:
+          attributes:
+            expires_at:
+              in_the_past: "必須是未來的時間。"
           base:
             at_least_one_granular_scope: "至少必須選擇一項"
             read_only_scope: "必須是全域讀取範圍"
@@ -822,8 +812,6 @@ zh_TW:
     invalid_date: "日期格式無效，請使用 YYYY-MM-DD"
   category:
     topic_prefix: "關于“%{category}”分類"
-    replace_paragraph: "（將第一段替換為新分類的簡要說明。此指導將顯示在分類選擇區域中，因此請盡量將其保持在 200 個字符以內。）"
-    post_template: "%{replace_paragraph}\n\n請使用以下段落提供更完整的說明，或訂定分類指南或規則：\n\n- 為什麼大家應該使用此分類？它的用途是什麼？\n\n- 它與我們現有的其他分類究竟有何不同？\n\n- 此分類中的主題通常應包含哪些內容？\n\n- 我們需要這個分類嗎？能否與其他分類或子分類合併？"
     errors:
       not_found: "找不到分類！"
       self_lockout: "你即將變更分類權限，且這項變更會移除你自己的存取權。確定要繼續嗎？"
@@ -1152,32 +1140,16 @@ zh_TW:
     title: "已更新電子郵件偏好設置！"
     description: "已更新 <b>%{email}</b> 的電子郵件偏好設定。若要變更電子郵件設定，請<a href='%{url}'>前往您的使用者偏好設定</a>。"
     topic_description: "要重新訂閱%{link}，請使用主題底部或右側的通知控件。"
-    private_topic_description: "要重新訂閱，請使用主題底部或右側的通知控件。"
   uploads:
     marked_insecure_from_theme_component_reason: "佈景主題元件中使用的上傳項目"
   unsubscribe:
     unsubscribe: "退訂"
-    stop_watching_topic: "停止關注此主題，%{link}"
-    mute_topic: "將此主題的所有通知設為免打擾，%{link}"
     unwatch_category: "停止關注%{category}中的所有主題"
-    mailing_list_mode: "關閉郵寄名單模式"
     all: "不要傳送任何來自 %{sitename} 的郵件給我"
     different_user_description: "您當前登錄的使用者與我們通過電子郵件聯系的使用者不同。請退出，或進入匿名模式，然后重試。"
     not_found_description: "抱歉，我們找不到該訂閱。您電子郵件中的連結可能太舊而且已過期。"
     user_not_found_description: "抱歉，我們找不到此訂閱的使用者。您可能正嘗試取消訂閱一個已不存在的帳號。"
     log_out: "退出"
-    submit: "保存偏好設置"
-    digest_frequency:
-      title: "您將%{frequency}接收總結電子郵件"
-      never_title: "您目前不會收到摘要電子郵件"
-      select_title: "將接收總結電子郵件的頻率設為："
-      never: "從不"
-      every_30_minutes: "每 30 分鐘"
-      every_hour: "每小時"
-      daily: "每天"
-      weekly: "每周"
-      every_month: "每月"
-      every_six_months: "每六個月"
   calendar_subscriptions:
     application_name: "行事曆訂閱"
     bookmarks_feed_name: "%{site_title}－書籤提醒"
@@ -1730,7 +1702,6 @@ zh_TW:
       ram: "您的服務器運行的總內存不足 1 GB。建議使用至少 1 GB 的內存。"
       github_onebox_backoff: "GitHub 正在對伺服器套用速率限制，因此在限制重設前，GitHub 連結可能無法顯示預覽。設定 {{setting:github_onebox_access_tokens}} 可大幅提高上限。"
       s3_cdn: '伺服器已設定將檔案上傳至 S3，但未設定 S3 CDN。這可能導致高昂的 S3 費用及較慢的網站效能。<a href="https://meta.discourse.org/t/-/148916" target="_blank">請參閱「使用物件儲存空間上傳」以瞭解詳情</a>。'
-      image_magick: '服務器被配置為創建大圖片縮略圖，但是未安裝 ImageMagick。使用您喜愛的軟件包管理器安裝 ImageMagick 或<a href="https://www.imagemagick.org/script/download.php" target="_blank">下載最新版</a>。'
       failing_emails: '%{num_failed_jobs} 個電子郵件作業失敗。請檢查您的 app.yml 并確保郵件服務器設置正確。<a href="%{base_path}/sidekiq/retries" target="_blank">在 Sidekiq 中查看失敗的作業</a>。'
       subfolder_ends_in_slash: "您的子目錄設置不正確；DISCOURSE_RELATIVE_URL_ROOT 以斜杠結尾。"
       translation_overrides: "您的部分翻譯覆寫已過期。請檢查<a href='%{base_path}/admin/customize/site_texts?outdated=true'>文字自訂內容</a>。"
@@ -1798,7 +1769,6 @@ zh_TW:
     allow_duplicate_topic_titles: "允許有相同或重復標題的主題。"
     allow_duplicate_topic_titles_category: "若分類不同，允許主題使用完全相同的重複標題。必須停用 {{setting:allow_duplicate_topic_titles}}。"
     unique_posts_mins: "使用者可以再次發布相同內容的貼文前需要等待的分鐘數"
-    educate_until_posts: "當使用者開始輸入他們的前幾 (n) 個新貼文時，在編輯器中顯示彈出式新使用者教育面板。"
     title: "此網站的名稱。所有訪客（包括匿名使用者）都能看到。請注意，變更此標題可能會向 PWA 使用者顯示提示，要求他們更新或解除安裝應用程式。"
     site_description: "用一句話描述此網站。所有訪客（包括匿名使用者）都能看到。"
     short_site_description: "以幾個字提供簡短說明。所有訪客（包括匿名使用者）都能看到。"
@@ -1838,7 +1808,6 @@ zh_TW:
     block_onebox_on_redirect: "避免為會重新導向的頁面 URL 產生 Onebox。此設定會停止為任何重新導向至其他目的地的 URL 建立視覺卡片（Onebox），確保優先處理直接且不重新導向的 URL。"
     allowed_inline_onebox_domains: "如果在沒有標題的情況下連結，將以微型形式進行 Onebox 處理的網域列表"
     enable_inline_onebox_on_all_domains: "忽略 {{setting:allowed_inline_onebox_domains}} 網站設定，允許所有網域使用行內 Onebox。"
-    onebox_locale: "傳送給 Onebox 提供者的語言區域。若留空，將使用預設語言區域"
     force_custom_user_agent_hosts: "所有請求都要使用自訂 Onebox 使用者代理的主機。（對依使用者代理限制存取的主機特別有用。）"
     max_oneboxes_per_post: "設定一篇貼文可包含的 Onebox 數量上限。Onebox 會在貼文中提供連結內容的預覽。"
     facebook_app_access_token: "由 Facebook 應用程式 ID 與密鑰產生的權杖，用於產生 Instagram Onebox。"
@@ -2150,7 +2119,6 @@ zh_TW:
     composer_media_optimization_image_resize_dimensions_threshold: "觸發用戶端調整尺寸的圖片寬度下限"
     composer_media_optimization_image_resize_width_target: "寬度大於 {{setting:composer_media_optimization_image_resize_dimensions_threshold}} 的圖片會調整為此寬度。此值必須大於或等於 {{setting:composer_media_optimization_image_resize_dimensions_threshold}}。"
     composer_media_optimization_image_encode_quality: "重新編碼程序使用的 JPG 編碼品質。"
-    composer_media_optimization_image_convert_enabled: "啟用上傳前在用戶端轉換 JXL、HEIC 與動畫 GIF 圖片。JXL 與 HEIC 會轉換為 JPEG；大於門檻的動畫 GIF 會轉換為動畫 WEBP。"
     composer_media_optimization_gif_conversion_threshold: "觸發用戶端轉換為動畫 WEBP 的 GIF 檔案大小下限（位元組）。"
     video_conversion_enabled: "啟用上傳影片檔案的影片轉換，讓影片可轉換為與網頁相容的格式。"
     video_conversion_service: "用於處理上傳影片的影片轉換服務。"
@@ -2599,7 +2567,6 @@ zh_TW:
     allow_changing_staged_user_tracking: "允許管理員變更暫存使用者的分類與標籤通知偏好設定。"
     use_email_for_username_and_name_suggestions: "使用電子郵件地址的第一部分建議使用者名稱與姓名。警告：這可能讓惡意人士更容易推測成員的電子郵件地址（因為許多人使用 `gmail.com` 等常見電子郵件提供者）。"
     use_name_for_username_suggestions: "在 SSO 與 OAuth 註冊流程中建議使用者名稱時，使用使用者的全名。"
-    suggest_weekends_in_date_pickers: "在日期選擇器建議中包含週末（星期六與星期日；若您只在平日星期一至星期五使用 Discourse，請停用）。"
     show_bottom_topic_map: "主題有 10 則以上回覆時，在主題底部顯示主題地圖。"
     show_topic_map_in_topics_without_replies: "即使主題沒有回覆，也顯示主題地圖。"
     enable_site_owner_onboarding: "在首頁向新管理員顯示面板，協助他們開始使用。重新啟用此設定可再次查看入門步驟。"
@@ -2618,7 +2585,6 @@ zh_TW:
     show_preview_for_form_templates: "啟用表單範本功能的預覽"
     lazy_load_categories_groups: "只為這些群組的使用者延遲載入分類資訊。可提升具有大量分類之網站的效能。"
     enable_auto_grid_images: "在編輯器中上傳 3 張以上圖片時，自動使用 [grid] 標籤包住圖片。"
-    enable_new_checkbox_style: "啟用重新設計的 FormKit 核取方塊樣式。"
     enable_composer_redesign: "啟用重新設計的編輯器。"
     prioritize_recently_used_tags: "建立或編輯主題並新增標籤時，在論壇最熱門標籤之前，先於清單頂端顯示成員最近在自己主題中使用的標籤。"
     experimental_impersonation_time_limit_minutes: "模擬身分工作階段自動結束前的持續時間。"
@@ -2633,7 +2599,6 @@ zh_TW:
     default_composition_mode: "設定社群編輯器的預設模式。豐富文字模式為多數使用者提供較現代且熟悉的撰寫體驗；Markdown 模式則可能適合技術性較高的使用者。成員可使用編輯器工具列中的切換按鈕在模式間切換。"
     reviewable_ui_refresh: "可在審核佇列中使用實驗性新版介面的群組。"
     content_localization_enabled: "依使用者的瀏覽器或使用者語言偏好顯示在地化內容。這類內容可能包括分類、標籤、貼文與主題。支援的語言區域設定於 {{setting:content_localization_supported_locales}}。"
-    content_localization_supported_locales: "使用者內容可翻譯成的支援語言區域清單。網站預設語言區域一律包含。需要 {{setting:content_localization_enabled}}。"
     content_localization_allowed_groups: "允許更新在地化內容的群組。需要 {{setting:content_localization_enabled}}。"
     content_localization_language_switcher: "在標頭顯示語言切換器，讓訪客在 Discourse 與使用者貢獻內容的翻譯版本間切換。使用 {{setting:content_localization_supported_locales}} 中定義的語言"
     content_localization_crawler_param: "啟用 {{setting:content_localization_enabled}} 與 {{setting:set_locale_from_param}} 時，向網路爬蟲提供在地化內容。支援語言區域清單定義於 {{setting:content_localization_supported_locales}}。"
@@ -2664,11 +2629,7 @@ zh_TW:
     nested_replies_max_depth: "串接回覆的最大視覺巢狀深度。超過此深度的貼文會顯示「繼續此討論串」連結。"
     nested_replies_stats_maintenance_enabled: "即使停用巢狀回覆，仍維護巢狀回覆統計資料。"
     nested_replies_cap_nesting_depth: "將回覆巢狀深度限制在最大視覺深度。啟用後，對最深層級的回覆會重新指定為同層項目，而非子項目。"
-    enable_new_defaults_for_trust_level_3_requirements: "我們已更新信任等級 3 的預設要求，使其更適合大型活躍社群的成員。如果您先前已覆寫這些設定，此即將推出的變更不會產生影響。"
-    floating_dismiss_topics_on_mobile: "在行動版主題清單上顯示浮動的「解除……」按鈕，以方便存取並釋放主題清單頂端空間"
     rename_faq_to_guidelines: "此變更會將 FAQ 頁面重新命名為「準則」。FAQ 頁面仍可透過 /faq 存取。{{setting:faq_url}} 設定的運作方式維持不變。"
-    enable_simplified_category_creation: "啟用選項較少、介面更簡潔的簡化分類建立流程。"
-    reporting_improvements: "改善 Discourse 管理員報告的導覽、設計與可用性。"
     modernize_foundation_theme: "此變更會調整 Discourse 中 Foundation 佈景主題的設計。"
     enable_horizon_high_context_topic_cards: "在 Horizon 佈景主題中顯示資訊更豐富的主題卡片，包括主題摘錄、標籤及外掛程式擴充資訊。"
     granular_anonymous_and_logged_in_groups_permissions: "讓依群組設定的網站設定權限將「everyone」視為「所有已登入使用者」，並啟用新的「anonymous_users」與「logged_in_users」虛擬群組，讓管理員能明確指定匿名訪客及已驗證使用者。"
@@ -3263,6 +3224,16 @@ zh_TW:
       （若您*並未*要求下載此檔案，請務必提高警覺——可能有人擁有您網站的管理員存取權限。）
     no_token: |
       很抱歉，此備份下載連結已被使用或已過期。
+  bot_roles:
+    timeframes:
+      forever: "永久"
+    confirm:
+      grant: "授予管理員權限"
+      cancel: "取消"
+    audit:
+      active: "啟用"
+      revoked: "已撤消"
+      expired: "已過期"
   admin_confirmation_mailer:
     title: "管理員確認"
     subject_template: "[%{email_prefix}] 確認新管理員帳號"
@@ -3333,6 +3304,9 @@ zh_TW:
     spam: "您的貼文被檢舉為**垃圾資訊**：社群認為它是廣告，像是在過度地推廣著什么，而不是預期中與主題有關的內容。"
     notify_moderators: "您的貼文被檢舉為**需要版主注意**：社群認為貼文需要管理人員手動干預。"
     needs_approval: "您的貼文被檢舉並**等待核准**：系統已自動將其排入工作人員審核佇列，以確認是否符合[我們的社群準則](%{base_path}/guidelines)。"
+    removal:
+      chat_message: "聊天消息"
+      comment: "留言"
     responder:
       off_topic: "此貼文被檢舉為**離題**：社群認為依目前標題與第一篇貼文所定義的主題而言，此內容並不合適。"
       inappropriate: "此貼文被檢舉為**不當內容**：社群認為其具有冒犯性、辱罵性、仇恨行為，或違反[我們的社群準則](%{base_path}/guidelines)。"
@@ -4035,6 +4009,7 @@ zh_TW:
     reached_limit:
       other: "提醒您：我們每天最多寄送 %{count} 封電子郵件。請前往網站查看可能被暫緩寄送的郵件。"
     in_reply_to: "回復給"
+    header_instructions_closed: "此主題已關閉."
     reply_by_email: "[訪問主題](%{base_url}%{url})或者回復此電子郵件以進行回復。"
     reply_by_email_pm: "[訪問消息](%{base_url}%{url})或者回復此電子郵件以回復 %{participants}。"
     reply_by_email_button_only: "[造訪主題](%{base_url}%{url})"
@@ -4582,7 +4557,6 @@ zh_TW:
     file_missing: "抱歉，您必須提供要上傳的文件。"
     empty: "抱歉，您提供的文件是空的。"
     failed: "抱歉，上傳失敗。請再試一次。"
-    png_to_jpg_conversion_failure_message: "從 PNG 轉換為 JPG 時出錯。"
     optimize_failure_message: "最佳化上傳圖片時發生錯誤。"
     download_failure: "從外部提供者下載檔案失敗。"
     size_mismatch_failure: "上傳到 S3 的文件大小與外部上傳文件的預期大小不匹配。%{additional_detail}"
@@ -5154,13 +5128,6 @@ zh_TW:
                 label: "注冊"
               invite_only:
                 label: "僅限邀請"
-          must_approve_users:
-            description: "是否要批準成員帳號？"
-            choices:
-              "no":
-                label: "否，新成員可以立即加入"
-              "yes":
-                label: "是，新成員必須經過版主批準"
   search_logs:
     graph_title: "搜尋計數"
   onebox:

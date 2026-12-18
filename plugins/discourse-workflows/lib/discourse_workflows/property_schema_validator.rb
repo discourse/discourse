@@ -85,6 +85,7 @@ module DiscourseWorkflows
       filterable
       height
       lang
+      load_selected_option
       name_property
       none
       none_label_field
@@ -93,6 +94,7 @@ module DiscourseWorkflows
       set_from_option
       resets
       signature_parameters
+      tags
       value_property
     ].freeze
 
@@ -118,6 +120,7 @@ module DiscourseWorkflows
       filter_query
       group_select
       icon
+      liquid
       multi_combo_box
       multi_input
       notice

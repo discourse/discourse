@@ -338,6 +338,12 @@ zh_TW:
           keyboard_gate_description: "在手機上顯示快捷鍵只是干擾。`capabilities.hasKeyboard` 會依精細的主要指標裝置，或螢幕鍵盤不會傳送的 keydown 事件推斷是否有實體鍵盤；若沒有鍵盤，`DShortcut` 不會顯示或朗讀任何內容。`@always` 可略過此限制，供專門記錄按鍵的介面使用。"
           keyboard_gate_try_this: "在手機上開啟此頁面：預設標記會消失，但 `@always` 標記仍會保留。配對鍵盤並按下修飾鍵後，預設標記會直接出現，不必重新載入。"
           keyboard_gate_note: "網站上的所有快捷鍵都受此條件限制，鍵盤快捷鍵說明對話框與本頁除外。"
+        pill:
+          neutral: "明天"
+          success: "發表"
+          danger: "無法使用"
+          locked: "唯讀"
+          category_name: "工作人員"
         empty_state:
           title: "空白狀態"
         tooltips:

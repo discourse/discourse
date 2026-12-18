@@ -199,6 +199,17 @@ RSpec.describe Discourse do
       expect(Discourse.find_plugin_css_assets({}).length).to eq(1)
     end
 
+    it "includes a disabled plugin's assets only for requests matching its setup condition" do
+      plugin2.load_assets_when_disabled { |request| request.path == "/setup" }
+
+      setup = ActionDispatch::TestRequest.create("PATH_INFO" => "/setup")
+      home = ActionDispatch::TestRequest.create("PATH_INFO" => "/")
+      expect(Discourse.find_plugins(request: setup)).to include(plugin2)
+      expect(Discourse.find_plugins(request: home)).not_to include(plugin2)
+      expect(Discourse.find_plugins({})).not_to include(plugin2)
+      expect(plugin2).not_to be_enabled
+    end
+
     it "includes admin plugin css assets when include_admin is true" do
       plugin2.enabled = true
 
@@ -856,6 +867,10 @@ RSpec.describe Discourse do
         SiteSetting.content_localization_supported_locales = "fr"
 
         expect(locale_for(cookie: "es")).to eq("es")
+      end
+
+      it "falls back to the default locale when the cookie is invalid UTF-8" do
+        expect(locale_for(cookie: "%C0%A7")).to eq("en")
       end
     end
 

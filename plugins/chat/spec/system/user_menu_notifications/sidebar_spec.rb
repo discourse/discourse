@@ -28,7 +28,12 @@ RSpec.describe "User menu notifications | sidebar" do
   end
 
   context "when user has chat disabled" do
-    before { current_user.user_option.update!(chat_enabled: false) }
+    before do
+      # The chat tab does not depend on web fonts, but Playwright waits for them on navigation.
+      SiteSetting.base_font = "system"
+      SiteSetting.heading_font = "system"
+      current_user.user_option.update!(chat_enabled: false)
+    end
 
     include_examples "chat not available"
   end

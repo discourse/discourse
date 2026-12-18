@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -111,6 +110,13 @@ export default class TopicStatus extends Component {
             unlistedReason=@topic.visibilityReasonTranslated
           }}
         >{{dIcon "far-eye-slash"}}</span>
+      {{~/if~}}
+
+      {{~#if (and @topic.slow_mode_seconds (not @topic.closed))~}}
+        <span
+          class="topic-status --slow-mode"
+          title={{i18n "topic_statuses.slow_mode.help"}}
+        >{{dIcon "hourglass-start"}}</span>
       {{~/if~}}
       <PluginOutlet
         @name="after-topic-status"

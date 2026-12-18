@@ -230,6 +230,31 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
     );
   });
 
+  test("recurrence end keeps the picked day in the event timezone", async function (assert) {
+    await renderAdvanced(
+      eventWith({
+        recurrence: "every_day",
+        recurrence_until: "2026-06-14 23:59",
+        timezone: "Pacific/Kiritimati",
+      })
+    );
+    assert
+      .dom(".recurrence-until .date-picker")
+      .hasValue("2026-06-14", "reads an offset-less end in the event timezone");
+
+    await fillIn(".recurrence-until .date-picker", "2026-06-15");
+
+    assert.dom(".recurrence-until .date-picker").hasValue("2026-06-15");
+
+    const timezoneInput = selectKit('[data-name="timezone"] .timezone-input');
+    await timezoneInput.expand();
+    await timezoneInput.selectRowByValue("Pacific/Honolulu");
+
+    assert
+      .dom(".recurrence-until .date-picker")
+      .hasValue("2026-06-15", "a timezone change keeps the day");
+  });
+
   test("typed custom field survives a compact-screen edit in between", async function (assert) {
     this.siteSettings.discourse_post_event_allowed_custom_fields = "test1";
 
@@ -405,9 +430,7 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
     const event = eventWith({ ends_at: "2022-07-01T12:00:00Z" });
     await renderAdvanced(event);
 
-    const toTime = selectKit(".to .d-time-input .select-kit");
-    await toTime.expand();
-    await toTime.selectRowByName("10:00 AM");
+    await fillIn(".to .time-input", "10:00");
 
     assert.strictEqual(
       moment(event.endsAt).toISOString(),

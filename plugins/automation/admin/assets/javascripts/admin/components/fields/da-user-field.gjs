@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import { action } from "@ember/object";
 import UserChooser from "discourse/select-kit/components/user-chooser";
 import { i18n } from "discourse-i18n";
@@ -8,8 +7,8 @@ import DAFieldLabel from "./da-field-label.gjs";
 
 export default class UserField extends BaseField {
   @action
-  onChangeUsername(usernames) {
-    this.mutValue(usernames[0]);
+  onChangeUsername(usernames, items) {
+    this.mutValue(usernames?.[0], items);
   }
 
   @action

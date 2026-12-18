@@ -21,7 +21,7 @@ RSpec.describe "Visit channel" do
     end
 
     it "shows a not found page" do
-      visit("/chat/c/-/#{category_channel_1.id}")
+      visit "/chat/c/-/#{category_channel_1.id}"
 
       expect(page).to have_content(I18n.t("page_not_found.title"))
     end

@@ -1,4 +1,3 @@
-import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import { isBlank } from "@ember/utils";
 import UserChooser from "discourse/select-kit/components/user-chooser";
@@ -8,12 +7,12 @@ import DAFieldLabel from "./da-field-label.gjs";
 
 export default class UsersField extends BaseField {
   @action
-  onChangeUsers(users) {
+  onChangeUsers(users, items) {
     if (isBlank(users)) {
       users = undefined;
     }
 
-    this.mutValue(users);
+    this.mutValue(users, items);
   }
 
   <template>

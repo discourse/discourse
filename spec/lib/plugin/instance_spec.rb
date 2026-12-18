@@ -19,7 +19,9 @@ TEXT
 
   around { |example| allow_missing_translations(&example) }
 
-  after { DiscoursePluginRegistry.reset! }
+  after do |example|
+    DiscoursePluginRegistry.reset! unless example.metadata[:isolated_stat_registry]
+  end
 
   describe "#register_first_admin_bootstrap" do
     it "filters callbacks by whether their plugin is currently enabled" do
@@ -461,6 +463,15 @@ TEXT
       expect(Report.respond_to?(:report_readers)).to eq(true)
       expect(Report.admin_only_related_items_report_types).to include("readers")
     end
+
+    it "adds an admin-only report" do
+      plugin = Plugin::Instance.new nil, "/tmp/test.rb"
+      plugin.add_report("readers", admin_only: true) {}
+
+      expect(Report.admin_only_report_types).to include("readers")
+      expect(Report.hidden?("readers", guardian: Fabricate(:moderator).guardian)).to eq(true)
+      expect(Report.hidden?("readers", guardian: Fabricate(:admin).guardian)).to eq(false)
+    end
   end
 
   describe "#activate!" do
@@ -512,6 +523,38 @@ TEXT
       expect(DiscoursePluginRegistry.stylesheets[plugin.directory_name].count).to eq(2)
       expect(DiscoursePluginRegistry.mobile_stylesheets[plugin.directory_name].count).to eq(1)
       expect(DiscoursePluginRegistry.admin_stylesheets[plugin.directory_name].count).to eq(1)
+    end
+  end
+
+  describe "#notify_after_initialize" do
+    let(:plugin) { Plugin::Instance.new(nil, "/tmp/test.rb") }
+
+    it "tolerates initializers using an enum whose column has not been migrated yet" do
+      model =
+        Class.new(ActiveRecord::Base) do
+          self.table_name = "categories"
+          enum :not_migrated_yet, { a: 0, b: 1 }
+        end
+      ran_next_initializer = false
+      plugin.after_initialize { model.first }
+      plugin.after_initialize { ran_next_initializer = true }
+
+      expect { plugin.notify_after_initialize }.not_to raise_error
+      expect(ran_next_initializer).to eq(true)
+    end
+
+    it "tolerates initializers querying a table that has not been migrated yet" do
+      plugin.after_initialize do
+        ActiveRecord::Base.connection.execute("SELECT 1 FROM not_migrated_yet_table")
+      end
+
+      expect { plugin.notify_after_initialize }.not_to raise_error
+    end
+
+    it "re-raises unrelated errors" do
+      plugin.after_initialize { raise "boom" }
+
+      expect { plugin.notify_after_initialize }.to raise_error(RuntimeError, "boom")
     end
   end
 
@@ -1155,10 +1198,10 @@ TEXT
     end
   end
 
-  describe "#register_stat" do
+  describe "#register_stat", isolated_stat_registry: true do
     let(:plugin) { Plugin::Instance.new }
 
-    after { DiscoursePluginRegistry.reset! }
+    before { DiscoursePluginRegistry.stubs(:_raw_stats).returns([]) }
 
     it "registers an about stat group correctly" do
       stats = { :last_day => 1, "7_days" => 10, "30_days" => 100, :count => 1000 }

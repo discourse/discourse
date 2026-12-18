@@ -225,8 +225,7 @@ class ReviewableAiToolAction < Reviewable
             )
     end
 
-    tool_class =
-      DiscourseAi::Agents::Agent.all_available_tools.find { |t| t.name == tool_action.tool_name }
+    tool_class = tool_action.tool_class
 
     if tool_class.blank?
       raise Discourse::InvalidAccess.new(

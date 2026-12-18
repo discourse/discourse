@@ -43,6 +43,7 @@ sr:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
   date:
     month_names:
     -
@@ -186,11 +187,6 @@ sr:
       trust_level_2: "Aktivni članovi koji su dosledno doprinosili prekovremeno i stekli pune privilegije državljanstva. Svi članovi ove grupe su takođe članovi trust_level_1 i trust_level_0 grupa."
       trust_level_3: "Veoma angažovani, dugoročni saradnici, koji čine okosnicu zajednice i stekli su ograničene privilegije umerenosti. Svi članovi ove grupe su takođe članovi trust_level_2, trust_level_1 i trust_level_0 grupa."
       trust_level_4: "Ručno unapređeni članovi, prepoznati po svojim primernim doprinosima i poverene im dodatne privilegije moderiranja. Svi članovi ove grupe su takođe članovi trust_level_3, trust_level_2, trust_level_1 i trust_level_0 grupa."
-  education:
-    until_posts:
-      one: "%{count} poruka"
-      few: "%{count} poruka"
-      other: "%{count} poruka"
   activerecord:
     attributes:
       category:
@@ -322,13 +318,6 @@ sr:
       title: "Postavi temu kao banner"
   unsubscribe:
     log_out: "Odjava"
-    digest_frequency:
-      never: "nikada"
-      every_30_minutes: "svakih 30 minuta"
-      daily: "svakodnevno"
-      weekly: "nedeljno"
-      every_month: "svaki mesec"
-      every_six_months: "svakih šest meseci"
   user_api_key:
     deny: "Odustani"
     read: "pročitano"
@@ -524,7 +513,6 @@ sr:
     enable_direct_s3_uploads: 'Omogućava direktno višedelno otpremanje na Amazon S3, pogledajte <a target="_blank" href="https://meta.discourse.org/t/a-new-era-for-file-uploads-in-discourse/210469">ovu Meta temu</a> za više detalja.'
     backup_location: "Lokacija gde se čuvaju rezervne kopije. VAŽNO: S3 zahteva važeće S3 kredencijale unete u <a href=\"%{base_path}/admin/site_settings/category/files\">Podešavanjima datoteka</a>. Kada ovo menjate sa Lokalno na S3, morate pokrenuti rake zadatak `s3:ensure_cors_rules`."
     purge_unactivated_users_grace_period_days: "Period odlaganja (u danima) pre brisanja korisnika koji nije aktivirao svoj nalog. Postavite na 0 da nikada ne brišete neaktivirane korisnike."
-    composer_media_optimization_image_convert_enabled: "Omogućava konverziju JXL, HEIC i animiranih GIF slika na strani klijenta pre otpremanja. JXL i HEIC se konvertuju u JPEG, a animirani GIF-ovi veći od praga se konvertuju u animirane WEBP."
     composer_media_optimization_gif_conversion_threshold: "Minimalna veličina GIF datoteke u bajtovima za pokretanje konverzije na strani klijenta u animirani WEBP."
     dark_mode_none: "Ništa"
     topic_views_heat_low: "Nakon ovoliko pregleda, polje pregleda je blago označeno."
@@ -556,7 +544,6 @@ sr:
     default_email_mailing_list_mode: "Podrazumevano šalji email za svaku novu poruku"
     default_email_previous_replies: "Podrazumevano uključi prethodne odgovore u email poruku"
     default_other_external_links_in_new_tab: "Podrazumevano otvori spoljne veze u novoj kartici "
-    enable_new_defaults_for_trust_level_3_requirements: "Ažurirali smo podrazumevane zahteve za TL3 kako bi bili razumniji za članove velikih, aktivnih zajednica. Ako ste prethodno poništili ova podešavanja, ova predstojeća promena neće imati efekta."
     enable_horizon_high_context_topic_cards: "Prikaži bogatije kartice tema u Horizon temi, uključujući izvode tema, oznake i informacije iz dodataka."
     keywords:
       company_url: "website"
@@ -583,6 +570,13 @@ sr:
   user:
     destroy_reasons:
       same_ip_address_user: "Ista IP adresa kao %{username}"
+  bot_roles:
+    timeframes:
+      forever: "zauvek"
+    confirm:
+      cancel: "Odustani"
+    audit:
+      active: "aktivni"
   new_version_mailer:
     text_body_template: |
       Ura, nova verzija [Discourse](https://www.discourse.org) je dostupna!

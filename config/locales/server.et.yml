@@ -45,6 +45,7 @@ et:
       date_only: "%-d. %B %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%B. %Y"
+      utc_deadline: "%Y-%m-%d. %H:%M:%S %Z"
   date:
     month_names:
     -
@@ -277,10 +278,6 @@ et:
       admins: "Adminnid"
       moderators: "Moderaatorid"
       staff: "Meeskond"
-  education:
-    until_posts:
-      one: "%{count} postitus"
-      other: "%{count} postitust"
   activerecord:
     attributes:
       category:
@@ -290,6 +287,8 @@ et:
         featured_link: "Põhiloo viide"
         category_id: "Foorum"
       post:
+        raw: "Sisu"
+      post_localization:
         raw: "Sisu"
       user_profile:
         bio_raw: "Minust"
@@ -341,7 +340,6 @@ et:
   staff_category_description: "Privaatfoorum meeskonnasisesteks aruteludeks. Teemad on nähtavad vaid adminnidele ja moderaatoritele."
   category:
     topic_prefix: "Liigist %{category}"
-    post_template: "%{replace_paragraph}\n\nKasuta järgnevaid lõikusid pikema kirjelduse jaoks või foorumi juhendi või reeglite jaoks:\n\n- Miks peaksid inimesed seda foorumit kasutama? Mille jaoks see on?\n\n- Mille poolest erineb see meie teistest foorumitest?\n\n- Mis infot peaksid selle foorumi teemad sisaldama?\n\n- Kas meil on seda foorumit vaja? Kas me saame seda foorumit ühendada teise foorumiga või alamfoorumiga?\n"
     errors:
       not_found: "Kategooriat ei leitud!"
       uncategorized_parent: "'Liigitamata' ei saa omada vanem-liiki"
@@ -540,16 +538,7 @@ et:
       title: "Teema Bänneriks"
   unsubscribe:
     unsubscribe: "Tühista tellimus"
-    mailing_list_mode: "Lülita postiloendi režiim välja"
     log_out: "Logi välja"
-    digest_frequency:
-      never: "mitte kunagi"
-      every_30_minutes: "iga pooltund"
-      every_hour: "iga tund"
-      daily: "iga päev"
-      weekly: "iga nädal"
-      every_month: "iga kuu"
-      every_six_months: "iga kuue kuu tagant"
   user_api_key:
     authorize: "Autoriseeri"
     deny: "Loobu"
@@ -893,6 +882,15 @@ et:
   admin:
     email:
       sent_test: "saadetud!"
+  bot_roles:
+    timeframes:
+      day: "1 päev"
+      week: "1 nädal"
+      forever: "igavesti"
+    confirm:
+      cancel: "Loobu"
+    audit:
+      active: "aktiivne"
   flags_dispositions:
     agreed: "Täname, et teada andsite. Tegeleme sellega."
   system_messages:

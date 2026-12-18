@@ -40,6 +40,7 @@ ur:
           other: "مالکان"
       manage:
         name: "نام"
+        board_description: "تفصیل"
         slug: "سلگ"
         constraint_categories: "زمرہ جات"
         constraint_tags: "ٹیگز"

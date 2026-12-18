@@ -79,6 +79,9 @@ hr:
       edit_category:
         errors:
           not_found: "Kategorija nije pronađena."
+      get_category:
+        errors:
+          not_found: "Kategorija nije pronađena."
       set_category_permissions:
         errors:
           not_found: "Kategorija nije pronađena."
@@ -120,3 +123,8 @@ hr:
     ai_staff_action_logger:
       updated: "ažurirano"
       removed: "uklonjeno"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Pregledi"
+          posts: "Postovi"

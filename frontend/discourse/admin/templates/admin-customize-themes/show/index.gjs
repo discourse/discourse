@@ -1,4 +1,3 @@
-import { fn, hash } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import InlineEditCheckbox from "discourse/admin/components/inline-edit-checkbox";

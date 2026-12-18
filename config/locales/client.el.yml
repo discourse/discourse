@@ -20,6 +20,10 @@ el:
         go: "Εμπρός"
       fold:
         to: "προς"
+      liquid:
+        sections:
+          tags: "ετικέτες"
+          filters: "Φίλτρα"
     user_api_key:
       title: 'Εξουσιοδότηση "%{application_name}"'
       authorize: "Εξουσιοδότηση"
@@ -60,6 +64,7 @@ el:
         access_permission_editor: "Επεξεργαστής"
         access_permission_owner: "Ιδιοκτήτης"
         access_permission_remove: "Αφαίρεση"
+        grantee_removed: "Αφαίρεσε την ομάδα %{name}"
     carousel:
       go_to_slide: "Μετάβαση στη διαφάνεια %{index}"
       previous: "Προηγούμενη διαφάνεια"
@@ -271,7 +276,7 @@ el:
       pt:
         name: Πορτογαλικά
       pt_BR:
-        name: Πορτογαλικά
+        name: Πορτογαλικά Βραζιλίας
       ro:
         name: Ρουμάνικα
       ru:
@@ -366,6 +371,7 @@ el:
       removed: "Αφαίρεσε την ομάδα %{label}"
       move_up: "Μετακίνηση πάνω"
       move_down: "Μετακίνηση κάτω"
+      move_to: "μετακίνηση σε"
       position: "%{position} από %{total}"
     emails_are_disabled: "Όλα τα εξερχόμενα emails έχουν απενεργοποιηθεί καθολικά από κάποιον διαχειριστή. Δε θα σταλεί καμία ειδοποίηση email."
     emails_are_disabled_no_smtp: "Όλα τα εξερχόμενα email είναι απενεργοποιημένα επειδή δεν έχει ρυθμιστεί κανένας διακομιστής SMTP. Δεν είναι δυνατή η αποστολή κανενός είδους email."
@@ -815,23 +821,6 @@ el:
         enable_plugins: "Ενεργοποίηση πρόσθετων"
         delete_confirm: "Σίγουρα θέλετε να διαγράψετε όλα τα στοιχεία ουράς για έλεγχο που δημιουργήθηκαν από απενεργοποιημένα πρόσθετα;"
         ignore_success: "Όλα τα στοιχεία ουράς για έλεγχο που δημιουργήθηκαν από απενεργοποιημένα πρόσθετα έχουν διαγραφεί."
-      explain:
-        why: "εξηγήστε γιατί αυτό το στοιχείο κατέληξε στην ουρά"
-        formula: "Τύπος"
-        subtotal: "Μερικό σύνολο"
-        total: "Σύνολο"
-        min_score_visibility: "Ελάχιστη βαθμολογία για προβολή"
-        score_to_hide: "Βαθμολογία για απόκρυψη ανάρτησης"
-        take_action_bonus:
-          name: "ανέλαβε δράση"
-          title: "Όταν ένα μέλος του προσωπικού επιλέγει να αναλάβει δράση, η σημαία λαμβάνει ένα μπόνους."
-        user_accuracy_bonus:
-          name: "ακρίβεια χρήστη"
-          title: "Στους χρήστες των οποίων οι σημαίες έχουν συμφωνηθεί ιστορικά, δίνεται ένα μπόνους."
-        trust_level_bonus:
-          name: "επίπεδο εμπιστοσύνης"
-        type_bonus:
-          name: "τύπος μπόνους"
       revise_and_reject_post:
         title: "Αναθεώρηση"
         reason: "Αιτία"
@@ -893,19 +882,6 @@ el:
           reason_placeholder: "Αιτία..."
           confirm_button: "Επιβεβαίωση αφαίρεσης"
           cancel_button: "Ακύρωση"
-      user_percentage:
-        summary:
-          one: "%{agreed}, %{disagreed}, %{ignored} (της τελευταίας αναφοράς)"
-          other: "%{agreed}, %{disagreed}, %{ignored} (των τελευταίων %{count} αναφορών)"
-        agreed:
-          one: "%{count}% σε συμφωνία"
-          other: "%{count}% σε συμφωνία"
-        disagreed:
-          one: "%{count}% σε διαφωνία"
-          other: "%{count}% σε διαφωνία"
-        ignored:
-          one: "%{count}% σε αγνόηση"
-          other: "%{count}% σε αγνόηση"
       topics:
         topic: "Θέμα"
         reviewable_count: "Πλήθος"
@@ -1142,6 +1118,8 @@ el:
       this_weekend: "Αυτό το Σαββατοκύριακο"
       start_of_next_business_week: "Τη Δευτέρα"
       start_of_next_business_week_alt: "Την επόμενη Δευτέρα"
+      start_of_next_business_week_saturday: "Σάββατο"
+      start_of_next_business_week_sunday: "Κυριακή"
       next_week: "Την άλλη εβδομάδα"
       two_weeks: "Δύο εβδομάδες"
       next_month: "Τον άλλο μήνα"
@@ -1541,6 +1519,23 @@ el:
         rate_limit_error: "Τα αρχεία λογαριασμών μπορούν να ληφθούν μία φορά την ημέρα, δοκιμάστε ξανά αύριο."
       new_private_message: "Νέο Μήνυμα"
       private_message: "Μήνυμα"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Επισκέψεις"
+        visit_days:
+          one: "%{formatted_number} ημέρα"
+          other: "%{formatted_number} ημέρες"
+        replies: "Απαντήσεις"
+        more_groups: "+%{count} περισσότερο"
+        trust_level: "Επίπεδο εμπιστοσύνης"
+        featured_topic_replies:
+          one: "%{formatted_number} απάντηση"
+          other: "%{formatted_number} απαντήσεις"
+        featured_topic_likes:
+          one: "%{formatted_number} «μου αρέσει»"
+          other: "%{formatted_number} «μου αρέσει»"
       private_messages: "Μηνύματα"
       upcoming_changes:
         title: "Επερχόμενες αλλαγές"
@@ -1628,7 +1623,6 @@ el:
         perm_default: "Ενεργοποίησε τις ειδοποιήσεις"
         perm_denied_btn: "Η άδεια απορρίφθηκε"
         perm_denied_expl: "Απορρίψατε την άδεια για ειδοποιήσεις. Επιτρέψτε τις ειδοποιήσεις μέσω των ρυθμίσεων του περιηγητή σας."
-        disable: "Απενεργοποίηση ειδοποιήσεων"
         enable: "Ενεργοποίηση ειδοποιήσεων"
         each_browser_note: "Σημείωση: Πρέπει να αλλάξετε αυτή τη ρύθμιση σε κάθε πρόγραμμα περιήγησης που χρησιμοποιείτε. Όλες οι ειδοποιήσεις θα απενεργοποιηθούν αν διακόψετε τις ειδοποιήσεις από το μενού του χρήστη, ανεξάρτητα από αυτή τη ρύθμιση."
         consent_prompt: "Θέλετε ζωντανές ειδοποιήσεις όταν οι χρήστες απαντούν στις αναρτήσεις σας;"
@@ -2961,10 +2955,9 @@ el:
       composer_title: "Εισαγωγή GIF"
       no_results: "Εισαγάγετε μια λέξη-κλειδί παραπάνω για να αναζητήσετε GIF."
       browse_categories: "Περιήγηση ανά κατηγορία"
-    codemirror:
-      expression:
-        sections:
-          metadata: "Μεταδεδομένα"
+    composer_picker:
+      tabs:
+        gifs: "GIF"
     composer:
       autocomplete:
         username_missing: "Λείπει το όνομα χρήστη από το επιλεγμένο αποτέλεσμα αυτόματης συμπλήρωσης."
@@ -3146,8 +3139,6 @@ el:
       yourself_confirm:
         title: "Ξεχάσατε να προσθέσετε αποδέκτες;"
         body: "Αυτή τη στιγμή το μήνυμα στέλνεται μόνο σε εσάς!"
-      slow_mode:
-        error: "Αυτό το θέμα είναι σε αργή λειτουργία. Έχετε ήδη δημοσιεύσει πρόσφατα. Μπορείτε να δημοσιεύσετε ξανά σε %{timeLeft}."
       user_not_seen_in_a_while:
         single: "Το άτομο στο οποίο στέλνετε μήνυμα, <b>%{usernames}</b>, δεν έχει εμφανιστεί εδώ και πολύ καιρό – %{time_ago}. Ενδέχεται να μην λάβει το μήνυμά σας. Ίσως θελήσετε να αναζητήσετε εναλλακτικές μεθόδους επικοινωνίας με τον/την %{usernames}."
         multiple: "Τα ακόλουθα άτομα στα οποία στέλνετε μήνυμα: <b>%{usernames}</b>, δεν έχουν εμφανιστεί εδώ και πολύ καιρό – %{time_ago}. Ενδέχεται να μην λάβουν το μήνυμά σας. Ίσως θελήσετε να αναζητήσετε εναλλακτικές μεθόδους επικοινωνίας μαζί τους."
@@ -3648,8 +3639,6 @@ el:
         convert_to_public_topic: "Κάντα δημόσια θέματα"
         convert_to_private_message: "Κάντα προσωπικά μηνύματα"
         notification_level: "Ενημέρωση ειδοποιήσεων"
-        change_notification_level: "Αλλαγή επιπέδου ειδοποίησης"
-        choose_new_category: "Επιλέξτε τη νέα κατηγορία για τα θέματα:"
         selected_count:
           one: "%{count} επιλεγμένα"
           other: "%{count} επιλεγμένα"
@@ -3800,6 +3789,18 @@ el:
       collapse: "Σύμπτυξη"
       collapse_parent: "Σύμπτυξη γονικού νήματος"
       all_replies: "Όλες οι απαντήσεις"
+      minimap:
+        aria_value_op: "Πρωτότυπη ανάρτηση"
+        op: "OP"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Καρφιτσωμένο"
+        replies_count:
+          one: "%{count} απάντηση"
+          other: "%{count} απαντήσεις"
+        likes_count:
+          one: "%{count} «μου αρέσει»"
+          other: "%{count} «μου αρέσει»"
       category_settings:
         default_nested_view: "Χρήση ένθετης προβολής ως προεπιλογή για θέματα σε αυτήν την κατηγορία"
       no_replies: "Καμία απάντηση ακόμη."
@@ -3825,9 +3826,6 @@ el:
       new_topic: "Νέο θέμα"
       new_message: "Νέο μήνυμα"
     topic:
-      filter_to:
-        one: "%{count} ανάρτηση σε θέμα"
-        other: "%{count} αναρτήσεις σε θέμα"
       create: "Νέο Θέμα"
       create_shared_draft: "Νέο κοινόχρηστο σχέδιο"
       create_long: "Δημιουργία νέου θέματος"
@@ -3895,29 +3893,43 @@ el:
       deleted: "Το θέμα έχει διαγραφεί"
       slow_mode_update:
         title: "Αργή λειτουργία"
-        select: "Οι χρήστες μπορούν να δημοσιεύσουν σε αυτό το θέμα μόνο μία φορά κάθε:"
-        description: "Για να προωθηθεί η στοχαστική συζήτηση σε γρήγορα κινούμενες ή αμφιλεγόμενες συζητήσεις, οι χρήστες πρέπει να περιμένουν πριν δημοσιεύσουν ξανά σε αυτό το θέμα."
+        limit_groups_placeholder: "Επιλέξτε ομάδες…"
         enable: "Ενεργοποίηση"
         update: "Ενημέρωση"
-        enabled_until: "Ενεργοποιημένη έως:"
-        remove: "Απενεργοποίηση"
-        hours: "ώρες:"
-        minutes: "Λεπτά:"
-        seconds: "Δευτερόλεπτα:"
+        hours: "ώρες"
+        minutes: "λεπτά"
         durations:
           10_minutes: "10 Λεπτά"
           15_minutes: "15 Λεπτά"
           30_minutes: "30 Λεπτά"
-          45_minutes: "45 Λεπτά"
           1_hour: "1 ώρα"
           2_hours: "2 Ώρες"
           4_hours: "4 ώρες"
           8_hours: "8 ώρες"
           12_hours: "12 ώρες"
           24_hours: "24 ώρες"
-          custom: "Προσαρμοσμένη Διάρκεια"
+          custom: "Προσαρμοσμένο…"
+        ends_options:
+          later_today: "Αργότερα σήμερα"
+          tomorrow: "Αύριο"
+          next_week: "Την άλλη εβδομάδα"
+          next_month: "Τον άλλο μήνα"
       slow_mode_notice:
-        duration: "Παρακαλώ περιμένετε %{duration} μεταξύ των δημοσιεύσεων σας σε αυτό το θέμα"
+        edit: "Επεξεργασία"
+        ends_on: "Τελειώνει %{date}"
+        units:
+          minute:
+            one: "λεπτό"
+            other: "%{count} λεπτά"
+          hour:
+            one: "ώρα"
+            other: "%{count} ω"
+          hours_label:
+            one: "%{count} ω"
+            other: "%{count} ω"
+          minutes_label:
+            one: "%{count} λεπτό"
+            other: "%{count} λεπτά"
       topic_status_update:
         title: "Χρονόμετρο Θέματος"
         save: "Ρύθμιση Χρονόμετρου"
@@ -4514,15 +4526,8 @@ el:
           edit_post: "Επεξεργασία Ανάρτησης"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Δείξε το φορμαρισμένο κείμενο με τις αλλαγές και προσθηκες ενσωματωμένες σε αυτό"
-            button: "HTML"
-          side_by_side:
-            title: "Δείξε τις αλλαγές στο φορμαρισμένο κείμενο δίπλα-δίπλα"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Δείξε τις αλλαγές στο αρχικό κείμενο δίπλα-δίπλα"
-            button: "Ακατέργαστο"
+          content: "Περιεχόμενο"
+          raw: "Ακατέργαστο"
       raw_email:
         displays:
           raw:
@@ -4574,6 +4579,7 @@ el:
     category:
       none: "(χωρίς κατηγορία)"
       all: "Όλες οι κατηγορίες"
+      choose: "Κατηγορία…"
       edit: "Επεξεργασία"
       edit_title: "Επεξεργασία αυτής της κατηγορίας"
       edit_dialog_title: "Επεξεργασία: %{categoryName}"
@@ -4663,9 +4669,6 @@ el:
       no_description: "Παρακαλώ πρόσθεσε μια περιγραφή στην κατηγορία"
       change_in_category_topic: "Επεξεργασία περιγραφής"
       latest_topics: "Τελευταία θέματα"
-      description_updated: "Η περιγραφή ενημερώθηκε"
-      description_expand: "Δείτε περισσότερα"
-      description_collapse: "Δείξε λιγότερα"
       already_used: "Αυτό το χρώμα έχει χρησιμοποιηθεί σε άλλη κατηγορία"
       color_palette: "Παλέτα χρωμάτων"
       security: "Ασφάλεια"
@@ -5725,6 +5728,49 @@ el:
         categories: "Όλες οι κατηγορίες"
     language_switcher:
       title: "Αλλαγή γλώσσας ιστότοπου"
+    command_center:
+      clear_input: "Εκκαθάριση αναζήτησης"
+      back_to_parent: "Πίσω"
+      groups:
+        recent: "Πρόσφατα"
+        navigation: "Πλοήγηση"
+        user: "Λογαριασμός"
+        categories: "κατηγορίες"
+        tags: "ετικέτες"
+        users: "Χρήστες"
+        groups: "Ομάδες"
+        topics: "Θέματα"
+        admin: "Διαχειριστής"
+        reports: "Αναφορές"
+        admin_settings: "Ρυθμίσεις ιστότοπου"
+        search: "Αναζήτηση"
+      scopes:
+        admin: "Διαχειριστής"
+      actions:
+        insert_link: "Εισαγωγή συνδέσμου"
+        create_topic: "Νέο Θέμα"
+        edit_category: "Επεξεργασία κατηγορίας"
+        toggle_bulk_select: "Εναλλαγή μαζικής επιλογής"
+        color_mode: "Λειτουργία χρώματος"
+        log_out: "Αποσύνδεση"
+        reply_to_topic: "Απάντηση στο θέμα"
+        bookmark_topic: "Προσθήκη σελιδοδείκτη στο θέμα"
+        edit_topic_bookmark: "Επεξεργασία σελιδοδείκτη θέματος"
+        share_topic: "Κοινοποίηση θέματος"
+        tracking_watching: "Επιτηρείται"
+        tracking_tracking: "Παρακολούθηση"
+        tracking_regular: "Τακτικός"
+        tracking_muted: "Σε σίγαση"
+      subtitles:
+        category: "Κατηγορία"
+        tag: "Ετικέτα"
+        user: "Χρήστης"
+        group: "Ομάδα"
+        admin_page: "Διαχειριστής"
+        admin_theme: "Θέμα"
+        admin_report: "Αναφορά"
+        admin_upcoming_change: "Επερχόμενη αλλαγή"
+        active: "Ενεργό"
   admin_js:
     type_to_filter: "Πληκτρολογήστε για φιλτράρισμα…"
     settings: "Ρυθμίσεις"
@@ -6091,8 +6137,6 @@ el:
         trust_levels:
           title: "Επίπεδα εμπιστοσύνης"
           header_description: "Οι ρυθμίσεις επιπέδου εμπιστοσύνης σάς επιτρέπουν να βελτιώσετε τις απαιτήσεις και τις ειδοποιήσεις για το σύστημα προόδου της κοινότητάς σας, το οποίο προωθεί αυτόματα τους χρήστες σε υψηλότερα επίπεδα εμπιστοσύνης καθώς επιδεικνύουν συνεπή, θετική αλληλεπίδραση με το φόρουμ σας"
-        user_api:
-          title: "User API"
         group_permissions:
           title: "Δικαιώματα ομάδας"
         dashboard:
@@ -6196,9 +6240,6 @@ el:
             server_settings:
               title: "Ρυθμίσεις διακομιστή"
               header_description: "Διαμορφώστε τις ρυθμίσεις για τα email που αποστέλλονται στα μέλη σας"
-            preview_summary:
-              title: "Προεπισκόπηση σύνοψης"
-              header_description: "Προεπισκόπηση του περιεχομένου των συνοπτικών email που στάλθηκαν στους χρήστες που δεν ήταν ενεργοί"
             templates:
               title: "Πρότυπα"
         email_logs:
@@ -6609,7 +6650,6 @@ el:
         save: "Αποθήκευση"
         cancel: "Ακύρωση"
         continue: "Συνεχίστε"
-        copy_key: "Αντιγραφή"
         key_copied_to_clipboard: "Το κλειδί API αντιγράφηκε στο πρόχειρο"
         back: "Επιστροφή στα κλειδιά API"
         revoke: "Ανακάλεσε"
@@ -6617,6 +6657,8 @@ el:
         revoked: "Ανακλήθηκε"
         delete: Μόνιμη διαγραφή
         no_api_keys: "Δεν έχετε ακόμη κανένα κλειδί API."
+        ip_access:
+          any: "Οποιοδήποτε"
       api:
         generate_master: "Δημιουργία Master API Key"
         none: "Δεν υπάρχουν ενεργά κλειδιά API αυτή την στιγμή."
@@ -6645,16 +6687,21 @@ el:
         single_user: "Μεμονωμένος χρήστης"
         user_placeholder: Εισαγωγή ονόματος χρήστη
         description_placeholder: Σε τι χρησιμεύει αυτό το κλειδί;
+        ip:
+          site: "Προεπιλογή ιστότοπου"
+          default_label: "Προεπιλογή ιστότοπου:"
         save: Αποθήκευση
-        new_key: Νέο κλειδί API
         revoked: Ανακλήθηκε
+        expires: Λήγει
+        expired: Έληξε
+        never_expires: Ποτέ
+        expiry:
+          title: Λήγει
+          never: Ποτέ
+          until: "Έως %{date}"
         delete: Μόνιμη διαγραφή
-        not_shown_again: Αυτό το κλειδί δε θα εμφανιστεί ξανά. Βεβαιωθείτε ότι έχετε λάβει ένα αντίγραφο πριν συνεχίσετε.
         continue: Συνεχίστε
         scopes:
-          description: |
-            Όταν χρησιμοποιείτε πεδία εφαρμογής, μπορείτε να περιορίσετε ένα κλειδί API σε ένα συγκεκριμένο σύνολο τελικών σημείων.
-            Μπορείτε επίσης να ορίσετε ποιες παράμετροι θα επιτρέπονται. Χρησιμοποιήστε κόμματα για να διαχωρίσετε πολλές τιμές.
           title: Πεδία εφαρμογής
           one_or_more: Πρέπει να επιλεγεί τουλάχιστον ένα πεδίο εφαρμογής.
           granular: Κοκκώδης
@@ -6998,17 +7045,14 @@ el:
             title: "Περισσότερες επιλογές"
         themes_and_components:
           breadcrumb_title: "Προσαρμογή"
-          install: "Εγκατάσταση"
           theme_site_settings:
             title: "Ρυθμίσεις θέματος ιστότοπου"
           themes:
             title: "Θέματα"
-            new_theme: "Νέο θέμα"
             back: "Πίσω στα θέματα"
             install: "Εγκατάσταση"
           components:
             title: "Συστατικά"
-            new_component: "Νέο στοιχείο"
             back: "Πίσω στα στοιχεία"
             install: "Εγκατάσταση"
             name: "Όνομα"
@@ -7185,7 +7229,6 @@ el:
         install: "Εγκαταστήστε"
         delete: "Διαγραφή"
         delete_confirm: 'Σίγουρα θέλετε να διαγράψετε το «%{theme_name}»;'
-        bulk_delete: "Είστε σίγουροι;"
         color: "Χρώμα"
         opacity: "Αδιαφάνεια"
         copy: "Διπλότυπο"
@@ -7224,9 +7267,6 @@ el:
           theme_name: "Όνομα θέματος"
           component_name: "Όνομα συστατικού"
           themes_intro: "Επιλέξτε ένα υπάρχον θέμα ή εγκαταστήστε ένα νέο για να ξεκινήσετε"
-          beginners_guide_title: "Οδηγός αρχαρίου για τη χρήση θεμάτων του Discourse"
-          developers_guide_title: "Οδηγός προγραμματιστή για τα θέματα του Discourse"
-          browse_themes: "Περιήγηση σε κοινοτικά θέματα"
           install_more_themes: "Εγκατάσταση περισσότερων θεμάτων"
           install_more_themes_description: "Περιηγηθείτε σε δημοφιλή θέματα κοινότητας ή εγκαταστήστε ένα από αρχείο ή αποθετήριο git."
           customize_desc: "Προσαρμογή:"
@@ -7285,15 +7325,8 @@ el:
             one: "%{count} επιλεγμένο"
             other: "%{count} επιλεγμένα"
           cancel: "Ακύρωση"
-          broken_theme_tooltip: "Αυτό το θέμα έχει σφάλματα στο CSS, HTML ή YAML"
-          disabled_component_tooltip: "Αυτό το συστατικό έχει απενεργοποιηθεί"
-          default_theme_tooltip: "Αυτό το θέμα είναι το προεπιλεγμένο θέμα του ιστότοπου"
           updates_available_tooltip: "Διατίθενται ενημερώσεις για αυτό το θέμα"
           update_available: "Χρειάζεται ενημέρωση"
-          and_x_more:
-            one: "και %{count} ακόμα."
-            other: "και %{count} ακόμα."
-          collapse: Σύμπτυξη
           uploads: "Μεταφορτώσεις"
           no_uploads: "Μπορείτε να μεταφορτώσετε στοιχεία σχετικά με το θέμα σας, όπως γραμματοσειρές και εικόνες."
           add_upload: "Προσθήκη Αρχείου"
@@ -7372,6 +7405,7 @@ el:
           footer:
             text: "Footer"
             title: "Βασική HTML που θα απεικονίζεται στο κάτω μέρος της σελίδας"
+          email: "Διεύθυνση Email"
           embedded_scss:
             text: "Embedded CSS"
             title: "CSS που θα συμπεριλαμβάνεται όταν τα σχόλια του Discourse ενσωματώνονται σε άλλον ιστότοπο"
@@ -7507,7 +7541,6 @@ el:
         settings: "Ρυθμίσεις"
         templates: "Πρότυπα"
         templates_title: "Πρότυπα email"
-        preview_digest: "Προεπισκόπηση σύνοψης"
         advanced_test:
           title: "Προχωρημένη δοκιμή"
           desc: "Δείτε πώς το Discourse επεξεργάζεται τα emails. Για να μπορείτε να επεξεργαστείτε σωστά το email, παρακαλώ επικολλήστε παρακάτω ολόκληρο το αρχικό μήνυμα email."
@@ -7533,7 +7566,10 @@ el:
         send_test: "Αποστολή δοκιμαστικού email"
         sent_test: "στάλθηκε!"
         delivery_method: "Τρόπος αποστολής"
-        preview_digest_desc: "Προεπισκόπηση του περιεχομένου των συνοπτικών email που στάλθηκαν στους χρήστες που δεν ήταν ενεργοί."
+        preview_types:
+          digest: "Περίληψη"
+        preview_default_theme: "Προεπιλογή ιστότοπου"
+        preview_subject: "Αντικείμενο"
         refresh: "Ανανέωση"
         send_digest_label: "Στείλε αυτό το αποτέλεσμα στον/στην:"
         send_digest: "Αποστολή"
@@ -7543,7 +7579,6 @@ el:
         text: "text"
         html_preview: "Προεπισκόπηση περιεχομένου email"
         last_seen_user: "Εμφανίστηκε τελευταία:"
-        no_result: "Δεν βρέθηκαν αποτελέσματα για περίληψη."
         reply_key: "Κλειδί απάντησης"
         post_link_with_smtp: "Λεπτομέρειες αποστολής και SMTP"
         skipped_reason: "Παράβλεψη λόγου"
@@ -7617,11 +7652,13 @@ el:
           details: "Λεπτομέρειες"
           previous_value: "Προηγούμενο"
           new_value: "Νέα"
-          show: "Δείξε"
+          show: "Εμφάνιση λεπτομερειών"
           modal_title: "Λεπτομέρειες"
           no_previous: "Δεν υπάρχει προηγούμενη τιμή."
           deleted: "Δεν υπάρχει νέα τιμή. Η εγγραφή διεγράφη."
           filter_date_time: "Φιλτράρισμα ημερομηνίας και ώρας"
+          api_key_allowed_ips_default: "Προεπιλογή ιστότοπου"
+          api_key_allowed_ips_none: "Κανένα"
           actions:
             permanently_delete_post_revisions: "μόνιμη διαγραφή αναθεωρήσεων ανάρτησης"
             delete_user: "διαγραφή χρήστη"
@@ -7882,6 +7919,15 @@ el:
               key: "τύπος"
         preview_modal:
           title: "Προεπισκόπηση Προτύπου"
+        tabs:
+          template: "Πρότυπο"
+          translations: "Μεταφράσεις"
+        translations:
+          kinds:
+            description: "Περιγραφή"
+            choice: "Επιλογή"
+          save: "Αποθήκευση μετάφρασης"
+          preview: "Προεπισκόπηση"
         field_placeholders:
           none_label: "Επιλέξτε ένα στοιχείο"
           choices:
@@ -7899,6 +7945,13 @@ el:
         not_found: "Ο χρήστης δεν μπορεί να βρεθεί"
         invalid: "Συγγνώμη, δεν μπορείς να υποδυθείς αυτό τον χρήστη"
         error: "Ωχ. Παρουσιάστηκε ένα μη αναμενόμενο σφάλμα."
+      bot_roles:
+        timeframe:
+          day: "1 ημέρα"
+          week: "1 εβδομάδα"
+          custom: "Προσαρμοσμένη ημερομηνία και ώρα"
+          forever: "Για πάντα"
+        until: "Έως %{date}"
       users:
         title: "Χρήστες"
         description: "Προβολή και διαχείριση χρηστών."
@@ -8038,7 +8091,6 @@ el:
         admin: "Διαχειριστής;"
         suspended: "Αποβλημένος;"
         staged: "Στάδιο Μετάβασης;"
-        show_admin_profile: "Διαχείριση"
         manage_user: "Διαχείριση χρήστη"
         show_public_profile: "Εμφάνισε το Δημόσιο Προφίλ"
         action_logs: "Καταγραφές Ενεργειών"
@@ -8194,9 +8246,8 @@ el:
         confirm_cancel_penalty: "Σίγουρα θέλετε να απορρίψετε την ποινή;"
         trust_level_2_users: "Χρήστες Επιπέδου Εμπιστοσύνης 2"
         trust_level_3_requirements: "Προϋποθέσεις Επιπέδου Εμπιστοσύνης 3"
-        trust_level_locked_tip: "το επίπεδο εμπιστοσύνης κλειδώθηκε, το σύστημα δεν θα προβιβάσει ή υποβιβάσει τον χρήστη"
-        lock_trust_level: "Κλείδωσε το επίπεδο εμπιστοσύνης"
-        unlock_trust_level: "Ξεκλείδωσε το επίπεδο εμπιστοσύνης"
+        trust_level_locked: "Κλειδωμένη"
+        trust_level_automatic: "Αυτόματα"
         silenced_count: "Σιγήθηκαν"
         suspended_count: "Αποβλημένοι"
         last_six_months: "Τελευταίοι 6 μήνες"
@@ -8336,6 +8387,7 @@ el:
         not_found: "Δεν ήταν δυνατή η εύρεση των ρυθμίσεων"
       site_settings:
         title: "Ρυθμίσεις ιστότοπου"
+        no_category: "Χωρίς κατηγορία"
         discard:
           one: "Απόρριψη αλλαγής"
           other: "Απόρριψη αλλαγών"
@@ -8350,6 +8402,39 @@ el:
             label: "Προσθήκη emoji"
         nav_title: "Ρυθμίσεις"
         no_results: "Δεν βρέθηκαν αποτελέσματα."
+        sections:
+          ungrouped: "Άλλα"
+        units:
+          days:
+            one: "ημέρα"
+            other: "ημέρες"
+          hours:
+            one: "ώρα"
+            other: "ώρες"
+          minutes:
+            one: "λεπτό"
+            other: "λεπτά"
+          months:
+            one: "μήνας"
+            other: "μήνες"
+          percent:
+            one: "ποσοστό"
+            other: "ποσοστό"
+          posts:
+            one: "ανάρτηση"
+            other: "αναρτήσεις"
+          seconds:
+            one: "δεύτερη"
+            other: "δευτερόλεπτα"
+          tags:
+            one: "ετικέτα"
+            other: "ετικέτες"
+          topics:
+            one: "θέμα"
+            other: "θέματα"
+          users:
+            one: "χρήστης"
+            other: "χρήστες"
         clear_filter: "Καθάρισμα φίλτρου"
         add_url: "προσθήκη URL"
         add_host: "προσθήκη host"
@@ -8411,6 +8496,8 @@ el:
           modal_no: "Όχι, εφαρμόστε την αλλαγή μόνο προς τα εμπρός"
         simple_list:
           add_item: "Προσθήκη στοιχείου…"
+        ip_address_list:
+          remove_entry: "Αφαίρεση %{entry}"
         json_schema:
           edit: Εκκίνηση επεξεργαστή
           modal_title: "Επεξεργασία %{name}"

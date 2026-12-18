@@ -6,6 +6,7 @@
 
 pt_BR:
   site_settings:
+    enable_login_with_amazon: "Ativar a autenticação com Login with Amazon; requer {{setting:login_with_amazon_client_id}} e {{setting:login_with_amazon_client_secret}}."
     login_with_amazon_client_id: "Entrar com ID de cliente da Amazon"
     login_with_amazon_client_secret: "Entrar com segredo de cliente da Amazon"
     login_with_amazon_scope: "Entrar com escopos do Amazon OAuth2 (espaço separado)"

@@ -37,12 +37,18 @@ sq:
             canned_reply:
               label: "Përgjigju"
     discourse_ai:
+      review_assessment:
+        show_details: "Detaje"
+        action: "Veprimi"
+        outcome_spam: "Spam"
+        outcome_inappropriate: "I papërshtatshëm"
       review_bulk:
         refresh: "Rifresko"
-        columns:
-          user: "User"
-          created: "Krijuar"
-          status: "Status"
+      review_scan:
+        all: "Të gjitha"
+        pagination:
+          previous: "I kaluar"
+          next: "Vazhdo përpara"
       copied: "Kopjuar"
       ai_decoded_transcript:
         type: "Lloji"
@@ -184,10 +190,28 @@ sq:
       ai_agent:
         external:
           replies: "Përgjigjet:"
-          read: "Lexo:"
-          reply: "Përgjigju:"
           access: "Lejimi"
           status: "Status"
+          no_groups: "Asnjë"
+          list_status:
+            disabled: "E çaktivizuar"
+            active: "Aktiv"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
+        tool_groups:
+          users: "Users"
+        tool_summary:
+          more: "+%{count} tjetër"
+          fewer: "Trego më pak"
+        tools_modal:
+          description: "Përshkrimi"
+          group: "Grupi"
+          selected: "të zgjedhura (%{count})"
+          all_groups: "Të gjitha grupet"
+          group_count: "%{name} (%{count})"
         name: "Emri"
         edit: "Redaktoni"
         export: "Eksporto"
@@ -216,6 +240,8 @@ sq:
         name: "Emri"
         description: "Përshkrimi"
         summary: "Përmbledhja"
+        select_credential: "zgjidh"
+        done: "Përfundo"
         save: "Ruani"
         remove_parameter: "Hiq"
         parameter_required: "E nevojshme"
@@ -253,6 +279,18 @@ sq:
           primary: "Kryesor"
           relevance: "Rëndësia"
         primary_badge: "Kryesor"
+        activity:
+          posts: "Postime"
+          topics: "Topics"
+          participant_posts:
+            one: "%{count} postim"
+            other: "%{count} postime"
+        hierarchy:
+          topics_count:
+            one: "%{count} temë"
+            other: "%{count} tema"
+          tree:
+            preset_label: "Shfaq"
       decision_models:
         no_preset: "Asnjë"
         display_name: "Emri"

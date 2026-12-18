@@ -13,6 +13,7 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
+import discourseLater from "discourse/lib/later";
 import DiscourseURL from "discourse/lib/url";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
@@ -344,12 +345,14 @@ export default class ChatChannel extends Component {
     }
 
     this.messagesManager.clear();
+    this.args.channel.messageListMeta = null;
 
     const result = await this.messagesLoader.load(findArgs);
     if (!result || !this.#canApplyMessages()) {
       return;
     }
 
+    this.args.channel.messageListMeta = result.meta;
     this.messagesManager.messages = this.processMessages(
       this.args.channel,
       result
@@ -449,7 +452,9 @@ export default class ChatChannel extends Component {
   }
 
   debounceFillPaneAttempt() {
-    this._debouncedFillPaneAttemptHandler = discourseDebounce(
+    // Waits for the initial scroll to settle, so it must not be shortened.
+    cancel(this._debouncedFillPaneAttemptHandler);
+    this._debouncedFillPaneAttemptHandler = discourseLater(
       this,
       this.fillPaneAttempt,
       500
@@ -1006,7 +1011,7 @@ export default class ChatChannel extends Component {
         @onScrollEnd={{this.onScrollEnd}}
       >
         <ChatMessagesContainer @didResizePane={{this.didResizePane}}>
-          {{#each this.messagesManager.messages key="id" as |message|}}
+          {{#each this.messagesManager.messages as |message|}}
             <Message
               @context="channel"
               @disableMouseEvents={{this.isScrolling}}

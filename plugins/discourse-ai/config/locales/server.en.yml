@@ -4,6 +4,17 @@ en:
       llm_model:
         name: "Model ID"
         max_prompt_tokens: "Context window"
+    errors:
+      models:
+        ai_tool:
+          attributes:
+            tool_name:
+              reserved: "is reserved for a built-in tool. Enter a different tool name."
+        ai_agent:
+          attributes:
+            tools:
+              duplicate_tool: "include %{tool} more than once. Select it only once."
+              conflicting_tool_names: "include %{builtin_tool} and %{custom_tool}. Both use the tool name %{tool_name}. Select one."
   dashboard:
     problem:
       ai_spam_scan_errors: "AI spam detection could not scan posts because its AI model failed to respond. Check for model configuration, provider availability, or credit issues. <a href='%{base_path}/admin/plugins/discourse-ai/ai-spam'>Review spam detection settings</a>."
@@ -70,9 +81,9 @@ en:
     ai_ask_ai_report_max_asks: "Maximum number of asks analysed per report. Uses all asks in the selected period or the latest asks up to this limit, whichever is fewer. Larger reports need more model context and may cost more."
     ai_ask_ai_report_recipient_groups: "Groups that receive automatic weekly report PMs and can be included in manual report PMs. Reports include users’ questions. Leave empty to keep automatic reports on the dashboard only."
     discourse_ai_enabled: "Enable the discourse AI plugin."
-    enable_ai_bot_starred_conversations: "Allow users to star AI bot conversations and show them in a Starred sidebar section."
     ai_default_llm_model: "The default language model for AI features and agents that don't specify their own"
     ai_artifact_security: "The AI artifact system generates IFRAMEs with runnable code. Strict mode forces an extra click to run code. Lax mode runs code immediately. Hybrid mode allows user to supply data-ai-artifact-autorun to show right away. Disabled mode disables the artifact system."
+    ai_artifact_authoring_allowed_groups: "Trusted groups that can create and revise AI artifacts on their own editable posts. With no groups selected, only admins can author directly. Artifact code can identify signed-in viewers and use artifact storage as them. This does not grant standalone sharing rights. Set {{setting:ai_artifact_security}} to strict to require a click for in-post previews."
     ai_toxicity_enabled: "Enable the toxicity module."
     ai_toxicity_inference_service_api_endpoint: "URL where the API is running for the toxicity module"
     ai_toxicity_inference_service_api_key: "API key for the toxicity API"
@@ -164,7 +175,7 @@ en:
     ai_bot_show_model_name: "Show the model name on AI bot posts and chat responses."
     ai_bot_enabled_llms: "LLMs available to select for AI bot conversations"
     ai_bot_enable_chat_warning: "Display a warning when PM chat is initiated. Can be overridden by editing the translation string: discourse_ai.ai_bot.pm_warning"
-    ai_bot_allowed_groups: "Members of these groups can have conversations with AI bots. Agents that allow personal messages use their own allowed groups instead. Anonymous users can't use the bot; when added to this setting, they can only preview the AI bot conversations page and are prompted to log in to ask a question."
+    ai_bot_allowed_groups: "Members of these groups can start conversations from the AI conversations page if they also belong to one of the agent's allowed groups. This setting does not govern mentions, personal messages, or chat outside that page. Anonymous users can't use the bot; when added to this setting, they can only preview the AI bot conversations page and are prompted to log in to ask a question."
     ai_bot_debugging_allowed_groups: "Allow these groups to see a debug button on posts which displays the raw AI request and response"
     ai_bot_public_sharing_allowed_groups: "Allow these groups to share AI personal messages with the public via a unique publicly available link. Note: if your site requires login, shares will also require login."
     ai_bot_add_to_header: "Display a button in the header to start a PM with an AI Bot"
@@ -204,8 +215,10 @@ en:
 
     ai_translation_enabled: "Enable the AI translation feature"
     ai_reviewable_action_suggestions_enabled: "Generate action suggestions for pending review queue items."
-    ai_reviewable_action_decision_model: "Send pending review items, including flagged private content, to this decision model for action suggestions. Leave blank to disable."
-    ai_reviewable_action_min_confidence: "Minimum confidence required to show a suggested review action, from 0 to 1."
+    ai_reviewable_action_decision_model: "The model receives pending items, including flagged private content. For replies, it may also receive public excerpts from the same topic. AI audit logs can retain these excerpts. Leave blank to disable."
+    ai_reviewable_detection_min_confidence: "How confident AI must be that the reported issue is present or absent. For example, 0.85 means 85% confidence."
+    ai_reviewable_action_min_confidence: "How confident AI must be in a specific moderation action before recommending it."
+    ai_reviewable_action_custom_instructions: "For future scans. Example: Members often paste translated drafts. Fast typing alone is not spam."
     ai_dsa_classification_decision_model: "Choose the model used to suggest community rules and categories during DSA classification. Leave blank to disable suggestions."
     ai_translation_locale_detector_decision_model: "Decision model that detects the language of content before it is translated. Content in a language it cannot place confidently is left to the locale detector agent. Leave blank to detect every language with the agent."
     ai_translation_category_scope: "Choose which categories AI translation can use. Include and exclude options use {{setting:ai_translation_categories}}. Personal messages are controlled by {{setting:ai_translation_personal_messages}}."
@@ -263,6 +276,9 @@ en:
       flagged_by_nsfw: The AI plugin flagged this after classifying at least one of the attached images as NSFW.
 
   reports:
+    concept_activity:
+      title: "Concept activity"
+      description: "Which inferred concepts people viewed and posted about in the period, with post sentiment, neighbor concepts and top participants."
     sentiment_analysis:
       title: "Sentiment analysis"
       description: "This report provides sentiment analysis for posts, grouped by category, with positive, negative, and neutral scores for each post and category."
@@ -357,6 +373,25 @@ en:
       description: "Posts classified with the emotion surprise using the selected emotion classification backend."
 
   discourse_ai:
+    review_queue:
+      approve_user: "Approve user"
+      fast_typing_time: "Fast typing (%{seconds}s)"
+      reasons:
+        fast_typer: "Fast typing"
+        suspect_user: "Suspect profile"
+        auto_silence_regex: "First-post pattern"
+        watched_word: "Watched word"
+        email_spam: "Email spam header"
+        email_auth_res_enqueue: "Email authentication"
+        post_count: "First posts"
+        group: "Group approval"
+        new_topics_unless_allowed_groups: "New topic approval"
+        category: "Category approval"
+        staged: "Staged user"
+        must_approve_users: "Account approval"
+        invite_only: "Invite only"
+        contains_media: "Embedded media"
+        queued_by_staff: "Queued by staff"
     ask_ai_reports:
       no_model: "Configure a default AI language model before generating reports."
       no_asks: "There are no questions matching the report settings in this period."
@@ -370,6 +405,7 @@ en:
       disclaimer: "AI-generated observations describe the questions asked, not the quality or helpfulness of their answers. Suggested follow-ups are possibilities to investigate, not confirmed gaps. Questions can appear in multiple subjects."
     ai_artifact:
       share_version_conflict: "This link already publishes a different version. Refresh and choose Update pinned version to change it."
+      stale_version: "This artifact has a newer version. Fetch the latest version and try again."
       uploads_cannot_be_shared: "This artifact references uploads that may be private. Remove the upload references before publishing a standalone link."
       errors:
         max_keys_exceeded:
@@ -403,6 +439,8 @@ en:
         errors:
           decision_model_not_found: "Decision model with id %{id} not found"
           classify_failed: "Decision model '%{decision_model}' could not answer: %{error}"
+          invalid_question_name: "\"%{name}\" can't be used as a question name because later steps use it to refer to the answer. Use only letters, numbers and underscores, starting with a letter."
+          invalid_question_name_with_suggestion: "\"%{name}\" can't be used as a question name because later steps use it to refer to the answer. Use only letters, numbers and underscores, like \"%{suggestion}\"."
       uploads:
         not_found: "Upload %{upload_id} was not found"
         not_visible: "%{username} cannot see upload %{upload_id}"
@@ -414,6 +452,55 @@ en:
 
     tools:
       custom_name: "%{name} (custom)"
+      api_run_failed: "The custom AI tool could not complete."
+      catalog_names:
+        change_topic_category: "Change topic category"
+        change_topic_tags: "Change topic tags"
+        search_tag_groups: "Search tag groups"
+        list_tag_groups: "List tag groups"
+        get_tag_group: "Get tag group"
+        create_category: "Create category"
+        create_tag: "Create tag"
+        delete_category: "Delete category"
+        get_review_queue_count: "Count review queue"
+        get_reviewable: "Get review queue item"
+        list_reviewable_topics: "List topics in the review queue"
+        get_post_revision: "Get post revision"
+        get_user_moderation_summary: "Get user moderation summary"
+        edit_category: "Update category"
+        edit_tag: "Update tag"
+        find_category: "Find categories"
+        list_groups: "List groups"
+        get_group: "Get group"
+        list_group_members: "List group members"
+        list_group_membership_requests: "List group membership requests"
+        list_group_posts: "List group posts"
+        get_category: "Get category settings"
+        get_current_user: "Get current user"
+        get_user: "Get user"
+        get_user_summary: "Get user summary"
+        list_user_posts: "List user posts"
+        list_user_actions: "List user activity"
+        list_directory_items: "List user directory"
+        get_setup_guide: "Get site setup guide"
+        list_reports: "List reports"
+        get_source_version: "Get source version"
+        read_source: "Read source"
+        search_source: "Search source"
+        list_webhooks: "List webhooks"
+        get_webhook: "Get webhook"
+        list_webhook_deliveries: "List webhook deliveries"
+        list_authoring_guides: "List authoring guides"
+        read_authoring_guide: "Read authoring guide"
+        list_themes: "List themes"
+        get_theme: "Get theme"
+        list_categories: "List categories"
+        get_post_replies: "Get post replies"
+        get_topic_view_stats: "Get topic view stats"
+        list_latest_posts: "List latest posts"
+        list_topics: "List topics"
+        list_tags: "List tags"
+        set_category_permissions: "Set category permissions"
       presets:
         browse_web_jina:
           name: "Browse web (jina.ai)"
@@ -433,8 +520,6 @@ en:
           name: "Nano Banana 2.1"
         image_generation_gemini_pro:
           name: "Nano Banana Pro"
-        image_generation_flux:
-          name: "FLUX 1.1 Pro"
         image_generation_flux2:
           name: "FLUX 2 Pro"
         empty_tool:
@@ -490,8 +575,10 @@ en:
         repeated_tool_list_cursor: "The MCP server repeated a tool list pagination cursor."
         failure_limit: "Repeated MCP failures stopped further calls for this turn. Explain the error and the unfinished work; do not claim success or retry again."
         oauth_authorization_required: "OAuth authorization is required before this MCP server can be used. Connect it to %{issuer} from the admin UI."
+        oauth_authorization_server_changed: "The OAuth authorization server changed from %{previous_issuer} to %{discovered_issuer}. Disconnect this MCP server and review its OAuth client credentials before connecting to the new authorization server."
         oauth_discovery_failed: "Unable to discover OAuth authorization details for this MCP server."
         oauth_discovery_failed_with_status: "OAuth discovery failed with status %{status}."
+        oauth_discovery_missing: "The OAuth authorization endpoints are missing. Reconnect this MCP server."
         oauth_not_configured: "OAuth is not configured for this MCP server."
         oauth_refresh_token_missing: "The OAuth refresh token is missing. Reconnect this MCP server."
         oauth_save_before_connect: "Save the MCP server before testing the OAuth connection."
@@ -582,6 +669,9 @@ en:
       decision_refused: "The decision model did not answer, so the post was not flagged."
 
     ai_bot:
+      admin_assistant_access:
+        settings_off: "These site settings are turned off: %{settings}."
+        upcoming_changes_off: "These upcoming changes are turned off: %{settings}. Turn them on from the Upcoming Changes page, not from site settings."
       sources:
         historical: "Discourse AI"
         spam_detection: "Spam detection"
@@ -643,6 +733,7 @@ en:
         no_user_for_agent: "The selected AI agent has no conversation user"
         target_unavailable: "You can no longer reply in this conversation"
       reply_error: "Sorry, it looks like our system encountered an unexpected issue while trying to reply.\n\n[details='Error details']\n%{details}\n[/details]"
+      tool_discovery_failed: "I couldn’t complete this reply with the available tools. Please try again."
       context_preparation_error: "I could not safely prepare this conversation without losing history (%{reason}). Please retry. If this persists, start a new conversation with the needed context, reduce the latest request or tool output, or use a model with a larger context window."
       default_pm_prefix: "[Untitled AI bot PM]"
       thinking: "Thinking"
@@ -694,6 +785,9 @@ en:
           existing_palettes: "Saves the choice of these palettes, which the site already has, without changing the site, so you can preview them first."
           theme: "Saves a new theme based on Foundation, core's default design, without making it the default theme, so you can preview it first."
           component: "Saves these styles as a component of the current theme, turned off, so you can preview them first. The site keeps its theme and layout."
+        earlier_preview_label: "Earlier preview"
+        earlier_preview_removed: "Removed when this is saved"
+        save_appearance_replaces_draft: "It replaces your earlier preview, %{name}, which hasn't gone live."
         save_appearance_question: "Do you want to save this?"
         activate_appearance_title: "Make live: %{name}"
         activate_appearance_details: "Everyone sees this as soon as you approve it. [Preview it first](%{preview_url}). You can switch back afterwards."
@@ -787,12 +881,13 @@ en:
         details_shortened: "These details were shortened to fit in chat."
       agents:
         forced_default_llm_required: "Select a default language model before requiring this agent to always use it."
-        interactive_bot_required: "Choose an active interactive bot"
+        interactive_bot_required: "Choose an active interactive bot without staff permissions"
+        connected_bot_required: "The linked account must be an active interactive bot with no unmanaged staff roles"
         bot_already_connected: "This bot is already connected to an agent"
+        api_key_description: "External AI agent: %{name}"
         bot_user_unsupported: "This agent is used internally by a feature and cannot have a bot user"
         cannot_delete_system_agent: "System agents cannot be deleted, please disable it instead"
         cannot_edit_system_agent: "System agents can only be renamed, you may not edit tools or system prompt, instead disable and make a copy"
-        cannot_have_duplicate_tools: "Can not have duplicate tools"
         native_tool_requires_forced_llm: "Provider-native tools require a default LLM with \"Force default LLM\" enabled"
         native_tool_unsupported_by_llm: "The selected default LLM does not support one of the enabled provider-native tools"
         invalid_subagent_ids: "Subagent IDs must be a list of integers"
@@ -969,21 +1064,85 @@ en:
           base_query:
             name: "Base Search Query"
             description: "Base query to use when searching. Examples: 'site:example.com' will only include results from example.com, before:2022-01-01 will only includes results from 2021 and earlier. This text is prepended to the search query."
+        categories:
+          read_private:
+            name: "Read private"
+            description: "Include categories the requester can see. The agent can use private results in shared conversations."
+        tags:
+          read_private:
+            name: "Read private"
+            description: "Include tags and topic counts from categories the requester can see. The agent can use private results in shared conversations."
         read:
           read_private:
             name: "Read Private"
-            description: "Allow access to all topics user has access to (by default only public topics are included)"
+            description: "Include topics the requester can see. The agent can use private results in shared conversations."
         read_post:
           read_private:
             name: "Read private"
-            description: "Allow access to posts the requesting user can see (by default only public posts are included)"
+            description: "Include posts the requester can see. The agent can use private results in shared conversations."
           max_invocations:
             name: "Maximum invocations"
             description: "Maximum number of times this tool can run during one agent turn; leave blank for no limit"
+        discourse_list_groups:
+          read_private:
+            name: "Read private"
+            description: "Include groups the requester can see. The agent can use private results in shared conversations."
+        discourse_get_group:
+          read_private:
+            name: "Read private"
+            description: "Include groups the requester can see. The agent can use private results in shared conversations."
+        discourse_list_group_members:
+          read_private:
+            name: "Read private"
+            description: "Include group members the requester has permission to see. The agent can use private results in shared conversations."
+        discourse_list_group_posts:
+          read_private:
+            name: "Read private"
+            description: "Include posts the requester can see. The agent can use private results in shared conversations."
+        discourse_get_post_replies:
+          read_private:
+            name: "Read private"
+            description: "Include replies the requester can see. The agent can use private results in shared conversations."
+        discourse_get_user:
+          read_private:
+            name: "Read private"
+            description: "Include profiles the requester can see. The agent can use private results in shared conversations."
+        discourse_get_user_summary:
+          read_private:
+            name: "Read private"
+            description: "Include activity the requester can see. The agent can use private results in shared conversations."
+        discourse_list_user_posts:
+          read_private:
+            name: "Read private"
+            description: "Include posts the requester can see. The agent can use private results in shared conversations."
+        discourse_list_user_actions:
+          read_private:
+            name: "Read private"
+            description: "Include activity the requester can see. The agent can use private results in shared conversations."
+        discourse_list_directory_items:
+          read_private:
+            name: "Read private"
+            description: "List the directory as the requester sees it. The agent can use private results in shared conversations."
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "Read private"
+            description: "Include view counts for topics the requester can see. The agent can use private results in shared conversations."
+        discourse_search_tag_groups:
+          read_private:
+            name: "Read private"
+            description: "Include tag groups and tags the requester can see. The agent can use private results in shared conversations."
+        discourse_list_latest_posts:
+          read_private:
+            name: "Read private"
+            description: "Include posts from categories the requester can see. The agent can use private results in shared conversations."
+        discourse_topic_list:
+          read_private:
+            name: "Read private"
+            description: "Include topics the requester can see. The agent can use private results in shared conversations."
         search:
           search_private:
             name: "Search Private"
-            description: "Include all topics user has access to in search results (by default only public topics are included)"
+            description: "Search topics the requester can see. The agent can use private results in shared conversations."
           max_results:
             name: "Maximum number of results"
             description: "Maximum number of results to include in the search - if empty default rules will be used and count will be scaled depending on model used. Highest value is 100."
@@ -1018,8 +1177,12 @@ en:
           help: "Lets the model write and run Python code in the provider's sandbox, when the agent is forced to a supported Gemini LLM."
       tool_summary:
         load_admin_tools: "Load administration tools"
+        tool_discovery: "Find and load tools"
         theme_app_handoff: "Checking how to build themes with an AI app"
+        connect_ai_app: "Checking how to connect your AI app"
         install_popular_theme: "Install theme"
+        discourse_list_themes: "List themes"
+        discourse_get_theme: "Get theme"
         enable_mcp_theme_access: "Let AI apps build themes"
         load_discourse_website_page: "Load Discourse website page"
         read_artifact: "Read a web artifact"
@@ -1035,6 +1198,7 @@ en:
         random_picker: "Random Picker"
         categories: "List categories"
         find_category: "Find category"
+        get_category: "Get category"
         users: "List users"
         flag_post: "Flag post"
         close_topic: "Close topic"
@@ -1045,6 +1209,9 @@ en:
         delete_topic: "Delete topic"
         edit_post: "Edit post"
         change_topic_tags: "Edit topic tags"
+        discourse_search_tag_groups: "Search tag groups"
+        discourse_list_tag_groups: "List tag groups"
+        discourse_get_tag_group: "Get tag group"
         create_tag: "Create tag"
         edit_tag: "Edit tag"
         create_category: "Create category"
@@ -1056,10 +1223,26 @@ en:
         set_slow_mode: "Set slow mode"
         move_posts: "Move posts"
         grant_badge: "Grant badge"
+        discourse_current_user_get: "Get current user"
+        discourse_get_user: "Get user"
+        discourse_get_user_summary: "Get user summary"
+        discourse_list_user_posts: "List user posts"
+        discourse_list_user_actions: "List user activity"
+        discourse_list_directory_items: "List user directory"
         list_reviewables: "List review queue"
+        discourse_get_review_queue_count: "Count review queue"
+        discourse_get_reviewable: "Get review queue item"
+        discourse_list_reviewable_topics: "List topics in the review queue"
+        discourse_get_post_revision: "Get post revision"
+        discourse_get_user_moderation_summary: "Get user moderation summary"
         perform_reviewable_action: "Review queue action"
         add_reviewable_note: "Add review queue note"
         assign: "Assign topic"
+        discourse_list_groups: "List groups"
+        discourse_get_group: "Get group"
+        discourse_list_group_members: "List group members"
+        discourse_list_group_membership_requests: "List group membership requests"
+        discourse_list_group_posts: "List group posts"
         mark_as_solved: "Mark as solved"
         search: "Search"
         tags: "List tags"
@@ -1070,12 +1253,27 @@ en:
         google: "Search Google"
         read: "Read topic"
         read_post: "Read post"
+        discourse_get_post_replies: "Get post replies"
+        discourse_get_topic_view_stats: "Get topic view stats"
+        discourse_list_latest_posts: "List latest posts"
+        discourse_topic_list: "List topics"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Searching site settings"
         search_discourse_navigation: "Searching site navigation"
         read_site_setting: "Read site setting"
         list_upcoming_changes: "List upcoming changes"
+        list_mcp_activity: "List your AI agent activity"
+        discourse_get_setup_guide: "Get site setup guide"
+        discourse_list_reports: "List reports"
+        discourse_source_version: "Get source version"
+        discourse_read_source: "Read source"
+        discourse_search_source: "Search source"
+        discourse_list_webhooks: "List webhooks"
+        discourse_get_webhook: "Get webhook"
+        discourse_list_webhook_events: "List webhook deliveries"
+        discourse_list_authoring_guides: "List authoring guides"
+        discourse_read_authoring_guide: "Read authoring guide"
         change_site_setting: "Change site setting"
         generate_appearance_change: "Building palettes"
         save_appearance_change: "Save appearance change"
@@ -1091,8 +1289,12 @@ en:
         researcher_dry_run: "Preparing research"
       tool_help:
         load_admin_tools: "Load the administration tools needed for a request."
+        tool_discovery: "Find and load selected tools for the current reply."
         theme_app_handoff: "Explain how to build themes with an AI app through the MCP server"
+        connect_ai_app: "Explain how to connect your own AI app to this site through the MCP server"
         install_popular_theme: "Install a ready-made theme maintained by Discourse without making it live"
+        discourse_list_themes: "List this site's themes and theme components"
+        discourse_get_theme: "Read a theme's code, settings and translations"
         enable_mcp_theme_access: "Let AI apps build themes through the MCP server"
         load_discourse_website_page: "Load a named page from the official Discourse website"
         read_artifact: "Read a web artifact using the AI Bot"
@@ -1108,6 +1310,7 @@ en:
         random_picker: "Pick a random number or a random element of a list"
         categories: "List all publicly visible categories on the forum"
         find_category: "Find a category by name, including private categories, with its permissions"
+        get_category: "Read the settings of a category you manage by ID"
         users: "List users on the forum"
         flag_post: "Flag the current post for staff review"
         close_topic: "Close or open a topic"
@@ -1118,6 +1321,9 @@ en:
         delete_topic: "Delete a topic"
         edit_post: "Edit the content of a post"
         change_topic_tags: "Edit the tags on a topic"
+        discourse_search_tag_groups: "Find tag groups by name, with their visible tags"
+        discourse_list_tag_groups: "List tag groups with their tags and permissions"
+        discourse_get_tag_group: "Read one tag group's tags and permissions"
         create_tag: "Create a new tag"
         edit_tag: "Rename a tag or change its description"
         create_category: "Create a new category"
@@ -1126,13 +1332,29 @@ en:
         delete_category: "Delete an empty category"
         change_topic_category: "Move a topic to a different category"
         set_topic_timer: "Set a timer on a topic to close, open, delete, or bump it"
-        set_slow_mode: "Enable or disable slow mode on a topic"
+        set_slow_mode: "Enable or disable slow mode on a topic, optionally limiting who can reply and showing a notice"
         move_posts: "Move posts to a new or existing topic"
         grant_badge: "Grant a badge to a user"
+        discourse_current_user_get: "Identify the person the agent is helping"
+        discourse_get_user: "Read a user's profile"
+        discourse_get_user_summary: "Read a user's activity summary"
+        discourse_list_user_posts: "List a user's topics and replies"
+        discourse_list_user_actions: "List a user's activity, such as likes, replies and mentions"
+        discourse_list_directory_items: "List users from the user directory with their stats"
         list_reviewables: "List pending review queue items with optional filtering"
+        discourse_get_review_queue_count: "Count the pending items in the review queue"
+        discourse_get_reviewable: "Read one review queue item"
+        discourse_list_reviewable_topics: "List the topics with pending review queue items"
+        discourse_get_post_revision: "Read one revision of a post"
+        discourse_get_user_moderation_summary: "Read a user's moderation history"
         perform_reviewable_action: "Perform an action on a review queue item"
         add_reviewable_note: "Add a note to a review queue item"
         assign: "Assign or unassign a topic to a user or group"
+        discourse_list_groups: "List the site's groups"
+        discourse_get_group: "Read one group's details"
+        discourse_list_group_members: "List the members of a group"
+        discourse_list_group_membership_requests: "List the pending requests to join a group you manage"
+        discourse_list_group_posts: "List recent posts by a group's members"
         mark_as_solved: "Mark or unmark a post as the accepted solution"
         search: "Search all public topics on the forum"
         tags: "List all tags on the forum"
@@ -1145,12 +1367,27 @@ en:
         google: "Search Google for a query"
         read: "Read public topic on the forum"
         read_post: "Read one exact post on the forum"
+        discourse_get_post_replies: "Get the replies to a post, or the posts it replies to"
+        discourse_get_topic_view_stats: "Get daily view counts for a topic"
+        discourse_list_latest_posts: "List the newest posts on the forum"
+        discourse_topic_list: "List the latest topics on the forum"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Search site settings"
         search_discourse_navigation: "Find verified links to available pages on this site"
         read_site_setting: "Read the current value of a site setting"
         list_upcoming_changes: "List available upcoming changes and their rollout state"
+        list_mcp_activity: "List the AI agents you connected over MCP and what they did recently"
+        discourse_get_setup_guide: "Get the guide for setting up this site, with its current settings"
+        discourse_list_reports: "List the admin reports you can open"
+        discourse_source_version: "Report this site's Discourse version and Git revision"
+        discourse_read_source: "Read a source file in this site's Discourse checkout"
+        discourse_search_source: "Find text in this site's Discourse source files"
+        discourse_list_webhooks: "List this site's webhooks"
+        discourse_get_webhook: "Read one of this site's webhooks"
+        discourse_list_webhook_events: "List recent deliveries of a webhook"
+        discourse_list_authoring_guides: "List the site's authoring skills and developer guides"
+        discourse_read_authoring_guide: "Read an authoring skill or developer guide"
         change_site_setting: "Change the value of a site setting"
         generate_appearance_change: "Build readable palettes and pick fonts from brand colors or a website"
         save_appearance_change: "Save palettes or a new theme without making them live"
@@ -1163,6 +1400,7 @@ en:
         researcher: "Research forum information using the AI Bot"
       tool_description:
         load_admin_tools: "Loading administration tools"
+        tool_discovery: "Finding and loading tools for this reply"
         load_discourse_website_page: "Loaded the %{page_name} page from the official Discourse website"
         read_artifact: "Read a web artifact using the AI Bot"
         view_image: "Inspected an image available during this task"
@@ -1186,6 +1424,9 @@ en:
         delete_topic: "Deleting topic %{topic_id} (deleted: %{deleted})"
         edit_post: "Editing post %{post_id}"
         change_topic_tags: "Editing tags on topic %{topic_id}: %{tags}"
+        discourse_search_tag_groups: "Searched tag groups"
+        discourse_list_tag_groups: "Listed tag groups"
+        discourse_get_tag_group: "Read tag group %{tag_group_id}"
         create_tag: "Creating tag '%{name}'"
         edit_tag: "Editing tag '%{name}' (%{fields})"
         create_category: "Creating category '%{name}'"
@@ -1197,13 +1438,33 @@ en:
         set_slow_mode: "Setting slow mode on topic %{topic_id} (%{slow_mode_seconds}s)"
         move_posts: "Moving posts %{post_ids} from topic %{topic_id}"
         grant_badge: "Granting badge '%{badge_name}' to %{username}"
+        discourse_current_user_get: "Identified the person the agent is helping"
+        discourse_get_user: "Read the profile of %{username}"
+        discourse_get_user_summary: "Read the activity summary of %{username}"
+        discourse_list_user_posts: "Listed the posts of %{username}"
+        discourse_list_user_actions: "Listed the activity of %{username}"
+        discourse_list_directory_items: "Listed the user directory"
         list_reviewables: "Listing review queue items (type: %{type})"
+        discourse_get_review_queue_count: "Counted the review queue"
+        discourse_get_reviewable: "Read review queue item %{reviewable_id}"
+        discourse_list_reviewable_topics: "Listed the topics in the review queue"
+        discourse_get_post_revision: "Read a revision of post %{post_id}"
+        discourse_get_user_moderation_summary: "Read the moderation history of %{username}"
         perform_reviewable_action: "Performing %{action} on reviewable %{reviewable_id}"
         add_reviewable_note: "Adding note to reviewable %{reviewable_id}"
         assign: "Assigning topic %{topic_id} (assigned: %{assigned})"
+        discourse_list_groups: "Listed groups"
+        discourse_get_group: "Read a group"
+        discourse_list_group_members: "Listed the members of %{name}"
+        discourse_list_group_membership_requests: "Listed the requests to join %{name}"
+        discourse_list_group_posts: "Listed posts by members of %{name}"
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
         read_post: "Reading post: <a href='%{url}'>%{title}</a>"
+        discourse_get_post_replies: "Got the replies around post %{post_id}"
+        discourse_get_topic_view_stats: "Got daily view counts for topic %{topic_id}"
+        discourse_list_latest_posts: "Listed the newest posts"
+        discourse_topic_list: "Listed the latest topics"
         time: "Time in %{timezone} is %{time}"
         summarize: "Summarized <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Set the final short topic summary"
@@ -1217,6 +1478,7 @@ en:
         find_category:
           one: "Found %{count} category matching '%{query}'"
           other: "Found %{count} categories matching '%{query}'"
+        get_category: "Read category settings"
         users:
           one: "Found %{count} user"
           other: "Found %{count} users"
@@ -1247,7 +1509,22 @@ en:
           one: "Found %{count} destination"
           other: "Found %{count} destinations"
         read_site_setting: "Reading site setting %{setting_name}"
+        discourse_get_setup_guide: "Read the site setup guide"
+        discourse_list_reports: "Listed the admin reports"
+        discourse_source_version: "Checked the site's Discourse version"
+        discourse_read_source: "Read the source file %{path}"
+        discourse_search_source: "Searched the source for '%{query}'"
+        discourse_list_webhooks: "Listed the site's webhooks"
+        discourse_get_webhook: "Read webhook %{webhook_id}"
+        discourse_list_webhook_events: "Listed deliveries of webhook %{webhook_id}"
+        discourse_list_authoring_guides: "Listed the authoring guides"
+        discourse_read_authoring_guide: "Read the authoring guide %{path}"
+        discourse_list_themes: "Listed the site's themes"
+        discourse_get_theme: "Read theme %{theme_id}"
         list_upcoming_changes: "Listing upcoming changes"
+        list_mcp_activity:
+          one: "Listing your AI agent activity from the last day"
+          other: "Listing your AI agent activity from the last %{count} days"
         change_site_setting: "Changing site setting %{setting_name} to '%{value}'"
         generate_appearance_change: "Built palettes"
         list_appearance_changes: "Listed appearance changes"
@@ -1384,6 +1661,12 @@ en:
           no_query: "A category name or slug is required."
           not_allowed: "Category lookup is only available to people who manage categories, in private conversations."
 
+      get_category:
+        errors:
+          invalid_id: "A positive category ID is required."
+          not_allowed: "Category settings are only available to people who manage categories, in a private conversation with the AI agent."
+          not_found: "Category not found."
+
       set_category_permissions:
         errors:
           unavailable: "Changing category permissions is not available on this site."
@@ -1433,6 +1716,9 @@ en:
           not_found: "Topic not found."
           not_allowed: "You are not allowed to set slow mode on this topic."
           no_reason: "A reason is required to set slow mode."
+          invalid_groups: "Unknown or unavailable groups: %{groups}."
+          invalid_duration: "Duration hours must be a positive integer."
+          failed: "Failed to update slow mode."
         success: "Slow mode updated successfully."
 
       move_posts:
@@ -1472,6 +1758,9 @@ en:
           action_failed: "Failed to update the solved status."
         success: "Solved status updated successfully."
 
+      review_queue:
+        errors:
+          not_allowed: "This review information isn't available to the requester."
       list_reviewables:
         errors:
           not_allowed: "You are not allowed to view the review queue"
@@ -1515,6 +1804,46 @@ en:
           invalid_value: "Invalid value: %{error}"
           failed: "Failed to change the site setting."
         success: "Site setting %{setting_name} has been changed to '%{value}'."
+      list_mcp_activity:
+        errors:
+          not_allowed: "Only administrators can view AI agent activity."
+      mcp_tool:
+        invalid_arguments: "The tool arguments are not valid: %{problems}"
+      get_setup_guide:
+        errors:
+          not_allowed: "Only administrators can read the site setup guide."
+      get_source_version:
+        errors:
+          not_allowed: "Only administrators can check the site's source version."
+      get_current_user:
+        errors:
+          not_allowed: "There is no signed-in person to identify."
+      list_reports:
+        errors:
+          not_allowed: "Only staff can list the site's reports."
+      source:
+        errors:
+          not_allowed: "Only administrators can read the site's source code."
+      webhooks:
+        errors:
+          not_allowed: "Only administrators can read the site's webhooks."
+      authoring_guides:
+        errors:
+          not_allowed: "Only administrators can read the site's authoring guides."
+      themes:
+        errors:
+          not_allowed: "Only administrators can read the site's themes."
+      tag_groups:
+        errors:
+          not_allowed: "Only staff can read tag group settings."
+          unavailable: "Tags are turned off on this site."
+      groups:
+        errors:
+          not_allowed: "This group information isn't available to the agent."
+      list_group_membership_requests:
+        errors:
+          not_allowed: "Only people who can manage this group can see its membership requests."
+          private_conversation_required: "Membership requests can only be listed in a private conversation with the assistant."
       list_upcoming_changes:
         errors:
           not_allowed: "Only administrators can view upcoming changes."
@@ -1575,6 +1904,8 @@ en:
       already_default: "%{name} is already the default theme."
       theme_already_default: "That theme is already the default theme."
       theme_repo_not_allowed: "This site can't install that theme."
+      not_revisable: "That preview can't be adjusted: it isn't this administrator's, it's live or waiting for approval to go live, someone changed it by hand, it's for a theme the site doesn't use now, or it only picks palettes the site already has. Make a separate change instead."
+      revision_styles_invalid: "The styles from %{name} don't pass the checks with these colors, so they can't carry over. Describe the styles again to keep them."
       saved: "Saved without changing the site. Share the preview link, then ask whether to make it live. Fonts change when it goes live."
       live: "%{name} is live. Tell the administrator to refresh the page to see it, since pages already open keep the old look until they reload."
       switched_back: "Switched back from %{name}. Tell the administrator to refresh the page to see it, since pages already open keep the old look until they reload."
@@ -1637,6 +1968,13 @@ en:
 
     mcp_app_setup:
       none: "none"
+      not_allowed: "Only administrators can connect their own AI apps here."
+      unavailable: "Connecting your own AI app isn't available here."
+      private_only: "This only works in a private conversation with the assistant, since it lists your connected apps."
+      server_locked: "A global setting keeps the MCP server off, so it can't be turned on here."
+      starter_messages:
+        site_setup: "Help me set up my Discourse site at %{site_url}. Call discourse_get_setup_guide, then show me a plan before changing anything."
+        general: "I'm an administrator of the Discourse site %{site_url}, and you're connected to it. Ask me what I'd like to do, then show me a plan before changing anything."
       notes:
         approved_domains: "Apps can only sign in from approved domains (%{domains}). If an app's sign-in page says the page is private, add its domain, for example claude.ai or chatgpt.com, under MCP settings: %{settings_url}"
         pre_registered_only: "Apps can only sign in once an administrator registers them, under MCP clients: %{clients_url}"
@@ -1750,6 +2088,11 @@ en:
       delete_failed:
         one: "We couldn't delete this model because %{settings} is using it. Update the setting and try again."
         other: "We couldn't delete this model because %{settings} are using it. Update the settings and try again."
+      delete_site_default: "This is your site’s default model. Confirm that you want to clear the default and delete this model."
+      delete_site_default_in_use: "This is your site’s default model and it’s still needed. Choose another default model before deleting it."
+      delete_site_default_changed: "The site default model changed. Open the delete dialog again to review what will change."
+      delete_agent_update_failed: "We couldn't switch %{agent} to the site default model. %{errors}"
+      cannot_delete_builtin: "You can't delete a built-in model."
       cannot_edit_builtin: "You can't edit a built-in model."
 
     agents:
@@ -1813,6 +2156,11 @@ en:
         all_posts_translated: "All posts in this topic are already translated."
 
     concepts:
+      activity_report:
+        dashboard_label: "Concepts"
+        metrics:
+          views: "Views"
+          posts: "Posts"
       filter:
         description: "Filter topics by inferred concept"
         concepts_any: "Include topics matching any of these concepts"

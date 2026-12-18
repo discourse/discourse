@@ -38,12 +38,18 @@ bs_BA:
             canned_reply:
               label: "Odgovori"
     discourse_ai:
+      review_assessment:
+        show_details: "Details"
+        action: "Action"
+        outcome_spam: "Spam"
+        outcome_inappropriate: "Inappropriate"
       review_bulk:
         refresh: "Refresh"
-        columns:
-          user: "User"
-          created: "Stvoreno"
-          status: "Status"
+      review_scan:
+        all: "Sve"
+        pagination:
+          previous: "Previous"
+          next: "Iduće"
       copied: "Kopirano"
       ai_decoded_transcript:
         type: "Tip"
@@ -183,10 +189,31 @@ bs_BA:
       ai_agent:
         external:
           replies: "Odgovori:"
-          read: "Čitao:"
-          reply: "Odgovori:"
           access: "Pristup"
           status: "Status"
+          no_groups: "Ništa"
+          list_status:
+            disabled: "Neomogućen"
+            active: "Active"
+          setup:
+            roles:
+              title:
+                admin: "Admin"
+                moderator: "Moderator"
+        tool_groups:
+          moderation: "Moderacija"
+          appearance: "Izgled"
+          users: "Korisnici"
+        tool_summary:
+          more: "+još %{count}"
+          fewer: "Prikaži manje"
+        tools_modal:
+          description: "Opis"
+          group: "Grupa"
+          selected: "selected (%{count})"
+          all_groups: "Sve grupe"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "označeno"
         name: "Ime"
         edit: "Izmijeni"
         export: "Izvoz"
@@ -217,6 +244,8 @@ bs_BA:
         name: "Ime"
         description: "Opis"
         summary: "Sažetak"
+        select_credential: "označi"
+        done: "Urađeno"
         save: "Sačuvaj"
         remove_parameter: "Ukloni"
         parameter_required: "Required"
@@ -252,6 +281,20 @@ bs_BA:
         topic_columns:
           topic: "Topic"
           relevance: "Bitnost"
+        activity:
+          posts: "Objave"
+          topics: "Topics"
+          participant_posts:
+            one: "%{count} objava"
+            few: "%{count} objave"
+            other: "%{count} objava"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            few: "%{count} teme"
+            other: "%{count} tema"
+          tree:
+            preset_label: "Show"
       decision_models:
         no_preset: "Ništa"
         display_name: "Ime"

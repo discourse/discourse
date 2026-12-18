@@ -15,7 +15,7 @@ RSpec.describe DiscourseWorkflows::DataTables::Facade do
 
   let(:facade) { described_class.new(data_table) }
 
-  let!(:row_1) do
+  let(:row_1) do
     insert_data_table_row(
       data_table,
       {
@@ -27,7 +27,7 @@ RSpec.describe DiscourseWorkflows::DataTables::Facade do
     )
   end
 
-  let!(:row_2) do
+  let(:row_2) do
     insert_data_table_row(
       data_table,
       {
@@ -39,18 +39,27 @@ RSpec.describe DiscourseWorkflows::DataTables::Facade do
     )
   end
 
-  let!(:row_3) do
+  let(:row_3) do
     insert_data_table_row(
       data_table,
       { "email" => "carol_data@example.com", "score" => nil, "active" => nil },
     )
   end
 
-  let!(:row_4) do
+  let(:row_4) do
     insert_data_table_row(
       data_table,
       { "email" => "50%off@example.com", "score" => 50, "active" => true },
     )
+  end
+
+  before do |example|
+    next if example.metadata[:without_sample_rows]
+
+    row_1
+    row_2
+    row_3
+    row_4
   end
 
   def build_query(
@@ -621,7 +630,7 @@ RSpec.describe DiscourseWorkflows::DataTables::Facade do
   end
 
   describe "statement timeout" do
-    it "preserves the connection timeout after successful batch statistics" do
+    it "preserves the connection timeout after successful batch statistics", :without_sample_rows do
       DB.exec("SET LOCAL statement_timeout = '2s'")
 
       described_class.batch_stats([data_table.id])

@@ -54,6 +54,29 @@ RSpec.describe Boards::UpdateBoard do
       it { is_expected.to fail_a_policy(:can_manage) }
     end
 
+    it "logs only failed step names and preserves the board when the ACL contract fails" do
+      raw["acl"] = [
+        { type: "group", id: manage_group.id, permission: "manage" },
+        { type: "user", id: outsider.id, permission: "view" },
+      ]
+      stored_acl = AccessControlList.where(target: board).flattened_list
+      Rails
+        .logger
+        .expects(:warn)
+        .with(
+          "Failed to update ACL for board #{board.id} (2 ACL entries): failed steps: result.contract.default",
+        )
+
+      stub_const(AccessControlList, :MAX_ENTRIES, 1) do
+        expect { result }.not_to change { Boards::BoardHistory.where(board:).count }
+        expect(result).to fail_a_step(:update_acl)
+        expect(board.reload.name).to eq("Old")
+        expect(AccessControlList.where(target: board).flattened_list).to contain_exactly(
+          *stored_acl,
+        )
+      end
+    end
+
     context "when everything is valid" do
       it { is_expected.to run_successfully }
 

@@ -1635,6 +1635,17 @@ RSpec.describe DiscourseAi::AiBot::Playground do
       )
     end
 
+    it "does not re-add a removed agent bot when the removal notice is posted" do
+      agent.update!(allow_personal_messages: true)
+      topic = Fabricate(:private_message_topic, user: admin, recipient: agent.user)
+      topic.custom_fields[DiscourseAi::AiBot::TOPIC_AI_AGENT_ID_FIELD] = agent.id
+      topic.save_custom_fields
+
+      topic.remove_allowed_user(admin, agent.user)
+
+      expect(topic.topic_allowed_users.exists?(user_id: agent.user_id)).to eq(false)
+    end
+
     it "does not replace conversation defaults for a per-turn agent mention" do
       forced_model = Fabricate(:llm_model, display_name: "Forced model")
       toggle_enabled_bots(bots: [claude_2, forced_model])
@@ -2011,6 +2022,22 @@ RSpec.describe DiscourseAi::AiBot::Playground do
   end
 
   describe "#reply_to" do
+    it "reads a restricted category as the requester in a PM with the selected agent" do
+      group = Fabricate(:group)
+      group.add(user)
+      category = Fabricate(:private_category, group:)
+      agent = Fabricate(:ai_agent, tools: [["ListCategories", { "read_private" => true }, false]])
+      agent_bot =
+        DiscourseAi::Agents::Bot.as(bot_user, agent: agent.class_instance.new, model: claude_2)
+      call = DiscourseAi::Completions::ToolCall.new(name: "categories", parameters: {}, id: "list")
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([[call], "Found it"]) do
+        reply = described_class.new(agent_bot).reply_to(third_post, auto_set_title: false)
+        entry = reply.post_custom_prompt.custom_prompt.find { |item| item[2] == "tool" }
+        expect(entry.first).to include(category.name)
+      end
+    end
+
     it "preserves thinking context between replies and correctly renders" do
       thinking_progress =
         DiscourseAi::Completions::Thinking.new(message: "I should say hello", partial: true)
@@ -2380,6 +2407,16 @@ RSpec.describe DiscourseAi::AiBot::Playground do
           ),
         )
         expect(last_reply).to be_whisper
+      end
+
+      it "tells tools the reply is a whisper" do
+        expect_any_instance_of(DiscourseAi::Agents::BotContext).to receive(:whisper_reply=).with(
+          true,
+        ).and_call_original
+
+        DiscourseAi::Completions::Llm.with_prepared_responses(["Triage done"]) do
+          playground.reply_to(topic_post, whisper: true)
+        end
       end
 
       it "whispers the reply when the history changes while replying" do

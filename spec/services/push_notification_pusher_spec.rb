@@ -284,6 +284,16 @@ RSpec.describe PushNotificationPusher do
       expect(subscription.error_count).to eq(1)
     end
 
+    it "handles endpoints that send an oversized response" do
+      WebPush.expects(:payload_send).raises(FinalDestination::ResponseTooLarge.new("too large"))
+      subscription = create_subscription
+
+      expect { execute_push }.to_not raise_exception
+
+      subscription.reload
+      expect(subscription.error_count).to eq(1)
+    end
+
     def create_untrusted_subscription(endpoint = "https://push.attacker.test/1")
       PushSubscription.create!(
         user: user,
@@ -395,6 +405,22 @@ RSpec.describe PushNotificationPusher do
 
     describe ".push_untrusted" do
       let(:message) { { title: "title", body: "body", url: "/t/1/2" } }
+
+      shared_examples "a failed push request" do |error|
+        it "continues to the next subscription after #{error}" do
+          older = create_untrusted_subscription("https://push.example.com/1")
+          newer = create_untrusted_subscription("https://push.example.com/2")
+          WebPush.expects(:payload_send).twice.raises(error).then.returns(nil)
+
+          PushNotificationPusher.push_untrusted(user, message)
+
+          expect(newer.reload.error_count).to eq(1)
+          expect(older.reload.error_count).to eq(0)
+        end
+      end
+
+      include_examples "a failed push request", EOFError
+      include_examples "a failed push request", Errno::ECONNRESET
 
       it "removes an untrusted subscription after a timeout and a slow delivery" do
         subscription = create_untrusted_subscription

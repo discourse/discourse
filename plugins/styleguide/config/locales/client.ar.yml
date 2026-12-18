@@ -152,6 +152,12 @@ ar:
           title: "المُنزلقات"
         otp:
           title: "رمز التحقق لمرة واحدة"
+        pill:
+          neutral: "غدًا"
+          success: "تم التسليم"
+          danger: "غير متوفر"
+          locked: "للقراءة فقط"
+          category_name: "فريق العمل"
         empty_state:
           title: "حالة فارغة"
         tooltips:

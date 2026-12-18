@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { concat, fn, hash } from "@ember/helper";
+import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
@@ -16,12 +16,42 @@ import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import DPill from "discourse/ui-kit/d-pill";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 import AiAgent from "discourse/plugins/discourse-ai/discourse/admin/models/ai-agent";
 import AiAgentEditor from "./ai-agent-editor.gjs";
+
+const ExternalAgentStatus = <template>
+  {{#if (not @enabled)}}
+    <DPill
+      @label={{i18n "discourse_ai.ai_agent.external.list_status.disabled"}}
+    />
+  {{else if
+    (or
+      (not @setup.feature_enabled)
+      (not @setup.bot_available)
+      (not @setup.api_keys.global)
+    )
+  }}
+    <DPill
+      @label={{i18n "discourse_ai.ai_agent.external.list_status.needs_setup"}}
+      @type="danger"
+    />
+  {{else if (not @setup.api_keys.last_used_at)}}
+    <DPill
+      @label={{i18n "discourse_ai.ai_agent.external.list_status.key_unused"}}
+      @type="warning"
+    />
+  {{else}}
+    <DPill
+      @label={{i18n "discourse_ai.ai_agent.external.list_status.active"}}
+      @type="success"
+    />
+  {{/if}}
+</template>;
 
 const LAYOUT_BUTTONS = [
   {
@@ -436,10 +466,16 @@ export default class AiAgentListEditor extends Component {
                           <span class="--card-label">
                             {{i18n "discourse_ai.ai_agent.external.replies"}}
                           </span>
-                          <span class="ai-agent-list__external-bot">
-                            {{dIcon "plug"}}
-                            {{i18n "discourse_ai.ai_agent.external.label"}}
-                          </span>
+                          <div class="ai-agent-list__external-bot">
+                            <span>{{dIcon "plug"}}
+                              {{i18n
+                                "discourse_ai.ai_agent.external.label"
+                              }}</span>
+                            <ExternalAgentStatus
+                              @enabled={{agent.enabled}}
+                              @setup={{agent.setup}}
+                            />
+                          </div>
                         {{else if agent.default_llm}}
                           <span class="--card-label">
                             {{i18n "discourse_ai.ai_agent.llms_list"}}

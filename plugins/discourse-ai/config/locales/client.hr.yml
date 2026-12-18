@@ -40,13 +40,18 @@ hr:
             canned_reply:
               label: "Odgovor"
     discourse_ai:
+      review_assessment:
+        show_details: "Detalji"
+        action: "Akcija"
+        outcome_spam: "Nepoželjno"
+        outcome_inappropriate: "Neprikladno"
       review_bulk:
         refresh: "Osvježi"
-        columns:
-          user: "Korisnik"
-          reason: "Označeno kao"
-          created: "Stvoreno"
-          status: "Statust"
+      review_scan:
+        all: "Sve"
+        pagination:
+          previous: "Prethodni"
+          next: "Sljedeći"
       copied: "Kopirano"
       ai_decoded_transcript:
         type: "Tip"
@@ -207,10 +212,33 @@ hr:
       ai_agent:
         external:
           replies: "Odgovori:"
-          read: "Pročitajte:"
-          reply: "Odgovor:"
           access: "Pristup"
           status: "Statust"
+          no_groups: "Ništa"
+          list_status:
+            disabled: "Onemogućeno"
+            active: "Aktivno"
+          setup:
+            roles:
+              title:
+                admin: "Administrator"
+                moderator: "Moderator"
+        tool_groups:
+          content: "Sadržaj"
+          moderation: "Moderiranje"
+          site_settings: "Postavke web-mjesta"
+          appearance: "Izgled"
+          users: "Korisnika"
+        tool_summary:
+          more: "+%{count} još"
+          fewer: "Prikaži manje"
+        tools_modal:
+          description: "Opis"
+          group: "Grupa"
+          selected: "odabrano (%{count})"
+          all_groups: "Sve grupe"
+          group_count: "%{name} (%{count})"
+          selected_count_label: "odabran"
         name: "Ime"
         edit: "Uredi"
         export: "Izvoz"
@@ -218,8 +246,6 @@ hr:
         user: Korisnik
         save: "Spremi"
         enabled: "Omogućeno?"
-        mcp_tools_modal:
-          clear_all: "Obriši sve"
         allowed_groups: "Dopuštene grupe"
         duplicate: "Dupliciraj"
         copy_name: "Kopija %{name}"
@@ -245,6 +271,8 @@ hr:
         name: "Ime"
         description: "Opis"
         summary: "Sažetak"
+        select_credential: "odaberi"
+        done: "Gotovo"
         save: "Spremi"
         remove_parameter: "Ukloni"
         parameter_required: "Potrebno"
@@ -287,6 +315,21 @@ hr:
         primary_badge: "Primarna"
         promote_to_tag:
           tag_name: "Naziv oznake"
+        activity:
+          posts: "Postovi"
+          topics: "Tema"
+          top_topics: "Top teme"
+          participant_posts:
+            one: "%{count} objava"
+            few: "%{count} objava"
+            other: "%{count} objava"
+        hierarchy:
+          topics_count:
+            one: "%{count} tema"
+            few: "%{count} teme"
+            other: "%{count} teme"
+          tree:
+            preset_label: "Pokaži"
       decision_models:
         no_preset: "Ništa"
         display_name: "Ime"

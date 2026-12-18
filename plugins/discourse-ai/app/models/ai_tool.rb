@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class AiTool < ActiveRecord::Base
+  CUSTOM_CONTEXT_HOOK = "customContext"
+  CUSTOM_SYSTEM_MESSAGE_HOOK = "customSystemMessage"
   SECRET_ALIAS_PATTERN = /\A[a-zA-Z0-9_]+\z/
 
   validates :name, presence: true, length: { maximum: 100 }, uniqueness: true
@@ -33,6 +35,47 @@ class AiTool < ActiveRecord::Base
 
   validate :validate_parameters_enum
   validate :validate_secret_contracts
+
+  def self.reserved_tool_names
+    agent = DiscourseAi::Agents::Agent
+    tools = DiscourseAi::Agents::Tools
+    native_tools = DiscourseAi::Completions::NativeTools
+    classes =
+      agent.all_available_tools +
+        [
+          tools::ViewImage,
+          tools::SpawnAgent,
+          tools::CreateArtifact,
+          tools::UpdateArtifact,
+          tools::ReadArtifact,
+          tools::GithubSearchCode,
+          tools::ListTags,
+          tools::CreateTag,
+          tools::EditTag,
+          tools::ChangeTopicTags,
+          tools::Image,
+          tools::CreateImage,
+          tools::EditImage,
+          tools::Google,
+        ]
+    classes.uniq.map { |tool| tool.signature[:name].to_s.downcase } | native_tools.all.map(&:id)
+  end
+
+  def validate_editor_tool_name!
+    return if tool_name.blank? || tool_name == (tool_name_in_database.presence || name_in_database)
+
+    normalized = tool_name.downcase
+    DB.exec("SELECT pg_advisory_xact_lock(hashtext(?))", "discourse-ai-tool-name:#{normalized}")
+    if self.class.reserved_tool_names.include?(normalized)
+      errors.add(:tool_name, :reserved)
+    elsif self
+          .class
+          .where.not(id: id)
+          .exists?(["LOWER(COALESCE(NULLIF(tool_name, ''), name)) = ?", normalized])
+      errors.add(:tool_name, :taken)
+    end
+    raise ActiveRecord::RecordInvalid.new(self) if errors[:tool_name].any?
+  end
 
   def signature
     {
@@ -479,41 +522,6 @@ class AiTool < ActiveRecord::Base
         name: "Nano Banana Pro",
         strength: "complex compositions and accurate text in images",
       ),
-      {
-        preset_id: "image_generation_flux",
-        name: "FLUX 1.1 Pro",
-        provider: "Together.ai",
-        model_name: "FLUX 1.1 Pro",
-        tool_name: "image_generation",
-        description:
-          "Generate images using the FLUX 1.1 Pro model from Black Forest Labs via Together.ai",
-        parameters: [
-          {
-            name: "prompt",
-            type: "string",
-            required: true,
-            description: "The text prompt for image generation",
-          },
-          {
-            name: "seed",
-            type: "number",
-            required: false,
-            description: "Optional seed for random number generation",
-          },
-          {
-            name: "image_urls",
-            type: "array",
-            item_type: "string",
-            required: false,
-            description:
-              "Optional array of image upload short URLs for image editing mode (e.g. upload://abc123def456.jpeg)",
-          },
-        ],
-        secret_contracts: [{ alias: "together_api_key" }],
-        script: "#{preamble}\n#{load_script("presets/image_generation/flux_together.js")}",
-        summary: "Generate images with FLUX 1.1 Pro",
-        category: "image_generation",
-      },
       {
         preset_id: "image_generation_flux2",
         name: "FLUX 2 Pro",

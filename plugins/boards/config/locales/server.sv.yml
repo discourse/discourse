@@ -39,6 +39,9 @@ sv:
       column_not_found: "Kolumnen hittades inte"
       column_move_out_of_bounds: "Kolumnen kan inte flyttas längre i den riktningen"
       card_not_found: "Kortet hittades inte"
+      notes_too_long:
+        one: "Anteckningarna får innehålla högst %{count} tecken."
+        other: "Anteckningarna får innehålla högst %{count} tecken."
       invalid_card_type: "Ogiltig korttyp"
       unknown_group_ids: "Okända grupp-ID:n: %{group_ids}"
       unknown_category_ids: "Okända kategori-ID:n: %{category_ids}"

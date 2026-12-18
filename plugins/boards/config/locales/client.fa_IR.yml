@@ -33,6 +33,7 @@ fa_IR:
           other: "مالکین"
       manage:
         name: "نام"
+        board_description: "توضیح"
         slug: "نشانک (slug)"
         constraint_categories: "دسته‌بندی‌ها"
         constraint_tags: "برچسب‌ها"

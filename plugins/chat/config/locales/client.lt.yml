@@ -10,6 +10,20 @@ lt:
       site_settings:
         categories:
           chat: Pokalbis
+        sections:
+          chat_general: "Bendra"
+        units:
+          messages:
+            one: "Žinutės"
+            few: "žinutės"
+            many: "žinutės"
+            other: "žinutės"
+        chat_preferred_index:
+          channels: "Kanalai"
+        chat_archive_destination_topic_status:
+          archived: "Archyvuota"
+          open: "Atidaryti"
+          closed: "Uždaryta"
   js:
     admin:
       site_settings:
@@ -169,7 +183,6 @@ lt:
       email_frequency:
         description: "El. laišką jums atsiųsime tik tuo atveju, jei per pastarąsias 15 minučių jūsų nematėme."
         never: "Niekada"
-        title: "Praneškite man el. paštu, kai gausiu tiesioginę žinutę arba žinutę grupės pokalbyje."
         when_away: "Tik kai nepasiekiama"
       header_indicator_preference:
         title: "Rodyti veiklos indikatorių antraštėje"
@@ -381,6 +394,7 @@ lt:
         ethereal: "Varpeliai"
       title: "pokalbis"
       title_capitalized: "Pokalbis"
+      chat_with_user: "Pokalbis su %{username}"
       disabled:
         title: "Išjungėte pokalbių langą"
         body: "Įjunkite jį vėl, kad galėtumėte peržiūrėti kanalus ir pranešimus."
@@ -621,6 +635,7 @@ lt:
           other: "<span>%{commaSeparatedUsernames} ir %{count} kiti sureagavo su </span>:%{emoji}:"
       composer:
         toggle_toolbar: "Perjungti įrankių juostą"
+        rich_text: "Raiškusis tekstas"
         italic_text: "pasviras tekstas"
         bold_text: "paryškintas tekstas"
         code_text: "kodo tekstas"
@@ -863,6 +878,10 @@ lt:
         options:
           frequent: "Dažniausiai naudojamos pokalbių reakcijos"
           custom: "Individualios reakcijos"
+      command_center:
+        group: "Pokalbis"
+        new_message: "Naujas pokalbio pranešimas"
+        chat_with_group: "Pokalbis su %{group}"
     notifications:
       chat_invitation: "pakvietė jus prisijungti prie pokalbių kanalo"
       chat_invitation_html: "<span>%{username}</span> <span>pakvietė jus prisijungti prie pokalbių kanalo</span>"
