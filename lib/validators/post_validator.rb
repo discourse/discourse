@@ -1,11 +1,26 @@
 # frozen_string_literal: true
 
 class PostValidator < ActiveModel::Validator
+  def self.skips_content_validation?(record)
+    record.acting_user&.staged? ||
+      (record.acting_user&.admin? && Discourse.static_doc_topic_ids.include?(record.topic_id))
+  end
+
+  def self.raw_exceeds_max_length?(record)
+    return false if record.skip_validation
+
+    length = record.raw.to_s.length
+    return false if length <= SiteSetting.max_post_length
+    return false if skips_content_validation?(record)
+
+    overhead = record.system_generated_post_length_overhead_for_validation
+    length > SiteSetting.max_post_length + (overhead.positive? ? overhead : 0)
+  end
+
   def validate(record)
     presence(record)
 
-    return if record.acting_user&.staged?
-    return if record.acting_user&.admin? && Discourse.static_doc_topic_ids.include?(record.topic_id)
+    return if self.class.skips_content_validation?(record)
 
     post_body_validator(record)
     max_posts_validator(record)
