@@ -36,6 +36,10 @@ const SECTION_HEADER_ACTIONS = {
   },
 };
 
+// What's new and Upcoming changes live in Your site › Updates; moderators have
+// a pinned What's new link instead.
+const UPDATES_LINKS = ["admin_ia_section_your-site", "admin_ia_whats_new"];
+
 // For testing.
 export function clearAdditionalAdminSidebarSectionLinks() {
   additionalAdminSidebarSectionLinks = {};
@@ -176,14 +180,14 @@ class SidebarAdminSectionLink extends BaseCustomSidebarSectionLink {
 
   get #hasUnseenFeatures() {
     return (
-      this.adminSidebarNavLink.name === "admin_whats_new" &&
+      UPDATES_LINKS.includes(this.adminSidebarNavLink.name) &&
       this.currentUser.hasUnseenFeatures
     );
   }
 
   get #hasNewUpcomingChanges() {
     return (
-      this.adminSidebarNavLink.name === "admin_upcoming_changes" &&
+      UPDATES_LINKS.includes(this.adminSidebarNavLink.name) &&
       this.currentUser.hasNewUpcomingChanges
     );
   }

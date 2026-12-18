@@ -2,6 +2,7 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { LinkTo } from "@ember/routing";
 import AdminInterpolationKeys from "discourse/admin/components/admin-interpolation-keys";
 import withEventValue from "discourse/helpers/with-event-value";
+import getURL from "discourse/lib/get-url";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DButton from "discourse/ui-kit/d-button";
 import DExpandingTextArea from "discourse/ui-kit/d-expanding-text-area";
@@ -25,14 +26,21 @@ export default <template>
         />
       </:breadcrumbs>
     </DPageHeader>
-    <LinkTo
-      class="go-back"
-      @query={{hash locale=@controller.locale theme_id=@controller.themeId}}
-      @route="adminSiteText.index"
-    >
-      {{dIcon "arrow-left"}}
-      {{i18n "admin.site_text.go_back"}}
-    </LinkTo>
+    {{#if @controller.backUrl}}
+      <a class="go-back" href={{getURL @controller.backUrl}}>
+        {{dIcon "arrow-left"}}
+        {{i18n "admin.site_text.go_back"}}
+      </a>
+    {{else}}
+      <LinkTo
+        class="go-back"
+        @query={{hash locale=@controller.locale theme_id=@controller.themeId}}
+        @route="adminSiteText.index"
+      >
+        {{dIcon "arrow-left"}}
+        {{i18n "admin.site_text.go_back"}}
+      </LinkTo>
+    {{/if}}
     <code class="edit-site-text__key">{{@controller.siteText.id}}</code>
 
     {{#if @controller.isInvalid}}

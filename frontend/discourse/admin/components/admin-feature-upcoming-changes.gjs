@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import AdminConfigAreasUpcomingChanges from "discourse/admin/components/admin-config-areas/upcoming-changes";
 import { ajax } from "discourse/lib/ajax";
@@ -17,7 +18,10 @@ export default class AdminFeatureUpcomingChanges extends Component {
 
   constructor() {
     super(...arguments);
-    this.currentUser.set("has_new_upcoming_changes", false);
+    // The sidebar already read it in this render.
+    schedule("afterRender", () =>
+      this.currentUser.set("has_new_upcoming_changes", false)
+    );
     this.load();
   }
 

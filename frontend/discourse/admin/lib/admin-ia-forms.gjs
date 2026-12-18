@@ -7,7 +7,6 @@
 import AdminAboutYourSiteForm from "discourse/admin/components/admin-about-your-site-form";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import Components from "discourse/admin/components/admin-config-areas/components";
-import FlagsSwitch from "discourse/admin/components/admin-config-areas/flags-switch";
 import AdminEmailAdvancedTest from "discourse/admin/components/admin-email-advanced-test";
 import AdminEmailServerSettings from "discourse/admin/components/admin-email-server-settings";
 import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
@@ -24,6 +23,7 @@ import AdminFeatureEmailPreview from "discourse/admin/components/admin-feature-e
 import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
 import AdminFeatureEmbedding from "discourse/admin/components/admin-feature-embedding";
 import AdminFeatureEmoji from "discourse/admin/components/admin-feature-emoji";
+import AdminFeatureFlags from "discourse/admin/components/admin-feature-flags";
 import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
 import AdminFeatureMcp from "discourse/admin/components/admin-feature-mcp";
@@ -241,7 +241,7 @@ const ADMIN_IA_FORMS = {
       { component: mcp(tab), embedsPage: true },
     ])
   ),
-  "moderation/flags": { component: FlagsSwitch, embedsPage: true },
+  "moderation/flags": { component: AdminFeatureFlags, embedsPage: true },
   "themes-and-components/components": {
     component: Components,
     embedsPage: true,

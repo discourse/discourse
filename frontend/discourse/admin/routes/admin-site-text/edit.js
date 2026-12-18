@@ -1,11 +1,23 @@
 import Route from "@ember/routing/route";
+import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 
 export default class AdminSiteTextEditRoute extends Route {
+  @service router;
+
   queryParams = {
     locale: { replace: true },
     themeId: { replace: true },
   };
+
+  #backUrl = null;
+
+  // Opened from the feature tab, the way back is that tab, search included.
+  beforeModel(transition) {
+    this.#backUrl = transition.from?.name?.startsWith("adminFeatures.")
+      ? this.router.currentURL
+      : null;
+  }
 
   async model(params) {
     const result = await ajax(
@@ -27,6 +39,7 @@ export default class AdminSiteTextEditRoute extends Route {
       siteText,
       saved: false,
       localeFullName,
+      backUrl: this.#backUrl,
     });
   }
 }

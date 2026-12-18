@@ -16,6 +16,7 @@ export default class AdminSiteTextEdit extends Controller {
 
   /** @type {number | string | null} */
   @tracked themeId = null;
+  @tracked backUrl = null;
   saved = false;
   queryParams = ["locale", { themeId: "theme_id" }];
 

@@ -22,8 +22,11 @@ module("Integration | Component | AdminFeatureWhatsNew", function (hooks) {
       });
     });
 
+    this.currentUser.set("has_unseen_features", true);
+
     await render(<template><AdminFeatureWhatsNew /></template>);
     assert.dom(".admin-new-feature-item").exists({ count: 1 });
+    assert.false(this.currentUser.has_unseen_features, "marks them seen");
 
     await click(".d-page-subheader .btn-primary");
     assert.verifySteps(["force_refresh=false", "force_refresh=true"]);

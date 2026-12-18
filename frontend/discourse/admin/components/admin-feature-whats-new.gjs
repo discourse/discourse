@@ -1,5 +1,7 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
+import { schedule } from "@ember/runloop";
+import { service } from "@ember/service";
 import DashboardNewFeatures from "discourse/admin/components/dashboard-new-features";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
@@ -7,7 +9,17 @@ import { i18n } from "discourse-i18n";
 // Spike: Your site › Updates › What's new is today's What's new page, with
 // "Check for updates" as the tab's action.
 export default class AdminFeatureWhatsNew extends Component {
+  @service currentUser;
+
   #checkFeatures;
+
+  constructor() {
+    super(...arguments);
+    // The sidebar already read it in this render.
+    schedule("afterRender", () =>
+      this.currentUser.set("has_unseen_features", false)
+    );
+  }
 
   @action
   bindCheckFeatures(checkFeatures) {
