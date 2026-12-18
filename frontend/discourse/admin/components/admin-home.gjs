@@ -62,7 +62,10 @@ export default class AdminHome extends Component {
       limit: 6,
     }).map((page) => ({
       ...page,
-      meta: relativeAge(new Date(page.lastAt), { format: "medium-with-ago" }),
+      meta: relativeAge(new Date(page.lastAt), {
+        format: "medium-with-ago",
+        wrapInSpan: false,
+      }),
     }));
   }
 

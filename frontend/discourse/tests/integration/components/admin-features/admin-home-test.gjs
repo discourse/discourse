@@ -101,4 +101,19 @@ module("Integration | Component | AdminHome", function (hooks) {
       .exists({ count: 6 }, "says when each was visited");
     assert.dom("[data-group='favorites']").doesNotExist();
   });
+
+  test("says when a recent page was visited in plain text", async function (assert) {
+    pretender.get("/admin/features/explore.json", () =>
+      response({ suggestions: [] })
+    );
+    this.owner.lookup("service:admin-features-history").visits = [
+      { url: "/admin/page", title: "Page", icon: "gear", at: Date.now() },
+    ];
+
+    await render(<template><AdminHome /></template>);
+
+    assert
+      .dom("[data-group='recent'] .admin-feature-tile__meta")
+      .hasText(i18n("now"));
+  });
 });
