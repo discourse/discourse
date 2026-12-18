@@ -58,6 +58,7 @@ class Upload < ActiveRecord::Base
   end
 
   after_destroy { UserAvatar.remove_upload(id) }
+  after_destroy { VideoThumbnail.remove_upload(id) }
 
   scope :by_users, -> { where("uploads.id > ?", SEEDED_ID_THRESHOLD) }
 

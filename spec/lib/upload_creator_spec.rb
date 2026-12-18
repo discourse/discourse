@@ -805,6 +805,24 @@ RSpec.describe UploadCreator do
       end
     end
 
+    context "when the thumbnail is named after a video's sha1" do
+      fab!(:video) { Fabricate(:upload, extension: "mp4") }
+      let(:file) { file_from_fixtures("smallest.png", "images") }
+      let(:opts) { { type: "thumbnail" } }
+
+      it "links the thumbnail to the video" do
+        thumbnail = UploadCreator.new(file, "#{video.sha1}.png", opts).create_for(user.id)
+
+        expect(VideoThumbnail.for_video(video)).to eq(thumbnail)
+      end
+
+      it "links a thumbnail that an older client sends without an extension" do
+        thumbnail = UploadCreator.new(file, video.sha1, opts).create_for(user.id)
+
+        expect(VideoThumbnail.for_video(video)).to eq(thumbnail)
+      end
+    end
+
     context "with secure uploads functionality" do
       let(:filename) { "logo.jpg" }
       let(:file) { file_from_fixtures(filename) }

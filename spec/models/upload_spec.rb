@@ -915,6 +915,13 @@ RSpec.describe Upload do
       expect(user.user_profile.card_background_upload_id).to eq(nil)
       expect(user.user_profile.profile_background_upload_id).to eq(nil)
     end
+
+    it "removes the video thumbnail links of a destroyed video or thumbnail" do
+      Fabricate(:video_thumbnail).upload.destroy!
+      Fabricate(:video_thumbnail).thumbnail_upload.destroy!
+
+      expect(VideoThumbnail.count).to eq(0)
+    end
   end
 
   describe ".secure_uploads_url_from_upload_url" do
