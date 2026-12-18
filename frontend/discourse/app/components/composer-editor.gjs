@@ -404,8 +404,10 @@ export default class ComposerEditor extends Component {
 
   commitAltText(buttonWrapper) {
     const index = parseInt(buttonWrapper.getAttribute("data-image-index"), 10);
-    const resolved = this._resolveImageMatch(index);
-    const match = resolved?.match?.[0];
+    const matchingPlaceholder = this.get("composer.model.reply").match(
+      IMAGE_MARKDOWN_REGEX
+    );
+    const match = matchingPlaceholder?.[index];
 
     if (!match) {
       this.resetImageControls(buttonWrapper);
@@ -421,8 +423,7 @@ export default class ComposerEditor extends Component {
     this.appEvents.trigger(
       `${this.composerEventPrefix}:replace-text`,
       match,
-      replacement,
-      { regex: IMAGE_MARKDOWN_REGEX, index }
+      replacement
     );
 
     this.resetImageControls(buttonWrapper);
@@ -488,18 +489,6 @@ export default class ComposerEditor extends Component {
 
   @action
   decoratePreviewImageControls(preview, _helper, { rawText } = {}) {
-    const previewImages = [
-      ...preview.querySelectorAll("img[data-image-index][data-scale]"),
-    ];
-    this._previewImageSources = new Map(
-      previewImages
-        .filter((image) => image.dataset.origSrc)
-        .map((image) => [
-          Number(image.dataset.imageIndex),
-          image.dataset.origSrc,
-        ])
-    );
-
     const openDescriptions = applyValueTransformer(
       "composer-image-descriptions-opener",
       null
@@ -516,7 +505,9 @@ export default class ComposerEditor extends Component {
     const matchSources = matches.map((match) => match[5].split(/\s/, 1)[0]);
     // Short URL resolution can remove data-orig-src before the pencil is clicked.
     const sources = new Map(
-      previewImages.map((image) => [image, image.dataset.origSrc])
+      [...preview.querySelectorAll("img[data-image-index][data-scale]")].map(
+        (image) => [image, image.dataset.origSrc]
+      )
     );
     const count = (list, src) => list.filter((item) => item === src).length;
 
@@ -537,17 +528,9 @@ export default class ComposerEditor extends Component {
         !editor.textarea.readOnly &&
         editor.value === rawText;
 
-      const hasExactAlignment =
-        matches.length === this._previewImageSources.size &&
-        [...this._previewImageSources.entries()].every(
-          ([previewIndex, expectedSrc]) =>
-            matchSources[previewIndex] === expectedSrc
-        );
-
       const onSaveAlt =
         editor instanceof TextareaTextManipulation &&
         src &&
-        hasExactAlignment &&
         matchSources[index] === src &&
         count(matchSources, src) === count([...sources.values()], src) &&
         isCurrent()
@@ -635,30 +618,6 @@ export default class ComposerEditor extends Component {
       categoryId === model.categoryId &&
       templateId === this.selectedFormTemplateId
     );
-  }
-
-  _resolveImageMatch(index) {
-    const reply = this.get("composer.model.reply");
-    const matches = [...(reply ?? "").matchAll(IMAGE_MARKDOWN_REGEX)];
-    const match = matches[index];
-    if (!match) {
-      return null;
-    }
-
-    if (this._previewImageSources?.size > 0) {
-      if (matches.length !== this._previewImageSources.size) {
-        return null;
-      }
-
-      for (const [previewIndex, expectedSrc] of this._previewImageSources) {
-        const candidate = matches[previewIndex];
-        if (!candidate || candidate[5].split(/\s/, 1)[0] !== expectedSrc) {
-          return null;
-        }
-      }
-    }
-
-    return { matches, match };
   }
 
   @debounce(300)
@@ -947,21 +906,26 @@ export default class ComposerEditor extends Component {
     );
 
     const scale = event.target.dataset.scale;
-    const resolved = this._resolveImageMatch(index);
+    const matchingPlaceholder = this.get("composer.model.reply").match(
+      IMAGE_MARKDOWN_REGEX
+    );
 
-    if (resolved) {
-      const match = resolved.match[0];
-      const replacement = match.replace(
-        IMAGE_MARKDOWN_REGEX,
-        `![$1|$2, ${scale}%$4]($5)`
-      );
+    if (matchingPlaceholder) {
+      const match = matchingPlaceholder[index];
 
-      this.appEvents.trigger(
-        `${this.composerEventPrefix}:replace-text`,
-        match,
-        replacement,
-        { regex: IMAGE_MARKDOWN_REGEX, index }
-      );
+      if (match) {
+        const replacement = match.replace(
+          IMAGE_MARKDOWN_REGEX,
+          `![$1|$2, ${scale}%$4]($5)`
+        );
+
+        this.appEvents.trigger(
+          `${this.composerEventPrefix}:replace-text`,
+          matchingPlaceholder[index],
+          replacement,
+          { regex: IMAGE_MARKDOWN_REGEX, index }
+        );
+      }
     }
 
     event.preventDefault();
@@ -1046,15 +1010,17 @@ export default class ComposerEditor extends Component {
       event.target.closest(".button-wrapper").dataset.imageIndex,
       10
     );
-    const resolved = this._resolveImageMatch(index);
+    const matchingPlaceholder = this.get("composer.model.reply").match(
+      IMAGE_MARKDOWN_REGEX
+    );
 
-    if (!resolved) {
+    if (!matchingPlaceholder?.[index]) {
       return;
     }
 
     this.appEvents.trigger(
       `${this.composerEventPrefix}:replace-text`,
-      resolved.match[0],
+      matchingPlaceholder[index],
       "",
       { regex: IMAGE_MARKDOWN_REGEX, index }
     );
@@ -1070,10 +1036,11 @@ export default class ComposerEditor extends Component {
       event.target.closest(".button-wrapper").dataset.imageIndex,
       10
     );
-    const opening = this._resolveImageMatch(index)?.match;
-    const closing = this._resolveImageMatch(
-      index + Number(event.target.dataset.imageCount) - 1
-    )?.match;
+    const reply = this.get("composer.model.reply");
+    const matches = [...reply.matchAll(IMAGE_MARKDOWN_REGEX)];
+    const opening = matches[index];
+    const closing =
+      matches[index + Number(event.target.dataset.imageCount) - 1];
     const textArea = this.element.querySelector(".d-editor-input");
 
     if (!opening || !closing || !textArea) {
