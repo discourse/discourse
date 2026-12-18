@@ -44,6 +44,7 @@ async function selectGroup(name) {
 module("Integration | Component | UpcomingChangeItem", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: upcoming-changes.item.renders-dependent-settings-link-dependents
   test("renders dependent settings link when dependents exist and enabled", async function (assert) {
     const change = buildChange({
       dependents: ["other_setting"],
@@ -62,6 +63,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
       .exists("shows the dependent settings link");
   });
 
+  // parity: upcoming-changes.item.not-render-dependent-settings-link
   test("does not render dependent settings link when enabled_for is no_one", async function (assert) {
     const change = buildChange({
       dependents: ["other_setting"],
@@ -87,6 +89,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
       .doesNotExist("does not show the dependent settings link");
   });
 
+  // parity: upcoming-changes.item.renders-default-override-setting-link
   test("renders default override setting link when overriding defaults and enabled", async function (assert) {
     const change = buildChange({
       overriding_defaults: true,
@@ -105,6 +108,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
       .exists("shows the default override setting link");
   });
 
+  // parity: upcoming-changes.item.not-render-default-override-setting
   test("does not render default override setting link when overriding defaults is false", async function (assert) {
     const change = buildChange();
 
@@ -121,6 +125,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
       .doesNotExist("does not show the default override setting link");
   });
 
+  // parity: upcoming-changes.item.not-render-default-override-setting-2
   test("does not render default override setting link when enabled_for is no_one", async function (assert) {
     const change = buildChange({
       overriding_defaults: true,
@@ -148,6 +153,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
       );
   });
 
+  // parity: upcoming-changes.item.renders-setting-links-description-rewrites
   test("renders setting links in the description and rewrites their href via the modifier", async function (assert) {
     const rewrittenURL = "/admin/config/category/settings?filter=other_setting";
     const dataSource = this.owner.lookup("service:admin-search-data-source");
@@ -185,6 +191,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
       );
   });
 
+  // parity: upcoming-changes.item.renders-permanent-soon-notice-status
   test("renders the permanent soon notice when status is stable", async function (assert) {
     const change = buildChange({
       upcoming_change: {
@@ -212,6 +219,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
       );
   });
 
+  // parity: upcoming-changes.item.not-render-permanent-soon-notice
   test("does not render the permanent soon notice when permanent_warning is false", async function (assert) {
     const change = buildChange({
       upcoming_change: {
@@ -240,6 +248,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
   });
 
   ["experimental", "alpha", "beta"].forEach((status) => {
+    // parity: upcoming-changes.item.not-render-permanent-soon-notice-2
     test(`does not render the permanent soon notice when status is ${status}`, async function (assert) {
       const change = buildChange({
         upcoming_change: {
@@ -274,6 +283,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
     { allow: ["staff", "specific_groups"], groups: ["staff"], locked: false },
     { allow: undefined, groups: [], locked: false },
   ].forEach(({ allow, groups, locked }) => {
+    // parity: upcoming-changes.item.toggle-enables-correct-audience-allow
     test(`toggle enables with the correct audience for ${allow || "default"}`, async function (assert) {
       const requests = [];
       pretender.put("/admin/config/upcoming-changes/toggle", (request) => {
@@ -328,6 +338,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
     { role: "developers", groups: ["admins"] },
     { role: "moderators", groups: ["moderators"] },
   ].forEach(({ role, groups }) => {
+    // parity: upcoming-changes.item.unscoped-change-locked-audience-role
     test(`an unscoped change shows a locked audience for ${role}`, async function (assert) {
       const change = buildChange({
         value: false,
@@ -363,6 +374,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
     });
   });
 
+  // parity: upcoming-changes.item.scopable-change-defaults-role-audience
   test("a scopable change defaults to its role audience and stores it as unrestricted", async function (assert) {
     const requests = [];
     pretender.put("/admin/config/upcoming-changes/toggle", (request) => {
@@ -403,6 +415,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
     assert.dom(chip("admins")).exists();
   });
 
+  // parity: upcoming-changes.item.audience-stays-visible-while-change
   test("the audience stays visible while the change is disabled", async function (assert) {
     const change = buildChange({
       value: false,
@@ -420,6 +433,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
     assert.dom(chip("anonymous_users")).isVisible();
   });
 
+  // parity: upcoming-changes.item.default-audience-both-groups-without
   test("the default audience shows both groups without saving", async function (assert) {
     let saves = 0;
     pretender.put("/admin/config/upcoming-changes/toggle", () => {
@@ -442,6 +456,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
       .hasAttribute("aria-checked", "true");
   });
 
+  // parity: upcoming-changes.item.audience-edits-only-persisted-save
   test("audience edits are only persisted with the save button", async function (assert) {
     const requests = [];
     pretender.put("/admin/config/upcoming-changes/toggle", (request) => {
@@ -477,6 +492,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
       .hasAttribute("aria-checked", "false");
   });
 
+  // parity: upcoming-changes.item.turning-off-preserves-saved-groups
   test("turning off preserves saved groups and turning back on restores them", async function (assert) {
     const requests = [];
     pretender.put("/admin/config/upcoming-changes/toggle", (request) => {
@@ -500,6 +516,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
     ]);
   });
 
+  // parity: upcoming-changes.item.groups-only-change-waits-audience
   test("a groups-only change waits for an audience before enabling", async function (assert) {
     const requests = [];
     pretender.put("/admin/config/upcoming-changes/toggle", (request) => {
@@ -539,6 +556,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
     ]);
   });
 
+  // parity: upcoming-changes.item.staff-cannot-removed
   test("staff cannot be removed", async function (assert) {
     let saves = 0;
     pretender.put("/admin/config/upcoming-changes/toggle", () => {
@@ -569,6 +587,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
     assert.dom(".upcoming-change__save-groups").isDisabled();
     assert.dom(chip("staff")).exists();
   });
+  // parity: upcoming-changes.item.saved-groups-take-precedence-over
   test("saved groups take precedence over the unrestricted default audience", async function (assert) {
     const change = buildChange({
       groups: "staff",
@@ -584,6 +603,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
     assert.dom(chip("anonymous_users")).doesNotExist();
   });
 
+  // parity: upcoming-changes.item.restoring-both-default-groups-clears
   test("restoring both default groups clears stored restrictions", async function (assert) {
     const requests = [];
     pretender.put("/admin/config/upcoming-changes/toggle", (request) => {
@@ -613,6 +633,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
     assert.strictEqual(change.groups, "");
   });
 
+  // parity: upcoming-changes.item.failed-saves-restore-previous-toggle
   test("failed saves restore the previous toggle and audience", async function (assert) {
     pretender.put("/admin/config/upcoming-changes/toggle", () =>
       response(422, { errors: ["Could not save"] })
@@ -641,6 +662,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
       .hasAttribute("aria-checked", "true");
     this.owner.lookup("service:dialog").cancel();
   });
+  // parity: upcoming-changes.item.main-toggle-uses-saved-audience
   test("the main toggle uses the saved audience without applying pending group edits", async function (assert) {
     const requests = [];
     pretender.put("/admin/config/upcoming-changes/toggle", (request) => {
@@ -665,6 +687,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
     assert.dom(chip("staff")).doesNotExist();
     assert.dom(".upcoming-change__save-groups").isNotDisabled();
   });
+  // parity: upcoming-changes.item.linked-audience-edits-save-only
   test("linked audience edits save only the group setting and never toggle the change", async function (assert) {
     const toggles = [],
       groupSaves = [];
@@ -721,6 +744,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
     assert.strictEqual(groupSaves.length, 1);
   });
 
+  // parity: upcoming-changes.item.empty-linked-audience-cannot-saved
   test("an empty linked audience cannot be saved and directs admins to the toggle", async function (assert) {
     let saves = 0;
     pretender.put("/admin/config/upcoming-changes/groups", () => {
@@ -753,6 +777,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
     assert.strictEqual(change.groups, "staff");
   });
 
+  // parity: upcoming-changes.item.linked-empty-settings-shown-empty
   test("linked empty settings are shown as empty without synthetic prefill", async function (assert) {
     const toggles = [];
     pretender.put("/admin/config/upcoming-changes/toggle", (request) => {
@@ -784,6 +809,7 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
     assert.strictEqual(change.groups, "");
   });
 
+  // parity: upcoming-changes.item.linked-mandatory-disallowed-groups-come
   test("linked mandatory and disallowed groups come from the site setting", async function (assert) {
     pretender.get("/groups/search.json", () =>
       response([
