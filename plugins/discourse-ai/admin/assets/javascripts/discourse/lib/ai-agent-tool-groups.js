@@ -45,6 +45,7 @@ const TOOL_GROUPS = {
     "ListReviewables",
     "GetReviewQueueCount",
     "GetReviewable",
+    "ListReviewableTopics",
     "GetPostRevision",
     "GetUserModerationSummary",
     "LockPost",
