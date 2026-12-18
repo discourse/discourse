@@ -33,7 +33,9 @@ jobs:
     if: github.event_name == 'pull_request' || github.repository != 'discourse/discourse-private-mirror'
     name: ${{ matrix.label || matrix.target }} ${{ matrix.build_type }}
     runs-on: ${{ github.repository_owner == 'discourse' && (matrix.runner || 'cdck-linux-8-core') || 'ubuntu-latest' }}
-    container: discourse/discourse_test:release
+    container:
+      image: discourse/discourse_test:release
+      options: --tmpfs /tmp:exec,mode=1777,size=4g
     services:
       minio:
         image: ${{ matrix.core_shard && 'bitnami/minio@sha256:50cec18ac4184af4671a78aedd5554942c8ae105d51a465fa82037949046da01' || '' }}
@@ -68,7 +70,6 @@ jobs:
       DBUS_SESSION_BUS_ADDRESS: "unix:path=/dev/null"
       EMBER_ENV: development
       DISCOURSE_CI_MINIFY: ${{ matrix.build_type == 'system' && '1' || '' }}
-      DISCOURSE_SYSTEM_TEST_UNTHROTTLED_FRAMES: ${{ matrix.build_type == 'system' && '1' || '' }}
       DISCOURSE_TEST_TELEMETRY: ${{ matrix.build_type == 'system' && '1' || '' }}
       LOAD_PLUGINS: ${{ (matrix.target == 'core' || matrix.core_shard) && '0' || '1' }}
       QUNIT_REUSE_BUILD: 1
@@ -175,7 +176,7 @@ jobs:
               bundle clean
 
           - name: pnpm install
-            run: pnpm install --frozen-lockfile
+            run: pnpm install --frozen-lockfile --store-dir /home/discourse/.local/share/pnpm/store
 
           - name: Fetch turbo_rspec_runtime.log cache
             uses: actions/cache@v6
