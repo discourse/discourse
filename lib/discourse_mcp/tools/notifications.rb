@@ -12,25 +12,32 @@ module DiscourseMcp
 
       def self.call(arguments:, request_context:)
         limit = arguments.fetch("limit", 50).to_i.clamp(1, 100)
+        private_messages_scoped = request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ)
         notifications =
-          Notification
-            .where(user_id: request_context.user_id)
-            .visible
-            .includes(:topic)
-            .order(id: :desc)
-            .limit(limit)
+          Notification.where(user_id: request_context.user_id).visible.includes(:topic).order(id: :desc)
         notifications = filter_chat_notifications_by_scope(notifications, request_context)
-        if !request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ)
+        if !private_messages_scoped
           notifications =
             notifications
               .where.not(notification_type: Notification.types[:group_message_summary])
               .left_joins(:topic)
               .where("topics.id IS NULL OR topics.archetype <> ?", Archetype.private_message)
+              .where(<<~SQL, Archetype.private_message)
+                notifications.topic_id IS NOT NULL
+                OR notifications.data::json ->> 'original_post_id' IS NULL
+                OR EXISTS (
+                  SELECT 1
+                  FROM posts
+                  JOIN topics post_topics ON post_topics.id = posts.topic_id
+                  WHERE posts.id = (notifications.data::json ->> 'original_post_id')::bigint
+                    AND post_topics.archetype <> ?
+                )
+              SQL
         end
         notifications =
           Notification.filter_inaccessible_topic_notifications(
             request_context.guardian,
-            notifications,
+            notifications.limit(limit),
           )
         notifications =
           Notification.filter_inaccessible_reviewable_notifications(
@@ -48,8 +55,31 @@ module DiscourseMcp
               root: false,
             ).as_json
           end
+        rebase_topic_titles(serialized, request_context) unless private_messages_scoped
         ToolHelpers.text_and_structured(notifications: serialized)
       end
+
+      def self.rebase_topic_titles(notifications, request_context)
+        rows =
+          notifications.select do |notification|
+            notification[:topic_id].nil? && notification[:data].key?("topic_title")
+          end
+        posts =
+          Post
+            .includes(topic: :category)
+            .where(id: rows.map { |notification| notification[:data][:original_post_id] })
+            .index_by(&:id)
+
+        rows.each do |notification|
+          data = notification[:data]
+          topic = posts[data[:original_post_id].to_i]&.topic
+          data.delete("topic_title")
+          if topic && !topic.private_message? && request_context.guardian.can_see?(topic)
+            data["topic_title"] = topic.title
+          end
+        end
+      end
+      private_class_method :rebase_topic_titles
 
       # Applied to the relation so chat notifications never consume the caller's
       # page, and later pages cannot reveal them either.
