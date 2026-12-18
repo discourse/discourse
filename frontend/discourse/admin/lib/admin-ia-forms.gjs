@@ -101,6 +101,8 @@ const WATCHED_WORD_ACTIONS = [
   "silence",
 ];
 
+const LOGIN_PROVIDER_ROUTE = "adminConfig.login.plugin-tab";
+
 const ADMIN_IA_FORMS = {
   "about-your-site/general": {
     component: AdminAboutYourSiteForm,
@@ -290,6 +292,25 @@ const ADMIN_IA_FORMS = {
   ),
 };
 
+// A login provider's settings page (a plugin's, at
+// /admin/config/login-and-authentication/<area>) renders in its tab.
+const loginProviderForms = new Map();
+
+function loginProviderForm(tab) {
+  const area = tab.route === LOGIN_PROVIDER_ROUTE && tab.routeModels?.[0];
+  if (!area) {
+    return;
+  }
+  if (!loginProviderForms.has(area)) {
+    loginProviderForms.set(area, {
+      component: areaForm(area),
+      embedsPage: true,
+      ownsSettings: true,
+    });
+  }
+  return loginProviderForms.get(area);
+}
+
 export function adminIaForm(item, tab) {
-  return ADMIN_IA_FORMS[`${item?.id}/${tab.id}`];
+  return ADMIN_IA_FORMS[`${item?.id}/${tab.id}`] ?? loginProviderForm(tab);
 }
