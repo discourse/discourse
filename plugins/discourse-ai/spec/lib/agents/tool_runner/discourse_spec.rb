@@ -1602,5 +1602,46 @@ RSpec.describe DiscourseAi::Agents::ToolRunner do
         expect { runner.invoke }.to raise_error(MiniRacer::RuntimeError, /Value too long/)
       end
     end
+
+    describe "restricted tag visibility" do
+      it "omits hidden tags from filterTopics and editTopic results for non-admin actors" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        actor = Fabricate(:user, trust_level: TrustLevel[4], refresh_auto_groups: true)
+        staff_group = Fabricate(:group)
+        visible_tag = Fabricate(:tag, name: "ai-visible-tag")
+        hidden_tag = Fabricate(:tag, name: "ai-hidden-tag")
+        Fabricate(
+          :tag_group,
+          tags: [hidden_tag],
+          permissions: {
+            staff_group.name => TagGroupPermission.permission_types[:full],
+          },
+        )
+        tagged_topic = Fabricate(:topic, category:, tags: [visible_tag, hidden_tag])
+        Fabricate(:post, topic: tagged_topic)
+
+        tool.update!(
+          script:
+            "function invoke(params) { return { filtered: discourse.filterTopics({ q: 'tag:#{visible_tag.name}' }), edited: discourse.editTopic(params.topic_id, { tags: ['#{visible_tag.name}'] }, { username: params.username }) }; }",
+        )
+        runner =
+          described_class.new(
+            parameters: {
+              topic_id: tagged_topic.id,
+              username: actor.username,
+            },
+            llm: llm,
+            bot_user: actor,
+            tool: tool,
+            context: DiscourseAi::Agents::BotContext.new(user: actor),
+          )
+
+        result = runner.invoke
+        filtered_topic = result.dig("filtered", "topics").find { |t| t["id"] == tagged_topic.id }
+        expect(filtered_topic["tags"]).to eq([visible_tag.name])
+        expect(result.dig("edited", "topic", "tags")).to eq([visible_tag.name])
+      end
+    end
   end
 end

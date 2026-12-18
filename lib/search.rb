@@ -439,7 +439,7 @@ class Search
   advanced_filter(/\Ain:all-pms\z/i) { |posts| posts.private_posts if @guardian.is_admin? }
 
   advanced_filter(/\Ain:tagged\z/i) do |posts|
-    posts.where("EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.topic_id = posts.topic_id)")
+    posts.where(topic_id: DiscourseTagging.visible_topic_tags(@guardian).select(:topic_id))
   end
 
   advanced_filter(/\Ain:bots?\z/i) { |posts| posts.where("posts.user_id < 0") }
@@ -456,10 +456,7 @@ class Search
   advanced_filter(/\Ain:regular\z/i) { |posts| posts.where(post_type: Post.types[:regular]) }
 
   advanced_filter(/\Ain:untagged\z/i) do |posts|
-    posts.joins(
-      "LEFT JOIN topic_tags ON
-        topic_tags.topic_id = posts.topic_id",
-    ).where("topic_tags.id IS NULL")
+    posts.where.not(topic_id: DiscourseTagging.visible_topic_tags(@guardian).select(:topic_id))
   end
 
   advanced_filter(/\Astatus:open\z/i) do |posts|

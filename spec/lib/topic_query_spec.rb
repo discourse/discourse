@@ -2614,4 +2614,93 @@ RSpec.describe TopicQuery do
       expect(queries.select { |q| q.include?("topic_localizations") }).to be_empty
     end
   end
+
+  describe "restricted and hidden tag filtering" do
+    fab!(:viewer, :user)
+    fab!(:staff_group, :group)
+    fab!(:hidden_tag) { Fabricate(:tag, name: "hidden-query-tag") }
+    fab!(:hidden_synonym) { Fabricate(:tag, name: "hidden-query-syn", target_tag: hidden_tag) }
+    fab!(:visible_tag) { Fabricate(:tag, name: "visible-query-tag") }
+    fab!(:muted_tag) { Fabricate(:tag, name: "muted-query-tag") }
+    fab!(:hidden_tag_group) do
+      Fabricate(
+        :tag_group,
+        tags: [hidden_tag],
+        permissions: {
+          staff_group.name => TagGroupPermission.permission_types[:full],
+        },
+      )
+    end
+    fab!(:topic_only_hidden) { Fabricate(:topic, tags: [hidden_tag]) }
+    fab!(:topic_muted_and_hidden) { Fabricate(:topic, tags: [muted_tag, hidden_tag]) }
+    fab!(:topic_visible) { Fabricate(:topic, tags: [visible_tag]) }
+
+    before { SiteSetting.tagging_enabled = true }
+
+    it "fails closed for synonym-of-hidden tags, no_tags, and exclude_tag" do
+      expect(TopicQuery.new(viewer, tags: [hidden_synonym.name]).list_latest.topics).to be_empty
+
+      expect(TopicQuery.new(viewer, no_tags: true).list_latest.topics.map(&:id)).to include(
+        topic_only_hidden.id,
+      )
+
+      expect(
+        TopicQuery.new(viewer, exclude_tag: hidden_tag.name).list_latest.topics.map(&:id),
+      ).to include(topic_only_hidden.id)
+      expect(
+        TopicQuery.new(viewer, exclude_tag: hidden_synonym.name).list_latest.topics.map(&:id),
+      ).to include(topic_only_hidden.id)
+    end
+
+    it "ignores hidden tags when evaluating muted tags and watched precedence over muted categories" do
+      TagUser.change(viewer.id, muted_tag.id, TagUser.notification_levels[:muted])
+      TagUser.change(viewer.id, hidden_tag.id, TagUser.notification_levels[:muted])
+
+      SiteSetting.remove_muted_tags_from_latest = "only_muted"
+      only_muted_ids = TopicQuery.new(viewer).list_latest.topics.map(&:id)
+      expect(only_muted_ids).to include(topic_only_hidden.id, topic_visible.id)
+      expect(only_muted_ids).not_to include(topic_muted_and_hidden.id)
+
+      SiteSetting.remove_muted_tags_from_latest = "always"
+      always_ids = TopicQuery.new(viewer).list_latest.topics.map(&:id)
+      expect(always_ids).to include(topic_only_hidden.id, topic_visible.id)
+
+      muted_category = Fabricate(:category)
+      muted_cat_topic = Fabricate(:topic, category: muted_category, tags: [hidden_tag])
+      CategoryUser.set_notification_level_for_category(
+        viewer,
+        CategoryUser.notification_levels[:muted],
+        muted_category.id,
+      )
+      TagUser.change(viewer.id, hidden_tag.id, TagUser.notification_levels[:watching])
+      viewer.user_option.update!(watched_precedence_over_muted: true)
+
+      expect(TopicQuery.new(viewer).list_latest.topics.map(&:id)).not_to include(muted_cat_topic.id)
+    end
+
+    it "ignores hidden tags in tracked and watching_first_post filters and handles integer and string muted tag args" do
+      TagUser.change(viewer.id, hidden_tag.id, TagUser.notification_levels[:watching_first_post])
+      TagUser.change(viewer.id, visible_tag.id, TagUser.notification_levels[:watching_first_post])
+
+      expect(TopicQuery.new(viewer, f: "tracked").list_latest.topics.map(&:id)).to eq(
+        [topic_visible.id],
+      )
+      expect(
+        TopicQuery.new(viewer, state: "watching_first_post").list_latest.topics.map(&:id),
+      ).to eq([topic_visible.id])
+
+      TagUser.change(viewer.id, muted_tag.id, TagUser.notification_levels[:muted])
+      muted_synonym = Fabricate(:tag, name: "muted-query-syn", target_tag: muted_tag)
+      SiteSetting.remove_muted_tags_from_latest = "always"
+      expect(TopicQuery.new(viewer, tags: [muted_tag.id]).list_latest.topics.map(&:id)).to include(
+        topic_muted_and_hidden.id,
+      )
+      expect(
+        TopicQuery.new(viewer, tags: [muted_synonym.id]).list_latest.topics.map(&:id),
+      ).to include(topic_muted_and_hidden.id)
+      expect(TopicQuery.new(viewer, tags: muted_tag.name).list_latest.topics.map(&:id)).to include(
+        topic_muted_and_hidden.id,
+      )
+    end
+  end
 end

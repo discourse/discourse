@@ -55,6 +55,7 @@ class ReviewablesController < ApplicationController
 
     claimed_topics = ReviewableClaimedTopic.claimed_hash(reviewables.map { |r| r.topic_id }.uniq)
     Reviewable.preload_author_penalties(reviewables)
+    ReviewableQueuedPost.preload_payload_tags(reviewables, guardian)
 
     # This is a bit awkward, but ActiveModel serializers doesn't seem to serialize STI. Note `hash`
     # is mutated by the serializer and contains the side loaded records which must be merged in the end.

@@ -112,7 +112,10 @@ module DiscourseAi
 
           rows =
             Reviewable.with_deleted_content do
-              relation.map { |reviewable| serialize_reviewable(reviewable) }
+              reviewables = relation.to_a
+              viewer_guardian = guardian
+              ReviewableQueuedPost.preload_payload_tags(reviewables, viewer_guardian)
+              reviewables.map { |reviewable| serialize_reviewable(reviewable, viewer_guardian) }
             end
 
           if rows.empty?
@@ -138,7 +141,7 @@ module DiscourseAi
 
         private
 
-        def serialize_reviewable(reviewable)
+        def serialize_reviewable(reviewable, viewer_guardian = guardian)
           result = {
             id: reviewable.id,
             type: reviewable.type,
@@ -156,11 +159,11 @@ module DiscourseAi
 
           result[:created_by] = reviewable.created_by.username if reviewable.created_by
 
-          result[:available_actions] = available_action_ids(reviewable)
+          result[:available_actions] = available_action_ids(reviewable, viewer_guardian)
 
           case reviewable
           when ReviewableQueuedPost
-            serialize_queued_post(result, reviewable)
+            serialize_queued_post(result, reviewable, viewer_guardian)
           when ReviewableUser
             serialize_user(result, reviewable)
           when ReviewableFlaggedPost, ReviewablePost
@@ -188,16 +191,16 @@ module DiscourseAi
           result
         end
 
-        def available_action_ids(reviewable)
-          actions = reviewable.actions_for(guardian)
+        def available_action_ids(reviewable, viewer_guardian = guardian)
+          actions = reviewable.actions_for(viewer_guardian)
           actions.bundles.flat_map { |bundle| bundle.actions.map { |a| a.server_action } }
         end
 
-        def serialize_queued_post(result, reviewable)
+        def serialize_queued_post(result, reviewable, viewer_guardian = guardian)
           payload = reviewable.payload || {}
           result[:queued_title] = payload["title"]
           result[:queued_raw_excerpt] = payload["raw"].to_s.truncate(300)
-          result[:queued_tags] = payload["tags"]
+          result[:queued_tags] = reviewable.visible_payload_tags(viewer_guardian)
         end
 
         def serialize_user(result, reviewable)

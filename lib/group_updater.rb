@@ -116,6 +116,7 @@ class GroupUpdater
       end
     end
 
+    group.notification_defaults_guardian = guardian
     return false if !group.update(group_attributes)
 
     GroupActionLogger.new(guardian.user, group).log_change_group_settings
@@ -165,8 +166,12 @@ class GroupUpdater
   def notification_default_changes(group_attributes)
     category_notifications =
       group.group_category_notification_defaults.pluck(:category_id, :notification_level).to_h
-    tag_notifications =
-      group.group_tag_notification_defaults.pluck(:tag_id, :notification_level).to_h
+    tag_notifications_scope = group.group_tag_notification_defaults
+    if !guardian.is_admin?
+      tag_notifications_scope =
+        tag_notifications_scope.joins(:tag).merge(DiscourseTagging.visible_tags(guardian))
+    end
+    tag_notifications = tag_notifications_scope.pluck(:tag_id, :notification_level).to_h
     categories = {}
     tags = {}
     selected_categories = Set.new
@@ -178,7 +183,7 @@ class GroupUpdater
           :id,
         )
       tag_names = Array(group_attributes[:"#{key}_tags"]) - BLANK_SELECTION
-      tag_ids = GroupTagNotificationDefault.resolve_tag_ids(tag_names)
+      tag_ids = GroupTagNotificationDefault.resolve_tag_ids(tag_names, guardian:)
 
       if selected_categories.intersect?(category_ids) || selected_tags.intersect?(tag_ids)
         group.errors.add(:base, I18n.t("groups.errors.conflicting_notification_defaults"))

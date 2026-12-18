@@ -4604,4 +4604,34 @@ RSpec.describe Topic do
       expect(fresh_topic.reload.is_category_topic?).to eq(true)
     end
   end
+
+  describe ".for_digest with hidden tags" do
+    fab!(:viewer, :user)
+    fab!(:staff_group, :group)
+    fab!(:hidden_tag) { Fabricate(:tag, name: "digest-hidden-tag") }
+    fab!(:muted_tag) { Fabricate(:tag, name: "digest-muted-tag") }
+    fab!(:hidden_tag_group) do
+      Fabricate(
+        :tag_group,
+        tags: [hidden_tag],
+        permissions: {
+          staff_group.name => TagGroupPermission.permission_types[:full],
+        },
+      )
+    end
+
+    before { SiteSetting.tagging_enabled = true }
+
+    it "does not let hidden tags bypass muted tag filtering or mute visible topics" do
+      topic_muted_and_hidden =
+        Fabricate(:topic, tags: [muted_tag, hidden_tag], created_at: 1.hour.ago)
+      topic_only_hidden = Fabricate(:topic, tags: [hidden_tag], created_at: 1.hour.ago)
+      TagUser.change(viewer.id, muted_tag.id, TagUser.notification_levels[:muted])
+      TagUser.change(viewer.id, hidden_tag.id, TagUser.notification_levels[:muted])
+
+      digest_ids = Topic.for_digest(viewer, 1.day.ago).pluck(:id)
+      expect(digest_ids).not_to include(topic_muted_and_hidden.id)
+      expect(digest_ids).to include(topic_only_hidden.id)
+    end
+  end
 end

@@ -596,4 +596,77 @@ RSpec.describe DiscourseChatIntegration::Provider::SlackProvider do
       end
     end
   end
+
+  describe "hidden tag visibility" do
+    fab!(:staff_group, :group)
+    fab!(:visible_tag) { Fabricate(:tag, name: "slack-visible-tag") }
+    fab!(:hidden_tag) { Fabricate(:tag, name: "slack-hidden-tag") }
+    fab!(:hidden_tag_group) do
+      Fabricate(
+        :tag_group,
+        tags: [hidden_tag],
+        permissions: {
+          staff_group.name => TagGroupPermission.permission_types[:full],
+        },
+      )
+    end
+
+    before do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.chat_integration_discourse_username = Fabricate(:user).username
+    end
+
+    it "omits hidden tags from create_slack_message, replace_placehoders, and ChatIntegrationReferencePost" do
+      post.topic.tags = [visible_tag, hidden_tag]
+
+      automation_message =
+        described_class.create_slack_message(
+          channel_name: "#general",
+          content: "Added ${ADDED_TAGS}",
+          url: post.full_url,
+          context: {
+            "kind" => DiscourseAutomation::Triggers::TOPIC_TAGS_CHANGED,
+            "topic" => post.topic,
+            "added_tags" => [visible_tag.name, hidden_tag.name],
+            "removed_tags" => [],
+          },
+        )
+      expect(automation_message[:attachments].first[:title]).to include(visible_tag.name)
+      expect(automation_message[:attachments].first[:title]).not_to include(hidden_tag.name)
+      expect(automation_message[:attachments].first[:text]).to include(visible_tag.name)
+      expect(automation_message[:attachments].first[:text]).not_to include(hidden_tag.name)
+
+      expect {
+        described_class.replace_placehoders(
+          "Changed ${ADDED_AND_REMOVED}",
+          { "added_tags" => [hidden_tag.name], "removed_tags" => [] },
+        )
+      }.to raise_error(StandardError)
+
+      ref_post =
+        DiscourseChatIntegration::ChatIntegrationReferencePost.new(
+          user: Fabricate(:admin),
+          topic: post.topic,
+          kind: DiscourseAutomation::Triggers::TOPIC_TAGS_CHANGED,
+          context: {
+            "added_tags" => [visible_tag.name, hidden_tag.name],
+            "removed_tags" => [],
+          },
+        )
+      expect(ref_post.raw).to include(visible_tag.name)
+      expect(ref_post.raw).not_to include(hidden_tag.name)
+
+      hidden_only_ref_post =
+        DiscourseChatIntegration::ChatIntegrationReferencePost.new(
+          user: Fabricate(:admin),
+          topic: post.topic,
+          kind: DiscourseAutomation::Triggers::TOPIC_TAGS_CHANGED,
+          context: {
+            "added_tags" => [hidden_tag.name],
+            "removed_tags" => [],
+          },
+        )
+      expect(hidden_only_ref_post.raw).to be_blank
+    end
+  end
 end

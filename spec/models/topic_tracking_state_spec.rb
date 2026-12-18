@@ -1238,4 +1238,44 @@ RSpec.describe TopicTrackingState do
       expect(message.user_ids).to eq([user.id])
     end
   end
+
+  describe ".report with hidden tags" do
+    fab!(:viewer, :user)
+    fab!(:staff_group, :group)
+    fab!(:hidden_tag) { Fabricate(:tag, name: "tts-hidden-tag") }
+    fab!(:muted_tag) { Fabricate(:tag, name: "tts-muted-tag") }
+    fab!(:hidden_tag_group) do
+      Fabricate(
+        :tag_group,
+        tags: [hidden_tag],
+        permissions: {
+          staff_group.name => TagGroupPermission.permission_types[:full],
+        },
+      )
+    end
+
+    before { SiteSetting.tagging_enabled = true }
+
+    it "ignores hidden tags when applying muted tag filters in only_muted and always modes" do
+      topic_muted_and_hidden = Fabricate(:topic, tags: [muted_tag, hidden_tag])
+      topic_only_hidden = Fabricate(:topic, tags: [hidden_tag])
+      TagUser.change(viewer.id, muted_tag.id, TagUser.notification_levels[:muted])
+      TagUser.change(viewer.id, hidden_tag.id, TagUser.notification_levels[:muted])
+
+      SiteSetting.remove_muted_tags_from_latest = "only_muted"
+      only_muted_ids = TopicTrackingState.report(viewer).map(&:topic_id)
+      expect(only_muted_ids).not_to include(topic_muted_and_hidden.id)
+      expect(only_muted_ids).to include(topic_only_hidden.id)
+
+      SiteSetting.remove_muted_tags_from_latest = "always"
+      always_ids = TopicTrackingState.report(viewer).map(&:topic_id)
+      expect(always_ids).to include(topic_only_hidden.id)
+      expect(always_ids).not_to include(topic_muted_and_hidden.id)
+
+      visible_tag = Fabricate(:tag, name: "tts-visible-tag")
+      mixed_topic = Fabricate(:topic, tags: [visible_tag, hidden_tag])
+      row = TopicTrackingState.report(viewer).find { |r| r.topic_id == mixed_topic.id }
+      expect(row.tags).to eq([{ "id" => visible_tag.id }])
+    end
+  end
 end

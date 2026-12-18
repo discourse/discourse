@@ -539,6 +539,10 @@ module DiscourseTagging
     filter_visible_in_accessible_categories(permitted, category_ids:)
   end
 
+  def self.visible_topic_tags(guardian)
+    guardian&.is_admin? ? TopicTag.all : TopicTag.where(tag_id: visible_tags(guardian).select(:id))
+  end
+
   def self.visible_tag_ids_resolving_synonyms(tag_names, guardian = nil)
     tag_ids =
       filter_visible(Tag, guardian)

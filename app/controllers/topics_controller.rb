@@ -1797,7 +1797,13 @@ class TopicsController < ApplicationController
       end
 
       if params[:tag_name].present?
-        topics = topics.joins(:tags).where("tags.name": params[:tag_name])
+        tag_ids = DiscourseTagging.visible_tag_ids_resolving_synonyms([params[:tag_name]], guardian)
+        topics =
+          if tag_ids.present?
+            topics.joins(:topic_tags).where(topic_tags: { tag_id: tag_ids })
+          else
+            topics.none
+          end
       end
     end
 

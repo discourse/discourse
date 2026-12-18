@@ -556,5 +556,25 @@ RSpec.describe CategoryList do
       category_list = CategoryList.new(Guardian.new)
       expect(category_list.categories).to include(category)
     end
+
+    it "does not filter featured topics by hidden or restricted tags" do
+      SiteSetting.tagging_enabled = true
+      viewer = Fabricate(:user)
+      staff_group = Fabricate(:group)
+      hidden_tag = Fabricate(:tag, name: "catlist-hidden-tag")
+      Fabricate(
+        :tag_group,
+        tags: [hidden_tag],
+        permissions: {
+          staff_group.name => TagGroupPermission.permission_types[:full],
+        },
+      )
+      topic = Fabricate(:topic, category:, tags: [hidden_tag])
+      CategoryFeaturedTopic.feature_topics_for(category)
+
+      cl = CategoryList.new(Guardian.new(viewer), include_topics: true, tag: hidden_tag.name)
+      cat = cl.categories.find { |c| c.id == category.id }
+      expect(cat.displayable_topics).to be_blank
+    end
   end
 end

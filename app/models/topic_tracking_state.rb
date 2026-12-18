@@ -277,7 +277,7 @@ class TopicTrackingState
   def self.report(user, topic_id = nil)
     tag_ids = muted_tag_ids(user)
     sql = new_and_unread_sql(topic_id, user, tag_ids)
-    sql = tags_included_wrapped_sql(sql)
+    sql = tags_included_wrapped_sql(sql, user)
 
     report =
       DB.query(
@@ -323,16 +323,13 @@ class TopicTrackingState
     )
   end
 
-  def self.tags_included_wrapped_sql(sql)
+  def self.tags_included_wrapped_sql(sql, user = nil)
     return <<~SQL if include_tags_in_report?
         WITH tags_included_cte AS (
           #{sql}
         )
         SELECT *, (
-          SELECT JSON_AGG(JSON_BUILD_OBJECT('id', tags.id))
-          FROM topic_tags
-          JOIN tags ON tags.id = topic_tags.tag_id
-          WHERE topic_id = tags_included_cte.topic_id
+          #{DiscourseTagging.visible_topic_tags(user&.guardian).where("topic_tags.topic_id = tags_included_cte.topic_id").select("JSON_AGG(JSON_BUILD_OBJECT('id', topic_tags.tag_id))").to_sql}
           ) tags
         FROM tags_included_cte
       SQL
@@ -341,7 +338,11 @@ class TopicTrackingState
   end
 
   def self.muted_tag_ids(user)
-    TagUser.lookup(user, :muted).pluck(:tag_id)
+    TagUser
+      .lookup(user, :muted)
+      .joins(:tag)
+      .merge(DiscourseTagging.visible_tags(user.guardian))
+      .pluck(:tag_id)
   end
 
   def self.report_raw_sql(
@@ -440,7 +441,7 @@ class TopicTrackingState
     if muted_tag_ids.present? &&
          %w[always only_muted].include?(SiteSetting.remove_muted_tags_from_latest)
       existing_tags_sql =
-        "(select array_agg(tag_id) from topic_tags where topic_tags.topic_id = topics.id)"
+        "(#{DiscourseTagging.visible_topic_tags(user&.guardian).where("topic_tags.topic_id = topics.id").select("array_agg(tag_id)").to_sql})"
       muted_tags_array_sql = "ARRAY[#{muted_tag_ids.join(",")}]"
 
       if SiteSetting.remove_muted_tags_from_latest == "always"
@@ -594,7 +595,7 @@ class TopicTrackingState
         user: user,
         muted_tag_ids: tag_ids,
       )
-    sql = tags_included_wrapped_sql(sql)
+    sql = tags_included_wrapped_sql(sql, user)
 
     DB.query(
       sql + "\n\n LIMIT :max_topics",

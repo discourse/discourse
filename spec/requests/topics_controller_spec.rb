@@ -5738,6 +5738,35 @@ RSpec.describe TopicsController do
         expect(TopicUser.get(post1.topic, post1.user).last_read_post_number).to eq(2)
       end
 
+      it "does not dismiss topics when filtering unread bulk dismiss by a hidden tag" do
+        SiteSetting.tagging_enabled = true
+        staff_group = Fabricate(:group)
+        hidden_tag = Fabricate(:tag, name: "bulk-hidden-tag")
+        Fabricate(
+          :tag_group,
+          tags: [hidden_tag],
+          permissions: {
+            staff_group.name => TagGroupPermission.permission_types[:full],
+          },
+        )
+        TopicTag.create!(topic_id: topic.id, tag_id: hidden_tag.id)
+
+        post1 = create_post(user: user, topic_id: topic.id)
+        create_post(user: post_author2, topic_id: topic.id)
+
+        put "/topics/bulk.json",
+            params: {
+              tag_name: hidden_tag.name,
+              filter: "unread",
+              operation: {
+                type: "dismiss_posts",
+              },
+            }
+
+        expect(response.status).to eq(200)
+        expect(TopicUser.get(post1.topic, post1.user).last_read_post_number).to eq(1)
+      end
+
       it "appends tags by id and by name" do
         SiteSetting.tagging_enabled = true
         SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]

@@ -255,7 +255,7 @@ module DiscourseChatIntegration::Provider::SlackProvider
       summary[:title_link] = topic.posts.first.full_url
       summary[
         :title
-      ] = "#{topic.title} #{category} #{topic.tags.present? ? topic.tags.map(&:name).join(", ") : ""}"
+      ] = "#{topic.title} #{category} #{DiscourseChatIntegration::Provider.display_tag_names(topic)}"
       summary[:thumb_url]
     end
 
@@ -403,42 +403,44 @@ module DiscourseChatIntegration::Provider::SlackProvider
       content = content.gsub("${TOPIC}", topic.title)
     end
 
+    visible_tags =
+      visible_tags_by_name(Array(context["removed_tags"]) + Array(context["added_tags"]))
+    removed_tags = Array(context["removed_tags"]).filter_map { |name| visible_tags[name.downcase] }
+    added_tags = Array(context["added_tags"]).filter_map { |name| visible_tags[name.downcase] }
+
     if content.include?("${REMOVED_TAGS}")
-      if context["removed_tags"].empty?
-        raise StandardError.new "No tags but content includes reference."
-      end
-      removed_tags_names = create_tag_list(context["removed_tags"])
+      raise StandardError.new "No tags but content includes reference." if removed_tags.empty?
+      removed_tags_names = create_tag_list(removed_tags)
       content = content.gsub("${REMOVED_TAGS}", removed_tags_names)
     end
 
     if content.include?("${ADDED_TAGS}")
-      if context["added_tags"].empty?
-        raise StandardError.new "No tags but content includes reference."
-      end
-      added_tags_names = create_tag_list(context["added_tags"])
+      raise StandardError.new "No tags but content includes reference." if added_tags.empty?
+      added_tags_names = create_tag_list(added_tags)
       content = content.gsub("${ADDED_TAGS}", added_tags_names)
     end
 
     if content.include?("${ADDED_AND_REMOVED}")
-      added_tags = context["added_tags"]
-      missing_tags = context["removed_tags"]
+      if added_tags.empty? && removed_tags.empty?
+        raise StandardError.new "No tags but content includes reference."
+      end
 
       text =
-        if !added_tags.empty? && !missing_tags.empty?
+        if !added_tags.empty? && !removed_tags.empty?
           I18n.t(
             "chat_integration.provider.slack.messaging.topic_tag_changed.added_and_removed",
             added: create_tag_list(added_tags),
-            removed: create_tag_list(missing_tags),
+            removed: create_tag_list(removed_tags),
           )
         elsif !added_tags.empty?
           I18n.t(
             "chat_integration.provider.slack.messaging.topic_tag_changed.added",
             added: create_tag_list(added_tags),
           )
-        elsif !missing_tags.empty?
+        elsif !removed_tags.empty?
           I18n.t(
             "chat_integration.provider.slack.messaging.topic_tag_changed.removed",
-            removed: create_tag_list(missing_tags),
+            removed: create_tag_list(removed_tags),
           )
         end
 
@@ -450,8 +452,22 @@ module DiscourseChatIntegration::Provider::SlackProvider
     content
   end
 
+  def self.visible_tags_by_name(tag_names)
+    return {} if tag_names.blank?
+
+    DiscourseTagging
+      .visible_tags(DiscourseChatIntegration::Manager.guardian)
+      .where_name(tag_names)
+      .index_by { |tag| tag.name.downcase }
+  end
+
   def self.create_tag_list(tag_list)
-    tag_list.map { |tag_name| "<#{Tag.find_by_name(tag_name).full_url}|#{tag_name}>" }.join(", ")
+    tag_list
+      .filter_map do |tag|
+        tag = Tag.find_by_name(tag) unless tag.is_a?(Tag)
+        "<#{tag.full_url}|#{tag.name}>" if tag
+      end
+      .join(", ")
   end
 
   def self.get_channel_by_name(name)

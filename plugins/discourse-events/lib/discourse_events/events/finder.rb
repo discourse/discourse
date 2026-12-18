@@ -211,7 +211,13 @@ module DiscourseEvents
 
       def self.filter_by_tags(events, params, guardian)
         if ActiveModel::Type::Boolean.new.cast(params[:no_tags])
-          return events.where.not(topics: { id: TopicTag.select(:topic_id) })
+          return(
+            events.where.not(
+              topics: {
+                id: DiscourseTagging.visible_topic_tags(guardian).select(:topic_id),
+              },
+            )
+          )
         end
 
         tag_names =

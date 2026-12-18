@@ -472,5 +472,24 @@ describe DiscourseEvents::Events::Finder do
         ).to match_array([closed_event])
       end
     end
+
+    context "with hidden tags and no_tags filter" do
+      it "treats events with only hidden tags as untagged for non-permitted users" do
+        SiteSetting.tagging_enabled = true
+        staff_group = Fabricate(:group)
+        hidden_tag = Fabricate(:tag, name: "event-hidden-tag")
+        Fabricate(
+          :tag_group,
+          tags: [hidden_tag],
+          permissions: {
+            staff_group.name => TagGroupPermission.permission_types[:full],
+          },
+        )
+        post = Fabricate(:post, topic: Fabricate(:topic, tags: [hidden_tag]))
+        hidden_tagged_event = Fabricate(:event, post:)
+
+        expect(finder.search(current_user, { no_tags: true })).to include(hidden_tagged_event)
+      end
+    end
   end
 end

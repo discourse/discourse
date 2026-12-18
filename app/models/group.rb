@@ -1075,6 +1075,8 @@ class Group < ActiveRecord::Base
     end
   end
 
+  attr_accessor :notification_defaults_guardian
+
   def set_default_notifications
     if @category_notifications
       @category_notifications.each do |level, category_ids|
@@ -1084,7 +1086,12 @@ class Group < ActiveRecord::Base
 
     if @tag_notifications
       @tag_notifications.each do |level, tag_names|
-        GroupTagNotificationDefault.batch_set(self, level, tag_names)
+        GroupTagNotificationDefault.batch_set(
+          self,
+          level,
+          tag_names,
+          guardian: notification_defaults_guardian,
+        )
       end
     end
   end

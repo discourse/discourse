@@ -12,8 +12,12 @@ class GroupTagNotificationDefault < ActiveRecord::Base
     where(group: group, notification_level: notification_levels[level])
   end
 
-  def self.resolve_tag_ids(tag_names)
+  def self.resolve_tag_ids(tag_names, guardian: nil)
     return [] if tag_names.blank?
+
+    if guardian && !guardian.is_admin?
+      return DiscourseTagging.visible_tag_ids_resolving_synonyms(tag_names, guardian)
+    end
 
     Tag
       .where_name(tag_names)
@@ -22,14 +26,17 @@ class GroupTagNotificationDefault < ActiveRecord::Base
       .uniq
   end
 
-  def self.batch_set(group, level, tag_names)
+  def self.batch_set(group, level, tag_names, guardian: nil)
     tag_names ||= []
     changed = false
 
     records = where(group: group, notification_level: notification_levels[level])
+    if guardian && !guardian.is_admin?
+      records = records.joins(:tag).merge(DiscourseTagging.visible_tags(guardian))
+    end
     old_ids = records.pluck(:tag_id)
 
-    tag_ids = resolve_tag_ids(tag_names)
+    tag_ids = resolve_tag_ids(tag_names, guardian:)
 
     if where(group:, tag_id: tag_ids)
          .where.not(notification_level: notification_levels[level])
@@ -39,7 +46,11 @@ class GroupTagNotificationDefault < ActiveRecord::Base
 
     remove = (old_ids - tag_ids)
     if remove.present?
-      records.where("tag_id in (?)", remove).destroy_all
+      where(
+        group: group,
+        notification_level: notification_levels[level],
+        tag_id: remove,
+      ).destroy_all
       changed = true
     end
 

@@ -156,5 +156,26 @@ RSpec.describe ReviewableSerializer do
       json = described_class.new(reviewable, scope: Guardian.new(admin), root: nil).as_json
       expect(json[:topic_tags]).to eq([{ id: tag.id, name: tag.name, slug: tag.slug }])
     end
+
+    it "omits restricted tags that the reviewer cannot see" do
+      SiteSetting.tagging_enabled = true
+      reviewer = Fabricate(:user)
+      staff_group = Fabricate(:group)
+      visible_tag = Fabricate(:tag, name: "rev-visible-tag")
+      hidden_tag = Fabricate(:tag, name: "rev-hidden-tag")
+      Fabricate(
+        :tag_group,
+        tags: [hidden_tag],
+        permissions: {
+          staff_group.name => TagGroupPermission.permission_types[:full],
+        },
+      )
+      reviewable.topic.tags = [visible_tag, hidden_tag]
+
+      json = described_class.new(reviewable, scope: Guardian.new(reviewer), root: nil).as_json
+      expect(json[:topic_tags]).to eq(
+        [{ id: visible_tag.id, name: visible_tag.name, slug: visible_tag.slug }],
+      )
+    end
   end
 end

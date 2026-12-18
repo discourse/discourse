@@ -117,6 +117,126 @@ class ReviewableQueuedPost < Reviewable
     result
   end
 
+  def self.preload_payload_tags(reviewables, guardian)
+    return if guardian&.is_admin?
+
+    queued =
+      reviewables.select { |r| r.is_a?(ReviewableQueuedPost) && r.payload&.[]("tags").is_a?(Array) }
+    return if queued.empty?
+
+    lookup = build_payload_tag_lookup(queued.flat_map { |r| r.payload["tags"] })
+    queued.each { |r| r.instance_variable_set(:@preloaded_payload_tag_lookup, lookup) }
+  end
+
+  def self.build_payload_tag_lookup(tags)
+    ids = []
+    names = []
+    Array(tags).each do |entry|
+      if entry.is_a?(Hash)
+        id = entry["id"] || entry[:id]
+        name = entry["name"] || entry[:name]
+        ids << id.to_i if id.present? && id.to_i > 0
+        names << name.to_s if name.present?
+      elsif entry.is_a?(String)
+        names << entry
+      end
+    end
+
+    by_id = ids.present? ? Tag.where(id: ids.uniq).pluck(:id, :target_tag_id).to_h : {}
+    by_name =
+      if names.present?
+        Tag
+          .where_name(names.uniq)
+          .pluck(:id, :name, :target_tag_id)
+          .each_with_object({}) { |(id, name, target_id), h| h[name.downcase] = [id, target_id] }
+      else
+        {}
+      end
+
+    { by_id:, by_name: }
+  end
+
+  def self.partition_payload_tags(tags, guardian, tag_lookup: nil)
+    return tags, [] if !tags.is_a?(Array) || tags.empty? || guardian&.is_admin?
+
+    visible_tag_ids = (guardian || Guardian.new).visible_tag_ids
+    lookup = tag_lookup || build_payload_tag_lookup(tags)
+    by_id = lookup[:by_id]
+    by_name = lookup[:by_name]
+
+    tags.partition do |entry|
+      if entry.is_a?(Hash)
+        id = (entry["id"] || entry[:id]).to_i
+        name = (entry["name"] || entry[:name])&.to_s
+        id_ok =
+          if id > 0
+            target_id = by_id[id]
+            visible_tag_ids.include?(id) && (!target_id || visible_tag_ids.include?(target_id))
+          else
+            true
+          end
+        name_ok =
+          if name.present? && (found = by_name[name.downcase])
+            found_id, target_id = found
+            visible_tag_ids.include?(found_id) &&
+              (!target_id || visible_tag_ids.include?(target_id))
+          else
+            true
+          end
+        id_ok && name_ok
+      elsif entry.is_a?(String) && (found = by_name[entry.downcase])
+        found_id, target_id = found
+        visible_tag_ids.include?(found_id) && (!target_id || visible_tag_ids.include?(target_id))
+      else
+        true
+      end
+    end
+  end
+
+  def visible_payload_tags(guardian)
+    self
+      .class
+      .partition_payload_tags(
+        payload&.[]("tags"),
+        guardian,
+        tag_lookup: @preloaded_payload_tag_lookup,
+      )
+      .first
+  end
+
+  def update_fields(params, performed_by, version: nil)
+    payload_params = params[:payload] if params.respond_to?(:[])
+    tags_key =
+      if payload_params.respond_to?(:key?)
+        if payload_params.key?("tags")
+          "tags"
+        elsif payload_params.key?(:tags)
+          :tags
+        end
+      end
+
+    if tags_key
+      _, hidden_tags = self.class.partition_payload_tags(payload&.[]("tags"), performed_by.guardian)
+      if hidden_tags.present?
+        merged_tags = Array(payload_params[tags_key]).compact_blank + hidden_tags
+        if merged_tags.size > SiteSetting.max_tags_per_topic
+          errors.add(
+            :base,
+            I18n.t("tags.too_many_tags_for_topic", count: SiteSetting.max_tags_per_topic),
+          )
+          return false
+        end
+
+        updated_payload = payload_params.dup
+        updated_payload[tags_key] = merged_tags
+        params = params.dup
+        params[:payload] = updated_payload
+      end
+    end
+
+    super
+  end
+
   def perform_approve_post(performed_by, args)
     created_post = nil
     opts =

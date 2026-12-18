@@ -502,15 +502,25 @@ class TopicQuery
       )
     SQL
 
-    sql << <<~SQL if SiteSetting.tagging_enabled
+    if SiteSetting.tagging_enabled
+      guardian = Guardian.new(user_id.is_a?(User) ? user_id : User.find_by(id: user_id))
+      visible_tag_filter =
+        if guardian.is_admin?
+          ""
+        else
+          "AND tu.tag_id IN (#{DiscourseTagging.visible_tags(guardian).select(:id).to_sql})"
+        end
+      sql << <<~SQL
         OR topics.id IN (
           SELECT tt.topic_id FROM topic_tags tt WHERE tt.tag_id IN (
             SELECT tu.tag_id
             FROM tag_users tu
             WHERE tu.user_id = :user_id AND tu.notification_level >= :tracking
+              #{visible_tag_filter}
           )
         )
       SQL
+    end
 
     list.where(sql, user_id: user_id, tracking: NotificationLevels.all[:tracking])
   end
@@ -531,20 +541,13 @@ class TopicQuery
 
     return category_scope if !SiteSetting.tagging_enabled
 
-    tag_scope =
-      list.where(
-        "topics.id IN (
-          SELECT topic_id
-          FROM topic_tags
-          WHERE tag_id IN (
-            SELECT tag_id
-            FROM tag_users
-            WHERE user_id = ? AND notification_level = ?
-          )
-        )",
-        user.id,
-        TagUser.notification_levels[:watching_first_post],
-      )
+    visible_tag_ids =
+      TagUser
+        .lookup(user, :watching_first_post)
+        .joins(:tag)
+        .merge(DiscourseTagging.visible_tags(user.guardian))
+        .select(:tag_id)
+    tag_scope = list.where(id: TopicTag.where(tag_id: visible_tag_ids).select(:topic_id))
 
     category_scope.or(tag_scope)
   end
@@ -1040,6 +1043,8 @@ class TopicQuery
           TagUser
             .where(user: user)
             .where("notification_level >= ?", TopicUser.notification_levels[:watching])
+            .joins(:tag)
+            .merge(DiscourseTagging.visible_tags(@guardian))
             .pluck(:tag_id)
         else
           []
@@ -1099,27 +1104,46 @@ class TopicQuery
       return list
     end
 
-    muted_tag_ids = []
-
-    if user.present?
-      muted_tag_ids = TagUser.lookup(user, :muted).pluck(:tag_id)
-    else
-      muted_tag_names = SiteSetting.default_tags_muted.split("|")
-
-      muted_tag_ids = Tag.where(name: muted_tag_names).pluck(:id) if muted_tag_names.present?
-    end
+    guardian = Guardian.new(user)
+    visible_tags = DiscourseTagging.visible_tags(guardian)
+    muted_tag_ids =
+      if user.present?
+        TagUser.lookup(user, :muted).joins(:tag).merge(visible_tags).pluck(:tag_id)
+      else
+        muted_tag_names = SiteSetting.default_tags_muted.split("|")
+        muted_tag_names.present? ? visible_tags.where(name: muted_tag_names).pluck(:id) : []
+      end
 
     return list if muted_tag_ids.blank?
 
     # if viewing the topic list for a muted tag, show all the topics
-    if !ActiveModel::Type::Boolean.new.cast(opts[:no_tags]) && opts[:tags].present?
-      if TagUser
-           .lookup(user, :muted)
-           .joins(:tag)
-           .where("lower(tags.name) = ?", opts[:tags].first.downcase)
-           .exists?
-        return list
-      end
+    if !ActiveModel::Type::Boolean.new.cast(opts[:no_tags]) &&
+         (opts[:tag_ids].present? || opts[:tags].present?)
+      viewed_tag_ids =
+        if opts[:tag_ids].present?
+          Array(opts[:tag_ids]).map(&:to_i)
+        else
+          raw_tags = opts[:tags].is_a?(String) ? opts[:tags].split : Array(opts[:tags])
+          first_tag = raw_tags.first
+          if first_tag.is_a?(Integer)
+            resolved_ids =
+              DiscourseTagging
+                .visible_tags(guardian)
+                .where(id: first_tag)
+                .pluck(:id, :target_tag_id)
+                .map { |id, target_id| target_id || id }
+            if resolved_ids.present?
+              DiscourseTagging.visible_tags(guardian).where(id: resolved_ids).pluck(:id)
+            else
+              []
+            end
+          elsif first_tag.present?
+            DiscourseTagging.visible_tag_ids_resolving_synonyms([first_tag.to_s], guardian)
+          else
+            []
+          end
+        end
+      return list if viewed_tag_ids.intersect?(muted_tag_ids)
     end
 
     query_params = { tag_ids: muted_tag_ids }
@@ -1147,16 +1171,21 @@ class TopicQuery
           query_params,
         )
     else
+      visible_topic_tags_base =
+        DiscourseTagging.visible_topic_tags(guardian).where("topic_tags.topic_id = topics.id")
+      unmuted_visible_sql =
+        visible_topic_tags_base.where.not(tag_id: muted_tag_ids).select("1").to_sql
+      any_visible_sql = visible_topic_tags_base.select("1").to_sql
+      watching_category_sql =
+        if user && !opts[:skip_categories]
+          " OR COALESCE(category_users.notification_level, :regular) >= :watching_or_infinite"
+        else
+          ""
+        end
+
       list =
         list.where(
-          "
-        EXISTS (
-          SELECT 1
-            FROM topic_tags tt
-           WHERE (tt.tag_id NOT IN (:tag_ids)
-             AND tt.topic_id = topics.id)
-             #{user && !opts[:skip_categories] ? "OR COALESCE(category_users.notification_level, :regular) >= :watching_or_infinite" : ""}
-        ) OR NOT EXISTS (SELECT 1 FROM topic_tags tt WHERE tt.topic_id = topics.id)",
+          "EXISTS (#{unmuted_visible_sql}) OR NOT EXISTS (#{any_visible_sql})#{watching_category_sql}",
           query_params,
         )
     end
@@ -1400,6 +1429,9 @@ class TopicQuery
       tags_query =
         tags_arg[0].is_a?(String) ? tags_query.where_name(tags_arg) : tags_query.where(id: tags_arg)
       tags = tags_query.select(:id, :target_tag_id).map { |t| t.target_tag_id || t.id }.uniq
+      if tags.present? && !@guardian.is_admin?
+        tags = DiscourseTagging.visible_tags(@guardian).where(id: tags).pluck(:id)
+      end
 
       if ActiveModel::Type::Boolean.new.cast(@options[:match_all_tags])
         # ALL of the given tags:
@@ -1441,20 +1473,18 @@ class TopicQuery
 
       @options[:tag_ids] = tags
     elsif ActiveModel::Type::Boolean.new.cast(@options[:no_tags])
-      # the following will do: ("topics"."id" NOT IN (SELECT DISTINCT "topic_tags"."topic_id" FROM "topic_tags"))
-      result = result.where.not(id: TopicTag.distinct.select(:topic_id))
+      result =
+        result.where.not(
+          id: DiscourseTagging.visible_topic_tags(@guardian).distinct.select(:topic_id),
+        )
     end
 
-    if @options[:exclude_tag].present? &&
-         !DiscourseTagging.hidden_tag_names(@guardian).include?(@options[:exclude_tag])
-      result = result.where(<<~SQL, name: @options[:exclude_tag])
-        topics.id NOT IN (
-          SELECT topic_tags.topic_id
-          FROM topic_tags
-          INNER JOIN tags ON tags.id = topic_tags.tag_id
-          WHERE tags.name = :name
-        )
-        SQL
+    if @options[:exclude_tag].present?
+      exclude_tag_ids =
+        DiscourseTagging.visible_tag_ids_resolving_synonyms([@options[:exclude_tag]], @guardian)
+      if exclude_tag_ids.present?
+        result = result.where.not(id: TopicTag.where(tag_id: exclude_tag_ids).select(:topic_id))
+      end
     end
 
     result

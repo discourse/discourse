@@ -133,6 +133,7 @@ after_initialize do
               "removed_tags" => context["removed_tags"],
             },
           )
+        next if post.raw.blank?
         provider = DiscourseChatIntegration::Provider.get_by_name(provider)
 
         channel = provider.get_channel_by_name(channel_name)

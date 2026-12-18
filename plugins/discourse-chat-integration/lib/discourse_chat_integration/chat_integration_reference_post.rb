@@ -62,7 +62,13 @@ module DiscourseChatIntegration
     end
 
     def excerpt(maxlength = nil, options = {})
-      cooked = PrettyText.cook(raw, { user_id: user.id })
+      cook_user_id =
+        if @kind == DiscourseAutomation::Triggers::TOPIC_TAGS_CHANGED
+          DiscourseChatIntegration::Manager.guardian.user&.id
+        else
+          user.id
+        end
+      cooked = PrettyText.cook(raw, { user_id: cook_user_id })
       maxlength ||= SiteSetting.post_excerpt_maxlength
       PrettyText.excerpt(cooked, maxlength, options)
     end
@@ -77,15 +83,25 @@ module DiscourseChatIntegration
 
     def raw
       if @raw.nil? && @kind == DiscourseAutomation::Triggers::TOPIC_TAGS_CHANGED
+        guardian = DiscourseChatIntegration::Manager.guardian
+        visible_names =
+          lambda do |tag_list|
+            next [] if tag_list.blank?
+
+            visible =
+              DiscourseTagging
+                .visible_tags(guardian)
+                .where_name(tag_list)
+                .pluck(:name)
+                .index_by(&:downcase)
+            tag_list.filter_map { |name| visible[name.downcase] }
+          end
         tag_list_to_raw = ->(tag_list) do
-          HashtagAutocompleteService
-            .new(user.guardian)
-            .hashtags_for("tag", tag_list.sort)
-            .join(", ")
+          HashtagAutocompleteService.new(guardian).hashtags_for("tag", tag_list.sort).join(", ")
         end
 
-        added_tags = @context["added_tags"]
-        removed_tags = @context["removed_tags"]
+        added_tags = visible_names.call(@context["added_tags"])
+        removed_tags = visible_names.call(@context["removed_tags"])
 
         @raw =
           if added_tags.present? && removed_tags.present?

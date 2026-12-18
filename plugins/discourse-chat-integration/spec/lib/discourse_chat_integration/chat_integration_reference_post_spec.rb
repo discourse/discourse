@@ -58,6 +58,7 @@ RSpec.describe DiscourseChatIntegration::ChatIntegrationReferencePost do
 
   describe "when creating when topic tags change" do
     before do
+      %w[tag1 tag2 tag3 tag4].each { |name| Fabricate(:tag, name:) }
       context["kind"] = DiscourseAutomation::Triggers::TOPIC_TAGS_CHANGED
       context["added_tags"] = %w[tag1 tag2]
       context["removed_tags"] = %w[tag3 tag4]
@@ -88,7 +89,10 @@ RSpec.describe DiscourseChatIntegration::ChatIntegrationReferencePost do
             "removed_tags" => context["removed_tags"],
           },
         )
-      expect(post.excerpt).to eq("Added #tag1, #tag2 and removed #tag3, #tag4")
+      excerpt = post.excerpt
+      %w[tag1 tag2 tag3 tag4].each do |name|
+        expect(excerpt).to have_tag("a.hashtag-cooked", with: { "data-slug" => name })
+      end
     end
 
     it "has a working .full_url" do
