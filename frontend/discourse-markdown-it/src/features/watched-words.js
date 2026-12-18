@@ -96,7 +96,8 @@ export function setup(helper) {
           continue;
         }
 
-        let tokens = state.tokens[j].children;
+        const tokens = state.tokens[j].children;
+        const replacements = new Map();
 
         let htmlLinkLevel = 0;
 
@@ -195,6 +196,10 @@ export function setup(helper) {
               cache.set(text, matches);
             }
 
+            if (matches.length === 0) {
+              continue;
+            }
+
             // Now split string to nodes
             const nodes = [];
             let level = currentToken.level;
@@ -255,13 +260,16 @@ export function setup(helper) {
               nodes.push(token);
             }
 
-            // replace current node
-            state.tokens[j].children = tokens = md.utils.arrayReplaceAt(
-              tokens,
-              i,
-              nodes
-            );
+            replacements.set(i, nodes);
           }
+        }
+
+        if (replacements.size > 0) {
+          state.tokens[j].children =
+            md.options.discourse.helpers.applyReplacements(
+              tokens,
+              replacements
+            );
         }
       }
     });
