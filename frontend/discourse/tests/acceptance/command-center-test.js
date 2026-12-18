@@ -223,10 +223,10 @@ acceptance("Command Center - Enabled", function (needs) {
     await fillIn(".command-center__input", "backup logs");
     assert
       .dom(
-        '[data-group="admin"] [data-command-id="admin:page:admin_backups_logs"]'
+        '[data-group="admin"] [data-command-id="admin:feature:advanced/backups/logs"]'
       )
-      .exists("shows admin sidebar screen for admins")
-      .hasAttribute("href", "/admin/backups/logs");
+      .exists("shows the admin feature tab for admins")
+      .hasAttribute("href", "/admin/features/advanced/backups/logs");
 
     await fillIn(".command-center__input", "logins");
     assert

@@ -234,7 +234,8 @@ acceptance("Admin - Site Settings", function (needs) {
       ];
     });
 
-    await visit("/admin/site_settings?filter=highlight_categories");
+    await visit("/admin/site_settings");
+    await fillIn("#setting-filter", "highlight_categories");
 
     assert
       .dom('section.settings > [data-setting="highlight_scope"]')
