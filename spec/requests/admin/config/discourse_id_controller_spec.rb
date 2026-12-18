@@ -64,6 +64,7 @@ RSpec.describe Admin::Config::DiscourseIdController do
       end
     end
 
+    # parity: login.access.admin-only
     it "is admin only" do
       get "/admin/config/login-and-authentication/discourse-id.json"
       expect(response.status).to eq(404)

@@ -53,6 +53,23 @@ acceptance("Admin - Emails", function (needs) {
     assert.dom(".text pre").hasText("Hello, this is a test!");
   });
 
+  // parity: email.server-settings.show
+  // parity: email.server-settings.delivery-method-blank
+  test("lists server settings, with the delivery method left blank", async function (assert) {
+    pretender.get("/admin/email/server-settings.json", () =>
+      response({
+        delivery_method: "smtp",
+        settings: [{ name: "address", value: "smtp.example.com" }],
+      })
+    );
+
+    await visit("/admin/email/server-settings");
+
+    assert.dom("table tr:first-child td").hasNoText();
+    assert.dom("table tr:nth-child(2) th").hasText("address");
+    assert.dom("table tr:nth-child(2) td").hasText("smtp.example.com");
+  });
+
   // parity: email.server-settings.send-test.errors
   test("displays received errors when testing emails", async function (assert) {
     pretender.get("/admin/email/server-settings.json", () => {
