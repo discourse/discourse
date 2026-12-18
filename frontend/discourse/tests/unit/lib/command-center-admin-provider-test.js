@@ -181,6 +181,49 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
     );
   });
 
+  // parity: search.social-logins
+  // parity: search.discourseconnect
+  test("login and DiscourseConnect settings open in All settings too", async function (assert) {
+    const fixture = adminSearchFixtures["/admin/search/all.json"];
+    pretender.get("/admin/search/all.json", () =>
+      response({
+        ...fixture,
+        settings: [
+          ...fixture.settings,
+          {
+            setting: "enable_google_oauth2_logins",
+            humanized_name: "Enable google oauth2 logins",
+            keywords: [],
+            category: "login",
+            primary_area: "authenticators",
+          },
+          {
+            setting: "enable_discourse_connect",
+            humanized_name: "Enable discourse connect",
+            keywords: [],
+            category: "login",
+            primary_area: "discourseconnect",
+          },
+        ],
+      })
+    );
+    const context = buildContext(this.owner);
+    await preloadProviders(context);
+    const url = async (query, setting) =>
+      (await getAsyncItems({ query, scope: "admin", context })).find(
+        (item) => item.id === `admin:setting:${setting}`
+      )?.url;
+
+    assert.strictEqual(
+      await url("google oauth2 logins", "enable_google_oauth2_logins"),
+      "/admin/all-settings?filter=enable_google_oauth2_logins"
+    );
+    assert.strictEqual(
+      await url("enable discourse connect", "enable_discourse_connect"),
+      "/admin/all-settings?filter=enable_discourse_connect"
+    );
+  });
+
   test("formats reports, themes, theme components, and upcoming changes", async function (assert) {
     pretender.get("/admin/search/all.json", () =>
       response({
