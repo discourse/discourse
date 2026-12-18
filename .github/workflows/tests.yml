@@ -267,14 +267,20 @@ jobs:
           cat tmp/test-impact-files.txt
 
       - name: Add hosts to /etc/hosts, otherwise Chrome cannot reach minio
-        if: matrix.core_shard
+        if: matrix.build_type == 'system' && matrix.target == 'core' && env.TEST_IMPACT_MODE != 'none'
         run: |
           minio_ip="$(getent ahostsv4 minio | awk 'NR == 1 { print $1 }')"
           echo "$minio_ip minio.local discoursetest.minio.local" | sudo tee -a /etc/hosts
           curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://minio.local:9000/minio/health/ready
 
+      # Backend jobs still check migrations and Rails boot when RSpec has no files.
+      - name: Create databases
+        if: matrix.build_type == 'backend' || env.TEST_IMPACT_MODE != 'none'
+        run: bin/rake db:create
+
       - parallel:
-          - name: Prepare test databases
+          - name: Migrate database
+            if: matrix.build_type == 'backend' || env.TEST_IMPACT_MODE != 'none'
             env:
               RAISE_SEED_ERRORS: "1"
             run: |
@@ -288,7 +294,7 @@ jobs:
               fi
 
           - name: Ember Build
-            if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
+            if: (matrix.build_type == 'system' || matrix.build_type == 'frontend') && env.TEST_IMPACT_MODE != 'none'
             run: script/assemble_ember_build.rb
 
           - name: Checkout official themes
@@ -350,10 +356,20 @@ jobs:
             env:
               RAILS_DB: discourse_checks
               TEMPORARY_DB_PORT: "11001"
-              DISCOURSE_REDIS_PORT: "6382"
-            run: |
-              redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
-              bin/rake db:check_structure_dump
+            run: bin/rake db:check_structure_dump
+
+      - name: Clone databases for parallel tests
+        if: env.USES_PARALLEL_DATABASES == 'true' && env.TEST_IMPACT_MODE != 'none'
+        run: bin/rake parallel:clone
+
+      - name: Fetch turbo_rspec_runtime.log cache
+        uses: actions/cache@v6
+        id: test-runtime-cache
+        if: (matrix.build_type == 'backend' || matrix.build_type == 'system') && env.TEST_IMPACT_MODE != 'none'
+        with:
+          path: tmp/turbo_rspec_runtime.log
+          key: rspec-runtime-${{ matrix.build_type }}/${{ matrix.target }}/${{ github.run_id }}
+          restore-keys: rspec-runtime-${{ matrix.build_type }}/${{ matrix.target }}/
 
       - name: Check Zeitwerk reloading
         if: matrix.build_type == 'backend'
@@ -368,8 +384,29 @@ jobs:
             exit 1
           fi
 
+      - name: Check SKIP_DB_AND_REDIS bootability
+        if: matrix.build_type == 'backend'
+        run: |
+          if ! (SKIP_DB_AND_REDIS=1 RAILS_DB="nonexistent" bin/rails runner "puts 'booted successfully'"); then
+            echo
+            echo "---------------------------------------------"
+            echo
+            echo "::error::SKIP_DB_AND_REDIS boot failed. Make sure the database is not being accessed during the Rails boot process."
+            echo "To reproduce locally, run \`SKIP_DB_AND_REDIS=1 RAILS_DB='nonexistent' bin/rails runner \"puts 'booted successfully'\"\`."
+            echo
+            exit 1
+          fi
+
+      - name: Prepare Chromium
+        if: (matrix.build_type == 'system' || matrix.build_type == 'frontend') && env.TEST_IMPACT_MODE != 'none'
+        run: bundle exec mini_capybara_driver install chromium --headless-shell
+
+      - name: Precompile the JS bundles
+        if: matrix.build_type == 'backend' || (matrix.build_type == 'system' && env.TEST_IMPACT_MODE != 'none')
+        run: bin/rake assets:precompile:asset_processor assets:precompile:pretty_text
+
       - name: Stage the system test source map reader
-        if: matrix.build_type == 'system'
+        if: matrix.build_type == 'system' && env.TEST_IMPACT_MODE != 'none'
         run: |
           mkdir -p tmp/system-test/node_modules
           source_map_path=$(cd frontend/discourse && node -p 'require("path").dirname(require.resolve("source-map-js/package.json"))')
@@ -378,7 +415,7 @@ jobs:
 
       # Drop node_modules to match production
       - name: Remove node_modules
-        if: matrix.build_type == 'backend' || matrix.build_type == 'system'
+        if: matrix.build_type == 'backend' || (matrix.build_type == 'system' && env.TEST_IMPACT_MODE != 'none')
         run: find . -name node_modules -type d -prune -not -path './tmp/*' -print0 | xargs -0 rm -rf
 
       - name: Core RSpec
@@ -386,7 +423,7 @@ jobs:
         run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --use-runtime-info --format=progress ${{ env.TEST_IMPACT_MODE == 'list' && '$(cat tmp/test-impact-files.txt)' || '' }}
 
       - name: Prepare Chrome environment for QUnit
-        if: matrix.build_type == 'frontend'
+        if: matrix.build_type == 'frontend' && env.TEST_IMPACT_MODE != 'none'
         run: |
           mkdir -p "$HOME/.pki/nssdb" "$HOME/.local/share/pki/nssdb"
           dbus-daemon --system --fork 2>/dev/null || true
