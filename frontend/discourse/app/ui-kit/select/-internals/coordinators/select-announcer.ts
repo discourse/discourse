@@ -816,11 +816,13 @@ export default class SelectAnnouncer {
       overridesCursor = false,
     }: ScheduleReportParams = {}
   ): void {
-    // An unchanged count is not news; the typing echo already confirms the keystroke.
+    // Only the same search reporting the same count again is old news. A new search answers even
+    // when its count is unchanged, or a screen reader user can't tell that it ran.
     const last = this.#lastAnnouncedCount;
     if (
       !repeatable &&
       last &&
+      last.query === query &&
       (last.key ?? last.message) === (key ?? message)
     ) {
       // A report still waiting for an earlier query describes rows that are gone, and would

@@ -17,7 +17,7 @@ Status legend: ☐ pending · ◐ partial · ☑ done · ⊘ deferred to its own
 | # | Reported | Status |
 |---|---|---|
 | K1 | No way to tell you can type in the combobox, or that existing text is highlighted | ◐ trigger naming shipped; typing ⊘; highlight ☐ |
-| K2 | Results not announced as results; "no results" never spoken; inconsistent re-announcement | ☑ entry and filter paths both; the unchanged-set case reopened, see below |
+| K2 | Results not announced as results; "no results" never spoken; inconsistent re-announcement | ☑ entry and filter paths both; the unchanged-set case settled 2026-12-18 (a new search always answers), see below |
 | K7 | Paginated source: Safari reads the set size as 18446744073709551615 | ☐ own cycle; our markup is correct and the options all cost something |
 | K3 | "selected" not announced when navigating, but "not selected" is | ☐ two halves: the silence is a platform gap, the "not selected" noise is ours; see below |
 | K4 | Tag chips not read on focus or arrow navigation | ☐ own unit |
@@ -145,15 +145,15 @@ Recorded so nobody re-derives them.
   on a non-breaking space, so a repeat is a change between two non-empty strings rather than a
   rewrite to the text already there, and it is spoken reliably. Confirmed by ear on the hero category
   chooser: `feag` and then `feagh` each say "No results found". Identical repeats are dependable now,
-  so anyone re-reading the old reason will correctly conclude it no longer applies — and must not
-  conclude from that that the unchanged count should come back.
+  so anyone re-reading the old reason will correctly conclude it no longer applies. The decision was
+  later settled on other grounds, below.
 
   What was thought to rule it out is the governing rule: the row is still mounted and still carries
   `aria-posinset`/`aria-setsize`, so the answer stays reachable and declining to repeat it destroys
   nothing. For a client-side substring filter that much is exact rather than approximate — typing
   forward can only shrink the match set, so an unchanged count *is* an unchanged set.
 
-  **This is reopened, not settled** (raised on review of the 2026-07-30 listen, and it is a better
+  **This was reopened** (raised on review of the 2026-07-30 listen, and it is a better
   question than the one the original build answered). Silence is not what a sighted reader gets: they
   see the list hold still, continuously and for free, while a screen reader reader gets nothing. The
   typing echo covers only that the character reached the *field*, not that the list re-ran and came
@@ -172,9 +172,18 @@ Recorded so nobody re-derives them.
     confirmed by ear. Cost: every settled no-op query re-reads the row. Whether that is useful or
     naggy is a listen, not an argument, and it is a new audible behaviour, so it wants its own cycle.
 
+  **Settled 2026-12-18: a new search always answers.** The owner's rule, after a screen reader pass
+  on the category filter: only the same search reporting the same count again is skipped, so
+  `#scheduleReport` compares the query as well as the message. A new search with an unchanged set now
+  reaches `#resolvePendingCount`. A cursor left on its row re-reads the row with its position, and
+  with no cursor the count is spoken again. In a Chromium trace of the category filter, typing "s",
+  "c" and "i" two seconds apart gives "39 results", "3 results", "3 results", and fluent typing still
+  gives one count per settled search. The by-ear check with NVDA and VoiceOver comes in that pass's
+  next round of runs.
+
   **The count dedupes, the empty does not, and the asymmetry is the rule rather than an oversight.**
-  One keystroke apart the same region takes opposite policies — `announceCount` returns early on a
-  repeated message, `announceNoResults` deliberately does not. An empty set has no row to carry the
+  One keystroke apart the same region takes opposite policies — the count skips the same search
+  repeating its message, `announceNoResults` deliberately never skips. An empty set has no row to carry the
   answer and nothing to arrow to, so the region is the only channel it has; a non-empty unchanged set
   already has one. Do not reconcile them by aligning them.
 

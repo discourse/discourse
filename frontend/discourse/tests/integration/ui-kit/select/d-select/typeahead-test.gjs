@@ -778,10 +778,9 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
     );
   });
 
-  // A query that lands on exactly the set it already had has nothing to report: an unchanged count
-  // is audible only when the live region's clear timer has fired, so it would come and go with the
-  // typing rhythm. The screen reader echoes the typed character itself.
-  test("a new query with unchanged results says nothing", async function (assert) {
+  // A new query that lands on the set it already had still answers, or the reader can't tell the
+  // search ran. The cursor stayed on its row, so the row is read again with its "N of M".
+  test("a new query with unchanged results reads the active row again", async function (assert) {
     const announce = spyAnnounce(this);
 
     await render(<template><Host /></template>);
@@ -825,13 +824,11 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
       pointedAt,
       "pointing where it already pointed"
     );
-    // Both channels have to be silent, not just the count: re-reading the row would repeat what
-    // the reader heard a keystroke ago, and it is the same row in the same set.
-    assert.strictEqual(cursorDropped, 0, "the row is not read again");
+    assert.true(cursorDropped > 0, "the row is read again");
     assert.strictEqual(
       announce.withArgs(sinon.match(/result/), "polite").callCount,
       0,
-      "and no count is announced over the silence"
+      "and no count is announced over it"
     );
   });
 
