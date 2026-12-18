@@ -580,6 +580,10 @@ expectTypeOf(savedWords.actions).toEqualTypeOf<WordAction[]>();
 expectTypeOf(savedWords.compiled_regular_expressions).toEqualTypeOf<
   Partial<Record<WordAction, Record<string, { case_sensitive: boolean }>[]>>
 >();
+expectTypeOf(savedWords.message_bus_last_id).toEqualTypeOf<number>();
+declare const fetchedList: Awaited<ReturnType<typeof WatchedWord.fetchList>>;
+expectTypeOf(fetchedList.groups).toEqualTypeOf<typeof groups>();
+expectTypeOf(fetchedList.messageBusLastId).toEqualTypeOf<number | undefined>();
 expectTypeOf(savedWords.words[0]).not.toExtend<EmberObject>();
 expectTypeOf(savedWords.words[0].id).toEqualTypeOf<number>();
 expectTypeOf(savedWords.words[0].word).toEqualTypeOf<string>();
