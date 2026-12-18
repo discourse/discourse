@@ -9,6 +9,7 @@ RSpec.describe "Admin tag list site setting" do
 
   before { sign_in(admin) }
 
+  # parity: all-settings.tag-list.saves-persists-tag-selections
   it "saves and persists tag selections" do
     settings_page.visit("digest_suppress_tags")
 
@@ -29,6 +30,7 @@ RSpec.describe "Admin tag list site setting" do
     expect(settings_page).to have_tags_in_setting("digest_suppress_tags", [tag_1, tag_2])
   end
 
+  # parity: all-settings.tag-list.not-save-while-still-filtering
   it "does not save while the admin is still filtering" do
     settings_page.visit("digest_suppress_tags")
 
