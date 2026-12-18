@@ -24,7 +24,6 @@ describe "Admin Customize Emoji Page" do
 
   it "can see emoji site settings" do
     emojis_page.visit_page
-    emojis_page.click_tab("settings")
     expect(settings_page).to have_setting("enable_emoji")
   end
 end

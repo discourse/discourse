@@ -17,7 +17,10 @@ describe "Admin Site Setting Category Bulk Action" do
     expect(banner).to be_visible
     expect(banner.element).to have_text("You have 1 unsaved change")
 
-    settings_page.find(".admin-sidebar-nav-link", text: "Login & authentication").click
+    PageObjects::Components::NavigationMenu::Sidebar
+      .new
+      .find_section_link("admin_ia_section_login-and-security")
+      .click
 
     expect(settings_page).to have_current_path("/admin/config/notifications")
 
@@ -26,6 +29,6 @@ describe "Admin Site Setting Category Bulk Action" do
 
     dialog.click_no
 
-    expect(settings_page).to have_current_path("/admin/config/login-and-authentication")
+    expect(settings_page).to have_current_path("/admin/features/login-and-security")
   end
 end

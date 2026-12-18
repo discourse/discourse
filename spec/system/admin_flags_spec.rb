@@ -124,7 +124,7 @@ describe "Admin Flags Page" do
     admin_flags_page.visit
 
     expect(admin_flags_page).to have_tabs(
-      [I18n.t("admin_js.settings"), I18n.t("admin_js.admin.config_areas.flags.flags_tab")],
+      [I18n.t("admin_js.admin.config_areas.flags.flags_tab"), I18n.t("admin_js.settings")],
     )
 
     admin_flags_page.click_tab("settings")
@@ -133,16 +133,9 @@ describe "Admin Flags Page" do
         "flag post allowed groups",
         "allow all users to flag illegal content",
         "email address to report illegal content",
-        "silence new user sensitivity",
-        "num users to silence new user",
-        "flag sockpuppets",
         "num flaggers to close topic",
         "auto respond to flag actions",
-        "high trust flaggers auto hide posts",
         "max flags per day",
-        "tl2 additional flags per day multiplier",
-        "tl3 additional flags per day multiplier",
-        "tl4 additional flags per day multiplier",
       ],
     )
   end

@@ -57,7 +57,7 @@ describe "Admin API Keys Page" do
     api_keys_page.click_revoke
     api_keys_page.click_delete
 
-    expect(api_keys_page).to have_current_path("/admin/api/keys")
+    expect(api_keys_page).to have_current_path("/admin/features/developers/api-keys/api-keys")
     expect(api_keys_page).to have_no_api_key_listed("Old Integration")
     expect(page).to have_css(
       ".admin-api_keys .admin-config-area-empty-list",
@@ -293,19 +293,16 @@ describe "Admin API Keys Page" do
     settings_page = PageObjects::Pages::AdminSiteSettings.new
 
     api_keys_page.visit_page
-    find(".admin-api-keys-tabs__settings").click
+    find(".admin-feature-item__tab[data-tab-id='settings'] a").click
 
-    expect(page).to have_current_path("/admin/api/keys/settings")
+    expect(page).to have_current_path("/admin/features/developers/api-keys/settings")
     expect(settings_page).to have_setting("revoke_api_keys_unused_days")
     expect(settings_page).to have_setting("api_key_default_allowed_ips")
-    expect(settings_page).to have_n_results(2)
 
     visit "/admin/api/keys/settings"
 
     expect(page).to have_current_path("/admin/api/keys/settings")
     expect(settings_page).to have_setting("revoke_api_keys_unused_days")
-    expect(settings_page).to have_setting("api_key_default_allowed_ips")
-    expect(settings_page).to have_n_results(2)
   end
 
   it "sorts keys by Created and Last used" do

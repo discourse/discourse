@@ -483,6 +483,7 @@ describe "Admin upcoming changes" do
     sidebar = PageObjects::Components::NavigationMenu::Sidebar.new
 
     Discourse.stubs(:site_creation_date).returns(1.day.ago)
+    DiscourseUpdates.stubs(:has_unseen_features?).returns(false)
 
     UpcomingChangeEvent.create!(
       event_type: :added,
@@ -490,15 +491,16 @@ describe "Admin upcoming changes" do
     )
 
     visit "/admin"
-    sidebar.toggle_all_sections
 
-    expect(sidebar.find_section_link("admin_upcoming_changes")).to have_css(
+    expect(sidebar.find_section_link("admin_ia_section_your-site")).to have_css(
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
     )
 
-    sidebar.find_section_link("admin_upcoming_changes").click
+    sidebar.find_section_link("admin_ia_section_your-site").click
+    find(".admin-feature-card[data-feature-id='updates'] .admin-feature-card__link").click
+    find(".admin-feature-item__tab[data-tab-id='upcoming-changes'] a").click
 
-    expect(sidebar.find_section_link("admin_upcoming_changes")).to have_no_css(
+    expect(sidebar.find_section_link("admin_ia_section_your-site")).to have_no_css(
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
     )
   end
@@ -510,9 +512,8 @@ describe "Admin upcoming changes" do
     current_user.save_custom_fields
 
     visit "/admin"
-    sidebar.toggle_all_sections
 
-    expect(sidebar.find_section_link("admin_upcoming_changes")).to have_no_css(
+    expect(sidebar.find_section_link("admin_ia_section_your-site")).to have_no_css(
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
     )
   end
