@@ -157,8 +157,6 @@ function rule(state) {
   }
 }
 
-export const priority = 2;
-
 export function setup(helper) {
   const opts = helper.getOptions();
   if (opts.previewing) {
