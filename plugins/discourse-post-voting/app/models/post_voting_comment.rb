@@ -22,7 +22,6 @@ class PostVotingComment < ActiveRecord::Base
 
   validates_with PostVotingCommentValidator
 
-  before_validation :normalize_raw, if: :will_save_change_to_raw?
   before_validation :cook_raw, if: :will_save_change_to_raw?, unless: :raw_exceeds_max_length?
 
   has_many :votes, class_name: "PostVotingVote", as: :votable, dependent: :delete_all
@@ -31,15 +30,8 @@ class PostVotingComment < ActiveRecord::Base
 
   MARKDOWN_IT_RULES = %w[emphasis backticks linkify link]
 
-  NEWLINES_REGEX = /(\n)+/
-  private_constant :NEWLINES_REGEX
-
-  def self.normalize_raw(raw)
-    raw.to_s.gsub(NEWLINES_REGEX, " ")
-  end
-
   def self.cook(raw)
-    raw.gsub!(NEWLINES_REGEX, " ")
+    raw.gsub!(/(\n)+/, " ")
     PrettyText.cook(raw, features_override: MARKDOWN_FEATURES, markdown_it_rules: MARKDOWN_IT_RULES)
   end
 
@@ -52,10 +44,6 @@ class PostVotingComment < ActiveRecord::Base
   end
 
   private
-
-  def normalize_raw
-    self.raw = self.class.normalize_raw(raw) if raw.present?
-  end
 
   def cook_raw
     self.cooked = self.class.cook(raw)
