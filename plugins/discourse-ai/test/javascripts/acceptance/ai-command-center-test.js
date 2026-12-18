@@ -1,5 +1,14 @@
-import { click, fillIn, triggerKeyEvent, visit } from "@ember/test-helpers";
+import {
+  click,
+  currentURL,
+  fillIn,
+  triggerKeyEvent,
+  visit,
+  waitUntil,
+} from "@ember/test-helpers";
 import { test } from "qunit";
+import { cloneJSON } from "discourse/lib/object";
+import topicFixtures from "discourse/tests/fixtures/topic";
 import {
   acceptance,
   metaModifier,
@@ -114,3 +123,173 @@ acceptance("Discourse AI - Command Center composer actions", function (needs) {
       .doesNotExist("hides generate_titles when replying to an existing topic");
   });
 });
+
+acceptance(
+  "Discourse AI - Command Center bot and summarization",
+  function (needs) {
+    needs.settings({
+      enable_command_center: true,
+      discourse_ai_enabled: true,
+      ai_bot_enabled: true,
+      ai_summarization_enabled: true,
+    });
+
+    needs.user({
+      admin: true,
+      ai_enabled_agents: [
+        {
+          id: -1,
+          user_id: -100,
+          username: "forum_helper",
+          name: "Forum helper",
+          description: "General assistant",
+          allow_personal_messages: true,
+          default_llm_id: 1,
+          has_default_llm: true,
+          force_default_llm: false,
+        },
+        {
+          id: -2,
+          user_id: -101,
+          username: "code_bot",
+          name: "Code Reviewer",
+          description: "Reviews code",
+          allow_personal_messages: true,
+          default_llm_id: 1,
+          has_default_llm: true,
+          force_default_llm: false,
+        },
+      ],
+      ai_available_llm_models: [
+        { id: 1, model_name: "gpt-4", display_name: "GPT-4" },
+      ],
+    });
+
+    needs.pretender((server, helper) => {
+      server.get("/u/search/users", () =>
+        helper.response({ users: [], groups: [] })
+      );
+      server.get("/search/query", () =>
+        helper.response({
+          posts: [],
+          topics: [],
+          users: [],
+          categories: [],
+          tags: [],
+        })
+      );
+      server.get("/discourse-ai/credits/status", () =>
+        helper.response({
+          topic_summaries: { hard_limit_reached: false },
+        })
+      );
+      server.get("/discourse-ai/ai-bot/conversations.json", () =>
+        helper.response({
+          starred_conversations: [
+            {
+              id: 88,
+              title: "Release checklist",
+              slug: "release-checklist",
+              ai_conversation_starred: true,
+            },
+          ],
+          conversations: [
+            {
+              id: 89,
+              title: "SQL optimization tips",
+              slug: "sql-optimization-tips",
+            },
+          ],
+          meta: { has_more: false },
+        })
+      );
+      server.get("/t/280.json", () => {
+        const json = cloneJSON(topicFixtures["/t/280/1.json"]);
+        json.summarizable = true;
+        return helper.response(json);
+      });
+      server.get("/discourse-ai/summarization/t/280", () =>
+        helper.response({
+          ai_topic_summary: {
+            summarized_text: "Topic summary output",
+            summarized_on: "2026-01-01T00:00:00.000Z",
+          },
+        })
+      );
+      server.post("/discourse-ai/summarization/t/280", () =>
+        helper.response({ success: "OK" })
+      );
+    });
+
+    test("surfaces AI bot actions, agent picker submenu, conversation search, and Ask AI draft", async function (assert) {
+      await visit("/latest");
+      await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+      assert
+        .dom('[data-command-id="discourse-ai:new-conversation"]')
+        .exists("shows New AI conversation action");
+      assert
+        .dom('[data-command-id="discourse-ai:new-conversation-with-agent"]')
+        .exists("shows agent picker action when multiple agents exist");
+
+      await click(
+        '[data-command-id="discourse-ai:new-conversation-with-agent"]'
+      );
+      assert
+        .dom('[data-command-id="discourse-ai:agent:-2"]')
+        .exists("lists Code Reviewer agent in submenu");
+
+      await click('[data-command-id="discourse-ai:agent:-2"]');
+      assert.strictEqual(
+        currentURL(),
+        "/discourse-ai/ai-bot/conversations?agent=code-reviewer",
+        "navigates to conversations route with slugified agent query param"
+      );
+
+      await visit("/latest");
+      await triggerKeyEvent(document, "keydown", "K", metaModifier);
+      await fillIn(".command-center__input", "optimization");
+
+      await waitUntil(() =>
+        document.querySelector(
+          '[data-command-id="discourse-ai:conversation:89"]'
+        )
+      );
+      assert
+        .dom('[data-command-id="discourse-ai:conversation:89"]')
+        .exists("returns matching AI bot conversation from search");
+      assert
+        .dom('[data-command-id="discourse-ai:ask:optimization"]')
+        .exists("offers Ask AI about query item");
+
+      await click('[data-command-id="discourse-ai:ask:optimization"]');
+      assert.strictEqual(
+        currentURL(),
+        "/discourse-ai/ai-bot/conversations",
+        "navigates to AI bot conversations after clicking Ask AI"
+      );
+      assert
+        .dom("#ai-bot-conversations-input")
+        .hasValue(
+          "optimization",
+          "hydrates AI draft input with the searched query"
+        );
+    });
+
+    test("surfaces Summarize topic contextual action on summarizable topics", async function (assert) {
+      await visit("/t/internationalization-localization/280");
+      await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+      assert
+        .dom('[data-command-id="discourse-ai:summarize-topic"]')
+        .exists(
+          "shows Summarize topic contextual action on summarizable topic"
+        );
+
+      await click('[data-command-id="discourse-ai:summarize-topic"]');
+      assert
+        .dom(".ai-summary-modal")
+        .exists("opens AI summary modal from Command Center");
+    });
+  }
+);

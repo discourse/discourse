@@ -28,8 +28,11 @@ import {
   filterStaleAsyncItems,
   getAsyncItems,
   getRecentItems,
+  getSubMenuItems,
   getSyncItems,
   groupItems,
+  recordSelection,
+  sanitizeItem,
 } from "discourse/static/command-center/engine";
 import { MATCH_TIER } from "discourse/static/command-center/fuzzy-match";
 import {
@@ -3089,5 +3092,338 @@ module("Unit | Service | command-center", function (hooks) {
       singleCharLoggedInItems.some((item) => item.id === "search:all:猫"),
       "returns search:all fallback for 1-char logged-in search when min_search_term_length is 1"
     );
+  });
+
+  test("records sync perform-only actions in recents without storing labels, and ignores async or submenu items", function (assert) {
+    const keyValueStore = this.owner.lookup("service:key-value-store");
+
+    const syncAction = makeItem(
+      "action:toggle-sidebar",
+      "Toggle sidebar",
+      "actions",
+      {
+        perform: () => {},
+      }
+    );
+    const asyncTopic = makeItem("topic:999", "Async topic", "topics", {
+      url: "/t/async-topic/999",
+      _async: true,
+    });
+    const subMenuItem = makeItem("sub:1", "Submenu choice", "actions", {
+      url: "/sub/1",
+      _dynamicSubMenu: true,
+    });
+    const contextualItem = makeItem(
+      "topic:reply",
+      "Reply to topic",
+      "contextual",
+      {
+        perform: () => {},
+      }
+    );
+
+    recordSelection(syncAction, keyValueStore);
+    recordSelection(asyncTopic, keyValueStore);
+    recordSelection(subMenuItem, keyValueStore);
+    recordSelection(contextualItem, keyValueStore);
+
+    const recents = getRecentItems(keyValueStore);
+    assert.deepEqual(
+      recents.map((item) => item.id),
+      ["action:toggle-sidebar"],
+      "keeps sync perform-only action in recents and skips async, submenu, and contextual items"
+    );
+    assert.strictEqual(
+      recents[0].url,
+      undefined,
+      "does not synthesize a fake URL for perform-only action recents"
+    );
+
+    const parsed = keyValueStore.getObject("command-center-recents:/:anon");
+    assert.strictEqual(
+      parsed.recents[0].label,
+      undefined,
+      "never persists item label in localStorage"
+    );
+    assert.strictEqual(
+      parsed.counts["topic:999"]?.count,
+      1,
+      "still tracks frecency count for async selections"
+    );
+    assert.strictEqual(
+      parsed.counts["action:toggle-sidebar"]?.count,
+      1,
+      "tracks frecency count for sync action selections"
+    );
+  });
+
+  test("sanitizes badgeCount and badgeHighlight on items", function (assert) {
+    const valid = sanitizeItem({
+      id: "chat:ch:1",
+      label: "General",
+      url: "/chat/c/general/1",
+      badgeCount: 12,
+      badgeHighlight: true,
+    });
+    assert.strictEqual(
+      valid.badgeCount,
+      12,
+      "preserves positive integer badge"
+    );
+    assert.true(valid.badgeHighlight, "preserves boolean highlight");
+
+    const invalid = sanitizeItem({
+      id: "chat:ch:2",
+      label: "Zero",
+      url: "/chat/c/zero/2",
+      badgeCount: 0,
+      badgeHighlight: "yes",
+    });
+    assert.strictEqual(
+      invalid.badgeCount,
+      undefined,
+      "drops non-positive badge"
+    );
+    assert.strictEqual(
+      invalid.badgeHighlight,
+      undefined,
+      "drops non-boolean badgeHighlight"
+    );
+  });
+
+  test("evaluates sync and async getSubMenuItems with filtering, preserveOrder, and abort support", async function (assert) {
+    const context = buildContext(this.owner);
+
+    const syncSubMenu = {
+      id: "menu:sync",
+      getChildren: () => [
+        { id: "c:1", label: "Watching", perform: () => {} },
+        { id: "c:2", label: "Muted", perform: () => {} },
+      ],
+    };
+
+    const allSync = await getSubMenuItems(syncSubMenu, { query: "", context });
+    assert.deepEqual(
+      allSync.map((i) => i.id),
+      ["c:1", "c:2"],
+      "returns all sync getChildren items on empty query"
+    );
+
+    const filteredSync = await getSubMenuItems(syncSubMenu, {
+      query: "watch",
+      context,
+    });
+    assert.deepEqual(
+      filteredSync.map((i) => i.id),
+      ["c:1"],
+      "filters and highlights sync getChildren items by query"
+    );
+
+    const asyncSubMenu = {
+      id: "menu:async",
+      getChildren: async (query) => [
+        {
+          id: "dyn:a",
+          label: "First Choice",
+          matchAll: true,
+          preserveOrder: true,
+          url: "/a",
+        },
+        {
+          id: "dyn:b",
+          label: `Second ${query}`,
+          matchAll: true,
+          preserveOrder: true,
+          url: "/b",
+        },
+      ],
+    };
+
+    const ordered = await getSubMenuItems(asyncSubMenu, {
+      query: "Second",
+      context,
+    });
+    assert.deepEqual(
+      ordered.map((i) => i.id),
+      ["dyn:a", "dyn:b"],
+      "respects matchAll and preserveOrder for async server-ranked results"
+    );
+
+    const controller = new AbortController();
+    controller.abort();
+    const aborted = await getSubMenuItems(asyncSubMenu, {
+      query: "Second",
+      context,
+      signal: controller.signal,
+    });
+    assert.deepEqual(aborted, [], "returns empty list when aborted");
+
+    const throwingSubMenu = {
+      id: "menu:err",
+      getChildren: async () => {
+        throw new Error("boom");
+      },
+    };
+    assert.deepEqual(
+      await getSubMenuItems(throwingSubMenu, { query: "", context }),
+      [],
+      "returns empty list if getChildren rejects"
+    );
+  });
+
+  test("registers personal, topic, category, and tag actions with submenus", async function (assert) {
+    logIn(this.owner, {
+      username: "alice",
+      can_send_private_messages: true,
+      can_create_topic: true,
+      moderator: true,
+      admin: true,
+      draft_count: 1,
+      status: { description: "Focus", emoji: "computer" },
+      user_option: {
+        enable_defer: true,
+        hide_presence: false,
+      },
+    });
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.tagging_enabled = true;
+    siteSettings.allow_user_locale = true;
+    siteSettings.set_locale_by_cookie = true;
+
+    const context = {
+      ...buildContext(this.owner),
+      composer: { model: { viewOpenOrFullscreen: false } },
+    };
+    for (const [query, expectedId] of [
+      ["resume", "action:resume-draft"],
+      ["status", "action:set-status"],
+      ["disturb", "action:do-not-disturb"],
+      ["presence", "action:toggle-presence"],
+      ["mark all notifications", "action:mark-notifications-read"],
+    ]) {
+      const personalItems = getSyncItems({ query, context });
+      assert.true(
+        personalItems.some((item) => item.id === expectedId),
+        `includes ${expectedId} personal action`
+      );
+    }
+
+    let editCalled = false;
+    const topic = {
+      id: 77,
+      title: "Topic 77",
+      category_id: 1,
+      tags: [{ id: 1, name: "existing" }],
+      highest_post_number: 25,
+      isPrivateMessage: false,
+      details: {
+        can_create_post: true,
+        can_edit: true,
+        can_flag_topic: true,
+        can_delete: true,
+        can_close_topic: true,
+        can_pin_unpin_topic: true,
+        can_archive_topic: true,
+        can_toggle_topic_visibility: true,
+        can_convert_topic: true,
+      },
+    };
+
+    const topicControllerStub = {
+      model: topic,
+      send(action) {
+        if (action === "editTopic") {
+          editCalled = true;
+        }
+      },
+      print() {},
+    };
+    const origLookup = context.owner.lookup.bind(context.owner);
+    sinon.stub(context.owner, "lookup").callsFake((name) => {
+      if (name === "controller:topic") {
+        return topicControllerStub;
+      }
+      return origLookup(name);
+    });
+
+    const topicItems = getSyncItems({
+      query: "",
+      context: { ...context, topic },
+    });
+
+    for (const id of [
+      "topic:edit",
+      "topic:move-to-category",
+      "topic:add-tag",
+      "topic:jump-to-post",
+      "topic:search-in-topic",
+      "topic:flag",
+      "topic:print",
+      "topic:timer",
+      "topic:delete",
+      "topic:convert",
+      "topic:slow-mode",
+      "topic:reset-bump",
+      "topic:change-timestamp",
+      "topic:moderation-history",
+    ]) {
+      assert.true(
+        topicItems.some((item) => item.id === id),
+        `includes contextual ${id} action`
+      );
+    }
+
+    const editAction = topicItems.find((item) => item.id === "topic:edit");
+    editAction.perform();
+    assert.true(editCalled, "triggers topic edit action");
+
+    const jumpItem = topicItems.find(
+      (item) => item.id === "topic:jump-to-post"
+    );
+    const jumpChildren = await getSubMenuItems(jumpItem, {
+      query: "12",
+      context,
+    });
+    assert.true(
+      jumpChildren.some((item) => item.id === "topic:jump-post:12"),
+      "builds parameterized jump-to-post #12 entry"
+    );
+
+    const cat = { id: 5, name: "Support", slug: "support", color: "0088cc" };
+    const categoryItems = getSyncItems({
+      query: "",
+      context: { ...context, category: cat },
+    });
+    for (const id of [
+      "category:notifications:5",
+      "category:search:5",
+      "category:copy-link:5",
+    ]) {
+      assert.true(
+        categoryItems.some((item) => item.id === id),
+        `includes category action ${id}`
+      );
+    }
+
+    const tagContext = {
+      ...context,
+      routeName: "tag.show",
+      tag: { name: "bugs", id: 9 },
+    };
+    const tagItems = getSyncItems({ query: "", context: tagContext });
+    for (const id of [
+      "tag:new-topic:bugs",
+      "tag:notifications:bugs",
+      "tag:search:bugs",
+      "tag:copy-link:bugs",
+      "tag:edit:bugs",
+    ]) {
+      assert.true(
+        tagItems.some((item) => item.id === id),
+        `includes tag action ${id}`
+      );
+    }
+
+    context.owner.lookup.restore();
   });
 });

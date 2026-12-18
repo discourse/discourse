@@ -261,4 +261,55 @@ module("Unit | Lib | command-center-fuzzy-match", function (hooks) {
       "uses lowest token tier when second token only matches keywords"
     );
   });
+
+  test("folds diacritics and accents while preserving highlight ranges on the original text", function (assert) {
+    const cafeMatch = fuzzyMatch("cafe", "Café");
+    assert.notStrictEqual(
+      cafeMatch,
+      null,
+      "matches unaccented query against Café"
+    );
+    assert.deepEqual(
+      highlightSegments("Café", cafeMatch.ranges),
+      [{ text: "Café", match: true }],
+      "highlights exact accented character span"
+    );
+
+    const settingsMatch = fuzzyMatch("parametres", "Paramètres généraux");
+    assert.notStrictEqual(
+      settingsMatch,
+      null,
+      "matches unaccented query against Paramètres"
+    );
+    assert.deepEqual(
+      highlightSegments("Paramètres généraux", settingsMatch.ranges),
+      [
+        { text: "Paramètres", match: true },
+        { text: " généraux", match: false },
+      ],
+      "preserves UTF-16 highlight offsets across accented characters"
+    );
+
+    const combining = "Cafe\u0301";
+    const combiningMatch = fuzzyMatch("cafe", combining);
+    assert.notStrictEqual(
+      combiningMatch,
+      null,
+      "matches unaccented query against decomposed NFD string"
+    );
+    assert.deepEqual(
+      highlightSegments(combining, combiningMatch.ranges),
+      [{ text: combining, match: true }],
+      "keeps trailing combining accent attached in highlighted segment"
+    );
+
+    assert.notStrictEqual(
+      scoreCommandItem(
+        { label: "Résumé des paramètres", subtitle: "" },
+        "resume"
+      ),
+      null,
+      "scores multi-accent labels with ASCII search terms"
+    );
+  });
 });
