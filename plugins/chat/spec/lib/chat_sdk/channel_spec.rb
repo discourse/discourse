@@ -86,7 +86,7 @@ describe ChatSDK::Channel do
   end
 
   describe ".stop_reply" do
-    fab!(:user)
+    fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
     fab!(:channel_1) { Fabricate(:chat_channel, threading_enabled: true) }
     fab!(:thread_1) { Fabricate(:chat_thread, channel: channel_1) }
     fab!(:client_id) do
