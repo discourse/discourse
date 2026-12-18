@@ -1,26 +1,14 @@
 # frozen_string_literal: true
 
-RSpec.describe "Admin | Sidebar Navigation" do
+RSpec.describe "Admin | Footnote settings" do
   fab!(:admin)
 
-  let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
+  before { sign_in(admin) }
 
-  before do
-    SiteSetting.navigation_menu = "sidebar"
+  it "finds the footnote settings under Composer › Formatting in All settings" do
+    visit("/admin/features/writing/composer/formatting")
+    find(".admin-feature-tab__advanced").click
 
-    sign_in(admin)
-  end
-
-  it "adds an auto-generated plugin link to the admin sidebar" do
-    SiteSetting.enable_markdown_footnotes = true
-
-    visit("/admin")
-
-    sidebar.toggle_section(:plugins)
-
-    expect(page).to have_css(
-      ".sidebar-section-link-content-text",
-      text: I18n.t("js.footnote.title"),
-    )
+    expect(page).to have_css(".row.setting[data-setting='enable_markdown_footnotes']")
   end
 end
