@@ -141,6 +141,7 @@ module DiscourseAi
             Tools::GetPostReplies,
             Tools::GetTopicViewStats,
             Tools::ListLatestPosts,
+            Tools::ListTopics,
             Tools::FlagPost,
             Tools::CloseTopic,
             Tools::SuspendUser,

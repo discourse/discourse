@@ -478,6 +478,7 @@ en:
         get_post_replies: "Get post replies"
         get_topic_view_stats: "Get topic view stats"
         list_latest_posts: "List latest posts"
+        list_topics: "List topics"
         list_tags: "List tags"
         set_category_permissions: "Set category permissions"
       presets:
@@ -1074,6 +1075,10 @@ en:
           read_private:
             name: "Read private"
             description: "Include posts from categories the requester can see. The agent can use private results in shared conversations."
+        discourse_topic_list:
+          read_private:
+            name: "Read private"
+            description: "Include topics the requester can see. The agent can use private results in shared conversations."
         search:
           search_private:
             name: "Search Private"
@@ -1172,6 +1177,7 @@ en:
         discourse_get_post_replies: "Get post replies"
         discourse_get_topic_view_stats: "Get topic view stats"
         discourse_list_latest_posts: "List latest posts"
+        discourse_topic_list: "List topics"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Searching site settings"
@@ -1265,6 +1271,7 @@ en:
         discourse_get_post_replies: "Get the replies to a post, or the posts it replies to"
         discourse_get_topic_view_stats: "Get daily view counts for a topic"
         discourse_list_latest_posts: "List the newest posts on the forum"
+        discourse_topic_list: "List the latest topics on the forum"
         setting_context: "Look up site setting context"
         schema: "Look up database schema"
         search_settings: "Search site settings"
@@ -1338,6 +1345,7 @@ en:
         discourse_get_post_replies: "Got the replies around post %{post_id}"
         discourse_get_topic_view_stats: "Got daily view counts for topic %{topic_id}"
         discourse_list_latest_posts: "Listed the newest posts"
+        discourse_topic_list: "Listed the latest topics"
         time: "Time in %{timezone} is %{time}"
         summarize: "Summarized <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Set the final short topic summary"
