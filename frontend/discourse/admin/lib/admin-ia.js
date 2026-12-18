@@ -376,8 +376,7 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "composer",
         icon: "pen-to-square",
-        currentHref:
-          "/admin/site_settings/category/all_results?filter=composer",
+        currentHref: "/admin/all-settings?filter=composer",
         tabs: [
           {
             id: "formatting",
@@ -623,7 +622,7 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "search",
         icon: "magnifying-glass",
-        currentHref: "/admin/site_settings/category/all_results?filter=search",
+        currentHref: "/admin/all-settings?filter=search",
         tabs: [
           {
             id: "settings",
@@ -808,7 +807,7 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "mcp-server",
         icon: "plug",
-        currentHref: "/admin/site_settings/category/all_results?filter=mcp",
+        currentHref: "/admin/all-settings?filter=mcp",
         tabs: [
           {
             id: "overview",
@@ -893,8 +892,7 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "rate-limits",
         icon: "rocket",
-        currentHref:
-          "/admin/site_settings/category/all_results?filter=rate_limit",
+        currentHref: "/admin/all-settings?filter=rate_limit",
         tabs: [
           {
             id: "settings",
@@ -912,7 +910,7 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "all-settings",
         icon: "gears",
-        currentHref: "/admin/site_settings",
+        currentHref: "/admin/all-settings",
         tabs: [
           {
             id: "settings",

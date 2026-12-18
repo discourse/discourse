@@ -7,7 +7,7 @@ features:
   item:
     id: zendesk
     icon: headset
-    current_href: /admin/site_settings/category/all_results?filter=zendesk
+    current_href: /admin/all-settings?filter=zendesk
     plugin: discourse-zendesk-plugin
     toggle_setting: zendesk_enabled
   tabs:

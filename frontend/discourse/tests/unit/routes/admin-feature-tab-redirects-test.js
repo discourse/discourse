@@ -240,8 +240,8 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
 
   test("a login provider's page opens its tab; a third-party one without a tab stays", function (assert) {
     addAdminFeatureTab({
-      section: "login-and-security",
-      item: "login-providers",
+      section: "login-and-authentication",
+      item: "single-sign-on",
       tab: {
         id: "openid-connect",
         route: "adminConfig.login.plugin-tab",
@@ -259,7 +259,9 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     route.beforeModel({ to: to("saml") });
 
     assert.deepEqual(replaceWith.args, [
-      ["/admin/features/login-and-security/login-providers/openid-connect"],
+      [
+        "/admin/features/login-and-authentication/single-sign-on/openid-connect",
+      ],
     ]);
     resetAdminFeatures();
   });

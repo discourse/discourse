@@ -10,7 +10,9 @@ import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
 
 const sectionOf = (itemId) =>
-  adminIaSections().find((s) => s.items.some((i) => i.id === itemId)).id;
+  adminIaSections().find((s) =>
+    s.items.some((i) => i.id === itemId && !i.shortcut)
+  ).id;
 
 module("Integration | Component | AdminHome", function (hooks) {
   setupRenderingTest(hooks);

@@ -138,7 +138,7 @@ module("Integration | Component | AdminPluginConfigPage", function (hooks) {
       },
     ]);
     addAdminFeature({
-      section: "talk-together",
+      section: "spaces",
       item: { id: "test-feature", name: "Test feature", icon: "plug" },
       tabs: [
         {
@@ -185,7 +185,7 @@ module("Integration | Component | AdminPluginConfigPage", function (hooks) {
   test("its settings page marks the feature's Settings tab", async function (assert) {
     this.currentUser.admin = true;
     addAdminFeature({
-      section: "talk-together",
+      section: "spaces",
       item: {
         id: "test-feature",
         name: "Test feature",
