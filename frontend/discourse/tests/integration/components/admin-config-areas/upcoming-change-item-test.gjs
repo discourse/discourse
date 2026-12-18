@@ -59,7 +59,11 @@ module("Integration | Component | UpcomingChangeItem", function (hooks) {
 
     assert
       .dom(".upcoming-change__dependents a")
-      .exists("shows the dependent settings link");
+      .hasAttribute(
+        "href",
+        "/admin/all-settings?filter=depends_on%3Atest_setting",
+        "links to the dependent settings"
+      );
   });
 
   test("does not render dependent settings link when enabled_for is no_one", async function (assert) {

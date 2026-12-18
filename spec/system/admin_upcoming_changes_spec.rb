@@ -126,7 +126,7 @@ describe "Admin upcoming changes" do
       )
       expect(change_item.find_item(:show_preview_for_form_templates)).to have_link(
         "Enable form templates",
-        href: "/admin/site_settings/category/all_results?filter=enable_form_templates",
+        href: "/admin/all-settings?filter=enable_form_templates",
       )
       expect(
         upcoming_changes_page.change_item(:enable_upload_debug_mode),

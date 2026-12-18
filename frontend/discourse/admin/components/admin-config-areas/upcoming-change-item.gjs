@@ -181,7 +181,7 @@ export default class UpcomingChangeItem extends Component {
           this.args.change.depends_on_humanized_names?.[index] ||
             name.replaceAll("_", " ")
         );
-        return `<a href="${path}/admin/site_settings/category/all_results?filter=${encodeURIComponent(name)}">${label}</a>`;
+        return `<a href="${path}/admin/all-settings?filter=${encodeURIComponent(name)}">${label}</a>`;
       })
       .join(", ");
 
@@ -212,6 +212,10 @@ export default class UpcomingChangeItem extends Component {
       this.showDependentSettingsLink ||
       this.showDefaultOverrideSettingLink
     );
+  }
+
+  get dependentSettingsFilter() {
+    return `depends_on:${this.args.change.setting}`;
   }
 
   get defaultOverrideSettingFilter() {
@@ -492,8 +496,8 @@ export default class UpcomingChangeItem extends Component {
             {{#if this.showDependentSettingsLink}}
               <span class="upcoming-change__link upcoming-change__dependents">
                 <LinkTo
-                  @query={{hash filter="all_results" dependsOn=@change.setting}}
-                  @route="adminSiteSettings"
+                  @query={{hash filter=this.dependentSettingsFilter}}
+                  @route="adminAllSettings"
                 >
                   {{dIcon "gear"}}
                   {{i18n "admin.upcoming_changes.settings"}}
@@ -507,7 +511,7 @@ export default class UpcomingChangeItem extends Component {
               >
                 <LinkTo
                   @query={{hash filter=this.defaultOverrideSettingFilter}}
-                  @route="adminSiteSettings"
+                  @route="adminAllSettings"
                 >
                   {{dIcon "gear"}}
                   {{i18n "admin.upcoming_changes.settings"}}

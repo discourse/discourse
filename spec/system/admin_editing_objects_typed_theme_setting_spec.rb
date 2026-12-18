@@ -341,7 +341,7 @@ describe "Admin editing objects type" do
       admin_objects_setting_editor_page.visit_setting("objects_setting")
       admin_objects_setting_editor_page.add_object_in_root.fill_in_field("name", "new section").save
 
-      expect(page).to have_current_path("/admin/site_settings/category/required")
+      expect(page).to have_current_path("/admin/all-settings")
       expect(JSON.parse(SiteSetting.objects_setting)).to eq(
         [{ "links" => [], "name" => "new section" }],
       )
