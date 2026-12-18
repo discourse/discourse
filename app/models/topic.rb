@@ -827,7 +827,6 @@ class Topic < ActiveRecord::Base
         term: search_data,
         weight_filter: "A",
         joiner: "|",
-        param: :title,
         extra_term: prepared_data,
         extra_weight_filter: "B",
       )
