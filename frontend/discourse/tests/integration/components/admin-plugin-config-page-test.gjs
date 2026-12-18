@@ -182,4 +182,38 @@ module("Integration | Component | AdminPluginConfigPage", function (hooks) {
     assert.dom(".admin-plugin-config-page__top-nav-item").doesNotExist();
     assert.dom(".admin-plugin-config-area").hasText("Test content");
   });
+
+  test("its settings page marks the feature's Settings tab", async function (assert) {
+    this.currentUser.admin = true;
+    this.siteSettings.admin_new_navigation = true;
+    addAdminFeature({
+      section: "talk-together",
+      item: {
+        id: "test-feature",
+        name: "Test feature",
+        icon: "plug",
+        plugin: PLUGIN_ID,
+      },
+      tabs: [
+        { id: "one", name: "One", href: "/one" },
+        { id: "settings", name: "Settings", settings: ["title"] },
+      ],
+    });
+    sinon
+      .stub(getOwner(this).lookup("service:router"), "currentRoute")
+      .get(() => ({
+        name: "adminPlugins.show.settings",
+        params: {},
+        parent: { name: "adminPlugins.show", params: { plugin_id: PLUGIN_ID } },
+      }));
+    const plugin = new AdminPlugin({ id: PLUGIN_ID, name: PLUGIN_ID });
+
+    await render(
+      <template><AdminPluginConfigPage @plugin={{plugin}} /></template>
+    );
+
+    assert
+      .dom(".admin-feature-item__tab[data-tab-id='settings'] a")
+      .hasClass("active");
+  });
 });

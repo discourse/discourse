@@ -24,7 +24,7 @@ function tabUrl(section, item, tab) {
 
 // Outside the feature's own route (`@section` given: the header frames a page
 // a tab opens), in-place tabs link by URL; a route link would merge in that
-// page's query params.
+// page's query params; `@activeTabId` marks the tab owning the framed page.
 const AdminFeatureItemHeader = <template>
   <DPageHeader
     @descriptionLabel={{@item.description}}
@@ -64,6 +64,7 @@ const AdminFeatureItemHeader = <template>
           <DNavItem
             class="admin-feature-item__tab"
             data-tab-id={{tab.id}}
+            @currentWhen={{eq tab.id @activeTabId}}
             @i18nLabel={{tab.name}}
             @path={{tabUrl @section @item tab}}
           />
