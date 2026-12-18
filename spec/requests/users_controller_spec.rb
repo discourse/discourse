@@ -1171,6 +1171,42 @@ RSpec.describe UsersController do
       post "/u.json", params: post_user_params.merge(extra_params)
     end
 
+<<<<<<< refs/backport/target
+=======
+    it "rejects signup from a logged-in browser session" do
+      sign_in(user1)
+
+      expect { post_user }.not_to change { User.count }
+
+      expect(response.status).to eq(403)
+    end
+
+    it "returns 400 when username is not a string" do
+      expect { post_user(username: ["a" * 500]) }.not_to change { User.count }
+
+      expect(response.status).to eq(400)
+    end
+
+    it "rejects signup from an admin browser session" do
+      sign_in(admin)
+
+      expect { post_user }.not_to change { User.count }
+
+      expect(response.status).to eq(403)
+    end
+
+    it "allows signup with an API key" do
+      api_key = Fabricate(:api_key, user: user1)
+
+      expect do
+        post "/u.json", params: post_user_params, headers: { HTTP_API_KEY: api_key.key }
+      end.to change { User.count }.by(1)
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["success"]).to eq(true)
+    end
+
+>>>>>>> refs/backport/source
     it "accepts only signup fields from anonymous registration" do
       visible_field = Fabricate(:user_field, show_on_signup: true, editable: false)
       hidden_field = Fabricate(:user_field, show_on_signup: false, editable: false)
@@ -2561,6 +2597,13 @@ RSpec.describe UsersController do
       it "raises an error without a new_username param" do
         put "/u/#{user.username}/preferences/username.json", params: { username: user.username }
         expect(response).to be_bad_request
+        expect(user.reload.username).to eq(old_username)
+      end
+
+      it "returns 400 when new_username is not a string" do
+        put "/u/#{user.username}/preferences/username.json", params: { new_username: ["a" * 500] }
+
+        expect(response.status).to eq(400)
         expect(user.reload.username).to eq(old_username)
       end
 

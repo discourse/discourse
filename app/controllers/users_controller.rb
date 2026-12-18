@@ -274,6 +274,7 @@ class UsersController < ApplicationController
 
   def username
     params.require(:new_username)
+    raise Discourse::InvalidParameters.new(:new_username) if !params[:new_username].is_a?(String)
 
     # Fast fail for usernames exceeding hardcoded max length
     if params[:new_username].length > UsernameValidator::MAX_RAW_CHARS
@@ -688,6 +689,7 @@ class UsersController < ApplicationController
   def create
     params.require(:email)
     params.require(:username)
+    raise Discourse::InvalidParameters.new(:username) if !params[:username].is_a?(String)
     params.require(:invite_code) if SiteSetting.require_invite_code
     params.permit(:user_fields)
     params.permit(:external_ids)
