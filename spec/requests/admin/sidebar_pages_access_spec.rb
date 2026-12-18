@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# One URL per link in today's admin sidebar (ADMIN_NAV_MAP), grouped by who can open it.
+# One URL per link in today's admin sidebar (ADMIN_NAV_MAP), grouped by who the server
+# serves the app shell to. What a page then shows depends on its own JSON endpoints.
 RSpec.describe "Admin sidebar pages access" do
   fab!(:admin)
   fab!(:moderator)
@@ -114,13 +115,13 @@ RSpec.describe "Admin sidebar pages access" do
   end
 
   # parity: access.pages.moderator
-  it "lets moderators open the staff pages but not the admin-only ones" do
+  it "serves moderators the staff pages and 404s the admin-only ones" do
     expect(statuses(moderator, staff_pages)).to eq(staff_pages.index_with(200))
     expect(statuses(moderator, admin_only_pages)).to eq(admin_only_pages.index_with(404))
   end
 
   # parity: access.pages.admin
-  it "lets admins open every page" do
+  it "serves admins every page" do
     pages = staff_pages + admin_only_pages
     expect(statuses(admin, pages)).to eq(pages.index_with(200))
   end
