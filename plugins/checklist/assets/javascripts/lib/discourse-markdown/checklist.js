@@ -64,6 +64,7 @@ function processChecklist(state) {
       continue;
     }
     tokens = blockTokens[j].children;
+    const replacements = new Map();
 
     // We scan from the end, to keep position when new tags are added.
     // Use reversed logic in links start/end match
@@ -75,14 +76,16 @@ function processChecklist(state) {
       if (token.type === "text" && nesting === 0) {
         const processed = applyCheckboxes(token.content, state);
         if (processed) {
-          blockTokens[j].children = tokens = state.md.utils.arrayReplaceAt(
-            tokens,
-            i,
-            processed
-          );
+          replacements.set(i, processed);
         }
       }
     }
+
+    blockTokens[j].children =
+      state.md.options.discourse.helpers.applyReplacements(
+        tokens,
+        replacements
+      );
   }
 }
 
