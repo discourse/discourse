@@ -1,10 +1,5 @@
-import { service } from "@ember/service";
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminEmojisIndexRoute extends DiscourseRoute {
-  @service adminEmojis;
-
-  deactivate() {
-    this.adminEmojis.cancelSelecting();
-  }
+export default class AdminEmojisIndexRoute extends FeatureTabRedirectRoute {
+  featureTab = ["writing", "emoji-and-reactions", "emoji"];
 }

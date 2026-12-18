@@ -32,6 +32,11 @@ export default class AdminConfigAreasEmojisList extends Component {
     );
   };
 
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.adminEmojis.cancelSelecting();
+  }
+
   get emojis() {
     return this.adminEmojis.emojis;
   }
