@@ -1085,6 +1085,49 @@ RSpec.describe Post do
       expect(result).to eq([{ id: chain[1].id, level: 1 }, { id: chain[2].id, level: 2 }])
     end
 
+    it "walks a deep reply chain without spilling the traversal to temp storage" do
+      now = Time.zone.now
+      chain_topic = Fabricate(:topic)
+      root = Fabricate(:post, topic: chain_topic, post_number: 1)
+      depth = 400
+
+      chain =
+        Post
+          .insert_all(
+            (2..(depth + 1)).map do |post_number|
+              {
+                topic_id: chain_topic.id,
+                user_id: root.user_id,
+                post_number: post_number,
+                raw: "post #{post_number}",
+                cooked: "<p>post #{post_number}</p>",
+                created_at: now,
+                updated_at: now,
+                last_version_at: now,
+              }
+            end,
+            returning: %w[id post_number],
+          )
+          .to_a
+          .sort_by { |row| row["post_number"] }
+          .map { |row| row["id"] }
+
+      PostReply.insert_all(
+        ([root.id] + chain)
+          .each_cons(2)
+          .map do |post_id, reply_post_id|
+            { post_id: post_id, reply_post_id: reply_post_id, created_at: now, updated_at: now }
+          end,
+      )
+
+      DB.exec("SET LOCAL work_mem = '64kB'")
+      DB.exec("SET LOCAL temp_file_limit = '64kB'")
+
+      expect(root.reply_ids).to eq(
+        chain.map.with_index { |post_id, index| { id: post_id, level: index + 1 } },
+      )
+    end
+
     it "does not skip any replies" do
       expect(p1.reply_ids(only_replies_to_single_post: false)).to eq(
         [
@@ -2847,6 +2890,51 @@ RSpec.describe Post do
 
         expect(root.reply_notification_target).to be_nil
       end
+    end
+  end
+
+  describe "#valid?" do
+    let(:post_class) do
+      Class.new(Post) do
+        attr_reader :callback_ran
+
+        def self.name
+          "Post"
+        end
+
+        validate { @callback_ran = true }
+      end
+    end
+
+    it "halts before subsequent validate callbacks when raw exceeds max_post_length" do
+      post =
+        post_class.new(
+          topic: Fabricate(:topic),
+          user: Fabricate(:user),
+          raw: "a" * (SiteSetting.max_post_length + 1),
+        )
+
+      expect(post.valid?).to eq(false)
+      expect(post.callback_ran).to be_nil
+      expect(post.errors[:raw].first).to include(
+        "is limited to #{SiteSetting.max_post_length} characters",
+      )
+    end
+
+    it "still runs subsequent validate callbacks for an exempt admin static doc post" do
+      topic = Fabricate(:topic)
+      admin = Fabricate(:admin)
+      SiteSetting.guidelines_topic_id = topic.id
+      post =
+        post_class.new(
+          topic: topic,
+          user: admin,
+          acting_user: admin,
+          raw: "a" * (SiteSetting.max_post_length + 1),
+        )
+
+      expect(post.valid?).to eq(true)
+      expect(post.callback_ran).to eq(true)
     end
   end
 end

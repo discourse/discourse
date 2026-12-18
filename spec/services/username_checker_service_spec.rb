@@ -19,16 +19,16 @@ RSpec.describe UsernameCheckerService do
         expect(result).to have_key(:errors)
       end
 
-      it "rejects oversized usernames without constructing UsernameValidator" do
-        allow(UsernameValidator).to receive(:new).and_call_original
-        oversized = "a" * (UsernameValidator::MAX_CHARS * 3 + 1)
+      it "rejects oversized usernames before Unicode normalization" do
+        oversized = "a" * (UsernameValidator::MAX_RAW_CHARS + 1)
+        allow(oversized).to receive(:unicode_normalize).and_call_original
 
         result = @service.check_username(oversized, @nil_email)
 
         expect(result[:errors]).to eq(
           [I18n.t(:"user.username.long", count: User.username_length.end)],
         )
-        expect(UsernameValidator).not_to have_received(:new)
+        expect(oversized).not_to have_received(:unicode_normalize)
       end
 
       it "rejects usernames with invalid characters" do

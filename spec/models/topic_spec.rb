@@ -181,6 +181,18 @@ RSpec.describe Topic do
           ).to be_empty
         end
       end
+
+      it "skips max_emojis validation when the title exceeds max_topic_title_length" do
+        SiteSetting.max_emojis_in_title = 1
+
+        base = "The quick brown fox jumps over the lazy dog near the river bank. "
+        title = "#{base * 5}:smile: :smile: :smile:"
+        topic = Fabricate.build(:topic, title: title)
+
+        expect(topic).not_to be_valid
+        expect(topic.errors[:title].size).to eq(1)
+        expect(topic.errors[:title].first).to include("is too long")
+      end
     end
   end
 
@@ -783,6 +795,50 @@ RSpec.describe Topic do
       SiteSetting.search_ignore_accents = true
 
       expect(Topic.similar_to("'bad quotes'", "'bad quotes'")).to eq([])
+    end
+
+    it "rejects titles exceeding search term length or operand limits" do
+      at_word_limit = (1..Search::MAX_SEARCH_TERM_WORDS).map { |index| "w#{index}" }.join(" ")
+      over_word_limit = (1..Search::MAX_SEARCH_TERM_WORDS + 1).map { |index| "w#{index}" }.join(" ")
+      at_length_limit = "a" * Search::MAX_SEARCH_TERM_LENGTH
+      over_length_limit = "a" * (Search::MAX_SEARCH_TERM_LENGTH + 1)
+
+      expect { Topic.similar_to(at_word_limit, "") }.not_to raise_error
+      expect { Topic.similar_to(at_length_limit, "") }.not_to raise_error
+      expect { Topic.similar_to(over_word_limit, "") }.to raise_error(Discourse::InvalidParameters)
+      expect { Topic.similar_to(over_length_limit, "") }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+      expect { Topic.similar_to("a" * 301 + "'" * 199, "'" * 100 + "b" * 100) }.not_to raise_error
+    end
+
+    it "keeps the combined title and body ranking query within MAX_SEARCH_TERM_WORDS" do
+      title = (1..30).map { |index| "titlew#{index}" }.join(" ")
+      raw = (1..25).map { |index| "bodyw#{index}" }.join(" ")
+
+      queries = track_sql_queries { Topic.similar_to(title, raw) }
+      rank_sql = queries.find { |sql| sql.include?("ts_rank(") }
+      expect(rank_sql).to be_present
+
+      tsquery_expr = rank_sql[/ts_rank\(search_data,\s*(.+?)\)\s+DESC/m, 1]
+      expect(tsquery_expr).to be_present
+      operands = (DB.query_single("SELECT numnode(#{tsquery_expr})").first.to_i + 1) / 2
+      expect(operands).to be <= Search::MAX_SEARCH_TERM_WORDS
+    end
+
+    it "accepts in-budget titles and bodies that expand past 500 characters after unaccenting" do
+      SiteSetting.search_ignore_accents = true
+      german_title = ("straße " * 11) + ("a" * 413)
+
+      expect { Topic.similar_to(german_title, "\u2026" * 170) }.not_to raise_error
+      expect { Search.execute(german_title) }.not_to raise_error
+    end
+
+    it "avoids extra NUMNODE queries for ordinary ASCII similar topic lookups" do
+      long_body = ("Hello, world! I need help configuring SSO login on my forum. " * 10)
+      queries = track_sql_queries { Topic.similar_to("How to configure Discourse SSO?", long_body) }
+
+      expect(queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
     end
 
     context "with plugin similar_topic_candidate_ids modifier" do
