@@ -133,6 +133,7 @@ module DiscourseAi
             Tools::FindCategory,
             Tools::GetCategory,
             Tools::ListUsers,
+            Tools::GetCurrentUser,
             Tools::GetUser,
             Tools::GetUserSummary,
             Tools::ListUserPosts,
