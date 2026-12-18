@@ -74,11 +74,13 @@ const ComplexChart = lazyComponent(() => import("../components/complex-chart"));
 
 The wrapper passes its arguments and attributes through to the loaded component, but not its blocks. If the code takes more than a moment to load, it shows a loading spinner. Pass `{ loading: SomeComponent }` to show something else, or `{ loading: null }` to show nothing. If the code fails to load, it shows an error and tries again the next time it renders.
 
+Inside a `DModal`, a lazy component renders after the modal has focused its first input. Add the `dAutoFocus` modifier to an input in it that needs focus.
+
 The path must be a literal, so that the build can find it. To pull in a group of modules with one import, re-export them from a single module and import that.
 
 ### Modals
 
-Pass `modal.show` a function that imports the modal, in place of the modal itself. The modal service loads the code, then shows the modal. If the code takes more than a moment to load, it shows a loading modal first.
+Pass `modal.show` a function that imports the modal, in place of the modal itself. The modal service loads the code, then shows the modal. If the code takes more than a moment to load, it shows a loading modal first. If the code fails to load, it shows an error in the modal.
 
 ```js
 this.modal.show(() => import("../components/modal/report-modal"), {

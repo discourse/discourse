@@ -381,3 +381,12 @@ html:not(.keyboard-visible).mobile-device {
     opacity: 0;
   }
 }
+
+// A modal that takes over from its loading placeholder is already on screen.
+.modal-container.--replaces-placeholder
+  > .d-modal:first-child:not(.d-modal--loading) {
+  .d-modal__container,
+  & + .d-modal__backdrop {
+    animation-duration: 0s;
+  }
+}
