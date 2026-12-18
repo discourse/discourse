@@ -2241,7 +2241,7 @@ HTML
       expect(PrettyText.cook("blue cat/blue cat").scan("https://example.com/").size).to eq(2)
     end
 
-    it "renders emojis from watched-word replacements and updates only-emoji sizing" do
+    it "renders emojis from watched-word replacements with large sizing when alone" do
       Fabricate(
         :watched_word,
         action: WatchedWord.actions[:replace],
@@ -3047,12 +3047,12 @@ HTML
       cooked =
         PrettyText.cook(
           %([a]: /u "#{exact_title}"\n[guide]: https://example.com/guide\n\n) + ("[a] " * 100) +
-            "\n\n[url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]\n\n[url]https://example.com/guide[/url]",
+            "\n\n[url]*[guide]*[/url] [url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]\n\n[url]https://example.com/guide[/url]",
         )
       doc = Nokogiri::HTML5.fragment(cooked)
       expect(cooked).to include("[<em>guide</em>]")
       expect(doc.css('a[href="https://example.com/guide"]').map(&:text)).to eq(
-        ["Explicit guide", "https://example.com/guide"],
+        ["guide", "Explicit guide", "https://example.com/guide"],
       )
     end
 
@@ -3069,7 +3069,7 @@ HTML
       exact_title = "x" * 9_998
       raw =
         %([a]: /u "#{exact_title}"\n[credit]: /credit\n\n) + ("[a] " * 10) +
-          "\n\n[By secret @refreader creditword][credit]\n\n![By secret @refreader creditword][credit]"
+          "\n\n[credit]\n\n[By secret @refreader creditword][credit]\n\n![By secret @refreader creditword][credit]"
 
       cooked = PrettyText.cook(raw)
       analyzer = PostAnalyzer.new(raw, nil)
@@ -3093,6 +3093,55 @@ HTML
 
       expect(doc.at_css('a[href="/writer"]')&.text).to eq("Writer")
       expect(doc.at_css('img[src="/portrait.png"]')&.[]("alt")).to eq("By writer")
+    end
+
+    it "preserves existing upload references when revising a post with repeated references" do
+      upload = Fabricate(:upload)
+      exact_title = "x" * 9_998
+      base = %([a]: /u "#{exact_title}"\n[photo]: #{upload.short_url}\n\n)
+      post = Fabricate(:post, raw: "#{base}#{"[a] " * 9}\n\n![Photo][photo]")
+      post.link_post_uploads
+      expect(post.upload_references.pluck(:upload_id)).to eq([upload.id])
+
+      revisor = PostRevisor.new(post)
+      revisor.revise!(post.user, raw: "#{base}#{"[a] " * 12}\n\n![Photo][photo]")
+
+      expect(post.reload.upload_references.pluck(:upload_id)).to eq([upload.id])
+      expect(post.cooked).to include(upload.url)
+    end
+
+    it "collapses repeated upload attachments at the same limit whether the upload exists or not" do
+      SiteSetting.authorized_extensions = "pdf"
+      upload = Fabricate(:upload, original_filename: "agenda.pdf", extension: "pdf")
+      upload_cost = upload.short_url.length
+      filler_title = "x" * 9_998
+      pad_title = "y" * (9_998 - (upload_cost * 2))
+      raw =
+        %([filler]: /u "#{filler_title}"\n[pad]: /u "#{pad_title}"\n[pdf]: #{upload.short_url}\n\n#{"[filler] " * 9}[pad] [pdf] [agenda.pdf|attachment][pdf] [agenda.pdf|attachment][pdf])
+
+      published = PrettyText.cook(raw)
+      upload.destroy!
+      unresolved = PrettyText.cook(raw)
+
+      expect(published.scan('class="attachment"').size).to eq(1)
+      expect(unresolved.scan('class="attachment"').size).to eq(1)
+      expect(published).to include("[agenda.pdf|attachment]")
+      expect(unresolved).to include("[agenda.pdf|attachment]")
+    end
+
+    it "avoids redundant upload queries for repeated references and image descriptions" do
+      upload_url = "upload://#{"a" * 15_900}"
+
+      image_queries =
+        track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n#{"![a] " * 200}") }
+      expect(image_queries.count { |q| q.include?("original_filename LIKE") }).to eq(1)
+
+      link_queries = track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n#{"[a] " * 200}") }
+      expect(link_queries.count { |q| q.include?("original_filename LIKE") }).to eq(1)
+
+      alt_queries =
+        track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n![#{"[a] " * 200}](/i.png)") }
+      expect(alt_queries.count { |q| q.include?("original_filename LIKE") }).to eq(0)
     end
   end
 
@@ -3692,7 +3741,7 @@ HTML
       expect(elapsed).to be < 2
     end
 
-    it "cooks watched-word wildcards in bounded time for JS actions" do
+    it "cooks watched-word wildcards in bounded time for replace, link, and censor" do
       single_inner_raw = "f" * 4_000
       multi_inner_raw = ("a," * 15_900).chomp(",")
 

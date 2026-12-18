@@ -417,11 +417,11 @@ module("Unit | Utility | pretty-text", function (hooks) {
 
     const exactTitle = "x".repeat(998);
     const explicitBbcodeCooked = build().cook(
-      `[a]: /u "${exactTitle}"\n[guide]: https://example.com/guide\n\n${"[a] ".repeat(100)}\n\n[url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]`
+      `[a]: /u "${exactTitle}"\n[guide]: https://example.com/guide\n\n${"[a] ".repeat(100)}\n\n[url]*[guide]*[/url] [url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]`
     );
     assert.true(
       explicitBbcodeCooked.includes("[<em>guide</em>]"),
-      "reference-derived url bbcode collapses when budget reaches zero"
+      "repeated reference-derived url bbcode collapses when budget reaches zero"
     );
     assert.true(
       explicitBbcodeCooked.includes(
@@ -453,7 +453,7 @@ module("Unit | Utility | pretty-text", function (hooks) {
           },
       },
     }).cook(
-      `[a]: /u "${"x".repeat(9_998)}"\n[credit]: /credit\n\n${"[a] ".repeat(10)}\n\n[creditword][credit]\n\n![creditword][credit]`
+      `[a]: /u "${"x".repeat(9_998)}"\n[credit]: /credit\n\n${"[a] ".repeat(10)}\n\n[credit]\n\n[creditword][credit]\n\n![creditword][credit]`
     );
     assert.false(
       collapsedWatchedCooked.includes("https://example.com/watched"),
