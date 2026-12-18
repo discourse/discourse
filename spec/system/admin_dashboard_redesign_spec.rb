@@ -16,7 +16,9 @@ describe "Admin Dashboard Redesign" do
 
     dashboard.select_preset("last_7_days")
 
-    expect(page).to have_current_path("/admin?range=last_7_days")
+    expect(page).to have_current_path(
+      "/admin/features/analytics/dashboard/highlights?range=last_7_days",
+    )
     expect(dashboard).to have_active_period("last_7_days")
 
     picker = dashboard.open_custom_date_range
@@ -26,13 +28,15 @@ describe "Admin Dashboard Redesign" do
 
     expect(dashboard).to have_active_period("custom")
     expect(page).to have_current_path(
-      "/admin?end_date=2026-05-20&range=custom&start_date=2026-05-01",
+      "/admin/features/analytics/dashboard/highlights?end_date=2026-05-20&range=custom&start_date=2026-05-01",
     )
     expect(dashboard).to have_custom_label("May 1, 2026 – May 20, 2026")
 
     dashboard.select_preset("last_6_months")
 
-    expect(page).to have_current_path("/admin?range=last_6_months")
+    expect(page).to have_current_path(
+      "/admin/features/analytics/dashboard/highlights?range=last_6_months",
+    )
     expect(dashboard).to have_active_period("last_6_months")
   end
 

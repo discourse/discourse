@@ -4,13 +4,13 @@ module PageObjects
   module Pages
     class AdminDashboard < PageObjects::Pages::Base
       def visit
-        page.visit("/admin")
+        page.visit("/admin/dashboard")
         has_css?(".db-main [data-section-id], .db-main__empty, .nav-pills")
         self
       end
 
       def visit_with_query(params)
-        page.visit("/admin?#{params.to_query}")
+        page.visit("/admin/dashboard?#{params.to_query}")
         has_css?(".db-main [data-section-id], .db-main__empty, .nav-pills")
         self
       end
@@ -20,7 +20,9 @@ module PageObjects
       end
 
       def has_custom_range?(from:, to:)
-        page.has_current_path?("/admin?#{custom_range_params(from: from, to: to).to_query}")
+        page.has_current_path?(
+          "/admin/features/analytics/dashboard/highlights?#{custom_range_params(from: from, to: to).to_query}",
+        )
       end
 
       def has_admin_notice?(message)
