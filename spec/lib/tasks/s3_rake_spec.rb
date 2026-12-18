@@ -136,4 +136,70 @@ RSpec.describe "s3:upload_assets rake task" do
     end
   end
 end
+
+RSpec.describe "s3:expire_missing_assets rake task" do
+  before do
+    Rake::Task.clear
+    Discourse::Application.load_tasks
+
+    allow(GlobalSetting).to receive(:use_s3?).and_return(true)
+    allow_any_instance_of(Object).to receive(:puts)
+    allow_any_instance_of(Object).to receive(:helper).and_return(helper)
+    allow_any_instance_of(Object).to receive(:existing_assets).and_return(existing_assets)
+    allow_any_instance_of(Object).to receive(:asset_paths).and_return(Set["assets/current.js"])
+    allow_any_instance_of(Object).to receive(:read_stale_assets).and_return(stale_assets_file)
+    allow_any_instance_of(Object).to receive(:write_stale_assets) { |_, data| written << data }
+
+    freeze_time
+  end
+
+  let(:task) { Rake::Task["s3:expire_missing_assets"] }
+  let(:helper) { instance_double(S3Helper, s3_bucket_folder_path: nil, delete_objects: nil) }
+  let(:existing_assets) { Set["assets/current.js", "assets/old.js"] }
+  let(:stale_assets_file) { {} }
+  let(:written) { [] }
+
+  context "when an asset has just gone stale" do
+    it "records when it went stale and keeps it" do
+      task.invoke
+
+      expect(written).to eq([{ "assets/old.js" => Time.now.utc.iso8601 }])
+      expect(helper).not_to have_received(:delete_objects)
+    end
+  end
+
+  context "when an asset went stale less than 7 days ago" do
+    let(:stale_assets_file) { { "assets/old.js" => 6.days.ago.utc.iso8601 } }
+
+    it "keeps it and its original date" do
+      task.invoke
+
+      expect(written).to eq([stale_assets_file])
+      expect(helper).not_to have_received(:delete_objects)
+    end
+  end
+
+  context "when an asset went stale 7 days ago" do
+    let(:stale_assets_file) { { "assets/old.js" => 7.days.ago.utc.iso8601 } }
+
+    it "deletes it and forgets it" do
+      task.invoke
+
+      expect(written).to eq([{}])
+      expect(helper).to have_received(:delete_objects).with(["assets/old.js"])
+    end
+  end
+
+  context "when a stale asset is current again" do
+    let(:existing_assets) { Set["assets/current.js"] }
+    let(:stale_assets_file) { { "assets/current.js" => 30.days.ago.utc.iso8601 } }
+
+    it "forgets it without deleting it" do
+      task.invoke
+
+      expect(written).to eq([{}])
+      expect(helper).not_to have_received(:delete_objects)
+    end
+  end
+end
 # rubocop:enable RSpec/DescribeClass
