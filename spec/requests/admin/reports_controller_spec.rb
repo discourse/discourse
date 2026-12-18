@@ -9,6 +9,7 @@ RSpec.describe Admin::ReportsController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: reports.access.admin-only-reports
       it "includes admin-only reports" do
         get "/admin/reports.json"
         expect(response.parsed_body["reports"].map { |r| r["type"] }).to include(
@@ -20,6 +21,7 @@ RSpec.describe Admin::ReportsController do
     context "when logged in as a moderator" do
       before { sign_in(moderator) }
 
+      # parity: reports.access.admin-only-reports
       it "excludes admin-only reports" do
         get "/admin/reports.json"
         expect(response.parsed_body["reports"].map { |r| r["type"] }).not_to include(
@@ -214,6 +216,7 @@ RSpec.describe Admin::ReportsController do
         expect(response.parsed_body["reports"].count).to eq(2)
       end
 
+      # parity: reports.access.admin-only-reports
       it "marks admin-only reports as not_found" do
         get "/admin/reports/bulk.json",
             params: {
@@ -241,6 +244,7 @@ RSpec.describe Admin::ReportsController do
         expect(response.parsed_body["reports"][3]).to include("error" => "not_found", "data" => nil)
       end
 
+      # parity: reports.show.moderator-aggregates-only
       it "returns aggregates but not related items for identity-level reports" do
         get "/admin/reports/bulk.json",
             params: {
