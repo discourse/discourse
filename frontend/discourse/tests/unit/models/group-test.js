@@ -2,12 +2,9 @@ import { getOwner } from "@ember/owner";
 import { settled, waitUntil } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-<<<<<<< refs/backport/target
-=======
 import Category, { resetCategoryCache } from "discourse/models/category";
 import Site from "discourse/models/site";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
->>>>>>> refs/backport/source
 
 module("Unit | Model | group", function (hooks) {
   setupTest(hooks);
