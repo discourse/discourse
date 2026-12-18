@@ -11,6 +11,8 @@ const REDIRECTS = [
   "admin.backups.logs",
   "admin.backups.settings",
   "adminBadges.index",
+  "adminConfig.flags.index",
+  "adminConfig.flags.settings",
   "adminCustomizeFormTemplates.index",
   "adminEmail.advancedTest",
   "adminEmail.previewDigest",
