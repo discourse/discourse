@@ -57,7 +57,7 @@ describe "Admin Dashboard Redesign" do
     admin_report.go_back
 
     expect(page).to have_current_path(
-      "/admin/dashboard?end_date=2026-01-31&range=custom&start_date=2026-01-01",
+      "/admin/features/analytics/dashboard/highlights?end_date=2026-01-31&range=custom&start_date=2026-01-01",
     )
     expect(dashboard).to have_custom_label("Jan 1, 2026 – Jan 31, 2026")
   end

@@ -97,6 +97,7 @@ const COVERED_PAGES = [
   "adminConfig.mcp.settings",
   "adminConfig.upcomingChanges",
   "adminCustomizeRobotsTxt",
+  "adminDashboard",
   "adminEmbedding.crawlers",
   "adminEmbedding.index",
   "adminEmbedding.postsAndTopics",
@@ -270,7 +271,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     ]);
   });
 
-  test("notification links keep their filter in Updates", function (assert) {
+  test("links that carry a filter keep it in the tab", function (assert) {
     const links = {
       "adminConfig.upcomingChanges": [
         { changeNamesFilter: "new_nav" },
@@ -279,6 +280,10 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       "admin.whatsNew": [
         { scrollTo: "new_nav" },
         "/admin/features/your-site/updates/what-s-new?scrollTo=new_nav",
+      ],
+      adminDashboard: [
+        { range: "weekly" },
+        "/admin/features/analytics/dashboard/highlights?range=weekly",
       ],
     };
     for (const [name, [queryParams, url]] of Object.entries(links)) {
