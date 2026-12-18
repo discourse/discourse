@@ -352,13 +352,16 @@ module("Unit | Utility | pretty-text", function (hooks) {
     );
   });
 
-  test("bounds repeated reference links and images", function (assert) {
+  test("bounds repeated reference links, images, and attachments", function (assert) {
     const title = "x".repeat(15_900);
     const linkCooked = build().cook(
       `[a]: /u "${title}"\n\n${"[a] ".repeat(200)}[b]bold[/b]`
     );
     const imageCooked = build().cook(
       `[a]: /i.png "${title}"\n\n${"![a] ".repeat(200)}`
+    );
+    const attachmentCooked = build().cook(
+      `[a]: /file.pdf "${title}"\n\n${"[file|attachment][a] ".repeat(200)}`
     );
 
     assert.true(
@@ -380,6 +383,18 @@ module("Unit | Utility | pretty-text", function (hooks) {
     assert.true(
       imageCooked.includes('src="/i.png"'),
       "in-budget image references keep their src"
+    );
+    assert.true(
+      attachmentCooked.length < 200_000,
+      "repeated attachment reference links stay bounded"
+    );
+    assert.true(
+      attachmentCooked.includes('class="attachment"'),
+      "in-budget attachment reference link keeps its attachment class"
+    );
+    assert.true(
+      attachmentCooked.includes("[file|attachment][a]"),
+      "over-budget attachment reference links stay literal"
     );
   });
 
@@ -413,6 +428,25 @@ module("Unit | Utility | pretty-text", function (hooks) {
     assert.true(
       cooked.includes('alt="By writer"'),
       "image alt text keeps rendered plain text"
+    );
+  });
+
+  test("still applies censorship to unexpanded reference labels", function (assert) {
+    const cooked = build({
+      ...rawOpts,
+      censoredRegexp: [{ "(secret)": { case_sensitive: false } }],
+    }).cook(
+      `[a]: /u "${"x".repeat(9_998)}"\n[credit]: /credit\n\n${"[a] ".repeat(10)}\n\n[credit]\n\n[By secret][credit]\n\n![By secret][credit]`
+    );
+
+    assert.false(cooked.includes("secret"), "censored word is masked");
+    assert.true(
+      cooked.includes("[By ■■■■■■][credit]"),
+      "unexpanded link label is censored"
+    );
+    assert.true(
+      cooked.includes("![By ■■■■■■][credit]"),
+      "unexpanded image label is censored"
     );
   });
 
