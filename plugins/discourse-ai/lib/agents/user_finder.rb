@@ -60,6 +60,8 @@ module DiscourseAi
             end
           end
 
+        groups.map! { |group| group if @guardian.can_see_group_and_members?(group) }
+
         missing_groups =
           group_identifiers.zip(groups).filter_map { |identifier, group| identifier if group.nil? }
 
