@@ -3277,4 +3277,49 @@ RSpec.describe Post do
       end
     end
   end
+
+  describe "#valid?" do
+    let(:post_class) do
+      Class.new(Post) do
+        attr_reader :callback_ran
+
+        def self.name
+          "Post"
+        end
+
+        validate { @callback_ran = true }
+      end
+    end
+
+    it "halts before subsequent validate callbacks when raw exceeds max_post_length" do
+      post =
+        post_class.new(
+          topic: Fabricate(:topic),
+          user: Fabricate(:user),
+          raw: "a" * (SiteSetting.max_post_length + 1),
+        )
+
+      expect(post.valid?).to eq(false)
+      expect(post.callback_ran).to be_nil
+      expect(post.errors[:raw].first).to include(
+        "is limited to #{SiteSetting.max_post_length} characters",
+      )
+    end
+
+    it "still runs subsequent validate callbacks for an exempt admin static doc post" do
+      topic = Fabricate(:topic)
+      admin = Fabricate(:admin)
+      SiteSetting.guidelines_topic_id = topic.id
+      post =
+        post_class.new(
+          topic: topic,
+          user: admin,
+          acting_user: admin,
+          raw: "a" * (SiteSetting.max_post_length + 1),
+        )
+
+      expect(post.valid?).to eq(true)
+      expect(post.callback_ran).to eq(true)
+    end
+  end
 end
