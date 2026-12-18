@@ -320,7 +320,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
 
     assert
       .dom("a.site-setting-link")
-      .hasAttribute("href", "/admin/config/about?filter=title");
+      .hasAttribute("href", "/admin/all-settings?filter=title");
   });
 
   test("Input for secret site setting is hidden by default", async function (assert) {

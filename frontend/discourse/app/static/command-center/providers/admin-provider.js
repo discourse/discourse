@@ -1,3 +1,4 @@
+import { waitForPromise } from "@ember/test-waiters";
 import { ajax } from "discourse/lib/ajax";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import {
@@ -172,13 +173,15 @@ export function preloadAdminFeatureIndex(context) {
     return Promise.resolve(null);
   }
 
-  return import("discourse/admin/lib/admin-ia-actions")
-    .then(({ featureSearchIndex }) => {
-      const index = featureSearchIndex(context.currentUser, context.router);
-      context.sessionCache?.set("adminFeatureIndex", index);
-      return index;
-    })
-    .catch(() => null);
+  return waitForPromise(
+    import("discourse/admin/lib/admin-ia-actions")
+      .then(({ featureSearchIndex }) => {
+        const index = featureSearchIndex(context.currentUser, context.router);
+        context.sessionCache?.set("adminFeatureIndex", index);
+        return index;
+      })
+      .catch(() => null)
+  );
 }
 
 function newNavigationPages(context, index) {
