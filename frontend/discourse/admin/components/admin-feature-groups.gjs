@@ -8,9 +8,9 @@ import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
-// Spike: People › Groups › All groups is today's groups list (GroupList, as
-// on /admin/groups), loading in the tab; filter and type live in the tab's
-// query params.
+// Spike: People › Groups › All groups is the groups list (GroupList),
+// loading in the tab; filter and type live in the tab's query params, and
+// order, asc and username from the URL are passed on.
 export default class AdminFeatureGroups extends Component {
   @service store;
 
@@ -30,9 +30,13 @@ export default class AdminFeatureGroups extends Component {
   async load() {
     const sequence = ++this.#sequence;
     try {
+      const { order, asc, username } = this.args.queryParams ?? {};
       const groups = await this.store.findAll("group", {
         filter: this.filter,
         type: this.type,
+        ...(order && { order }),
+        ...(asc && { asc }),
+        ...(username && { username }),
       });
       if (sequence === this.#sequence) {
         this.groups = groups;

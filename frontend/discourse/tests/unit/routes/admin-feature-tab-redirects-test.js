@@ -13,6 +13,8 @@ const REDIRECTS = [
   "adminEmail.serverSettings",
   "adminEmail.settings",
   "adminEmojis.index",
+  "adminGroups.index",
+  "adminGroups.settings",
   "adminEmojis.settings",
   "adminPermalinks.index",
   "adminPermalinks.settings",

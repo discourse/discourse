@@ -52,4 +52,23 @@ module("Integration | Component | AdminFeatureGroups", function (hooks) {
     assert.verifySteps(["mods custom", "staff custom"]);
     assert.strictEqual(params.values.filter, "staff");
   });
+
+  // parity: groups.list.sort
+  test("passes the URL's sort on when loading", async function (assert) {
+    pretender.get("/groups.json", ({ queryParams: { order, asc } }) => {
+      assert.step(`${order} ${asc}`);
+      return response({
+        groups: [],
+        extras: { type_filters: [] },
+        total_rows_groups: 0,
+      });
+    });
+    const params = new TabQueryParams({ order: "user_count", asc: "true" });
+
+    await render(
+      <template><AdminFeatureGroups @queryParams={{params.values}} /></template>
+    );
+
+    assert.verifySteps(["user_count true"]);
+  });
 });
