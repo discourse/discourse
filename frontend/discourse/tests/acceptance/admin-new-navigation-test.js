@@ -2,6 +2,7 @@ import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
 import { AUTO_GROUPS } from "discourse/lib/constants";
+import { cloneJSON } from "discourse/lib/object";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import reportsBulkFixtures from "discourse/tests/fixtures/reports-bulk";
 import {
@@ -9,7 +10,10 @@ import {
   translationShortcut,
 } from "discourse/tests/helpers/admin-ia-helpers";
 import { fillInCodeEditor } from "discourse/tests/helpers/code-editor-helper";
-import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import pretender, {
+  fixturesByUrl,
+  response,
+} from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - new navigation (spike)", function (needs) {
@@ -120,26 +124,26 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .hasAttribute("href", "/admin/features/people/users");
   });
 
-  test("a badge in the Badges tab opens its page with the feature's breadcrumbs", async function (assert) {
-    await visit("/admin/badges");
-    await click(".admin-badge-list-item a");
+  test("a badge on the Badges tab opens its form in place", async function (assert) {
+    pretender.get("/admin/badges.json", () =>
+      response({
+        ...cloneJSON(fixturesByUrl["/admin/badges.json"]),
+        badge_groupings: [{ id: 5, name: "Other", system: true }],
+      })
+    );
 
-    assert.strictEqual(currentURL(), "/admin/badges/1");
-    assert.dom(".badge-form .badge-display-name").hasText("Only icon");
-    assert
-      .dom(".d-breadcrumbs__item:nth-child(3) a")
-      .hasAttribute("href", "/admin/features/recognition/badges");
-  });
-
-  test("group settings open the badge Groupings tab", async function (assert) {
     await visit("/admin/badges");
-    await click(".edit-groupings-btn");
+    await click(
+      '.admin-badge-groupings__badge-toggle:has([data-badge-name="Only icon"])'
+    );
 
     assert.strictEqual(
       currentURL(),
-      "/admin/features/recognition/badges/groupings"
+      "/admin/features/recognition/badges/badges"
     );
-    assert.dom(".admin-badge-groupings").exists();
+    assert
+      .dom(".admin-badge-groupings__form [data-name='name'] input")
+      .hasValue("Only icon");
   });
 
   test("the Users tab keeps its list and filter in the URL", async function (assert) {

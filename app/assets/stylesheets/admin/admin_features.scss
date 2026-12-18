@@ -509,8 +509,31 @@
 
   &__badge {
     display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+  }
+
+  &__badge-row {
+    display: flex;
     align-items: center;
     gap: 0.5em;
+  }
+
+  &__badge-toggle {
+    padding: 0.25em;
+  }
+
+  &__results {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25em;
+  }
+
+  &__form {
+    margin: 0 0 0.5em;
+    padding: 1em;
+    border: 1px solid var(--primary-low);
+    border-radius: var(--d-border-radius);
   }
 
   &__empty {

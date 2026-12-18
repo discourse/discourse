@@ -12,7 +12,6 @@ import AdminEmailServerSettings from "discourse/admin/components/admin-email-ser
 import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
 import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
 import AdminFeatureBackups from "discourse/admin/components/admin-feature-backups";
-import AdminFeatureBadgeGroupings from "discourse/admin/components/admin-feature-badge-groupings";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
 import AdminFeatureColorPalettes from "discourse/admin/components/admin-feature-color-palettes";
@@ -124,10 +123,6 @@ const ADMIN_IA_FORMS = {
   "backups/backups": { component: backups("backups"), embedsPage: true },
   "backups/logs": { component: backups("logs"), embedsPage: true },
   "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
-  "badges/groupings": {
-    component: AdminFeatureBadgeGroupings,
-    embedsPage: true,
-  },
   "branding/fonts": {
     component: AdminFontsForm,
     embedsPage: true,

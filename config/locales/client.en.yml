@@ -8128,6 +8128,7 @@ en:
           done: "Done renaming"
           empty: "No badges. Drag one here."
           saved: "Groupings saved"
+          save: "Save groupings"
         # BEGIN admin IA registry strings
         # Generated from the admin IA handoff (gen2.py); don't edit by hand.
         registry:
@@ -8436,8 +8437,6 @@ en:
             badges:
               badges:
                 name: "Badges"
-              groupings:
-                name: "Groupings"
               settings:
                 name: "Settings"
             users:

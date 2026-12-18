@@ -80,9 +80,9 @@ describe "Admin new navigation" do
     )
   end
 
-  it "regroups badges on the Groupings tab" do
+  it "regroups, edits and creates badges on the Badges tab" do
     badge = Badge.find(Badge::Autobiographer)
-    visit "/admin/features/recognition/badges/groupings"
+    visit "/admin/features/recognition/badges/badges"
 
     find(".admin-badge-groupings__add").click
     find(".admin-badge-groupings__name-input").fill_in(with: "Events")
@@ -94,6 +94,24 @@ describe "Admin new navigation" do
 
     expect(page).to have_css(".admin-badge-groupings__save[disabled]")
     expect(badge.reload.badge_grouping).to eq(BadgeGrouping.find_by(name: "Events"))
+
+    find(".admin-badge-groupings__badge-toggle [data-badge-name='#{badge.name}']").click
+    form = PageObjects::Components::FormKit.new(".admin-badge-groupings__form")
+    form.field("allow_title").toggle
+    form.submit
+
+    expect(page).to have_no_css(".admin-badge-groupings__form")
+    expect(badge.reload.allow_title).to eq(true)
+
+    events = find(".admin-badge-groupings__grouping", text: "Events")
+    events.find(".admin-badge-groupings__new-badge").click
+    form = PageObjects::Components::FormKit.new(".admin-badge-groupings__draft")
+    form.field("name").fill_in("Party starter")
+    form.field("icon").select("truck-medical")
+    form.submit
+
+    expect(events).to have_css(".badge-display-name", text: "Party starter")
+    expect(Badge.find_by(name: "Party starter").badge_grouping.name).to eq("Events")
   end
 
   it "switches a feature off from its card, once confirmed" do

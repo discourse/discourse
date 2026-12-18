@@ -409,10 +409,6 @@ export const ADMIN_IA_SECTIONS = [
             route: "adminBadges",
           },
           {
-            id: "groupings",
-            href: "/admin/badges",
-          },
-          {
             id: "settings",
             hasSettings: true,
             covers: ["adminBadges.settings"],

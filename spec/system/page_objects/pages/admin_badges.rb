@@ -11,7 +11,7 @@ module PageObjects
         expect(page).to have_current_path(
           badge_id ? path : "/admin/features/recognition/badges/badges",
         )
-        expect(page).to have_css(".admin-badge-list")
+        expect(page).to have_css(badge_id ? ".admin-badge-list" : ".admin-badge-groupings")
         self
       end
 
@@ -30,11 +30,11 @@ module PageObjects
       end
 
       def has_badge_in_list?(name)
-        page.has_css?(".admin-badge-list-item .badge-display-name", text: name)
+        page.has_css?(".admin-badge-groupings__badge .badge-display-name", text: name)
       end
 
       def has_no_badge_in_list?(name)
-        page.has_no_css?(".admin-badge-list-item .badge-display-name", text: name)
+        page.has_no_css?(".admin-badge-groupings__badge .badge-display-name", text: name)
       end
 
       def has_no_badges_found_message?

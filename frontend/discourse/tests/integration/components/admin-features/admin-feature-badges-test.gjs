@@ -11,13 +11,18 @@ import pretender, {
 module("Integration | Component | AdminFeatureBadges", function (hooks) {
   setupRenderingTest(hooks);
 
-  test("shows today's badges page", async function (assert) {
+  test("shows the badges by grouping", async function (assert) {
     pretender.get("/admin/badges.json", () =>
-      response(cloneJSON(fixturesByUrl["/admin/badges.json"]))
+      response({
+        ...cloneJSON(fixturesByUrl["/admin/badges.json"]),
+        badge_groupings: [{ id: 5, name: "Other", system: true }],
+      })
     );
 
     await render(<template><AdminFeatureBadges /></template>);
-    assert.dom(".admin-badge-list-item").exists();
-    assert.dom(".new-badge").exists();
+    assert
+      .dom(".admin-badge-groupings__grouping .admin-badge-groupings__badge")
+      .exists({ count: 3 });
+    assert.dom(".award-badge").exists();
   });
 });

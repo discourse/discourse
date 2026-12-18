@@ -2,12 +2,16 @@ import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminBadgeGroupings from "discourse/admin/components/admin-badge-groupings";
 import DMenus from "discourse/float-kit/components/d-menus";
+import Badge from "discourse/models/badge";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 import { moveVia } from "discourse/tests/helpers/ui-kit/reorderable-list-helper";
 
 const grouping = (key) =>
   `.admin-badge-groupings__grouping[data-reorderable-key="${key}"]`;
+const badgeToggle = (name) =>
+  `.admin-badge-groupings__badge-toggle:has([data-badge-name="${name}"])`;
 
 module("Integration | Component | AdminBadgeGroupings", function (hooks) {
   setupRenderingTest(hooks);
@@ -136,5 +140,103 @@ module("Integration | Component | AdminBadgeGroupings", function (hooks) {
       .includesText("Name is too long");
     assert.dom(grouping("grouping-6")).doesNotExist();
     assert.dom(".admin-badge-groupings__save").isEnabled();
+  });
+
+  module("editing badges in place", function (nestedHooks) {
+    nestedHooks.beforeEach(function () {
+      const data = {
+        admin_badges: { triggers: { none: 0 }, protected_system_fields: [] },
+        badge_types: [{ id: 1, name: "Gold" }],
+        badge_groupings: this.groupings,
+        badges: this.badges.map((badge) => ({
+          ...badge,
+          badge_type_id: 1,
+          enabled: true,
+        })),
+      };
+      const adminBadges = this.owner.lookup("service:admin-badges");
+      adminBadges.data = data;
+      adminBadges.badges = Badge.createFromJson(data);
+      this.badges = adminBadges.badges;
+    });
+
+    test("a badge opens its form in place; Cancel closes it", async function (assert) {
+      await this.renderEditor();
+      await click(badgeToggle("Helper"));
+
+      assert
+        .dom(`${grouping("grouping-6")} .admin-badge-groupings__form`)
+        .exists();
+      assert.dom(badgeToggle("Helper")).hasAria("expanded", "true");
+      assert.form().field("name").hasValue("Helper");
+
+      await click(".badge-form__cancel");
+      assert.dom(".admin-badge-groupings__form").doesNotExist();
+    });
+
+    test("a failed badge save shows why in its form", async function (assert) {
+      pretender.put("/admin/badges/11", () =>
+        response(422, { errors: ["Name has already been taken"] })
+      );
+      await this.renderEditor();
+      await click(badgeToggle("Helper"));
+      await formKit().field("name").fillIn("Welcome");
+      await formKit().submit();
+
+      assert
+        .dom(".admin-badge-groupings__form .badge-form__error")
+        .includesText("Name has already been taken");
+      assert.form().field("name").hasValue("Welcome");
+    });
+
+    test("a saved badge closes its form and keeps its new name", async function (assert) {
+      pretender.put("/admin/badges/11", () =>
+        response({
+          badge: {
+            id: 11,
+            name: "Mentor",
+            icon: "certificate",
+            badge_grouping_id: 6,
+            badge_type_id: 1,
+          },
+        })
+      );
+      await this.renderEditor();
+      await click(badgeToggle("Helper"));
+      await formKit().field("name").fillIn("Mentor");
+      await formKit().submit();
+
+      assert.dom(".admin-badge-groupings__form").doesNotExist();
+      assert
+        .dom(`${grouping("grouping-6")} .badge-display-name`)
+        .hasText("Mentor");
+    });
+
+    test("New badge opens a form in its grouping", async function (assert) {
+      await this.renderEditor();
+      await click(
+        `${grouping("grouping-6")} .admin-badge-groupings__new-badge`
+      );
+
+      assert
+        .dom(`${grouping("grouping-6")} .admin-badge-groupings__draft`)
+        .exists();
+
+      await click(".badge-form__cancel");
+      assert.dom(".admin-badge-groupings__draft").doesNotExist();
+    });
+
+    test("a filter lists the matching badges without their groupings", async function (assert) {
+      await this.renderEditor();
+      await fillIn(".d-filter-controls__input", "help");
+
+      assert.dom(".admin-badge-groupings__grouping").doesNotExist();
+      assert
+        .dom(".admin-badge-groupings__results .badge-display-name")
+        .hasText("Helper");
+
+      await click(badgeToggle("Helper"));
+      assert.dom(".admin-badge-groupings__results .badge-form").exists();
+    });
   });
 });

@@ -3,13 +3,16 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { trackedArray } from "@ember/reactive/collections";
 import { service } from "@ember/service";
+import AdminBadgeForm from "discourse/admin/components/admin-badge-form";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
+import Badge from "discourse/models/badge";
 import BadgeGrouping, {
   badgeGroupingDisplayName,
 } from "discourse/models/badge-grouping";
 import DBadgeButton from "discourse/ui-kit/d-badge-button";
 import DButton from "discourse/ui-kit/d-button";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DReorderableList from "discourse/ui-kit/d-reorderable-list";
 import DReorderableListGroup from "discourse/ui-kit/d-reorderable-list-group";
 import { i18n } from "discourse-i18n";
@@ -33,7 +36,31 @@ function editorGroup(group, editor) {
   };
 }
 
+const BadgeRow = <template>
+  <div class="admin-badge-groupings__badge-row">
+    {{yield}}
+    <DButton
+      class="btn-transparent admin-badge-groupings__badge-toggle"
+      @action={{@onToggle}}
+      @ariaExpanded={{@open}}
+    >
+      <DBadgeButton @badge={{@badge}} />
+    </DButton>
+  </div>
+  {{#if @open}}
+    <AdminBadgeForm
+      class="admin-badge-groupings__form"
+      @badge={{@badge}}
+      @onCancel={{@onToggle}}
+      @onDeleted={{@onDeleted}}
+      @onSaved={{@onSaved}}
+      @showHeader={{false}}
+    />
+  {{/if}}
+</template>;
+
 class GroupingRow {
+  @tracked id;
   @tracked name;
   @tracked editing = false;
 
@@ -51,17 +78,22 @@ class GroupingRow {
 }
 
 /**
- * Spike: Recognition › Badges › Groupings. One screen for the groupings,
- * their order and the badges in each, after the documentation index editor.
- * Saving writes the groupings, then each moved badge, through today's
- * endpoints. Deleting a grouping moves its badges to Other.
+ * Spike: Recognition › Badges. One screen for the badges, their groupings
+ * and the order of the groupings, after the documentation index editor.
+ * A badge opens its form in place; "New badge" adds one to a grouping.
+ * Saving the groupings writes them, then each moved badge, through today's
+ * endpoints. Deleting a grouping moves its badges to Other. While a filter
+ * matches only some badges, they show as a flat list.
  */
 export default class AdminBadgeGroupings extends Component {
+  @service adminBadges;
   @service toasts;
 
   @tracked error;
   @tracked saving = false;
   @tracked dirty = false;
+  @tracked openBadge;
+  @tracked draft;
 
   groupings = trackedArray(this.#rows());
 
@@ -70,6 +102,17 @@ export default class AdminBadgeGroupings extends Component {
   canRemove = (grouping) => !grouping.system;
   canMoveTo = (item, listId) =>
     item instanceof GroupingRow === (listId === GROUPINGS_LIST);
+
+  isFiltered = (filteredBadges) =>
+    filteredBadges.length < (this.args.badges?.length ?? 0);
+
+  isOpen = (badge) => this.openBadge === badge;
+
+  hasDraftIn = (grouping) => this.draft?.grouping === grouping;
+
+  get searchableProps() {
+    return ["name", "description"];
+  }
 
   get saveDisabled() {
     return !this.dirty || this.saving;
@@ -131,6 +174,59 @@ export default class AdminBadgeGroupings extends Component {
   @action
   setEditing(grouping, editing) {
     grouping.editing = editing;
+  }
+
+  @action
+  toggleBadge(badge) {
+    this.draft = null;
+    this.openBadge = this.openBadge === badge ? null : badge;
+  }
+
+  @action
+  addBadge(grouping) {
+    this.openBadge = null;
+    this.draft = {
+      grouping,
+      badge: Badge.create({
+        name: i18n("admin.badges.new_badge"),
+        enabled: true,
+        badge_type_id: this.adminBadges.badgeTypes[0]?.id,
+        badge_grouping_id: grouping.id,
+        trigger: this.adminBadges.badgeTriggers[0]?.id,
+      }),
+    };
+  }
+
+  @action
+  closeDraft() {
+    this.draft = null;
+  }
+
+  // A saved badge stays in its row, or moves if its grouping changed; a
+  // new one joins its grouping.
+  @action
+  badgeSaved(badge) {
+    const from = this.#rowWithBadge(badge);
+    const row = from?.badges.find((other) => other.id === badge.id) ?? badge;
+    const to = this.#rowForGroupingId(badge.badge_grouping_id) ?? from;
+
+    if (from !== to) {
+      from?.badges.splice(from.badges.indexOf(row), 1);
+      to?.badges.push(row);
+    }
+    this.draft = null;
+    this.openBadge = null;
+  }
+
+  @action
+  badgeDeleted(badge) {
+    const from = this.#rowWithBadge(badge);
+    from?.badges.splice(
+      from.badges.findIndex((other) => other.id === badge.id),
+      1
+    );
+    this.draft = null;
+    this.openBadge = null;
   }
 
   @action
@@ -198,128 +294,191 @@ export default class AdminBadgeGroupings extends Component {
     );
   }
 
+  #rowWithBadge(badge) {
+    return badge.id == null
+      ? null
+      : this.groupings.find((grouping) =>
+          grouping.badges.some((other) => other.id === badge.id)
+        );
+  }
+
+  #rowForGroupingId(id) {
+    return this.groupings.find((grouping) => grouping.id === id);
+  }
+
   #rowFor(listId) {
     return this.groupings.find((grouping) => grouping.key === listId);
   }
 
   <template>
     <div class="admin-badge-groupings">
-      <DReorderableListGroup
-        @canMoveTo={{this.canMoveTo}}
-        @onMove={{this.move}}
-        as |group|
+      <DFilterControls
+        @array={{@badges}}
+        @inputPlaceholder={{i18n "admin.badges.filter_placeholder"}}
+        @noResultsMessage={{i18n "admin.badges.no_badges_found"}}
+        @searchableProps={{this.searchableProps}}
+        @textFilterQueryParam="filter"
       >
-        {{#let (editorGroup group this) as |reorderGroup|}}
-          <DReorderableList
-            class="admin-badge-groupings__list"
-            @controls="manual"
-            @group={{reorderGroup}}
-            @items={{this.groupings}}
-            @itemTag="div"
-            @key="key"
-            @label={{this.groupingLabel}}
-            @listId={{GROUPINGS_LIST}}
-            @listLabel={{i18n "admin.badges.badge_groupings.modal_title"}}
-            @onRemove={{this.remove}}
-            @removable={{this.canRemove}}
-            @rowClass="admin-badge-groupings__grouping"
-            @tag="div"
-          >
-            <:row as |grouping controls|>
-              <div class="admin-badge-groupings__header">
-                <controls.handle />
-                {{#if grouping.editing}}
-                  <input
-                    aria-label={{i18n
-                      "admin.new_navigation.badge_groupings.rename"
-                      name=grouping.label
-                    }}
-                    class="admin-badge-groupings__name-input"
-                    type="text"
-                    value={{grouping.name}}
-                    {{on "input" (fn this.rename grouping)}}
+        <:content as |filteredBadges|>
+          {{#if (this.isFiltered filteredBadges)}}
+            <div class="admin-badge-groupings__results">
+              {{#each filteredBadges as |badge|}}
+                <div class="admin-badge-groupings__badge">
+                  <BadgeRow
+                    @badge={{badge}}
+                    @onDeleted={{this.badgeDeleted}}
+                    @onSaved={{this.badgeSaved}}
+                    @onToggle={{fn this.toggleBadge badge}}
+                    @open={{this.isOpen badge}}
                   />
-                  <DButton
-                    class="btn-flat admin-badge-groupings__done"
-                    @action={{fn this.setEditing grouping false}}
-                    @icon="check"
-                    @title="admin.new_navigation.badge_groupings.done"
-                  />
-                {{else}}
-                  <h3
-                    class="admin-badge-groupings__name"
-                  >{{grouping.label}}</h3>
-                  {{#unless grouping.system}}
-                    <DButton
-                      class="btn-flat admin-badge-groupings__rename"
-                      @action={{fn this.setEditing grouping true}}
-                      @icon="pencil"
-                      @translatedTitle={{i18n
-                        "admin.new_navigation.badge_groupings.rename"
-                        name=grouping.label
-                      }}
-                    />
-                  {{/unless}}
-                {{/if}}
-                <span class="admin-badge-groupings__count">
-                  {{grouping.badges.length}}
-                </span>
-                {{#if controls.remove}}
-                  <controls.remove />
-                {{/if}}
-              </div>
-              <DReorderableList
-                class="admin-badge-groupings__badges"
-                @controls="manual"
-                @group={{reorderGroup}}
-                @items={{grouping.badges}}
-                @itemTag="div"
-                @key="id"
-                @label={{this.badgeLabel}}
-                @listId={{grouping.key}}
-                @listLabel={{grouping.label}}
-                @rowClass="admin-badge-groupings__badge"
-                @tag="div"
+                </div>
+              {{/each}}
+            </div>
+          {{else}}
+            <DReorderableListGroup
+              @canMoveTo={{this.canMoveTo}}
+              @onMove={{this.move}}
+              as |group|
+            >
+              {{#let (editorGroup group this) as |reorderGroup|}}
+                <DReorderableList
+                  class="admin-badge-groupings__list"
+                  @controls="manual"
+                  @group={{reorderGroup}}
+                  @items={{this.groupings}}
+                  @itemTag="div"
+                  @key="key"
+                  @label={{this.groupingLabel}}
+                  @listId={{GROUPINGS_LIST}}
+                  @listLabel={{i18n "admin.badges.badge_groupings.modal_title"}}
+                  @onRemove={{this.remove}}
+                  @removable={{this.canRemove}}
+                  @rowClass="admin-badge-groupings__grouping"
+                  @tag="div"
+                >
+                  <:row as |grouping controls|>
+                    <div class="admin-badge-groupings__header">
+                      <controls.handle />
+                      {{#if grouping.editing}}
+                        <input
+                          aria-label={{i18n
+                            "admin.new_navigation.badge_groupings.rename"
+                            name=grouping.label
+                          }}
+                          class="admin-badge-groupings__name-input"
+                          type="text"
+                          value={{grouping.name}}
+                          {{on "input" (fn this.rename grouping)}}
+                        />
+                        <DButton
+                          class="btn-flat admin-badge-groupings__done"
+                          @action={{fn this.setEditing grouping false}}
+                          @icon="check"
+                          @title="admin.new_navigation.badge_groupings.done"
+                        />
+                      {{else}}
+                        <h3
+                          class="admin-badge-groupings__name"
+                        >{{grouping.label}}</h3>
+                        {{#unless grouping.system}}
+                          <DButton
+                            class="btn-flat admin-badge-groupings__rename"
+                            @action={{fn this.setEditing grouping true}}
+                            @icon="pencil"
+                            @translatedTitle={{i18n
+                              "admin.new_navigation.badge_groupings.rename"
+                              name=grouping.label
+                            }}
+                          />
+                        {{/unless}}
+                      {{/if}}
+                      {{#if grouping.id}}
+                        <DButton
+                          class="btn-flat btn-small admin-badge-groupings__new-badge"
+                          @action={{fn this.addBadge grouping}}
+                          @icon="plus"
+                          @label="admin.badges.new"
+                        />
+                      {{/if}}
+                      <span class="admin-badge-groupings__count">
+                        {{grouping.badges.length}}
+                      </span>
+                      {{#if controls.remove}}
+                        <controls.remove />
+                      {{/if}}
+                    </div>
+                    <DReorderableList
+                      class="admin-badge-groupings__badges"
+                      @controls="manual"
+                      @group={{reorderGroup}}
+                      @items={{grouping.badges}}
+                      @itemTag="div"
+                      @key="id"
+                      @label={{this.badgeLabel}}
+                      @listId={{grouping.key}}
+                      @listLabel={{grouping.label}}
+                      @rowClass="admin-badge-groupings__badge"
+                      @tag="div"
+                    >
+                      <:row as |badge badgeControls|>
+                        <BadgeRow
+                          @badge={{badge}}
+                          @onDeleted={{this.badgeDeleted}}
+                          @onSaved={{this.badgeSaved}}
+                          @onToggle={{fn this.toggleBadge badge}}
+                          @open={{this.isOpen badge}}
+                        >
+                          <badgeControls.handle />
+                        </BadgeRow>
+                      </:row>
+                      <:empty>
+                        <p class="admin-badge-groupings__empty">
+                          {{i18n "admin.new_navigation.badge_groupings.empty"}}
+                        </p>
+                      </:empty>
+                    </DReorderableList>
+                    {{#if (this.hasDraftIn grouping)}}
+                      <AdminBadgeForm
+                        class="admin-badge-groupings__form admin-badge-groupings__draft"
+                        @badge={{this.draft.badge}}
+                        @onCancel={{this.closeDraft}}
+                        @onDeleted={{this.closeDraft}}
+                        @onSaved={{this.badgeSaved}}
+                        @showHeader={{false}}
+                      />
+                    {{/if}}
+                  </:row>
+                </DReorderableList>
+              {{/let}}
+            </DReorderableListGroup>
+
+            {{#if this.error}}
+              <div
+                class="alert alert-error admin-badge-groupings__error"
+                role="alert"
               >
-                <:row as |badge badgeControls|>
-                  <badgeControls.handle />
-                  <DBadgeButton @badge={{badge}} />
-                </:row>
-                <:empty>
-                  <p class="admin-badge-groupings__empty">
-                    {{i18n "admin.new_navigation.badge_groupings.empty"}}
-                  </p>
-                </:empty>
-              </DReorderableList>
-            </:row>
-          </DReorderableList>
-        {{/let}}
-      </DReorderableListGroup>
+                {{this.error}}
+              </div>
+            {{/if}}
 
-      {{#if this.error}}
-        <div
-          class="alert alert-error admin-badge-groupings__error"
-          role="alert"
-        >
-          {{this.error}}
-        </div>
-      {{/if}}
-
-      <div class="admin-badge-groupings__actions">
-        <DButton
-          class="btn-default admin-badge-groupings__add"
-          @action={{this.add}}
-          @icon="plus"
-          @label="admin.new_navigation.badge_groupings.add"
-        />
-        <DButton
-          class="btn-primary admin-badge-groupings__save"
-          @action={{this.save}}
-          @disabled={{this.saveDisabled}}
-          @isLoading={{this.saving}}
-          @label="admin.badges.save"
-        />
-      </div>
+            <div class="admin-badge-groupings__actions">
+              <DButton
+                class="btn-default admin-badge-groupings__add"
+                @action={{this.add}}
+                @icon="plus"
+                @label="admin.new_navigation.badge_groupings.add"
+              />
+              <DButton
+                class="btn-primary admin-badge-groupings__save"
+                @action={{this.save}}
+                @disabled={{this.saveDisabled}}
+                @isLoading={{this.saving}}
+                @label="admin.new_navigation.badge_groupings.save"
+              />
+            </div>
+          {{/if}}
+        </:content>
+      </DFilterControls>
     </div>
   </template>
 }
