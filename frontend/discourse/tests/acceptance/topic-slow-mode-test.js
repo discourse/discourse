@@ -41,7 +41,14 @@ acceptance("Topic - Slow Mode - enabled", function (needs) {
 
       for (const [key, value] of Object.entries(topic2Overrides)) {
         if (key === "details") {
-          Object.assign(json.details, value);
+          for (const [detailKey, detailValue] of Object.entries(value)) {
+            // `undefined` mimics the server omitting a permission it doesn't grant
+            if (detailValue === undefined) {
+              delete json.details[detailKey];
+            } else {
+              json.details[detailKey] = detailValue;
+            }
+          }
         } else {
           json[key] = value;
         }
@@ -201,7 +208,7 @@ acceptance("Topic - Slow Mode - enabled", function (needs) {
       slow_mode_allowed_groups: [{ id: 12, name: "trust_level_2" }],
       slow_mode_notice: "<p>Moderators enabled slow mode.</p>",
       slow_mode_restricted: true,
-      details: { can_create_post: false },
+      details: { can_create_post: undefined },
     };
 
     await publishToMessageBus("/topic/2", { reload_topic: true });

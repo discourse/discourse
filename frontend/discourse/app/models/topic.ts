@@ -1426,7 +1426,13 @@ export default class Topic extends RestModel {
       () => {
         const keys = Object.keys(json);
         if (!json.view_hidden) {
-          this.details.updateFromJson(json.details);
+          // The serializer omits `can_create_post` when false; without this a
+          // live reload keeps a stale `true` and reply buttons stay visible.
+          this.details.updateFromJson(
+            json.details
+              ? { can_create_post: false, ...json.details }
+              : json.details
+          );
 
           removeValuesFromArray(keys, ["details", "post_stream"]);
 

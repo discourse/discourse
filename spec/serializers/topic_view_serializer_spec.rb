@@ -451,7 +451,7 @@ RSpec.describe TopicViewSerializer do
       expect(member_json[:slow_mode_notice]).to include("<strong>carefully</strong>")
       expect(member_json).not_to have_key(:slow_mode_notice_raw)
       expect(member_json[:slow_mode_restricted]).to eq(true)
-      expect(member_json[:details][:can_create_post]).to eq(false)
+      expect(member_json[:details]).not_to have_key(:can_create_post)
 
       admin_json = serialize_topic(slow_topic, admin)
       expect(admin_json[:slow_mode_allowed_groups]).to contain_exactly(
