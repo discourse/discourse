@@ -32,7 +32,7 @@ describe "Admin dashboard Support section" do
   end
 
   it "shows support analytics for the community's support topics" do
-    dashboard.visit
+    dashboard.visit.scroll_to_section("support")
 
     expect(support).to have_section
     expect(support).to have_headline(
@@ -62,7 +62,7 @@ describe "Admin dashboard Support section" do
     fab!(:moderator)
 
     it "saves an admin's category selection when the picker closes, and persists it across a refresh" do
-      dashboard.visit
+      dashboard.visit.scroll_to_section("support")
       expect(support).to have_category_filter
       expect(support).to have_no_selected_category(support_category)
 
@@ -72,7 +72,7 @@ describe "Admin dashboard Support section" do
       support.expand_category_filter
       expect(support).to have_selected_category(support_category)
 
-      dashboard.visit
+      dashboard.visit.scroll_to_section("support")
 
       support.expand_category_filter
       expect(support).to have_selected_category(support_category)
@@ -81,7 +81,7 @@ describe "Admin dashboard Support section" do
     it "shows the parent category next to a selected support sub-category in the filter" do
       support_subcategory = Fabricate(:support_category, parent_category: support_category)
 
-      dashboard.visit
+      dashboard.visit.scroll_to_section("support")
       support.select_category(support_subcategory)
       support.close_category_filter
 
@@ -92,11 +92,11 @@ describe "Admin dashboard Support section" do
     it "does not persist a moderator's category selection" do
       sign_in(moderator)
 
-      dashboard.visit
+      dashboard.visit.scroll_to_section("support")
       support.select_category(support_category)
       support.close_category_filter
 
-      dashboard.visit
+      dashboard.visit.scroll_to_section("support")
       support.expand_category_filter
 
       expect(support).to have_no_selected_category(support_category)

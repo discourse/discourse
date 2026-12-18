@@ -1,14 +1,20 @@
 import Component from "@glimmer/component";
-import { concat } from "@ember/helper";
+import { tracked } from "@glimmer/tracking";
+import { concat, get } from "@ember/helper";
+import { action } from "@ember/object";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import AdminReportStackedChart from "discourse/admin/components/admin-report-stacked-chart";
 import DashboardSection from "discourse/admin/components/dashboard/section";
 import { countryFlag, countryName } from "discourse/admin/lib/format-country";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
+import { ajax } from "discourse/lib/ajax";
 import { formatMinutesSeconds } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
+import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
+import dLoadingSpinner from "discourse/ui-kit/helpers/d-loading-spinner";
 import I18n, { i18n } from "discourse-i18n";
 
 const PERIOD_COPY_KEYS = {
@@ -29,6 +35,205 @@ const PERIOD_COPY_KEYS = {
   },
 };
 
+function formatHeadlineCount(value) {
+  if (value >= 1_000_000) {
+    const formatted = I18n.toNumber(value / 1_000_000, { precision: 1 });
+    return `${formatted.replace(/[,.]0$/, "")}M`;
+  }
+
+  if (value >= 1_000) {
+    return `${I18n.toNumber(Math.round(value / 1_000), { precision: 0 })}k`;
+  }
+
+  return I18n.toNumber(value, { precision: 0 });
+}
+
+class TrafficCard extends Component {
+  get title() {
+    return i18n(`${this.translationKey}.title`);
+  }
+
+  get translationKey() {
+    return `admin.dashboard.site_traffic.${this.args.card.id}`;
+  }
+
+  <template>
+    <div
+      aria-busy={{if @loading "true" "false"}}
+      class="db-section__row-block db-traffic__card"
+      data-card-id={{@card.id}}
+    >
+      <h3 class="db-section__row-block-title">
+        <LinkTo
+          @model={{@card.report}}
+          @query={{@query}}
+          @route="adminReports.show"
+        >
+          {{this.title}}
+        </LinkTo>
+        {{#if (and @loading @result.rows (not @result.error))}}
+          <span
+            aria-label={{i18n
+              "admin.dashboard.loading_section"
+              section=this.title
+            }}
+            role="status"
+          >{{dLoadingSpinner size="small"}}</span>
+        {{/if}}
+      </h3>
+      {{#if (or @failed (and @result.error (not @loading)))}}
+        <div>
+          <p class="db-traffic__list-error" role="alert">
+            {{i18n (concat this.translationKey ".error")}}
+          </p>
+          <DButton
+            class="btn-default btn-small"
+            @action={{@retry}}
+            @label="admin.dashboard.retry_section"
+          />
+        </div>
+      {{else if @result.rows.length}}
+        <ul class="db-traffic__list">
+          {{#each @result.rows as |row|}}
+            <li
+              class="db-traffic__list-row"
+              data-test-country-code={{row.country_code}}
+            >
+              {{#if (eq @card.id "top_countries")}}
+                <span
+                  class="db-traffic__name"
+                  title={{countryName row.country_code}}
+                >
+                  <span aria-hidden="true">{{countryFlag
+                      row.country_code
+                    }}</span>
+                  <span class="db-traffic__label">{{countryName
+                      row.country_code
+                    }}</span>
+                </span>
+              {{else if (eq @card.id "top_referrers")}}
+                <a
+                  class="db-traffic__link"
+                  href={{concat "https://" row.normalized_referrer}}
+                  rel="noopener noreferrer nofollow ugc"
+                  target="_blank"
+                  title={{row.normalized_referrer}}
+                >
+                  <span
+                    class="db-traffic__label"
+                  >{{row.normalized_referrer}}</span>
+                </a>
+              {{else}}
+                <a
+                  class="db-traffic__link"
+                  href={{getURL row.entry_url}}
+                  title={{row.entry_url}}
+                >
+                  <span class="db-traffic__label">{{row.entry_url}}</span>
+                </a>
+              {{/if}}
+              <span class="db-traffic__metric">
+                <span class="db-traffic__percent">{{row.percent}}%</span>
+                <span class="db-traffic__count">({{formatHeadlineCount
+                    row.count
+                  }})</span>
+              </span>
+            </li>
+          {{/each}}
+        </ul>
+      {{else if (or (not @result) @result.error)}}
+        <div
+          aria-label={{i18n
+            "admin.dashboard.loading_section"
+            section=this.title
+          }}
+          class="db-traffic__list-shell"
+          role="status"
+        >
+          {{dLoadingSpinner}}
+        </div>
+      {{else}}
+        <p class="db-traffic__list-empty">{{i18n
+            (concat this.translationKey ".empty")
+          }}</p>
+      {{/if}}
+    </div>
+  </template>
+}
+
+class TrafficCards extends Component {
+  @tracked results = {};
+  @tracked failed = false;
+  @tracked loading = false;
+
+  #lastQuery;
+  #request;
+
+  constructor() {
+    super(...arguments);
+    this.load();
+  }
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.#request?.abort();
+    this.#request = null;
+  }
+
+  @action
+  loadIfDatesChanged() {
+    const { start_date, end_date } = this.args.query;
+    if (
+      start_date !== this.#lastQuery.start_date ||
+      end_date !== this.#lastQuery.end_date
+    ) {
+      this.load();
+    }
+  }
+
+  @action
+  async load() {
+    this.#lastQuery = this.args.query;
+    this.failed = false;
+    this.#request?.abort();
+    const request = ajax("/admin/dashboard/sections/traffic/cards.json", {
+      data: this.#lastQuery,
+    });
+    this.#request = request;
+    this.loading = true;
+    try {
+      const result = await request;
+      if (request === this.#request) {
+        this.results = result;
+      }
+    } catch {
+      if (request === this.#request) {
+        this.failed = true;
+      }
+    } finally {
+      if (request === this.#request) {
+        this.#request = null;
+        this.loading = false;
+      }
+    }
+  }
+
+  <template>
+    <div class="db-section__row" {{didUpdate this.loadIfDatesChanged @query}}>
+      {{#each @cards key="id" as |card|}}
+        <TrafficCard
+          @card={{card}}
+          @failed={{this.failed}}
+          @loading={{this.loading}}
+          @query={{@query}}
+          @result={{get this.results card.id}}
+          @retry={{this.load}}
+        />
+      {{/each}}
+    </div>
+  </template>
+}
+
 export default class DashboardTraffic extends Component {
   @service currentUser;
   @service siteSettings;
@@ -40,7 +245,7 @@ export default class DashboardTraffic extends Component {
   }
 
   get headlineCount() {
-    return this.formatHeadlineCount(this.browserPageviews);
+    return formatHeadlineCount(this.browserPageviews);
   }
 
   get headlineText() {
@@ -167,19 +372,6 @@ export default class DashboardTraffic extends Component {
     return this.currentUser.admin && !this.siteSettings.use_legacy_pageviews;
   }
 
-  formatHeadlineCount(value) {
-    if (value >= 1_000_000) {
-      const formatted = I18n.toNumber(value / 1_000_000, { precision: 1 });
-      return `${formatted.replace(/[,.]0$/, "")}M`;
-    }
-
-    if (value >= 1_000) {
-      return `${I18n.toNumber(Math.round(value / 1_000), { precision: 0 })}k`;
-    }
-
-    return I18n.toNumber(value, { precision: 0 });
-  }
-
   formatTrendPercent(value) {
     const precision = value < 1 ? 1 : 0;
     return `${I18n.toNumber(value, { precision })}%`;
@@ -252,7 +444,7 @@ export default class DashboardTraffic extends Component {
       @startDate={{@startDate}}
       @title={{i18n "admin.dashboard.sections.traffic.title"}}
     >
-      <div class="db-traffic {{if @loading 'is-loading'}}">
+      <div class="db-traffic">
         <div class="db-section__subheader">
           <div class="db-section__subintro">
             <h3>
@@ -387,277 +579,50 @@ export default class DashboardTraffic extends Component {
           {{/if}}
         </div>
 
-        {{#if @fetchError}}
-          <div class="db-section__traffic-chart">
-            <div class="db-section__traffic-chart-message" role="alert">
-              {{i18n "admin.dashboard.site_traffic.fetch_error"}}
-            </div>
-          </div>
-        {{else if @traffic}}
-          <div class="db-section__traffic-chart">
-            <AdminReportStackedChart
-              class="db-section__traffic-chart-canvas"
-              @model={{this.chartModel}}
-              @options={{this.chartOptions}}
-            />
-          </div>
-          <div class="db-section__footer">
+        <div class="db-section__traffic-chart">
+          <AdminReportStackedChart
+            class="db-section__traffic-chart-canvas"
+            @model={{this.chartModel}}
+            @options={{this.chartOptions}}
+          />
+        </div>
+        <div class="db-section__footer">
 
-            <a
-              class="db-traffic__learn-more"
-              href="https://meta.discourse.org/t/improving-how-we-detect-and-flag-likely-crawlers-in-your-traffic-data/409316/9"
-              rel="noopener noreferrer"
-              target="_blank"
+          <a
+            class="db-traffic__learn-more"
+            href="https://meta.discourse.org/t/improving-how-we-detect-and-flag-likely-crawlers-in-your-traffic-data/409316/9"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {{dIcon "up-right-from-square"}}
+            {{i18n "admin.dashboard.site_traffic.crawler_learn_more"}}
+          </a>
+
+          {{#if this.showTrafficExplorerLink}}
+            <LinkTo
+              class="db-traffic__see-details"
+              @query={{this.explorerQuery}}
+              @route="adminSiteTraffic"
             >
-              {{dIcon "up-right-from-square"}}
-              {{i18n "admin.dashboard.site_traffic.crawler_learn_more"}}
-            </a>
-
-            {{#if this.showTrafficExplorerLink}}
-              <LinkTo
-                class="db-traffic__see-details"
-                @query={{this.explorerQuery}}
-                @route="adminSiteTraffic"
-              >
-                {{i18n "admin.dashboard.site_traffic.see_details"}}
-              </LinkTo>
-            {{else}}
-              <LinkTo
-                class="db-traffic__see-details"
-                @model="site_traffic"
-                @query={{hash
-                  start_date=this.reportQuery.start_date
-                  end_date=this.reportQuery.end_date
-                }}
-                @route="adminReports.show"
-              >
-                {{i18n "admin.dashboard.site_traffic.see_details"}}
-              </LinkTo>
-            {{/if}}
-          </div>
-        {{else}}
-          <div class="db-section__traffic-chart">
-            <div class="db-section__traffic-chart-shell"></div>
-          </div>
-        {{/if}}
-
-        {{#unless @fetchError}}
-          {{#if @traffic}}
-            {{#if
-              (or
-                @traffic.top_countries
-                @traffic.top_referrers
-                @traffic.top_entry_urls
-              )
-            }}
-              <div class="db-section__row">
-                <div class="db-section__row-block">
-                  <h3 class="db-section__row-block-title">
-                    <LinkTo
-                      @model="top_referrers_by_browser_pageviews"
-                      @query={{hash
-                        start_date=this.reportQuery.start_date
-                        end_date=this.reportQuery.end_date
-                      }}
-                      @route="adminReports.show"
-                    >
-                      {{i18n
-                        "admin.dashboard.site_traffic.top_referrers.title"
-                      }}
-                      <span aria-hidden="true" class="db-link-arrow">
-                        {{dIcon "arrow-right"}}
-                      </span>
-                    </LinkTo>
-                  </h3>
-                  {{#if @traffic.top_referrers.error}}
-                    <p class="db-traffic__list-error" role="status">
-                      {{i18n
-                        "admin.dashboard.site_traffic.top_referrers.error"
-                      }}
-                    </p>
-                  {{else if @traffic.top_referrers.rows.length}}
-                    <ul class="db-traffic__list">
-                      {{#each @traffic.top_referrers.rows as |row|}}
-                        <li class="db-traffic__list-row">
-                          <a
-                            class="db-traffic__link"
-                            href={{concat "https://" row.normalized_referrer}}
-                            rel="noopener noreferrer nofollow ugc"
-                            target="_blank"
-                            title={{row.normalized_referrer}}
-                          >
-                            <span class="db-traffic__label">
-                              {{row.normalized_referrer}}
-                            </span>
-                          </a>
-                          <span class="db-traffic__metric">
-                            <span class="db-traffic__percent">
-                              {{row.percent}}%
-                            </span>
-                            <span class="db-traffic__count">
-                              ({{this.formatHeadlineCount row.count}})
-                            </span>
-                          </span>
-                        </li>
-                      {{/each}}
-                    </ul>
-                  {{else}}
-                    <p class="db-traffic__list-empty">
-                      {{i18n
-                        "admin.dashboard.site_traffic.top_referrers.empty"
-                      }}
-                    </p>
-                  {{/if}}
-                </div>
-
-                {{#if @traffic.top_entry_urls}}
-                  <div class="db-section__row-block">
-                    <h3 class="db-section__row-block-title">
-                      <LinkTo
-                        @model="top_entry_urls"
-                        @query={{hash
-                          start_date=this.reportQuery.start_date
-                          end_date=this.reportQuery.end_date
-                        }}
-                        @route="adminReports.show"
-                      >
-                        {{i18n
-                          "admin.dashboard.site_traffic.top_entry_urls.title"
-                        }}
-                        <span aria-hidden="true" class="db-link-arrow">
-                          {{dIcon "arrow-right"}}
-                        </span>
-                      </LinkTo>
-                    </h3>
-
-                    {{#if @traffic.top_entry_urls.error}}
-                      <p class="db-traffic__list-error" role="status">
-                        {{i18n
-                          "admin.dashboard.site_traffic.top_entry_urls.error"
-                        }}
-                      </p>
-                    {{else if @traffic.top_entry_urls.rows.length}}
-                      <ul class="db-traffic__list">
-                        {{#each @traffic.top_entry_urls.rows as |row|}}
-                          <li class="db-traffic__list-row">
-                            <a
-                              class="db-traffic__link"
-                              href={{getURL row.entry_url}}
-                              title={{row.entry_url}}
-                            >
-                              <span class="db-traffic__label">
-                                {{row.entry_url}}
-                              </span>
-                            </a>
-                            <span class="db-traffic__metric">
-                              <span class="db-traffic__percent">
-                                {{row.percent}}%
-                              </span>
-                              <span class="db-traffic__count">
-                                ({{this.formatHeadlineCount row.count}})
-                              </span>
-                            </span>
-                          </li>
-                        {{/each}}
-                      </ul>
-                    {{else}}
-                      <p class="db-traffic__list-empty">
-                        {{i18n
-                          "admin.dashboard.site_traffic.top_entry_urls.empty"
-                        }}
-                      </p>
-                    {{/if}}
-                  </div>
-                {{/if}}
-
-                <div class="db-section__row-block">
-                  <h3 class="db-section__row-block-title">
-                    <LinkTo
-                      @model="top_countries_by_browser_pageviews"
-                      @query={{hash
-                        start_date=this.reportQuery.start_date
-                        end_date=this.reportQuery.end_date
-                      }}
-                      @route="adminReports.show"
-                    >
-                      {{i18n
-                        "admin.dashboard.site_traffic.top_countries.title"
-                      }}
-                      <span aria-hidden="true" class="db-link-arrow">
-                        {{dIcon "arrow-right"}}
-                      </span>
-                    </LinkTo>
-                  </h3>
-                  {{#if @traffic.top_countries.error}}
-                    <p class="db-traffic__list-error" role="status">
-                      {{i18n
-                        "admin.dashboard.site_traffic.top_countries.error"
-                      }}
-                    </p>
-                  {{else if @traffic.top_countries.rows.length}}
-                    <ul class="db-traffic__list">
-                      {{#each @traffic.top_countries.rows as |row|}}
-                        <li
-                          class="db-traffic__list-row"
-                          data-test-country-code={{row.country_code}}
-                        >
-                          <span
-                            class="db-traffic__name"
-                            title={{countryName row.country_code}}
-                          >
-                            <span aria-hidden="true">
-                              {{countryFlag row.country_code}}
-                            </span>
-                            <span class="db-traffic__label">
-                              {{countryName row.country_code}}
-                            </span>
-                          </span>
-                          <span class="db-traffic__metric">
-                            <span class="db-traffic__percent">
-                              {{row.percent}}%
-                            </span>
-                            <span class="db-traffic__count">
-                              ({{this.formatHeadlineCount row.count}})
-                            </span>
-                          </span>
-                        </li>
-                      {{/each}}
-                    </ul>
-                  {{else}}
-                    <p class="db-traffic__list-empty">
-                      {{i18n
-                        "admin.dashboard.site_traffic.top_countries.empty"
-                      }}
-                    </p>
-                  {{/if}}
-                </div>
-              </div>
-            {{/if}}
+              {{i18n "admin.dashboard.site_traffic.see_details"}}
+            </LinkTo>
           {{else}}
-            <div class="db-section__row">
-              <div class="db-section__row-block">
-                <h3 class="db-section__row-block-title">
-                  {{i18n "admin.dashboard.site_traffic.top_referrers.title"}}
-                </h3>
-                <div class="db-traffic__list-shell"></div>
-              </div>
-              {{#if this.currentUser.admin}}
-                <div class="db-section__row-block">
-                  <h3 class="db-section__row-block-title">
-                    {{i18n "admin.dashboard.site_traffic.top_entry_urls.title"}}
-                  </h3>
-                  <div class="db-traffic__list-shell"></div>
-                </div>
-              {{/if}}
-              <div class="db-section__row-block">
-                <h3 class="db-section__row-block-title">
-                  {{i18n "admin.dashboard.site_traffic.top_countries.title"}}
-                </h3>
-                <div class="db-traffic__list-shell"></div>
-              </div>
-            </div>
+            <LinkTo
+              class="db-traffic__see-details"
+              @model="site_traffic"
+              @query={{hash
+                start_date=this.reportQuery.start_date
+                end_date=this.reportQuery.end_date
+              }}
+              @route="adminReports.show"
+            >
+              {{i18n "admin.dashboard.site_traffic.see_details"}}
+            </LinkTo>
           {{/if}}
-        {{/unless}}
+        </div>
+        {{#if @traffic.cards.length}}
+          <TrafficCards @cards={{@traffic.cards}} @query={{this.reportQuery}} />
+        {{/if}}
       </div>
     </DashboardSection>
   </template>

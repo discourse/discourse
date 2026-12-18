@@ -1,12 +1,15 @@
 .db-traffic {
-  --db-traffic-card-min-height: 12rem;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  transition: opacity 0.15s ease;
 
-  &.is-loading {
-    opacity: 0.55;
+  &__card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    // Reserve the five ranking rows and their gaps while the report loads.
+    grid-template-rows: auto minmax(calc(5lh + 4 * var(--space-2)), 1fr);
+    font-size: var(--font-down-1-rem);
   }
 
   &__trend {
@@ -22,6 +25,7 @@
   &__list {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
     column-gap: var(--space-4);
     row-gap: var(--space-2);
     list-style: none;
@@ -79,13 +83,8 @@
   }
 
   &__list-shell {
-    height: var(--db-traffic-card-min-height);
-    border-radius: var(--d-border-radius-large);
-    background: linear-gradient(
-      135deg,
-      var(--primary-very-low),
-      var(--primary-low)
-    );
+    display: grid;
+    place-items: center;
   }
 
   &__percent {
