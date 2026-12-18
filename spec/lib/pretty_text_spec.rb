@@ -2513,6 +2513,12 @@ HTML
     expect(expected).to be_same_dom(actual)
   end
 
+  it "does not use a close tag outside the enclosing link label" do
+    cooked = PrettyText.cook("[a [img]x b](http://example.com) [/img] c")
+    html = '<p><a href="http://example.com" rel="noopener nofollow ugc">a [img]x b</a> [/img] c</p>'
+    expect(cooked).to eq(html)
+  end
+
   it "supports email bbcode" do
     cooked = PrettyText.cook "[email]sam@sam.com[/email]"
     html = '<p><a href="mailto:sam@sam.com" data-bbcode="true">sam@sam.com</a></p>'
@@ -3283,7 +3289,7 @@ HTML
     end
 
     it "cooks many unclosed replace-style inline bbcode tags in roughly linear time" do
-      raw = "[code]" * 6000
+      raw = "[img]" * 8000 + "[/İ" * 8000
       expect(cook_duration(raw)).to be < 2
     end
 
@@ -3297,6 +3303,43 @@ HTML
 
     it "cooks a long line starting with a block bbcode tag in roughly linear time" do
       raw = "[excerpt]" + ("[x=" * 6_000) + (" a" * 6_000) + "]"
+      expect(cook_duration(raw)).to be < 2
+    end
+  end
+
+  describe "cooking adversarial inputs in roughly linear time" do
+    def cook_duration(raw)
+      PrettyText.cook("warm up the v8 context")
+      start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      PrettyText.cook(raw)
+      Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+    end
+
+    it "cooks a token-dense paragraph with watched words and emoji in roughly linear time" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "fun",
+        replacement: "times",
+      )
+
+      absent_raw = "a\n" * 16_000
+      expect(cook_duration(absent_raw)).to be < 2
+
+      present_raw = ("fun\n" * 8_000) + (":smile:\n" * 500)
+      expect(cook_duration(present_raw)).to be < 2
+
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "smile",
+        replacement: "https://example.com/",
+      )
+      expect(cook_duration(":smile: " * 2_000)).to be < 2
+    end
+
+    it "cooks a quote header with many username attributes in roughly linear time" do
+      raw = "[quote=\"a, #{(["username:x"] * 50_000).join(",")}\"]\nx\n[/quote]"
       expect(cook_duration(raw)).to be < 2
     end
   end
