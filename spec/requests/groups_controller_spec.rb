@@ -3922,6 +3922,21 @@ RSpec.describe GroupsController do
       expect(response.status).to eq(200)
       expect(response.parsed_body["available"]).to eq(true)
     end
+
+    it "rejects oversized and non-string group_name parameters" do
+      sign_in(Fabricate(:user))
+
+      get "/groups/check-name.json", params: { group_name: "a" * 50_000 }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["errors"]).to eq(
+        [I18n.t(:"user.username.long", count: User.username_length.end)],
+      )
+
+      get "/groups/check-name.json", params: { group_name: ["group"] }
+
+      expect(response.status).to eq(400)
+    end
   end
 
   describe "#permissions" do
