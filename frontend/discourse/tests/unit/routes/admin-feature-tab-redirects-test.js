@@ -76,8 +76,26 @@ const COVERED_PAGES = [
   "adminConfig.about",
   "adminConfig.adminWelcomeBanner",
   "adminConfig.fonts",
+  "adminConfig.mcp.access.index",
+  "adminConfig.mcp.activity",
+  "adminConfig.mcp.authorizations",
+  "adminConfig.mcp.capabilities",
+  "adminConfig.mcp.clients.index",
+  "adminConfig.mcp.index",
+  "adminConfig.mcp.settings",
   "adminCustomizeRobotsTxt",
 ];
+
+// A route's info with its parents', as the router builds it.
+function routeInfo(name) {
+  const parent = name.includes(".") && name.slice(0, name.lastIndexOf("."));
+  return {
+    name,
+    params: {},
+    queryParams: {},
+    parent: parent ? routeInfo(parent) : undefined,
+  };
+}
 
 // The tab a redirect's URL names.
 const tabOf = (url) => url.split("?")[0].split("/").slice(3);
@@ -101,7 +119,9 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
 
   test("their parent routes don't redirect", function (assert) {
     const parents = new Set(
-      REDIRECTS.map((name) => name.slice(0, name.lastIndexOf(".")))
+      [...REDIRECTS, ...COVERED_PAGES]
+        .filter((name) => name.includes("."))
+        .map((name) => name.slice(0, name.lastIndexOf(".")))
     );
     for (const name of parents) {
       const route = this.owner.lookup(`route:${name}`);
@@ -160,9 +180,30 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       const route = this.owner.lookup(`route:${name}`);
       const replaceWith = sinon.stub(route.router, "replaceWith");
 
-      route.beforeModel({ to: { name, params: {}, queryParams: {} } });
+      route.beforeModel({ to: routeInfo(name) });
 
       assert.true(tabExists(tabOf(replaceWith.firstCall.args[0])), name);
+      replaceWith.restore();
+    }
+  });
+
+  test("MCP server's lists open their own tabs", function (assert) {
+    const tabs = {
+      "adminConfig.mcp.index": "overview",
+      "adminConfig.mcp.access.index": "access",
+      "adminConfig.mcp.clients.index": "oauth-clients",
+    };
+    for (const [name, tab] of Object.entries(tabs)) {
+      const route = this.owner.lookup(`route:${name}`);
+      const replaceWith = sinon.stub(route.router, "replaceWith");
+
+      route.beforeModel({ to: routeInfo(name) });
+
+      assert.strictEqual(
+        replaceWith.firstCall.args[0],
+        `/admin/features/developers/mcp-server/${tab}`,
+        name
+      );
       replaceWith.restore();
     }
   });

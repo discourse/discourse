@@ -8532,6 +8532,8 @@ en:
               settings:
                 name: "Settings"
             mcp_server:
+              overview:
+                name: "Overview"
               capabilities:
                 name: "Capabilities"
               access:

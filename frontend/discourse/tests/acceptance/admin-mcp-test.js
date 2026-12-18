@@ -441,19 +441,19 @@ acceptance("Admin - MCP", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/settings",
-      "the settings route renders"
+      "/admin/features/developers/mcp-server/settings",
+      "the settings tab renders"
     );
 
-    await click(".admin-mcp-tabs__overview a");
+    await click(".admin-feature-item__tab[data-tab-id='overview'] a");
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp",
-      "the overview route is entered"
+      "/admin/features/developers/mcp-server/overview",
+      "the overview tab is entered"
     );
     assert
-      .dom("h2")
+      .dom(".admin-mcp .d-page-subheader h2")
       .hasText(
         i18n("admin.config.mcp.overview.title"),
         "the overview content renders"

@@ -233,6 +233,7 @@ const ADMIN_IA_FORMS = {
   },
   ...Object.fromEntries(
     [
+      "overview",
       "capabilities",
       "access",
       "oauth-clients",

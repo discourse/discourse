@@ -764,9 +764,12 @@ export const ADMIN_IA_SECTIONS = [
         currentHref: "/admin/site_settings/category/all_results?filter=mcp",
         tabs: [
           {
+            id: "overview",
+            route: "adminConfig.mcp.index",
+          },
+          {
             id: "capabilities",
             route: "adminConfig.mcp.capabilities",
-            covers: ["adminConfig.mcp.index"],
           },
           {
             id: "access",
