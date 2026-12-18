@@ -220,11 +220,13 @@
       background: none;
     }
 
-    &.active {
-      scale: 1.4;
+    &.active .emoji {
+      transform: scale(1.4);
     }
 
     .emoji {
+      padding: 0;
+      margin: 6px;
       width: 21px;
       height: 21px;
     }
