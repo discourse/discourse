@@ -2,7 +2,11 @@ import { render, waitFor } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureEmbedding from "discourse/admin/components/admin-feature-embedding";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import pretender, {
+  parsePostData,
+  response,
+} from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 
 module("Integration | Component | AdminFeatureEmbedding", function (hooks) {
   setupRenderingTest(hooks);
@@ -41,5 +45,24 @@ module("Integration | Component | AdminFeatureEmbedding", function (hooks) {
 
     assert.form().field("allowed_embed_selectors").hasValue("article");
     assert.dom(".admin-embedding__header-add-host").doesNotExist();
+  });
+
+  // parity: embedding.crawlers
+  test("saves today's crawler settings from the Crawlers tab", async function (assert) {
+    let saved;
+    pretender.put("/admin/customize/embedding", (request) => {
+      saved = parsePostData(request.requestBody).embedding;
+      return response({ embedding: { id: "default" } });
+    });
+
+    await render(
+      <template><AdminFeatureEmbedding @page="crawlers" /></template>
+    );
+    await waitFor(".admin-embedding form");
+    await formKit().field("blocked_embed_selectors").fillIn(".ad-unit");
+    await formKit().submit();
+
+    assert.strictEqual(saved.type, "crawlers");
+    assert.strictEqual(saved.blocked_embed_selectors, ".ad-unit");
   });
 });
