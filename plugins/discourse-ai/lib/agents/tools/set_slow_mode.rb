@@ -149,6 +149,10 @@ module DiscourseAi
               response =
                 error_response(I18n.t("discourse_ai.ai_bot.set_slow_mode.errors.not_allowed"))
             end
+            on_failed_policy(:can_edit_existing_rules) do
+              response =
+                error_response(I18n.t("discourse_ai.ai_bot.set_slow_mode.errors.not_allowed"))
+            end
             on_failed_policy(:allowed_groups_valid) do
               response =
                 error_response(

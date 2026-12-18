@@ -42,6 +42,7 @@ class Topic::SetSlowMode
 
   model :topic
   policy :can_moderate_topic
+  policy :can_edit_existing_rules
   model :allowed_groups, optional: true
   policy :allowed_groups_valid
 
@@ -62,6 +63,16 @@ class Topic::SetSlowMode
 
   def can_moderate_topic(guardian:, topic:)
     guardian.can_moderate?(topic)
+  end
+
+  # Non-staff moderators would silently drop allowed groups they can't see.
+  def can_edit_existing_rules(guardian:, topic:)
+    return true if guardian.is_staff?
+
+    group_ids = topic.topic_slow_mode&.allowed_group_ids
+    return true if group_ids.blank?
+
+    Group.visible_groups(guardian.user).where(id: group_ids).count == group_ids.size
   end
 
   def fetch_allowed_groups(guardian:, params:)

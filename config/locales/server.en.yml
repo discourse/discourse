@@ -930,6 +930,7 @@ en:
   slow_mode_enabled: "This topic is in slow mode. You can post again in %{time}."
   slow_mode:
     invalid_groups: "One or more selected groups could not be found."
+    staff_only_groups: "Slow mode on this topic is limited to groups you can't see. Ask staff to change it."
     restricted_groups: "Only members of %{groups} can reply while slow mode is on."
     restricted_certain_groups: "Only certain groups can reply while slow mode is on."
     groups_list:

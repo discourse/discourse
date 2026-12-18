@@ -61,6 +61,16 @@ RSpec.describe Topic::SetSlowMode do
       it { is_expected.to fail_a_policy(:allowed_groups_valid) }
     end
 
+    context "when a non-staff moderator edits rules that include a group they can't see" do
+      fab!(:acting_user) { Fabricate(:user, trust_level: TrustLevel[4]) }
+      fab!(:staff_group) { Fabricate(:group, visibility_level: Group.visibility_levels[:staff]) }
+      let(:allowed_group_ids) { [] }
+
+      before { TopicSlowMode.create!(topic:, allowed_group_ids: [staff_group.id]) }
+
+      it { is_expected.to fail_a_policy(:can_edit_existing_rules) }
+    end
+
     context "when enabling slow mode with groups, notice, and timer" do
       it "updates slow mode settings, cooks and sanitizes the notice, sets timer, logs details, and publishes reload" do
         messages =

@@ -1379,6 +1379,9 @@ class TopicsController < ApplicationController
       end
       on_model_not_found(:topic) { raise Discourse::NotFound }
       on_failed_policy(:can_moderate_topic) { raise Discourse::InvalidAccess }
+      on_failed_policy(:can_edit_existing_rules) do
+        render_json_error(I18n.t("slow_mode.staff_only_groups"), status: 403)
+      end
       on_failed_policy(:allowed_groups_valid) do
         render_json_error(I18n.t("slow_mode.invalid_groups"), status: 422)
       end
