@@ -6,6 +6,11 @@ class PushNotificationController < ApplicationController
   skip_before_action :preload_json
 
   def subscribe
+    # A tab can outlive its login and would otherwise act for whoever signed in since.
+    if params[:user_id].present? && params[:user_id].to_s != current_user.id.to_s
+      raise Discourse::InvalidAccess
+    end
+
     registered =
       with_authenticated_session do
         token_id = guardian.auth_token_id || raise(Discourse::InvalidAccess)

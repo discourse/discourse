@@ -78,7 +78,7 @@ function hasOtherServerKey(subscription, applicationServerKey) {
 async function createSubscription(
   pushManager,
   applicationServerKey,
-  { sendConfirmation, isWanted = () => true }
+  { sendConfirmation, userId, isWanted = () => true }
 ) {
   const subscription = await pushManager.subscribe({
     userVisibleOnly: true,
@@ -92,6 +92,7 @@ async function createSubscription(
       !isRevoked(subscription) &&
       (await sendSubscriptionToServer(subscription, {
         send_confirmation: sendConfirmation,
+        user_id: userId,
       })) &&
       isWanted();
   } finally {
@@ -144,6 +145,7 @@ async function restorePush(user, pushManager, applicationServerKey) {
       !hasOtherServerKey(subscription, applicationServerKey) &&
       (await sendSubscriptionToServer(subscription, {
         known_endpoint: subscription.endpoint,
+        user_id: user.id,
       }))
     ) {
       return true;
@@ -165,6 +167,7 @@ async function restorePush(user, pushManager, applicationServerKey) {
     await subscription?.unsubscribe();
     return await createSubscription(pushManager, applicationServerKey, {
       sendConfirmation: false,
+      userId: user.id,
       isWanted,
     });
   } catch (e) {

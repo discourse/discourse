@@ -177,6 +177,21 @@ module("Unit | Lib | push-notifications", function (hooks) {
     assert.strictEqual(keyValueStore.getItem(this.choiceKey), "subscribed");
   });
 
+  test("register names the user it acts for", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    this.pushManager.getSubscription.resolves(
+      fakeSubscription("https://push.example.com/expired")
+    );
+
+    await register(this.currentUser, VAPID_KEY);
+
+    const userId = String(this.currentUser.id);
+    assert.deepEqual(
+      this.subscribed.map((data) => data.user_id),
+      [userId, userId]
+    );
+  });
+
   test("register keeps a subscription the server knows", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "subscribed");
     const existing = fakeSubscription("https://push.example.com/existing");

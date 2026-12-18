@@ -313,6 +313,26 @@ RSpec.describe PushNotificationController do
       expect(existing.reload.parsed_data).to eq(subscription.deep_stringify_keys)
     end
 
+    it "refuses a tab left open by another user" do
+      post "/push_notifications/subscribe.json",
+           params: {
+             subscription: subscription,
+             user_id: Fabricate(:user).id,
+           }
+
+      expect(response.status).to eq(403)
+      expect(user.push_subscriptions).to be_empty
+
+      post "/push_notifications/subscribe.json",
+           params: {
+             subscription: subscription,
+             user_id: user.id,
+           }
+
+      expect(response.status).to eq(200)
+      expect(user.push_subscriptions.count).to eq(1)
+    end
+
     it "rate limits registering new subscriptions" do
       RateLimiter.enable
 
