@@ -27,6 +27,30 @@ RSpec.describe Jobs::RefreshAiTranslationProgressCache do
       expect(DiscourseAi::Translation::Progress.fetch[:status]).to eq("computing")
     end
 
+    it "refreshes on the slower cadence during the warm period after views go stale" do
+      SiteSetting.ai_translation_enabled = true
+      DiscourseAi::Translation::Progress.note_viewed
+      allow(DiscourseAi::Translation::Progress).to receive(:viewed_recently?).and_return(false)
+
+      described_class.new.execute({})
+
+      expect(DiscourseAi::Translation::Progress.fetch[:status]).to eq("ready")
+    end
+
+    it "skips the warm refresh until the slower interval has passed" do
+      SiteSetting.ai_translation_enabled = true
+      DiscourseAi::Translation::Progress.note_viewed
+      described_class.new.execute({})
+      first_cached_at = DiscourseAi::Translation::Progress.fetch[:cached_at]
+
+      allow(DiscourseAi::Translation::Progress).to receive(:viewed_recently?).and_return(false)
+      freeze_time 1.hour.from_now do
+        described_class.new.execute({})
+      end
+
+      expect(DiscourseAi::Translation::Progress.fetch[:cached_at]).to eq(first_cached_at)
+    end
+
     it "populates the overview and all four target detail caches when enabled" do
       SiteSetting.ai_translation_enabled = true
       DiscourseAi::Translation::Progress.note_viewed

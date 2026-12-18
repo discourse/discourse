@@ -298,5 +298,38 @@ describe DiscourseAi::Translation::Progress do
       expect(described_class.fetch_detail("category")[:status]).to eq("ready")
       expect(described_class.fetch_detail("tag")[:status]).to eq("ready")
     end
+
+    it "marks the slow refresh cadence so warm-period ticks can pace themselves" do
+      expect(described_class.slow_refresh_due?).to eq(true)
+
+      described_class.refresh_all
+
+      expect(described_class.slow_refresh_due?).to eq(false)
+      now = Time.now
+      freeze_time(now + described_class::SLOW_REFRESH_INTERVAL - 1.minute) do
+        expect(described_class.slow_refresh_due?).to eq(false)
+      end
+      freeze_time(now + described_class::SLOW_REFRESH_INTERVAL + 1.minute) do
+        expect(described_class.slow_refresh_due?).to eq(true)
+      end
+    end
+  end
+
+  describe "interest stamps" do
+    it "notes hot and warm interest on view" do
+      expect(described_class.viewed_recently?).to eq(false)
+      expect(described_class.interest_recent?).to eq(false)
+
+      described_class.note_viewed
+
+      expect(described_class.viewed_recently?).to eq(true)
+      expect(described_class.interest_recent?).to eq(true)
+    end
+
+    it "interest outlives the hot stamp" do
+      described_class.note_viewed
+      expect(Discourse.redis.ttl(DiscourseAi::Translation::Progress.send(:interest_key))).to be >
+        described_class::VIEW_TTL
+    end
   end
 end

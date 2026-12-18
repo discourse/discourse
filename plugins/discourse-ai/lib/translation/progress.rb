@@ -10,6 +10,8 @@ module DiscourseAi
       STALE_AFTER = 2.hours
       ENQUEUE_GUARD_TTL = 5.minutes
       VIEW_TTL = 24.hours
+      INTEREST_TTL = 7.days
+      SLOW_REFRESH_INTERVAL = 6.hours
       MUTEX_VALIDITY = 5.minutes
       STATEMENT_TIMEOUT_MS = 30_000
       TARGET_CLASSES = {
@@ -119,22 +121,40 @@ module DiscourseAi
             message: "Failed to refresh AI translation progress detail for #{target_type}",
           )
         end
+
+        mark_refreshed
       end
 
       def self.supported_target?(target_type)
         TARGET_CLASSES.key?(target_type)
       end
 
-      # Scheduled refreshes only run while someone has viewed the progress
-      # recently; the stamp expires so idle sites pay nothing.
+      # Scheduled refreshes decay with admin interest: fast for 24h after a
+      # view, a slow trickle for a week, then nothing until someone looks.
       def self.note_viewed
         Discourse.redis.set(view_key, "1", ex: VIEW_TTL.to_i)
+        Discourse.redis.set(interest_key, "1", ex: INTEREST_TTL.to_i)
       rescue Redis::BaseError
         nil
       end
 
       def self.viewed_recently?
         Discourse.redis.exists?(view_key)
+      end
+
+      def self.interest_recent?
+        Discourse.redis.exists?(interest_key)
+      end
+
+      def self.slow_refresh_due?
+        last = Discourse.redis.get(slow_refresh_key)
+        last.blank? || last.to_i <= SLOW_REFRESH_INTERVAL.ago.to_i
+      end
+
+      def self.mark_refreshed
+        Discourse.redis.set(slow_refresh_key, Time.now.to_i, ex: INTEREST_TTL.to_i)
+      rescue Redis::BaseError
+        nil
       end
 
       def self.cache_key
@@ -168,6 +188,14 @@ module DiscourseAi
 
       def self.view_key
         "discourse-ai:translation-progress:viewed"
+      end
+
+      def self.interest_key
+        "discourse-ai:translation-progress:interest"
+      end
+
+      def self.slow_refresh_key
+        "discourse-ai:translation-progress:slow-refreshed-at"
       end
 
       def self.mutex_key(key)
@@ -238,7 +266,9 @@ module DiscourseAi
                            :enqueue_refresh,
                            :clear_enqueue_guard,
                            :with_statement_timeout,
-                           :view_key
+                           :view_key,
+                           :interest_key,
+                           :slow_refresh_key
     end
   end
 end

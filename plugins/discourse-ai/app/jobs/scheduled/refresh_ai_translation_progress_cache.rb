@@ -8,9 +8,13 @@ module Jobs
 
     def execute(_args)
       return unless DiscourseAi::Translation.enabled?
-      return unless DiscourseAi::Translation::Progress.viewed_recently?
 
-      DiscourseAi::Translation::Progress.refresh_all
+      progress = DiscourseAi::Translation::Progress
+      refresh_now =
+        progress.viewed_recently? || (progress.interest_recent? && progress.slow_refresh_due?)
+      return unless refresh_now
+
+      progress.refresh_all
     end
   end
 end
