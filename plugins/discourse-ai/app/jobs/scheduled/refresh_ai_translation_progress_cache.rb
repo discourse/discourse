@@ -8,6 +8,7 @@ module Jobs
 
     def execute(_args)
       return unless DiscourseAi::Translation.enabled?
+      return unless DiscourseAi::Translation::Progress.viewed_recently?
 
       DiscourseAi::Translation::Progress.refresh_all
     end

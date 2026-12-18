@@ -19,8 +19,17 @@ RSpec.describe Jobs::RefreshAiTranslationProgressCache do
       expect(DiscourseAi::Translation::Progress.fetch[:status]).to eq("computing")
     end
 
+    it "skips the refresh when no one has viewed progress recently" do
+      SiteSetting.ai_translation_enabled = true
+
+      described_class.new.execute({})
+
+      expect(DiscourseAi::Translation::Progress.fetch[:status]).to eq("computing")
+    end
+
     it "populates the overview and all four target detail caches when enabled" do
       SiteSetting.ai_translation_enabled = true
+      DiscourseAi::Translation::Progress.note_viewed
 
       described_class.new.execute({})
 
@@ -41,6 +50,7 @@ RSpec.describe Jobs::RefreshAiTranslationProgressCache do
 
     it "leaves previously cached values intact when a refresh raises an error" do
       SiteSetting.ai_translation_enabled = true
+      DiscourseAi::Translation::Progress.note_viewed
       described_class.new.execute({})
       previous_overview = DiscourseAi::Translation::Progress.fetch
       previous_post_detail = DiscourseAi::Translation::Progress.fetch_detail("post")

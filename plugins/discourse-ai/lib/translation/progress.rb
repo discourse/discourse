@@ -9,6 +9,7 @@ module DiscourseAi
       DETAIL_CACHE_TTL = 24.hours
       STALE_AFTER = 2.hours
       ENQUEUE_GUARD_TTL = 5.minutes
+      VIEW_TTL = 24.hours
       MUTEX_VALIDITY = 5.minutes
       STATEMENT_TIMEOUT_MS = 30_000
       TARGET_CLASSES = {
@@ -20,6 +21,7 @@ module DiscourseAi
       TARGETS = TARGET_CLASSES.values.freeze
 
       def self.fetch
+        note_viewed
         key = cache_key
         cached = Discourse.cache.read(key)
         if cached
@@ -33,6 +35,7 @@ module DiscourseAi
 
       def self.fetch_detail(target_type)
         TARGET_CLASSES.fetch(target_type) { raise ArgumentError, target_type }
+        note_viewed
         key = detail_cache_key(target_type)
         cached = Discourse.cache.read(key)
         if cached
@@ -122,6 +125,18 @@ module DiscourseAi
         TARGET_CLASSES.key?(target_type)
       end
 
+      # Scheduled refreshes only run while someone has viewed the progress
+      # recently; the stamp expires so idle sites pay nothing.
+      def self.note_viewed
+        Discourse.redis.set(view_key, "1", ex: VIEW_TTL.to_i)
+      rescue Redis::BaseError
+        nil
+      end
+
+      def self.viewed_recently?
+        Discourse.redis.exists?(view_key)
+      end
+
       def self.cache_key
         [
           "discourse-ai",
@@ -149,6 +164,10 @@ module DiscourseAi
           SiteSetting.ai_translation_personal_messages,
           DiscourseAi::Translation.category_scope_cache_key,
         ]
+      end
+
+      def self.view_key
+        "discourse-ai:translation-progress:viewed"
       end
 
       def self.mutex_key(key)
@@ -218,7 +237,8 @@ module DiscourseAi
                            :stale?,
                            :enqueue_refresh,
                            :clear_enqueue_guard,
-                           :with_statement_timeout
+                           :with_statement_timeout,
+                           :view_key
     end
   end
 end
