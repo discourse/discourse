@@ -1,9 +1,5 @@
-<<<<<<< refs/backport/target
-import { textReplace } from "pretty-text/text-replace";
-import deprecated from "discourse/lib/deprecated";
-=======
 import { applyReplacements, textReplace } from "pretty-text/text-replace";
->>>>>>> refs/backport/source
+import deprecated from "discourse/lib/deprecated";
 import { cloneJSON } from "discourse/lib/object";
 import makeEngine, { cook } from "./engine";
 
