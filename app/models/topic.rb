@@ -311,6 +311,7 @@ class Topic < ActiveRecord::Base
   has_one :topic_embed, dependent: :destroy
   has_one :linked_topic, dependent: :destroy
   has_one :nested_topic, dependent: :destroy
+  has_one :topic_slow_mode, dependent: :delete
 
   belongs_to :image_upload, class_name: "Upload"
   belongs_to :og_image_upload, class_name: "Upload"
@@ -318,6 +319,11 @@ class Topic < ActiveRecord::Base
 
   after_update :clear_page_not_found_topics_cache, if: :access_became_restricted?
   after_save :regenerate_og_image
+  after_save :clear_slow_mode_settings,
+             if: -> do
+               saved_change_to_slow_mode_seconds? && slow_mode_seconds_before_last_save.to_i > 0 &&
+                 slow_mode_seconds.to_i <= 0
+             end
 
   # When we want to temporarily attach some data to a forum topic (usually before serialization)
   attr_accessor :user_data
@@ -502,6 +508,11 @@ class Topic < ActiveRecord::Base
     else
       clear_generated_og_image!
     end
+  end
+
+  def clear_slow_mode_settings
+    TopicSlowMode.where(topic_id: id).delete_all
+    association(:topic_slow_mode).reset
   end
 
   def self.regenerate_og_image_after_replies_change(topic_id, replies_count)
@@ -1761,6 +1772,7 @@ class Topic < ActiveRecord::Base
     options.merge!(user: by_user) unless TopicTimer.public_types[status_type]
     topic_timers.find_by(options)&.finish!(reason, by_user: by_user)
     @public_topic_timer = nil
+    @slow_mode_topic_timer = nil
     nil
   end
 
@@ -1863,6 +1875,8 @@ class Topic < ActiveRecord::Base
       else
         topic_timers << topic_timer
       end
+
+      @slow_mode_topic_timer = nil if status_type == TopicTimer.types[:clear_slow_mode]
 
       topic_timer
     end
