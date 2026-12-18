@@ -37,7 +37,8 @@ translate =
   else
     ->(_path, hunks) { hunks }
   end
-selection = map.select(changes, source:, translate:)
+css_source = TestImpact::Diff.css_source(merge_base, map.commit)
+selection = map.select(changes, source:, translate:, css_source:)
 puts selection.specs
 
 if selection.untested.any?

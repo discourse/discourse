@@ -186,4 +186,13 @@ p map.css_callers("app/assets/stylesheets/common/base/_topic-list.scss", 42)
 Only rules with mappings back to checked-out stylesheets contribute lines.
 Missing maps, inline styles and unobserved states leave gaps. Changed selectors,
 global styles and Sass variables can affect elements the previous rules never
-matched. These observations do not narrow CI selection.
+matched. Selection remains conservative by default.
+
+Set `TEST_IMPACT_CSS_SELECT=1` to try narrowing changes under
+`app/assets/stylesheets/common/`. This requires an identical base and recorded
+stylesheet, a mapped class selector and a mapping for every changed line.
+Only simple literal value replacements in the initial declarations of a class
+rule qualify. The selector keeps both sets of callers, whole-file readers and
+browser tests without any CSS observations. Insertions, deletions, Sass
+expressions and unverified edits retain broad selection. Use full runs for
+changes that may affect unobserved states.

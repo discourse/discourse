@@ -135,7 +135,6 @@ module TestImpact
       @data["commit"]
     end
 
-    # Observations only. A selector edit can match elements the old rule never matched.
     def css_callers(path, line)
       Array(@data.dig("css", path, line.to_s)).map { |id| @specs.fetch(id) }
     end
@@ -179,7 +178,12 @@ module TestImpact
     # settings and keys its hunks fall in. `translate` takes a recorded file
     # and hunks in the base's line numbers and returns them in the map's, for a
     # base other than the commit the map was recorded at (Diff.translator).
-    def select(changes, source: ->(_path) {}, translate: ->(_path, hunks) { hunks })
+    def select(
+      changes,
+      css_source: nil,
+      source: ->(_path) {},
+      translate: ->(_path, hunks) { hunks }
+    )
       ids = Set.new
       specs = Set.new
       unmapped = []
@@ -244,6 +248,11 @@ module TestImpact
         end
 
         file = old && @files[old]
+        if css_source && (callers = css_selection(change, css_source))
+          ids.merge(callers)
+          ids.merge(@indexes["reads"][path] || [])
+          next
+        end
         if STYLE.match?(path) || missing_browser_coverage?(path, file)
           paths.each do |name|
             ids.merge(@indexes["reads"][name] || [])
@@ -316,6 +325,58 @@ module TestImpact
     end
 
     private
+
+    # Only replace literal values in the leading declarations of an existing
+    # class rule. Insertions and new selectors can match previously unseen elements.
+    CSS_DECLARATION = /\A  ([a-z][a-z-]*): [a-zA-Z0-9.%# -]+;\z/
+    CSS_CLASS = /\A\.[a-zA-Z_][\w-]* \{\z/
+
+    def css_selection(change, css_source)
+      path = change.old_path
+      unless path && path == change.new_path && path.start_with?("app/assets/stylesheets/common/")
+        return
+      end
+      return unless change.replacements && change.hunks.any? && @data.dig("css", path)
+      lines = css_source.call(path)&.lines(chomp: true)
+      return unless lines
+      added = change.added.lines(chomp: true)
+      return unless added.size == change.hunks.sum { |first, last| last - first + 1 }
+
+      callers = Set.new
+      change.hunks.each do |first, last|
+        (first..last).each do |number|
+          selector = css_selector(lines, number, added.shift)
+          return nil unless selector
+
+          # Selector and declaration mappings can have different callers.
+          [selector, number].each do |line|
+            hits = @data["css"][path][line.to_s]
+            return nil if !hits || hits.empty?
+            callers.merge(hits)
+          end
+        end
+      end
+      callers.merge(unmeasured_browser_tests)
+    end
+
+    def css_selector(lines, number, replacement)
+      property = lines[number - 1]&.[](CSS_DECLARATION, 1)
+      return unless property && property == replacement[CSS_DECLARATION, 1]
+      selector = number - 1
+      selector -= 1 while selector.positive? && CSS_DECLARATION.match?(lines[selector - 1])
+      return unless selector.positive? && CSS_CLASS.match?(lines[selector - 1])
+      return if selector > 1 && lines[selector - 2].rstrip.end_with?(",")
+      selector
+    end
+
+    def unmeasured_browser_tests
+      @unmeasured_browser_tests ||=
+        begin
+          measured = Set.new
+          @data["css"].each_value { |lines| lines.each_value { |ids| measured.merge(ids) } }
+          plugin_tests(nil, browser: true).reject { |id| measured.include?(id) }
+        end
+    end
 
     def missing_browser_coverage?(path, file)
       return false unless BROWSER_SOURCE.match?(path) && JS_SOURCE.match?(path)
@@ -614,7 +675,7 @@ module TestImpact
   end
 
   module Diff
-    Change = Struct.new(:old_path, :new_path, :hunks, :added, keyword_init: true)
+    Change = Struct.new(:old_path, :new_path, :hunks, :added, :replacements, keyword_init: true)
 
     # `git diff -U0` output: each file's old path, new path (nil when added
     # or deleted), the old-side line range of each hunk and the added lines'
@@ -624,7 +685,13 @@ module TestImpact
       text.each_line(chomp: true) do |line|
         case line
         when %r{\Adiff --git a/(.+) b/(.+)\z}
-          changes << Change.new(old_path: $1, new_path: $2, hunks: [], added: +"")
+          changes << Change.new(
+            old_path: $1,
+            new_path: $2,
+            hunks: [],
+            added: +"",
+            replacements: true,
+          )
         when /\A\+/
           # Before the first hunk it's the +++ header.
           changes.last.added << line[1..] << "\n" if changes.last.hunks.any?
@@ -632,9 +699,10 @@ module TestImpact
           changes.last.old_path = nil
         when /\Adeleted file mode /
           changes.last.new_path = nil
-        when /\A@@ -(\d+)(?:,(\d+))? /
+        when /\A@@ -(\d+)(?:,(\d+))? [+]\d+(?:,(\d+))? /
           start = $1.to_i
           count = ($2 || "1").to_i
+          changes.last.replacements = false if count != ($3 || "1").to_i
           changes.last.hunks << (count == 0 ? [start, start + 1] : [start, start + count - 1])
         end
       end
@@ -652,6 +720,16 @@ module TestImpact
         IO.popen(["git", "show", "#{merge_base}:#{path}"], err: File::NULL, &:read)
       end
       [parse(diff), source, merge_base]
+    end
+
+    # A line translation cannot tell whether a selector changed since recording.
+    def self.css_source(base, commit)
+      return unless commit && ENV["TEST_IMPACT_CSS_SELECT"] == "1"
+      lambda do |path|
+        next unless system("git", "diff", "--quiet", base, commit, "--", path, err: File::NULL)
+        text = IO.popen(["git", "show", "#{base}:#{path}"], err: File::NULL, &:read)
+        text if $?.success?
+      end
     end
 
     # For Map#select: moves hunks in `from`'s line numbers to `to`'s, through

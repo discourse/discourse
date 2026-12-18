@@ -134,6 +134,70 @@ RSpec.describe TestImpact::Map do
     DIFF
   end
 
+  describe "opt-in CSS selection" do
+    let(:path) { "app/assets/stylesheets/common/base/list.scss" }
+    let(:source) { ".list {\n  display: flex;\n  gap: 1em;\n  color: red;\n}\n" }
+    let(:tests) do
+      %w[
+        spec/system/list_spec.rb
+        plugins/one/test/list-test.gjs
+        spec/system/unmeasured_spec.rb
+        spec/system/other_spec.rb
+        spec/reader_spec.rb
+      ]
+    end
+    let(:map) do
+      described_class.new(
+        "specs" => tests,
+        "files" => {
+        },
+        "reads" => {
+          path => [4],
+        },
+        "css" => {
+          path => {
+            "1" => [0],
+            "3" => [1],
+            "10" => [3],
+          },
+        },
+      )
+    end
+    let(:patch) { "@@ -3 +3 @@\n-  gap: 1em;\n+  gap: 2em;" }
+
+    def selected(hunks, text = source)
+      changes = TestImpact::Diff.parse(diff(path, hunks))
+      map.select(changes, css_source: ->(_) { text }).specs
+    end
+
+    it "unions rule and declaration callers with unmeasured tests and file readers" do
+      expect(selected(patch)).to match_array(tests - ["spec/system/other_spec.rb"])
+    end
+
+    it "keeps broad coverage without opt-in or a verified base stylesheet" do
+      expect(map.select(TestImpact::Diff.parse(diff(path, patch))).specs).to match_array(tests)
+      expect(selected(patch, nil)).to match_array(tests)
+    end
+
+    it "falls back for edits to selectors, property names, variables and global rules" do
+      expect(selected("@@ -1 +1 @@\n-.list {\n+.items {")).to match_array(tests)
+      expect(selected(patch.sub("+  gap:", "+  margin:"))).to match_array(tests)
+      expect(selected(patch.sub("2em", "$space"))).to match_array(tests)
+      expect(selected(patch, source.sub(".list", ":root"))).to match_array(tests)
+      expect(
+        selected(patch, source.sub(".list", "*,\n.list").sub("  display: flex;\n", "")),
+      ).to match_array(tests)
+    end
+
+    it "falls back for insertions, deletions and partially observed hunks" do
+      expect(selected("@@ -2,0 +3 @@\n+  gap: 1em;")).to match_array(tests)
+      expect(selected("@@ -3 +2,0 @@\n-  gap: 1em;")).to match_array(tests)
+      expect(selected(patch + "\n@@ -4 +4 @@\n-  color: red;\n+  color: blue;")).to match_array(
+        tests,
+      )
+    end
+  end
+
   describe "browser and plugin dependencies" do
     let(:map) do
       Dir.mktmpdir("test-impact") do |dir|
