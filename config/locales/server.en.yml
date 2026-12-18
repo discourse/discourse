@@ -3407,6 +3407,7 @@ en:
     results_page: "Search results for '%{term}'"
     audio: "[audio]"
     video: "[video]"
+    term_too_long: "Your search query is too long. Please shorten it and try again."
 
   posts_filter:
     description:
