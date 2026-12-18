@@ -1,10 +1,5 @@
-import Route from "@ember/routing/route";
-import { service } from "@ember/service";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminBackupsIndexRoute extends Route {
-  @service adminBackups;
-
-  model() {
-    return this.adminBackups.loadBackups();
-  }
+export default class AdminBackupsIndexRoute extends FeatureTabRedirectRoute {
+  featureTab = ["advanced", "backups", "backups"];
 }

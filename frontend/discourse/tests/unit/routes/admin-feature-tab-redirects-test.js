@@ -7,6 +7,9 @@ import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-ro
 const REDIRECTS = [
   "adminApiKeys.index",
   "adminApiKeys.settings",
+  "admin.backups.index",
+  "admin.backups.logs",
+  "admin.backups.settings",
   "adminBadges.index",
   "adminEmail.advancedTest",
   "adminEmail.previewDigest",
@@ -48,7 +51,9 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
   });
 
   test("their parent routes don't redirect", function (assert) {
-    const parents = new Set(REDIRECTS.map((name) => name.split(".")[0]));
+    const parents = new Set(
+      REDIRECTS.map((name) => name.slice(0, name.lastIndexOf(".")))
+    );
     for (const name of parents) {
       const route = this.owner.lookup(`route:${name}`);
       assert.false(route instanceof FeatureTabRedirectRoute, name);
