@@ -32,8 +32,8 @@ RSpec.describe WatchedWord do
     expect(w.errors[:word]).to be_present
   end
 
-  describe "wildcard budget" do
-    it "rejects new words with too many inner wildcards for JS actions" do
+  describe "inner wildcard limit" do
+    it "rejects new replace, link, and censor words with too many inner wildcards" do
       %i[replace link censor].each do |action|
         word =
           Fabricate.build(
@@ -48,7 +48,7 @@ RSpec.describe WatchedWord do
       end
     end
 
-    it "allows up to the inner wildcard budget plus leading and trailing wildcards" do
+    it "allows up to two inner wildcards plus leading and trailing wildcards" do
       %i[replace link censor].each do |action|
         word =
           Fabricate.build(
@@ -62,7 +62,7 @@ RSpec.describe WatchedWord do
       end
     end
 
-    it "does not limit Ruby-only actions" do
+    it "does not limit block, flag, silence, or require_approval actions" do
       %i[block flag silence require_approval].each do |action|
         word =
           Fabricate.build(
@@ -88,22 +88,40 @@ RSpec.describe WatchedWord do
       expect(word).to be_valid
     end
 
-    it "keeps a word saved before the budget editable" do
-      word =
+    it "keeps existing words with more than two inner wildcards editable" do
+      link_word =
         Fabricate.build(
           :watched_word,
           word: "*a*a*a*a*a*b",
           action: described_class.actions[:link],
           replacement: "https://example.com/",
         )
-      word.save!(validate: false)
+      link_word.save!(validate: false)
 
-      word.replacement = "https://meta.discourse.org/"
-      expect(word).to be_valid
-      expect(word.save).to eq(true)
+      link_word.replacement = "https://meta.discourse.org/"
+      expect(link_word).to be_valid
+      expect(link_word.save).to eq(true)
+
+      replace_word =
+        Fabricate.build(
+          :watched_word,
+          word: "*b*b*b*b*b*c",
+          action: described_class.actions[:replace],
+          replacement: "fudge",
+        )
+      replace_word.save!(validate: false)
+
+      updated =
+        described_class.create_or_update_word(
+          word: replace_word.word,
+          action_key: "replace",
+          replacement: "sugar",
+        )
+      expect(updated).to be_valid
+      expect(updated.reload.replacement).to eq("sugar")
     end
 
-    it "rejects changing a word to one above the budget" do
+    it "rejects updating a word to exceed the inner wildcard limit" do
       word =
         Fabricate(
           :watched_word,
@@ -117,7 +135,7 @@ RSpec.describe WatchedWord do
       expect(word.errors[:word]).to be_present
     end
 
-    it "rejects moving an existing over-budget word from a Ruby-only action to a JS action" do
+    it "rejects moving an existing word with too many inner wildcards to replace, link, or censor" do
       word = Fabricate(:watched_word, word: "*a*a*a*a*a*b", action: described_class.actions[:block])
 
       %i[replace link censor].each do |action|
@@ -132,27 +150,6 @@ RSpec.describe WatchedWord do
         expect(updated.errors[:word]).to be_present
         expect(word.reload.action).to eq(described_class.actions[:block])
       end
-    end
-
-    it "keeps editing the replacement of a legacy over-budget JS word possible" do
-      word =
-        Fabricate.build(
-          :watched_word,
-          word: "*a*a*a*a*a*b",
-          action: described_class.actions[:replace],
-          replacement: "fudge",
-        )
-      word.save!(validate: false)
-
-      updated =
-        described_class.create_or_update_word(
-          word: word.word,
-          action_key: "replace",
-          replacement: "sugar",
-        )
-
-      expect(updated).to be_valid
-      expect(updated.reload.replacement).to eq("sugar")
     end
   end
 

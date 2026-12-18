@@ -431,7 +431,7 @@ module("Integration | Component | ProsemirrorEditor", function (hooks) {
     };
     const toggleRichEditor = () => {};
 
-    const value = `[a]: /u "${"x".repeat(9_998)}"\n[credit]: /credit\n\n${"[a] ".repeat(10)}\n\n[Writer][credit]`;
+    const value = `[a]: /u "${"x".repeat(9_998)}"\n[credit]: /credit\n\n${"[a] ".repeat(10)}\n\n[credit]\n\n[Writer][credit]`;
 
     await render(
       <template>

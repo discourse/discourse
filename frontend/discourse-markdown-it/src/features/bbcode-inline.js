@@ -233,6 +233,7 @@ export function setup(helper) {
 
         let url = tagInfo.attrs["_default"];
         let referenceDerived = false;
+        let referenceLabel = null;
 
         if (!url) {
           // try to find the actual url in the tokens
@@ -247,8 +248,9 @@ export function setup(helper) {
                 }
               }
               if (url) {
+                referenceLabel = token.meta?.label ?? null;
                 referenceDerived = Boolean(
-                  token.meta?.label || token.meta?.referenceDerived
+                  referenceLabel || token.meta?.referenceDerived
                 );
                 break;
               }
@@ -291,7 +293,9 @@ export function setup(helper) {
           token.content = "";
           token.nesting = 1;
           if (referenceDerived) {
-            token.meta = { referenceDerived: true };
+            token.meta = referenceLabel
+              ? { referenceDerived: true, label: referenceLabel }
+              : { referenceDerived: true };
           }
         }
 

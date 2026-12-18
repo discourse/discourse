@@ -54,7 +54,7 @@ module("Integration | Component | WatchedWordUploader", function (hooks) {
       .trigger("upload-mixin:watched-word-uploader:add-files", words);
   });
 
-  test("does not overwrite an already visible dialog on upload completion", async function (assert) {
+  test("keeps an existing error dialog visible when the upload finishes", async function (assert) {
     const dialog = getOwner(this).lookup("service:dialog");
     dialog.show = true;
     sinon.stub(dialog, "alert");
