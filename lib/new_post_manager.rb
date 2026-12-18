@@ -160,7 +160,10 @@ class NewPostManager
     post =
       Post.new(raw: manager.args[:raw], topic: visible_topic(manager.user, manager.args[:topic_id]))
     post.user = manager.user
-    validator.validate(post)
+    if !PostValidator.skips_content_validation?(post)
+      validator.post_body_validator(post)
+      validator.unique_post_validator(post)
+    end
 
     if post.errors[:raw].present?
       result = NewPostResult.new(:created_post, false)
