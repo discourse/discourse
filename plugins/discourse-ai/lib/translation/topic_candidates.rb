@@ -4,80 +4,7 @@ module DiscourseAi
   module Translation
     class TopicCandidates < BaseCandidates
       def self.progress_summary
-        eligible_topics_sql = progress_eligible_topics_sql
-
-        sql = <<~SQL
-          WITH supported(base) AS MATERIALIZED (
-            SELECT DISTINCT split_part(lower(replace(locale, '-', '_')), '_', 1)
-            FROM unnest(string_to_array(:supported_locales, '|')) configured(locale)
-            WHERE locale IS NOT NULL AND locale <> ''
-          ),
-          supported_count AS (
-            SELECT COUNT(*)::bigint AS total
-            FROM supported
-          ),
-          eligible_topics AS MATERIALIZED (
-            SELECT candidates.id,
-                   candidates.locale,
-                   split_part(
-                     lower(replace(candidates.locale, '-', '_')), '_', 1
-                   ) AS source_base,
-                   CASE
-                     WHEN candidates.locale IS NULL THEN NULL
-                     WHEN src.base IS NOT NULL THEN sc.total - 1
-                     ELSE sc.total
-                   END AS required_count
-            FROM (#{eligible_topics_sql}) candidates
-            CROSS JOIN supported_count sc
-            LEFT JOIN supported src
-              ON src.base = split_part(
-                lower(replace(candidates.locale, '-', '_')), '_', 1
-              )
-          ),
-          fully_localized_topics AS (
-            SELECT et.id
-            FROM eligible_topics et
-            JOIN topic_localizations tl
-              ON tl.topic_id = et.id
-            JOIN supported s
-              ON s.base = split_part(
-                lower(replace(tl.locale, '-', '_')), '_', 1
-              )
-            WHERE et.required_count > 0
-              AND s.base <> et.source_base
-            GROUP BY et.id, et.required_count
-            HAVING COUNT(DISTINCT s.base) >= et.required_count
-          )
-          SELECT
-            (SELECT COUNT(*)::bigint FROM eligible_topics) AS total_count,
-            (
-              (
-                SELECT COUNT(*)::bigint
-                FROM eligible_topics
-                CROSS JOIN supported_count sc
-                WHERE sc.total > 0 AND required_count = 0
-              ) +
-              (SELECT COUNT(*)::bigint FROM fully_localized_topics)
-            )::bigint AS translated_count,
-            (
-              SELECT COUNT(*)::bigint
-              FROM eligible_topics
-              WHERE locale IS NULL
-            ) AS needs_language_detection_count
-        SQL
-
-        result =
-          DB.query(
-            sql,
-            supported_locales: SiteSetting.content_localization_supported_locales.to_s,
-          ).first
-
-        {
-          target_type: "topic",
-          total_count: result.total_count,
-          translated_count: result.translated_count,
-          needs_language_detection_count: result.needs_language_detection_count,
-        }
+        summarize_progress("topic", progress_eligible_topics_sql)
       end
 
       def self.progress_details
@@ -203,6 +130,11 @@ module DiscourseAi
       # all topics that are eligible for translation based on site settings,
       # including those without locale detected yet.
       def self.get
+        regular, banners = eligible_scopes
+        regular.or(banners)
+      end
+
+      def self.eligible_scopes
         backfill_start_at = DiscourseAi::Translation.backfill_start_at
         topics =
           (
@@ -240,9 +172,7 @@ module DiscourseAi
 
         # Always include banner topics regardless of age or category filters
         banner_topics = Topic.where(archetype: Archetype.banner, deleted_at: nil)
-        topics = topics.or(banner_topics)
-
-        topics
+        [topics, banner_topics]
       end
 
       def self.calculate_completion_per_locale(locale)
@@ -270,45 +200,12 @@ module DiscourseAi
       end
 
       def self.progress_eligible_topics_sql
-        backfill_start_at = DiscourseAi::Translation.backfill_start_at
-        main_topics =
-          (
-            if backfill_start_at
-              Topic.where("topics.created_at >= ?", backfill_start_at)
-            else
-              Topic.none
-            end
-          ).where(deleted_at: nil)
-        main_topics =
-          main_topics.where(
-            "topics.user_id > 0",
-          ) unless SiteSetting.ai_translation_include_bot_content
-
-        category_condition, category_params =
-          DiscourseAi::Translation.category_scope_condition(category_column: "topics.category_id")
-        main_topics =
-          main_topics.where(
-            "topics.archetype = :pm OR (#{category_condition})",
-            category_params.merge(pm: Archetype.private_message),
-          )
-
-        case SiteSetting.ai_translation_personal_messages
-        when "group"
-          main_topics =
-            main_topics.where(
-              "topics.archetype != :pm OR topics.id IN (SELECT topic_id FROM topic_allowed_groups)",
-              pm: Archetype.private_message,
-            )
-        when "none", nil
-          main_topics = main_topics.where.not(archetype: Archetype.private_message)
-        end
-
-        banner_topics = Topic.where(archetype: Archetype.banner, deleted_at: nil)
-        "(#{main_topics.select("topics.id, topics.locale").to_sql}) UNION " \
-          "(#{banner_topics.select("topics.id, topics.locale").to_sql})"
+        eligible_scopes
+          .map { |scope| "(#{scope.select("topics.id, topics.locale").to_sql})" }
+          .join(" UNION ")
       end
 
-      private_class_method :progress_eligible_topics_sql
+      private_class_method :eligible_scopes, :progress_eligible_topics_sql
     end
   end
 end

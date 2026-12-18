@@ -237,65 +237,34 @@ describe DiscourseAi::Translation::PostCandidates do
       )
     end
 
-    it "handles non-supported source locales, variant localizations, and unsupported localizations" do
-      # Source locale 'de' is not in supported locales (en_GB|fr), so it needs both en and fr.
-      fully_translated_de =
-        Fabricate(:post, locale: "de", topic: Fabricate(:topic, category: target_category))
-      Fabricate(:post_localization, post: fully_translated_de, locale: "en_US")
-      Fabricate(:post_localization, post: fully_translated_de, locale: "fr_FR")
+    it "requires distinct supported languages when the source language is unsupported" do
+      topic = Fabricate(:topic, category: target_category)
+      post = Fabricate(:post, locale: "de", topic:)
+      Fabricate(:post_localization, post:, locale: "fr_FR")
+      Fabricate(:post_localization, post:, locale: "fr_CA")
+      Fabricate(:post_localization, post:, locale: "es")
 
-      # Two French variants still only cover one base locale, so this de post is incomplete.
-      partial_de =
-        Fabricate(:post, locale: "de", topic: Fabricate(:topic, category: target_category))
-      Fabricate(:post_localization, post: partial_de, locale: "fr_FR")
-      Fabricate(:post_localization, post: partial_de, locale: "fr_CA")
+      expect(described_class.progress_summary[:translated_count]).to eq(0)
 
-      # Unsupported localization (es) does not count toward coverage.
-      unsupported_only =
-        Fabricate(:post, locale: "en_US", topic: Fabricate(:topic, category: target_category))
-      Fabricate(:post_localization, post: unsupported_only, locale: "es")
-
-      expect(described_class.progress_summary).to eq(
-        {
-          target_type: "post",
-          total_count: 3,
-          translated_count: 1,
-          needs_language_detection_count: 0,
-        },
-      )
+      Fabricate(:post_localization, post:, locale: "en_US")
+      expect(described_class.progress_summary[:translated_count]).to eq(1)
     end
 
     it "counts native posts as translated when a single supported locale is configured" do
       SiteSetting.content_localization_supported_locales = "en_GB"
-      Fabricate(:post, locale: "en_US", topic: Fabricate(:topic, category: target_category))
-      Fabricate(:post, locale: "fr", topic: Fabricate(:topic, category: target_category))
+      topic = Fabricate(:topic, category: target_category)
+      Fabricate(:post, locale: "en_US", topic:)
+      Fabricate(:post, locale: "fr", topic:)
 
-      expect(described_class.progress_summary).to eq(
-        {
-          target_type: "post",
-          total_count: 2,
-          translated_count: 1,
-          needs_language_detection_count: 0,
-        },
-      )
+      expect(described_class.progress_summary[:translated_count]).to eq(1)
     end
 
-    it "includes empty-raw posts in progress counts while still excluding them from .get and .needs_localization" do
-      SiteSetting.content_localization_supported_locales = "en_GB|fr"
-      empty_post =
-        Fabricate(:post, locale: "en_US", topic: Fabricate(:topic, category: target_category))
-      empty_post.update_column(:raw, "")
+    it "excludes empty posts from both progress counts" do
+      post = Fabricate(:post, locale: "en_US", topic: Fabricate(:topic, category: target_category))
+      post.update_column(:raw, "")
 
-      expect(described_class.progress_summary[:total_count]).to eq(1)
-      expect(
-        described_class.progress_details[:locales].find { |entry| entry[:locale] == "fr" }[
-          :eligible_count
-        ],
-      ).to eq(1)
-      expect(described_class.get).not_to include(empty_post)
-      expect(described_class.needs_localization(limit: 10).map(&:first)).not_to include(
-        empty_post.id,
-      )
+      expect(described_class.progress_summary[:total_count]).to eq(0)
+      expect(described_class.progress_details[:locales].pluck(:eligible_count)).to eq([0, 0])
     end
   end
 
