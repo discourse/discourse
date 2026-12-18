@@ -354,7 +354,7 @@ class NewPostManager
       Post.new(raw: raw, topic_id: @args[:topic_id], acting_user: @args[:acting_user] || @user)
     return if !PostValidator.raw_exceeds_max_length?(probe_post)
 
-    StrippedLengthValidator.validate(probe_post, :raw, raw, 0..SiteSetting.max_post_length)
+    PostValidator.new.stripped_length(probe_post)
     result = NewPostResult.new(:created_post, false)
     result.check_errors_from(probe_post)
     result

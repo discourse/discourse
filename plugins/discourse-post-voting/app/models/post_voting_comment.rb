@@ -30,6 +30,10 @@ class PostVotingComment < ActiveRecord::Base
 
   MARKDOWN_IT_RULES = %w[emphasis backticks linkify link]
 
+  def self.raw_exceeds_max_length?(raw)
+    raw.to_s.length > SiteSetting.post_voting_comment_max_raw_length
+  end
+
   def self.cook(raw)
     raw.gsub!(/(\n)+/, " ")
     PrettyText.cook(raw, features_override: MARKDOWN_FEATURES, markdown_it_rules: MARKDOWN_IT_RULES)
@@ -51,7 +55,7 @@ class PostVotingComment < ActiveRecord::Base
   end
 
   def raw_exceeds_max_length?
-    raw.to_s.length > SiteSetting.post_voting_comment_max_raw_length
+    self.class.raw_exceeds_max_length?(raw)
   end
 
   def ensure_can_comment
