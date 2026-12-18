@@ -5,6 +5,7 @@ describe GroupMemberAdder do
   fab!(:owner, :user)
   fab!(:user)
   fab!(:user_1, :user)
+  fab!(:inviting_owner) { Fabricate(:user, trust_level: TrustLevel[2], refresh_auto_groups: true) }
   fab!(:group)
 
   before { group.add_owner(owner) }
@@ -44,6 +45,31 @@ describe GroupMemberAdder do
       expect {
         described_class.add(user.guardian, group, usernames: user_1.username)
       }.to raise_error(Discourse::InvalidAccess)
+    end
+
+    it "invites unknown addresses without re-adding a member removed during a silenced request" do
+      group.add_owner(inviting_owner)
+      inviting_owner.update!(silenced_till: 1.year.from_now)
+
+      group.add(user)
+      stale_members = group.users.where(id: user.id).load
+      group.remove(user)
+      group.users.stubs(:where).with(id: [user.id]).returns(stale_members)
+
+      result =
+        described_class.add(
+          inviting_owner.guardian,
+          group,
+          usernames: user.username,
+          emails: "newcomer@example.com",
+          notify_users: true,
+        )
+
+      expect(group.reload.users).not_to include(user)
+      expect(result[:emails]).to eq(["newcomer@example.com"])
+      expect(
+        Invite.find_by(email: "newcomer@example.com", invited_by: inviting_owner),
+      ).to be_present
     end
 
     it "refuses when every selected user is already a member" do

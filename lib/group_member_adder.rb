@@ -73,7 +73,11 @@ class GroupMemberAdder
     end
 
     unique_users = users.uniq
-    added_user_ids = add_users(unique_users).to_set
+    if notify? && guardian.is_silenced? && unique_users.size > already_in_group.size
+      raise Discourse::InvalidAccess
+    end
+
+    added_user_ids = (notify? && guardian.is_silenced? ? [] : add_users(unique_users)).to_set
     added_users, skipped_users = unique_users.partition { |user| added_user_ids.include?(user.id) }
     invite_emails.each do |email|
       Invite.generate(guardian.user, email:, group_ids: [group.id], skip_email: skip_invite_email?)
