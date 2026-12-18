@@ -96,7 +96,7 @@ de:
         help: "Thema mir selbst zuordnen"
       assign_mailer:
         never: "Nie"
-        different_users: "Nur wenn die zuordnende Person und die zugeordnete Person unterschiedliche Benutzer sind"
+        different_users: "Nur wenn die Zuweisung durch jemand anderen erfolgt"
         always: "Immer"
       reminders_frequency:
         description: "Intervall für das Erhalten von Erinnerungen an zugeordnete Themen"
@@ -113,6 +113,8 @@ de:
               assignable_levels:
                 title: "Wer kann für diese Gruppe Zuordnungen vornehmen"
     user:
+      email_level_when_assigned:
+        label: "Sende mir eine E-Mail, wenn mir ein Thema oder Beitrag zugewiesen wird"
       notification_level_when_assigned:
         label: "Bei Zuordnung"
         watch_topic: "Thema beobachten"

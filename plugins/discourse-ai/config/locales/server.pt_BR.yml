@@ -447,18 +447,33 @@ pt_BR:
         create_category: "Criar categoria"
         create_tag: "Criar tag"
         delete_category: "Excluir categoria"
+        get_review_queue_count: "Contar itens da fila de revisão"
+        get_reviewable: "Obter item da fila de revisão"
+        get_post_revision: "Obter revisão da postagem"
+        get_user_moderation_summary: "Obter resumo de moderação do(a) usuário(a)"
         edit_category: "Atualizar categoria"
         edit_tag: "Atualizar tag"
         find_category: "Encontrar categorias"
         get_category: "Obter configurações da categoria"
+        get_user: "Obter usuário(a)"
+        get_user_summary: "Obter resumo do(a) usuário(a)"
+        list_user_posts: "Listar postagens de usuários"
         get_setup_guide: "Obter guia de configuração do site"
         get_source_version: "Obter versão do código-fonte"
         read_source: "Ler código-fonte"
         search_source: "Pesquisar código-fonte"
+        list_webhooks: "Listar webhooks"
+        get_webhook: "Obter webhook"
+        list_webhook_deliveries: "Listar entregas de webhook"
         list_authoring_guides: "Listar guias de criação"
         read_authoring_guide: "Ler guia de criação"
+        list_themes: "Listar temas"
+        get_theme: "Obter tema"
         list_categories: "Listar categorias"
+        get_post_replies: "Obter respostas da postagem"
         get_topic_view_stats: "Obter estatísticas de visualização do tópico"
+        list_latest_posts: "Listar postagens mais recentes"
+        list_topics: "Listar tópicos"
         list_tags: "Listar etiquetas"
         set_category_permissions: "Definir permissões da categoria"
       presets:
@@ -534,8 +549,10 @@ pt_BR:
         repeated_tool_list_cursor: "O servidor MCP repetiu um cursor de paginação da lista de ferramentas."
         failure_limit: "Falhas repetidas do MCP interromperam novas chamadas nesta rodada. Explique o erro e o trabalho não concluído; não afirme que houve sucesso nem tente novamente."
         oauth_authorization_required: "É necessária a autorização OAuth antes que este servidor MCP possa ser usado. Conecte-o a %{issuer} pela interface de administração."
+        oauth_authorization_server_changed: "O servidor de autorização OAuth mudou de %{previous_issuer} para %{discovered_issuer}. Desconecte este servidor MCP e revise as credenciais do cliente OAuth antes de se conectar ao novo servidor de autorização."
         oauth_discovery_failed: "Não foi possível descobrir os detalhes de autorização OAuth para este servidor MCP."
         oauth_discovery_failed_with_status: "A descoberta do OAuth falhou com o status %{status}."
+        oauth_discovery_missing: "Os endpoints de autorização OAuth estão ausentes. Reconecte este servidor MCP."
         oauth_not_configured: "O OAuth não está configurado para este servidor MCP."
         oauth_refresh_token_missing: "O token de atualização do OAuth está ausente. Reconecte este servidor MCP."
         oauth_save_before_connect: "Salve o servidor MCP antes de testar a conexão OAuth."
@@ -1036,10 +1053,34 @@ pt_BR:
           max_invocations:
             name: "Máximo de invocações"
             description: "Número máximo de vezes que esta ferramenta pode ser executada durante um turno do agente; deixe em branco para não ter limite"
+        discourse_get_post_replies:
+          read_private:
+            name: "Ler conteúdo privado"
+            description: "Incluir respostas que a pessoa solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
+        discourse_get_user:
+          read_private:
+            name: "Ler conteúdo privado"
+            description: "Incluir perfis que a pessoa solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
+        discourse_get_user_summary:
+          read_private:
+            name: "Ler conteúdo privado"
+            description: "Incluir atividades que a pessoa solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
+        discourse_list_user_posts:
+          read_private:
+            name: "Ler conteúdo privado"
+            description: "Incluir postagens que a pessoa solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
         discourse_get_topic_view_stats:
           read_private:
             name: "Ler conteúdo privado"
             description: "Incluir contagens de visualizações de tópicos que a pessoa solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
+        discourse_list_latest_posts:
+          read_private:
+            name: "Ler conteúdo privado"
+            description: "Incluir postagens de categorias que a pessoa solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
+        discourse_topic_list:
+          read_private:
+            name: "Ler conteúdo privado"
+            description: "Incluir tópicos que a pessoa solicitante pode ver. O agente pode usar resultados privados em conversas compartilhadas."
         search:
           search_private:
             name: "Pesquisa de conteúdo privado"
@@ -1082,6 +1123,8 @@ pt_BR:
         theme_app_handoff: "Verificando como criar temas com um app de IA"
         connect_ai_app: "Verificando como conectar seu app de IA"
         install_popular_theme: "Instalar tema"
+        discourse_list_themes: "Listar temas"
+        discourse_get_theme: "Obter tema"
         enable_mcp_theme_access: "Permitir que apps de IA criem temas"
         load_discourse_website_page: "Carregar página do site do Discourse"
         read_artifact: "Ler um artefato da Web"
@@ -1119,7 +1162,14 @@ pt_BR:
         set_slow_mode: "Definir modo lento"
         move_posts: "Mover postagens"
         grant_badge: "Conceder emblema"
+        discourse_get_user: "Obter usuário(a)"
+        discourse_get_user_summary: "Obter resumo do(a) usuário(a)"
+        discourse_list_user_posts: "Listar postagens do(a) usuário(a)"
         list_reviewables: "Listar fila de revisão"
+        discourse_get_review_queue_count: "Contar fila de revisão"
+        discourse_get_reviewable: "Obter item da fila de revisão"
+        discourse_get_post_revision: "Obter revisão da postagem"
+        discourse_get_user_moderation_summary: "Obter resumo de moderação do(a) usuário(a)"
         perform_reviewable_action: "Ação na fila de revisão"
         add_reviewable_note: "Adicionar nota à fila de revisão"
         assign: "Atribuir tópico"
@@ -1133,7 +1183,10 @@ pt_BR:
         google: "Pesquisar no Google"
         read: "Ler tópico"
         read_post: "Ler postagem"
+        discourse_get_post_replies: "Obter respostas da postagem"
         discourse_get_topic_view_stats: "Obter estatísticas de visualização de tópicos"
+        discourse_list_latest_posts: "Listar últimas postagens"
+        discourse_topic_list: "Listar tópicos"
         setting_context: "Procurar contexto de configuração do site"
         schema: "Procurar esquema de banco de dados"
         search_settings: "Pesquisando configurações do site"
@@ -1145,6 +1198,9 @@ pt_BR:
         discourse_source_version: "Obter versão do código-fonte"
         discourse_read_source: "Ler código-fonte"
         discourse_search_source: "Pesquisar código-fonte"
+        discourse_list_webhooks: "Listar webhooks"
+        discourse_get_webhook: "Obter webhook"
+        discourse_list_webhook_events: "Listar entregas de webhook"
         discourse_list_authoring_guides: "Listar guias de criação"
         discourse_read_authoring_guide: "Ler guia de criação"
         change_site_setting: "Alterar configuração do site"
@@ -1166,6 +1222,8 @@ pt_BR:
         theme_app_handoff: "Explicar como criar temas com um app de IA por meio do servidor MCP"
         connect_ai_app: "Explicar como conectar seu próprio app de IA a este site pelo servidor MCP"
         install_popular_theme: "Instalar um tema pronto mantido pelo Discourse sem publicá-lo"
+        discourse_list_themes: "Listar os temas e componentes do tema deste site"
+        discourse_get_theme: "Ler o código, as configurações e as traduções de um tema"
         enable_mcp_theme_access: "Permitir que apps de IA criem temas por meio do servidor MCP"
         load_discourse_website_page: "Carregar uma página específica do site oficial do Discourse"
         read_artifact: "Ler artefato da web usando o Bot de IA"
@@ -1200,10 +1258,17 @@ pt_BR:
         delete_category: "Excluir uma categoria vazia"
         change_topic_category: "Mover um tópico para outra categoria"
         set_topic_timer: "Definir um temporizador em um tópico para fechá-lo, reabri-lo, excluí-lo ou promovê-lo"
-        set_slow_mode: "Ativar ou desativar o modo lento em um tópico"
+        set_slow_mode: "Ativar ou desativar o modo lento em um tópico, opcionalmente limitando quem pode responder e exibindo um aviso"
         move_posts: "Mover postagens para um tópico novo ou existente"
         grant_badge: "Conceder um emblema a um(a) usuário(a)"
+        discourse_get_user: "Ler o perfil de um(a) usuário(a)"
+        discourse_get_user_summary: "Ler o resumo de atividades de um(a) usuário(a)"
+        discourse_list_user_posts: "Listar os tópicos e respostas de um(a) usuário(a)"
         list_reviewables: "Listar itens pendentes na fila de revisão, com filtragem opcional"
+        discourse_get_review_queue_count: "Contar os itens pendentes na fila de revisão"
+        discourse_get_reviewable: "Ler um item da fila de revisão"
+        discourse_get_post_revision: "Ler uma revisão de uma postagem"
+        discourse_get_user_moderation_summary: "Ler o histórico de moderação de um(a) usuário(a)"
         perform_reviewable_action: "Realizar uma ação em um item da fila de revisão"
         add_reviewable_note: "Adicionar uma nota a um item da fila de revisão"
         assign: "Atribuir ou cancelar a atribuição de um tópico a um(a) usuário(a) ou grupo"
@@ -1219,7 +1284,10 @@ pt_BR:
         google: "Pesquisar uma consulta no Google"
         read: "Ler tópico público no fórum"
         read_post: "Ler uma postagem específica no fórum"
+        discourse_get_post_replies: "Obter as respostas a uma postagem ou as postagens às quais ela responde"
         discourse_get_topic_view_stats: "Obter contagens diárias de visualizações de um tópico"
+        discourse_list_latest_posts: "Listar as postagens mais recentes no fórum"
+        discourse_topic_list: "Listar os tópicos mais recentes do fórum"
         setting_context: "Procurar contexto de configuração do site"
         schema: "Procurar esquema de banco de dados"
         search_settings: "Pesquisar configurações do site"
@@ -1231,6 +1299,9 @@ pt_BR:
         discourse_source_version: "Informar a versão do Discourse e a revisão do Git deste site"
         discourse_read_source: "Ler um arquivo de código-fonte no checkout do Discourse deste site"
         discourse_search_source: "Encontrar texto nos arquivos de código-fonte do Discourse deste site"
+        discourse_list_webhooks: "Listar os webhooks deste site"
+        discourse_get_webhook: "Ler um dos webhooks deste site"
+        discourse_list_webhook_events: "Listar as entregas recentes de um webhook"
         discourse_list_authoring_guides: "Listar as habilidades de criação e os guias para desenvolvedores do site"
         discourse_read_authoring_guide: "Ler uma habilidade de criação ou um guia para desenvolvedores"
         change_site_setting: "Alterar o valor de uma configuração do site"
@@ -1280,14 +1351,24 @@ pt_BR:
         set_slow_mode: "Definindo modo lento no tópico %{topic_id} (%{slow_mode_seconds} s)"
         move_posts: "Movendo postagens %{post_ids} do tópico %{topic_id}"
         grant_badge: "Concedendo emblema \"%{badge_name}\" a %{username}"
+        discourse_get_user: "Leu o perfil de %{username}"
+        discourse_get_user_summary: "Leu o resumo de atividades de %{username}"
+        discourse_list_user_posts: "Listou as postagens de %{username}"
         list_reviewables: "Listando itens da fila de revisão (tipo: %{type})"
+        discourse_get_review_queue_count: "Fila de revisão contada"
+        discourse_get_reviewable: "Item %{reviewable_id} da fila de revisão lido"
+        discourse_get_post_revision: "Revisão da postagem %{post_id} lida"
+        discourse_get_user_moderation_summary: "Histórico de moderação de %{username} lido"
         perform_reviewable_action: "Executando %{action} no item revisável %{reviewable_id}"
         add_reviewable_note: "Adicionando nota ao item revisável %{reviewable_id}"
         assign: "Atribuindo tópico %{topic_id} (atribuído: %{assigned})"
         mark_as_solved: "Marcando postagem %{post_id} como resolvida (resolvida: %{solved})"
         read: "Lendo: <a href='%{url}'>%{title}</a>"
         read_post: "Lendo postagem: <a href='%{url}'>%{title}</a>"
+        discourse_get_post_replies: "Respostas em torno da postagem %{post_id} obtidas"
         discourse_get_topic_view_stats: "Contagens diárias de visualizações obtidas para o tópico %{topic_id}"
+        discourse_list_latest_posts: "Listou as postagens mais recentes"
+        discourse_topic_list: "Listou os tópicos mais recentes"
         time: "A hora em %{timezone} é %{time}"
         summarize: "Resumo de <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Definir o resumo curto final do tópico"
@@ -1336,8 +1417,13 @@ pt_BR:
         discourse_source_version: "Verificou a versão do Discourse do site"
         discourse_read_source: "Leu o arquivo de código-fonte %{path}"
         discourse_search_source: "Pesquisou \"%{query}\" no código-fonte"
+        discourse_list_webhooks: "Listou os webhooks do site"
+        discourse_get_webhook: "Leu o webhook %{webhook_id}"
+        discourse_list_webhook_events: "Listou as entregas do webhook %{webhook_id}"
         discourse_list_authoring_guides: "Listou os guias de criação"
         discourse_read_authoring_guide: "Leu o guia de criação %{path}"
+        discourse_list_themes: "Listou os temas do site"
+        discourse_get_theme: "Ler tema %{theme_id}"
         list_upcoming_changes: "Listando alterações previstas"
         list_mcp_activity:
           one: "Listando a atividade dos seus agentes de IA do último dia"
@@ -1513,6 +1599,9 @@ pt_BR:
           not_found: "Tópico não encontrado."
           not_allowed: "Você não tem permissão para definir o modo lento neste tópico."
           no_reason: "É necessário informar um motivo para definir o modo lento."
+          invalid_groups: "Grupos desconhecidos ou indisponíveis: %{groups}."
+          invalid_duration: "A duração em horas deve ser um número inteiro positivo."
+          failed: "Falha ao atualizar o modo lento."
         success: "Modo lento atualizado com sucesso."
       move_posts:
         errors:
@@ -1547,6 +1636,9 @@ pt_BR:
           no_reason: "É necessário informar um motivo para marcar ou desmarcar uma postagem como solucionada."
           action_failed: "Falha ao atualizar o status de solução."
         success: "Status de solução atualizado com sucesso."
+      review_queue:
+        errors:
+          not_allowed: "Estas informações de revisão não estão disponíveis para o(a) solicitante."
       list_reviewables:
         errors:
           not_allowed: "Você não tem permissão para visualizar a fila de revisão"
@@ -1590,6 +1682,8 @@ pt_BR:
       list_mcp_activity:
         errors:
           not_allowed: "Apenas administradores podem visualizar a atividade de agentes de IA."
+      mcp_tool:
+        invalid_arguments: "Os argumentos da ferramenta não são válidos: %{problems}"
       get_setup_guide:
         errors:
           not_allowed: "Somente administradores podem ler o guia de configuração do site."
@@ -1599,9 +1693,15 @@ pt_BR:
       source:
         errors:
           not_allowed: "Somente administradores podem ler o código-fonte do site."
+      webhooks:
+        errors:
+          not_allowed: "Somente administradores(as) podem ler os webhooks do site."
       authoring_guides:
         errors:
           not_allowed: "Somente administradores podem ler os guias de criação do site."
+      themes:
+        errors:
+          not_allowed: "Somente administradores(as) podem ler os temas do site."
       list_upcoming_changes:
         errors:
           not_allowed: "Somente administradores podem visualizar as alterações previstas."

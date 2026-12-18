@@ -1674,7 +1674,17 @@ sw:
       deleted: "Mada imefutwa"
       slow_mode_update:
         enable: "Ruhusu"
-        remove: "Zuia"
+        ends_options:
+          later_today: "Baada ya mda leo"
+          tomorrow: "Kesho"
+          next_week: "Wiki Ijayo"
+          next_month: "Mwezi ujao"
+      slow_mode_notice:
+        edit: "Hariri"
+        units:
+          hours_label:
+            one: "saa %{count}"
+            other: "masaa %{count}"
       topic_status_update:
         title: "Kipima Mda cha Mada"
         save: "Seti Kipima Mda"
@@ -3263,7 +3273,6 @@ sw:
           details: "Taarifa"
           previous_value: "Uliopita"
           new_value: "Mpya"
-          show: "Onesha"
           modal_title: "Taarifa"
           no_previous: "Hakuna namba ya zamani."
           deleted: "Hakuna namba mpya. Rekodi imefutwa."
@@ -3635,6 +3644,7 @@ sw:
         save: "hifadhi"
         cancel: "ghairi"
       site_settings:
+        no_category: "Hakuna kategoria"
         nav_title: "Mipangilio"
         no_results: "Hakuna Majibu Yaliyopatikana"
         sections:

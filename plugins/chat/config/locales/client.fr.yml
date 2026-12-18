@@ -197,7 +197,7 @@ fr:
       email_frequency:
         description: "Nous ne vous enverrons un e-mail que si nous ne vous avons pas vu au cours des 15 dernières minutes."
         never: "Jamais"
-        title: "M'envoyer un e-mail lorsque je reçois un message direct ou de groupe dans le chat"
+        title: "M'envoyer par e-mail un résumé des messages de chat que j'ai manqués"
         when_away: "Seulement en cas d'absence"
       header_indicator_preference:
         title: "Afficher l'indicateur d'activité dans l'en-tête"

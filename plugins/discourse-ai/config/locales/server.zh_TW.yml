@@ -638,7 +638,25 @@ zh_TW:
           max_invocations:
             name: "呼叫次數上限"
             description: "此工具在一個代理程式回合中可執行的次數上限；留白表示不設限"
+        discourse_get_post_replies:
+          read_private:
+            name: "讀取私人內容"
+        discourse_get_user:
+          read_private:
+            name: "讀取私人內容"
+        discourse_get_user_summary:
+          read_private:
+            name: "讀取私人內容"
+        discourse_list_user_posts:
+          read_private:
+            name: "讀取私人內容"
         discourse_get_topic_view_stats:
+          read_private:
+            name: "讀取私人內容"
+        discourse_list_latest_posts:
+          read_private:
+            name: "讀取私人內容"
+        discourse_topic_list:
           read_private:
             name: "讀取私人內容"
         search:
@@ -764,7 +782,6 @@ zh_TW:
         edit_category: "編輯既有分類的名稱、說明或顏色"
         change_topic_category: "將主題移至其他分類"
         set_topic_timer: "在主題上設定計時器，以將其關閉、開啟、刪除或推升"
-        set_slow_mode: "啟用或停用主題的慢速模式"
         move_posts: "將貼文移至新主題或現有主題"
         grant_badge: "授予使用者徽章"
         list_reviewables: "列出待處理的審核佇列項目，並可選擇套用篩選條件"

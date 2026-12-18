@@ -35,9 +35,3 @@ sv:
       visit_link_to_respond: "%{visit_topic_link} för att svara."
       unsubscribe: "Ändra %{email_preferences_link} eller %{unsubscribe_link} för att avsluta prenumerationen."
       your_policy_email_settings: "hur ofta du vill få e-post om policyer"
-  unsubscribe:
-    policy_emails:
-      select_title: "Ange hur ofta du vill få e-post om policyer:"
-      never: Aldrig
-      when_away: Endast när du är inaktiv
-      always: Alltid
