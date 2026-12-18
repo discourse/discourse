@@ -5,7 +5,7 @@ en:
       new_navigation:
         registry:
           tabs:
-            login_providers:
+            single_sign_on:
               openid_connect:
                 name: OpenID Connect
                 description: Use your own OpenID Connect provider for single sign-on.

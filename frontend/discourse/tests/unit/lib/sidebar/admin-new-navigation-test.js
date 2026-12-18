@@ -38,7 +38,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     );
     assert.strictEqual(
       activeSectionId(route("adminEmojis.settings")),
-      "writing",
+      "community",
       "a page the section covers"
     );
     assert.strictEqual(
@@ -49,7 +49,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
           route("adminEmail.serverSettings")
         )
       ),
-      "your-site",
+      "site",
       "a child of a covered page"
     );
     assert.strictEqual(
@@ -71,7 +71,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
           route("adminPlugins.show", { plugin_id: "poll" })
         )
       ),
-      "writing",
+      "community",
       "a plugin's page, in the section that places the plugin"
     );
     assert.strictEqual(
@@ -89,7 +89,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
   test("unplacedPluginLinks keeps plugin pages the IA doesn't place", function (assert) {
     addAdminFeature(chatFeature());
     addAdminFeatureTab({
-      section: "login-and-security",
+      section: "site",
       item: "security",
       tab: { id: "captcha-test", plugin: "discourse-captcha" },
     });
@@ -152,9 +152,9 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.deepEqual(
       features.links.map((l) => l.routeModels),
       [
-        ["moderation", "watched-words"],
         ["moderation", "logs-and-screening"],
-        ["people", "groups"],
+        ["moderation", "watched-words"],
+        ["members", "groups"],
         ["analytics", "reports"],
         ["analytics", "insights"],
       ],
@@ -171,29 +171,90 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.strictEqual(account(), undefined);
 
     addAdminFeatureTab({
-      section: "your-site",
+      section: "site",
       item: "manage-account",
       tab: { id: "billing", href: "/admin/billing" },
     });
-    assert.deepEqual(account().routeModels, ["your-site", "manage-account"]);
+    assert.deepEqual(account().routeModels, ["site", "manage-account"]);
   });
 
-  test("a section with one feature links to it; an empty one is left out", function (assert) {
-    const links = () =>
-      newNavigationSections({ router: {} }).find((s) => s.name === "features")
-        .links;
-    const link = (id) =>
-      links().find((l) => l.name === `admin_ia_section_${id}`);
+  test("admins get Home and Dashboard pinned, then the groups", function (assert) {
+    const sections = newNavigationSections({ router: {} });
 
-    assert.deepEqual(link("talk-together").routeModels, [
-      "talk-together",
-      "discussion",
+    assert.deepEqual(
+      sections[0].links.map((l) => l.name),
+      ["admin_ia_home", "admin_ia_dashboard"]
+    );
+    assert.deepEqual(
+      sections.slice(1).map((s) => s.name),
+      [
+        "ia_group_appearance",
+        "ia_group_community",
+        "ia_group_members",
+        "ia_group_site",
+        "ia_group_analytics",
+        "ia_group_developer",
+        "ia_group_advanced",
+      ],
+      "AI and Integrations have no core features"
+    );
+  });
+
+  test("a group links card pages and features straight", function (assert) {
+    const links = (id) =>
+      newNavigationSections({ router: {} })
+        .find((s) => s.name === `ia_group_${id}`)
+        .links.map((l) => [l.name, l.routeModels]);
+
+    assert.deepEqual(links("community"), [
+      ["admin_ia_section_moderation", ["moderation"]],
+      [
+        "admin_ia_section_login-and-authentication",
+        ["login-and-authentication"],
+      ],
+      ["admin_ia_section_spaces", ["spaces", "discussion"]],
+      ["admin_ia_feature_composer", ["community", "composer"]],
+      [
+        "admin_ia_feature_emoji-and-reactions",
+        ["community", "emoji-and-reactions"],
+      ],
+      [
+        "admin_ia_feature_uploads-and-previews",
+        ["community", "uploads-and-previews"],
+      ],
     ]);
-    assert.strictEqual(link("collaborate"), undefined);
-    assert.deepEqual(link("people").routeModels, ["people"]);
+    assert.false(
+      links("site").some(([name]) => name.endsWith("updates")),
+      "Updates is on Home"
+    );
 
     addAdminFeature(chatFeature());
-    assert.deepEqual(link("talk-together").routeModels, ["talk-together"]);
+    addAdminFeature({
+      section: "monetization",
+      item: { id: "ads", icon: "rectangle-ad" },
+      tabs: [{ id: "settings", settings: ["ads_enabled"] }],
+    });
+    assert.deepEqual(links("community")[2][1], ["spaces"], "a page of cards");
+    const site = links("site").map(([name]) => name);
+    assert.strictEqual(
+      site[site.indexOf("admin_ia_feature_security") + 1],
+      "admin_ia_section_monetization",
+      "Monetization's cards follow Security"
+    );
+  });
+
+  test("a feature linked straight highlights on its pages", function (assert) {
+    const router = { currentRoute: route("adminEmojis.settings") };
+    const link = newNavigationSections({ router })
+      .find((s) => s.name === "ia_group_community")
+      .links.find((l) => l.name === "admin_ia_feature_emoji-and-reactions");
+
+    assert.true(link.currentWhen());
+    router.currentRoute = route("adminFeatures.item", {
+      section_id: "community",
+      item_id: "composer",
+    });
+    assert.false(link.currentWhen());
   });
 
   test("movedUrls", function (assert) {

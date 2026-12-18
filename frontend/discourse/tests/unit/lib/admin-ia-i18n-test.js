@@ -13,13 +13,13 @@ module("Unit | Lib | admin IA i18n", function (hooks) {
   setupTest(hooks);
 
   test("names and descriptions come from the registry strings", function (assert) {
-    const section = localizeAdminIaSection({ id: "your-site" });
+    const section = localizeAdminIaSection({ id: "site" });
     const item = localizeAdminIaItem({
       id: "about-your-site",
       tabs: [{ id: "site-admin" }],
     });
 
-    assert.strictEqual(section.name, "Your site");
+    assert.strictEqual(section.name, "Site");
     assert.strictEqual(item.name, "About your site");
     assert.true(item.description.length > 0);
     assert.strictEqual(item.tabs[0].name, "Site admin");
@@ -41,7 +41,7 @@ module("Unit | Lib | admin IA i18n", function (hooks) {
     const ai = adminIaSections().find((s) => s.id === "ai");
     const shortcut = ai.items.find((i) => i.id === "translation");
 
-    assert.strictEqual(shortcut.canonicalSectionName, "Member experience");
+    assert.strictEqual(shortcut.canonicalSectionName, "Site");
   });
 
   test("every section, item and tab has a name string", function (assert) {

@@ -60,11 +60,11 @@ module("Integration | Component | admin feature actions", function (hooks) {
     await fillIn(".command-center__input", "chat");
 
     assert
-      .dom("[data-command-id='admin:feature:talk-together/chat']")
-      .includesText("Talk together › Chat");
+      .dom("[data-command-id='admin:feature:spaces/chat']")
+      .includesText("Spaces › Chat");
 
     await fillIn(".command-center__input", "badges");
-    assert.dom("[data-command-id='admin:feature:recognition/badges']").exists();
+    assert.dom("[data-command-id='admin:feature:members/badges']").exists();
     assert
       .dom("[data-command-id='admin:page:admin_badges']")
       .doesNotExist("today's page for the feature isn't listed twice");

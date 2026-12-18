@@ -40,7 +40,7 @@ acceptance("Admin - Emails", function (needs) {
     await visit("/admin/email/advanced-test");
     await fillIn("textarea.email-body", EMAIL.trim());
     await visit("/admin");
-    await visit("/admin/features/your-site/email-settings/advanced-test");
+    await visit("/admin/features/site/email-settings/advanced-test");
 
     assert.dom("textarea.email-body").hasValue(EMAIL.trim());
   });

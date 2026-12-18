@@ -2,13 +2,13 @@
 # Generated from the admin IA handoff (gen2.py); don't edit by hand. See
 # api.addAdminFeature for the shape.
 tabs:
-- section: login-and-security
+- section: site
   item: security
   after: settings
   tab:
     id: captcha
     toggle_setting: discourse_captcha_enabled
-- section: login-and-security
+- section: site
   item: security
   after: captcha
   tab:

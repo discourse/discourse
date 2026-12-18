@@ -8,7 +8,7 @@ import PreloadStore from "discourse/lib/preload-store";
 // Features like the ones bundled plugins declare in config/admin_features.yml
 // (preloaded as `adminFeatures`), for tests that need a plugin's feature.
 export const chatFeature = () => ({
-  section: "talk-together",
+  section: "spaces",
   after: "discussion",
   item: {
     id: "chat",
@@ -29,7 +29,7 @@ export const translationShortcut = () => ({
     icon: "language",
     shortcut: true,
     canonicalItem: "localization",
-    canonicalSection: "member-experience",
+    canonicalSection: "site",
     canonicalTab: "ai-translation",
   },
   tabs: [],

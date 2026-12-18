@@ -10,7 +10,7 @@ en:
       new_navigation:
         registry:
           tabs:
-            login_providers:
+            single_sign_on:
               lti:
                 name: LTI
                 description: Launch Discourse from your learning platform.

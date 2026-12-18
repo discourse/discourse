@@ -2,7 +2,7 @@
 # Generated from the admin IA handoff (gen2.py); don't edit by hand. See
 # api.addAdminFeature for the shape.
 features:
-- section: collaborate
+- section: community
   after: assign
   item:
     id: workflows

@@ -439,7 +439,7 @@ acceptance("Admin - New bot", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/features/people/users/all-users?list=bots&order=created",
+      "/admin/features/members/users/all-users?list=bots&order=created",
       "back returns to newest-first Bots"
     );
   });
@@ -592,7 +592,7 @@ acceptance("Admin - New bot", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/features/people/users/all-users?list=bots",
+      "/admin/features/members/users/all-users?list=bots",
       "discarding the draft returns to Bots"
     );
     assert.strictEqual(payloads.length, 0, "back does not create an account");
@@ -616,7 +616,7 @@ acceptance("Admin - New bot", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/features/people/users/all-users?list=bots",
+      "/admin/features/members/users/all-users?list=bots",
       "cancel returns to Bots after discarding the draft"
     );
     assert.strictEqual(payloads.length, 0, "cancel does not create an account");
@@ -647,7 +647,7 @@ acceptance("Admin - New bot", function (needs) {
 
       assert.strictEqual(
         currentURL(),
-        "/admin/features/people/users/all-users?list=bots&order=created",
+        "/admin/features/members/users/all-users?list=bots&order=created",
         "stale query parameters are removed"
       );
       const query = listQueries.at(-1);

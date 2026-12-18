@@ -2,8 +2,8 @@
 # Generated from the admin IA handoff (gen2.py); don't edit by hand. See
 # api.addAdminFeature for the shape.
 features:
-- section: member-experience
-  after: search
+- section: community
+  after: uploads-and-previews
   item:
     id: presence
     icon: signal

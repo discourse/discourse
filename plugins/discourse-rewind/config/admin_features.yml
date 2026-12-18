@@ -2,8 +2,8 @@
 # Generated from the admin IA handoff (gen2.py); don't edit by hand. See
 # api.addAdminFeature for the shape.
 features:
-- section: recognition
-  after: gamification
+- section: community
+  after: automation
   item:
     id: rewind
     icon: clock-rotate-left

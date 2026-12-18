@@ -6,14 +6,21 @@ import {
 } from "discourse/lib/admin-ia-moderation";
 import {
   adminIaNavSections,
+  placeAfter,
   unplacedFeatureLinks,
 } from "discourse/lib/admin-ia-plugin-features";
+import {
+  ADMIN_IA_HIDDEN_ITEMS,
+  ADMIN_IA_NAV_GROUPS,
+} from "discourse/lib/admin-ia-sections";
 import { withoutPrefix } from "discourse/lib/get-url";
 import { extractDroppedWebLink } from "discourse/lib/sidebar/link-drop";
 import { i18n } from "discourse-i18n";
 
 // Spike: the admin sidebar (registry-driven).
 
+// L1 (PM 420271 post 87): Home, Dashboard and Account sit above Favorites;
+// everything else is a group of features.
 const PINNED = [
   ["admin_ia_home", "admin.dashboard", "home", "house"],
   [
@@ -23,22 +30,7 @@ const PINNED = [
     "gauge-high",
     ["analytics", "dashboard"],
   ],
-  ["admin_ia_history", "adminHistory", "history", "clock-rotate-left"],
-  [
-    "admin_ia_recent_changes",
-    "adminRecentChanges",
-    "recent_changes",
-    "list-check",
-  ],
-  [
-    "admin_review",
-    "adminFeatures.item",
-    "review",
-    "flag",
-    ["moderation", "review"],
-  ],
   ["admin_ia_account", "adminFeatures.item", "account", "id-card"],
-  ["admin_ia_reports", "adminReports.index", "reports", "chart-bar"],
 ];
 
 // Moderators have no Home: /admin stays their dashboard. Their pinned links
@@ -69,7 +61,7 @@ const MODERATOR_PINNED = [
   {
     name: "admin_ia_users",
     route: "adminFeatures.item",
-    routeModels: ["people", "users"],
+    routeModels: ["members", "users"],
     key: "users",
     icon: "users",
     item: "users",
@@ -159,6 +151,96 @@ function sectionLink(section, router) {
     name: `admin_ia_section_${section.id}`,
     currentWhen: () => activeSectionId(router.currentRoute) === section.id,
   };
+}
+
+// A link straight to a feature from a group, highlighted on its pages.
+function itemLink(section, item, router) {
+  return {
+    ...featureLink(section, item),
+    currentWhen: () => activeItemId(router.currentRoute) === item.id,
+  };
+}
+
+// A sidebar group: card sections are one link to their page of cards, other
+// sections list their features (minus the hidden ones, reached from Home or
+// the pinned links). A card with `after` goes after that feature's link.
+function groupLinks(group, sections, router) {
+  const links = [];
+  const placed = [];
+  for (const entry of group.entries) {
+    const section = sections.find((s) => s.id === entry.section);
+    if (!section?.items.length) {
+      continue;
+    }
+    if (entry.card) {
+      const link = {
+        id: `section-${section.id}`,
+        link: sectionLink(section, router),
+      };
+      entry.after
+        ? placed.push({ after: entry.after, entry: link })
+        : links.push(link);
+      continue;
+    }
+    links.push(
+      ...section.items
+        .filter(
+          (item) => !item.shortcut && !ADMIN_IA_HIDDEN_ITEMS.includes(item.id)
+        )
+        .map((item) => ({ id: item.id, link: itemLink(section, item, router) }))
+    );
+  }
+  return placeAfter(links, placed).map(({ link }) => link);
+}
+
+function groupSections(router) {
+  const sections = adminIaNavSections();
+  return ADMIN_IA_NAV_GROUPS.map((group) => ({
+    name: `ia_group_${group.id}`,
+    text: i18n(
+      `admin.new_navigation.registry.groups.${group.id.replaceAll("-", "_")}.name`
+    ),
+    collapsedByDefault: false,
+    links: groupLinks(group, sections, router),
+  })).filter((section) => section.links.length);
+}
+
+const itemRoutes = (item) =>
+  item.routes ??
+  (item.tabs ?? [])
+    .flatMap((tab) => [tab.route, ...(tab.covers ?? [])])
+    .filter(Boolean);
+
+// The feature that owns the current page: the feature of a features page, or
+// the one whose tabs show today's admin route.
+export function activeItemId(routeInfo) {
+  if (!routeInfo || routeInfo.name === "admin.dashboard") {
+    return; // Home
+  }
+  for (let route = routeInfo; route; route = route.parent) {
+    if (route.name?.startsWith("adminFeatures.") && route.params?.item_id) {
+      return route.params.item_id;
+    }
+  }
+  if (routeInfo.name === "adminAllSettings") {
+    return routeInfo.queryParams?.tab?.split("/")[0];
+  }
+
+  const items = adminIaNavSections()
+    .flatMap((section) => section.items)
+    .filter((item) => !item.shortcut);
+  for (const name of routeNames(routeInfo)) {
+    const item = items.find((i) => itemRoutes(i).includes(name));
+    if (item) {
+      return item.id;
+    }
+  }
+
+  let plugin;
+  for (let route = routeInfo; route && !plugin; route = route.parent) {
+    plugin = route.name === "adminPlugins.show" && route.params?.plugin_id;
+  }
+  return plugin && items.find((item) => item.plugin === plugin)?.id;
 }
 
 function routeNames(routeInfo) {
@@ -258,6 +340,9 @@ function droppedAdminPage(link) {
   }
 }
 
+const REVIEW_URL = "/admin/features/moderation/review";
+const withoutQuery = (url) => url.split(/[?#]/)[0].replace(/\/queue$/, "");
+
 function favoritesSection(favorites) {
   return {
     name: "favorites",
@@ -292,6 +377,8 @@ function favoritesSection(favorites) {
       href: page.url,
       text: page.title,
       icon: page.icon,
+      // Review keeps its pending count as a favorite (seeded for admins).
+      reviewCount: withoutQuery(page.url) === REVIEW_URL,
       hoverType: "icon",
       hoverValue: "xmark",
       hoverTitle: i18n("admin.new_navigation.favorite.remove"),
@@ -319,21 +406,6 @@ export function newNavigationSections({
         ...unplacedFeatureLinks(),
         ...extras,
       ];
-  const sections = adminIaNavSections();
-  const featureLinks = moderator
-    ? moderatorFeatureLinks()
-    : [
-        {
-          name: "admin_ia_all_features",
-          route: "adminFeatures.index",
-          text: i18n("admin.new_navigation.sidebar.all_features"),
-          icon: "table-cells",
-        },
-        ...sections
-          .filter((section) => section.items.length)
-          .map((section) => sectionLink(section, router)),
-      ];
-
   return [
     {
       name: "root",
@@ -341,12 +413,16 @@ export function newNavigationSections({
       links: pinnedLinks({ moderator }),
     },
     ...(favorites ? [favoritesSection(favorites)] : []),
-    {
-      name: "features",
-      text: i18n("admin.new_navigation.sidebar.features"),
-      collapsedByDefault: false,
-      links: featureLinks,
-    },
+    ...(moderator
+      ? [
+          {
+            name: "features",
+            text: i18n("admin.new_navigation.sidebar.features"),
+            collapsedByDefault: false,
+            links: moderatorFeatureLinks(),
+          },
+        ]
+      : groupSections(router)),
     ...(otherLinks.length
       ? [
           {

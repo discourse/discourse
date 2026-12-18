@@ -102,7 +102,7 @@ describe "Admin editing objects type" do
       expect(admin_objects_setting_editor_page).to have_translation_key(key)
       admin_objects_setting_editor_page.manage_translations
       expect(page).to have_current_path(
-        "/admin/features/member-experience/localization/site-texts?theme_id=#{theme.id}",
+        "/admin/features/site/localization/site-texts?theme_id=#{theme.id}",
       )
       site_texts_page.select_locale("ja")
       site_texts_page.edit_translation(
@@ -130,7 +130,7 @@ describe "Admin editing objects type" do
       admin_objects_setting_editor_page.manage_translations
       click_button(I18n.t("admin_js.admin.customize.theme.discard"))
       expect(page).to have_current_path(
-        "/admin/features/member-experience/localization/site-texts?theme_id=#{theme.id}",
+        "/admin/features/site/localization/site-texts?theme_id=#{theme.id}",
       )
       admin_objects_setting_editor_page.visit_theme(theme, "resource_sections")
       expect(admin_objects_setting_editor_page).to have_setting_field("title", "Resources")

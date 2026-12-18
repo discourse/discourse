@@ -2,9 +2,9 @@
 # Generated from the admin IA handoff (gen2.py); don't edit by hand. See
 # api.addAdminFeature for the shape.
 tabs:
-- section: people
+- section: members
   item: users
-  after: user-fields
+  after: all-users
   tab:
     id: user-notes
     toggle_setting: user_notes_enabled

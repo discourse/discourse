@@ -4,120 +4,6 @@
 
 export const ADMIN_IA_SECTIONS = [
   {
-    id: "your-site",
-    icon: "globe",
-    items: [
-      {
-        id: "about-your-site",
-        icon: "circle-info",
-        currentHref: "/admin/config/about",
-        tabs: [
-          {
-            id: "general",
-            hasSettings: true,
-            route: "adminConfig.about",
-          },
-          {
-            id: "legal",
-            hasSettings: true,
-            covers: ["adminConfig.legal.settings"],
-          },
-          {
-            id: "site-admin",
-            hasSettings: true,
-            route: "adminConfig.siteAdmin",
-          },
-        ],
-      },
-      {
-        id: "setup-wizard",
-        icon: "wand-magic",
-        currentHref: "/wizard",
-        tabs: [
-          {
-            id: "setup-wizard",
-            href: "/wizard",
-          },
-          {
-            id: "design-wizard",
-            href: "/wizard",
-          },
-        ],
-      },
-      {
-        id: "manage-account",
-        icon: "id-card",
-        currentHref: "/admin/section/account",
-        tabs: [],
-      },
-      {
-        id: "support",
-        icon: "life-ring",
-        currentHref: "/admin/section/account",
-        tabs: [],
-      },
-      {
-        id: "updates",
-        icon: "arrows-rotate",
-        currentHref: "/admin/whats-new",
-        tabs: [
-          {
-            id: "what-s-new",
-            route: "admin.whatsNew",
-            moderator: true,
-          },
-          {
-            id: "upcoming-changes",
-            route: "adminConfig.upcomingChanges",
-          },
-          {
-            id: "experimental",
-            hasSettings: true,
-            covers: ["adminConfig.experimental.settings"],
-          },
-        ],
-        moderator: true,
-      },
-      {
-        id: "email-settings",
-        icon: "gear",
-        currentHref: "/admin/email",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-            covers: ["adminEmail"],
-          },
-          {
-            id: "server",
-            route: "adminEmail.serverSettings",
-          },
-          {
-            id: "incoming",
-            hasSettings: true,
-          },
-          {
-            id: "appearance",
-            route: "adminCustomizeEmailStyle",
-            covers: ["adminCustomizeEmailStyle.edit"],
-          },
-          {
-            id: "templates",
-            route: "adminEmailTemplates",
-          },
-          {
-            id: "preview",
-            route: "adminEmail.previewDigest",
-          },
-          {
-            id: "advanced-test",
-            route: "adminEmail.advancedTest",
-          },
-        ],
-      },
-    ],
-  },
-  {
     id: "appearance",
     icon: "paintbrush",
     items: [
@@ -138,6 +24,21 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "theme-site-settings",
             route: "adminConfig.customize.themeSiteSettings",
+          },
+        ],
+      },
+      {
+        id: "setup-wizard",
+        icon: "wand-magic",
+        currentHref: "/wizard",
+        tabs: [
+          {
+            id: "setup-wizard",
+            href: "/wizard",
+          },
+          {
+            id: "design-wizard",
+            href: "/wizard",
           },
         ],
       },
@@ -200,327 +101,6 @@ export const ADMIN_IA_SECTIONS = [
     ],
   },
   {
-    id: "talk-together",
-    icon: "comments",
-    items: [
-      {
-        id: "discussion",
-        icon: "comment-dots",
-        currentHref: "/admin/config/content",
-        tabs: [
-          {
-            id: "posting",
-            hasSettings: true,
-            covers: [
-              "adminConfig.content",
-              "adminConfig.content.sharing",
-              "adminConfig.content.postsAndTopics",
-              "adminConfig.content.statsAndThresholds",
-            ],
-          },
-          {
-            id: "categories",
-            hasSettings: true,
-            route: "adminConfig.categoryManagement.type",
-            routeModels: ["all"],
-            covers: [
-              "adminConfig.content.categoriesAndTags",
-              "adminConfig.categoryManagement",
-              "adminConfig.categoryManagement.settings",
-            ],
-          },
-          {
-            id: "tags",
-            hasSettings: true,
-            href: "/tag_groups",
-            covers: ["adminConfig.content.categoriesAndTags"],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "organize-and-publish",
-    icon: "book-open",
-    items: [
-      {
-        id: "tracking-and-seo",
-        icon: "chart-pie",
-        currentHref: "/admin/config/analytics-and-seo",
-        tabs: [
-          {
-            id: "analytics",
-            hasSettings: true,
-            covers: ["adminAnalytics"],
-          },
-          {
-            id: "search-engines",
-            hasSettings: true,
-          },
-          {
-            id: "crawlers",
-            hasSettings: true,
-          },
-          {
-            id: "permalinks",
-            hasSettings: true,
-            route: "adminPermalinks",
-            covers: ["adminPermalinks.settings"],
-          },
-          {
-            id: "robots-txt",
-            route: "adminCustomizeRobotsTxt",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "collaborate",
-    icon: "handshake",
-    items: [],
-  },
-  {
-    id: "member-experience",
-    icon: "face-smile",
-    items: [
-      {
-        id: "notifications",
-        icon: "bell",
-        currentHref: "/admin/config/notifications",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-            covers: ["adminConfig.notifications.settings"],
-          },
-        ],
-      },
-      {
-        id: "user-defaults",
-        icon: "circle-user",
-        currentHref: "/admin/config/user-defaults",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-            covers: ["adminConfig.userDefaults.settings"],
-          },
-        ],
-      },
-      {
-        id: "localization",
-        icon: "globe",
-        currentHref: "/admin/config/localization",
-        tabs: [
-          {
-            id: "languages",
-            hasSettings: true,
-            covers: ["adminConfig.localization.settings"],
-          },
-          {
-            id: "site-texts",
-            route: "adminSiteText",
-          },
-        ],
-      },
-      {
-        id: "search",
-        icon: "magnifying-glass",
-        currentHref: "/admin/site_settings/category/all_results?filter=search",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-            covers: ["adminConfig.search.settings"],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "writing",
-    icon: "pen-nib",
-    items: [
-      {
-        id: "composer",
-        icon: "pen-to-square",
-        currentHref:
-          "/admin/site_settings/category/all_results?filter=composer",
-        tabs: [
-          {
-            id: "formatting",
-            hasSettings: true,
-          },
-          {
-            id: "form-templates",
-            route: "adminCustomizeFormTemplates",
-          },
-        ],
-      },
-      {
-        id: "emoji-and-reactions",
-        icon: "face-grin-hearts",
-        currentHref: "/admin/config/emoji",
-        tabs: [
-          {
-            id: "emoji",
-            hasSettings: true,
-            route: "adminEmojis",
-            covers: ["adminEmojis.settings"],
-          },
-          {
-            id: "gifs",
-            hasSettings: true,
-            covers: ["adminConfig.gifs.settings"],
-          },
-        ],
-      },
-      {
-        id: "uploads-and-previews",
-        icon: "file-image",
-        currentHref: "/admin/config/files",
-        tabs: [
-          {
-            id: "files",
-            hasSettings: true,
-            covers: ["adminConfig.files.settings"],
-          },
-          {
-            id: "onebox",
-            hasSettings: true,
-            covers: ["adminConfig.onebox.settings"],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "recognition",
-    icon: "award",
-    items: [
-      {
-        id: "badges",
-        icon: "certificate",
-        currentHref: "/admin/badges",
-        tabs: [
-          {
-            id: "badges",
-            route: "adminBadges",
-          },
-          {
-            id: "settings",
-            hasSettings: true,
-            covers: ["adminBadges.settings"],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "people",
-    icon: "users",
-    items: [
-      {
-        id: "users",
-        icon: "users",
-        currentHref: "/admin/users/list/active",
-        tabs: [
-          {
-            id: "all-users",
-            route: "adminUsersList.show",
-            routeModels: ["active"],
-            covers: ["adminUsers", "adminUsersList.show"],
-            moderator: true,
-          },
-          {
-            id: "user-fields",
-            route: "adminUserFields",
-          },
-          {
-            id: "settings",
-            hasSettings: true,
-            covers: ["adminUsers.settings"],
-          },
-        ],
-        moderator: true,
-      },
-      {
-        id: "groups",
-        icon: "user-group",
-        currentHref: "/admin/groups",
-        tabs: [
-          {
-            id: "all-groups",
-            route: "adminGroups",
-            moderator: true,
-          },
-          {
-            id: "group-permissions",
-            hasSettings: true,
-            covers: ["adminConfig.groupPermissions.settings"],
-          },
-          {
-            id: "settings",
-            hasSettings: true,
-            covers: ["adminGroups.settings"],
-          },
-        ],
-        moderator: true,
-      },
-    ],
-  },
-  {
-    id: "login-and-security",
-    icon: "right-to-bracket",
-    items: [
-      {
-        id: "login-and-authentication",
-        icon: "unlock",
-        currentHref: "/admin/config/login-and-authentication",
-        tabs: [
-          {
-            id: "sign-up-and-login",
-            hasSettings: true,
-            covers: ["adminConfig.login", "adminConfig.login.settings"],
-          },
-          {
-            id: "discourse-id",
-            route: "adminConfig.login.discourse-id",
-          },
-          {
-            id: "social-logins",
-            hasSettings: true,
-            route: "adminConfig.login.authenticators",
-          },
-          {
-            id: "discourseconnect",
-            hasSettings: true,
-            covers: ["adminConfig.login.discourseconnect"],
-          },
-        ],
-      },
-      {
-        id: "login-providers",
-        icon: "key",
-        currentHref: "/admin/config/login-and-authentication",
-        tabs: [],
-      },
-      {
-        id: "security",
-        icon: "lock",
-        currentHref: "/admin/config/security",
-        tabs: [
-          {
-            id: "settings",
-            hasSettings: true,
-            covers: ["adminConfig.security.settings"],
-          },
-        ],
-      },
-    ],
-  },
-  {
     id: "moderation",
     icon: "shield-halved",
     items: [
@@ -537,6 +117,40 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             route: "review.settings",
+          },
+        ],
+        moderator: true,
+      },
+      {
+        id: "logs-and-screening",
+        icon: "user-shield",
+        currentHref: "/admin/logs/staff_action_logs",
+        tabs: [
+          {
+            id: "staff-actions",
+            route: "adminLogs.staffActionLogs",
+            covers: ["adminLogs"],
+            moderator: true,
+          },
+          {
+            id: "screened-emails",
+            route: "adminLogs.screenedEmails",
+            moderator: true,
+          },
+          {
+            id: "screened-ips",
+            route: "adminLogs.screenedIpAddresses",
+            moderator: true,
+          },
+          {
+            id: "screened-urls",
+            route: "adminLogs.screenedUrls",
+            moderator: true,
+          },
+          {
+            id: "search-logs",
+            route: "adminSearchLogs",
+            moderator: true,
           },
         ],
         moderator: true,
@@ -616,40 +230,6 @@ export const ADMIN_IA_SECTIONS = [
         moderator: true,
       },
       {
-        id: "logs-and-screening",
-        icon: "user-shield",
-        currentHref: "/admin/logs/staff_action_logs",
-        tabs: [
-          {
-            id: "staff-actions",
-            route: "adminLogs.staffActionLogs",
-            covers: ["adminLogs"],
-            moderator: true,
-          },
-          {
-            id: "screened-emails",
-            route: "adminLogs.screenedEmails",
-            moderator: true,
-          },
-          {
-            id: "screened-ips",
-            route: "adminLogs.screenedIpAddresses",
-            moderator: true,
-          },
-          {
-            id: "screened-urls",
-            route: "adminLogs.screenedUrls",
-            moderator: true,
-          },
-          {
-            id: "search-logs",
-            route: "adminSearchLogs",
-            moderator: true,
-          },
-        ],
-        moderator: true,
-      },
-      {
         id: "trust-levels",
         icon: "user-shield",
         currentHref: "/admin/config/trust-levels",
@@ -674,6 +254,473 @@ export const ADMIN_IA_SECTIONS = [
         ],
       },
     ],
+  },
+  {
+    id: "login-and-authentication",
+    icon: "right-to-bracket",
+    items: [
+      {
+        id: "sign-up-and-login",
+        icon: "unlock",
+        currentHref: "/admin/config/login-and-authentication",
+        tabs: [
+          {
+            id: "settings",
+            hasSettings: true,
+            covers: ["adminConfig.login", "adminConfig.login.settings"],
+          },
+        ],
+      },
+      {
+        id: "discourse-id",
+        icon: "id-card",
+        currentHref: "/admin/config/login-and-authentication/discourse-id",
+        tabs: [
+          {
+            id: "settings",
+            hasSettings: true,
+            route: "adminConfig.login.discourse-id",
+          },
+        ],
+      },
+      {
+        id: "social-login",
+        icon: "user-group",
+        currentHref: "/admin/config/login-and-authentication/authenticators",
+        tabs: [
+          {
+            id: "discord",
+            hasSettings: true,
+            covers: ["adminConfig.login.authenticators"],
+          },
+          {
+            id: "facebook",
+            hasSettings: true,
+          },
+          {
+            id: "github",
+            hasSettings: true,
+          },
+          {
+            id: "google",
+            hasSettings: true,
+          },
+          {
+            id: "linkedin",
+            hasSettings: true,
+          },
+          {
+            id: "twitter",
+            hasSettings: true,
+          },
+        ],
+      },
+      {
+        id: "single-sign-on",
+        icon: "key",
+        currentHref: "/admin/config/login-and-authentication/discourseconnect",
+        tabs: [
+          {
+            id: "discourseconnect",
+            hasSettings: true,
+            covers: ["adminConfig.login.discourseconnect"],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "spaces",
+    icon: "layer-group",
+    items: [
+      {
+        id: "discussion",
+        icon: "comment-dots",
+        currentHref: "/admin/config/content",
+        tabs: [
+          {
+            id: "posting",
+            hasSettings: true,
+            covers: [
+              "adminConfig.content",
+              "adminConfig.content.sharing",
+              "adminConfig.content.postsAndTopics",
+              "adminConfig.content.statsAndThresholds",
+            ],
+          },
+          {
+            id: "categories",
+            hasSettings: true,
+            route: "adminConfig.categoryManagement.type",
+            routeModels: ["all"],
+            covers: [
+              "adminConfig.content.categoriesAndTags",
+              "adminConfig.categoryManagement",
+              "adminConfig.categoryManagement.settings",
+            ],
+          },
+          {
+            id: "tags",
+            hasSettings: true,
+            href: "/tag_groups",
+            covers: ["adminConfig.content.categoriesAndTags"],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "community",
+    icon: "comments",
+    items: [
+      {
+        id: "composer",
+        icon: "pen-to-square",
+        currentHref:
+          "/admin/site_settings/category/all_results?filter=composer",
+        tabs: [
+          {
+            id: "formatting",
+            hasSettings: true,
+          },
+          {
+            id: "form-templates",
+            route: "adminCustomizeFormTemplates",
+          },
+        ],
+      },
+      {
+        id: "emoji-and-reactions",
+        icon: "face-grin-hearts",
+        currentHref: "/admin/config/emoji",
+        tabs: [
+          {
+            id: "emoji",
+            hasSettings: true,
+            route: "adminEmojis",
+            covers: ["adminEmojis.settings"],
+          },
+          {
+            id: "gifs",
+            hasSettings: true,
+            covers: ["adminConfig.gifs.settings"],
+          },
+        ],
+      },
+      {
+        id: "uploads-and-previews",
+        icon: "file-image",
+        currentHref: "/admin/config/files",
+        tabs: [
+          {
+            id: "files",
+            hasSettings: true,
+            covers: ["adminConfig.files.settings"],
+          },
+          {
+            id: "onebox",
+            hasSettings: true,
+            covers: ["adminConfig.onebox.settings"],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "members",
+    icon: "users",
+    items: [
+      {
+        id: "users",
+        icon: "users",
+        currentHref: "/admin/users/list/active",
+        tabs: [
+          {
+            id: "all-users",
+            route: "adminUsersList.show",
+            routeModels: ["active"],
+            covers: ["adminUsers", "adminUsersList.show"],
+            moderator: true,
+          },
+          {
+            id: "settings",
+            hasSettings: true,
+            covers: ["adminUsers.settings"],
+          },
+        ],
+        moderator: true,
+      },
+      {
+        id: "groups",
+        icon: "user-group",
+        currentHref: "/admin/groups",
+        tabs: [
+          {
+            id: "all-groups",
+            route: "adminGroups",
+            moderator: true,
+          },
+          {
+            id: "group-permissions",
+            hasSettings: true,
+            covers: ["adminConfig.groupPermissions.settings"],
+          },
+          {
+            id: "settings",
+            hasSettings: true,
+            covers: ["adminGroups.settings"],
+          },
+        ],
+        moderator: true,
+      },
+      {
+        id: "invites",
+        icon: "paper-plane",
+        currentHref: "/admin",
+        tabs: [
+          {
+            id: "invites",
+            stub: true,
+          },
+        ],
+      },
+      {
+        id: "user-fields",
+        icon: "user-pen",
+        currentHref: "/admin/config/user-fields",
+        tabs: [
+          {
+            id: "user-fields",
+            route: "adminUserFields",
+          },
+        ],
+      },
+      {
+        id: "badges",
+        icon: "certificate",
+        currentHref: "/admin/badges",
+        tabs: [
+          {
+            id: "badges",
+            route: "adminBadges",
+          },
+          {
+            id: "settings",
+            hasSettings: true,
+            covers: ["adminBadges.settings"],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "site",
+    icon: "globe",
+    items: [
+      {
+        id: "about-your-site",
+        icon: "circle-info",
+        currentHref: "/admin/config/about",
+        tabs: [
+          {
+            id: "general",
+            hasSettings: true,
+            route: "adminConfig.about",
+          },
+          {
+            id: "legal",
+            hasSettings: true,
+            covers: ["adminConfig.legal.settings"],
+          },
+          {
+            id: "site-admin",
+            hasSettings: true,
+            route: "adminConfig.siteAdmin",
+          },
+        ],
+      },
+      {
+        id: "domain",
+        icon: "link",
+        currentHref: "/admin",
+        tabs: [
+          {
+            id: "domain",
+            stub: true,
+          },
+        ],
+      },
+      {
+        id: "tracking-and-seo",
+        icon: "chart-pie",
+        currentHref: "/admin/config/analytics-and-seo",
+        tabs: [
+          {
+            id: "analytics",
+            hasSettings: true,
+            covers: ["adminAnalytics"],
+          },
+          {
+            id: "search-engines",
+            hasSettings: true,
+          },
+          {
+            id: "crawlers",
+            hasSettings: true,
+          },
+          {
+            id: "permalinks",
+            hasSettings: true,
+            route: "adminPermalinks",
+            covers: ["adminPermalinks.settings"],
+          },
+          {
+            id: "robots-txt",
+            route: "adminCustomizeRobotsTxt",
+          },
+        ],
+      },
+      {
+        id: "user-defaults",
+        icon: "circle-user",
+        currentHref: "/admin/config/user-defaults",
+        tabs: [
+          {
+            id: "settings",
+            hasSettings: true,
+            covers: ["adminConfig.userDefaults.settings"],
+          },
+        ],
+      },
+      {
+        id: "notifications",
+        icon: "bell",
+        currentHref: "/admin/config/notifications",
+        tabs: [
+          {
+            id: "settings",
+            hasSettings: true,
+            covers: ["adminConfig.notifications.settings"],
+          },
+        ],
+      },
+      {
+        id: "localization",
+        icon: "globe",
+        currentHref: "/admin/config/localization",
+        tabs: [
+          {
+            id: "languages",
+            hasSettings: true,
+            covers: ["adminConfig.localization.settings"],
+          },
+          {
+            id: "site-texts",
+            route: "adminSiteText",
+          },
+        ],
+      },
+      {
+        id: "search",
+        icon: "magnifying-glass",
+        currentHref: "/admin/site_settings/category/all_results?filter=search",
+        tabs: [
+          {
+            id: "settings",
+            hasSettings: true,
+            covers: ["adminConfig.search.settings"],
+          },
+        ],
+      },
+      {
+        id: "security",
+        icon: "lock",
+        currentHref: "/admin/config/security",
+        tabs: [
+          {
+            id: "settings",
+            hasSettings: true,
+            covers: ["adminConfig.security.settings"],
+          },
+        ],
+      },
+      {
+        id: "email-settings",
+        icon: "gear",
+        currentHref: "/admin/email",
+        tabs: [
+          {
+            id: "settings",
+            hasSettings: true,
+            covers: ["adminEmail"],
+          },
+          {
+            id: "server",
+            route: "adminEmail.serverSettings",
+          },
+          {
+            id: "incoming",
+            hasSettings: true,
+          },
+          {
+            id: "appearance",
+            route: "adminCustomizeEmailStyle",
+            covers: ["adminCustomizeEmailStyle.edit"],
+          },
+          {
+            id: "templates",
+            route: "adminEmailTemplates",
+          },
+          {
+            id: "preview",
+            route: "adminEmail.previewDigest",
+          },
+          {
+            id: "advanced-test",
+            route: "adminEmail.advancedTest",
+          },
+        ],
+      },
+      {
+        id: "updates",
+        icon: "arrows-rotate",
+        currentHref: "/admin/whats-new",
+        tabs: [
+          {
+            id: "what-s-new",
+            route: "admin.whatsNew",
+            moderator: true,
+          },
+          {
+            id: "upcoming-changes",
+            route: "adminConfig.upcomingChanges",
+          },
+          {
+            id: "experimental",
+            hasSettings: true,
+            covers: ["adminConfig.experimental.settings"],
+          },
+        ],
+        moderator: true,
+      },
+      {
+        id: "manage-account",
+        icon: "id-card",
+        currentHref: "/admin/section/account",
+        tabs: [],
+      },
+      {
+        id: "support",
+        icon: "life-ring",
+        currentHref: "/admin/section/account",
+        tabs: [],
+      },
+    ],
+  },
+  {
+    id: "monetization",
+    icon: "coins",
+    items: [],
   },
   {
     id: "analytics",
@@ -857,11 +904,6 @@ export const ADMIN_IA_SECTIONS = [
         ],
       },
     ],
-  },
-  {
-    id: "monetization",
-    icon: "coins",
-    items: [],
   },
   {
     id: "advanced",

@@ -416,7 +416,7 @@ describe "About page" do
 
       about_page.edit_link.click
 
-      expect(page).to have_current_path("/admin/features/your-site/about-your-site/general")
+      expect(page).to have_current_path("/admin/features/site/about-your-site/general")
     end
 
     it "doesn't appear for moderators" do

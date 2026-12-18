@@ -2,7 +2,8 @@
 # Generated from the admin IA handoff (gen2.py); don't edit by hand. See
 # api.addAdminFeature for the shape.
 features:
-- section: collaborate
+- section: spaces
+  after: solved
   item:
     id: boards
     icon: table-columns

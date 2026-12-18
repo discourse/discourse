@@ -2,9 +2,9 @@
 # Generated from the admin IA handoff (gen2.py); don't edit by hand. See
 # api.addAdminFeature for the shape.
 tabs:
-- section: login-and-security
-  item: login-providers
-  after: microsoft
+- section: login-and-authentication
+  item: single-sign-on
+  after: discourseconnect
   tab:
     id: oauth2
     route: adminConfig.login.plugin-tab

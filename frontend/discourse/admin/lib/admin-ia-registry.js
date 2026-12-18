@@ -44,7 +44,7 @@ function withPluginTabs(item) {
 
   const tabs = placeAfter(
     [...item.tabs],
-    extra.map(({ after, tab }) => ({ after, entry: tab }))
+    extra.map(({ after, before, tab }) => ({ after, before, entry: tab }))
   );
   return {
     ...item,

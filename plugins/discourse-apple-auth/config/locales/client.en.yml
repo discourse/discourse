@@ -12,7 +12,7 @@ en:
       new_navigation:
         registry:
           tabs:
-            login_providers:
+            social_login:
               apple:
                 name: Apple
                 description: Sign in with Apple.

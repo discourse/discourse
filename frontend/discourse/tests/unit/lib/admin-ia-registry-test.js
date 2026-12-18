@@ -28,7 +28,7 @@ import {
   unplacedPluginLinks,
 } from "discourse/lib/sidebar/admin-new-navigation";
 
-const polls = (section = "talk-together") => ({
+const polls = (section = "spaces") => ({
   section,
   item: { id: "polls", name: "Polls", icon: "chart-bar", plugin: "poll" },
   tabs: [
@@ -53,7 +53,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       "about-your-site/general": { common: ["title"], advanced: ["x"] },
     });
 
-    const item = findAdminIaItem("your-site", "about-your-site");
+    const item = findAdminIaItem("site", "about-your-site");
     assert.deepEqual(tabSettings(item, item.tabs[0]), {
       common: ["title"],
       advanced: ["x"],
@@ -64,7 +64,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
   test("a plugin feature joins its section", function (assert) {
     addAdminFeature(polls());
 
-    const item = findAdminIaItem("talk-together", "polls");
+    const item = findAdminIaItem("spaces", "polls");
     assert.deepEqual(tabSettings(item, item.tabs[0]), {
       common: ["poll_enabled"],
     });
@@ -72,7 +72,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.false(item.tabs[1].hasSettings);
     assert.strictEqual(
       activeSectionId({ name: "adminPlugins.show.poll-reports" }),
-      "talk-together"
+      "spaces"
     );
     assert.deepEqual(unplacedPluginLinks([{ routeModels: ["poll"] }]), []);
     assert.false(
@@ -82,22 +82,22 @@ module("Unit | Lib | admin IA registry", function (hooks) {
 
   test("a plugin feature can follow an item and name its toggle", function (assert) {
     addAdminFeature({
-      ...polls("writing"),
+      ...polls("community"),
       after: "composer",
       item: { ...polls().item, toggleSetting: "poll_enabled" },
     });
 
-    const writing = visibleAdminIaSections({ admin: true }).find(
-      (s) => s.id === "writing"
+    const community = visibleAdminIaSections({ admin: true }).find(
+      (s) => s.id === "community"
     );
-    const ids = writing.items.map((i) => i.id);
+    const ids = community.items.map((i) => i.id);
     assert.strictEqual(ids[ids.indexOf("composer") + 1], "polls");
     assert.strictEqual(toggleSettingFor("polls"), "poll_enabled");
   });
 
   test("a plugin tab joins an existing item", function (assert) {
     addAdminFeatureTab({
-      section: "writing",
+      section: "community",
       item: "composer",
       after: "formatting",
       tab: {
@@ -109,7 +109,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       },
     });
 
-    const item = findAdminIaItem("writing", "composer");
+    const item = findAdminIaItem("community", "composer");
     const tab = item.tabs[1];
     assert.strictEqual(tab.id, "spoilers");
     assert.deepEqual(tabSettings(item, tab), {
@@ -122,13 +122,13 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
     assert.strictEqual(
       activeSectionId({ name: "adminPlugins.show.spoilers" }),
-      "writing"
+      "community"
     );
   });
 
   test("features plugins declare in config/admin_features.yml are preloaded", function (assert) {
     const feature = (id, after) => ({
-      section: "talk-together",
+      section: "spaces",
       after,
       item: { id, icon: "comment" },
       tabs: [{ id: "settings" }],
@@ -140,27 +140,26 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       features: [feature("b", "a"), feature("a", "discussion")],
       tabs: [
         {
-          section: "login-and-security",
-          item: "login-providers",
+          section: "login-and-authentication",
+          item: "social-login",
           tab: { id: "apple", toggleSetting: "apple_enabled" },
         },
       ],
     });
 
-    const ids = findAdminIaSection("talk-together").items.map((i) => i.id);
+    const ids = findAdminIaSection("spaces").items.map((i) => i.id);
     assert.deepEqual(ids.slice(0, 3), ["discussion", "a", "b"], "in order");
-    const a = findAdminIaItem("talk-together", "a");
+    const a = findAdminIaItem("spaces", "a");
     assert.true(a.tabs[0].hasSettings, "placed in its settings.yml");
     assert.deepEqual(tabSettings(a, a.tabs[0]), { advanced: ["x"] });
-    assert.false(findAdminIaItem("talk-together", "b").tabs[0].hasSettings);
-    assert.deepEqual(
-      findAdminIaItem("login-and-security", "login-providers").tabs.map(
-        (t) => t.id
-      ),
-      ["apple"]
+    assert.false(findAdminIaItem("spaces", "b").tabs[0].hasSettings);
+    assert.strictEqual(
+      findAdminIaItem("login-and-authentication", "social-login").tabs.at(-1)
+        .id,
+      "apple"
     );
     assert.strictEqual(
-      toggleSettingFor("login-providers", "apple"),
+      toggleSettingFor("social-login", "apple"),
       "apple_enabled"
     );
     assert.true(allToggleSettings().includes("apple_enabled"), "loaded too");
@@ -171,10 +170,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
   });
 
   test("a core item whose tabs all come from plugins is hidden without them", function (assert) {
-    assert.strictEqual(
-      findAdminIaItem("login-and-security", "login-providers"),
-      undefined
-    );
+    assert.strictEqual(findAdminIaItem("site", "manage-account"), undefined);
   });
 
   test("a feature in an unknown section is listed under Other pages", function (assert) {
@@ -189,12 +185,12 @@ module("Unit | Lib | admin IA registry", function (hooks) {
 
   test("moderators see only the tabs, items and sections they can use", function (assert) {
     const moderator = { admin: false, moderator: true };
-    const people = visibleAdminIaSections(moderator).find(
-      (s) => s.id === "people"
+    const members = visibleAdminIaSections(moderator).find(
+      (s) => s.id === "members"
     );
 
     assert.deepEqual(
-      people.items.map((i) => [i.id, i.tabs.map((t) => t.id)]),
+      members.items.map((i) => [i.id, i.tabs.map((t) => t.id)]),
       [
         ["users", ["all-users"]],
         ["groups", ["all-groups"]],
@@ -222,9 +218,9 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       .map((item) => [item.canonicalSection, item.id]);
 
     assert.deepEqual(shortcuts, [
-      ["your-site", "updates"],
-      ["people", "users"],
-      ["people", "groups"],
+      ["members", "users"],
+      ["members", "groups"],
+      ["site", "updates"],
       ["analytics", "dashboard"],
       ["analytics", "reports"],
       ["analytics", "insights"],
@@ -246,17 +242,17 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       moderation.items.map((item) => item.id),
       [
         "review",
-        "watched-words",
         "logs-and-screening",
-        "updates",
+        "watched-words",
         "users",
         "groups",
+        "updates",
         "dashboard",
         "reports",
       ]
     );
     assert.true(
-      findAdminIaItem("people", "users", moderator).tabs.length > 0,
+      findAdminIaItem("members", "users", moderator).tabs.length > 0,
       "shortcuts open the feature's home"
     );
   });
@@ -266,9 +262,9 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       findAdminIaItem(section, item).tabs.map((tab) => tab.id);
 
     assert.deepEqual(tabIds("analytics", "dashboard"), ["highlights"]);
-    assert.deepEqual(tabIds("your-site", "setup-wizard"), ["setup-wizard"]);
+    assert.deepEqual(tabIds("appearance", "setup-wizard"), ["setup-wizard"]);
     assert.deepEqual(
-      tabIds("recognition", "badges"),
+      tabIds("members", "badges"),
       ["badges", "settings"],
       "not when a tab has settings"
     );
@@ -286,10 +282,12 @@ module("Unit | Lib | admin IA registry", function (hooks) {
   test("All features leaves out sections without features", function (assert) {
     const ids = listedAdminIaSections({ admin: true }).map((s) => s.id);
 
-    assert.false(ids.includes("collaborate"));
-    addAdminFeature(polls("collaborate"));
+    assert.false(ids.includes("monetization"));
+    addAdminFeature(polls("monetization"));
     assert.true(
-      listedAdminIaSections({ admin: true }).some((s) => s.id === "collaborate")
+      listedAdminIaSections({ admin: true }).some(
+        (s) => s.id === "monetization"
+      )
     );
   });
 
@@ -298,7 +296,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     const opens = (url) => canOpenAdminPage(url, moderator);
 
     assert.true(opens("/admin/features/moderation"));
-    assert.true(opens("/admin/features/people/users/all-users?list=new"));
+    assert.true(opens("/admin/features/members/users/all-users?list=new"));
     assert.true(opens("/admin/users/list/active"), "the server decides");
     assert.false(opens("/admin/features/appearance"));
     assert.false(
@@ -355,7 +353,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       },
     });
 
-    const item = findAdminIaItem("talk-together", "polls");
+    const item = findAdminIaItem("spaces", "polls");
     assert.deepEqual(
       item.tabs.map((tab) => tab.id),
       ["settings"]
@@ -371,7 +369,7 @@ module(
     // parity: form-templates.sidebar-link.disabled
     test("Form templates shows only while form templates are on", function (assert) {
       const tabIds = () =>
-        findAdminIaItem("writing", "composer").tabs.map((tab) => tab.id);
+        findAdminIaItem("community", "composer").tabs.map((tab) => tab.id);
       const siteSettings = this.owner.lookup("service:site-settings");
 
       siteSettings.enable_form_templates = false;

@@ -16,13 +16,13 @@ describe "Admin new navigation" do
 
     settings_page.submit_setting_with_keyboard("tos_url", "https://example.com/tos")
 
-    expect(page).to have_current_path("/admin/features/your-site/about-your-site/legal")
+    expect(page).to have_current_path("/admin/features/site/about-your-site/legal")
     expect(page).to have_css("#{section_link("your-site")}.active")
     try_until_success { expect(SiteSetting.tos_url).to eq("https://example.com/tos") }
   end
 
   it "shows About your site as today's About form, with the rest in All settings" do
-    visit "/admin/features/your-site/about-your-site/general"
+    visit "/admin/features/site/about-your-site/general"
     expect(page).to have_css(".admin-config-area-about__general-settings-section")
 
     find(".admin-feature-tab__advanced").click
@@ -33,7 +33,7 @@ describe "Admin new navigation" do
     expect(page).to have_css("#{section_link("your-site")}.active")
 
     find(".admin-all-settings__back").click
-    expect(page).to have_current_path("/admin/features/your-site/about-your-site/general")
+    expect(page).to have_current_path("/admin/features/site/about-your-site/general")
   end
 
   it "embeds today's page in the feature's tab" do
@@ -48,7 +48,7 @@ describe "Admin new navigation" do
 
   it "opens a user from the Users tab, with the feature in the breadcrumbs, and back" do
     user = Fabricate(:user)
-    users_tab = "/admin/features/people/users/all-users"
+    users_tab = "/admin/features/members/users/all-users"
 
     visit "#{users_tab}?list=new"
     find(".directory-table__row[data-user-id='#{user.id}'] .admin-users-list__username").click
@@ -64,7 +64,7 @@ describe "Admin new navigation" do
 
   it "searches site texts in their tab and edits one under the feature's breadcrumbs" do
     site_texts = PageObjects::Pages::AdminSiteTexts.new
-    visit "/admin/features/member-experience/localization/site-texts"
+    visit "/admin/features/site/localization/site-texts"
     site_texts.search("js.skip_to_main_content")
 
     expect(site_texts).to have_translation_key("js.skip_to_main_content")
@@ -75,14 +75,12 @@ describe "Admin new navigation" do
     expect(page).to have_css(".edit-site-text__key")
     expect(page).to have_current_path(%r{\A/admin/customize/site_texts/})
     expect(page).to have_css("#{section_link("member-experience")}.active")
-    expect(page).to have_css(
-      ".d-breadcrumbs__item a[href='/admin/features/member-experience/localization']",
-    )
+    expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/site/localization']")
   end
 
   it "regroups, edits and creates badges on the Badges tab" do
     badge = Badge.find(Badge::Autobiographer)
-    visit "/admin/features/recognition/badges/badges"
+    visit "/admin/features/members/badges/badges"
 
     find(".admin-badge-groupings__add").click
     find(".admin-badge-groupings__name-input").fill_in(with: "Events")
@@ -224,7 +222,7 @@ describe "Admin new navigation" do
       visit "/admin"
       find(".sidebar-section-link[data-link-name='admin_ia_users']").click
 
-      expect(page).to have_current_path("/admin/features/people/users/all-users")
+      expect(page).to have_current_path("/admin/features/members/users/all-users")
       expect(page).to have_css(".admin-feature-tab__page-embed .users-list.active")
       expect(page).to have_no_css(section_link("appearance"))
     end

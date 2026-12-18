@@ -2,32 +2,6 @@
 # Generated from the admin IA handoff (gen2.py); don't edit by hand. See
 # api.addAdminFeature for the shape.
 features:
-- section: moderation
-  after: spam
-  item:
-    id: posts-triage
-    icon: filter
-    current_href: /admin/plugins/discourse-ai/ai-features
-    ai: true
-    plugin: discourse-ai
-  tabs:
-  - id: settings
-    route: adminPlugins.show.discourse-ai-features.edit
-    route_models:
-    - discourse-ai
-    - '11'
-    plugin: discourse-ai
-- section: moderation
-  after: posts-triage
-  item:
-    id: review-queue-suggestions
-    icon: list-check
-    current_href: /admin/plugins/discourse-ai/ai-features
-    ai: true
-    plugin: discourse-ai
-    toggle_setting: ai_reviewable_action_suggestions_enabled
-  tabs:
-  - id: settings
 - section: analytics
   after: data-explorer
   item:
@@ -164,6 +138,32 @@ features:
     toggle_setting: ai_summarization_enabled
   tabs:
   - id: settings
+- section: ai
+  after: summaries
+  item:
+    id: posts-triage
+    icon: filter
+    current_href: /admin/plugins/discourse-ai/ai-features
+    ai: true
+    plugin: discourse-ai
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - '11'
+    plugin: discourse-ai
+- section: ai
+  after: posts-triage
+  item:
+    id: review-queue-suggestions
+    icon: list-check
+    current_href: /admin/plugins/discourse-ai/ai-features
+    ai: true
+    plugin: discourse-ai
+    toggle_setting: ai_reviewable_action_suggestions_enabled
+  tabs:
+  - id: settings
 - section: integrations
   after: chat-integrations
   item:
@@ -175,19 +175,6 @@ features:
   tabs:
   - id: settings
 tabs:
-- section: member-experience
-  item: localization
-  after: site-texts
-  tab:
-    id: ai-translation
-    ai: true
-    toggle_setting: ai_translation_enabled
-- section: member-experience
-  item: search
-  after: settings
-  tab:
-    id: ai-search
-    ai: true
 - section: moderation
   item: spam
   after: settings
@@ -199,3 +186,16 @@ tabs:
     - discourse-ai
     toggle_setting: ai_spam_detection_enabled
     plugin: discourse-ai
+- section: site
+  item: localization
+  after: site-texts
+  tab:
+    id: ai-translation
+    ai: true
+    toggle_setting: ai_translation_enabled
+- section: site
+  item: search
+  after: settings
+  tab:
+    id: ai-search
+    ai: true

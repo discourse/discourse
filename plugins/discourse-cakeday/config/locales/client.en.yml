@@ -41,17 +41,3 @@ en:
         empty: "There are no users celebrating their anniversaries today."
       tomorrow:
         empty: "There are no users celebrating their anniversaries tomorrow."
-  admin_js:
-    admin:
-      # BEGIN admin IA registry strings
-      new_navigation:
-        registry:
-          items:
-            anniversaries:
-              name: Anniversaries
-              description: Celebrate members' birthdays and join anniversaries.
-          tabs:
-            anniversaries:
-              settings:
-                name: Settings
-      # END admin IA registry strings

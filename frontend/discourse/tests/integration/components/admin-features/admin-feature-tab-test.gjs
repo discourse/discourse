@@ -56,6 +56,23 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
   });
 
+  test("a stub tab says it's coming soon", async function (assert) {
+    const item = { id: "invites", icon: "paper-plane", description: "Invite" };
+    const tab = { id: "invites", name: "Invites", stub: true };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{hash}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(".--admin-feature-stub")
+      .includesText(i18n("admin.new_navigation.tab.coming_soon"))
+      .includesText("Invite");
+    assert.dom(".admin-feature-tab__page").doesNotExist();
+  });
+
   test("shows its description only when the feature's doesn't say it", async function (assert) {
     const item = {
       id: "users",

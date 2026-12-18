@@ -36,9 +36,9 @@ const SECTION_HEADER_ACTIONS = {
   },
 };
 
-// What's new and Upcoming changes live in Your site › Updates; moderators have
-// a pinned What's new link instead.
-const UPDATES_LINKS = ["admin_ia_section_your-site", "admin_ia_whats_new"];
+// What's new and Upcoming changes have no sidebar link: admins see them on
+// Home (L1); moderators have a pinned What's new link instead.
+const UPDATES_LINKS = ["admin_ia_home", "admin_ia_whats_new"];
 
 // For testing.
 export function clearAdditionalAdminSidebarSectionLinks() {
@@ -139,7 +139,10 @@ class SidebarAdminSectionLink extends BaseCustomSidebarSectionLink {
   }
 
   get badgeText() {
-    if (this.adminSidebarNavLink.name === "admin_review") {
+    if (
+      this.adminSidebarNavLink.name === "admin_review" ||
+      this.adminSidebarNavLink.reviewCount
+    ) {
       return getReviewBadgeText(this.currentUser);
     }
   }

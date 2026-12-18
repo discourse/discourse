@@ -4,29 +4,29 @@ plugins:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "authenticators"
-    admin_tab: login-providers/microsoft
+    admin_tab: social-login/microsoft
     admin_level: common
   microsoft_auth_client_id:
     client: false
     default: ""
     area: "authenticators"
-    admin_tab: login-providers/microsoft
+    admin_tab: social-login/microsoft
     admin_level: common
   microsoft_auth_client_secret:
     client: false
     default: ""
     secret: true
     area: "authenticators"
-    admin_tab: login-providers/microsoft
+    admin_tab: social-login/microsoft
     admin_level: common
   microsoft_auth_email_verified:
     default: false
     area: "authenticators"
-    admin_tab: login-providers/microsoft
+    admin_tab: social-login/microsoft
     admin_level: common
   microsoft_auth_tenant_id:
     client: false
     default: "common"
     area: "authenticators"
-    admin_tab: login-providers/microsoft
+    admin_tab: social-login/microsoft
     admin_level: common

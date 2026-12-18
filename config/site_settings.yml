@@ -806,37 +806,37 @@ login:
     client: true
     default: false
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     admin_level: common
   must_approve_users:
     client: true
     default: false
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     admin_level: common
   invite_only:
     refresh: true
     client: true
     default: false
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     admin_level: common
   invite_code:
     default: ""
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
   enable_local_logins:
     client: true
     default: true
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     admin_level: common
   enable_local_logins_via_email:
     client: true
     default: true
     validator: "EnableLocalLoginsViaEmailValidator"
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     admin_level: common
   enable_local_logins_via_code:
     client: true
@@ -858,7 +858,7 @@ login:
     client: true
     default: false
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     depends_on:
       - enable_local_logins_via_code
   random_username_adjectives:
@@ -866,7 +866,7 @@ login:
     list_type: compact
     default: "agile|amber|azure|bold|brave|breezy|bright|calm|candid|cheery|civic|clever|cosmic|crisp|curious|daring|deft|eager|earnest|fabled|gentle|golden|happy|hardy|hearty|humble|jolly|keen|kind|lively|lucid|lunar|mellow|merry|mighty|nimble|noble|plucky|proud|quick|quiet|rapid|rustic|silent|silver|smart|snappy|solar|stellar|sunny|swift|tidy|upbeat|valiant|vivid|warm|witty|zesty"
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     validator: "RandomUsernameWordListValidator"
     depends_on:
       - enable_random_usernames
@@ -875,7 +875,7 @@ login:
     list_type: compact
     default: "acorn|badger|beacon|bison|breeze|brook|canyon|cedar|comet|condor|coral|cougar|coyote|crane|cricket|dolphin|ember|falcon|fern|finch|fjord|fox|gecko|glacier|harbor|heron|hawk|ibis|jaguar|lagoon|lark|lemur|lynx|maple|marmot|meadow|meteor|nebula|newt|orca|osprey|otter|owl|panda|pebble|penguin|pine|prairie|puffin|quokka|raven|reef|river|sequoia|sparrow|summit|tundra|walrus|willow|wren|zephyr"
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     validator: "RandomUsernameWordListValidator"
     depends_on:
       - enable_random_usernames
@@ -887,24 +887,24 @@ login:
     client: true
     default: true
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     admin_level: common
   allow_new_registrations:
     client: true
     default: true
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     admin_level: common
   enable_signup_cta:
     client: true
     default: true
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
   enable_discourse_id:
     default: false
     validator: "EnableDiscourseIdValidator"
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
+    admin_tab: discourse-id/settings
     admin_level: common
   discourse_id_client_id:
     default: ""
@@ -923,19 +923,19 @@ login:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/google
+    admin_level: common
   google_oauth2_client_id:
     default: ""
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/google
+    admin_level: common
   google_oauth2_client_secret:
     default: ""
     secret: true
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/google
+    admin_level: common
   google_oauth2_prompt:
     default: ""
     type: list
@@ -945,194 +945,194 @@ login:
       - "consent"
       - "select_account"
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/google
+    admin_level: common
   google_oauth2_hd:
     default: ""
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/google
+    admin_level: common
   google_oauth2_hd_groups_service_account_admin_email:
     default: ""
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/google
+    admin_level: common
   google_oauth2_hd_groups_service_account_json:
     default: ""
     textarea: true
     secret: true
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/google
+    admin_level: common
   google_oauth2_hd_groups:
     default: false
     validator: GoogleOauth2HdGroupsValidator
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/google
+    admin_level: common
   google_oauth2_hd_groups_allowed:
     default: ""
     type: list
     list_type: simple
     validator: GoogleOauth2HdGroupsAllowedValidator
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/google
+    admin_level: common
   google_oauth2_verbose_logging:
     default: false
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/google
+    admin_level: common
   enable_twitter_logins:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/twitter
+    admin_level: common
   twitter_consumer_key:
     default: ""
     regex: "^[\\w+-]+$"
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/twitter
+    admin_level: common
   twitter_consumer_secret:
     default: ""
     regex: "^[\\w+-]+$"
     secret: true
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/twitter
+    admin_level: common
   enable_facebook_logins:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/facebook
+    admin_level: common
   facebook_app_id:
     client: true
     default: ""
     regex: "^\\d+$"
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/facebook
+    admin_level: common
   facebook_app_secret:
     default: ""
     regex: "^[a-f0-9]+$"
     secret: true
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/facebook
+    admin_level: common
   enable_github_logins:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/github
+    admin_level: common
   github_client_id:
     default: ""
     regex: "^[a-zA-Z0-9\\.]+$"
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/github
+    admin_level: common
   github_client_secret:
     default: ""
     regex: "^[a-f0-9]+$"
     secret: true
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/github
+    admin_level: common
   enable_discord_logins:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/discord
+    admin_level: common
   discord_client_id:
     default: ""
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/discord
+    admin_level: common
   discord_secret:
     default: ""
     secret: true
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/discord
+    admin_level: common
   discord_trusted_guilds:
     default: ""
     type: list
     list_type: simple
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/discord
+    admin_level: common
   enable_linkedin_oidc_logins:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/linkedin
+    admin_level: common
   linkedin_oidc_client_id:
     default: ""
     regex: "^[a-z0-9]+$"
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/linkedin
+    admin_level: common
   linkedin_oidc_client_secret:
     default: ""
     regex: "^[a-zA-Z0-9_=\\.]+$"
     secret: true
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
-    admin_level: form
+    admin_tab: social-login/linkedin
+    admin_level: common
   auth_skip_create_confirm:
     default: false
     client: true
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
+    admin_tab: sign-up-and-login/settings
   auth_immediately:
     default: true
     client: true
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
+    admin_tab: sign-up-and-login/settings
   auth_overrides_email:
     default: false
     validator: "SsoOverridesEmailValidator"
     client: true
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
+    admin_tab: sign-up-and-login/settings
   auth_overrides_username:
     default: false
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
+    admin_tab: sign-up-and-login/settings
   auth_overrides_avatar:
     default: false
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
+    admin_tab: sign-up-and-login/settings
   auth_overrides_name:
     default: false
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
+    admin_tab: sign-up-and-login/settings
   auth_require_interaction:
     default: true
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
+    admin_tab: sign-up-and-login/settings
   enable_discourse_connect:
     client: true
     default: false
     validator: "EnableSsoValidator"
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
     admin_level: common
   discourse_connect_allowed_redirect_domains:
     default: ""
     type: list
     list_type: simple
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
   verbose_discourse_connect_logging:
     default: false
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
   verbose_upload_logging:
     hidden: true
     default: false
@@ -1146,48 +1146,48 @@ login:
     default: ""
     regex: '^https?:\/\/.+[^\/]$'
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
     admin_level: common
   discourse_connect_secret:
     default: ""
     secret: true
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
     admin_level: common
   discourse_connect_overrides_groups:
     default: false
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
     admin_level: common
   discourse_connect_overrides_bio:
     default: false
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
   discourse_connect_overrides_avatar:
     default: false
     client: true
     area: "authenticators"
-    admin_tab: login-and-authentication/social-logins
+    admin_tab: single-sign-on/discourseconnect
   discourse_connect_overrides_profile_background:
     default: false
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
   discourse_connect_overrides_location:
     default: false
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
   discourse_connect_overrides_website:
     default: false
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
   discourse_connect_overrides_card_background:
     default: false
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
   discourse_connect_not_approved_url:
     default: ""
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
   discourse_connect_csrf_protection:
     default: true
     hidden: true
@@ -1195,7 +1195,7 @@ login:
   enable_discourse_connect_provider:
     default: false
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
     admin_level: common
   discourse_connect_provider_secrets:
     default: ""
@@ -1206,7 +1206,7 @@ login:
       key: "sso_provider.key_placeholder"
       value: "sso_provider.value_placeholder"
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
     admin_level: common
   discourse_connect_provider_claims:
     default: "name|email|admin|moderator|groups|avatar_url|profile_background_url|card_background_url"
@@ -1223,79 +1223,79 @@ login:
       - profile_background_url
       - card_background_url
     area: "discourseconnect"
-    admin_tab: login-and-authentication/discourseconnect
+    admin_tab: single-sign-on/discourseconnect
   blocked_email_domains:
     default: "mailinator.com"
     type: host_list
     list_type: simple
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     admin_level: common
   allowed_email_domains:
     default: ""
     type: host_list
     list_type: simple
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     admin_level: common
   normalize_emails:
     default: true
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
   auto_approve_email_domains:
     default: ""
     type: host_list
     list_type: simple
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     admin_level: common
   hide_email_address_taken:
     client: true
     default: true
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
   log_out_strict:
     default: false
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
   pending_users_reminder_delay_minutes:
     min: -1
     default: 480
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     upcoming_change_default_override:
       upcoming_change: "update_pending_users_reminder_default"
       new_default: 30
   persistent_sessions:
     default: true
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
   maximum_session_age:
     default: 1440
     min: 1
     max: 175200
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
   show_signup_form_email_instructions:
     client: true
     default: true
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
   show_signup_form_username_instructions:
     client: true
     default: false
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
   show_signup_form_full_name_instructions:
     client: true
     default: false
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
   show_signup_form_password_instructions:
     client: true
     default: false
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
 
 users:
   min_username_length:
@@ -3901,7 +3901,7 @@ security:
     client: true
     default: true
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
   enforce_second_factor:
     client: true
     type: enum
@@ -3911,7 +3911,7 @@ security:
       - "staff"
       - "all"
     area: "login"
-    admin_tab: login-and-authentication/sign-up-and-login
+    admin_tab: sign-up-and-login/settings
     admin_level: common
   force_https:
     default: false

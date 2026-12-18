@@ -140,7 +140,7 @@ export default class AdminBotForm extends Component {
   @action
   showBots() {
     this.router.transitionTo(
-      "/admin/features/people/users/all-users?list=bots&order=created"
+      "/admin/features/members/users/all-users?list=bots&order=created"
     );
   }
 

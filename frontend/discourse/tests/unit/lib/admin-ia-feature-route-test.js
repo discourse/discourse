@@ -68,11 +68,11 @@ module("Unit | Lib | admin IA feature route", function () {
 
     assert.strictEqual(
       edit("html"),
-      "/admin/features/your-site/email-settings/appearance"
+      "/admin/features/site/email-settings/appearance"
     );
     assert.strictEqual(
       edit("css"),
-      "/admin/features/your-site/email-settings/appearance?field=css"
+      "/admin/features/site/email-settings/appearance?field=css"
     );
   });
 

@@ -112,8 +112,8 @@ RSpec.describe "Admin sidebar pages access" do
     %w[
       /admin/features
       /admin/features/people
-      /admin/features/people/users
-      /admin/features/people/users/all-users
+      /admin/features/members/users
+      /admin/features/members/users/all-users
       /admin/features/appearance/branding/logo
       /admin/history
       /admin/all-settings

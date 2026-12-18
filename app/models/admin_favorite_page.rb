@@ -6,6 +6,15 @@ class AdminFavoritePage < ActiveRecord::Base
 
   MAX_PER_USER = 50
 
+  # Every admin starts with these (L1, PM 420271 post 87). They can remove
+  # them; once seeded, removed ones don't come back.
+  SEEDED_CUSTOM_FIELD = "admin_favorites_seeded"
+  SEEDS = [
+    { url: "/admin/features/moderation/review", item: "review", icon: "flag" },
+    { url: "/admin/features/members/users", item: "users", icon: "users" },
+    { url: "/admin/features/members/groups", item: "groups", icon: "user-group" },
+  ]
+
   belongs_to :user
 
   validates :url, uniqueness: { scope: :user_id }
@@ -16,6 +25,24 @@ class AdminFavoritePage < ActiveRecord::Base
       where(user:).find_each do |page|
         page.update_columns(position: urls.index(page.url) || urls.size)
       end
+    end
+  end
+
+  def self.seed!(user)
+    return if !user.admin? || user.custom_fields[SEEDED_CUSTOM_FIELD]
+
+    transaction do
+      offset = where(user:).maximum(:position).to_i
+      SEEDS.each_with_index do |seed, index|
+        title = I18n.t("admin_js.admin.new_navigation.registry.items.#{seed[:item]}.name")
+        where(user:, url: seed[:url]).first_or_create!(
+          title:,
+          icon: seed[:icon],
+          position: offset + index + 1,
+        )
+      end
+      user.custom_fields[SEEDED_CUSTOM_FIELD] = true
+      user.save_custom_fields
     end
   end
 

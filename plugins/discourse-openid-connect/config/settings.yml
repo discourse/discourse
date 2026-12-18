@@ -3,116 +3,116 @@ discourse_openid_connect:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_discovery_document:
     default: ""
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_client_id:
     default: ""
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_client_secret:
     default: ""
     secret: true
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_rp_initiated_logout:
     default: false
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_rp_initiated_logout_redirect:
     default: ""
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_rp_initiated_logout_include_client_id:
     default: false
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_rp_initiated_logout_include_state:
     default: false
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_allow_association_change:
     default: false
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_overrides_email:
     default: false
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_authorize_scope:
     default: "openid"
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_verbose_logging:
     default: false
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_token_scope:
     default: ""
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_error_redirects:
     default: ""
     type: list
     list_type: secret
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_authorize_parameters:
     default: ""
     type: list
     list_type: compact
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_claims:
     default: ""
     textarea: true
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_match_by_email:
     default: true
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_email_verified_claim_fallback:
     default: false
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_email_claim:
     default: "email"
     validator: "RegexPresenceValidator"
     regex_error: "errors.messages.blank"
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_groups_claim:
     default: ""
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_user_field_mappings:
     type: objects
     default: []
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
     schema:
       name: mapping
@@ -126,24 +126,24 @@ discourse_openid_connect:
   openid_connect_use_pkce:
     default: false
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_mtls_client_cert:
     default: ""
     textarea: true
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_mtls_client_key:
     default: ""
     textarea: true
     secret: true
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form
   openid_connect_mtls_client_key_passcode:
     default: ""
     secret: true
     area: "oidc"
-    admin_tab: login-providers/openid-connect
+    admin_tab: single-sign-on/openid-connect
     admin_level: form

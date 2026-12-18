@@ -2,8 +2,8 @@
 # Generated from the admin IA handoff (gen2.py); don't edit by hand. See
 # api.addAdminFeature for the shape.
 features:
-- section: organize-and-publish
-  after: topic-voting
+- section: spaces
+  after: events
   item:
     id: blog
     icon: newspaper

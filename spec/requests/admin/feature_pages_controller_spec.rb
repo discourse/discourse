@@ -65,7 +65,22 @@ RSpec.describe Admin::FeaturePagesController do
     it "keeps other admins' favorites separate" do
       AdminFavoritePage.create!(user: Fabricate(:admin), url: "/admin/backups", title: "Backups")
       get "/admin/features/favorites.json"
-      expect(urls).to be_empty
+      expect(urls).not_to include("/admin/backups")
+    end
+
+    it "starts admins with Review, Users and Groups, once" do
+      seeds = %w[
+        /admin/features/moderation/review
+        /admin/features/members/users
+        /admin/features/members/groups
+      ]
+      get "/admin/features/favorites.json"
+      expect(urls).to eq(seeds)
+      expect(response.parsed_body["pages"].first["title"]).to eq("Review")
+
+      delete "/admin/features/favorites.json", params: { url: seeds.first }
+      get "/admin/features/favorites.json"
+      expect(urls).to eq(seeds.drop(1))
     end
 
     it "rejects urls outside the admin and too many favorites" do
@@ -86,6 +101,7 @@ RSpec.describe Admin::FeaturePagesController do
 
       get "/admin/features/favorites.json"
       expect(urls).to eq(%w[/admin/users/list/active])
+      expect(moderator.custom_fields[AdminFavoritePage::SEEDED_CUSTOM_FIELD]).to be_nil
     end
   end
 

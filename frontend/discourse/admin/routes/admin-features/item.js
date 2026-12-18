@@ -3,6 +3,7 @@ import { featureBreadcrumbs } from "discourse/admin/lib/admin-ia-breadcrumbs";
 import {
   findAdminIaItem,
   findAdminIaSection,
+  visibleAdminIaSections,
 } from "discourse/admin/lib/admin-ia-registry";
 import DiscourseRoute from "discourse/routes/discourse";
 
@@ -10,13 +11,16 @@ export default class AdminFeaturesItemRoute extends DiscourseRoute {
   @service currentUser;
   @service router;
 
-  model(params) {
+  model(params, transition) {
     const section = findAdminIaSection(params.section_id, this.currentUser);
     const item = findAdminIaItem(
       params.section_id,
       params.item_id,
       this.currentUser
     );
+    if (!item) {
+      this.#redirectToHome(params, transition);
+    }
     if (!section || !item) {
       return null;
     }
@@ -27,13 +31,31 @@ export default class AdminFeaturesItemRoute extends DiscourseRoute {
     };
   }
 
-  afterModel(model) {
-    if (!model) {
+  afterModel(model, transition) {
+    if (!model && !transition.isAborted) {
       this.router.replaceWith("adminFeatures.index");
     }
   }
 
   titleToken() {
     return this.currentModel?.item?.name;
+  }
+
+  // A feature that moved section (L1) keeps its old URLs: same tab, same
+  // query string.
+  #redirectToHome(params, transition) {
+    const home = visibleAdminIaSections(this.currentUser).find((s) =>
+      s.items.some((item) => item.id === params.item_id && !item.shortcut)
+    );
+    if (!home) {
+      return;
+    }
+    const from = `/admin/features/${params.section_id}/${params.item_id}`;
+    const url = transition.intent?.url;
+    url?.startsWith(from)
+      ? this.router.replaceWith(
+          url.replace(from, `/admin/features/${home.id}/${params.item_id}`)
+        )
+      : this.router.replaceWith("adminFeatures.item", home.id, params.item_id);
   }
 }

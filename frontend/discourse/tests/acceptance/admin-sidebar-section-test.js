@@ -100,19 +100,18 @@ acceptance("Admin Sidebar - Sections", function (needs) {
     }
   });
 
-  test("review link is shown in root section and displays badge count", async function (assert) {
+  test("the Review favorite displays the pending count", async function (assert) {
+    const review = "/admin/features/moderation/review";
+    pretender.get("/admin/features/favorites.json", () =>
+      response({ pages: [{ url: review, title: "Review", icon: "flag" }] })
+    );
+    const link = `.sidebar-section[data-section-name='admin-favorites'] .sidebar-section-link[data-link-name='admin_ia_favorite_${review}']`;
     await visit("/admin");
 
-    assert
-      .dom(
-        ".sidebar-section[data-section-name='admin-root'] .sidebar-section-link[data-link-name='admin_review']"
-      )
-      .exists("review link is displayed in the root section");
+    assert.dom(link).exists("Review starts as a favorite");
 
     assert
-      .dom(
-        ".sidebar-section[data-section-name='admin-root'] .sidebar-section-link[data-link-name='admin_review'] .sidebar-section-link-content-badge"
-      )
+      .dom(`${link} .sidebar-section-link-content-badge`)
       .doesNotExist("badge is not shown when there are no pending reviewables");
 
     await publishToMessageBus(`/reviewable_counts/${loggedInUser().id}`, {
@@ -120,9 +119,7 @@ acceptance("Admin Sidebar - Sections", function (needs) {
     });
 
     assert
-      .dom(
-        ".sidebar-section[data-section-name='admin-root'] .sidebar-section-link[data-link-name='admin_review'] .sidebar-section-link-content-badge"
-      )
+      .dom(`${link} .sidebar-section-link-content-badge`)
       .hasText("42 pending", "displays the pending reviewable count");
   });
 });

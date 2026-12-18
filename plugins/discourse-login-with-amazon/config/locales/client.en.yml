@@ -5,7 +5,7 @@ en:
       new_navigation:
         registry:
           tabs:
-            login_providers:
+            social_login:
               amazon:
                 name: Amazon
                 description: Sign in with an Amazon account.

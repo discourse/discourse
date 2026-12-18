@@ -5,6 +5,7 @@ import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
 import { i18n } from "discourse-i18n";
 
 // Spike: one tab of a feature page is a form: a purpose-built one, or the
@@ -88,7 +89,14 @@ export default class AdminFeatureTab extends Component {
         <p class="admin-feature-tab__description">{{this.description}}</p>
       {{/if}}
 
-      {{#if this.embeddedPage}}
+      {{#if @tab.stub}}
+        <DEmptyState
+          @body={{@item.description}}
+          @icon={{@item.icon}}
+          @identifier="admin-feature-stub"
+          @title={{i18n "admin.new_navigation.tab.coming_soon"}}
+        />
+      {{else if this.embeddedPage}}
         <div class="admin-feature-tab__page-embed">
           <this.embeddedPage
             @onChangeQueryParams={{@onChangeQueryParams}}

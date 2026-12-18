@@ -5,12 +5,6 @@ en:
       new_navigation:
         registry:
           items:
-            posts_triage:
-              name: Posts triage
-              description: Let AI tag, categorize or flag new posts.
-            review_queue_suggestions:
-              name: Review queue suggestions
-              description: AI suggests an action for each item in the review queue.
             sentiment_analysis:
               name: Sentiment analysis
               description: Track the mood of conversations over time.
@@ -41,10 +35,20 @@ en:
             summaries:
               name: Summaries
               description: Catch up on long topics and chat channels in seconds.
+            posts_triage:
+              name: Posts triage
+              description: Let AI tag, categorize or flag new posts.
+            review_queue_suggestions:
+              name: Review queue suggestions
+              description: AI suggests an action for each item in the review queue.
             discord_integration:
               name: Discord integration
               description: Bring your AI agents into your Discord server.
           tabs:
+            spam:
+              ai_spam_detection:
+                name: AI spam detection
+                description: Catch spam from new members before anyone sees it.
             localization:
               ai_translation:
                 name: AI translation
@@ -53,16 +57,6 @@ en:
               ai_search:
                 name: AI search
                 description: AI-powered search that understands what people mean.
-            spam:
-              ai_spam_detection:
-                name: AI spam detection
-                description: Catch spam from new members before anyone sees it.
-            posts_triage:
-              settings:
-                name: Settings
-            review_queue_suggestions:
-              settings:
-                name: Settings
             sentiment_analysis:
               settings:
                 name: Settings
@@ -105,6 +99,12 @@ en:
               settings:
                 name: Settings
             summaries:
+              settings:
+                name: Settings
+            posts_triage:
+              settings:
+                name: Settings
+            review_queue_suggestions:
               settings:
                 name: Settings
             discord_integration:

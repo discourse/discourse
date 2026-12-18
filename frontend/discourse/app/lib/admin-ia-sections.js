@@ -3,56 +3,6 @@
 
 export const ADMIN_IA_NAV_SECTIONS = [
   {
-    id: "your-site",
-    icon: "globe",
-    routes: [
-      "admin.whatsNew",
-      "adminConfig.about",
-      "adminConfig.experimental.settings",
-      "adminConfig.legal.settings",
-      "adminConfig.siteAdmin",
-      "adminConfig.upcomingChanges",
-      "adminCustomizeEmailStyle",
-      "adminCustomizeEmailStyle.edit",
-      "adminEmail",
-      "adminEmail.advancedTest",
-      "adminEmail.previewDigest",
-      "adminEmail.serverSettings",
-      "adminEmailTemplates",
-    ],
-    plugins: [],
-    items: [
-      {
-        id: "about-your-site",
-        icon: "circle-info",
-      },
-      {
-        id: "setup-wizard",
-        icon: "wand-magic",
-      },
-      {
-        id: "manage-account",
-        icon: "id-card",
-        empty: true,
-      },
-      {
-        id: "support",
-        icon: "life-ring",
-        empty: true,
-      },
-      {
-        id: "updates",
-        icon: "arrows-rotate",
-        moderator: true,
-      },
-      {
-        id: "email-settings",
-        icon: "gear",
-      },
-    ],
-    moderator: true,
-  },
-  {
     id: "appearance",
     icon: "paintbrush",
     routes: [
@@ -72,211 +22,40 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "themes-and-components",
         icon: "paintbrush",
+        routes: [
+          "adminConfig.customize.components",
+          "adminConfig.customize.themeSiteSettings",
+          "adminConfig.customize.themes",
+          "adminCustomizeThemes",
+        ],
+      },
+      {
+        id: "setup-wizard",
+        icon: "wand-magic",
       },
       {
         id: "branding",
         icon: "palette",
+        routes: [
+          "adminConfig.colorPalettes",
+          "adminConfig.fonts",
+          "adminConfig.logo",
+        ],
       },
       {
         id: "interface-and-layout",
         icon: "table-cells",
+        routes: ["adminConfig.interface"],
       },
       {
         id: "navigation",
         icon: "diagram-project",
+        routes: ["adminConfig.navigation.settings"],
       },
       {
         id: "welcome-banner",
         icon: "sign-hanging",
-      },
-    ],
-  },
-  {
-    id: "talk-together",
-    icon: "comments",
-    routes: [
-      "adminConfig.categoryManagement",
-      "adminConfig.categoryManagement.settings",
-      "adminConfig.categoryManagement.type",
-      "adminConfig.content",
-      "adminConfig.content.categoriesAndTags",
-      "adminConfig.content.postsAndTopics",
-      "adminConfig.content.sharing",
-      "adminConfig.content.statsAndThresholds",
-    ],
-    plugins: [],
-    items: [
-      {
-        id: "discussion",
-        icon: "comment-dots",
-      },
-    ],
-  },
-  {
-    id: "organize-and-publish",
-    icon: "book-open",
-    routes: [
-      "adminAnalytics",
-      "adminCustomizeRobotsTxt",
-      "adminPermalinks",
-      "adminPermalinks.settings",
-    ],
-    plugins: [],
-    items: [
-      {
-        id: "tracking-and-seo",
-        icon: "chart-pie",
-      },
-    ],
-  },
-  {
-    id: "collaborate",
-    icon: "handshake",
-    routes: [],
-    plugins: [],
-    items: [],
-  },
-  {
-    id: "member-experience",
-    icon: "face-smile",
-    routes: [
-      "adminConfig.localization.settings",
-      "adminConfig.notifications.settings",
-      "adminConfig.search.settings",
-      "adminConfig.userDefaults.settings",
-      "adminSiteText",
-    ],
-    plugins: [],
-    items: [
-      {
-        id: "notifications",
-        icon: "bell",
-      },
-      {
-        id: "user-defaults",
-        icon: "circle-user",
-      },
-      {
-        id: "localization",
-        icon: "globe",
-      },
-      {
-        id: "search",
-        icon: "magnifying-glass",
-      },
-    ],
-  },
-  {
-    id: "writing",
-    icon: "pen-nib",
-    routes: [
-      "adminConfig.files.settings",
-      "adminConfig.gifs.settings",
-      "adminConfig.onebox.settings",
-      "adminCustomizeFormTemplates",
-      "adminEmojis",
-      "adminEmojis.settings",
-    ],
-    plugins: [
-      "checklist",
-      "discourse-details",
-      "discourse-graphviz",
-      "discourse-lazy-videos",
-      "discourse-local-dates",
-      "discourse-math",
-      "discourse-reactions",
-      "discourse-templates",
-      "footnote",
-      "poll",
-      "spoiler-alert",
-    ],
-    items: [
-      {
-        id: "composer",
-        icon: "pen-to-square",
-      },
-      {
-        id: "emoji-and-reactions",
-        icon: "face-grin-hearts",
-      },
-      {
-        id: "uploads-and-previews",
-        icon: "file-image",
-      },
-    ],
-  },
-  {
-    id: "recognition",
-    icon: "award",
-    routes: ["adminBadges", "adminBadges.settings"],
-    plugins: [],
-    items: [
-      {
-        id: "badges",
-        icon: "certificate",
-      },
-    ],
-  },
-  {
-    id: "people",
-    icon: "users",
-    routes: [
-      "adminConfig.groupPermissions.settings",
-      "adminGroups",
-      "adminGroups.settings",
-      "adminUserFields",
-      "adminUsers",
-      "adminUsers.settings",
-      "adminUsersList.show",
-    ],
-    plugins: ["discourse-user-notes"],
-    items: [
-      {
-        id: "users",
-        icon: "users",
-        moderator: true,
-      },
-      {
-        id: "groups",
-        icon: "user-group",
-        moderator: true,
-      },
-    ],
-    moderator: true,
-  },
-  {
-    id: "login-and-security",
-    icon: "right-to-bracket",
-    routes: [
-      "adminConfig.login",
-      "adminConfig.login.authenticators",
-      "adminConfig.login.discourse-id",
-      "adminConfig.login.discourseconnect",
-      "adminConfig.login.settings",
-      "adminConfig.security.settings",
-    ],
-    plugins: [
-      "discourse-apple-auth",
-      "discourse-captcha",
-      "discourse-login-with-amazon",
-      "discourse-lti",
-      "discourse-microsoft-auth",
-      "discourse-oauth2-basic",
-      "discourse-openid-connect",
-    ],
-    items: [
-      {
-        id: "login-and-authentication",
-        icon: "unlock",
-      },
-      {
-        id: "login-providers",
-        icon: "key",
-        empty: true,
-      },
-      {
-        id: "security",
-        icon: "lock",
+        routes: ["adminConfig.adminWelcomeBanner"],
       },
     ],
   },
@@ -305,32 +84,337 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "review",
         icon: "flag",
-        moderator: true,
-      },
-      {
-        id: "moderation",
-        icon: "gavel",
-      },
-      {
-        id: "watched-words",
-        icon: "eye",
+        routes: ["review", "review.settings"],
         moderator: true,
       },
       {
         id: "logs-and-screening",
         icon: "user-shield",
+        routes: [
+          "adminLogs",
+          "adminLogs.screenedEmails",
+          "adminLogs.screenedIpAddresses",
+          "adminLogs.screenedUrls",
+          "adminLogs.staffActionLogs",
+          "adminSearchLogs",
+        ],
+        moderator: true,
+      },
+      {
+        id: "moderation",
+        icon: "gavel",
+        routes: [
+          "adminConfig.flags",
+          "adminConfig.flags.index",
+          "adminConfig.flags.settings",
+        ],
+      },
+      {
+        id: "watched-words",
+        icon: "eye",
+        routes: ["adminWatchedWords", "adminWatchedWords.action"],
         moderator: true,
       },
       {
         id: "trust-levels",
         icon: "user-shield",
+        routes: ["adminConfig.trustLevels.settings"],
       },
       {
         id: "spam",
         icon: "robot",
+        routes: ["adminConfig.spam.settings"],
       },
     ],
     moderator: true,
+  },
+  {
+    id: "login-and-authentication",
+    icon: "right-to-bracket",
+    routes: [
+      "adminConfig.login",
+      "adminConfig.login.authenticators",
+      "adminConfig.login.discourse-id",
+      "adminConfig.login.discourseconnect",
+      "adminConfig.login.settings",
+    ],
+    plugins: [
+      "discourse-apple-auth",
+      "discourse-login-with-amazon",
+      "discourse-lti",
+      "discourse-microsoft-auth",
+      "discourse-oauth2-basic",
+      "discourse-openid-connect",
+    ],
+    items: [
+      {
+        id: "sign-up-and-login",
+        icon: "unlock",
+        routes: ["adminConfig.login", "adminConfig.login.settings"],
+      },
+      {
+        id: "discourse-id",
+        icon: "id-card",
+        routes: ["adminConfig.login.discourse-id"],
+      },
+      {
+        id: "social-login",
+        icon: "user-group",
+        routes: ["adminConfig.login.authenticators"],
+      },
+      {
+        id: "single-sign-on",
+        icon: "key",
+        routes: ["adminConfig.login.discourseconnect"],
+      },
+    ],
+  },
+  {
+    id: "spaces",
+    icon: "layer-group",
+    routes: [
+      "adminConfig.categoryManagement",
+      "adminConfig.categoryManagement.settings",
+      "adminConfig.categoryManagement.type",
+      "adminConfig.content",
+      "adminConfig.content.categoriesAndTags",
+      "adminConfig.content.postsAndTopics",
+      "adminConfig.content.sharing",
+      "adminConfig.content.statsAndThresholds",
+    ],
+    plugins: [],
+    items: [
+      {
+        id: "discussion",
+        icon: "comment-dots",
+        routes: [
+          "adminConfig.categoryManagement",
+          "adminConfig.categoryManagement.settings",
+          "adminConfig.categoryManagement.type",
+          "adminConfig.content",
+          "adminConfig.content.categoriesAndTags",
+          "adminConfig.content.postsAndTopics",
+          "adminConfig.content.sharing",
+          "adminConfig.content.statsAndThresholds",
+        ],
+      },
+    ],
+  },
+  {
+    id: "community",
+    icon: "comments",
+    routes: [
+      "adminConfig.files.settings",
+      "adminConfig.gifs.settings",
+      "adminConfig.onebox.settings",
+      "adminCustomizeFormTemplates",
+      "adminEmojis",
+      "adminEmojis.settings",
+    ],
+    plugins: [
+      "checklist",
+      "discourse-details",
+      "discourse-graphviz",
+      "discourse-lazy-videos",
+      "discourse-local-dates",
+      "discourse-math",
+      "discourse-reactions",
+      "discourse-templates",
+      "footnote",
+      "poll",
+      "spoiler-alert",
+    ],
+    items: [
+      {
+        id: "composer",
+        icon: "pen-to-square",
+        routes: ["adminCustomizeFormTemplates"],
+      },
+      {
+        id: "emoji-and-reactions",
+        icon: "face-grin-hearts",
+        routes: [
+          "adminConfig.gifs.settings",
+          "adminEmojis",
+          "adminEmojis.settings",
+        ],
+      },
+      {
+        id: "uploads-and-previews",
+        icon: "file-image",
+        routes: ["adminConfig.files.settings", "adminConfig.onebox.settings"],
+      },
+    ],
+  },
+  {
+    id: "members",
+    icon: "users",
+    routes: [
+      "adminBadges",
+      "adminBadges.settings",
+      "adminConfig.groupPermissions.settings",
+      "adminGroups",
+      "adminGroups.settings",
+      "adminUserFields",
+      "adminUsers",
+      "adminUsers.settings",
+      "adminUsersList.show",
+    ],
+    plugins: ["discourse-user-notes"],
+    items: [
+      {
+        id: "users",
+        icon: "users",
+        routes: ["adminUsers", "adminUsers.settings", "adminUsersList.show"],
+        moderator: true,
+      },
+      {
+        id: "groups",
+        icon: "user-group",
+        routes: [
+          "adminConfig.groupPermissions.settings",
+          "adminGroups",
+          "adminGroups.settings",
+        ],
+        moderator: true,
+      },
+      {
+        id: "invites",
+        icon: "paper-plane",
+      },
+      {
+        id: "user-fields",
+        icon: "user-pen",
+        routes: ["adminUserFields"],
+      },
+      {
+        id: "badges",
+        icon: "certificate",
+        routes: ["adminBadges", "adminBadges.settings"],
+      },
+    ],
+    moderator: true,
+  },
+  {
+    id: "site",
+    icon: "globe",
+    routes: [
+      "admin.whatsNew",
+      "adminAnalytics",
+      "adminConfig.about",
+      "adminConfig.experimental.settings",
+      "adminConfig.legal.settings",
+      "adminConfig.localization.settings",
+      "adminConfig.notifications.settings",
+      "adminConfig.search.settings",
+      "adminConfig.security.settings",
+      "adminConfig.siteAdmin",
+      "adminConfig.upcomingChanges",
+      "adminConfig.userDefaults.settings",
+      "adminCustomizeEmailStyle",
+      "adminCustomizeEmailStyle.edit",
+      "adminCustomizeRobotsTxt",
+      "adminEmail",
+      "adminEmail.advancedTest",
+      "adminEmail.previewDigest",
+      "adminEmail.serverSettings",
+      "adminEmailTemplates",
+      "adminPermalinks",
+      "adminPermalinks.settings",
+      "adminSiteText",
+    ],
+    plugins: ["discourse-captcha"],
+    items: [
+      {
+        id: "about-your-site",
+        icon: "circle-info",
+        routes: [
+          "adminConfig.about",
+          "adminConfig.legal.settings",
+          "adminConfig.siteAdmin",
+        ],
+      },
+      {
+        id: "domain",
+        icon: "link",
+      },
+      {
+        id: "tracking-and-seo",
+        icon: "chart-pie",
+        routes: [
+          "adminAnalytics",
+          "adminCustomizeRobotsTxt",
+          "adminPermalinks",
+          "adminPermalinks.settings",
+        ],
+      },
+      {
+        id: "user-defaults",
+        icon: "circle-user",
+        routes: ["adminConfig.userDefaults.settings"],
+      },
+      {
+        id: "notifications",
+        icon: "bell",
+        routes: ["adminConfig.notifications.settings"],
+      },
+      {
+        id: "localization",
+        icon: "globe",
+        routes: ["adminConfig.localization.settings", "adminSiteText"],
+      },
+      {
+        id: "search",
+        icon: "magnifying-glass",
+        routes: ["adminConfig.search.settings"],
+      },
+      {
+        id: "security",
+        icon: "lock",
+        routes: ["adminConfig.security.settings"],
+      },
+      {
+        id: "email-settings",
+        icon: "gear",
+        routes: [
+          "adminCustomizeEmailStyle",
+          "adminCustomizeEmailStyle.edit",
+          "adminEmail",
+          "adminEmail.advancedTest",
+          "adminEmail.previewDigest",
+          "adminEmail.serverSettings",
+          "adminEmailTemplates",
+        ],
+      },
+      {
+        id: "updates",
+        icon: "arrows-rotate",
+        routes: [
+          "admin.whatsNew",
+          "adminConfig.experimental.settings",
+          "adminConfig.upcomingChanges",
+        ],
+        moderator: true,
+      },
+      {
+        id: "manage-account",
+        icon: "id-card",
+        empty: true,
+      },
+      {
+        id: "support",
+        icon: "life-ring",
+        empty: true,
+      },
+    ],
+    moderator: true,
+  },
+  {
+    id: "monetization",
+    icon: "coins",
+    routes: [],
+    plugins: [],
+    items: [],
   },
   {
     id: "analytics",
@@ -346,11 +430,13 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "dashboard",
         icon: "gauge-high",
+        routes: ["admin.dashboard", "adminDashboard"],
         moderator: true,
       },
       {
         id: "reports",
         icon: "chart-bar",
+        routes: ["adminReports", "adminReports.dashboardSettings"],
         moderator: true,
       },
     ],
@@ -397,35 +483,48 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "api-keys",
         icon: "key",
+        routes: ["adminApiKeys", "adminApiKeys.settings"],
       },
       {
         id: "webhooks",
         icon: "arrows-rotate",
+        routes: ["adminWebHooks"],
       },
       {
         id: "mcp-server",
         icon: "plug",
+        routes: [
+          "adminConfig.mcp.access",
+          "adminConfig.mcp.activity",
+          "adminConfig.mcp.authorizations",
+          "adminConfig.mcp.capabilities",
+          "adminConfig.mcp.clients",
+          "adminConfig.mcp.index",
+          "adminConfig.mcp.settings",
+        ],
       },
       {
         id: "embed-on-your-site",
         icon: "code",
+        routes: [
+          "adminEmbedding",
+          "adminEmbedding.crawlers",
+          "adminEmbedding.index",
+          "adminEmbedding.postsAndTopics",
+          "adminEmbedding.settings",
+        ],
       },
       {
         id: "developer",
         icon: "keyboard",
+        routes: ["adminConfig.developer.settings"],
       },
       {
         id: "rate-limits",
         icon: "rocket",
+        routes: ["adminConfig.rate-limits.settings"],
       },
     ],
-  },
-  {
-    id: "monetization",
-    icon: "coins",
-    routes: [],
-    plugins: [],
-    items: [],
   },
   {
     id: "advanced",
@@ -451,23 +550,145 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "all-settings",
         icon: "gears",
+        routes: [
+          "adminAllSettings",
+          "adminSiteSettings",
+          "adminSiteSettingsCategory",
+        ],
       },
       {
         id: "plugins",
         icon: "puzzle-piece",
+        routes: ["adminPlugins.index"],
       },
       {
         id: "backups",
         icon: "box-archive",
+        routes: [
+          "admin.backups",
+          "admin.backups.logs",
+          "admin.backups.settings",
+        ],
       },
       {
         id: "email-logs",
         icon: "square-envelope",
+        routes: [
+          "adminEmailLogs",
+          "adminEmailLogs.bounced",
+          "adminEmailLogs.received",
+          "adminEmailLogs.rejected",
+          "adminEmailLogs.sent",
+          "adminEmailLogs.skipped",
+        ],
       },
       {
         id: "problem-checks",
         icon: "heart-pulse",
+        routes: ["adminProblemChecks"],
       },
     ],
   },
+];
+
+// The sidebar's groups (L1): a `card` section is one link to its page of
+// cards; otherwise the section's features are links, minus the hidden ones.
+export const ADMIN_IA_NAV_GROUPS = [
+  {
+    id: "appearance",
+    entries: [
+      {
+        section: "appearance",
+      },
+    ],
+  },
+  {
+    id: "community",
+    entries: [
+      {
+        section: "moderation",
+        card: true,
+      },
+      {
+        section: "login-and-authentication",
+        card: true,
+      },
+      {
+        section: "spaces",
+        card: true,
+      },
+      {
+        section: "community",
+      },
+    ],
+  },
+  {
+    id: "members",
+    entries: [
+      {
+        section: "members",
+      },
+    ],
+  },
+  {
+    id: "site",
+    entries: [
+      {
+        section: "site",
+      },
+      {
+        section: "monetization",
+        card: true,
+        after: "security",
+      },
+    ],
+  },
+  {
+    id: "analytics",
+    entries: [
+      {
+        section: "analytics",
+      },
+    ],
+  },
+  {
+    id: "ai",
+    entries: [
+      {
+        section: "ai",
+        card: true,
+      },
+    ],
+  },
+  {
+    id: "integrations",
+    entries: [
+      {
+        section: "integrations",
+      },
+    ],
+  },
+  {
+    id: "developer",
+    entries: [
+      {
+        section: "developers",
+      },
+    ],
+  },
+  {
+    id: "advanced",
+    entries: [
+      {
+        section: "advanced",
+      },
+    ],
+  },
+];
+
+export const ADMIN_IA_HIDDEN_ITEMS = [
+  "dashboard",
+  "updates",
+  "manage-account",
+  "support",
 ];

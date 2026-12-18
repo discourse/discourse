@@ -37,7 +37,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     ]);
     assert.deepEqual(
       groupAllSettings(settings).groups.map((g) => g.section),
-      ["Appearance", "Talk together", null]
+      ["Appearance", "Spaces", null]
     );
   });
 

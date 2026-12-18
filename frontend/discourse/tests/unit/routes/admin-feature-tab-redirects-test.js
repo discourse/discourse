@@ -278,7 +278,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     route.beforeModel({ to: to("support") });
 
     assert.deepEqual(replaceWith.args, [
-      ["/admin/features/talk-together/discussion/categories"],
+      ["/admin/features/spaces/discussion/categories"],
     ]);
   });
 
@@ -286,11 +286,11 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     const links = {
       "adminConfig.upcomingChanges": [
         { changeNamesFilter: "new_nav" },
-        "/admin/features/your-site/updates/upcoming-changes?changeNamesFilter=new_nav",
+        "/admin/features/site/updates/upcoming-changes?changeNamesFilter=new_nav",
       ],
       "admin.whatsNew": [
         { scrollTo: "new_nav" },
-        "/admin/features/your-site/updates/what-s-new?scrollTo=new_nav",
+        "/admin/features/site/updates/what-s-new?scrollTo=new_nav",
       ],
       adminDashboard: [
         { range: "weekly" },
@@ -302,12 +302,12 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       ],
       "adminUsersList.show": [
         { username: "bob" },
-        "/admin/features/people/users/all-users?username=bob&list=new",
+        "/admin/features/members/users/all-users?username=bob&list=new",
         { filter: "new" },
       ],
       "adminCustomizeEmailStyle.edit": [
         {},
-        "/admin/features/your-site/email-settings/appearance?field=css",
+        "/admin/features/site/email-settings/appearance?field=css",
         { field_name: "css" },
       ],
       "adminSearchLogs.index": [

@@ -19,6 +19,7 @@ class Admin::FeaturePagesController < Admin::StaffController
   end
 
   def favorites
+    AdminFavoritePage.seed!(current_user)
     render json: { pages: favorite_pages }
   end
 

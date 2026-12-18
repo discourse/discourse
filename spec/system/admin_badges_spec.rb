@@ -144,7 +144,7 @@ describe "Admin Badges Page" do
       badges_page.delete_badge
       dialog.click_danger
 
-      expect(page).to have_current_path("/admin/features/recognition/badges/badges")
+      expect(page).to have_current_path("/admin/features/members/badges/badges")
     end
   end
 end

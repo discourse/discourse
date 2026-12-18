@@ -103,7 +103,7 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
       name: "Translation",
       icon: "language",
       shortcut: true,
-      canonicalSection: "member-experience",
+      canonicalSection: "site",
       canonicalSectionName: "Member experience",
       canonicalItem: "localization",
       canonicalTab: "ai-translation",
@@ -115,10 +115,7 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
 
     assert
       .dom(".admin-feature-card.--shortcut .admin-feature-card__link")
-      .hasAttribute(
-        "href",
-        "/admin/features/member-experience/localization/ai-translation"
-      );
+      .hasAttribute("href", "/admin/features/site/localization/ai-translation");
     assert.dom(".admin-feature-card__lives-in").hasText(
       i18n("admin.new_navigation.card.lives_in", {
         section: "Member experience",

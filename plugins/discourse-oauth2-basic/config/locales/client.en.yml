@@ -17,7 +17,7 @@ en:
       new_navigation:
         registry:
           tabs:
-            login_providers:
+            single_sign_on:
               oauth2:
                 name: OAuth2
                 description: Connect any OAuth2 identity provider.

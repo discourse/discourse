@@ -2,8 +2,9 @@
 # Generated from the admin IA handoff (gen2.py); don't edit by hand. See
 # api.addAdminFeature for the shape.
 tabs:
-- section: login-and-security
-  item: login-providers
+- section: login-and-authentication
+  item: social-login
+  before: discord
   tab:
     id: apple
     toggle_setting: sign_in_with_apple_enabled

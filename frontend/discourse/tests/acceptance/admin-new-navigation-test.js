@@ -84,7 +84,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/features/login-and-security/login-and-authentication/social-logins"
+      "/admin/features/login-and-authentication/social-login/discord"
     );
     assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
   });
@@ -98,7 +98,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/features/talk-together/discussion/categories"
+      "/admin/features/spaces/discussion/categories"
     );
     assert.dom(".admin-feature-tab .admin-feature-categories__new").exists();
     assert.dom(".admin-feature-tab .admin-category-management-list").exists();
@@ -110,18 +110,18 @@ acceptance("Admin - new navigation (spike)", function (needs) {
 
     assert.strictEqual(currentURL(), "/admin/users/1/eviltrout");
     assert
-      .dom(".sidebar-section-link[data-link-name='admin_ia_section_people']")
+      .dom(".sidebar-section-link[data-link-name='admin_ia_feature_users']")
       .hasClass("active");
     assert
       .dom(".d-breadcrumbs__item")
       .exists({ count: 3 }, "today's Admin and Users crumbs aren't repeated");
     assert
       .dom(".d-breadcrumbs__item:nth-child(2) a")
-      .hasAttribute("href", "/admin/features/people")
-      .hasText("People");
+      .hasAttribute("href", "/admin/features/members")
+      .hasText("Members");
     assert
       .dom(".d-breadcrumbs__item:nth-child(3) a")
-      .hasAttribute("href", "/admin/features/people/users");
+      .hasAttribute("href", "/admin/features/members/users");
   });
 
   test("a badge on the Badges tab opens its form in place", async function (assert) {
@@ -137,10 +137,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       '.admin-badge-groupings__badge-toggle:has([data-badge-name="Only icon"])'
     );
 
-    assert.strictEqual(
-      currentURL(),
-      "/admin/features/recognition/badges/badges"
-    );
+    assert.strictEqual(currentURL(), "/admin/features/members/badges/badges");
     assert
       .dom(".admin-badge-groupings__form [data-name='name'] input")
       .hasValue("Only icon");
@@ -156,10 +153,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     );
 
     await visit("/admin/badges");
-    assert.strictEqual(
-      currentURL(),
-      "/admin/features/recognition/badges/badges"
-    );
+    assert.strictEqual(currentURL(), "/admin/features/members/badges/badges");
   });
 
   // parity: logo.save
@@ -181,12 +175,12 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       })
     );
 
-    await visit("/admin/features/people/users/all-users?list=new&filter=sam");
+    await visit("/admin/features/members/users/all-users?list=new&filter=sam");
     await click(".admin-feature-users__lists input[value='staff']");
 
     assert.strictEqual(
       currentURL(),
-      "/admin/features/people/users/all-users?list=staff"
+      "/admin/features/members/users/all-users?list=staff"
     );
     assert.verifySteps(["new sam", "staff undefined"]);
   });
@@ -215,18 +209,27 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.verifySteps(["sam@example.com"]);
   });
 
-  test("sidebar shows pinned links and a flat Features section", async function (assert) {
+  test("sidebar groups link card pages and features", async function (assert) {
     await visit("/admin");
 
-    assert.dom(".sidebar-section[data-section-name='admin-features']").exists();
     assert
       .dom(
-        ".sidebar-section-link[data-link-name='admin_ia_section_appearance']"
+        ".sidebar-section[data-section-name='admin-ia_group_community'] .sidebar-section-header"
       )
-      .exists();
+      .hasText("Community");
     assert
-      .dom(".sidebar-section-link[data-link-name='admin_ia_all_features']")
-      .exists();
+      .dom(
+        ".sidebar-section[data-section-name='admin-ia_group_community'] .sidebar-section-link[data-link-name='admin_ia_section_moderation']"
+      )
+      .exists("a page of cards");
+    assert
+      .dom(
+        ".sidebar-section[data-section-name='admin-ia_group_appearance'] .sidebar-section-link[data-link-name='admin_ia_feature_branding']"
+      )
+      .exists("a feature, straight");
+    assert
+      .dom(".sidebar-section[data-section-name='admin-features']")
+      .doesNotExist();
   });
 
   test("pinned links sit above the sections, outside any section header", async function (assert) {
@@ -251,14 +254,14 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   test("section page lists that section's features", async function (assert) {
     await visit("/admin");
     await click(
-      ".sidebar-section-link[data-link-name='admin_ia_section_appearance']"
+      ".sidebar-section-link[data-link-name='admin_ia_section_moderation']"
     );
 
-    assert.strictEqual(currentURL(), "/admin/features/appearance");
-    assert.dom(".d-page-header__title").hasText("Appearance");
+    assert.strictEqual(currentURL(), "/admin/features/moderation");
+    assert.dom(".d-page-header__title").hasText("Moderation");
     assert
-      .dom(".admin-feature-card[data-feature-id='branding']")
-      .exists("shows the Branding tile");
+      .dom(".admin-feature-card[data-feature-id='trust-levels']")
+      .exists("shows the Trust levels tile");
   });
 
   test("All features can be filtered", async function (assert) {
@@ -266,7 +269,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.true(document.title.startsWith("All features - "));
     assert
       .dom(".admin-features__section")
-      .exists({ count: 13 }, "sections with features");
+      .exists({ count: 10 }, "sections with features");
 
     await fillIn(".admin-features__filter", "watched words");
     assert.dom(".admin-feature-card").exists({ count: 1 });
@@ -310,7 +313,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   test("plugins can add a feature to a section", async function (assert) {
     withPluginApi((api) =>
       api.addAdminFeature({
-        section: "talk-together",
+        section: "spaces",
         item: { id: "polls", name: "Polls", icon: "chart-bar" },
         tabs: [
           { id: "settings", name: "Settings", settings: ["poll_enabled"] },
@@ -318,15 +321,12 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       })
     );
 
-    await visit("/admin/features/talk-together");
+    await visit("/admin/features/spaces");
     await click(
       ".admin-feature-card[data-feature-id='polls'] .admin-feature-card__link"
     );
 
-    assert.strictEqual(
-      currentURL(),
-      "/admin/features/talk-together/polls/settings"
-    );
+    assert.strictEqual(currentURL(), "/admin/features/spaces/polls/settings");
     assert.dom(".d-page-header__title").hasText("Polls");
   });
 
@@ -401,7 +401,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   test("site texts search in their tab, filters in the tab's URL", async function (assert) {
     await visit("/admin/customize/site_texts");
 
-    const tabUrl = "/admin/features/member-experience/localization/site-texts";
+    const tabUrl = "/admin/features/site/localization/site-texts";
     assert.strictEqual(currentURL(), tabUrl);
     assert.dom(".d-page-header").exists({ count: 1 });
     assert.dom(".admin-feature-item .site-text").exists();
@@ -425,7 +425,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
         },
       })
     );
-    const tabUrl = "/admin/features/your-site/email-settings/appearance";
+    const tabUrl = "/admin/features/site/email-settings/appearance";
 
     await visit("/admin/customize/email_style/css");
     assert.strictEqual(
@@ -465,14 +465,23 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .includesText("Signups");
   });
 
-  test("a section with one feature opens it", async function (assert) {
-    await visit("/admin/features/organize-and-publish");
+  test("a feature that moved section keeps its old URLs", async function (assert) {
+    await visit("/admin/features/recognition/badges/settings?filter=x");
 
     assert.strictEqual(
       currentURL(),
-      "/admin/features/organize-and-publish/tracking-and-seo/analytics"
+      "/admin/features/members/badges/settings?filter=x"
     );
-    assert.dom(".admin-feature-item__tab").exists({ count: 5 });
+  });
+
+  test("a section with one feature opens it", async function (assert) {
+    await visit("/admin/features/spaces");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/spaces/discussion/posting"
+    );
+    assert.dom(".admin-feature-item__tab").exists({ count: 3 });
   });
 
   test("shortcut tiles go to the canonical item", async function (assert) {
@@ -483,10 +492,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .dom(
         ".admin-feature-card.--shortcut[data-feature-id='translation'] .admin-feature-card__link"
       )
-      .hasAttribute(
-        "href",
-        "/admin/features/member-experience/localization/ai-translation"
-      );
+      .hasAttribute("href", "/admin/features/site/localization/ai-translation");
   });
 
   test("starring a feature adds it to Favorites in the sidebar", async function (assert) {
@@ -573,7 +579,7 @@ acceptance("Admin - new navigation for moderators", function (needs) {
     server.get("/admin/features/history.json", () =>
       helper.response({
         visits: [
-          page("/admin/features/people/users/all-users", "Users"),
+          page("/admin/features/members/users/all-users", "Users"),
           page("/admin/features/appearance/branding/logo", "Logo"),
         ],
       })
@@ -585,7 +591,7 @@ acceptance("Admin - new navigation for moderators", function (needs) {
   });
 
   test("moderators can star a page, with no sidebar filter", async function (assert) {
-    await visit("/admin/features/people");
+    await visit("/admin/features/members");
 
     assert.dom(".sidebar-filter").doesNotExist();
     assert
@@ -596,7 +602,7 @@ acceptance("Admin - new navigation for moderators", function (needs) {
   });
 
   test("shows only what moderators can use", async function (assert) {
-    await visit("/admin/features/people");
+    await visit("/admin/features/members");
 
     assert
       .dom(
@@ -613,11 +619,11 @@ acceptance("Admin - new navigation for moderators", function (needs) {
       .dom(
         ".admin-feature-card[data-feature-id='users'] .admin-feature-card__link"
       )
-      .hasAttribute("href", "/admin/features/people/users");
+      .hasAttribute("href", "/admin/features/members/users");
   });
 
   test("a feature that lives elsewhere leads back through Moderation", async function (assert) {
-    await visit("/admin/features/people/users");
+    await visit("/admin/features/members/users");
 
     assert
       .dom(".d-breadcrumbs__item:nth-child(2) a")
@@ -657,17 +663,17 @@ acceptance("Admin - new navigation with unseen features", function (needs) {
   needs.settings({ navigation_menu: "sidebar" });
 
   // parity: sidebar.whats-new.dot
-  test("Your site shows a dot while there are unseen features", async function (assert) {
+  test("Home shows a dot while there are unseen features", async function (assert) {
     await visit("/admin");
 
     assert
       .dom(
-        ".sidebar-section-link[data-link-name='admin_ia_section_your-site'] .admin-sidebar-nav-link__dot"
+        ".sidebar-section-link[data-link-name='admin_ia_home'] .admin-sidebar-nav-link__dot"
       )
       .exists();
     assert
       .dom(
-        ".sidebar-section-link[data-link-name='admin_ia_section_appearance'] .admin-sidebar-nav-link__dot"
+        ".sidebar-section-link[data-link-name='admin_ia_dashboard'] .admin-sidebar-nav-link__dot"
       )
       .doesNotExist();
   });

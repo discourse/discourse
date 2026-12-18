@@ -67,13 +67,13 @@ acceptance("Admin - Email Templates - URL filters", function (needs) {
     await fillIn(".d-filter-controls__input", "sign");
     assert.strictEqual(
       currentURL(),
-      "/admin/features/your-site/email-settings/templates?filter=sign&overridden=true"
+      "/admin/features/site/email-settings/templates?filter=sign&overridden=true"
     );
 
     await click("#toggle-overridden");
     assert.strictEqual(
       currentURL(),
-      "/admin/features/your-site/email-settings/templates?filter=sign"
+      "/admin/features/site/email-settings/templates?filter=sign"
     );
     assert.dom("tr.email-templates-list__row").exists({ count: 1 });
   });

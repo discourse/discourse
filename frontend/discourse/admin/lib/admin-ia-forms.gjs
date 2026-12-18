@@ -202,14 +202,9 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureSiteTexts,
     embedsPage: true,
   },
-  "login-and-authentication/discourse-id": {
+  "discourse-id/settings": {
     component: AdminFeatureDiscourseId,
     embedsPage: true,
-  },
-  "login-and-authentication/social-logins": {
-    component: areaForm("authenticators"),
-    embedsPage: true,
-    ownsSettings: true,
   },
   "logs-and-screening/screened-emails": {
     component: allowedIf(["can_see_emails"], AdminScreenedEmails),
@@ -264,7 +259,10 @@ const ADMIN_IA_FORMS = {
   "groups/all-groups": { component: AdminFeatureGroups, embedsPage: true },
   "webhooks/settings": { component: AdminFeatureWebhooks, embedsPage: true },
   "users/all-users": { component: AdminFeatureUsers, embedsPage: true },
-  "users/user-fields": { component: AdminFeatureUserFields, embedsPage: true },
+  "user-fields/user-fields": {
+    component: AdminFeatureUserFields,
+    embedsPage: true,
+  },
   "updates/upcoming-changes": {
     component: AdminFeatureUpcomingChanges,
     embedsPage: true,
