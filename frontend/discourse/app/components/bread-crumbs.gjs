@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { modifier } from "ember-modifier";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import categoryVariables from "discourse/helpers/category-variables";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -25,8 +26,22 @@ import deprecatedOutletArgument from "../helpers/deprecated-outlet-argument.js";
 
 export default class BreadCrumbs extends Component {
   @service mobileTabBar;
+  @service routeFocus;
   @service site;
   @service siteSettings;
+
+  /**
+   * Focuses the filter in this item when it is the new copy of the filter that just made a
+   * pick. A pick that changes the route renders the page again, because each route has its own
+   * controller, so the filter that had focus is destroyed. Without this, focus falls to the
+   * document and screen readers never say the new value.
+   */
+  claimFocus = modifier((element, keyParts) => {
+    const trigger = element.querySelector("[data-trigger]");
+    if (trigger) {
+      this.routeFocus.claim(keyParts.join("-"), trigger);
+    }
+  });
 
   get editingCategory() {
     return this.args.editingCategory ?? false;
@@ -92,6 +107,9 @@ export default class BreadCrumbs extends Component {
         ? breadcrumb.parentCategory
         : value;
     const includeSubcategories = value !== NO_CATEGORIES_ID;
+    this.routeFocus.focusAfterRouteChange(
+      `breadcrumb-category-${this.categoryBreadcrumbs.indexOf(breadcrumb)}`
+    );
     DiscourseURL.routeToUrl(
       this.args.editingCategoryTab
         ? getEditCategoryUrl(
@@ -118,6 +136,7 @@ export default class BreadCrumbs extends Component {
     } else if (tag === ALL_TAGS_ID) {
       target = null;
     }
+    this.routeFocus.focusAfterRouteChange("breadcrumb-tag");
     DiscourseURL.routeToUrl(
       getCategoryAndTagUrl(
         this.args.category,
@@ -178,13 +197,17 @@ export default class BreadCrumbs extends Component {
         }}
       />
 
-      {{#each this.categoryBreadcrumbs key="parentCategory.id" as |breadcrumb|}}
+      {{#each
+        this.categoryBreadcrumbs key="parentCategory.id"
+        as |breadcrumb index|
+      }}
         {{#if breadcrumb.hasOptions}}
           <li
             style={{if
               breadcrumb.category
               (categoryVariables breadcrumb.category)
             }}
+            {{this.claimFocus "breadcrumb-category" index}}
           >
             {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
             {{#if this.siteSettings.enable_new_select_controls}}
@@ -247,7 +270,7 @@ export default class BreadCrumbs extends Component {
             {{/if}}
           </li>
         {{else}}
-          <li>
+          <li {{this.claimFocus "breadcrumb-tag"}}>
             {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
             {{#if this.siteSettings.enable_new_select_controls}}
               <DSelectTagFilter
