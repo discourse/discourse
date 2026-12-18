@@ -1,16 +1,5 @@
-import Route from "@ember/routing/route";
-import { service } from "@ember/service";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-// The badges list lives in Recognition › Badges.
-export default class AdminBadgesIndexRoute extends Route {
-  @service router;
-
-  beforeModel() {
-    this.router.replaceWith(
-      "adminFeatures.item.tab",
-      "recognition",
-      "badges",
-      "badges"
-    );
-  }
+export default class AdminBadgesIndexRoute extends FeatureTabRedirectRoute {
+  featureTab = ["recognition", "badges", "badges"];
 }

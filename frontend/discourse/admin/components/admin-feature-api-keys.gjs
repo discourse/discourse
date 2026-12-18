@@ -9,24 +9,38 @@ import {
   isApiKeySortAscending,
   nextApiKeySort,
 } from "discourse/admin/lib/api-keys-list";
+import normalizeApiKeyFilters from "discourse/admin/lib/normalize-api-key-filters";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
-// Spike: Developers › API keys › API keys is today's API keys list, sorting
-// in the tab instead of through query params.
+const CLEARED_FILTERS = {
+  created_by_id: null,
+  created_from: null,
+  created_through: null,
+  username: null,
+  uses_default: null,
+};
+
+// Spike: Developers › API keys › API keys is the API keys list; its filters
+// and sorting live in the tab's query params.
 export default class AdminFeatureApiKeys extends Component {
   @service store;
 
   @tracked apiKeys = null;
   @tracked order = null;
   @tracked asc = null;
+  @tracked filters;
 
   #sequence = 0;
 
   constructor() {
     super(...arguments);
+    const queryParams = this.args.queryParams ?? {};
+    this.order = queryParams.order ?? null;
+    this.asc = queryParams.asc ?? null;
+    this.filters = normalizeApiKeyFilters(queryParams);
     this.load();
   }
 
@@ -34,16 +48,21 @@ export default class AdminFeatureApiKeys extends Component {
     return activeApiKeyOrder(this.order);
   }
 
+  get newKeyQueryParams() {
+    return { username: this.filters.username ?? null };
+  }
+
   get isAscending() {
     return isApiKeySortAscending(this.asc);
   }
 
+  @action
   async load() {
     const sequence = ++this.#sequence;
     try {
       const apiKeys = await this.store.findAll(
         "api-key",
-        apiKeyListParams({ order: this.order, asc: this.asc })
+        apiKeyListParams({ order: this.order, asc: this.asc, ...this.filters })
       );
       if (sequence === this.#sequence) {
         this.apiKeys = apiKeys;
@@ -67,6 +86,14 @@ export default class AdminFeatureApiKeys extends Component {
     const { order, asc } = nextApiKeySort(this, column);
     this.order = order;
     this.asc = asc;
+    this.args.onChangeQueryParams?.({ order, asc });
+    this.load();
+  }
+
+  @action
+  showAll() {
+    this.filters = {};
+    this.args.onChangeQueryParams?.(CLEARED_FILTERS);
     this.load();
   }
 
@@ -76,6 +103,7 @@ export default class AdminFeatureApiKeys extends Component {
         <actions.Primary
           @label="admin.api_keys.add"
           @route="adminApiKeys.new"
+          @routeModels={{hash queryParams=this.newKeyQueryParams}}
         />
       </:actions>
     </DPageSubheader>
@@ -83,8 +111,10 @@ export default class AdminFeatureApiKeys extends Component {
       <ApiKeysList
         @apiKeys={{this.apiKeys}}
         @asc={{this.isAscending}}
-        @filters={{hash}}
+        @filters={{this.filters}}
         @loadMore={{this.loadMore}}
+        @onRevoked={{this.load}}
+        @onShowAll={{this.showAll}}
         @onSort={{this.updateSort}}
         @order={{this.activeOrder}}
       />

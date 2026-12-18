@@ -10,6 +10,10 @@ import { service } from "@ember/service";
 export default class AdminFeaturesItemTabController extends Controller {
   @service router;
 
+  @tracked asc = null;
+  @tracked created_by_id = null;
+  @tracked created_from = null;
+  @tracked created_through = null;
   @tracked end_date = null;
   @tracked field = null;
   @tracked filter = null;
@@ -17,6 +21,7 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked list = null;
   @tracked locale = null;
   @tracked onlySelectedLocale = null;
+  @tracked order = null;
   @tracked outdated = null;
   @tracked overridden = null;
   @tracked q = null;
@@ -25,8 +30,14 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked theme_id = null;
   @tracked type = null;
   @tracked untranslated = null;
+  @tracked username = null;
+  @tracked uses_default = null;
 
   queryParams = [
+    "asc",
+    "created_by_id",
+    "created_from",
+    "created_through",
     "end_date",
     "field",
     "filter",
@@ -34,6 +45,7 @@ export default class AdminFeaturesItemTabController extends Controller {
     "list",
     "locale",
     "onlySelectedLocale",
+    "order",
     "outdated",
     "overridden",
     "q",
@@ -42,6 +54,8 @@ export default class AdminFeaturesItemTabController extends Controller {
     "theme_id",
     "type",
     "untranslated",
+    "username",
+    "uses_default",
   ];
 
   get tabQueryParams() {

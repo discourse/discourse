@@ -6,12 +6,17 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
   @service router;
 
   queryParams = {
+    asc: { replace: true },
+    created_by_id: { replace: true },
+    created_from: { replace: true },
+    created_through: { replace: true },
     end_date: { replace: true },
     field: { replace: true },
     filter: { replace: true },
     filters: { replace: true },
     locale: { replace: true },
     onlySelectedLocale: { replace: true },
+    order: { replace: true },
     outdated: { replace: true },
     overridden: { replace: true },
     q: { replace: true },
@@ -20,6 +25,8 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
     theme_id: { replace: true },
     type: { replace: true },
     untranslated: { replace: true },
+    username: { replace: true },
+    uses_default: { replace: true },
   };
 
   model(params) {
@@ -42,6 +49,18 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
   titleToken() {
     const { item, tab } = this.currentModel ?? {};
     return item?.tabs.length > 1 ? tab.name : null;
+  }
+
+  // API key audit filters come from links elsewhere; they don't stick.
+  resetController(controller, isExiting) {
+    if (isExiting) {
+      controller.setProperties({
+        created_by_id: null,
+        created_from: null,
+        created_through: null,
+        uses_default: null,
+      });
+    }
   }
 
   afterModel(model) {

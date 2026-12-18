@@ -36,6 +36,12 @@ export default class AdminFeatureUsers extends Component {
     return this.args.queryParams?.list ?? "active";
   }
 
+  // Today's /admin/users/list?username= links filter the list too.
+  get filter() {
+    const { filter, username } = this.args.queryParams ?? {};
+    return filter || username || undefined;
+  }
+
   @action
   selectList(value) {
     this.args.onChangeQueryParams({
@@ -95,7 +101,7 @@ export default class AdminFeatureUsers extends Component {
           @accountType={{@queryParams.account_type}}
           @activation={{@queryParams.activation}}
           @asc={{@queryParams.asc}}
-          @filter={{or @queryParams.filter @queryParams.username}}
+          @filter={{this.filter}}
           @onToggleEmails={{this.setShowEmails}}
           @order={{@queryParams.order}}
           @query={{query}}

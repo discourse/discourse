@@ -1,16 +1,5 @@
-import Route from "@ember/routing/route";
-import { service } from "@ember/service";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-// The checks list lives in Advanced › Problem checks › Checks.
-export default class AdminProblemChecksIndexRoute extends Route {
-  @service router;
-
-  beforeModel() {
-    this.router.replaceWith(
-      "adminFeatures.item.tab",
-      "advanced",
-      "problem-checks",
-      "checks"
-    );
-  }
+export default class AdminProblemChecksIndexRoute extends FeatureTabRedirectRoute {
+  featureTab = ["advanced", "problem-checks", "checks"];
 }
