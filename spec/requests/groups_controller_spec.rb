@@ -3199,6 +3199,32 @@ RSpec.describe GroupsController do
       end
     end
 
+    describe "silenced group owners" do
+      fab!(:silenced_owner) do
+        Fabricate(:user, trust_level: TrustLevel[2], refresh_auto_groups: true)
+      end
+
+      before do
+        group.add_owner(silenced_owner)
+        silenced_owner.update!(silenced_till: 1.year.from_now)
+        Jobs.run_immediately!
+        sign_in(silenced_owner)
+      end
+
+      it "does not deliver a system message to a user added as a member" do
+        expect {
+          put "/groups/#{group.id}/members.json",
+              params: {
+                usernames: other_user.username,
+                notify_users: true,
+              }
+        }.not_to change { Topic.private_messages.count }
+
+        expect(response.status).to eq(403)
+        expect(group.reload.users).not_to include(other_user)
+      end
+    end
+
     describe "#join" do
       let(:public_group) { Fabricate(:public_group) }
 
