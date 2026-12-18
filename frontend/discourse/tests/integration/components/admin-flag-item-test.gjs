@@ -20,6 +20,7 @@ module("Integration | Component | AdminFlagItem", function (hooks) {
     };
   }
 
+  // parity: flags.item.custom-editable
   test("custom flag is editable", async function (assert) {
     this.flag = createFlag();
 
@@ -38,6 +39,7 @@ module("Integration | Component | AdminFlagItem", function (hooks) {
       .exists("the name links to the edit route");
   });
 
+  // parity: flags.item.system-not-editable
   test("system flag is not editable", async function (assert) {
     this.flag = createFlag({ id: 3, name_key: "off_topic", system: true });
 
@@ -58,6 +60,7 @@ module("Integration | Component | AdminFlagItem", function (hooks) {
 
   // Editability follows the serialized `system` flag rather than a hardcoded id
   // list, so a system flag missing from SYSTEM_FLAG_IDS stays locked.
+  // parity: flags.item.system-not-editable
   test("system flag absent from SYSTEM_FLAG_IDS is not editable", async function (assert) {
     this.flag = createFlag({ id: 11, name_key: "unlisted", system: true });
 
