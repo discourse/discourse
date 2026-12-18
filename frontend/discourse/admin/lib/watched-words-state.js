@@ -14,7 +14,8 @@ import { autoTrackedArray } from "discourse/lib/tracked-tools";
 const MESSAGE_BUS_UPLOAD_PATH = "/watched_words/upload";
 
 // Watched words for all actions, the search filter and the words shown for
-// it. Shared by today's watched words page and the feature tabs.
+// it, for the Moderation › Watched words tabs (one instance, held by the
+// admin-watched-words service).
 export default class WatchedWordsState {
   @service messageBus;
 
@@ -22,6 +23,8 @@ export default class WatchedWordsState {
 
   @autoTrackedArray allWatchedWords = [];
   @autoTrackedArray filteredWatchedWords = [];
+
+  #subscribed = false;
 
   @tracked _filter = null;
 
@@ -51,9 +54,13 @@ export default class WatchedWordsState {
     discourseDebounce(this, this.updateFilteredContent, INPUT_DELAY);
   }
 
+  // Uploads report back on the message bus; listen from the first tab on.
   @bind
   subscribe() {
-    this.messageBus.subscribe(MESSAGE_BUS_UPLOAD_PATH, this._onUploadMessage);
+    if (!this.#subscribed) {
+      this.#subscribed = true;
+      this.messageBus.subscribe(MESSAGE_BUS_UPLOAD_PATH, this._onUploadMessage);
+    }
   }
 
   @bind

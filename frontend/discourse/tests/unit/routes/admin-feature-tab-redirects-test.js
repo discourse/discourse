@@ -2,6 +2,7 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
 const REDIRECTS = [
   "adminApiKeys.index",
@@ -20,6 +21,7 @@ const REDIRECTS = [
   "adminPermalinks.settings",
   "adminProblemChecks.index",
   "adminUserFields.index",
+  "adminWatchedWords.index",
   "adminWebHooks.index",
 ];
 
@@ -40,6 +42,14 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     }
   });
 
+  test("their parent routes don't redirect", function (assert) {
+    const parents = new Set(REDIRECTS.map((name) => name.split(".")[0]));
+    for (const name of parents) {
+      const route = this.owner.lookup(`route:${name}`);
+      assert.false(route instanceof FeatureTabRedirectRoute, name);
+    }
+  });
+
   test("the query params come along", function (assert) {
     const route = this.owner.lookup("route:adminApiKeys.index");
     const replaceWith = sinon.stub(route.router, "replaceWith");
@@ -52,6 +62,22 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       "api-keys",
       "api-keys",
       { queryParams: { username: "bot" } },
+    ]);
+  });
+
+  test("watched word actions open their tab", function (assert) {
+    const route = this.owner.lookup("route:adminWatchedWords.action");
+    const replaceWith = sinon.stub(route.router, "replaceWith");
+
+    route.beforeModel({
+      to: { params: { action_id: "require_approval" }, queryParams: {} },
+    });
+
+    assert.deepEqual(replaceWith.firstCall.args.slice(0, 4), [
+      "adminFeatures.item.tab",
+      "moderation",
+      "watched-words",
+      "require-approval",
     ]);
   });
 });

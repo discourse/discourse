@@ -1,13 +1,5 @@
-import { service } from "@ember/service";
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminWatchedWordsIndexRoute extends DiscourseRoute {
-  @service router;
-
-  beforeModel() {
-    this.router.replaceWith(
-      "adminWatchedWords.action",
-      this.modelFor("adminWatchedWords")[0].nameKey
-    );
-  }
+export default class AdminWatchedWordsIndexRoute extends FeatureTabRedirectRoute {
+  featureTab = ["moderation", "watched-words", "block"];
 }

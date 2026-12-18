@@ -54,6 +54,8 @@ acceptance("Admin - Watched Words", function (needs) {
 
     await click('a[href="/admin/features/moderation/watched-words/censor"]');
 
+    // parity: watched-words.empty-action-list
+    assert.dom(".watched-words-list").exists("Show words holds across tabs");
     assert
       .dom(".watched-words-list .watched-word")
       .doesNotExist("Empty word list.");
