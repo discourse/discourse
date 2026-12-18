@@ -129,7 +129,7 @@ GEM
     coderay (1.1.3)
     colored2 (4.1.0)
     concurrent-ruby (1.3.8)
-    connection_pool (3.0.3)
+    connection_pool (2.5.5)
     console (1.38.0)
       fiber-annotation
       fiber-local (~> 1.1)
@@ -195,7 +195,11 @@ GEM
     ffi (1.17.4)
     ffi (1.17.4-aarch64-linux-gnu)
     ffi (1.17.4-aarch64-linux-musl)
+    ffi (1.17.4-arm-linux-gnu)
+    ffi (1.17.4-arm-linux-musl)
     ffi (1.17.4-arm64-darwin)
+    ffi (1.17.4-x86-linux-gnu)
+    ffi (1.17.4-x86-linux-musl)
     ffi (1.17.4-x86_64-darwin)
     ffi (1.17.4-x86_64-linux-gnu)
     ffi (1.17.4-x86_64-linux-musl)
@@ -215,6 +219,10 @@ GEM
     google-protobuf (4.37.0-aarch64-linux-musl)
       rake (~> 13.3)
     google-protobuf (4.37.0-arm64-darwin)
+      rake (~> 13.3)
+    google-protobuf (4.37.0-x86-linux-gnu)
+      rake (~> 13.3)
+    google-protobuf (4.37.0-x86-linux-musl)
       rake (~> 13.3)
     google-protobuf (4.37.0-x86_64-darwin)
       rake (~> 13.3)
@@ -352,6 +360,10 @@ GEM
       racc (~> 1.4)
     nokogiri (1.19.7-aarch64-linux-musl)
       racc (~> 1.4)
+    nokogiri (1.19.7-arm-linux-gnu)
+      racc (~> 1.4)
+    nokogiri (1.19.7-arm-linux-musl)
+      racc (~> 1.4)
     nokogiri (1.19.7-arm64-darwin)
       racc (~> 1.4)
     nokogiri (1.19.7-x86_64-darwin)
@@ -461,20 +473,19 @@ GEM
     puma (8.1.3)
       nio4r (~> 2.0)
     racc (1.8.1)
-    rack (3.2.9)
+    rack (2.2.26)
     rack-mini-profiler (6.0.0.pre4)
       rack (>= 2.2.0)
-    rack-protection (4.2.2)
+    rack-protection (3.2.0)
       base64 (>= 0.1.0)
-      logger (>= 1.6.0)
-      rack (>= 3.0.0, < 4)
-    rack-session (2.1.2)
-      base64 (>= 0.1.0)
-      rack (>= 3.0.0)
+      rack (~> 2.2, >= 2.2.4)
+    rack-session (1.0.2)
+      rack (< 3)
     rack-test (2.3.0)
       rack (>= 1.3)
-    rackup (2.3.1)
-      rack (>= 3)
+    rackup (1.0.1)
+      rack (< 3)
+      webrick
     rails-dom-testing (2.3.0)
       activesupport (>= 5.0.0)
       minitest
@@ -656,13 +667,29 @@ GEM
     sass-embedded (2.1.0)
       google-protobuf (~> 4.31)
       rake (~> 13.3)
+    sass-embedded (2.1.0-aarch64-linux-android)
+      google-protobuf (~> 4.31)
     sass-embedded (2.1.0-aarch64-linux-gnu)
       google-protobuf (~> 4.31)
     sass-embedded (2.1.0-aarch64-linux-musl)
       google-protobuf (~> 4.31)
+    sass-embedded (2.1.0-arm-linux-androideabi)
+      google-protobuf (~> 4.31)
+    sass-embedded (2.1.0-arm-linux-gnueabihf)
+      google-protobuf (~> 4.31)
+    sass-embedded (2.1.0-arm-linux-musleabihf)
+      google-protobuf (~> 4.31)
     sass-embedded (2.1.0-arm64-darwin)
       google-protobuf (~> 4.31)
+    sass-embedded (2.1.0-riscv64-linux-android)
+      google-protobuf (~> 4.31)
+    sass-embedded (2.1.0-riscv64-linux-gnu)
+      google-protobuf (~> 4.31)
+    sass-embedded (2.1.0-riscv64-linux-musl)
+      google-protobuf (~> 4.31)
     sass-embedded (2.1.0-x86_64-darwin)
+      google-protobuf (~> 4.31)
+    sass-embedded (2.1.0-x86_64-linux-android)
       google-protobuf (~> 4.31)
     sass-embedded (2.1.0-x86_64-linux-gnu)
       google-protobuf (~> 4.31)
@@ -676,12 +703,12 @@ GEM
     securerandom (0.4.1)
     shoulda-matchers (8.0.1)
       activesupport (>= 7.2)
-    sidekiq (8.1.8)
-      connection_pool (>= 3.0.0)
-      json (>= 2.16.0)
-      logger (>= 1.7.0)
-      rack (>= 3.2.0)
-      redis-client (>= 0.29.0)
+    sidekiq (7.3.10)
+      base64
+      connection_pool (>= 2.3.0, < 3)
+      logger
+      rack (>= 2.2.4, < 3.3)
+      redis-client (>= 0.23.0, < 1)
     simplecov (1.3.2)
     simpleidn (0.3.0)
     smarter_json (1.2.6)
@@ -693,7 +720,11 @@ GEM
       mini_portile2 (~> 2.8.0)
     sqlite3 (2.10.2-aarch64-linux-gnu)
     sqlite3 (2.10.2-aarch64-linux-musl)
+    sqlite3 (2.10.2-arm-linux-gnu)
+    sqlite3 (2.10.2-arm-linux-musl)
     sqlite3 (2.10.2-arm64-darwin)
+    sqlite3 (2.10.2-x86-linux-gnu)
+    sqlite3 (2.10.2-x86-linux-musl)
     sqlite3 (2.10.2-x86_64-darwin)
     sqlite3 (2.10.2-x86_64-linux-gnu)
     sqlite3 (2.10.2-x86_64-linux-musl)
@@ -713,6 +744,8 @@ GEM
       rb_sys (~> 0.9)
     tiktoken_ruby (0.0.18-aarch64-linux)
     tiktoken_ruby (0.0.18-aarch64-linux-musl)
+    tiktoken_ruby (0.0.18-arm-linux-gnu)
+    tiktoken_ruby (0.0.18-arm-linux-musl)
     tiktoken_ruby (0.0.18-arm64-darwin)
     tiktoken_ruby (0.0.18-x86_64-darwin)
     tiktoken_ruby (0.0.18-x86_64-linux)
@@ -759,6 +792,7 @@ GEM
       crack (>= 0.4.6)
       diff-lcs (>= 1.3, < 3)
       hashdiff (>= 0.4.0, < 3)
+    webrick (1.9.2)
     websocket-driver (0.9.0)
       base64
       websocket-extensions (>= 0.2.0)
@@ -780,11 +814,24 @@ GEM
 
 PLATFORMS
   aarch64-linux
+  aarch64-linux-android
   aarch64-linux-gnu
   aarch64-linux-musl
+  arm-linux-androideabi
+  arm-linux-gnu
+  arm-linux-gnueabihf
+  arm-linux-musl
+  arm-linux-musleabihf
   arm64-darwin
+  riscv64-linux-android
+  riscv64-linux-gnu
+  riscv64-linux-musl
+  ruby
+  x86-linux-gnu
+  x86-linux-musl
   x86_64-darwin
   x86_64-linux
+  x86_64-linux-android
   x86_64-linux-gnu
   x86_64-linux-musl
 
@@ -991,7 +1038,7 @@ CHECKSUMS
   bootsnap (1.26.2) sha256=f0d749dcda6bf5e3d324bc7e126009b2127d2b83db74273d8ded3b4c8e322bb7
   builder (3.3.0) sha256=497918d2f9dca528fdca4b88d84e4ef4387256d984b8154e9d5d3fe5a9c8835f
   bullet (8.3.1) sha256=e38418cc49c9cf3fae2a2a0f04ec152fec4b57f12752b6e678f54bf847baab53
-  bundler (4.0.23) sha256=407ba8a1d928f412847f819aa5f8b6aef7c59fb51feb517112af8a165487287b
+  bundler (4.1.0) sha256=d7b7a797b988e544a0677a9c6ed78146f2f63d05ae1af8bc7d9426cf88b46377
   capybara (3.40.0) sha256=42dba720578ea1ca65fd7a41d163dd368502c191804558f6e0f71b391054aeef
   cbor (0.6.2.2) sha256=e8b09d8d8e983956b7aac991aa53a4d8ce721ce0cc3d8f5c8b2b2d8ffb5b98cd
   certified (1.0.0) sha256=aa4cdf0e90e7ee96f6e0ce3daae39eaa8f0486124e0d92daf64d2105aeb9069c
@@ -1000,7 +1047,7 @@ CHECKSUMS
   coderay (1.1.3) sha256=dc530018a4684512f8f38143cd2a096c9f02a1fc2459edcfe534787a7fc77d4b
   colored2 (4.1.0) sha256=ad0dadbc49ecdd8e8859f45d339d63f4101b1941f7ffa5e86cdc46d925a3bb03
   concurrent-ruby (1.3.8) sha256=b2f1be836e968ccc78ccfce277ea79c72a88633f22306782c16ff23fb415d1e1
-  connection_pool (3.0.3) sha256=e0f8ee3ee0039396753e06e8a2dde0ef028e40f7df29e97f57da7577c489cb5e
+  connection_pool (2.5.5) sha256=e54ff92855753df1fd7c59fa04a398833355f27dd14c074f8c83a05f72a716ad
   console (1.38.0) sha256=35b82f59130e95e9be6b832d9e539c8b3988fc192e4a8e9a86ab4922f44ad5de
   cose (1.4.0) sha256=2c8d66c31ab5a2d194b04edb91b38b281ad6a2e501f7850b9e5aaecc2cb82f42
   cppjieba_rb (0.4.4) sha256=319a7ab57b6ec28a8d1b223487ecd114432f1930d7740db2f99c1991e6c8faaf
@@ -1038,7 +1085,11 @@ CHECKSUMS
   ffi (1.17.4) sha256=bcd1642e06f0d16fc9e09ac6d49c3a7298b9789bcb58127302f934e437d60acf
   ffi (1.17.4-aarch64-linux-gnu) sha256=b208f06f91ffd8f5e1193da3cae3d2ccfc27fc36fba577baf698d26d91c080df
   ffi (1.17.4-aarch64-linux-musl) sha256=9286b7a615f2676245283aef0a0a3b475ae3aae2bb5448baace630bb77b91f39
+  ffi (1.17.4-arm-linux-gnu) sha256=d6dbddf7cb77bf955411af5f187a65b8cd378cb003c15c05697f5feee1cb1564
+  ffi (1.17.4-arm-linux-musl) sha256=9d4838ded0465bef6e2426935f6bcc93134b6616785a84ffd2a3d82bc3cf6f95
   ffi (1.17.4-arm64-darwin) sha256=19071aaf1419251b0a46852abf960e77330a3b334d13a4ab51d58b31a937001b
+  ffi (1.17.4-x86-linux-gnu) sha256=38e150df5f4ca555e25beca4090823ae09657bceded154e3c52f8631c1ed72cf
+  ffi (1.17.4-x86-linux-musl) sha256=fbeec0fc7c795bcf86f623bb18d31ea1820f7bd580e1703a3d3740d527437809
   ffi (1.17.4-x86_64-darwin) sha256=aa70390523cf3235096cf64962b709b4cfbd5c082a2cb2ae714eb0fe2ccda496
   ffi (1.17.4-x86_64-linux-gnu) sha256=9d3db14c2eae074b382fa9c083fe95aec6e0a1451da249eab096c34002bc752d
   ffi (1.17.4-x86_64-linux-musl) sha256=3fdf9888483de005f8ef8d1cf2d3b20d86626af206cbf780f6a6a12439a9c49e
@@ -1051,6 +1102,8 @@ CHECKSUMS
   google-protobuf (4.37.0-aarch64-linux-gnu) sha256=0fc9705adb08d90784c202c4d85c7cdba196342d62634012f1515a83e4449689
   google-protobuf (4.37.0-aarch64-linux-musl) sha256=cb42c50f6e0637ac76e3d31a37eb138c8dc9a11a29476b3ab40fbefb5b6c6952
   google-protobuf (4.37.0-arm64-darwin) sha256=3bc38a326e9cf10aaf9dec6088cda6bfd5e59d9b8a1b5c4c2999965752710a46
+  google-protobuf (4.37.0-x86-linux-gnu) sha256=962074af8bfce67e56259e1c9dece1b0760018b7b1f72afad95686c868e0e8fc
+  google-protobuf (4.37.0-x86-linux-musl) sha256=b0e3d88c2bd566e997920d95009c183230af2e6a17c2831142f011ca80a980a9
   google-protobuf (4.37.0-x86_64-darwin) sha256=f28f393da0c042b397964989308e231f34df7e4a0247b7ebce37256fe85fa71a
   google-protobuf (4.37.0-x86_64-linux-gnu) sha256=53aeb6985838d39d7ef07afe046adac0b8d7f140b66db829c1a93583b2432596
   google-protobuf (4.37.0-x86_64-linux-musl) sha256=b49ed73ade5587bffebca4ec9de9b14363ed0d867157559123794a269f381e2d
@@ -1124,6 +1177,8 @@ CHECKSUMS
   nokogiri (1.19.7) sha256=abe94507c54cb18f872777b16bdca4aad32b1abdc4c52fe843f1c80fbdf992b8
   nokogiri (1.19.7-aarch64-linux-gnu) sha256=8f5e15d299602456406e1f03a9f3456cceb33a0722811e818d2ee2214eb4c84a
   nokogiri (1.19.7-aarch64-linux-musl) sha256=efe0c3602e6e54521bc21c681930ce5568e2d11203de17400710b2b3ca2e4cb4
+  nokogiri (1.19.7-arm-linux-gnu) sha256=7fd1907125691aa89e838cc91161761c758b4e17bb32f0dd9b5515a82cc759af
+  nokogiri (1.19.7-arm-linux-musl) sha256=28d0ff0c87b6bb2e56580323a6fb049d5d4a02b94f0958fdd47e9ac146991c77
   nokogiri (1.19.7-arm64-darwin) sha256=f27d7f25f4873fbc3aa35a2cc2fb680c98555fec1925348da439d0869d541142
   nokogiri (1.19.7-x86_64-darwin) sha256=508e81e8c5f84aaa240dce981bf1c43faae60808726f0ce7024ee92effc5cafe
   nokogiri (1.19.7-x86_64-linux-gnu) sha256=25865ccb462f714e712fdf8906fde07849cb6704a808e3d629d75baa5af5dd3b
@@ -1167,12 +1222,12 @@ CHECKSUMS
   public_suffix (7.1.0) sha256=065ce917c650e71ed3b79f29f950cc64bcec8bf360baf664e0d850a8f3d79db9
   puma (8.1.3) sha256=a12de11fb2f20f8a3ef25a5b1447eabe7142846719eeb9672ee8ec0705b8c3a8
   racc (1.8.1) sha256=4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f
-  rack (3.2.9) sha256=8235c1d08f0c461bedcff4413bbeba888173e5b09e1332ae951c98f0ee460dcc
+  rack (2.2.26) sha256=a0106d3ffa60a7c260ab5c6877d2c07f735c6d281a310335f027dc454c2fc2db
   rack-mini-profiler (6.0.0.pre4) sha256=e40be8659f9c30ce143b3a8fdc7027f0362b2b49025c4e4c8d434cbbe5f3ad61
-  rack-protection (4.2.2) sha256=0e75764dae462c4041544452ce568bb1f1ced556b791cd32ac479d0781065a99
-  rack-session (2.1.2) sha256=595434f8c0c3473ae7d7ac56ecda6cc6dfd9d37c0b2b5255330aa1576967ffe8
+  rack-protection (3.2.0) sha256=3c74ba7fc59066453d61af9bcba5b6fe7a9b3dab6f445418d3b391d5ea8efbff
+  rack-session (1.0.2) sha256=a02115e5420b4de036839b9811e3f7967d73446a554b42aa45106af335851d76
   rack-test (2.3.0) sha256=b118d177cc002c572fc1b6fd8d19c9ed5881a36e8d6f689f9e618f9f861241e8
-  rackup (2.3.1) sha256=6c79c26753778e90983761d677a48937ee3192b3ffef6bc963c0950f94688868
+  rackup (1.0.1) sha256=ba86604a28989fe1043bff20d819b360944ca08156406812dca6742b24b3c249
   rails-dom-testing (2.3.0) sha256=8acc7953a7b911ca44588bf08737bc16719f431a1cc3091a292bca7317925c1d
   rails-html-sanitizer (1.7.2) sha256=a21ef45b7a6639fc8e2282473c547514cb86ae271616162a946bf89148fa2424
   rails_failover (2.3.0) sha256=eed6ea0674fd6f9f6b070ad297ad2ead121ecf9202920f6068b6a4f29d9491c9
@@ -1236,17 +1291,25 @@ CHECKSUMS
   samovar (2.5.1) sha256=8a9fc41eb8868084f0321eb41678c485cfbc7d282fb306c0be67c3284b1d2394
   sanitize (7.0.2) sha256=84c14aca3f69ee42da4ccd8aef5ee0f70c94bd600a652260b37fbfe833a77b97
   sass-embedded (2.1.0) sha256=5bb60b8eda9a23c9db535d10737626f389e1c23134ee398a47fbb379b37bac77
+  sass-embedded (2.1.0-aarch64-linux-android) sha256=38c4703a435a7ea1b1a603b84e9662c130227cf9c9881b949f637e977627092c
   sass-embedded (2.1.0-aarch64-linux-gnu) sha256=5f2c2e161d2f575893fede4e28382cebe6512feb401ab60abe4165c7eb34f295
   sass-embedded (2.1.0-aarch64-linux-musl) sha256=217024e1d9fc3a9d7d212011cf17d099777c333104a34981d8b9f980540ae9f5
+  sass-embedded (2.1.0-arm-linux-androideabi) sha256=3626453cf70f7d7c7f547547da940688b241fab62d85eebac5988f2718c6f8ad
+  sass-embedded (2.1.0-arm-linux-gnueabihf) sha256=68b89452d9399c9ac519727fb1eefab2640d30028c3ae1abb30b5fe68428ff28
+  sass-embedded (2.1.0-arm-linux-musleabihf) sha256=d913841661ee1e224a70899a144d826731aaca152df078eea62f4a99a28b874a
   sass-embedded (2.1.0-arm64-darwin) sha256=1c35a7a455e117232a0e0d280b135147e0def72eb1acf0b25ef668e052af6386
+  sass-embedded (2.1.0-riscv64-linux-android) sha256=82b59330d5bf39c940499ee1316e81031eccc5106c0636cbc37a9953637072b5
+  sass-embedded (2.1.0-riscv64-linux-gnu) sha256=6eacb8f95e87f122af7018f8c81ee89d8dda7631f46f277c41c69ccc3ecc76b2
+  sass-embedded (2.1.0-riscv64-linux-musl) sha256=6ba2f3cc8e1c2a1172befdd7caf29631cd93229c9530f5e27c8913d11c9490c8
   sass-embedded (2.1.0-x86_64-darwin) sha256=071dc2307a42c6070f697bca7efa1a499eabcf60b4a37950dd855897c7487bde
+  sass-embedded (2.1.0-x86_64-linux-android) sha256=3aaa733c88b9f56a1af71e1eb5f47c6e3136dfaa77256c9a8c0ec592e2508268
   sass-embedded (2.1.0-x86_64-linux-gnu) sha256=deb57aa6a4fe554896d3e3bba14490efbd78e13731376142a146fa05867fc1db
   sass-embedded (2.1.0-x86_64-linux-musl) sha256=6fa4de6d738b6b8c1380ae338e78b055d48b4ff8b847b6869870bfb224956687
   sassc-embedded (2.0.0) sha256=92094e1b08495ca076bc5fb3afefef9173285948a5421700a65e5eff060078b7
   sawyer (0.9.3) sha256=0d0f19298408047037638639fe62f4794483fb04320269169bd41af2bdcf5e41
   securerandom (0.4.1) sha256=cc5193d414a4341b6e225f0cb4446aceca8e50d5e1888743fac16987638ea0b1
   shoulda-matchers (8.0.1) sha256=5dbb46e5765b9da225111b085e0819e8c8a121ff94bba430a153eb1ea2c60288
-  sidekiq (8.1.8) sha256=27cde03db00d3b683b75225733a37f9b6537ef8067e7b377e216e553d21f9104
+  sidekiq (7.3.10) sha256=781eb4f65ef36042534ad73d72f211283afb7fee82eec786ada4ed1972ef8e3c
   simplecov (1.3.2) sha256=2a22ec1759f1b8db60881a2e038758956fc69ef93ed669be0bde0678de6d0e85
   simpleidn (0.3.0) sha256=12ca730bed2f3db04d11e9bfd1bca3e11fb37f55b21eb2e9793fb5814bf54d03
   smarter_json (1.2.6) sha256=6638a2d23954e26d268212b4c8f5b9871d31b72f3d169371cca1082c1a722b45
@@ -1254,7 +1317,11 @@ CHECKSUMS
   sqlite3 (2.10.2) sha256=f1ea68cd3287f8a49f39a088ac9e4bd0ef4e7f394c3d4a60dd4c7e44b0566964
   sqlite3 (2.10.2-aarch64-linux-gnu) sha256=e9aea2c2b3476fc875dd8a89313a9a2862818519c0186bfb5b56d6f57bb08d98
   sqlite3 (2.10.2-aarch64-linux-musl) sha256=4986fc40cdf21342362b72a941df28e95cfe0e644f3ad2532d948b157c39dbee
+  sqlite3 (2.10.2-arm-linux-gnu) sha256=762f609ef891463226b472d3df66aea84d5466ff4376d3ccf4a059718c4ce9c9
+  sqlite3 (2.10.2-arm-linux-musl) sha256=833623eaf1157b1b85d1c0830e3e8f9beb3bb95a9bec3d252f20557a50e9803a
   sqlite3 (2.10.2-arm64-darwin) sha256=5b0d235ea037e6dcd1b8387a19d73be571917db9f93044d35741cf933a21a37d
+  sqlite3 (2.10.2-x86-linux-gnu) sha256=46a02a29e9ae452824082388be5c24fd26f133b14bdd268610c6aa9a8d924c44
+  sqlite3 (2.10.2-x86-linux-musl) sha256=38980cf01eb2e4ac1c0755964d60b3d743ccf00686798a626bab852ff4cd3d1e
   sqlite3 (2.10.2-x86_64-darwin) sha256=fd2c67b49d313031af112e172c83ab321681a2b4996bf882eefac50be7bea08f
   sqlite3 (2.10.2-x86_64-linux-gnu) sha256=ca92731ab464df9cae503fa1a439a549e2724f6953c8c05a7769b59366e38f15
   sqlite3 (2.10.2-x86_64-linux-musl) sha256=b9f8fc62f3e0eb8966b41de251b492b4c8e9d1b23559beb6e150ad7f8d590941
@@ -1269,6 +1336,8 @@ CHECKSUMS
   tiktoken_ruby (0.0.18) sha256=3b4ac99f287a324d833b81ef5a8c7d2fd0b38f7192f02b4fcfa28f56a54513ed
   tiktoken_ruby (0.0.18-aarch64-linux) sha256=0c2dcd55bacb659e61b9af0a7bd18b8d6390fb6fda6cbb35ac95c4230565e0f8
   tiktoken_ruby (0.0.18-aarch64-linux-musl) sha256=35580c76464c69b2e6a225dcd37fa0cd11c32499782f055b97965bd24c0422f3
+  tiktoken_ruby (0.0.18-arm-linux-gnu) sha256=d5fb49087b3cbb306a5573392d7053b3ccbd695a241710288fd8fb87c6667630
+  tiktoken_ruby (0.0.18-arm-linux-musl) sha256=e3ce86fb7b464005e99ed5bd3c3f27ab9fbfdf0dc0cfeac896abe995614a3b72
   tiktoken_ruby (0.0.18-arm64-darwin) sha256=30881dfd8215d4ea00ef17a350ad2f2181266c5c9cc5310017d1ac2807b3090f
   tiktoken_ruby (0.0.18-x86_64-darwin) sha256=c24815fa26b4aadca5ec095d0c3e1a871029e4f23648790092a1e2c295f22758
   tiktoken_ruby (0.0.18-x86_64-linux) sha256=0a20788674970f6c3083541686308bed02b598d0d9d4f8320339c60f6f8e6200
@@ -1299,6 +1368,7 @@ CHECKSUMS
   version_gem (1.1.17) sha256=70420b9675fbb77a7e7e7eb8ed6580dd4dd25be53b1454c1a79cc18f3c5a8dfd
   web-push (3.1.0) sha256=501ab00340c58fb70dabda59f28a86b3cccb0930c6f1f30721b2a5b24de7187d
   webmock (5.1.1) sha256=66aad1e67f1dc14de0cce6ab1f078c6f1f5ebf4da6f22299994ef226ad5e94bf
+  webrick (1.9.2) sha256=beb4a15fc474defed24a3bda4ffd88a490d517c9e4e6118c3edce59e45864131
   websocket-driver (0.9.0) sha256=4dfcc6ac0ea1b6771daf5fb54cbbca131e4d5922ea0a65ba2da980370dadbe9f
   websocket-extensions (0.2.0) sha256=6fb0d0f687aa8adc8eafa5ce68db36dfd6a8ebf232515040ce27c33c1291e589
   wisper (2.0.1) sha256=ce17bc5c3a166f241a2e6613848b025c8146fce2defba505920c1d1f3f88fae6
@@ -1312,4 +1382,4 @@ RUBY VERSION
   ruby 4.0.7
 
 BUNDLED WITH
-  4.0.23
+  4.1.0
