@@ -162,6 +162,17 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     );
   });
 
+  // parity: logo.save
+  test("Branding › Logo is the logo form", async function (assert) {
+    await visit("/admin/config/logo");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/appearance/branding/logo"
+    );
+    assert.dom(".admin-logo-form").exists();
+  });
+
   test("the Users tab keeps its list and filter in the URL", async function (assert) {
     ["new", "staff"].forEach((list) =>
       pretender.get(`/admin/users/list/${list}.json`, (request) => {

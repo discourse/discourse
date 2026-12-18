@@ -48,6 +48,7 @@ const COVERED_SETTINGS = [
   "adminConfig.interface",
   "adminConfig.legal",
   "adminConfig.localization",
+  "adminConfig.logo",
   "adminConfig.navigation",
   "adminConfig.notifications",
   "adminConfig.onebox",

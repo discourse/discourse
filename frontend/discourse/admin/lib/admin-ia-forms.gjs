@@ -46,6 +46,7 @@ import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webho
 import AdminFeatureWhatsNew from "discourse/admin/components/admin-feature-whats-new";
 import AdminFontsForm from "discourse/admin/components/admin-fonts-form";
 import AdminHeatPresets from "discourse/admin/components/admin-heat-presets";
+import AdminLogoForm from "discourse/admin/components/admin-logo-form";
 import AdminReports from "discourse/admin/components/admin-reports";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
@@ -124,6 +125,11 @@ const ADMIN_IA_FORMS = {
   "backups/backups": { component: backups("backups"), embedsPage: true },
   "backups/logs": { component: backups("logs"), embedsPage: true },
   "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
+  "branding/logo": {
+    component: AdminLogoForm,
+    embedsPage: true,
+    ownsSettings: true,
+  },
   "branding/fonts": {
     component: AdminFontsForm,
     embedsPage: true,
