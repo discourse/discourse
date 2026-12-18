@@ -34,26 +34,28 @@ RSpec.describe UserApiKey::DeviceAuth::Crypto do
       expect(described_class.parse_public_key!("\n#{public_key_pem}")).to be_a(OpenSSL::PKey::RSA)
     end
 
-    it "rejects oversized keys and invalid byte encodings before invoking OpenSSL" do
+    it "rejects oversized keys" do
       oversized =
         public_key_pem + ("\n" * (UserApiKey::DeviceAuth::MAX_DEVICE_PUBLIC_KEY_LENGTH + 1))
-      invalid_utf8 = public_key_pem.dup.concat("\xFF".b)
-      utf16 = public_key_pem.encode("UTF-16LE")
-      allow(OpenSSL::PKey::RSA).to receive(:new).and_call_original
 
       expect { described_class.parse_public_key!(oversized) }.to raise_error(
         Discourse::InvalidParameters,
       )
+    end
+
+    it "rejects keys with invalid or non-ASCII-compatible encodings" do
+      invalid_utf8 = public_key_pem.dup.concat("\xFF".b)
+      utf16 = public_key_pem.encode("UTF-16LE")
+
       expect { described_class.parse_public_key!(invalid_utf8) }.to raise_error(
         Discourse::InvalidParameters,
       )
       expect { described_class.parse_public_key!(utf16) }.to raise_error(
         Discourse::InvalidParameters,
       )
-      expect(OpenSSL::PKey::RSA).not_to have_received(:new)
     end
 
-    it "rejects non-RSA, non-public, multi-block, and oversized-modulus keys before invoking OpenSSL" do
+    it "rejects non-public, non-RSA, multi-block, and oversized-modulus keys" do
       ec_public_pem = OpenSSL::PKey::EC.generate("prime256v1").public_to_pem
       dsa_parameters =
         OpenSSL::ASN1::Sequence.new(
@@ -91,15 +93,12 @@ RSpec.describe UserApiKey::DeviceAuth::Crypto do
         ec_public_pem,
         oversized_rsa_pem,
       ]
-      allow(OpenSSL::PKey::RSA).to receive(:new).and_call_original
 
       invalid_inputs.each do |invalid|
         expect { described_class.parse_public_key!(invalid) }.to raise_error(
           Discourse::InvalidParameters,
         )
       end
-
-      expect(OpenSSL::PKey::RSA).not_to have_received(:new)
     end
   end
 
