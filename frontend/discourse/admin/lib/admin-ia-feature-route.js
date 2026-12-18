@@ -55,7 +55,7 @@ export function featureTabForRoute(routeInfo, sections = adminIaSections()) {
   for (const route of routeInfos(routeInfo)) {
     const found = eachTab(
       sections,
-      (section, item, tab) => owns(tab, route) && { section, item, tab }
+      (section, item, tab) => owns(tab, route) && { section, item, tab, route }
     );
     if (found) {
       return found;

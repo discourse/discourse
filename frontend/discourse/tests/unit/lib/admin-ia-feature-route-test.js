@@ -122,6 +122,11 @@ module("Unit | Lib | admin IA feature route", function () {
       );
 
     assert.strictEqual(featureTabForRoute(page("chat"), sections)?.tab, tab);
+    assert.strictEqual(
+      featureTabForRoute(page("chat"), sections).route.name,
+      "adminPlugins.show.discourse-chat-incoming-webhooks",
+      "with the route that matched"
+    );
     assert.strictEqual(featureTabForRoute(page("other"), sections), undefined);
   });
 });

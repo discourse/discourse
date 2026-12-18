@@ -29,6 +29,7 @@ const AdminFeatureItemHeader = <template>
   <DPageHeader
     @descriptionLabel={{@item.description}}
     @hideTabs={{singlePage @item.tabs}}
+    @shouldDisplay={{@shouldDisplay}}
     @titleLabel={{@item.name}}
   >
     <:breadcrumbs>
