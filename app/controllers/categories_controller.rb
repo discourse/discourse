@@ -35,7 +35,14 @@ class CategoriesController < ApplicationController
   SYMMETRICAL_CATEGORIES_TO_TOPICS_FACTOR = 1.5
   MIN_CATEGORIES_TOPICS = 5
   MAX_CATEGORIES_TOPICS = 100
+<<<<<<< refs/backport/target
   MAX_CATEGORIES_LIMIT = 25
+=======
+  MAX_CATEGORIES_LIMIT = 25 # Keep in sync with Category.MAX_FIND_IDS
+  MAX_CATEGORY_SEARCH_TERM_LENGTH = 250
+  MAX_CATEGORY_SEARCH_WORDS = 25
+  MAX_CATEGORY_SEARCH_IDS = 5_000
+>>>>>>> refs/backport/source
 
   def redirect
     return if handle_permalink("/category/#{params[:path]}")
@@ -428,8 +435,9 @@ class CategoriesController < ApplicationController
     serializer = params[:include_permissions] ? CategorySerializer : SiteCategorySerializer
 
     if params[:ids].present?
-      ids = Array.wrap(params[:ids]).first(MAX_CATEGORIES_LIMIT)
-      unless ids.all? { |id| id.is_a?(String) || id.is_a?(Integer) }
+      ids = Array.wrap(params[:ids])
+      if ids.length > MAX_CATEGORIES_LIMIT ||
+           !ids.all? { |id| id.is_a?(String) || id.is_a?(Integer) }
         raise Discourse::InvalidParameters.new(:ids)
       end
       categories = Category.secured(guardian).where(id: ids)

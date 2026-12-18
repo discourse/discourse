@@ -45,6 +45,7 @@ export function _addCategoryPropertyForSave(propertyKey) {
 }
 
 export default class Category extends RestModel {
+  // Keep in sync with CategoriesController::MAX_CATEGORIES_LIMIT
   static MAX_FIND_IDS = 25;
 
   // Sort subcategories directly under parents
@@ -1008,6 +1009,7 @@ export default class Category extends RestModel {
 }
 
 const categoryMultiCache = new MultiCache(async (ids) => {
+<<<<<<< refs/backport/target
   const categories = [];
 
   for (let i = 0; i < ids.length; i += Category.MAX_FIND_IDS) {
@@ -1024,6 +1026,42 @@ const categoryMultiCache = new MultiCache(async (ids) => {
   }
 
   return new Map(categories.map((category) => [category.id, category]));
+=======
+  const result = await ajax("/categories/find", { data: { ids } });
+
+  return new Map(
+    result["categories"].map((category) => [category.id, category])
+  );
+=======
+const categoryMultiCache = new MultiCache(async (ids: number[]) => {
+  const batches: number[][] = [];
+
+  for (let i = 0; i < ids.length; i += Category.MAX_FIND_IDS) {
+    batches.push(ids.slice(i, i + Category.MAX_FIND_IDS));
+  }
+
+  const results = await Promise.all(
+    batches.map(async (batchIds) => {
+      try {
+        const { categories } = await ajax<{ categories: CategoryFields[] }>(
+          "/categories/find",
+          {
+            data: { ids: batchIds },
+          }
+        );
+        return categories;
+      } catch (error) {
+        if ((error as AjaxError).jqXHR?.status === HTTP_NOT_FOUND) {
+          return [];
+        }
+        throw error;
+      }
+    })
+  );
+
+  return new Map(results.flat().map((category) => [category.id, category]));
+>>>>>>> refs/backport/source:frontend/discourse/app/models/category.ts
+>>>>>>> refs/backport/source
 });
 
 export function resetCategoryCache() {
