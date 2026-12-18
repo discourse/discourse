@@ -99,6 +99,7 @@ class ReviewablePost < Reviewable
   end
 
   def perform_reject_and_keep_deleted(performed_by, _args)
+    revoke_author_recovery(performed_by)
     create_result(:success, :rejected, [created_by_id], false)
   end
 
@@ -125,12 +126,16 @@ class ReviewablePost < Reviewable
     result = suspend_user(performed_by:, args:)
     return result unless result.success?
 
+    revoke_author_recovery(performed_by)
+
     create_result(:success, :rejected, [created_by_id], false)
   end
 
   def perform_reject_and_silence(performed_by, args)
     result = silence_user(performed_by:, args:)
     return result unless result.success?
+
+    revoke_author_recovery(performed_by)
 
     create_result(:success, :rejected, [created_by_id], false)
   end

@@ -1102,7 +1102,7 @@ class TopicView
 
     @posts = apply_default_scope(@posts)
     @posts = filter_post_types(@posts)
-    @posts = @posts.with_deleted if @guardian.can_see_deleted_posts?(@topic.category)
+    @posts = include_visible_deleted_posts(@posts)
     @posts
   end
 
@@ -1164,9 +1164,20 @@ class TopicView
     SQL
   end
 
+  def include_visible_deleted_posts(scope)
+    return scope.with_deleted if @guardian.can_see_deleted_posts?(@topic.category)
+    return scope unless @guardian.in_own_content_deletion_group?
+
+    scope.with_deleted.where(
+      "posts.deleted_at IS NULL OR (posts.user_id = ? AND posts.deleted_by_id = ?)",
+      @user.id,
+      @user.id,
+    )
+  end
+
   def unfiltered_posts
     result = filter_post_types(@topic.posts)
-    result = result.with_deleted if @guardian.can_see_deleted_posts?(@topic.category)
+    result = include_visible_deleted_posts(result)
     result = result.where.not(user_id: nil) if @exclude_deleted_users
     result = result.where(hidden: false) if @exclude_hidden
     result

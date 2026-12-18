@@ -79,18 +79,18 @@ export default class NestedController extends Controller {
   // initial render in the route.
   @tracked collapseReplies = false;
 
+  // Cache of dynamically loaded children: postNumber → { childNodes, page, hasMore, fetchedFromServer }
+  // Populated by NestedPostChildren on every mutation, read on restoration.
+  @tracked fetchedChildrenCache = new Map();
+
+  // Scroll anchor for cache restoration: { postNumber, offsetFromTop, scrollY? }
+  /** @type {{ postNumber: number, offsetFromTop: number, scrollY?: number } | null} */
+  @tracked liveRefreshScrollAnchor = null;
+
   // Externalized expansion state: postNumber → { expanded, collapsed }
   // Components read on construction, write on toggle.
   // Persisted across back/forward navigations via NestedViewCache.
   expansionState = new Map();
-
-  // Cache of dynamically loaded children: postNumber → { childNodes, page, hasMore, fetchedFromServer }
-  // Populated by NestedPostChildren on every mutation, read on restoration.
-  fetchedChildrenCache = new Map();
-
-  // Scroll anchor for cache restoration: { postNumber, offsetFromTop, scrollY? }
-  /** @type {{ postNumber: number, offsetFromTop: number, scrollY?: number } | null} */
-  scrollAnchor = null;
 
   // Measured/cloaked root heights from the previous visit for exact pre-cloaking on restore
   /** @type {Record<number, number> | null} */
@@ -102,11 +102,34 @@ export default class NestedController extends Controller {
   // Populated by NestedPost components via appEvents so that readPosts
   // can find posts at any depth, not just those in the preloaded tree.
   postRegistry = new Map();
+
+  #storedScrollAnchor = null;
+
   #latestScrollAnchor = null;
+
   #latestRootHeights = null;
   #postEventsSubscribed = false;
   #messageBusChannel = null;
   #pendingPostIds = new Set();
+  #viewGeneration = 0;
+  #rootRefreshRequest = null;
+
+  get scrollAnchor() {
+    return this.liveRefreshScrollAnchor ?? this.#storedScrollAnchor;
+  }
+
+  set scrollAnchor(anchor) {
+    if (anchor?.liveRefresh) {
+      this.#storedScrollAnchor = null;
+      this.liveRefreshScrollAnchor = anchor;
+    } else {
+      this.#storedScrollAnchor = anchor;
+
+      if (this.liveRefreshScrollAnchor) {
+        this.liveRefreshScrollAnchor = null;
+      }
+    }
+  }
 
   // The topic controller/route are hydrated in setupController so we can
   // delegate shared actions and read shared state instead of duplicating
@@ -252,6 +275,8 @@ export default class NestedController extends Controller {
       return;
     }
 
+    const generation = this.#viewGeneration;
+
     this.loadingMore = true;
     try {
       const nextPage = this.page + 1;
@@ -262,6 +287,10 @@ export default class NestedController extends Controller {
       const data = await ajax(
         `/n/${this.topic.slug}/${this.topic.id}.json?${query}`
       );
+
+      if (generation !== this.#viewGeneration) {
+        return;
+      }
 
       const newNodes = (data.roots || []).map((root) =>
         this.#processNode(root)
@@ -277,9 +306,13 @@ export default class NestedController extends Controller {
       }
       this.#assignSuggestedAndRelated(data);
     } catch (e) {
-      popupAjaxError(e);
+      if (generation === this.#viewGeneration) {
+        popupAjaxError(e);
+      }
     } finally {
-      this.loadingMore = false;
+      if (generation === this.#viewGeneration) {
+        this.loadingMore = false;
+      }
     }
   }
 
@@ -475,7 +508,11 @@ export default class NestedController extends Controller {
       didConfirm: () => {
         post
           .destroy(this.currentUser)
-          .then(() => this.#markPostDeletedLocally(post.id))
+          .then((result) => {
+            if (!result?.immediately_withdrawn) {
+              this.#markPostDeletedLocally(post.id);
+            }
+          })
           .catch(popupAjaxError);
       },
     });
@@ -677,6 +714,8 @@ export default class NestedController extends Controller {
   }
 
   unsubscribe() {
+    this.#invalidateViewRequests();
+
     if (this.#postEventsSubscribed) {
       this.appEvents.off(
         "nested-replies:post-registered",
@@ -713,11 +752,12 @@ export default class NestedController extends Controller {
     this.newRootPostIds = [];
 
     const topicId = this.topic?.id;
+    const generation = this.#viewGeneration;
     const results = await Promise.allSettled(
       ids.map((id) => ajax(`/posts/${id}.json`))
     );
 
-    if (this.topic?.id !== topicId) {
+    if (generation !== this.#viewGeneration || this.topic?.id !== topicId) {
       return;
     }
 
@@ -734,6 +774,25 @@ export default class NestedController extends Controller {
     if (newNodes.length > 0) {
       this.#prependRoots(newNodes);
     }
+  }
+
+  viewStateForRefresh(cacheKey) {
+    const request = this.#rootRefreshRequest;
+    return request?.cacheKey === cacheKey ? request : null;
+  }
+
+  rootPageForRefresh(topicId, sort) {
+    const request = this.#rootRefreshRequest;
+
+    if (
+      request &&
+      String(request.topicId) === String(topicId) &&
+      request.sort === sort
+    ) {
+      return request.page;
+    }
+
+    return 0;
   }
 
   readPosts(topicId, postNumbers) {
@@ -863,11 +922,16 @@ export default class NestedController extends Controller {
       return;
     }
 
-    this.#pendingPostIds.add(data.id);
+    const pendingPostIds = this.#pendingPostIds;
+    pendingPostIds.add(data.id);
+
     const topicId = this.topic?.id;
+    const generation = this.#viewGeneration;
+
     try {
       const postData = await ajax(`/posts/${data.id}.json`);
       if (
+        generation !== this.#viewGeneration ||
         this.topic?.id !== topicId ||
         !this.#postBelongsToTopic(postData, topicId)
       ) {
@@ -909,7 +973,7 @@ export default class NestedController extends Controller {
     } catch {
       // Post may not be visible to this user
     } finally {
-      this.#pendingPostIds.delete(data.id);
+      pendingPostIds.delete(data.id);
     }
   }
 
@@ -990,7 +1054,60 @@ export default class NestedController extends Controller {
     return false;
   }
 
+  #invalidateViewRequests() {
+    this.#viewGeneration++;
+    this.#pendingPostIds = new Set();
+    this.loadingMore = false;
+  }
+
   async #handlePostChanged(data) {
+    if (
+      data.immediately_withdrawn &&
+      this.topic &&
+      ["deleted", "recovered"].includes(data.type)
+    ) {
+      const scrollAnchor = getOwner(this)
+        .lookup("route:topic.fromParams")
+        .captureLiveScrollAnchor();
+
+      if (data.type === "deleted") {
+        this.#markPostDeletedLocally(data.id);
+
+        if (this.topic.has_activity_log) {
+          this.#notifyActivityChanged(data);
+        }
+      }
+
+      const request = {
+        topicId: this.topic.id,
+        sort: this.sort,
+        page: this.contextMode ? 0 : this.page,
+        cacheKey: this.#cacheKey(),
+        scrollAnchor,
+        expansionState: new Map(this.expansionState),
+        childPages: new Map(
+          [...this.fetchedChildrenCache]
+            .filter(([, entry]) => entry.fetchedFromServer)
+            .map(([key, entry]) => [key, entry.page])
+        ),
+      };
+
+      this.#rootRefreshRequest = request;
+
+      this.#invalidateViewRequests();
+      this.nestedViewCache.removeTopic(this.topic.id);
+
+      try {
+        await this.router.refresh("topic.fromParams");
+      } finally {
+        if (this.#rootRefreshRequest === request) {
+          this.#rootRefreshRequest = null;
+        }
+      }
+
+      return;
+    }
+
     if (data.type === "deleted") {
       if (this.topic?.has_activity_log) {
         this.#notifyActivityChanged(data);
@@ -1000,9 +1117,11 @@ export default class NestedController extends Controller {
     }
 
     const topicId = this.topic?.id;
+    const generation = this.#viewGeneration;
     try {
       const postData = await ajax(`/posts/${data.id}.json`);
       if (
+        generation !== this.#viewGeneration ||
         this.topic?.id !== topicId ||
         !this.#postBelongsToTopic(postData, topicId)
       ) {

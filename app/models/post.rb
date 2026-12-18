@@ -300,9 +300,14 @@ class Post < ActiveRecord::Base
     MessageBus.publish(channel, message, opts) if opts[:user_ids] != [] && opts[:group_ids] != []
   end
 
-  def trash!(trashed_by = nil)
+  def trash!(trashed_by = nil, preserve_custom_notice: false)
     topic_links.each(&:destroy)
-    save_custom_fields if custom_fields.delete(Post::NOTICE)
+
+    notice = custom_fields[Post::NOTICE]
+    unless preserve_custom_notice && notice.is_a?(Hash) && notice["type"] == Post.notices[:custom]
+      save_custom_fields if custom_fields.delete(Post::NOTICE)
+    end
+
     super(trashed_by)
   end
 
@@ -312,7 +317,7 @@ class Post < ActiveRecord::Base
     TopicLink.extract_from(self)
     QuotedPost.extract_from(self)
     extract_quoted_post_numbers
-    save_reply_relationships
+    save_reply_relationships(include_withdrawn_parents: true)
     topic.category.update_latest if topic && topic.category_id && topic.category
   end
 
@@ -1097,13 +1102,27 @@ class Post < ActiveRecord::Base
     self.quote_count = temp_collector.size
   end
 
-  def save_reply_relationships
+  def save_reply_relationships(include_withdrawn_parents: false)
     add_to_quoted_post_numbers(reply_to_post_number)
     return if quoted_post_numbers.blank?
 
     # Create a reply relationship between quoted posts and this new post
     quoted_post_numbers.each do |p|
       post = Post.find_by(topic_id: topic_id, post_number: p)
+
+      if post.nil? && include_withdrawn_parents
+        post =
+          Post
+            .with_deleted
+            .where.not(deleted_at: nil)
+            .where("posts.user_id = posts.deleted_by_id")
+            .where(
+              id:
+                PostCustomField.where(name: PostDestroyer::IMMEDIATELY_WITHDRAWN).select(:post_id),
+            )
+            .find_by(topic_id: topic_id, post_number: p)
+      end
+
       create_reply_relationship_with(post)
     end
   end
@@ -1528,7 +1547,7 @@ class Post < ActiveRecord::Base
     post_reply = post.post_replies.new(reply_post_id: id)
     if post_reply.save
       if Topic.visible_post_types.include?(post_type)
-        Post.where(id: post.id).update_all ["reply_count = reply_count + 1"]
+        Post.with_deleted.where(id: post.id).update_all ["reply_count = reply_count + 1"]
       end
     end
   end
