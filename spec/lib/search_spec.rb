@@ -639,8 +639,11 @@ RSpec.describe Search do
     queries = track_sql_queries { Search.execute("discourse sso login") }
     expect(queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
 
-    short_punctuated_queries = track_sql_queries { Search.execute("rails-7.1/upgrade") }
-    expect(short_punctuated_queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
+    punctuated_queries =
+      track_sql_queries do
+        Search.execute("Hello, world! I'm trying to configure rails-7.1/upgrade on my site.")
+      end
+    expect(punctuated_queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
   end
 
   it "counts the operands of search text after unaccenting" do
@@ -651,11 +654,14 @@ RSpec.describe Search do
     expect { Search.execute(term) }.to raise_error(Discourse::InvalidParameters)
   end
 
-  it "rejects oversized terms in Search.ts_query" do
+  it "rejects oversized terms and excessive operands directly in Search.ts_query" do
     expect { Search.ts_query(term: "a" * Search::MAX_SEARCH_TERM_LENGTH) }.not_to raise_error
     expect { Search.ts_query(term: "a" * (Search::MAX_SEARCH_TERM_LENGTH + 1)) }.to raise_error(
       Discourse::InvalidParameters,
     )
+
+    too_many_operands = (1..17).map { |number| "word#{number}-part#{number}" }.join(" ")
+    expect { Search.ts_query(term: too_many_operands) }.to raise_error(Discourse::InvalidParameters)
   end
 
   it "neutralizes question marks and quotes produced by unaccenting in Search.ts_query" do

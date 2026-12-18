@@ -101,7 +101,12 @@ RSpec.describe SearchController do
       term = prefixes.join("\u088F")
 
       operands =
-        (DB.query_single("SELECT numnode(#{Search.ts_query(term: term)})").first.to_i + 1) / 2
+        (
+          DB
+            .query_single("SELECT numnode(to_tsquery('english', :term))", term: "'#{term}'")
+            .first
+            .to_i + 1
+        ) / 2
       if operands <= Search::MAX_SEARCH_TERM_WORDS
         skip "PostgreSQL cluster does not split U+088F into separate lexemes"
       end

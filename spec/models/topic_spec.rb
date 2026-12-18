@@ -856,10 +856,8 @@ RSpec.describe Topic do
     end
 
     it "avoids extra NUMNODE queries for ordinary ASCII similar topic lookups" do
-      queries =
-        track_sql_queries do
-          Topic.similar_to("discourse sso login", "I need help configuring SSO login on my forum")
-        end
+      long_body = ("Hello, world! I need help configuring SSO login on my forum. " * 10)
+      queries = track_sql_queries { Topic.similar_to("How to configure Discourse SSO?", long_body) }
 
       expect(queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
     end
