@@ -83,6 +83,7 @@ jobs:
       TEST_IMPACT_RECORD: ${{ (contains(github.event.pull_request.labels.*.name, 'test-impact-record') || github.event_name == 'push' && github.ref == 'refs/heads/main') && '1' || '' }}
       TEST_IMPACT_SHADOW: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
       TEST_IMPACT_CSS_SELECT: ${{ contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
+      TEST_IMPACT_CSS: ${{ contains(github.event.pull_request.labels.*.name, 'test-impact-record') && contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
       # test-impact-full runs a pull request's whole suite.
       TEST_IMPACT_SELECT: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'test-impact-full') && !contains(github.event.pull_request.labels.*.name, 'test-impact-record') && '1' || '' }}
 

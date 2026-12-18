@@ -53,6 +53,14 @@ RSpec.describe TestImpact::Shadow do
     expect(compare([nil, "spec/a_spec.rb"], paths: ["spec/a_spec.rb"])[:outcome]).to eq(
       "inconclusive",
     )
-    expect(compare(["spec/a_spec.rb"], mode: nil)[:outcome]).to eq("inconclusive")
+    expect(compare(["spec/a_spec.rb"], mode: nil)).to include(
+      outcome: "inconclusive",
+      files: ["spec/a_spec.rb"],
+      missed: [],
+    )
+  end
+
+  it "flags failures without a matching retry on a successful run" do
+    expect(compare(["spec/a_spec.rb"], status: "success")[:outcome]).to eq("inconclusive")
   end
 end
