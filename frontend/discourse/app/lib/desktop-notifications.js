@@ -1,8 +1,6 @@
 import { Promise } from "rsvp";
-import { getAbsoluteURL, withoutPrefix } from "discourse/lib/get-url";
 import KeyValueStore from "discourse/lib/key-value-store";
 import discourseLater from "discourse/lib/later";
-import { isPushRestorePending } from "discourse/lib/push-notifications";
 import DiscourseURL from "discourse/lib/url";
 import { formatUsername } from "discourse/lib/utilities";
 import Site from "discourse/models/site";
@@ -28,8 +26,8 @@ export function clearDesktopNotificationHandlers() {
 }
 
 // Called from an initializer
-function init(messageBus, service) {
-  desktopNotifications = service;
+function init(messageBus, desktopNotificationsService) {
+  desktopNotifications = desktopNotificationsService;
   liveEnabled = false;
   mbClientId = messageBus.clientId;
 
@@ -139,7 +137,14 @@ function canUserReceiveNotifications(user) {
     return false;
   }
 
-  return desktopNotifications.shouldShowBrowserAlerts(user);
+  if (
+    keyValueStore.getItem("notifications-disabled") === "disabled" &&
+    !desktopNotifications?.isPushRestorePending
+  ) {
+    return false;
+  }
+
+  return true;
 }
 
 // Call-in point from message bus
@@ -153,86 +158,43 @@ async function onNotification(data, siteSettings, user, appEvents) {
   const showNotifications = canUserReceiveNotifications(user) && liveEnabled;
 
   if (showNotifications) {
+    const notificationTitle =
+      data.translated_title ||
+      i18n(i18nKey(data.notification_type), {
+        site_title: siteSettings.title,
+        topic: data.topic_title,
+        username: formatUsername(data.username),
+        group_name: data.group_name,
+      });
+
+    const notificationIcon =
+      siteSettings.site_logo_small_url || siteSettings.site_logo_url;
+    const notificationTag =
+      "discourse-notification-" +
+      siteSettings.title +
+      "-" +
+      (data.topic_id || 0);
+
     await requestPermission();
-    const { title, options } = notificationDetails(data, siteSettings);
-    return showDesktopNotification(
-      title,
-      options,
-      data.post_url,
-      appEvents,
-      user
-    );
-  }
-}
 
-export function notificationDetails(data, siteSettings) {
-  const notificationTitle =
-    data.translated_title ||
-    i18n(i18nKey(data.notification_type), {
-      site_title: siteSettings.title,
-      topic: data.topic_title,
-      username: formatUsername(data.username),
-      group_name: data.group_name,
-    });
-
-  const notificationIcon =
-    siteSettings.site_logo_small_url || siteSettings.site_logo_url;
-  const notificationTag =
-    "discourse-notification-" + siteSettings.title + "-" + (data.topic_id || 0);
-
-  return {
-    title: notificationTitle,
-    options: {
+    const notification = new Notification(notificationTitle, {
       body: data.excerpt,
       icon: notificationIcon,
       tag: notificationTag,
-    },
-  };
-}
+    });
 
-export function showWorkerNotification(registration, title, options, url) {
-  return registration.showNotification(title, {
-    ...options,
-    data: { url: withoutPrefix(url || "/"), baseUrl: getAbsoluteURL("") },
-  });
-}
-
-export async function showDesktopNotification(
-  title,
-  options,
-  url,
-  appEvents,
-  user
-) {
-  let notification;
-  try {
-    notification = new Notification(title, options);
-  } catch (error) {
-    // Some mobile browsers only support persistent notifications.
-    if (!(error instanceof TypeError) || !navigator.serviceWorker?.controller) {
-      throw error;
-    }
-
-    const registration = await navigator.serviceWorker.ready;
-    if (
-      !isPushRestorePending(user) ||
-      user !== User.current() ||
-      user.isInDoNotDisturb()
-    ) {
-      return;
-    }
-    return showWorkerNotification(registration, title, options, url);
+    notification.addEventListener(
+      "click",
+      () => {
+        DiscourseURL.routeTo(data.post_url);
+        appEvents.trigger("desktop-notification-opened", {
+          url: data.post_url,
+        });
+        notification.close();
+      },
+      { once: true }
+    );
   }
-
-  notification.addEventListener(
-    "click",
-    () => {
-      DiscourseURL.routeTo(url);
-      appEvents.trigger("desktop-notification-opened", { url });
-      notification.close();
-    },
-    { once: true }
-  );
 }
 
 // Utility function

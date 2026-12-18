@@ -1,303 +1,269 @@
-import { settled } from "@ember/test-helpers";
 import { setupTest } from "ember-qunit";
-import $ from "jquery";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import { createHelperContext, helperContext } from "discourse/lib/helpers";
+import logout from "discourse/lib/logout";
 import {
   isPushNotificationsEnabled,
   keyValueStore,
-  pendingRestoreKey,
   register,
   subscribe,
+  unsubscribe,
   userSubscriptionKey,
 } from "discourse/lib/push-notifications";
-import Session from "discourse/models/session";
 import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
+import { logIn } from "discourse/tests/helpers/qunit-helpers";
 
-module("Unit | Lib | push-notifications | register", function (hooks) {
+const VAPID_KEY = "1|2|3";
+
+function fakeSubscription(endpoint) {
+  return {
+    endpoint,
+    toJSON: () => ({ endpoint, keys: { p256dh: "p256dh", auth: "auth" } }),
+    unsubscribe: sinon.stub().resolves(true),
+  };
+}
+
+module("Unit | Lib | push-notifications", function (hooks) {
   setupTest(hooks);
 
-  const user = {
-    get: (key) => (key === "id" ? 42 : undefined),
-    isInDoNotDisturb: () => false,
-  };
-
-  function revokedSubscription() {
-    const endpoint = "https://permanently-removed.invalid/fcm/send/abc";
-    return {
-      endpoint,
-      toJSON: () => ({ endpoint, keys: { p256dh: "p256dh", auth: "auth" } }),
-      unsubscribe: sinon.stub().resolves(true),
-    };
-  }
-
   hooks.beforeEach(function () {
-    this.subscribeRequests = [];
-    pretender.post("/push_notifications/subscribe", (request) => {
-      this.subscribeRequests.push(parsePostData(request.requestBody));
-      return response({ success: "OK" });
+    this.originalHelperContext = helperContext();
+    logIn(this.owner);
+    this.currentUser = this.owner.lookup("service:current-user");
+    this.choiceKey = userSubscriptionKey(this.currentUser);
+
+    createHelperContext({
+      ...(this.originalHelperContext || {}),
+      capabilities: this.owner.lookup("service:capabilities"),
+      currentUser: this.currentUser,
+      keyValueStore: this.owner.lookup("service:key-value-store"),
+      siteSettings: this.owner.lookup("service:site-settings"),
     });
 
+    this.created = fakeSubscription("https://push.example.com/new");
     this.pushManager = {
-      subscription: null,
-      getSubscription: sinon.spy(function () {
-        return Promise.resolve(this.subscription);
-      }),
-      subscribe: sinon.spy(function () {
-        this.subscription = {
-          toJSON: () => ({
-            endpoint: "restored",
-            keys: { p256dh: "p256dh", auth: "auth" },
-          }),
-        };
-        return Promise.resolve(this.subscription);
-      }),
+      getSubscription: sinon.stub().resolves(null),
+      subscribe: sinon.stub().resolves(this.created),
     };
-
     sinon
       .stub(navigator.serviceWorker, "ready")
       .get(() => Promise.resolve({ pushManager: this.pushManager }));
+    this.controller = { state: "activated" };
     sinon
       .stub(navigator.serviceWorker, "controller")
-      .get(() => ({ state: "activated" }));
+      .get(() => this.controller);
     sinon.stub(Notification, "permission").get(() => "granted");
+
+    this.subscribed = [];
+    this.unsubscribed = [];
+    pretender.post("/push_notifications/subscribe", (request) => {
+      const data = parsePostData(request.requestBody);
+      this.subscribed.push(data);
+      return response({ success: "OK", registered: !data.known_endpoint });
+    });
+    pretender.post("/push_notifications/unsubscribe", (request) => {
+      this.unsubscribed.push(parsePostData(request.requestBody));
+      return response({ success: "OK" });
+    });
   });
 
   hooks.afterEach(function () {
-    keyValueStore.remove(pendingRestoreKey(user));
-    keyValueStore.remove(userSubscriptionKey(user));
+    keyValueStore.abandonLocal();
+    createHelperContext(this.originalHelperContext);
   });
 
-  for (const csrf of [true, false]) {
-    test(`network loss during ${csrf ? "CSRF fetch" : "registration"} releases recovery`, async function (assert) {
-      keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
-      const token = Session.currentProp("csrfToken");
-      Session.currentProp("csrfToken", csrf ? null : "token");
-      sinon.stub(console, "error");
-      sinon.stub($, "ajax").callsFake((url, options) => {
-        assert.strictEqual(
-          url,
-          csrf ? "/session/csrf" : "/push_notifications/subscribe"
-        );
-        assert.true(options.timeout > 0, "the network wait is bounded");
-        options.error(
-          { readyState: 0, status: 0, getResponseHeader: () => null },
-          "timeout"
-        );
-      });
-      const result = await Promise.race([
-        register(user, "1|2|3"),
-        settled().then(() => "pending"),
-      ]);
-      Session.currentProp("csrfToken", token);
-      assert.false(result, "recovery settles and allows fallback alerts");
-    });
-  }
+  test("logout keeps the current user's push opt-in for this browser", function (assert) {
+    const otherUser = { get: () => this.currentUser.id + 1 };
+    const kvs = this.owner.lookup("service:key-value-store");
 
-  test("restores a subscription the browser dropped", async function (assert) {
-    keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    keyValueStore.setItem(userSubscriptionKey(otherUser), "subscribed");
+    kvs.setItem("unrelated", "value");
 
-    await register(user, "1|2|3");
-    await settled();
+    logout();
 
-    assert.true(this.pushManager.subscribe.calledOnce);
+    assert.strictEqual(keyValueStore.getItem(this.choiceKey), "subscribed");
+    assert.strictEqual(
+      keyValueStore.getItem(userSubscriptionKey(otherUser)),
+      undefined
+    );
+    assert.strictEqual(kvs.getItem("unrelated"), undefined);
+  });
+
+  test("only a stored opt-in counts as enabled", function (assert) {
+    for (const value of ["", "false"]) {
+      keyValueStore.setItem(this.choiceKey, value);
+      assert.false(isPushNotificationsEnabled(this.currentUser));
+    }
+
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    assert.true(isPushNotificationsEnabled(this.currentUser));
+  });
+
+  test("register restores a subscription the browser dropped", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+
+    assert.true(await register(this.currentUser, VAPID_KEY));
+
     assert.deepEqual(
       Array.from(
         this.pushManager.subscribe.firstCall.args[0].applicationServerKey
       ),
       [1, 2, 3]
     );
-    assert.strictEqual(
-      this.subscribeRequests[0]?.subscription.endpoint,
-      "restored"
+    assert.deepEqual(
+      this.subscribed.map((data) => data.subscription.endpoint),
+      [this.created.endpoint]
+    );
+    assert.strictEqual(keyValueStore.getItem(this.choiceKey), "subscribed");
+  });
+
+  test("register keeps a subscription the server knows", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    const existing = fakeSubscription("https://push.example.com/existing");
+    this.pushManager.getSubscription.resolves(existing);
+    pretender.post("/push_notifications/subscribe", (request) => {
+      this.subscribed.push(parsePostData(request.requestBody));
+      return response({ success: "OK", registered: true });
+    });
+
+    assert.true(await register(this.currentUser, VAPID_KEY));
+
+    assert.strictEqual(this.subscribed[0].known_endpoint, existing.endpoint);
+    assert.true(existing.unsubscribe.notCalled);
+    assert.true(this.pushManager.subscribe.notCalled);
+  });
+
+  test("register replaces a subscription the server no longer uses", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    const expired = fakeSubscription("https://push.example.com/expired");
+    this.pushManager.getSubscription.resolves(expired);
+
+    assert.true(await register(this.currentUser, VAPID_KEY));
+
+    assert.true(expired.unsubscribe.calledOnce);
+    assert.true(expired.unsubscribe.calledBefore(this.pushManager.subscribe));
+    assert.deepEqual(
+      this.subscribed.map((data) => data.subscription.endpoint),
+      [expired.endpoint, this.created.endpoint]
     );
   });
 
-  test("does not subscribe a user who turned push off", async function (assert) {
-    keyValueStore.setItem(userSubscriptionKey(user), "false");
+  test("register replaces a revoked subscription without sending it", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    const revoked = fakeSubscription("https://permanently-removed.invalid/abc");
+    this.pushManager.getSubscription.resolves(revoked);
 
-    await register(user, "1|2|3");
-    await settled();
+    assert.true(await register(this.currentUser, VAPID_KEY));
 
-    assert.true(this.pushManager.subscribe.notCalled);
-    assert.strictEqual(this.subscribeRequests.length, 0);
-  });
-
-  test("resyncs an existing subscription without resubscribing", async function (assert) {
-    keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
-    this.pushManager.subscription = {
-      toJSON: () => ({
-        endpoint: "existing",
-        keys: { p256dh: "p256dh", auth: "auth" },
-      }),
-    };
-
-    await register(user, "1|2|3");
-    await settled();
-
-    assert.true(this.pushManager.subscribe.notCalled);
-    assert.strictEqual(
-      this.subscribeRequests[0]?.subscription.endpoint,
-      "existing"
+    assert.true(revoked.unsubscribe.calledOnce);
+    assert.deepEqual(
+      this.subscribed.map((data) => data.subscription.endpoint),
+      [this.created.endpoint]
     );
   });
 
-  test("reports a failed restore so alerts can fall back", async function (assert) {
-    keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
-    this.pushManager.subscribe = sinon.stub().rejects(new Error("offline"));
-    sinon.stub(console, "error");
-
-    const registered = await register(user, "1|2|3");
-
-    assert.false(registered);
-    assert.strictEqual(this.subscribeRequests.length, 0);
-  });
-
-  test("reports a restore the server did not accept", async function (assert) {
-    keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
+  test("register keeps the existing subscription when the server can't be reached", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    const existing = fakeSubscription("https://push.example.com/existing");
+    this.pushManager.getSubscription.resolves(existing);
     pretender.post("/push_notifications/subscribe", () => response(500, {}));
     sinon.stub(console, "error");
 
-    const registered = await register(user, "1|2|3");
+    assert.true(await register(this.currentUser, VAPID_KEY));
 
-    assert.false(registered);
+    assert.true(existing.unsubscribe.notCalled);
   });
 
-  test("keeps reporting failure across boots until the server accepts the subscription", async function (assert) {
-    keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
+  test("register drops a new subscription the server did not accept", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
     pretender.post("/push_notifications/subscribe", () => response(500, {}));
     sinon.stub(console, "error");
 
-    assert.false(
-      await register(user, "1|2|3"),
-      "a failed restore enables the fallback"
-    );
-    assert.false(
-      await register(user, "1|2|3"),
-      "the next boot keeps the fallback when registration still fails"
-    );
-
-    pretender.post("/push_notifications/subscribe", () =>
-      response({ success: "OK" })
-    );
+    assert.false(await register(this.currentUser, VAPID_KEY));
 
     assert.true(
-      await register(user, "1|2|3"),
-      "a later boot reports success once the server accepts the subscription"
+      this.created.unsubscribe.calledOnce,
+      "the next page load tries again"
     );
-    assert.true(
-      this.pushManager.subscribe.calledOnce,
-      "subsequent boots reuse the restored browser subscription"
-    );
+    assert.strictEqual(keyValueStore.getItem(this.choiceKey), "subscribed");
   });
 
-  test("treats a turned-off subscription as disabled", function (assert) {
-    keyValueStore.setItem(userSubscriptionKey(user), "false");
-    assert.false(isPushNotificationsEnabled(user));
-
-    keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
-    assert.true(isPushNotificationsEnabled(user));
-  });
-
-  test("drops a restored subscription when push was turned off meanwhile", async function (assert) {
-    keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
-    const restored = { unsubscribe: sinon.stub().resolves(true) };
-    this.pushManager.subscribe = () => {
-      keyValueStore.setItem(userSubscriptionKey(user), "false");
-      return Promise.resolve(restored);
+  test("register drops a new subscription when push was turned off meanwhile", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    this.pushManager.subscribe = async () => {
+      keyValueStore.setItem(this.choiceKey, "false");
+      return this.created;
     };
 
-    await register(user, "1|2|3");
-    await settled();
+    assert.false(await register(this.currentUser, VAPID_KEY));
 
-    assert.true(restored.unsubscribe.calledOnce);
-    assert.strictEqual(this.subscribeRequests.length, 0);
-    assert.strictEqual(
-      keyValueStore.getItem(userSubscriptionKey(user)),
-      "false"
-    );
+    assert.true(this.created.unsubscribe.calledOnce);
+    assert.strictEqual(this.subscribed.length, 0);
   });
 
-  test("enabling push reports a subscription the server did not accept", async function (assert) {
+  test("tabs opening together create a single subscription", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    const known = new Set();
+    pretender.post("/push_notifications/subscribe", (request) => {
+      const data = parsePostData(request.requestBody);
+      if (data.known_endpoint && !known.has(data.known_endpoint)) {
+        return response({ success: "OK", registered: false });
+      }
+      known.add(data.subscription.endpoint);
+      return response({ success: "OK", registered: true });
+    });
+    this.pushManager.subscribe = sinon.spy(async () => {
+      this.pushManager.getSubscription.resolves(this.created);
+      return this.created;
+    });
+
+    const results = await Promise.all([
+      register(this.currentUser, VAPID_KEY),
+      register(this.currentUser, VAPID_KEY),
+    ]);
+
+    assert.deepEqual(results, [true, true]);
+    assert.true(this.pushManager.subscribe.calledOnce);
+    assert.true(this.created.unsubscribe.notCalled);
+  });
+
+  test("subscribe confirms only once the server accepts", async function (assert) {
+    const callback = sinon.spy();
+
+    assert.true(await subscribe(callback, VAPID_KEY));
+    assert.true(callback.calledOnce);
+    assert.strictEqual(this.subscribed[0].send_confirmation, "true");
+
     pretender.post("/push_notifications/subscribe", () => response(429, {}));
     sinon.stub(console, "error");
-    const callback = sinon.spy();
 
-    const subscribed = await subscribe(callback, "1|2|3");
-
-    assert.false(subscribed);
-    assert.true(callback.notCalled);
-  });
-
-  test("enabling push confirms once the server accepts the subscription", async function (assert) {
-    const callback = sinon.spy();
-
-    const subscribed = await subscribe(callback, "1|2|3");
-
-    assert.true(subscribed);
+    assert.false(await subscribe(callback, VAPID_KEY));
     assert.true(callback.calledOnce);
-    assert.strictEqual(
-      this.subscribeRequests[0]?.subscription.endpoint,
-      "restored"
-    );
+    assert.true(this.created.unsubscribe.calledOnce);
   });
 
-  test("replaces a revoked subscription the browser still holds", async function (assert) {
-    keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
-    const revoked = revokedSubscription();
-    this.pushManager.subscription = revoked;
+  test("subscribe fails on a revoked endpoint", async function (assert) {
+    const revoked = fakeSubscription("https://permanently-removed.invalid/abc");
+    this.pushManager.subscribe.resolves(revoked);
 
-    const registered = await register(user, "1|2|3");
+    assert.false(await subscribe(() => {}, VAPID_KEY));
 
-    assert.true(registered);
     assert.true(revoked.unsubscribe.calledOnce);
-    assert.true(this.pushManager.subscribe.calledOnce);
-    assert.deepEqual(
-      this.subscribeRequests.map((data) => data.subscription.endpoint),
-      ["restored"]
-    );
+    assert.strictEqual(this.subscribed.length, 0);
   });
 
-  test("reports a restore that only yields a revoked endpoint", async function (assert) {
-    keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
-    const revoked = revokedSubscription();
-    this.pushManager.subscribe = sinon.stub().resolves(revoked);
+  test("opting out works when no service worker controls the page", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    this.controller = null;
 
-    const registered = await register(user, "1|2|3");
+    await unsubscribe(this.currentUser, null, { optOut: true });
 
-    assert.false(registered);
-    assert.true(revoked.unsubscribe.calledOnce);
-    assert.strictEqual(this.subscribeRequests.length, 0);
-  });
-
-  test("enabling push reports a revoked endpoint as a failure", async function (assert) {
-    const revoked = revokedSubscription();
-    this.pushManager.subscribe = sinon.stub().resolves(revoked);
-    const callback = sinon.spy();
-
-    const subscribed = await subscribe(callback, "1|2|3");
-
-    assert.false(subscribed);
-    assert.true(callback.notCalled);
-    assert.true(revoked.unsubscribe.calledOnce);
-    assert.strictEqual(this.subscribeRequests.length, 0);
-  });
-
-  test("does not fall back when the subscription cannot be read", async function (assert) {
-    keyValueStore.setItem(userSubscriptionKey(user), "subscribed");
-    this.pushManager.getSubscription = sinon
-      .stub()
-      .rejects(new Error("storage"));
-    sinon.stub(console, "error");
-
-    const registered = await register(user, "1|2|3");
-    await settled();
-
-    assert.notStrictEqual(registered, false);
-    assert.true(this.pushManager.subscribe.notCalled);
-    assert.strictEqual(this.subscribeRequests.length, 0);
+    assert.deepEqual(this.unsubscribed, [{ current_session: "true" }]);
+    assert.strictEqual(keyValueStore.getItem(this.choiceKey), "");
   });
 });

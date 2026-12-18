@@ -6,46 +6,25 @@ class PushNotificationController < ApplicationController
   skip_before_action :preload_json
 
   def subscribe
-    opt_in_id =
+    registered =
       with_authenticated_session do
         token_id = guardian.auth_token_id || raise(Discourse::InvalidAccess)
         PushNotificationPusher.subscribe(
           current_user,
           push_params,
           params[:send_confirmation],
-          new_opt_in: params[:new_opt_in].to_s == "true",
           user_auth_token_id: token_id,
+          known_endpoint: params[:known_endpoint],
         )
       end
-    render json: success_json.merge(opt_in_id:)
-  end
-
-  def renew
-    with_authenticated_session do
-      token_id = guardian.auth_token_id || raise(Discourse::InvalidAccess)
-      PushNotificationPusher.renew(
-        current_user,
-        params.require(:old_endpoint),
-        push_params,
-        user_auth_token_id: token_id,
-      )
-    end
-    head :no_content
+    render json: success_json.merge(registered:)
   end
 
   def unsubscribe
-    if params[:current_session] == "true"
-      conflict =
-        with_authenticated_session do
-          token_id = guardian.auth_token_id || raise(Discourse::InvalidAccess)
-          PushNotificationPusher.unsubscribe_session(
-            current_user,
-            params[:opt_in_id],
-            user_auth_token_id: token_id,
-          )
-        end
-      return render json: { opt_in_id: conflict.opt_in_id }, status: :conflict if conflict
-      return head :no_content
+    if params[:current_session].to_s == "true"
+      token_id = guardian.auth_token_id || raise(Discourse::InvalidAccess)
+      current_user.push_subscriptions.where(user_auth_token_id: token_id).delete_all
+      return render json: success_json
     end
 
     PushSubscription.validate_endpoint!(push_params[:endpoint])

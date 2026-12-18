@@ -29,155 +29,77 @@ RSpec.describe PushNotificationController do
   context "when logged in" do
     before { sign_in(user) }
 
-    describe "POST /push_notifications/renew" do
+    describe "with a known endpoint" do
       let(:replacement) { subscription.merge(endpoint: "https://push.example/new") }
 
-      def renew(replacement)
-        post "/push_notifications/renew.json",
+      def resubscribe(new_subscription, known_endpoint: subscription[:endpoint])
+        post "/push_notifications/subscribe.json",
              params: {
-               old_endpoint: subscription[:endpoint],
-               subscription: replacement,
-             },
-             as: :json
+               subscription: new_subscription,
+               known_endpoint:,
+             }
+        expect(response).to have_http_status(:ok)
+        response.parsed_body["registered"]
       end
 
       before { post "/push_notifications/subscribe.json", params: { subscription: } }
 
-      it "rotates an endpoint belonging to the current login" do
-        renew(replacement)
+      it "replaces the endpoint and its keys" do
+        expect(resubscribe(replacement)).to eq(true)
 
-        expect(response).to have_http_status(:no_content)
         row = user.push_subscriptions.sole
         expect(row.parsed_data).to eq(replacement.deep_stringify_keys)
         expect(row.user_auth_token_id).to eq(user.user_auth_tokens.sole.id)
       end
 
-      it "preserves a newer opt-in when an earlier opt-out arrives late" do
-        post "/push_notifications/subscribe.json", params: { subscription:, new_opt_in: true }
-        first = response.parsed_body.fetch("opt_in_id")
-        post "/push_notifications/subscribe.json",
-             params: {
-               subscription: replacement,
-               new_opt_in: true,
-             }
-        expect(response.parsed_body.fetch("opt_in_id")).not_to eq(first)
-        expect(response).to have_http_status(:ok)
-
-        post "/push_notifications/unsubscribe.json",
-             params: {
-               current_session: "true",
-               opt_in_id: first,
-             }
-
-        expect(response).to have_http_status(:conflict)
-        expect(response.parsed_body.fetch("opt_in_id")).to eq(
-          user.push_subscriptions.reload.sole.opt_in_id,
-        )
-        expect(user.push_subscriptions.reload.sole.parsed_data["endpoint"]).to eq(
-          replacement[:endpoint],
-        )
-      end
-
-      it "preserves a newer opt-in on the same endpoint through resync and renewal" do
-        post "/push_notifications/subscribe.json", params: { subscription:, new_opt_in: true }
-        generation = response.parsed_body.fetch("opt_in_id")
-        expect(generation).to be_present
-        post "/push_notifications/subscribe.json",
-             params: {
-               subscription:,
-               send_confirmation: false,
-             }
-        expect(response.parsed_body.fetch("opt_in_id")).to eq(generation)
-        renew(replacement)
-
-        post "/push_notifications/unsubscribe.json", params: { current_session: "true" }
-        expect(response).to have_http_status(:conflict)
-        expect(user.push_subscriptions.reload.sole.parsed_data["endpoint"]).to eq(
-          replacement[:endpoint],
-        )
-
-        post "/push_notifications/unsubscribe.json",
-             params: {
-               current_session: "true",
-               opt_in_id: generation,
-             }
-        expect(response).to have_http_status(:no_content)
-        expect(user.push_subscriptions.reload).to be_empty
-      end
-
-      it "rejects a pending renewal after this login opted out without a browser endpoint" do
-        post "/push_notifications/unsubscribe.json", params: { current_session: "true" }
-        expect(response).to have_http_status(:no_content)
-
-        renew(replacement)
-
-        expect(response).to have_http_status(:no_content)
-        expect(user.push_subscriptions.reload).to be_empty
-      end
-
-      it "removes a completed renewal while preserving another login's subscription" do
-        previous = user.push_subscriptions.sole
-        reset!
-        sign_in(user)
-        post "/push_notifications/subscribe.json", params: { subscription: replacement }
-        expect(response).to have_http_status(:ok)
-        post "/push_notifications/renew.json",
-             params: {
-               old_endpoint: replacement[:endpoint],
-               subscription: replacement.merge(endpoint: "https://push.example/rotated"),
-             },
-             as: :json
-        expect(response).to have_http_status(:no_content)
-
-        post "/push_notifications/unsubscribe.json", params: { current_session: "true" }
-
-        expect(response).to have_http_status(:no_content)
-        expect(user.push_subscriptions.reload).to contain_exactly(previous)
-      end
-
-      it "waits for page registration when the provider already expired the old endpoint" do
+      it "does not bring back an endpoint that expired or was turned off" do
         user.push_subscriptions.sole.destroy!
-        renew(replacement)
 
-        expect(response).to have_http_status(:no_content)
+        expect(resubscribe(subscription)).to eq(false)
+        expect(resubscribe(replacement)).to eq(false)
         expect(user.push_subscriptions.reload).to be_empty
-
-        post "/push_notifications/subscribe.json", params: { subscription: replacement }
-
-        expect(response).to have_http_status(:ok)
-        expect(user.push_subscriptions.reload.sole.parsed_data).to eq(
-          replacement.deep_stringify_keys,
-        )
       end
 
-      it "refreshes the keys when the endpoint is unchanged" do
-        rotated = subscription.merge(keys: { p256dh: "new-key", auth: "new-auth" })
-        renew(rotated)
-
-        expect(response).to have_http_status(:no_content)
-        expect(user.push_subscriptions.sole.parsed_data).to eq(rotated.deep_stringify_keys)
-      end
-
-      it "ignores renewal after switching accounts" do
+      it "does not register an account that never had the endpoint" do
         other_user = Fabricate(:user)
         sign_out
         sign_in(other_user)
-        renew(replacement)
 
-        expect(response).to have_http_status(:no_content)
+        expect(resubscribe(replacement)).to eq(false)
         expect(other_user.push_subscriptions).to be_empty
       end
+    end
 
-      it "ignores an endpoint belonging to another login for the same account" do
-        old = user.push_subscriptions.sole
-        reset!
-        sign_in(user)
-        renew(replacement)
+    it "keeps one subscription per login" do
+      first = subscription.merge(endpoint: "https://push.example/first")
+      second = subscription.merge(endpoint: "https://push.example/second")
+      post "/push_notifications/subscribe.json", params: { subscription: first }
+      reset!
+      sign_in(user)
+      post "/push_notifications/subscribe.json", params: { subscription: second }
 
-        expect(response).to have_http_status(:no_content)
-        expect(user.push_subscriptions.reload).to contain_exactly(old)
-        expect(old.reload.parsed_data).to eq(subscription.deep_stringify_keys)
-      end
+      post "/push_notifications/subscribe.json", params: { subscription: }
+
+      expect(user.push_subscriptions.map { |row| row.parsed_data["endpoint"] }).to contain_exactly(
+        first[:endpoint],
+        subscription[:endpoint],
+      )
+    end
+
+    it "turns push off for the current login only, without needing its endpoint" do
+      post "/push_notifications/subscribe.json", params: { subscription: }
+      other_login = user.push_subscriptions.sole
+      reset!
+      sign_in(user)
+      post "/push_notifications/subscribe.json",
+           params: {
+             subscription: subscription.merge(endpoint: "https://push.example/other"),
+           }
+
+      post "/push_notifications/unsubscribe.json", params: { current_session: true }
+
+      expect(response).to have_http_status(:ok)
+      expect(user.push_subscriptions.reload).to contain_exactly(other_login)
     end
 
     it "rejects missing, blank, and non-string endpoints without storing subscriptions" do
@@ -258,13 +180,13 @@ RSpec.describe PushNotificationController do
       post "/push_notifications/subscribe.json", params: { subscription: original }
       expect(response).to have_http_status(:ok)
 
-      post "/push_notifications/renew.json",
+      post "/push_notifications/subscribe.json",
            params: {
-             old_endpoint: original[:endpoint],
+             known_endpoint: original[:endpoint],
              subscription: replacement,
            },
            as: :json
-      expect(response).to have_http_status(:no_content)
+      expect(response).to have_http_status(:ok)
       expect(user.push_subscriptions.sole.parsed_data).to eq(replacement.deep_stringify_keys)
 
       post "/push_notifications/unsubscribe.json", params: { subscription: replacement }
@@ -409,8 +331,8 @@ RSpec.describe PushNotificationController do
       end
 
       expect(response.status).to eq(429)
-      expect(user.push_subscriptions.count).to eq(
-        PushNotificationPusher::SUBSCRIBE_RATE_LIMIT_PER_HOUR,
+      expect(user.push_subscriptions.sole.parsed_data["endpoint"]).to eq(
+        "https://fcm.googleapis.com/fcm/send/#{PushNotificationPusher::SUBSCRIBE_RATE_LIMIT_PER_HOUR - 1}",
       )
     end
 

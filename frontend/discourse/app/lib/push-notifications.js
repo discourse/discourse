@@ -3,40 +3,21 @@ import { helperContext } from "discourse/lib/helpers";
 import KeyValueStore from "discourse/lib/key-value-store";
 
 export const keyValueStore = new KeyValueStore("discourse_push_notifications_");
-// A stalled request must release the lock for other tabs.
-export const pushRequestOptions = { ignoreUnsent: false, timeout: 30000 };
 export const consentPromptDismissedKey = "dismissed-prompt";
 
 export function userSubscriptionKey(user) {
   return `subscribed-${user.get("id")}`;
 }
 
-export function pendingRestoreKey(user) {
-  return `pending-restore-${user.get("id")}`;
-}
+// Settle when the request never reaches the server, instead of hanging.
+const requestOptions = { type: "POST", ignoreUnsent: false, timeout: 30000 };
 
-export function optInKey(user) {
-  return `opt-in-${user.get("id")}`;
-}
-
-// The lock covers browser mutations across tabs. The server also checks the opt-in
-// ID because requests can outlive the tab that held the lock.
-export function withPushLock(callback) {
-  return navigator.locks
-    ? navigator.locks.request("discourse-push-subscription", callback)
-    : callback();
-}
-
-function sendSubscriptionToServer(subscription, sendConfirmation) {
-  return ajax("/push_notifications/subscribe", {
-    ...pushRequestOptions,
-    type: "POST",
-    data: {
-      subscription: subscription.toJSON(),
-      send_confirmation: sendConfirmation,
-      new_opt_in: sendConfirmation,
-    },
+async function sendSubscriptionToServer(subscription, options) {
+  const { registered } = await ajax("/push_notifications/subscribe", {
+    ...requestOptions,
+    data: { subscription: subscription.toJSON(), ...options },
   });
+  return registered !== false;
 }
 
 export function isPushNotificationsSupported() {
@@ -62,16 +43,14 @@ export function isPushNotificationsSupported() {
 export function isPushNotificationsEnabled(user) {
   return (
     user &&
+    !user.isInDoNotDisturb() &&
     isPushNotificationsSupported() &&
-    keyValueStore.getItem(userSubscriptionKey(user)) === "subscribed"
+    hasPushChoice(user)
   );
 }
 
-export function isPushRestorePending(user) {
-  return (
-    isPushNotificationsEnabled(user) &&
-    keyValueStore.getItem(pendingRestoreKey(user)) === "true"
-  );
+export function hasPushChoice(user) {
+  return keyValueStore.getItem(userSubscriptionKey(user)) === "subscribed";
 }
 
 // Some browsers issue endpoints on the reserved .invalid TLD, which can never
@@ -85,129 +64,112 @@ function isRevoked(subscription) {
   }
 }
 
-function pushSubscriptionOptions(applicationServerKey) {
-  return {
+async function createSubscription(
+  pushManager,
+  applicationServerKey,
+  { sendConfirmation, isWanted = () => true }
+) {
+  const subscription = await pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: new Uint8Array(applicationServerKey.split("|")),
-  };
-}
+  });
 
-async function resync(user, subscription) {
-  const { opt_in_id: optInId } = await sendSubscriptionToServer(
-    subscription,
-    false
-  );
-  if (optInId) {
-    keyValueStore.setItem(optInKey(user), optInId);
-  } else {
-    keyValueStore.remove(optInKey(user));
-  }
-  keyValueStore.remove(pendingRestoreKey(user));
-}
-
-export function register(user, applicationServerKey) {
-  if (!isPushNotificationsSupported()) {
-    return;
-  }
-  if (Notification.permission === "denied" || !user) {
-    return;
-  }
-
-  return navigator.serviceWorker.ready.then(
-    async (serviceWorkerRegistration) => {
-      const { pushManager } = serviceWorkerRegistration;
-      let subscription;
-
-      try {
-        subscription = await pushManager.getSubscription();
-      } catch (e) {
-        // eslint-disable-next-line no-console
-        console.error(e);
-        // the existing subscription may still deliver
-        return true;
-      }
-
-      if (keyValueStore.getItem(userSubscriptionKey(user)) !== "subscribed") {
-        return true;
-      }
-
-      const pendingKey = pendingRestoreKey(user);
-      if (subscription && !isRevoked(subscription)) {
-        try {
-          await resync(user, subscription);
-          return true;
-        } catch (e) {
-          // eslint-disable-next-line no-console
-          console.error(e);
-          // A failed resync can still deliver unless this browser never finished restoring push.
-          return keyValueStore.getItem(pendingKey) !== "true";
-        }
-      }
-
-      // Other tabs and later boots can see a browser subscription before the server accepts it.
-      keyValueStore.setItem(pendingKey, "true");
-      try {
-        // the browser hands back the same revoked endpoint until it's removed
-        await subscription?.unsubscribe();
-
-        subscription = await pushManager.subscribe(
-          pushSubscriptionOptions(applicationServerKey)
-        );
-
-        // push was turned off while subscribing
-        if (keyValueStore.getItem(userSubscriptionKey(user)) !== "subscribed") {
-          await subscription.unsubscribe();
-          keyValueStore.remove(pendingKey);
-          return true;
-        }
-
-        if (isRevoked(subscription)) {
-          await subscription.unsubscribe();
-          return false;
-        }
-
-        // the new endpoint delivers nothing until the server knows it
-        await resync(user, subscription);
-        return true;
-      } catch (e) {
-        // eslint-disable-next-line no-console
-        console.error(e);
-        return false;
-      }
+  let registered = false;
+  try {
+    registered =
+      isWanted() &&
+      !isRevoked(subscription) &&
+      (await sendSubscriptionToServer(subscription, {
+        send_confirmation: sendConfirmation,
+      })) &&
+      isWanted();
+  } finally {
+    if (!registered) {
+      await subscription.unsubscribe();
     }
-  );
+  }
+  return registered;
 }
 
-export async function subscribe(callback, applicationServerKey, user) {
+// Resolves to false when the user has no working push subscription.
+export async function register(user, applicationServerKey) {
+  if (
+    !isPushNotificationsSupported() ||
+    Notification.permission !== "granted" ||
+    !user
+  ) {
+    return false;
+  }
+
+  const { pushManager } = await navigator.serviceWorker.ready;
+  const restore = () => restorePush(user, pushManager, applicationServerKey);
+
+  // Tabs opening together would otherwise replace each other's subscription.
+  return navigator.locks
+    ? navigator.locks.request("discourse-push-subscription", restore)
+    : restore();
+}
+
+async function restorePush(user, pushManager, applicationServerKey) {
+  let subscription;
+
+  try {
+    subscription = await pushManager.getSubscription();
+
+    if (
+      subscription &&
+      !isRevoked(subscription) &&
+      (await sendSubscriptionToServer(subscription, {
+        known_endpoint: subscription.endpoint,
+      }))
+    ) {
+      return true;
+    }
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error(e);
+    // the existing subscription may still deliver
+    return true;
+  }
+
+  try {
+    const isWanted = () => hasPushChoice(user);
+    if (!isWanted()) {
+      return false;
+    }
+
+    // The browser dropped the subscription, or it's one the server no longer uses.
+    await subscription?.unsubscribe();
+    return await createSubscription(pushManager, applicationServerKey, {
+      sendConfirmation: false,
+      isWanted,
+    });
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error(e);
+    return false;
+  }
+}
+
+export async function subscribe(callback, applicationServerKey) {
   if (!isPushNotificationsSupported()) {
     return;
   }
 
   try {
     const { pushManager } = await navigator.serviceWorker.ready;
-    const subscription = await pushManager.subscribe(
-      pushSubscriptionOptions(applicationServerKey)
+    const registered = await createSubscription(
+      pushManager,
+      applicationServerKey,
+      { sendConfirmation: true }
     );
-    if (isRevoked(subscription)) {
-      await subscription.unsubscribe();
-      return false;
+    if (registered) {
+      callback?.();
     }
-
-    const { opt_in_id: optInId } = await sendSubscriptionToServer(
-      subscription,
-      true
-    ).catch(async (error) => {
-      // The server may have committed the first opt-in before the response was lost.
-      if (user && !isPushNotificationsEnabled(user)) {
-        await subscription.unsubscribe();
-      }
-      throw error;
-    });
-    callback?.(optInId);
-    return true;
-  } catch (error) {
+    return registered;
+  } catch (e) {
     // eslint-disable-next-line no-console
-    console.error(error);
+    console.error(e);
     return false;
   }
 }
@@ -231,56 +193,36 @@ export async function getCurrentPushSubscription() {
   }
 }
 
-export async function unsubscribe(
-  user,
-  callback,
-  { currentSession = false, optInId } = {}
-) {
-  const supported = isPushNotificationsSupported();
-  if (!supported && !currentSession) {
+export async function unsubscribe(user, callback, { optOut = false } = {}) {
+  if (optOut) {
+    // The browser may have lost the subscription this login registered.
+    await ajax("/push_notifications/unsubscribe", {
+      ...requestOptions,
+      data: { current_session: true },
+    });
+  } else if (!isPushNotificationsSupported()) {
     return;
   }
 
-  const storedId = keyValueStore.getItem(optInKey(user));
-  if (currentSession) {
-    // A renewal can replace the endpoint, but only a new opt-in changes this ID.
-    await ajax("/push_notifications/unsubscribe", {
-      ...pushRequestOptions,
-      type: "POST",
-      data: { current_session: true, ...(optInId && { opt_in_id: optInId }) },
-    });
-  }
-
-  if (supported) {
-    try {
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.getSubscription();
-      if (storedId !== keyValueStore.getItem(optInKey(user))) {
-        return false;
-      }
-      if (
-        subscription &&
-        (await subscription.unsubscribe()) &&
-        !currentSession
-      ) {
-        await ajax("/push_notifications/unsubscribe", {
-          ...pushRequestOptions,
-          type: "POST",
-          data: { subscription: subscription.toJSON() },
-        });
-      }
-    } catch (e) {
-      // eslint-disable-next-line no-console
-      console.error(e);
-    }
-  }
-
-  if (storedId !== keyValueStore.getItem(optInKey(user))) {
-    return false;
-  }
-  keyValueStore.remove(optInKey(user));
-  keyValueStore.remove(pendingRestoreKey(user));
   keyValueStore.setItem(userSubscriptionKey(user), "");
   callback?.();
+
+  if (!isPushNotificationsSupported()) {
+    return true;
+  }
+
+  try {
+    const { pushManager } = await navigator.serviceWorker.ready;
+    const subscription = await pushManager.getSubscription();
+    if (subscription && (await subscription.unsubscribe()) && !optOut) {
+      await ajax("/push_notifications/unsubscribe", {
+        ...requestOptions,
+        data: { subscription: subscription.toJSON() },
+      });
+    }
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error(e);
+  }
   return true;
 }

@@ -46,9 +46,7 @@ export default class NotificationConsentBanner extends Component {
 
   @action
   turnon() {
-    this.desktopNotifications.withNotificationChange({ enable: true }, () =>
-      this.desktopNotifications.enable()
-    );
+    this.desktopNotifications.enable();
     this.setBannerDismissed(true);
   }
 

@@ -98,11 +98,7 @@ let activeCsrfRequest: Promise<unknown> | null | undefined;
 
 export function updateCsrfToken() {
   if (!activeCsrfRequest) {
-    activeCsrfRequest = ajax<{ csrf: string }>("/session/csrf", {
-      // A pending token fetch blocks every subsequent write.
-      ignoreUnsent: false,
-      timeout: 30000,
-    })
+    activeCsrfRequest = ajax<{ csrf: string }>("/session/csrf")
       .then((result) => Session.currentProp("csrfToken", result.csrf))
       .finally(() => (activeCsrfRequest = null));
   }

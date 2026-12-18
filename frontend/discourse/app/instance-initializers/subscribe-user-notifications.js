@@ -4,11 +4,16 @@ import { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
 import {
   alertChannel,
+  disable as disableDesktopNotifications,
   init as initDesktopNotifications,
   onNotification as onDesktopNotification,
 } from "discourse/lib/desktop-notifications";
 import EmbedMode from "discourse/lib/embed-mode";
 import { isTesting } from "discourse/lib/environment";
+import {
+  isPushNotificationsEnabled,
+  unsubscribe as unsubscribePushNotifications,
+} from "discourse/lib/push-notifications";
 import { currentThemeId } from "discourse/lib/theme-selector";
 
 class SubscribeUserNotificationsInit {
@@ -18,6 +23,7 @@ class SubscribeUserNotificationsInit {
   @service desktopNotifications;
   @service messageBus;
   @service pmTopicTrackingState;
+  @service router;
   @service site;
   @service siteSettings;
 
@@ -66,11 +72,22 @@ class SubscribeUserNotificationsInit {
       this.pmTopicTrackingState.startTracking();
     }
 
-    this.messageBus.subscribe(alertChannel(this.currentUser), this.onAlert);
-
     if (!isTesting()) {
+      this.messageBus.subscribe(alertChannel(this.currentUser), this.onAlert);
+
       initDesktopNotifications(this.messageBus, this.desktopNotifications);
-      this.desktopNotifications.initializePush();
+
+      navigator.serviceWorker?.addEventListener(
+        "message",
+        this.onServiceWorkerMessage
+      );
+
+      if (isPushNotificationsEnabled(this.currentUser)) {
+        disableDesktopNotifications();
+        this.desktopNotifications.restorePush();
+      } else if (!this.currentUser.isInDoNotDisturb()) {
+        unsubscribePushNotifications(this.currentUser);
+      }
     }
   }
 
@@ -106,6 +123,21 @@ class SubscribeUserNotificationsInit {
     this.messageBus.unsubscribe("/client_settings", this.onClientSettings);
 
     this.messageBus.unsubscribe(alertChannel(this.currentUser), this.onAlert);
+
+    navigator.serviceWorker?.removeEventListener(
+      "message",
+      this.onServiceWorkerMessage
+    );
+  }
+
+  @bind
+  onServiceWorkerMessage(event) {
+    if (event.data?.url) {
+      this.router.transitionTo(event.data.url);
+      this.appEvents.trigger("push-notification-opened", {
+        url: event.data.url,
+      });
+    }
   }
 
   @bind
@@ -224,16 +256,14 @@ class SubscribeUserNotificationsInit {
 
   @bind
   onAlert(data) {
-    if (this.capabilities.isMobileDevice) {
-      return this.desktopNotifications.showMobileAlert(data);
+    if (!this.capabilities.isMobileDevice) {
+      return onDesktopNotification(
+        data,
+        this.siteSettings,
+        this.currentUser,
+        this.appEvents
+      );
     }
-
-    return onDesktopNotification(
-      data,
-      this.siteSettings,
-      this.currentUser,
-      this.appEvents
-    );
   }
 }
 

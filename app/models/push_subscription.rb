@@ -21,10 +21,6 @@ class PushSubscription < ActiveRecord::Base
     raise Discourse::InvalidParameters.new(:endpoint) if !endpoint.is_a?(String) || endpoint.blank?
   end
 
-  def opt_in_id
-    parsed_data["opt_in_id"]
-  end
-
   def parsed_data
     JSON.parse(data)
   end
