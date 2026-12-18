@@ -16,6 +16,7 @@ import {
   pluginFeatureTabs,
   settingLevels,
 } from "discourse/lib/admin-ia-plugin-features";
+import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import PreloadStore from "discourse/lib/preload-store";
 
 const sectionName = (id) =>
@@ -72,8 +73,28 @@ function withModeratorShortcuts(sections) {
   );
 }
 
+// Tabs that exist only while a setting is on, like today's sidebar links.
+const TAB_SETTINGS = {
+  "composer/form-templates": "enable_form_templates",
+};
+
+function tabEnabled(item, tab) {
+  const setting = TAB_SETTINGS[`${item.id}/${tab.id}`];
+  return (
+    !setting ||
+    Boolean(getOwnerWithFallback().lookup("service:site-settings")[setting])
+  );
+}
+
 function withoutUnloadedTabs(item) {
-  return item.tabs ? { ...item, tabs: item.tabs.filter(tabRouteLoaded) } : item;
+  return item.tabs
+    ? {
+        ...item,
+        tabs: item.tabs.filter(
+          (tab) => tabRouteLoaded(tab) && tabEnabled(item, tab)
+        ),
+      }
+    : item;
 }
 
 export function adminIaSections() {

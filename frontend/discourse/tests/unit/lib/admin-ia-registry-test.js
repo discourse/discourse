@@ -1,3 +1,4 @@
+import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import {
   findAdminIaItem,
@@ -352,3 +353,23 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
   });
 });
+
+module(
+  "Unit | Lib | admin IA registry | setting-dependent tabs",
+  function (hooks) {
+    setupTest(hooks);
+
+    // parity: form-templates.sidebar-link.disabled
+    test("Form templates shows only while form templates are on", function (assert) {
+      const tabIds = () =>
+        findAdminIaItem("writing", "composer").tabs.map((tab) => tab.id);
+      const siteSettings = this.owner.lookup("service:site-settings");
+
+      siteSettings.enable_form_templates = false;
+      assert.false(tabIds().includes("form-templates"));
+
+      siteSettings.enable_form_templates = true;
+      assert.true(tabIds().includes("form-templates"));
+    });
+  }
+);
