@@ -367,12 +367,6 @@ html.mobile-tab-bar-visible {
     }
   }
 
-  // Outweighs the topic lists' own layout for their nav, which wraps
-  &__views #navigation-bar {
-    flex-wrap: nowrap;
-    margin-right: 0;
-  }
-
   &__views .navigation-options__trigger {
     flex: none;
     width: var(--mobile-tab-bar-views-height);
