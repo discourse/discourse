@@ -158,65 +158,6 @@ describe DiscourseAi::Admin::AiTranslationsController do
 
   describe "#progress" do
     context "when logged in as admin" do
-      let(:progress) do
-        {
-          cached_at: "2026-07-23T09:00:00Z",
-          targets: [
-            {
-              target_type: "post",
-              total_count: 474,
-              translated_count: 215,
-              needs_language_detection_count: 93,
-            },
-            {
-              target_type: "topic",
-              total_count: 86,
-              translated_count: 51,
-              needs_language_detection_count: 12,
-            },
-            {
-              target_type: "category",
-              total_count: 18,
-              translated_count: 18,
-              needs_language_detection_count: 0,
-            },
-            {
-              target_type: "tag",
-              total_count: 142,
-              translated_count: 64,
-              needs_language_detection_count: 7,
-            },
-          ],
-        }
-      end
-
-      before do
-        sign_in(admin)
-        SiteSetting.discourse_ai_enabled = true
-        SiteSetting.ai_translation_enabled = true
-        SiteSetting.content_localization_supported_locales = "en|fr|es"
-        allow(DiscourseAi::Translation::Progress).to receive(:fetch).and_return(progress)
-      end
-
-      it "returns all overview targets from the shared cache" do
-        get "/admin/plugins/discourse-ai/ai-translations/progress.json"
-
-        expect(response.status).to eq(200)
-        expect(response.parsed_body).to eq(progress.deep_stringify_keys)
-        expect(DiscourseAi::Translation::Progress).to have_received(:fetch)
-      end
-
-      it "returns progress when the backfill start date is blank" do
-        SiteSetting.ai_translation_backfill_start_date = ""
-
-        get "/admin/plugins/discourse-ai/ai-translations/progress.json"
-
-        expect(response.status).to eq(200)
-        expect(response.parsed_body).to eq(progress.deep_stringify_keys)
-      end
-    end
-
-    context "when using the real progress cache" do
       before do
         sign_in(admin)
         Discourse.redis.flushdb
@@ -240,8 +181,9 @@ describe DiscourseAi::Admin::AiTranslationsController do
         expect(queries.grep(/post_localizations|topic_localizations/)).to be_empty
       end
 
-      it "serves the cached overview without running progress queries" do
-        cached = DiscourseAi::Translation::Progress.refresh_overview
+      it "serves the cached overview with a blank backfill date" do
+        SiteSetting.ai_translation_backfill_start_date = ""
+        cached = DiscourseAi::Translation::Progress.refresh
 
         queries =
           track_sql_queries { get "/admin/plugins/discourse-ai/ai-translations/progress.json" }
@@ -296,40 +238,7 @@ describe DiscourseAi::Admin::AiTranslationsController do
   end
 
   describe "#progress_detail" do
-    let(:detail) do
-      {
-        target_type: "post",
-        cached_at: "2026-07-23T09:00:00Z",
-        locales: [{ locale: "en", translated_count: 215, pending_count: 93, eligible_count: 474 }],
-      }
-    end
-
     context "when logged in as admin" do
-      before do
-        sign_in(admin)
-        SiteSetting.discourse_ai_enabled = true
-        SiteSetting.ai_translation_enabled = true
-        SiteSetting.content_localization_supported_locales = "en|fr"
-        allow(DiscourseAi::Translation::Progress).to receive(:fetch_detail).and_return(detail)
-      end
-
-      it "returns cached details for an allowed target" do
-        get "/admin/plugins/discourse-ai/ai-translations/progress/post.json"
-
-        expect(response.status).to eq(200)
-        expect(response.parsed_body).to eq(detail.deep_stringify_keys)
-        expect(DiscourseAi::Translation::Progress).to have_received(:fetch_detail).with("post")
-      end
-
-      it "returns 404 for an unsupported target" do
-        get "/admin/plugins/discourse-ai/ai-translations/progress/user.json"
-
-        expect(response.status).to eq(404)
-        expect(DiscourseAi::Translation::Progress).not_to have_received(:fetch_detail)
-      end
-    end
-
-    context "when using the real progress detail cache" do
       before do
         sign_in(admin)
         Discourse.redis.flushdb
@@ -356,8 +265,14 @@ describe DiscourseAi::Admin::AiTranslationsController do
         expect(queries.grep(/post_localizations/)).to be_empty
       end
 
+      it "returns 404 for an unsupported target" do
+        get "/admin/plugins/discourse-ai/ai-translations/progress/user.json"
+        expect(response.status).to eq(404)
+        expect(Jobs::RefreshAiTranslationProgress.jobs).to be_empty
+      end
+
       it "serves cached details without running progress queries" do
-        cached = DiscourseAi::Translation::Progress.refresh_detail("post")
+        cached = DiscourseAi::Translation::Progress.refresh("post")
 
         queries =
           track_sql_queries { get "/admin/plugins/discourse-ai/ai-translations/progress/post.json" }

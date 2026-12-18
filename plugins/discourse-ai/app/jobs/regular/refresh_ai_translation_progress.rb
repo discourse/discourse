@@ -8,13 +8,9 @@ module Jobs
       return unless DiscourseAi::Translation.enabled?
 
       target_type = args[:target_type]
-      if target_type.present?
-        return unless DiscourseAi::Translation::Progress.supported_target?(target_type)
+      return if target_type && !DiscourseAi::Translation::Progress.supported_target?(target_type)
 
-        DiscourseAi::Translation::Progress.refresh_detail(target_type)
-      else
-        DiscourseAi::Translation::Progress.refresh_overview
-      end
+      DiscourseAi::Translation::Progress.refresh(target_type)
     end
   end
 end
