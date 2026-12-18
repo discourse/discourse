@@ -151,14 +151,7 @@ export default class Category extends RestModel {
     return ids.every((id) => loadedCategoryIds.has(id));
   }
 
-<<<<<<< refs/backport/target:frontend/discourse/app/models/category.js
-  static async asyncFindByIds(ids = []) {
-    ids = ids.map((x) => parseInt(x, 10));
-=======
-  static mergePendingCategoryIds(
-    existingIds: number[] | undefined,
-    selectedIds: number[]
-  ): number[] {
+  static mergePendingCategoryIds(existingIds, selectedIds) {
     if (!Site.current().lazy_load_categories || !existingIds?.length) {
       return selectedIds;
     }
@@ -172,12 +165,8 @@ export default class Category extends RestModel {
     return [...unresolvedIds, ...selectedIds];
   }
 
-  static async asyncFindByIds(
-    ids: (number | string)[] = []
-  ): Promise<Category[]> {
-    // parseInt also coerces numeric IDs supplied by callers.
-    ids = ids.map((x) => parseInt(x as string, 10));
->>>>>>> refs/backport/source:frontend/discourse/app/models/category.ts
+  static async asyncFindByIds(ids = []) {
+    ids = ids.map((x) => parseInt(x, 10));
     const site = Site.current();
 
     if (!site.lazy_load_categories || this.hasAsyncFoundAll(ids)) {
@@ -1014,30 +1003,17 @@ export default class Category extends RestModel {
   }
 }
 
-<<<<<<< refs/backport/target:frontend/discourse/app/models/category.js
 const categoryMultiCache = new MultiCache(async (ids) => {
-  try {
-    const { categories } = await ajax("/categories/find", { data: { ids } });
-    return new Map(categories.map((category) => [category.id, category]));
-  } catch (error) {
-    if (error.jqXHR?.status === HTTP_NOT_FOUND) {
-      return new Map();
-    }
-=======
-const categoryMultiCache = new MultiCache(async (ids: number[]) => {
-  const categories: CategoryFields[] = [];
->>>>>>> refs/backport/source:frontend/discourse/app/models/category.ts
+  const categories = [];
 
   for (let i = 0; i < ids.length; i += Category.MAX_FIND_IDS) {
     try {
-      const { categories: batch } = await ajax<{
-        categories: CategoryFields[];
-      }>("/categories/find", {
+      const { categories: batch } = await ajax("/categories/find", {
         data: { ids: ids.slice(i, i + Category.MAX_FIND_IDS) },
       });
       categories.push(...batch);
     } catch (error) {
-      if ((error as AjaxError).jqXHR?.status !== HTTP_NOT_FOUND) {
+      if (error.jqXHR?.status !== HTTP_NOT_FOUND) {
         throw error;
       }
     }
