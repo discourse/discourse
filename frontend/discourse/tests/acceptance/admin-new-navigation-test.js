@@ -528,15 +528,13 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .doesNotExist();
   });
 
-  test("Home greets the admin and suggests recent pages", async function (assert) {
-    await visit("/admin/features/appearance/branding/logo");
+  test("Home greets the admin", async function (assert) {
     await visit("/admin");
 
     const user = this.owner.lookup("service:current-user");
     assert
       .dom(".admin-home__greeting")
       .includesText(user.name || user.username);
-    assert.dom(".admin-home").includesText("Branding › Logo");
   });
 
   test("links to a setting open All settings, the Classic view filters in place", async function (assert) {

@@ -2,19 +2,22 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { loadSettingChanges } from "discourse/admin/lib/admin-setting-changes";
 import VersionCheck from "discourse/admin/models/version-check";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
-import { recentPages } from "discourse/lib/admin-features-pages";
 import { ajax } from "discourse/lib/ajax";
-import { relativeAge } from "discourse/lib/formatter";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
+import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import { i18n } from "discourse-i18n";
+
+const COMMUNITY_SUPPORT_URL = "https://meta.discourse.org";
+const WIDGET_LIMIT = 5;
 
 // Spike: new features the admin hasn't opened yet.
 export function exploreSuggestions(visitedUrls, limit = 3) {
@@ -33,18 +36,36 @@ export function exploreSuggestions(visitedUrls, limit = 3) {
     .slice(0, limit);
 }
 
+// Registry items without tabs aren't listed, so this is null for them.
+function featureUrl(itemId) {
+  const section = adminIaSections().find((s) =>
+    s.items.some((item) => item.id === itemId && !item.shortcut)
+  );
+  return section ? getURL(`/admin/features/${section.id}/${itemId}`) : null;
+}
+
+const releasedAt = (feature) => feature.released_at || feature.created_at;
+
 export default class AdminHome extends Component {
   @service adminFeaturesHistory;
   @service commandCenter;
   @service currentUser;
 
-  @tracked health = null;
+  @tracked changes = [];
+  @tracked newFeatures = [];
   @tracked suggestions = [];
   @tracked versionCheck = null;
+
+  recentChangesUrl = getURL("/admin/recent-changes");
+  updatesUrl = featureUrl("updates");
+  // Hosting can give Support tabs; otherwise point at community support.
+  supportUrl = featureUrl("support");
 
   constructor() {
     super(...arguments);
     this.loadSuggestions();
+    this.loadChanges();
+    this.loadNewFeatures();
   }
 
   get greeting() {
@@ -53,38 +74,6 @@ export default class AdminHome extends Component {
     return i18n(`admin.new_navigation.home.greeting_${part}`, {
       name: this.currentUser.name || this.currentUser.username,
     });
-  }
-
-  // Up to two rows of three.
-  get recent() {
-    return recentPages(this.adminFeaturesHistory.visits, {
-      exclude: ["/admin", "/admin/history"],
-      limit: 6,
-    }).map((page) => ({
-      ...page,
-      meta: relativeAge(new Date(page.lastAt), {
-        format: "medium-with-ago",
-        wrapInSpan: false,
-      }),
-    }));
-  }
-
-  get healthItems() {
-    const { problems = 0, review = 0 } = this.health ?? {};
-    return [
-      problems && {
-        id: "problems",
-        url: "/admin/features/advanced/problem-checks",
-        icon: "triangle-exclamation",
-        label: i18n("admin.new_navigation.home.problems", { count: problems }),
-      },
-      review && {
-        id: "review",
-        url: "/review",
-        icon: "flag",
-        label: i18n("admin.new_navigation.home.review", { count: review }),
-      },
-    ].filter(Boolean);
   }
 
   get explore() {
@@ -104,12 +93,30 @@ export default class AdminHome extends Component {
     try {
       const result = await ajax("/admin/features/explore.json");
       this.suggestions = result.suggestions;
-      this.health = result.health;
       this.versionCheck = result.version
         ? new VersionCheck(result.version)
         : null;
     } catch {
       // Explore still shows new features without the suggestions.
+    }
+  }
+
+  async loadChanges() {
+    try {
+      this.changes = await loadSettingChanges({ limit: WIDGET_LIMIT });
+    } catch {
+      // The widget says there's nothing to show; the page still works.
+    }
+  }
+
+  async loadNewFeatures() {
+    try {
+      const result = await ajax("/admin/whats-new.json");
+      this.newFeatures = [...(result.new_features ?? [])]
+        .sort((a, b) => new Date(releasedAt(b)) - new Date(releasedAt(a)))
+        .slice(0, WIDGET_LIMIT);
+    } catch {
+      // The widget says there's nothing to show; the page still works.
     }
   }
 
@@ -123,56 +130,111 @@ export default class AdminHome extends Component {
         @label="admin.new_navigation.home.search"
       />
 
-      {{#if this.versionCheck}}
-        <PluginOutlet
-          @name="admin-upgrade-header"
-          @outletArgs={{lazyHash versionCheck=this.versionCheck}}
-        />
+      {{#if this.explore.length}}
+        <section class="admin-home__group" data-group="explore">
+          <h2 class="admin-home__group-title">{{i18n
+              "admin.new_navigation.home.explore"
+            }}</h2>
+          <div class="admin-home__tiles">
+            {{#each this.explore as |page|}}
+              <AdminFeatureTile @page={{page}} />
+            {{/each}}
+          </div>
+        </section>
       {{/if}}
 
-      {{#if this.healthItems.length}}
-        <ul
-          aria-label={{i18n "admin.new_navigation.home.health_label"}}
-          class="admin-home__health"
+      <div class="admin-home__widgets">
+        <AdminConfigAreaCard
+          class="admin-home__recent-changes"
+          @heading="admin.new_navigation.home.recent_changes"
         >
-          {{#each this.healthItems as |item|}}
-            <li>
-              <a
-                class="admin-home__health-item"
-                data-health={{item.id}}
-                href={{getURL item.url}}
-              >{{dIcon item.icon}} {{item.label}}</a>
-            </li>
-          {{/each}}
-        </ul>
-      {{/if}}
-
-      {{#each
-        (array
-          (hash
-            id="recent"
-            title=(i18n "admin.new_navigation.home.recent")
-            pages=this.recent
-          )
-          (hash
-            id="explore"
-            title=(i18n "admin.new_navigation.home.explore")
-            pages=this.explore
-          )
-        )
-        as |group|
-      }}
-        {{#if group.pages.length}}
-          <section class="admin-home__group" data-group={{group.id}}>
-            <h2 class="admin-home__group-title">{{group.title}}</h2>
-            <div class="admin-home__tiles">
-              {{#each group.pages as |page|}}
-                <AdminFeatureTile @page={{page}} />
+          <:headerAction>
+            <a
+              class="admin-home__view-all"
+              href={{this.recentChangesUrl}}
+            >{{i18n "admin.new_navigation.home.view_all"}}</a>
+          </:headerAction>
+          <:content>
+            <ul class="admin-home__list">
+              {{#each this.changes as |change|}}
+                <li class="admin-home__list-item" data-change-id={{change.id}}>
+                  <span class="admin-home__list-title">
+                    {{change.subject}}
+                    <ins
+                      class="admin-home__change-value"
+                    >{{change.new_value}}</ins>
+                  </span>
+                  <span class="admin-home__list-meta">
+                    {{change.acting_user.username}}
+                    {{dFormatDate change.created_at leaveAgo="true"}}
+                  </span>
+                </li>
+              {{else}}
+                <li class="admin-home__list-empty">{{i18n
+                    "admin.new_navigation.home.recent_changes_empty"
+                  }}</li>
               {{/each}}
-            </div>
-          </section>
-        {{/if}}
-      {{/each}}
+            </ul>
+          </:content>
+        </AdminConfigAreaCard>
+
+        <AdminConfigAreaCard
+          class="admin-home__updates"
+          @heading="admin.new_navigation.home.updates"
+        >
+          <:headerAction>
+            {{#if this.updatesUrl}}
+              <a class="admin-home__view-all" href={{this.updatesUrl}}>{{i18n
+                  "admin.new_navigation.home.view_all"
+                }}</a>
+            {{/if}}
+          </:headerAction>
+          <:content>
+            {{#if this.versionCheck}}
+              <PluginOutlet
+                @name="admin-upgrade-header"
+                @outletArgs={{lazyHash versionCheck=this.versionCheck}}
+              />
+            {{/if}}
+            <ul class="admin-home__list">
+              {{#each this.newFeatures as |feature|}}
+                <li class="admin-home__list-item">
+                  <span class="admin-home__list-title">{{feature.title}}</span>
+                  <span class="admin-home__list-meta">{{dFormatDate
+                      (releasedAt feature)
+                      leaveAgo="true"
+                    }}</span>
+                </li>
+              {{else}}
+                <li class="admin-home__list-empty">{{i18n
+                    "admin.new_navigation.home.updates_empty"
+                  }}</li>
+              {{/each}}
+            </ul>
+          </:content>
+        </AdminConfigAreaCard>
+
+        <AdminConfigAreaCard
+          class="admin-home__support"
+          @heading="admin.new_navigation.home.support"
+        >
+          <:content>
+            {{#if this.supportUrl}}
+              <a
+                class="admin-home__support-link"
+                href={{this.supportUrl}}
+              >{{i18n "admin.new_navigation.home.support_hosted"}}</a>
+            {{else}}
+              <a
+                class="admin-home__support-link"
+                href={{COMMUNITY_SUPPORT_URL}}
+                rel="noopener noreferrer"
+                target="_blank"
+              >{{i18n "admin.new_navigation.home.support_community"}}</a>
+            {{/if}}
+          </:content>
+        </AdminConfigAreaCard>
+      </div>
     </div>
   </template>
 }

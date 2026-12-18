@@ -112,15 +112,13 @@ describe "Admin new navigation" do
     expect(Badge.find_by(name: "Party starter").badge_grouping.name).to eq("Events")
   end
 
-  it "lists problems on Problem checks, linked from Home, and dismisses one" do
+  it "lists problems on Problem checks and dismisses one" do
     ProblemCheck.stubs(:realtime).returns(stub(run_all: nil))
     Fabricate(:admin_notice, identifier: "host_names", priority: "low")
     Fabricate(:admin_notice, identifier: "starttls_disabled", priority: "high")
 
-    visit "/admin"
-    find(".admin-home__health-item[data-health='problems']").click
+    visit "/admin/features/advanced/problem-checks/problems"
 
-    expect(page).to have_current_path("/admin/features/advanced/problem-checks/problems")
     expect(page).to have_css(
       "[data-test-site-advice-problem]:first-child",
       text: "STARTTLS disabled",
@@ -148,22 +146,25 @@ describe "Admin new navigation" do
     try_until_success { expect(SiteSetting.enable_badges).to eq(false) }
   end
 
-  it "reverts a setting from Recent changes" do
+  it "reverts a setting from Recent changes, found from Home" do
     StaffActionLogger.new(admin).log_site_setting_change("title", "Old title", "New title")
     SiteSetting.title = "New title"
 
-    visit "/admin/recent-changes"
+    visit "/admin"
+    expect(page).to have_css(".admin-home__recent-changes", text: "New title")
+    find(".admin-home__recent-changes .admin-home__view-all").click
+
     find("tr", text: "New title").find(".admin-recent-changes__revert").click
 
     try_until_success { expect(SiteSetting.title).to eq("Old title") }
   end
 
-  it "keeps history and favorites per admin, shown on Home" do
+  it "keeps history and favorites per admin" do
     visit "/admin/features/appearance/branding/fonts"
     find(".admin-feature-favorite").click
-    visit "/admin"
+    visit "/admin/history"
 
-    expect(page).to have_css(".admin-home__group", text: "Branding › Fonts")
+    expect(page).to have_css(".admin-history__pages", text: "Branding › Fonts")
     expect(page).to have_css(".sidebar-section[data-section-name='admin-favorites']")
   end
 

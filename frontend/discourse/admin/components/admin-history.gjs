@@ -10,8 +10,8 @@ import { i18n } from "discourse-i18n";
 const PAGE_LIMIT = 24;
 
 // Spike: the admin pages this admin uses most over the last 30 days, ranked
-// like Home's Recent (frequency, decaying with age), with each page's visit
-// count and last visit.
+// by frequency, decaying with age, with each page's visit count and last
+// visit.
 export function historyPages(visits, filter = "", now = Date.now()) {
   const term = filter.trim().toLowerCase();
   const matching = term

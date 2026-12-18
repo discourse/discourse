@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
+import { loadSettingChanges } from "discourse/admin/lib/admin-setting-changes";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
@@ -49,13 +50,7 @@ export default class AdminRecentChanges extends Component {
   async load() {
     this.loading = true;
     try {
-      const result = await ajax("/admin/logs/staff_action_logs.json", {
-        data: {
-          action_name: "change_site_setting",
-          subject: this.filter || undefined,
-        },
-      });
-      this.changes = result.staff_action_logs;
+      this.changes = await loadSettingChanges({ subject: this.filter });
     } catch (error) {
       popupAjaxError(error);
     } finally {

@@ -171,6 +171,8 @@ export function applyDefaultHandlers() {
   pretender.get("/admin/features/explore.json", () =>
     response({ suggestions: [] })
   );
+  // Admin Home lists the latest updates.
+  pretender.get("/admin/whats-new.json", () => response({ new_features: [] }));
 
   pretender.get("/composer_messages", () =>
     response({ composer_messages: [] })
