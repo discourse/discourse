@@ -47,18 +47,25 @@ describe GroupMemberAdder do
       }.to raise_error(Discourse::InvalidAccess)
     end
 
-    it "invites unknown email addresses when a silenced caller asks to notify" do
+    it "invites unknown addresses without re-adding a member removed during a silenced request" do
       group.add_owner(inviting_owner)
       inviting_owner.update!(silenced_till: 1.year.from_now)
+
+      group.add(user)
+      stale_members = group.users.where(id: user.id).load
+      group.remove(user)
+      group.users.stubs(:where).with(id: [user.id]).returns(stale_members)
 
       result =
         described_class.add(
           inviting_owner.guardian,
           group,
+          usernames: user.username,
           emails: "newcomer@example.com",
           notify_users: true,
         )
 
+      expect(group.reload.users).not_to include(user)
       expect(result[:emails]).to eq(["newcomer@example.com"])
       expect(
         Invite.find_by(email: "newcomer@example.com", invited_by: inviting_owner),
