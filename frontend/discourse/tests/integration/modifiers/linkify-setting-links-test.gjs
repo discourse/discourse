@@ -49,4 +49,20 @@ module("Integration | Modifier | linkify-setting-links", function (hooks) {
         "/admin/site_settings/category/all_results?filter=foo"
       );
   });
+
+  test("points at All settings with the admin new navigation", async function (assert) {
+    this.siteSettings.admin_new_navigation = true;
+    const description =
+      '<a class="site-setting-link" href="/admin/site_settings/category/all_results?filter=title" data-setting-name="title" data-setting-area="about">Title</a>';
+
+    await render(
+      <template>
+        <div {{linkifySettingLinks description}}>{{trustHTML description}}</div>
+      </template>
+    );
+
+    assert
+      .dom("a.site-setting-link")
+      .hasAttribute("href", "/admin/all-settings?filter=title");
+  });
 });
