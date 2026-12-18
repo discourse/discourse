@@ -18,6 +18,7 @@ This part should be elided.`;
 
 acceptance("Admin - Emails", function (needs) {
   needs.user();
+  // parity: email.advanced-test.parse
   test("shows selected and elided text", async function (assert) {
     pretender.post("/admin/email/advanced-test", () => {
       return response({
@@ -35,6 +36,24 @@ acceptance("Admin - Emails", function (needs) {
     assert.dom(".elided pre").hasText("---\n\nThis part should be elided.");
   });
 
+  // parity: email.advanced-test.keeps-input
+  test("advanced test keeps the email and result after navigating away", async function (assert) {
+    pretender.post("/admin/email/advanced-test", () =>
+      response({ format: 1, text: "Hello, this is a test!", elided: "" })
+    );
+    pretender.get("/admin/email/server-settings.json", () => response({}));
+
+    await visit("/admin/email/advanced-test");
+    await fillIn("textarea.email-body", EMAIL.trim());
+    await click(".email-advanced-test button");
+    await visit("/admin/email/server-settings");
+    await visit("/admin/email/advanced-test");
+
+    assert.dom("textarea.email-body").hasValue(EMAIL.trim());
+    assert.dom(".text pre").hasText("Hello, this is a test!");
+  });
+
+  // parity: email.server-settings.send-test.errors
   test("displays received errors when testing emails", async function (assert) {
     pretender.get("/admin/email/server-settings.json", () => {
       return response({});

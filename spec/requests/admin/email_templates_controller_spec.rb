@@ -28,6 +28,7 @@ RSpec.describe Admin::EmailTemplatesController do
         expect(json["email_templates"]).to be_present
       end
 
+      # parity: email.templates.list
       it "includes the password reset and session confirmation code templates" do
         get "/admin/email/templates.json"
 
@@ -44,6 +45,7 @@ RSpec.describe Admin::EmailTemplatesController do
         )
       end
 
+      # parity: email.templates.list
       it "returns overridden = true if subject or body has translation_overrides record" do
         put "/admin/email/templates/user_notifications.admin_login",
             params: {
@@ -125,6 +127,7 @@ RSpec.describe Admin::EmailTemplatesController do
     end
 
     shared_examples "email templates inaccessible" do
+      # parity: email.templates.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/email/templates.json"
 
@@ -171,6 +174,7 @@ RSpec.describe Admin::EmailTemplatesController do
       end
 
       shared_examples "invalid email template" do
+        # parity: email.templates.edit.validation
         it "returns the right error messages" do
           put "/admin/email/templates/user_notifications.admin_login",
               params: {
@@ -308,6 +312,7 @@ RSpec.describe Admin::EmailTemplatesController do
         let(:email_subject) { "%{email_prefix} Foo" }
         let(:email_body) { "The body contains [%{site_name}](%{base_url}) and %{email_token}." }
 
+        # parity: email.templates.edit
         it "returns the successfully updated email template" do
           put "/admin/email/templates/user_notifications.admin_login",
               params: {
@@ -448,6 +453,7 @@ RSpec.describe Admin::EmailTemplatesController do
     end
 
     shared_examples "email template update not allowed" do
+      # parity: email.templates.access.admin-only
       it "prevents updates with a 404 response" do
         put "/admin/email/templates/some_id",
             params: {
@@ -507,6 +513,7 @@ RSpec.describe Admin::EmailTemplatesController do
               headers: headers
         end
 
+        # parity: email.templates.revert
         it "restores the original subject and body" do
           expect(I18n.t("user_notifications.admin_login.subject_template")).to eq(email_subject)
           expect(I18n.t("user_notifications.admin_login.text_body_template")).to eq(email_body)
@@ -517,6 +524,7 @@ RSpec.describe Admin::EmailTemplatesController do
           expect(I18n.t("user_notifications.admin_login.text_body_template")).to eq(original_body)
         end
 
+        # parity: email.templates.revert
         it "returns the restored email template" do
           delete "/admin/email/templates/user_notifications.admin_login", headers: headers
           expect(response.status).to eq(200)
@@ -556,6 +564,7 @@ RSpec.describe Admin::EmailTemplatesController do
     end
 
     shared_examples "email template reversal not allowed" do
+      # parity: email.templates.access.admin-only
       it "prevents reversals with a 404 response" do
         delete "/admin/email/templates/some_id", headers: headers
 

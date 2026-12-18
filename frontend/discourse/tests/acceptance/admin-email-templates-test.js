@@ -45,6 +45,7 @@ acceptance("Admin - Email Templates - URL filters", function (needs) {
     );
   });
 
+  // parity: email.templates.preview
   test("opens the saved template preview in a new tab", async function (assert) {
     await visit("/admin/email/templates/user_notifications.admin_login");
     assert
@@ -57,6 +58,7 @@ acceptance("Admin - Email Templates - URL filters", function (needs) {
       .hasAttribute("target", "_blank", "keeps the template editor open");
   });
 
+  // parity: email.templates.filter-in-url
   test("seeds and updates the URL filters", async function (assert) {
     await visit("/admin/email/templates?filter=login&overridden=true");
 
@@ -75,6 +77,7 @@ acceptance("Admin - Email Templates - URL filters", function (needs) {
     assert.dom("tr.email-templates-list__row").exists({ count: 1 });
   });
 
+  // parity: email.templates.filter-in-url
   test("does not retain overridden state across visits", async function (assert) {
     await visit("/admin/email/templates?overridden=true");
     assert.dom("#toggle-overridden").isChecked();
