@@ -270,23 +270,26 @@ jobs:
           cat tmp/test-impact-files.txt
 
       - name: Add hosts to /etc/hosts, otherwise Chrome cannot reach minio
-        if: matrix.build_type == 'system' && matrix.target == 'core'
+        if: matrix.build_type == 'system' && matrix.target == 'core' && env.TEST_IMPACT_MODE != 'none'
         run: |
           minio_ip="$(getent ahostsv4 minio | awk 'NR == 1 { print $1 }')"
           echo "$minio_ip minio.local discoursetest.minio.local" | sudo tee -a /etc/hosts
           curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://minio.local:9000/minio/health/ready
 
+      # Backend jobs still check migrations and Rails boot when RSpec has no files.
       - name: Create databases
+        if: matrix.build_type == 'backend' || env.TEST_IMPACT_MODE != 'none'
         run: bin/rake db:create
 
       - parallel:
           - name: Migrate database
+            if: matrix.build_type == 'backend' || env.TEST_IMPACT_MODE != 'none'
             env:
               RAISE_SEED_ERRORS: "1"
             run: bin/rake db:migrate
 
           - name: Ember Build
-            if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
+            if: (matrix.build_type == 'system' || matrix.build_type == 'frontend') && env.TEST_IMPACT_MODE != 'none'
             run: script/assemble_ember_build.rb
 
           - name: Check Annotations
@@ -323,13 +326,13 @@ jobs:
             run: bin/rake db:check_structure_dump
 
       - name: Clone databases for parallel tests
-        if: env.USES_PARALLEL_DATABASES == 'true'
+        if: env.USES_PARALLEL_DATABASES == 'true' && env.TEST_IMPACT_MODE != 'none'
         run: bin/rake parallel:clone
 
       - name: Fetch turbo_rspec_runtime.log cache
         uses: actions/cache@v6
         id: test-runtime-cache
-        if: matrix.build_type == 'backend' || matrix.build_type == 'system'
+        if: (matrix.build_type == 'backend' || matrix.build_type == 'system') && env.TEST_IMPACT_MODE != 'none'
         with:
           path: tmp/turbo_rspec_runtime.log
           key: rspec-runtime-${{ matrix.build_type }}/${{ matrix.target }}/${{ github.run_id }}
@@ -362,15 +365,15 @@ jobs:
           fi
 
       - name: Prepare Chromium
-        if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
+        if: (matrix.build_type == 'system' || matrix.build_type == 'frontend') && env.TEST_IMPACT_MODE != 'none'
         run: bundle exec mini_capybara_driver install chromium --headless-shell
 
       - name: Precompile the JS bundles
-        if: matrix.build_type == 'backend' || matrix.build_type == 'system'
+        if: matrix.build_type == 'backend' || (matrix.build_type == 'system' && env.TEST_IMPACT_MODE != 'none')
         run: bin/rake assets:precompile:asset_processor assets:precompile:pretty_text
 
       - name: Stage the system test source map reader
-        if: matrix.build_type == 'system'
+        if: matrix.build_type == 'system' && env.TEST_IMPACT_MODE != 'none'
         run: |
           mkdir -p tmp/system-test/node_modules
           source_map_path=$(cd frontend/discourse && node -p 'require("path").dirname(require.resolve("source-map-js/package.json"))')
@@ -379,7 +382,7 @@ jobs:
 
       # Drop node_modules to match production
       - name: Remove node_modules
-        if: matrix.build_type == 'backend' || matrix.build_type == 'system'
+        if: matrix.build_type == 'backend' || (matrix.build_type == 'system' && env.TEST_IMPACT_MODE != 'none')
         run: find . -name node_modules -type d -prune -not -path './tmp/*' -print0 | xargs -0 rm -rf
 
       - name: Core RSpec
@@ -387,7 +390,7 @@ jobs:
         run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --use-runtime-info --format=progress ${{ env.TEST_IMPACT_MODE == 'list' && '$(cat tmp/test-impact-files.txt)' || '' }}
 
       - name: Prepare Chrome environment for QUnit
-        if: matrix.build_type == 'frontend'
+        if: matrix.build_type == 'frontend' && env.TEST_IMPACT_MODE != 'none'
         run: |
           mkdir -p "$HOME/.pki/nssdb" "$HOME/.local/share/pki/nssdb"
           dbus-daemon --system --fork 2>/dev/null || true
