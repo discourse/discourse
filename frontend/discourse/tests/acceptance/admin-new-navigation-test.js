@@ -650,3 +650,43 @@ acceptance("Admin - new navigation for moderators", function (needs) {
       .doesNotExist();
   });
 });
+
+acceptance("Admin - new navigation with unseen features", function (needs) {
+  needs.user({ admin: true, has_unseen_features: true });
+  needs.settings({ navigation_menu: "sidebar" });
+
+  // parity: sidebar.whats-new.dot
+  test("Your site shows a dot while there are unseen features", async function (assert) {
+    await visit("/admin");
+
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_ia_section_your-site'] .admin-sidebar-nav-link__dot"
+      )
+      .exists();
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_ia_section_appearance'] .admin-sidebar-nav-link__dot"
+      )
+      .doesNotExist();
+  });
+});
+
+acceptance(
+  "Admin - new navigation with unseen features for moderators",
+  function (needs) {
+    needs.user({ admin: false, moderator: true, has_unseen_features: true });
+    needs.settings({ navigation_menu: "sidebar" });
+
+    // parity: sidebar.whats-new.dot
+    test("the pinned What's new link shows a dot while there are unseen features", async function (assert) {
+      await visit("/admin");
+
+      assert
+        .dom(
+          ".sidebar-section-link[data-link-name='admin_ia_whats_new'] .admin-sidebar-nav-link__dot"
+        )
+        .exists();
+    });
+  }
+);
