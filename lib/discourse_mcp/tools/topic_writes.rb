@@ -339,7 +339,8 @@ module DiscourseMcp
         current_category_id = topic.shared_draft&.category_id || topic.category_id
         changes.delete("category_id") if changes["category_id"].to_i == current_category_id.to_i
         moving = changes.key?("category_id") && !topic.shared_draft
-        if changes.key?("tags") && !moving && PostRevisor.tag_change_noop?(topic, changes["tags"])
+        if changes.key?("tags") && !moving &&
+             PostRevisor.tag_change_noop?(topic, changes["tags"], guardian)
           changes.delete("tags")
         end
         changes.delete("featured_link") if changes["featured_link"] == topic.featured_link

@@ -8822,4 +8822,84 @@ RSpec.describe TopicsController do
       ).to be_present
     end
   end
+
+  describe "hidden tag error redaction and update oracles" do
+    fab!(:hidden_tag) { Fabricate(:tag, name: "secret-staff-tag") }
+    fab!(:hidden_synonym) { Fabricate(:tag, name: "secret-staff-syn", target_tag: hidden_tag) }
+    fab!(:visible_tag) { Fabricate(:tag, name: "public-tag") }
+
+    before do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+      Fabricate(:tag_group, tags: [hidden_tag], permissions: { "staff" => :full })
+    end
+
+    it "does not leak hidden tag names via IDs, synonyms, or topic update no-op checks" do
+      author = Fabricate(:user, refresh_auto_groups: true)
+      user_topic = Fabricate(:topic_with_op, user: author, tags: [visible_tag, hidden_tag])
+      sign_in(author)
+
+      put "/t/#{user_topic.id}/tags.json",
+          params: {
+            tags: [
+              { id: visible_tag.id, name: visible_tag.name },
+              { id: hidden_tag.id, name: "x" },
+            ],
+          }
+      expect(response.status).to eq(200)
+      expect(user_topic.reload.tags).to contain_exactly(visible_tag, hidden_tag)
+
+      put "/t/#{user_topic.id}/tags.json", params: { tags: [hidden_synonym.name] }
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"].join).not_to include(hidden_tag.name)
+
+      put "/t/#{user_topic.slug}/#{user_topic.id}.json",
+          params: {
+            original_tags: [{ id: visible_tag.id, name: visible_tag.name }],
+            tags: [{ id: visible_tag.id, name: visible_tag.name }],
+          }
+      expect(response.status).to eq(200)
+      expect(user_topic.reload.tags).to contain_exactly(visible_tag, hidden_tag)
+
+      put "/t/#{user_topic.slug}/#{user_topic.id}.json", params: { tags: [hidden_tag.name] }
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"].join).to eq(
+        I18n.t("tags.restricted_tag_disallowed_without_names"),
+      )
+
+      private_cat = Fabricate(:private_category, group: Fabricate(:group))
+      private_cat_tag = Fabricate(:tag, name: "secret-cat-oracle")
+      CategoryTag.create!(category: private_cat, tag: private_cat_tag)
+      user_topic.tags << private_cat_tag
+      put "/t/#{user_topic.id}/tags.json", params: { tags: [private_cat_tag.name] }
+      expect(response.status).to eq(422)
+    end
+
+    it "returns newly created tags on topic updates without false edit conflicts" do
+      SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+      author = Fabricate(:user, refresh_auto_groups: true)
+      user_topic = Fabricate(:topic_with_op, user: author, tags: [visible_tag])
+      sign_in(author)
+
+      put "/t/#{user_topic.slug}/#{user_topic.id}.json",
+          params: {
+            original_tags: [{ id: visible_tag.id, name: visible_tag.name }],
+            tags: [{ id: visible_tag.id, name: visible_tag.name }, { name: "brand-new-topic-tag" }],
+          }
+      expect(response.status).to eq(200)
+      returned_tags = response.parsed_body["tags"]
+      expect(returned_tags.map { |t| t["name"] }).to contain_exactly(
+        visible_tag.name,
+        "brand-new-topic-tag",
+      )
+
+      put "/t/#{user_topic.slug}/#{user_topic.id}.json",
+          params: {
+            original_tags: returned_tags,
+            tags: returned_tags,
+            title: "Updated topic title after creating tag",
+          }
+      expect(response.status).to eq(200)
+    end
+  end
 end

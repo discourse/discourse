@@ -2399,4 +2399,145 @@ RSpec.describe DiscourseTagging do
       expect(tag2.reload.target_tag).to eq(tag1)
     end
   end
+
+  describe "synonym visibility, error redaction, and mandatory parent permissions" do
+    fab!(:hidden_tag) { Fabricate(:tag, name: "secret-staff") }
+    fab!(:hidden_synonym) { Fabricate(:tag, name: "secret-alias", target_tag: hidden_tag) }
+    fab!(:staff_group) do
+      Fabricate(:tag_group, tags: [hidden_tag], permissions: { "staff" => :full })
+    end
+    fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+    fab!(:private_cat_tag) { Fabricate(:tag, name: "private-cat-tag") }
+    fab!(:private_cat_synonym) do
+      Fabricate(:tag, name: "private-cat-alias", target_tag: private_cat_tag)
+    end
+
+    before { CategoryTag.create!(category: private_category, tag: private_cat_tag) }
+
+    it "inherits target visibility for synonyms in visible_tags, hidden_tag_names, and filter_visible" do
+      visible_names = DiscourseTagging.visible_tags(guardian).pluck(:name)
+      expect(visible_names).not_to include(
+        hidden_tag.name,
+        hidden_synonym.name,
+        private_cat_tag.name,
+        private_cat_synonym.name,
+      )
+      expect(DiscourseTagging.hidden_tag_names(guardian)).to include(
+        hidden_tag.name,
+        hidden_synonym.name,
+      )
+      expect(
+        DiscourseTagging.filter_visible(
+          Tag.where(id: [hidden_synonym.id, private_cat_synonym.id]),
+          guardian,
+        ),
+      ).to be_empty
+    end
+
+    it "redacts hidden tag names in restricted, one-per-topic, and required-group errors" do
+      topic = Fabricate(:topic, user:)
+      expect(DiscourseTagging.tag_topic_by_names(topic, guardian, [hidden_tag.name])).to eq(false)
+      expect(topic.errors.full_messages.join).to eq(
+        I18n.t("tags.restricted_tag_disallowed_without_names"),
+      )
+
+      topic2 = Fabricate(:topic, user:)
+      expect(DiscourseTagging.tag_topic_by_names(topic2, guardian, [hidden_synonym.name])).to eq(
+        false,
+      )
+      expect(topic2.errors.full_messages.join).not_to include(hidden_tag.name)
+
+      hidden_exclusive = Fabricate(:tag, name: "secret-exclusive")
+      public_group = Fabricate(:tag_group, tags: [tag1], permissions: { "everyone" => :full })
+      Fabricate(:category, allowed_tag_groups: [public_group.name])
+      exclusive_group =
+        Fabricate(
+          :tag_group,
+          one_per_topic: true,
+          tags: [hidden_exclusive, tag1],
+          permissions: {
+            "staff" => :full,
+          },
+        )
+      topic3 = Fabricate(:topic, user:, tags: [hidden_exclusive])
+      expect(DiscourseTagging.tag_topic_by_names(topic3, Guardian.new(user), [tag1.name])).to eq(
+        false,
+      )
+      expect(topic3.errors.full_messages.join).to eq(
+        I18n.t("tags.limited_to_one_tag_from_group_without_names"),
+      )
+      expect(topic3.errors.full_messages.join).not_to include(hidden_exclusive.name)
+
+      category =
+        Fabricate(
+          :category,
+          category_required_tag_groups: [
+            CategoryRequiredTagGroup.new(tag_group: exclusive_group, min_count: 1),
+          ],
+        )
+      topic4 = Fabricate(:topic, user:, category:)
+      expect(DiscourseTagging.tag_topic_by_names(topic4, Guardian.new(user), [tag2.name])).to eq(
+        false,
+      )
+      expect(topic4.errors.full_messages.join).not_to include(
+        hidden_exclusive.name,
+        exclusive_group.name,
+      )
+      expect(topic4.errors.full_messages.join).to eq(I18n.t("tags.minimum_required_tags", count: 1))
+
+      restricted_cat = Fabricate(:category, allowed_tags: [tag1.name], allow_global_tags: false)
+      topic5 = Fabricate(:topic, user:, tags: [hidden_tag])
+      expect(
+        DiscourseTagging.validate_category_restricted_tags(
+          guardian,
+          topic5,
+          restricted_cat,
+          [hidden_tag.name],
+        ),
+      ).to eq(false)
+      expect(topic5.errors.full_messages.join).to eq(I18n.t("tags.forbidden.invalid", count: 1))
+      expect(topic5.errors.full_messages.join).not_to include(hidden_tag.name)
+    end
+
+    it "blocks auto-added mandatory parent tags that are restricted by tag group or category" do
+      readonly_parent = Fabricate(:tag, name: "readonly-parent")
+      Fabricate(
+        :tag_group,
+        tags: [readonly_parent],
+        permissions: {
+          "staff" => :full,
+          "everyone" => :readonly,
+        },
+      )
+      child_of_readonly = Fabricate(:tag, name: "child-readonly")
+      Fabricate(:tag_group, tags: [child_of_readonly], parent_tag_id: readonly_parent.id)
+
+      child_of_hidden = Fabricate(:tag, name: "child-hidden")
+      Fabricate(:tag_group, tags: [child_of_hidden], parent_tag_id: hidden_tag.id)
+
+      child_of_private_cat = Fabricate(:tag, name: "child-private-cat")
+      Fabricate(:tag_group, tags: [child_of_private_cat], parent_tag_id: private_cat_tag.id)
+
+      mid_parent = Fabricate(:tag, name: "mid-parent")
+      Fabricate(:tag_group, tags: [mid_parent], parent_tag_id: hidden_tag.id)
+      grandchild = Fabricate(:tag, name: "grandchild-hidden")
+      Fabricate(:tag_group, tags: [grandchild], parent_tag_id: mid_parent.id)
+
+      [child_of_readonly, child_of_hidden, child_of_private_cat, grandchild].each do |child|
+        topic = Fabricate(:topic, user:)
+        expect(DiscourseTagging.tag_topic_by_names(topic, guardian, [child.name])).to eq(false)
+        expect(topic.reload.tags).to be_empty
+        expect(topic.errors.full_messages.join).not_to include(
+          hidden_tag.name,
+          private_cat_tag.name,
+        )
+      end
+
+      staff_topic = Fabricate(:topic, user: admin)
+      expect(
+        DiscourseTagging.tag_topic_by_names(staff_topic, admin_guardian, [child_of_hidden.name]),
+      ).to eq(true)
+      expect(staff_topic.reload.tags).to contain_exactly(child_of_hidden, hidden_tag)
+    end
+  end
 end

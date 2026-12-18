@@ -27,19 +27,7 @@ class TopicCreator
 
     category = find_category
     if category.present? && guardian.can_tag?(topic)
-      tags =
-        if @opts[:tags].present?
-          input = @opts[:tags]
-          if input.first.is_a?(String)
-            input
-          else
-            ids = input.filter_map { |t| t[:id]&.to_i }
-            names = input.filter_map { |t| t[:id].blank? && t[:name].presence }
-            Tag.where(id: ids).pluck(:name) + names
-          end
-        else
-          []
-        end
+      tags = DiscourseTagging.resolve_tag_input_names(@opts[:tags], guardian)
 
       # adds topic.errors
       DiscourseTagging.validate_category_tags(guardian, topic, category, tags)

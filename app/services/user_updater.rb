@@ -179,7 +179,12 @@ class UserUpdater
 
       TAG_NAMES.each do |attribute, level|
         if attributes.has_key?(attribute)
-          TagUser.batch_set(user, level, attributes[attribute]&.split(",") || [])
+          TagUser.batch_set(
+            user,
+            level,
+            attributes[attribute]&.split(",") || [],
+            guardian: @guardian,
+          )
         end
       end
     end

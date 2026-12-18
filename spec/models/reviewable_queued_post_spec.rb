@@ -1027,5 +1027,118 @@ RSpec.describe ReviewableQueuedPost, type: :model do
         )
       end
     end
+
+    describe "reviewer tag authorization on update_fields" do
+      fab!(:author_group, :group)
+      fab!(:mod_group, :group)
+      fab!(:author) { Fabricate(:user, refresh_auto_groups: true) }
+      fab!(:cat_mod) { Fabricate(:user, refresh_auto_groups: true) }
+      fab!(:cat_mod_category, :category)
+      fab!(:public_tag) { Fabricate(:tag, name: "queue-public") }
+      fab!(:author_only_tag) { Fabricate(:tag, name: "queue-author-only") }
+      fab!(:author_only_synonym) do
+        Fabricate(:tag, name: "queue-author-syn", target_tag: author_only_tag)
+      end
+      fab!(:hidden_author_tag) { Fabricate(:tag, name: "queue-hidden-author") }
+
+      before do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        SiteSetting.enable_category_group_moderation = true
+        author_group.add(author)
+        mod_group.add(cat_mod)
+        Fabricate(:category_moderation_group, category: cat_mod_category, group: mod_group)
+        Fabricate(
+          :tag_group,
+          tags: [author_only_tag],
+          permissions: {
+            author_group.name => :full,
+            "everyone" => :readonly,
+          },
+        )
+        Fabricate(
+          :tag_group,
+          tags: [hidden_author_tag],
+          permissions: {
+            author_group.name => :full,
+          },
+        )
+      end
+
+      it "prevents non-staff category moderators from adding tags they cannot use while preserving author tags" do
+        queued =
+          Fabricate(
+            :reviewable_queued_post,
+            created_by: author,
+            category: cat_mod_category,
+            payload: {
+              "raw" => "Queued topic body with enough length",
+              "title" => "Queued topic title",
+              "tags" => [hidden_author_tag.name, "brand-new-author-tag"],
+            },
+          )
+
+        expect(queued.update_fields({ payload: { tags: [author_only_tag.name] } }, cat_mod)).to eq(
+          false,
+        )
+        expect(
+          queued.update_fields({ payload: { tags: [author_only_synonym.name] } }, cat_mod),
+        ).to eq(false)
+        expect(
+          queued.update_fields(
+            { payload: { tags: [{ id: hidden_author_tag.id, name: "x" }] } },
+            cat_mod,
+          ),
+        ).to eq(false)
+        expect(
+          queued.update_fields({ payload: { tags: [hidden_author_tag.name] } }, cat_mod),
+        ).to eq(false)
+        expect(
+          queued.update_fields({ payload: { tags: ["#{hidden_author_tag.name}!"] } }, cat_mod),
+        ).to eq(false)
+        expect(
+          queued.update_fields(
+            { payload: { tags: [{ id: public_tag.id, name: hidden_author_tag.name }] } },
+            cat_mod,
+          ),
+        ).to eq(true)
+        expect(queued.reload.payload["tags"]).to contain_exactly(
+          public_tag.name,
+          hidden_author_tag.name,
+        )
+
+        SiteSetting.create_tag_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        legacy_tag = Fabricate(:tag, name: "javascript")
+        SiteSetting.max_tag_length = 4
+        expect(
+          queued.update_fields(
+            {
+              payload: {
+                tags: [
+                  { id: legacy_tag.id, name: legacy_tag.name },
+                  { id: "new1", name: "new1", isNew: true },
+                  public_tag.name,
+                ],
+              },
+            },
+            cat_mod,
+          ),
+        ).to eq(true)
+        expect(queued.reload.payload["tags"]).to contain_exactly(
+          "javascript",
+          "new1",
+          public_tag.name,
+          hidden_author_tag.name,
+        )
+
+        private_category = Fabricate(:private_category, group: Fabricate(:group))
+        expect {
+          queued.update_fields(
+            { category_id: private_category.id, payload: { tags: [public_tag.name] } },
+            cat_mod,
+          )
+        }.to raise_error(Discourse::InvalidAccess)
+      end
+    end
   end
 end

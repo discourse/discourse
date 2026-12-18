@@ -3305,4 +3305,40 @@ RSpec.describe TagsController do
       )
     end
   end
+
+  describe "synonyms of hidden or category-restricted tags" do
+    fab!(:hidden_target) { Fabricate(:tag, name: "hidden-target") }
+    fab!(:hidden_synonym) { Fabricate(:tag, name: "hidden-syn", target_tag: hidden_target) }
+    fab!(:private_category) { Fabricate(:private_category, group: Fabricate(:group)) }
+    fab!(:cat_target) { Fabricate(:tag, name: "cat-target") }
+    fab!(:cat_synonym) { Fabricate(:tag, name: "cat-syn", target_tag: cat_target) }
+
+    before do
+      Fabricate(:tag_group, tags: [hidden_target], permissions: { "staff" => :full })
+      CategoryTag.create!(category: private_category, tag: cat_target)
+    end
+
+    it "returns 404 without redirecting for show, info, and update_notifications" do
+      sign_in(user)
+
+      [hidden_synonym, cat_synonym].each do |syn|
+        get "/tag/#{syn.name}"
+        expect(response.status).to eq(404)
+
+        get "/tag/#{syn.slug}/#{syn.id}.json"
+        expect(response.status).to eq(404)
+
+        get "/tag/#{syn.id}/info.json"
+        expect(response.status).to eq(404)
+
+        put "/tag/#{syn.id}/notifications.json",
+            params: {
+              tag_notification: {
+                notification_level: 3,
+              },
+            }
+        expect(response.status).to eq(404)
+      end
+    end
+  end
 end

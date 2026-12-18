@@ -771,5 +771,32 @@ RSpec.describe UserUpdater do
       UserUpdater.new(user, user).update(homepage_id: "-1")
       expect(user.user_option.homepage_id).to eq(nil)
     end
+
+    it "ignores hidden tags and their synonyms while preserving existing hidden tag watches" do
+      SiteSetting.tagging_enabled = true
+      visible_tag = Fabricate(:tag, name: "pref-visible")
+      hidden_tag = Fabricate(:tag, name: "pref-hidden")
+      hidden_synonym = Fabricate(:tag, name: "pref-hidden-syn", target_tag: hidden_tag)
+      Fabricate(:tag_group, tags: [hidden_tag], permissions: { "staff" => :full })
+
+      TagUser.create!(
+        user:,
+        tag: hidden_tag,
+        notification_level: TagUser.notification_levels[:watching],
+      )
+
+      UserUpdater.new(user, user).update(watched_tags: "#{visible_tag.name},#{hidden_synonym.name}")
+
+      expect(TagUser.where(user:, tag: visible_tag)).to exist
+      expect(TagUser.find_by(user:, tag: hidden_tag)&.notification_level).to eq(
+        TagUser.notification_levels[:watching],
+      )
+      expect(TagUser.notification_levels_for(user, guardian: user.guardian).keys).to eq(
+        [visible_tag.id],
+      )
+      expect(TagUser.notification_levels_for(user, guardian: Fabricate(:admin).guardian).keys).to(
+        contain_exactly(visible_tag.id, hidden_tag.id),
+      )
+    end
   end
 end

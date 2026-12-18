@@ -547,6 +547,7 @@ class TagsController < ::ApplicationController
     end
 
     raise Discourse::NotFound if @tag ? !guardian.can_see_tag?(@tag) : raise_not_found
+    raise Discourse::NotFound if @tag&.synonym? && !Tag.visible(guardian).exists?(id: @tag.id)
     @tag
   end
 

@@ -347,16 +347,18 @@ class TopicsBulkAction
   end
 
   def change_tags
-    tags = resolve_tag_names || []
+    tags = resolve_tag_names
+    return if @operation[:tag_ids].present? && tags.empty?
+
     topics_with_tags.each { |t| apply_tag_revision(t, tags) }
   end
 
   def append_tags
-    tags = resolve_tag_names || []
+    tags = resolve_tag_names
     return if tags.blank?
 
     topics_with_tags.each do |t|
-      merged = t.tags.map(&:name) | tags
+      merged = t.visible_tags(guardian).map(&:name) | tags
       apply_tag_revision(t, merged)
     end
   end
@@ -371,7 +373,8 @@ class TopicsBulkAction
     replace_pairs =
       (@operation[:replace_tags] || []).map { |e| [e[:from_tag_id].to_i, e[:to_tag_id].to_i] }
 
-    valid_ids = Tag.where(id: (add_ids + remove_ids + replace_pairs).flatten).pluck(:id)
+    valid_ids =
+      Tag.visible(guardian).where(id: (add_ids + remove_ids + replace_pairs).flatten).pluck(:id)
     add_ids &= valid_ids
     remove_ids &= valid_ids
     replace_map =
@@ -380,13 +383,13 @@ class TopicsBulkAction
       end
 
     topics_with_tags.each do |t|
-      current = t.tags.map(&:id)
+      current = t.visible_tags(guardian).map(&:id)
       base = @operation[:remove_all_tags] ? [] : current - remove_ids
       final = (base | add_ids).map { |id| replace_map[id] || id }.uniq
 
       next if final.sort == current.sort
 
-      apply_tag_revision(t, Tag.where(id: final).pluck(:name))
+      apply_tag_revision(t, Tag.visible(guardian).where(id: final).pluck(:name))
     end
   end
 
@@ -407,8 +410,14 @@ class TopicsBulkAction
           tag_names,
           restricted_to: restricted_category_ids_for(tag_names),
         )
-      if topic.category && not_allowed.present?
-        @restricted_tag_errors[[topic.category_id, not_allowed.sort]] += 1
+      visible_not_allowed =
+        if not_allowed.present?
+          DiscourseTagging.filter_visible(Tag.where_name(not_allowed), guardian).pluck(:name)
+        else
+          []
+        end
+      if topic.category && not_allowed.present? && visible_not_allowed.size == not_allowed.size
+        @restricted_tag_errors[[topic.category_id, visible_not_allowed.sort]] += 1
       else
         topic.errors.full_messages.each { |msg| @errors[msg] += 1 }
       end
@@ -428,7 +437,7 @@ class TopicsBulkAction
 
   def resolve_tag_names
     if @operation[:tag_ids].present?
-      Tag.where(id: @operation[:tag_ids]).pluck(:name)
+      DiscourseTagging.visible_tag_names_for_ids(@operation[:tag_ids], guardian)
     elsif @operation[:tags].present?
       Discourse.deprecate(
         "the tags param for bulk actions is deprecated, use tag_ids instead",
@@ -436,6 +445,8 @@ class TopicsBulkAction
         drop_from: "2026.07",
       )
       @operation[:tags]
+    else
+      []
     end
   end
 

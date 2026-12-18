@@ -857,4 +857,31 @@ RSpec.describe TopicCreator do
       }.to raise_error(ArgumentError, /Cannot specify both/)
     end
   end
+
+  describe "tag visibility during validation and watched-word tagging" do
+    before do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+    end
+
+    it "does not leak hidden tag names sent by ID during category validation" do
+      allowed_tag = Fabricate(:tag, name: "allowed-cat-tag")
+      hidden_tag = Fabricate(:tag, name: "secret-cat-tag")
+      Fabricate(:tag_group, tags: [hidden_tag], permissions: { "staff" => :full })
+      restricted_category =
+        Fabricate(:category, allowed_tags: [allowed_tag.name], allow_global_tags: false)
+
+      creator =
+        TopicCreator.new(
+          user,
+          Guardian.new(user),
+          valid_attrs.merge(
+            category: restricted_category.id,
+            tags: [{ id: hidden_tag.id, name: "anything" }],
+          ),
+        )
+      expect(creator.valid?).to eq(true)
+      expect(creator.errors.full_messages.join).not_to include(hidden_tag.name)
+    end
+  end
 end

@@ -63,6 +63,6 @@ module TagGuardian
   def tag_in_accessible_category?(tag)
     return true if is_admin?
 
-    DiscourseTagging.filter_visible_in_accessible_categories(Tag.where(id: tag.id), self).exists?
+    tag.visible_in_accessible_categories?(self)
   end
 end

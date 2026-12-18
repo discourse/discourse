@@ -34,18 +34,23 @@ class TagUser < ActiveRecord::Base
     where(user: user, notification_level: notification_levels[level])
   end
 
-  def self.batch_set(user, level, tags)
+  def self.batch_set(user, level, tags, guardian: nil)
     tags ||= []
     changed = false
 
     records = TagUser.where(user: user, notification_level: notification_levels[level])
+    records = records.joins(:tag).merge(DiscourseTagging.visible_tags(guardian)) if guardian
     old_ids = records.pluck(:tag_id)
 
     tag_ids =
       if tags.empty?
         []
+      elsif guardian && tags.first.is_a?(String)
+        DiscourseTagging.visible_tag_ids_resolving_synonyms(tags, guardian)
       elsif tags.first.is_a?(String)
         Tag.where_name(tags).pluck(:id)
+      elsif guardian
+        DiscourseTagging.visible_tags(guardian).where(id: tags).pluck(:id)
       else
         tags
       end
@@ -204,7 +209,7 @@ class TagUser < ActiveRecord::Base
     )
   end
 
-  def self.notification_levels_for(user)
+  def self.notification_levels_for(user, guardian: nil)
     # Anonymous users have all default tags set to regular tracking,
     # except for default muted tags which stay muted.
     if user.blank?
@@ -217,7 +222,8 @@ class TagUser < ActiveRecord::Base
       muted_tag_names = SiteSetting.default_tags_muted.split("|")
 
       tag_data =
-        Tag
+        DiscourseTagging
+          .visible_tags(guardian || Guardian.new)
           .where(name: default_tag_names + muted_tag_names)
           .pluck(:name, :id, :slug)
           .to_h { |name, id, slug| [name, [id, slug]] }
@@ -236,9 +242,9 @@ class TagUser < ActiveRecord::Base
     else
       notification_levels =
         TagUser
-          .notification_level_visible
           .where(user:)
           .joins(:tag)
+          .merge(DiscourseTagging.visible_tags(guardian || user.guardian))
           .pluck("tags.id", "tags.name", "tags.slug", :notification_level)
           .map { |id, name, slug, level| [id, { level:, name:, slug: }] }
     end

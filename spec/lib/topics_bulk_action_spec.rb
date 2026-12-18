@@ -903,7 +903,14 @@ RSpec.describe TopicsBulkAction do
     context "when tagging fails due to tag restrictions" do
       fab!(:restricted_tag) { Fabricate(:tag, name: "restricted-tag") }
       fab!(:tag_group) do
-        Fabricate(:tag_group, tags: [restricted_tag], permissions: { staff: :full })
+        Fabricate(
+          :tag_group,
+          tags: [restricted_tag],
+          permissions: {
+            staff: :full,
+            everyone: :readonly,
+          },
+        )
       end
 
       it "does not include the topic in changed_ids and logs a warning" do
@@ -1018,7 +1025,14 @@ RSpec.describe TopicsBulkAction do
     context "when tagging fails due to tag restrictions" do
       fab!(:restricted_tag) { Fabricate(:tag, name: "restricted-tag") }
       fab!(:tag_group) do
-        Fabricate(:tag_group, tags: [restricted_tag], permissions: { staff: :full })
+        Fabricate(
+          :tag_group,
+          tags: [restricted_tag],
+          permissions: {
+            staff: :full,
+            everyone: :readonly,
+          },
+        )
       end
 
       it "does not include the topic in changed_ids and logs a warning" do
@@ -1436,6 +1450,29 @@ RSpec.describe TopicsBulkAction do
 
       expect(topic_ids).to be_empty
       expect(topic_1.reload.tags).to contain_exactly(tag_1, tag_2)
+    end
+
+    it "ignores hidden tag ids without leaking names and preserves invisible existing tags" do
+      hidden_tag = Fabricate(:tag, name: "bulk-secret")
+      Fabricate(:tag_group, tags: [hidden_tag], permissions: { staff: :full })
+      topic_1.tags << hidden_tag
+
+      bulk_change =
+        TopicsBulkAction.new(user, [topic_1.id], type: "change_tags", tag_ids: [hidden_tag.id])
+      expect(bulk_change.perform!).to be_empty
+      expect(bulk_change.errors.keys.join).not_to include(hidden_tag.name)
+      expect(topic_1.reload.tags).to contain_exactly(tag_1, tag_2, hidden_tag)
+
+      bulk_manage =
+        TopicsBulkAction.new(
+          user,
+          [topic_1.id],
+          type: "manage_tags",
+          remove_tag_ids: [tag_1.id, hidden_tag.id],
+          add_tag_ids: [tag_4.id],
+        )
+      expect(bulk_manage.perform!).to eq([topic_1.id])
+      expect(topic_1.reload.tags).to contain_exactly(tag_2, tag_4, hidden_tag)
     end
   end
 

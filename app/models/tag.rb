@@ -317,7 +317,11 @@ class Tag < ActiveRecord::Base
   end
 
   def visible_in_accessible_categories?(guardian)
-    DiscourseTagging.filter_visible_in_accessible_categories(Tag.where(id: id), guardian).exists?
+    return true if guardian&.is_admin?
+
+    ids = [id, target_tag_id].compact.uniq
+    DiscourseTagging.filter_visible_in_accessible_categories(Tag.where(id: ids), guardian).count ==
+      ids.size
   end
 
   %i[tag_created tag_updated tag_destroyed].each do |event|

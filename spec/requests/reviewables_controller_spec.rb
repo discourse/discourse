@@ -1779,6 +1779,29 @@ RSpec.describe ReviewablesController do
         expect(json["category_id"]).to eq(new_category_id.to_s)
       end
 
+      it "returns 422 when a non-admin reviewer submits a disallowed tag" do
+        SiteSetting.tagging_enabled = true
+        SiteSetting.tag_topic_allowed_groups = Group::AUTO_GROUPS[:trust_level_0]
+        hidden_tag = Fabricate(:tag, name: "review-secret-tag")
+        Fabricate(:tag_group, tags: [hidden_tag], permissions: { "admins" => :full })
+        original_tags = reviewable_topic.payload["tags"]
+
+        put "/review/#{reviewable_topic.id}.json?version=#{reviewable_topic.version}",
+            params: {
+              reviewable: {
+                payload: {
+                  tags: [hidden_tag.name],
+                },
+              },
+            }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to include(
+          I18n.t("tags.restricted_tag_disallowed_without_names"),
+        )
+        expect(reviewable_topic.reload.payload["tags"]).to eq(original_tags)
+      end
+
       it "does not let a moderator move a queued topic to a category they cannot see" do
         original_category_id = reviewable_topic.category_id
         private_category = Fabricate(:private_category, group: Fabricate(:group))

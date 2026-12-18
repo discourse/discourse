@@ -117,6 +117,120 @@ class ReviewableQueuedPost < Reviewable
     result
   end
 
+  def update_fields(params, performed_by, version: nil)
+    if params.present? && !performed_by.guardian.is_admin?
+      guardian = performed_by.guardian
+      raise Discourse::InvalidAccess if !can_review_target?(guardian)
+      target_category_id = params[:category_id] || params["category_id"]
+      if target_category_id.present? && !guardian.can_move_topic_to_category?(target_category_id)
+        raise Discourse::InvalidAccess
+      end
+
+      adjusted_params = validate_reviewer_tag_edits(params, performed_by, target_category_id)
+      return false unless adjusted_params
+      params = adjusted_params
+    end
+
+    super(params, performed_by, version:)
+  end
+
+  def validate_reviewer_tag_edits(params, performed_by, target_category_id)
+    payload_key =
+      if params.respond_to?(:key?)
+        if params.key?(:payload)
+          :payload
+        elsif params.key?("payload")
+          "payload"
+        end
+      end
+    payload_params = payload_key ? params[payload_key] : nil
+    tags_key =
+      if payload_params.respond_to?(:key?)
+        if payload_params.key?("tags")
+          "tags"
+        elsif payload_params.key?(:tags)
+          :tags
+        end
+      end
+    return params unless tags_key
+
+    guardian = performed_by.guardian
+    submitted = Array(payload_params[tags_key]).compact_blank
+    resolved_input = DiscourseTagging.resolve_tag_input_names(submitted, guardian, strict: true)
+    if resolved_input.nil?
+      errors.add(:base, I18n.t("tags.restricted_tag_disallowed_without_names"))
+      return false
+    end
+    direct_db_map = Tag.where_name(resolved_input).pluck(:name).index_by(&:downcase)
+    cleaned_input =
+      resolved_input
+        .filter_map do |name|
+          direct_db_map[name.downcase] || DiscourseTagging.clean_tag(name).presence
+        end
+        .uniq
+    existing_db_map = Tag.where_name(cleaned_input).pluck(:name).index_by(&:downcase)
+    normalized_input = cleaned_input.map { |n| existing_db_map[n.downcase] || n }.uniq
+
+    resolved_submitted, inaccessible =
+      DiscourseTagging.resolve_visible_synonyms(normalized_input, guardian)
+    if inaccessible.present?
+      errors.add(:base, I18n.t("tags.restricted_tag_disallowed_without_names"))
+      return false
+    end
+
+    existing_raw =
+      Array(payload&.[]("tags")).filter_map { |t| t.is_a?(Hash) ? (t["name"] || t[:name]) : t }
+    existing_db_names = Tag.where_name(existing_raw).pluck(:name)
+    visible_existing_db_names =
+      DiscourseTagging.visible_tags(guardian).where_name(existing_db_names).pluck(:name)
+    invisible_existing_names =
+      existing_raw.select do |name|
+        existing_db_names.any? { |n| n.casecmp?(name) } &&
+          visible_existing_db_names.none? { |v| v.casecmp?(name) }
+      end
+    visible_existing_names = existing_raw - invisible_existing_names
+    visible_canonical, = DiscourseTagging.resolve_visible_synonyms(visible_existing_names, guardian)
+    visible_canonical_set = visible_canonical.map(&:downcase).to_set
+
+    added = resolved_submitted.reject { |name| visible_canonical_set.include?(name.downcase) }
+    if added.present?
+      if !guardian.can_create_tag? && Tag.where_name(added).count < added.size
+        errors.add(:base, I18n.t("tags.restricted_tag_disallowed_without_names"))
+        return false
+      end
+
+      target_category =
+        target_category_id.present? ? Category.find_by(id: target_category_id) : category
+      preview_topic = Topic.new(category: target_category, user: performed_by)
+      category_ok =
+        DiscourseTagging.validate_category_restricted_tags(
+          guardian,
+          preview_topic,
+          target_category,
+          added,
+        )
+      selection =
+        DiscourseTagging::TagSelection.new(
+          topic: preview_topic,
+          guardian:,
+          category: target_category,
+          tags: added,
+          check_requirements: false,
+          unlimited: true,
+        )
+      unless category_ok && selection.valid?
+        preview_topic.errors.full_messages.each { |msg| errors.add(:base, msg) }
+        return false
+      end
+    end
+
+    updated_payload = payload_params.dup
+    updated_payload[tags_key] = resolved_submitted + invisible_existing_names
+    updated_params = params.dup
+    updated_params[payload_key] = updated_payload
+    updated_params
+  end
+
   def perform_approve_post(performed_by, args)
     created_post = nil
     opts =

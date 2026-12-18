@@ -338,23 +338,34 @@ class PostRevisor
       .join(", ")
   end
 
-  def self.tag_change_noop?(topic, incoming)
-    return topic.tags.empty? if incoming.blank?
+  def self.tag_change_noop?(topic, incoming, guardian = nil)
+    current_ids =
+      (
+        if guardian
+          DiscourseTagging.visible_tag_ids(topic.tags, guardian).to_a
+        else
+          topic.tags.pluck(:id)
+        end
+      ).sort
+    return current_ids.empty? if incoming.blank?
 
+    scope = guardian ? DiscourseTagging.visible_tags(guardian) : Tag.all
     ids =
       if incoming.first.is_a?(String)
         unique_names = incoming.map(&:downcase).uniq
-        found = Tag.where_name(unique_names).pluck(:id)
+        found = scope.where_name(unique_names).pluck(:id)
         return false if found.size != unique_names.size
         found
       else
-        return false if incoming.any? { |t| t[:id].blank? }
-        incoming.filter_map { |t| t[:id]&.to_i }
+        return false if incoming.any? { |t| (t[:id] || t["id"]).blank? }
+        incoming.filter_map { |t| (t[:id] || t["id"])&.to_i }.uniq
       end
     return false if ids.blank?
 
-    canonical_ids = Tag.where(id: ids).pluck(Arel.sql("COALESCE(target_tag_id, id)")).uniq.sort
-    canonical_ids == topic.tags.pluck(:id).sort
+    canonical_ids = scope.where(id: ids).pluck(Arel.sql("COALESCE(target_tag_id, id)"))
+    return false if canonical_ids.size != ids.size
+
+    canonical_ids.uniq.sort == current_ids
   end
 
   # Revises a post with the given fields and options.
@@ -397,7 +408,7 @@ class PostRevisor
     # Only the destination's tag selection can tell whether resubmitted tags need new parents.
     changing_category = @fields.key?(:category_id) && @fields[:category_id] != @topic.category_id
     if @fields.key?(:tags) && !changing_category &&
-         PostRevisor.tag_change_noop?(@topic, @fields[:tags])
+         PostRevisor.tag_change_noop?(@topic, @fields[:tags], @guardian)
       @fields.delete(:tags)
     end
 

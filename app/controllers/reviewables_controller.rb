@@ -260,7 +260,7 @@ class ReviewablesController < ApplicationController
         end
         render json: result
       else
-        render_json_error(reviewable.errors)
+        render_json_error(reviewable)
       end
     rescue Reviewable::UpdateConflict
       render_json_error(I18n.t("reviewables.conflict"), status: 409)

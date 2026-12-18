@@ -6299,6 +6299,7 @@ en:
       errors:
         empty_permissions: "Tag group must have at least one permission."
     restricted_tag_disallowed: 'You cannot apply the tag "%{tag}".'
+    restricted_tag_disallowed_without_names: "One or more of the tags you selected cannot be used."
     restricted_tag_remove_disallowed: 'You cannot remove the tag "%{tag}".'
     minimum_required_tags:
       one: "You must select at least %{count} tag."
@@ -6350,6 +6351,7 @@ en:
       one: "You must include at least %{count} %{tag_group_name} tag. The tags in this group are: %{tags}."
       other: "You must include at least %{count} %{tag_group_name} tags. The tags in this group are: %{tags}."
     limited_to_one_tag_from_group: "The tags %{tags} cannot be used simultaneously. Please include only one of them."
+    limited_to_one_tag_from_group_without_names: "Some of the selected tags cannot be used simultaneously."
     invalid_target_tag: "cannot be a synonym of a synonym"
     synonyms_exist: "is not allowed while synonyms exist"
     user_not_permitted: "You're not allowed to tag topics"
