@@ -5,6 +5,7 @@ import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 acceptance("Admin - Search Logs", function (needs) {
   needs.user();
 
+  // parity: logs.search-logs.list
   test("show search logs", async function (assert) {
     await visit("/admin/logs/search_logs");
 
