@@ -71,6 +71,16 @@ RSpec.describe Topic::SetSlowMode do
       it { is_expected.to fail_a_policy(:can_edit_existing_rules) }
     end
 
+    context "when a moderator edits rules that include an owners-only group" do
+      fab!(:acting_user, :moderator)
+      fab!(:owners_group) { Fabricate(:group, visibility_level: Group.visibility_levels[:owners]) }
+      let(:allowed_group_ids) { [] }
+
+      before { TopicSlowMode.create!(topic:, allowed_group_ids: [owners_group.id]) }
+
+      it { is_expected.to fail_a_policy(:can_edit_existing_rules) }
+    end
+
     context "when enabling slow mode with groups, notice, and timer" do
       it "updates slow mode settings, cooks and sanitizes the notice, sets timer, logs details, and publishes reload" do
         messages =

@@ -65,10 +65,8 @@ class Topic::SetSlowMode
     guardian.can_moderate?(topic)
   end
 
-  # Non-staff moderators would silently drop allowed groups they can't see.
+  # Saving would silently drop allowed groups the actor can't see.
   def can_edit_existing_rules(guardian:, topic:)
-    return true if guardian.is_staff?
-
     group_ids = topic.topic_slow_mode&.allowed_group_ids
     return true if group_ids.blank?
 
