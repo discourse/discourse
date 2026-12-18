@@ -732,10 +732,14 @@ RSpec.describe Search do
     expect { Search.ts_query(term: "a" * Search::MAX_SEARCH_TERM_LENGTH) }.not_to raise_error
     expect { Search.ts_query(term: "a" * (Search::MAX_SEARCH_TERM_LENGTH + 1)) }.to raise_error(
       Discourse::InvalidParameters,
+      I18n.t("search.term_too_long"),
     )
 
     too_many_operands = (1..17).map { |number| "word#{number}-part#{number}" }.join(" ")
-    expect { Search.ts_query(term: too_many_operands) }.to raise_error(Discourse::InvalidParameters)
+    expect { Search.ts_query(term: too_many_operands) }.to raise_error(
+      Discourse::InvalidParameters,
+      I18n.t("search.term_too_long"),
+    )
   end
 
   it "neutralizes question marks and quotes produced by unaccenting in Search.ts_query" do
