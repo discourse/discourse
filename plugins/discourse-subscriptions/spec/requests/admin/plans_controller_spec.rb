@@ -66,6 +66,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
         get "/s/admin/plans.json"
       end
 
+      # parity: plugin-subscriptions.plans.list.json
       it "lists the plans for the product" do
         ::Stripe::Price.expects(:list).with(
           { product: "prod_id123" },
@@ -99,6 +100,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
     end
 
     describe "create" do
+      # parity: plugin-subscriptions.plans.create.json
       it "creates a plan with a nickname" do
         ::Stripe::Price.expects(:create).with(
           has_entry(:nickname, "Veg"),
@@ -183,6 +185,7 @@ RSpec.describe DiscourseSubscriptions::Admin::PlansController do
     end
 
     describe "update" do
+      # parity: plugin-subscriptions.plans.update.json
       it "updates a plan" do
         ::Stripe::Price.expects(:update).with(
           "plan_12345",

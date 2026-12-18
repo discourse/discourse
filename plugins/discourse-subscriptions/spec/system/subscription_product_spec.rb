@@ -36,6 +36,7 @@ describe "Subscription products", allow_network: ["js.stripe.com"] do
     expect(page).to have_css("#login-form")
   end
 
+  # parity: plugin-subscriptions.products.list-delete
   it "shows products on the products and allows deletion" do
     sign_in(admin)
 
