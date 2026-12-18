@@ -27,7 +27,6 @@ export default function makeEngine(
   setupHoister(engine);
   setupImageAndPlayableMediaRenderer(engine);
   setupAttachments(engine);
-  setupLimitReferenceExpansion(engine);
   setupLiteralizeUploadLabels(engine);
   setupBlockBBCode(engine);
   setupInlineBBCode(engine);
@@ -46,6 +45,8 @@ export default function makeEngine(
       engine.use(callback);
     }
   }
+
+  setupLimitReferenceExpansion(engine);
 
   // top level markdown it notifier
   options.markdownIt = true;
@@ -455,8 +456,8 @@ function referenceAttributeLength(token) {
   return length;
 }
 
-function textToken(state, content, level = 0) {
-  const token = new state.Token("text", "", 0);
+function collapsedReferenceTextToken(state, content, level = 0) {
+  const token = new state.Token("reference_expansion_text", "", 0);
   token.content = content;
   token.level = level;
   return token;
@@ -492,16 +493,16 @@ function limitReferenceExpansionInTokens(tokens, state, budgetState) {
       const cost = referenceAttributeLength(token);
       if (cost > budgetState.remaining) {
         if (token.type === "image") {
-          tokens[i] = textToken(
+          tokens[i] = collapsedReferenceTextToken(
             state,
             `![${token.content ?? ""}]`,
             token.level
           );
         } else {
           const closeIndex = findMatchingLinkClose(tokens, i);
-          tokens[i] = textToken(state, "[", token.level);
+          tokens[i] = collapsedReferenceTextToken(state, "[", token.level);
           if (closeIndex !== -1) {
-            tokens[closeIndex] = textToken(
+            tokens[closeIndex] = collapsedReferenceTextToken(
               state,
               "]",
               tokens[closeIndex].level
@@ -513,7 +514,7 @@ function limitReferenceExpansionInTokens(tokens, state, budgetState) {
       budgetState.remaining -= cost;
     }
 
-    if (token.children) {
+    if (token.children && token.type !== "image") {
       limitReferenceExpansionInTokens(token.children, state, budgetState);
     }
   }
@@ -532,6 +533,8 @@ function limitReferenceExpansion(state) {
 }
 
 function setupLimitReferenceExpansion(engine) {
+  engine.renderer.rules.reference_expansion_text = (tokens, idx) =>
+    engine.utils.escapeHtml(tokens[idx].content);
   engine.core.ruler.push("limit_reference_expansion", limitReferenceExpansion);
 }
 
