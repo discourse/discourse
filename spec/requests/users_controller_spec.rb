@@ -2763,6 +2763,24 @@ RSpec.describe UsersController do
       expect(response.parsed_body["available"]).to eq(true)
     end
 
+    it "returns a length error when username exceeds MAX_RAW_CHARS" do
+      SiteSetting.unicode_usernames = true
+      oversized = "a#{"\u0301" * UsernameValidator::MAX_RAW_CHARS}"
+
+      get "/u/check_username.json", params: { username: oversized }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["errors"]).to eq(
+        [I18n.t(:"user.username.long", count: User.username_length.end)],
+      )
+    end
+
+    it "returns 400 when username is not a string" do
+      get "/u/check_username.json", params: { username: ["alice"] }
+
+      expect(response.status).to eq(400)
+    end
+
     it "ignores an ordinary user's target-user parameter" do
       target_user = Fabricate(:user)
       sign_in(user1)
