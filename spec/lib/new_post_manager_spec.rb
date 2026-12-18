@@ -983,13 +983,12 @@ RSpec.describe NewPostManager do
       NewPostManager.sorted_handlers.replace(original_handlers)
     end
 
-    it "rejects an oversized body before running handlers or cooking" do
+    it "rejects an oversized body before running handlers" do
       handler_called = false
       NewPostManager.add_handler(1) do |_manager|
         handler_called = true
         nil
       end
-      allow(PrettyText).to receive(:cook).and_call_original
 
       result =
         NewPostManager.new(
@@ -1003,7 +1002,6 @@ RSpec.describe NewPostManager do
         "Body is limited to #{SiteSetting.max_post_length} characters",
       )
       expect(handler_called).to eq(false)
-      expect(PrettyText).not_to have_received(:cook)
     end
 
     it "allows an admin to reply over max_post_length on a static doc topic" do

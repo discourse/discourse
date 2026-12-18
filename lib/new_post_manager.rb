@@ -355,23 +355,11 @@ class NewPostManager
     raw = @args[:raw].to_s
     return if raw.length <= SiteSetting.max_post_length
 
-    effective_user = @args[:acting_user] || @user
     probe_post =
-      Post.new(
-        raw: raw,
-        topic_id: @args[:topic_id],
-        user: @user,
-        acting_user: effective_user,
-        system_generated_post_length_overhead: @args[:system_generated_post_length_overhead],
-      )
-    if probe_post.system_generated_post_length_overhead.to_i.positive?
-      probe_post.system_generated_post_length_overhead_actor = effective_user
-    end
+      Post.new(raw: raw, topic_id: @args[:topic_id], acting_user: @args[:acting_user] || @user)
     return if !PostValidator.raw_exceeds_max_length?(probe_post)
 
-    max_length = PostValidator.max_post_length_for(probe_post)
-    message = I18n.t("errors.messages.too_long_validation", count: max_length, length: raw.length)
-    probe_post.errors.add(:raw, message)
+    StrippedLengthValidator.validate(probe_post, :raw, raw, 0..SiteSetting.max_post_length)
     result = NewPostResult.new(:created_post, false)
     result.check_errors_from(probe_post)
     result

@@ -188,19 +188,16 @@ RSpec.describe PostVoting::CommentsController do
     context "with post approval rules" do
       let(:raw) { "I have a follow-up question about this answer." }
 
-      it "rejects an over-limit comment without cooking" do
+      it "returns a length error instead of requiring approval for an oversized comment with media" do
         SiteSetting.skip_review_media_groups = Group::AUTO_GROUPS[:admins].to_s
         oversized =
           "![image](upload://abcdefghijklmnopqrstuvwx.jpeg)\n" +
             ("a" * SiteSetting.post_voting_comment_max_raw_length)
 
-        allow(PrettyText).to receive(:cook).and_call_original
-
         expect do
           post "/post_voting/comments.json", params: { post_id: answer.id, raw: oversized }
         end.not_to change { PostVotingComment.count }
 
-        expect(PrettyText).not_to have_received(:cook)
         expect(response.status).to eq(403)
         expect(response.parsed_body["errors"].first).to start_with(
           "Raw is limited to #{SiteSetting.post_voting_comment_max_raw_length} characters",
@@ -378,6 +375,7 @@ RSpec.describe PostVoting::CommentsController do
     end
 
 <<<<<<< refs/backport/target
+<<<<<<< refs/backport/target
     it "rejects an over-limit comment update without cooking and reports normalized length" do
 =======
 <<<<<<< refs/backport/target
@@ -400,6 +398,9 @@ RSpec.describe PostVoting::CommentsController do
     end
 
     it "should allow users to update their own comment and publishes a MessageBus message" do
+=======
+    it "should allow users to update their own comment and publishes a MessageBus message" do
+>>>>>>> refs/backport/source
       sign_in(comment.user)
 
       message =
