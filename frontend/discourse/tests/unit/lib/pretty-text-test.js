@@ -352,6 +352,70 @@ module("Unit | Utility | pretty-text", function (hooks) {
     );
   });
 
+  test("bounds repeated reference links and images", function (assert) {
+    const title = "x".repeat(15_900);
+    const linkCooked = build().cook(
+      `[a]: /u "${title}"\n\n${"[a] ".repeat(200)}[b]bold[/b]`
+    );
+    const imageCooked = build().cook(
+      `[a]: /i.png "${title}"\n\n${"![a] ".repeat(200)}`
+    );
+
+    assert.true(
+      linkCooked.length < 200_000,
+      "repeated link reference uses stay bounded"
+    );
+    assert.true(
+      linkCooked.includes('href="/u"'),
+      "in-budget link references keep their href"
+    );
+    assert.true(
+      linkCooked.includes('<span class="bbcode-b">bold</span>'),
+      "inline bbcode sharing the paragraph with unexpanded references still cooks"
+    );
+    assert.true(
+      imageCooked.length < 200_000,
+      "repeated image reference uses stay bounded"
+    );
+    assert.true(
+      imageCooked.includes('src="/i.png"'),
+      "in-budget image references keep their src"
+    );
+  });
+
+  test("bounds reference links inside url bbcode while keeping explicit url bbcode clickable", function (assert) {
+    const exactTitle = "x".repeat(998);
+    const cooked = build().cook(
+      `[a]: /u "${exactTitle}"\n[guide]: https://example.com/guide\n\n${"[a] ".repeat(100)}\n\n[url]*[guide]*[/url] [url]*[guide]*[/url]\n\n[url=https://example.com/guide]Explicit guide[/url]`
+    );
+
+    assert.true(
+      cooked.includes("<em>[guide]</em>"),
+      "repeated reference-derived url bbcode stays literal when budget reaches zero"
+    );
+    assert.true(
+      cooked.includes(
+        '<a href="https://example.com/guide" data-bbcode="true">Explicit guide</a>'
+      ),
+      "explicit url bbcode stays clickable when budget reaches zero"
+    );
+  });
+
+  test("does not count references inside image alt text against visible links", function (assert) {
+    const cooked = build().cook(
+      `[a]: /u "${"x".repeat(9_998)}"\n[writer]: /writer\n\n${"![By [a]](/i.png) ".repeat(12)}\n\n[Writer][writer]\n\n![By [writer]](/portrait.png)`
+    );
+
+    assert.true(
+      cooked.includes('<a href="/writer">Writer</a>'),
+      "visible links still expand after image alt references"
+    );
+    assert.true(
+      cooked.includes('alt="By writer"'),
+      "image alt text keeps rendered plain text"
+    );
+  });
+
   test("simple quotes", function (assert) {
     assert.cooked(
       "> nice!",
