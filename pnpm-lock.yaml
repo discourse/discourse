@@ -513,14 +513,14 @@ importers:
         specifier: ^1.45.2
         version: 1.45.2
       chart.js:
-        specifier: 4.6.2
-        version: 4.6.2
+        specifier: 4.6.3
+        version: 4.6.3
       chartjs-adapter-moment:
         specifier: ^1.0.1
-        version: 1.0.1(chart.js@4.6.2)(moment@2.31.0)
+        version: 1.0.1(chart.js@4.6.3)(moment@2.31.0)
       chartjs-plugin-datalabels:
         specifier: 2.2.0
-        version: 2.2.0(chart.js@4.6.2)
+        version: 2.2.0(chart.js@4.6.3)
       codemirror:
         specifier: ^6.0.2
         version: 6.0.2
@@ -3922,8 +3922,8 @@ packages:
     resolution: {integrity: sha512-wqW3VdPnlSWT4eRiYX+hcs+C6ViBPUWk1qTCd+37qw9kEm/a5n2qcyQDMBWvSYKN/ctqZzeXNQaeBjOetJJUkw==}
     deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 
-  chart.js@4.6.2:
-    resolution: {integrity: sha512-xachB+pPHjp0syJi7llUBA1w3kMYl6NF3o7eVrvjnWCT+IB2zMaF2pX5UYDiwbbfsioFEIRnAjreNOMsGj5TIA==}
+  chart.js@4.6.3:
+    resolution: {integrity: sha512-KbF9XJ3USE/eqhh5yNJh5fNIu/yDtVabYaNk2SueG86wpmN4XPAp+EAiOsTMQWdvnhUEDfvqd3RJuM37cWEKXg==}
     engines: {pnpm: '>=12'}
 
   chartjs-adapter-moment@1.0.1:
@@ -5209,6 +5209,7 @@ packages:
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@7.2.3:
     resolution: {integrity: sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==}
@@ -11934,18 +11935,18 @@ snapshots:
     dependencies:
       inherits: 2.0.4
 
-  chart.js@4.6.2:
+  chart.js@4.6.3:
     dependencies:
       '@kurkle/color': 0.6.6
 
-  chartjs-adapter-moment@1.0.1(chart.js@4.6.2)(moment@2.31.0):
+  chartjs-adapter-moment@1.0.1(chart.js@4.6.3)(moment@2.31.0):
     dependencies:
-      chart.js: 4.6.2
+      chart.js: 4.6.3
       moment: 2.31.0
 
-  chartjs-plugin-datalabels@2.2.0(chart.js@4.6.2):
+  chartjs-plugin-datalabels@2.2.0(chart.js@4.6.3):
     dependencies:
-      chart.js: 4.6.2
+      chart.js: 4.6.3
 
   chokidar@5.0.0:
     dependencies:
