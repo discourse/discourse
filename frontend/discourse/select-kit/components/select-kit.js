@@ -1293,6 +1293,10 @@ export default class SelectKit extends Component {
     }
 
     this._safeAfterRender(() => {
+      if (this._focusMovedAway()) {
+        return;
+      }
+
       const input = this.getFilterInput();
       if (!forceHeader && input) {
         this._focusFilterInput();
