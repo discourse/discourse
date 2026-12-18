@@ -14,6 +14,7 @@ RSpec.describe "Gamification admin plugin extras" do
     plugins.find { |plugin| plugin["id"] == "discourse-gamification" }
   end
 
+  # parity: plugin-gamification.extras.omits-gamification-extras-plugin-responses
   it "omits gamification extras from admin plugin responses for moderators" do
     sign_in(moderator)
 
@@ -28,6 +29,7 @@ RSpec.describe "Gamification admin plugin extras" do
     expect(plugin).not_to have_key("extras")
   end
 
+  # parity: plugin-gamification.extras.includes-gamification-extras-plugin-responses
   it "includes gamification extras in admin plugin responses for admins" do
     sign_in(admin)
 
@@ -53,6 +55,7 @@ RSpec.describe "Gamification admin plugin extras" do
     ).to include(restricted_leaderboard.id)
   end
 
+  # parity: plugin-gamification.extras.omits-gamification-extras-plugin-disabled
   it "omits gamification extras for admins when the plugin is disabled" do
     SiteSetting.discourse_gamification_enabled = false
     sign_in(admin)
@@ -62,6 +65,7 @@ RSpec.describe "Gamification admin plugin extras" do
     expect(response.parsed_body).not_to have_key("extras")
   end
 
+  # parity: plugin-gamification.extras.omits-gamification-extras-serialized-without
   it "omits gamification extras when serialized without a scope" do
     plugin = Discourse.plugins_by_name["discourse-gamification"]
     serialized = AdminPluginSerializer.new(plugin, root: false).as_json
