@@ -5,6 +5,7 @@ const path = require("path");
 const displayUtils = require("testem/lib/utils/displayutils");
 const colors = require("@colors/colors/safe");
 const {
+  DeprecationStackResolver,
   buildReport,
   renderReportSummary,
 } = require("./lib/deprecation-report");
@@ -56,6 +57,7 @@ class Reporter extends TapReporter {
   deprecationCounts = new Map();
   deprecationCountsByOrigin = new Map();
   deprecationDetails = new Map();
+  #shadowResolver;
   #pageTestTotals = new Map();
   #printedTestTotal = null;
   #testPageCount;
@@ -76,7 +78,33 @@ class Reporter extends TapReporter {
   }
 
   reportMetadata(tag, metadata) {
-    if (tag === "increment-deprecation") {
+    if (
+      tag === "test-impact-failure" &&
+      process.env.TEST_IMPACT_SHADOW === "1"
+    ) {
+      try {
+        this.#shadowResolver ||= new DeprecationStackResolver();
+        const frame = this.#shadowResolver
+          .resolveStack(metadata.stack)
+          .find(
+            (item) =>
+              item.resolved &&
+              !item.approximate &&
+              /-test\.g?[jt]s$/.test(item.file) &&
+              fs.existsSync(path.join(REPO_ROOT, item.file))
+          );
+        fs.appendFileSync(
+          path.join(
+            REPO_ROOT,
+            "tmp",
+            `test-impact-failures-${process.pid}.jsonl`
+          ),
+          JSON.stringify({ location: frame?.file || null }) + "\n"
+        );
+      } catch (error) {
+        this.out.write(`Could not record shadow failure: ${error.message}\n`);
+      }
+    } else if (tag === "increment-deprecation") {
       const { id, origin } = metadata;
 
       const currentCount = this.deprecationCounts.get(id) || 0;
@@ -374,9 +402,17 @@ if (pluginTestPages) {
 
 module.exports.proxies["/*/*"] = { target, xfwd: true };
 
+const flags = [];
 if (process.env.TEST_IMPACT_RECORD === "1") {
+  flags.push("test_impact");
+}
+if (process.env.TEST_IMPACT_SHADOW === "1") {
+  flags.push("test_impact_shadow");
+}
+if (flags.length) {
+  const suffix = flags.join("&");
   const pages = module.exports.test_page;
   module.exports.test_page = Array.isArray(pages)
-    ? pages.map((page) => `${page}&test_impact`)
-    : `${pages}&test_impact`;
+    ? pages.map((page) => `${page}&${suffix}`)
+    : `${pages}&${suffix}`;
 }
