@@ -22,6 +22,7 @@ module DiscourseAssign
           committed_assignment = Assignment.active.find_by(id: assignment_id)
           target = committed_assignment&.target
           next if !target
+          next publish_changed(target) if multiple_topic_assignees?(target)
 
           publish(
             target,
@@ -38,7 +39,12 @@ module DiscourseAssign
 
         after_commit("the unassignment", assignment_id: assignment.id, topic_id:, post_id:) do
           target = post_id ? Post.find_by(id: post_id, topic_id:) : Topic.find_by(id: topic_id)
-          next if !target || Assignment.active.exists?(target:)
+          next if !target
+
+          if Assignment.active.exists?(target:)
+            publish_changed(target) if target.is_a?(Topic)
+            next
+          end
 
           publish(target, assigned_type:)
         end
@@ -65,6 +71,21 @@ module DiscourseAssign
       end
 
       private
+
+      def multiple_topic_assignees?(target)
+        target.is_a?(Topic) && SiteSetting.assign_allow_multiple_topic_assignees
+      end
+
+      def publish_changed(topic)
+        user_ids = AssignmentPermissions.assignment_audience(topic, topic:)
+        return if user_ids.empty?
+
+        MessageBus.publish(
+          "/staff/topic-assignment",
+          { type: "changed", topic_id: topic.id },
+          user_ids:,
+        )
+      end
 
       def publish(target, assigned_type:, assignment: nil)
         post_target = target.is_a?(Post)

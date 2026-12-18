@@ -59,6 +59,21 @@ RSpec.describe Boards::CardSerializer do
     expect(payload).to include(title: "Launch :rocket:", unicode_title: "Launch 🚀")
   end
 
+  it "includes group avatar metadata for a floater assignment" do
+    group = Fabricate(:group, flair_upload: Fabricate(:upload), flair_bg_color: "ffffff")
+    floater = Fabricate(:boards_card, board:, column:, card_type: :floater, assigned_to: group)
+    loaded = Boards::Card.strict_loading.includes(:assigned_to).find(floater.id)
+
+    payload = described_class.new(loaded, root: false, scope: admin.guardian).as_json
+
+    expect(payload[:assigned_to]).to include(
+      type: "Group",
+      name: group.name,
+      flair_url: group.flair_url,
+      flair_bg_color: "ffffff",
+    )
+  end
+
   it "omits cooked notes by default" do
     floater_card = Fabricate(:boards_card, board:, column:, notes: "Some **bold** notes")
 

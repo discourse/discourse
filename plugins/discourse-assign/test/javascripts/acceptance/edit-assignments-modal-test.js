@@ -118,8 +118,8 @@ acceptance("Edit assignments modal", function (needs) {
   }
 
   async function openModal() {
-    await click("#topic-footer-dropdown-reassign .btn");
-    await click(`li[data-value='reassign']`);
+    await click(".topic-assign-menu-trigger");
+    await click(`[data-menu-option-id='reassign'] .btn`);
   }
 
   // todo remove this function and all calls to it after we start updating UI right away

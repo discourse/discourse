@@ -45,12 +45,299 @@ RSpec.describe DiscourseAssign::AssignController do
     end
   end
 
+  describe "#topic_assignments" do
+    before do
+      SiteSetting.assign_allow_multiple_topic_assignees = true
+      sign_in(admin)
+    end
+
+    it "returns assignment IDs and editor options" do
+      assignment =
+        Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user, note: "Review")
+
+      get "/assign/topics/#{post.topic_id}/assignments.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["topic_assignments"]).to contain_exactly(
+        hash_including("id" => assignment.id, "note" => assignment.note),
+      )
+      expect(response.parsed_body["max_assignments"]).to eq(20)
+    end
+
+    it "hides assignments on a topic the actor cannot see" do
+      private_topic =
+        Fabricate(:topic, category: Fabricate(:private_category, group: non_allowed_group))
+      assignment =
+        Fabricate(:topic_assignment, topic: private_topic, assigned_to: admin, note: "Private note")
+      sign_in(allowed_user)
+
+      get "/assign/topics/#{private_topic.id}/assignments.json"
+
+      expect(response.status).to eq(404)
+      expect(response.body).not_to include(assignment.note)
+    end
+
+    it "preserves existing assignments and reports additions disabled when the setting is turned off" do
+      first =
+        Fabricate(:topic_assignment, topic: post.topic, assigned_to: admin, note: "First note")
+      second =
+        Fabricate(
+          :topic_assignment,
+          topic: post.topic,
+          assigned_to: allowed_user,
+          note: "Second note",
+        )
+      SiteSetting.assign_allow_multiple_topic_assignees = false
+
+      get "/assign/topics/#{post.topic_id}/assignments.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["can_add_multiple"]).to eq(false)
+      expect(response.parsed_body["topic_assignments"]).to contain_exactly(
+        hash_including("id" => first.id, "note" => first.note),
+        hash_including("id" => second.id, "note" => second.note),
+      )
+    end
+  end
+
+  describe "#replace_topic_assignments" do
+    before do
+      SiteSetting.assign_allow_multiple_topic_assignees = true
+      sign_in(admin)
+    end
+
+    it "allows reducing a preserved collection to a new single assignee after the setting is turned off" do
+      replacement = Fabricate(:user, groups: [allowed_group])
+      Fabricate(:topic_assignment, topic: post.topic, assigned_to: admin)
+      Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
+      SiteSetting.assign_allow_multiple_topic_assignees = false
+
+      put "/assign/topics/#{post.topic_id}/assignments.json",
+          params: {
+            assignments: [{ username: replacement.username, note: "New responsibility" }],
+          }
+
+      expect(response.status).to eq(200), response.body
+      expect(post.topic.assignments.active.map(&:assigned_to)).to contain_exactly(replacement)
+      expect(post.topic.posts.where.not(action_code: nil).order(:id).pluck(:action_code)).to eq(
+        %w[unassigned unassigned assigned],
+      )
+    end
+
+    it "rejects swapping in a new assignee while keeping multiple assignments after disabling" do
+      replacement = Fabricate(:user, groups: [allowed_group])
+      first = Fabricate(:topic_assignment, topic: post.topic, assigned_to: admin)
+      second = Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
+      SiteSetting.assign_allow_multiple_topic_assignees = false
+
+      put "/assign/topics/#{post.topic_id}/assignments.json",
+          params: {
+            assignments: [
+              { id: first.id, username: admin.username },
+              { username: replacement.username },
+            ],
+          }
+
+      expect(response.status).to eq(400)
+      expect(post.topic.assignments.reload).to contain_exactly(first, second)
+    end
+
+    it "allows logged-in users to assign multiple users without explicit group memberships" do
+      SiteSetting.assign_allowed_on_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+      sign_in(user_in_non_allowed_group)
+
+      put "/assign/topics/#{post.topic_id}/assignments.json",
+          params: {
+            assignments: [
+              { username: allowed_user.username },
+              { username: user_in_non_allowed_group.username },
+            ],
+          }
+
+      expect(response.status).to eq(200)
+      expect(post.topic.assignments.active.map(&:assigned_to)).to contain_exactly(
+        allowed_user,
+        user_in_non_allowed_group,
+      )
+    end
+
+    it "replaces the complete direct set and returns its canonical representation" do
+      put "/assign/topics/#{post.topic_id}/assignments.json",
+          params: {
+            assignments: [{ username: admin.username }, { username: allowed_user.username }],
+          }
+
+      expect(response.status).to eq(200)
+      expect(
+        response.parsed_body["topic_assignments"].map { |entry| entry["assigned_to"]["username"] },
+      ).to contain_exactly(admin.username, allowed_user.username)
+    end
+
+    it "replaces existing assignments with the submitted set" do
+      Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
+
+      put "/assign/topics/#{post.topic_id}/assignments.json",
+          params: {
+            assignments: [{ username: admin.username }],
+          }
+
+      expect(response.status).to eq(200)
+      expect(post.topic.assignments.active.map(&:assigned_to)).to contain_exactly(admin)
+    end
+
+    it "rejects multiple assignments when the setting is disabled" do
+      SiteSetting.assign_allow_multiple_topic_assignees = false
+
+      put "/assign/topics/#{post.topic_id}/assignments.json",
+          params: {
+            assignments: [{ username: admin.username }, { username: allowed_user.username }],
+          }
+
+      expect(response.status).to eq(400)
+      expect(post.topic.assignments).to be_empty
+    end
+
+    it "keeps the original assignments when one new assignee is ineligible" do
+      assignment = Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
+
+      put "/assign/topics/#{post.topic_id}/assignments.json",
+          params: {
+            assignments: [
+              { username: admin.username },
+              { username: user_in_non_allowed_group.username },
+            ],
+          }
+
+      expect(response.status).to eq(400)
+      expect(post.topic.assignments.reload).to contain_exactly(assignment)
+    end
+
+    it "accepts an empty JSON list without clearing assigned posts" do
+      Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
+      post_assignment = Fabricate(:post_assignment, topic: post.topic, assigned_to: admin)
+
+      put "/assign/topics/#{post.topic_id}/assignments.json", params: { assignments: [] }, as: :json
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["topic_assignments"]).to be_empty
+      expect(post_assignment.reload).to be_active
+    end
+  end
+
+  describe "#add_topic_assignment" do
+    before do
+      SiteSetting.assign_allow_multiple_topic_assignees = true
+      sign_in(admin)
+    end
+
+    it "blocks additions while disabled and allows them again after re-enabling" do
+      existing = Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
+      SiteSetting.assign_allow_multiple_topic_assignees = false
+
+      integration_session.post "/assign/topics/#{post.topic_id}/assignments.json",
+                               params: {
+                                 username: admin.username,
+                               }
+
+      expect(response.status).to eq(400)
+      expect(post.topic.assignments.reload).to contain_exactly(existing)
+
+      SiteSetting.assign_allow_multiple_topic_assignees = true
+      integration_session.post "/assign/topics/#{post.topic_id}/assignments.json",
+                               params: {
+                                 username: admin.username,
+                               }
+
+      expect(response.status).to eq(201)
+      expect(post.topic.assignments.active.map(&:assigned_to)).to contain_exactly(
+        admin,
+        allowed_user,
+      )
+    end
+
+    it "adds a direct assignment without replacing an existing assignee" do
+      assignment = Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
+
+      integration_session.post "/assign/topics/#{post.topic_id}/assignments.json",
+                               params: {
+                                 username: admin.username,
+                               }
+
+      expect(response.status).to eq(201)
+      expect(post.topic.assignments.active.map(&:assigned_to)).to contain_exactly(
+        admin,
+        allowed_user,
+      )
+      expect(assignment.reload).to be_active
+    end
+  end
+
+  describe "#update_assignment" do
+    before do
+      SiteSetting.assign_allow_multiple_topic_assignees = true
+      sign_in(admin)
+    end
+
+    it "edits one note without changing its assignee or neighboring assignments" do
+      assignment = Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
+      neighboring_assignment = Fabricate(:topic_assignment, topic: post.topic, assigned_to: admin)
+
+      patch "/assign/assignments/#{assignment.id}.json", params: { note: "Check the references" }
+
+      expect(response.status).to eq(200)
+      expect(assignment.reload.note).to eq("Check the references")
+      expect(assignment.assigned_to).to eq(allowed_user)
+      expect(neighboring_assignment.reload).to be_active
+    end
+  end
+
+  describe "#remove_assignment" do
+    before do
+      SiteSetting.assign_allow_multiple_topic_assignees = true
+      sign_in(admin)
+    end
+
+    it "removes one assignment while retaining the other assignee" do
+      assignment = Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
+      neighboring_assignment = Fabricate(:topic_assignment, topic: post.topic, assigned_to: admin)
+
+      delete "/assign/assignments/#{assignment.id}.json"
+
+      expect(response.status).to eq(204)
+      expect(response.body).to be_empty
+      expect(post.topic.assignments.reload).to contain_exactly(neighboring_assignment)
+    end
+
+    it "hides assignment IDs belonging to inaccessible topics" do
+      private_topic =
+        Fabricate(:topic, category: Fabricate(:private_category, group: non_allowed_group))
+      assignment = Fabricate(:topic_assignment, topic: private_topic, assigned_to: admin)
+      sign_in(allowed_user)
+
+      delete "/assign/assignments/#{assignment.id}.json"
+
+      expect(response.status).to eq(404)
+      expect(assignment.reload).to be_active
+    end
+
+    it "removes an inactive assignment without clearing active direct assignees" do
+      inactive_assignment =
+        Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user, active: false)
+      active_assignment = Fabricate(:topic_assignment, topic: post.topic, assigned_to: admin)
+
+      delete "/assign/assignments/#{inactive_assignment.id}.json"
+
+      expect(response.status).to eq(204)
+      expect(post.topic.assignments.reload).to contain_exactly(active_assignment)
+    end
+  end
+
   describe "#suggestions" do
     before { sign_in(admin) }
 
-    def assign_user_to_post
+    def assign_user_to_topic
       assignee = Fabricate(:user, groups: [allowed_group])
-      Fabricate(:post_assignment, assigned_to: assignee, assigned_by_user: admin)
+      Fabricate(:topic_assignment, assigned_to: assignee, assigned_by_user: admin)
       assignee
     end
 
@@ -68,7 +355,7 @@ RSpec.describe DiscourseAssign::AssignController do
     end
 
     it "suggests the current user + the last 5 previously assigned users" do
-      assignees = 6.times.map { |_| assign_user_to_post.username }
+      assignees = 6.times.map { |_| assign_user_to_topic.username }
 
       get "/assign/suggestions.json"
 
@@ -76,7 +363,7 @@ RSpec.describe DiscourseAssign::AssignController do
     end
 
     it "doesn't suggest users on holiday, except the current user" do
-      user_on_vacation = assign_user_to_post
+      user_on_vacation = assign_user_to_topic
       [user_on_vacation, admin].each do |user|
         user.upsert_custom_fields(DiscourseAssign::DiscourseCalendar::HOLIDAY_CUSTOM_FIELD => "t")
       end
@@ -88,12 +375,29 @@ RSpec.describe DiscourseAssign::AssignController do
 
     it "excludes other users from the suggestions when they already reached the max assigns limit" do
       SiteSetting.max_assigned_topics = 1
-      another_user = Fabricate(:user)
-      Fabricate(:post_assignment, assigned_to: another_user, assigned_by_user: admin)
+      another_user = Fabricate(:user, groups: [allowed_group])
+      Fabricate(:topic_assignment, assigned_to: another_user, assigned_by_user: admin)
 
       get "/assign/suggestions.json"
 
       expect(suggested_usernames).to contain_exactly(admin.username)
+    end
+
+    it "uses active topic assignments rather than post assignments or inactive history" do
+      recent_assignee = assign_user_to_topic
+      post_assignee = Fabricate(:user, groups: [allowed_group])
+      inactive_assignee = Fabricate(:user, groups: [allowed_group])
+      Fabricate(:post_assignment, assigned_to: post_assignee, assigned_by_user: admin)
+      Fabricate(
+        :topic_assignment,
+        assigned_to: inactive_assignee,
+        assigned_by_user: admin,
+        active: false,
+      )
+
+      get "/assign/suggestions.json"
+
+      expect(suggested_usernames).to contain_exactly(admin.username, recent_assignee.username)
     end
 
     it "suggests the visible groups assignable on the target" do
@@ -154,6 +458,31 @@ RSpec.describe DiscourseAssign::AssignController do
 
     def group_names
       response.parsed_body["groups"].map { |group| group["name"] }
+    end
+
+    it "finds users without explicit group memberships when logged_in_users is allowed" do
+      SiteSetting.assign_allowed_on_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+      sign_in(target_carol)
+
+      [topic, post, nil].each do |target|
+        search(target_carol.username, target)
+
+        expect(response.status).to eq(200)
+        expect(usernames).to contain_exactly(target_carol.username)
+      end
+    end
+
+    it "retains account eligibility filters when logged_in_users is allowed" do
+      SiteSetting.assign_allowed_on_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+      SiteSetting.must_approve_users = true
+      target_carol.update!(approved: false)
+      target_alice.update!(active: false)
+      sign_in(assigner)
+
+      search("target")
+
+      expect(response.status).to eq(200)
+      expect(usernames).to contain_exactly(target_bob.username, target_admin.username)
     end
 
     it "finds assignable users, even in groups whose members the assigner cannot see" do
@@ -329,6 +658,42 @@ RSpec.describe DiscourseAssign::AssignController do
     before do
       sign_in(admin)
       SiteSetting.enable_assign_status = true
+    end
+
+    it "allows logged-in users to assign topics and posts without explicit group memberships" do
+      SiteSetting.assign_allowed_on_groups = Group::AUTO_GROUPS[:logged_in_users].to_s
+      sign_in(user_in_non_allowed_group)
+
+      [post.topic, post].each do |target|
+        put "/assign/assign.json",
+            params: {
+              target_id: target.id,
+              target_type: target.class.name,
+              username: allowed_user.username,
+            }
+
+        expect(response.status).to eq(200)
+        expect(Assignment.active.find_by(target:).assigned_to).to eq(allowed_user)
+      end
+    end
+
+    it "replaces all direct assignees through the legacy endpoint" do
+      SiteSetting.assign_allow_multiple_topic_assignees = true
+      replacement_assignee = Fabricate(:moderator)
+      Fabricate(:topic_assignment, topic: post.topic, assigned_to: admin)
+      Fabricate(:topic_assignment, topic: post.topic, assigned_to: allowed_user)
+
+      put "/assign/assign.json",
+          params: {
+            target_id: post.topic_id,
+            target_type: "Topic",
+            username: replacement_assignee.username,
+          }
+
+      expect(response.status).to eq(200)
+      expect(post.topic.assignments.active.map(&:assigned_to)).to contain_exactly(
+        replacement_assignee,
+      )
     end
 
     it "returns 404 when the acting user cannot see the target topic" do

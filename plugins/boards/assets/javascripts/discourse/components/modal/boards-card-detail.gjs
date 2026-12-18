@@ -248,7 +248,11 @@ export default class BoardsCardDetail extends Component {
                   <field.Control>
                     <EmailGroupUserChooser
                       @onChange={{fn this.onAssignedChanged field}}
-                      @options={{hash maximum=1 excludeCurrentUser=false}}
+                      @options={{hash
+                        maximum=1
+                        excludeCurrentUser=false
+                        includeGroups=true
+                      }}
                       @value={{data.assigned_to}}
                     />
                   </field.Control>

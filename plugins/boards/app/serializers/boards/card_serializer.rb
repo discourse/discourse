@@ -72,7 +72,13 @@ module Boards
           avatar_template: object.assigned_to.avatar_template,
         }
       when Group
-        { type: "Group", name: object.assigned_to.name }
+        {
+          type: "Group",
+          name: object.assigned_to.name,
+          flair_url: object.assigned_to.flair_url,
+          flair_bg_color: object.assigned_to.flair_bg_color,
+          flair_color: object.assigned_to.flair_color,
+        }
       end
     end
 

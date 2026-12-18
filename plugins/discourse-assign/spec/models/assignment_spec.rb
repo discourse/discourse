@@ -26,6 +26,53 @@ RSpec.describe Assignment do
     end
   end
 
+  describe "target cardinality" do
+    fab!(:topic, :topic_with_op)
+    fab!(:first_assignee, :user)
+    fab!(:second_assignee, :user)
+
+    it "allows distinct users on a topic and prevents duplicate assignees" do
+      Fabricate(:topic_assignment, topic: topic, assigned_to: first_assignee)
+      Fabricate(:topic_assignment, topic: topic, assigned_to: second_assignee)
+
+      expect(topic.assignments.map(&:assigned_to)).to contain_exactly(
+        first_assignee,
+        second_assignee,
+      )
+      expect {
+        Assignment.transaction(requires_new: true) do
+          Fabricate(:topic_assignment, topic: topic, assigned_to: first_assignee)
+        end
+      }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
+    it "keeps individual post targets singular" do
+      post = Fabricate(:post, topic: topic)
+      Fabricate(:post_assignment, post: post, assigned_to: first_assignee)
+
+      expect {
+        Assignment.transaction(requires_new: true) do
+          Fabricate(:post_assignment, post: post, assigned_to: second_assignee)
+        end
+      }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
+    it "allows distinct groups on a topic and prevents duplicate group assignees" do
+      first_group = Fabricate(:group)
+      second_group = Fabricate(:group)
+      Fabricate(:topic_assignment, topic:, assigned_to: first_group, active: false)
+      Fabricate(:topic_assignment, topic:, assigned_to: second_group)
+
+      expect(topic.assignments.map(&:assigned_to)).to contain_exactly(first_group, second_group)
+
+      expect {
+        Assignment.transaction(requires_new: true) do
+          Fabricate(:topic_assignment, topic:, assigned_to: first_group)
+        end
+      }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+  end
+
   describe ".deactivate!" do
     subject(:deactivate!) { described_class.deactivate!(topic: topic) }
 
@@ -270,10 +317,93 @@ RSpec.describe Assignment do
     end
   end
 
+  describe "#create_missing_notifications! with overlapping topic assignments" do
+    fab!(:topic, :topic_with_op)
+    fab!(:user)
+    fab!(:group)
+    fab!(:assigning_user, :admin)
+
+    let!(:direct_assignment) do
+      Fabricate(
+        :topic_assignment,
+        topic: topic,
+        assigned_to: user,
+        assigned_by_user: assigning_user,
+      )
+    end
+    let!(:group_assignment) do
+      Fabricate(
+        :topic_assignment,
+        topic: topic,
+        assigned_to: group,
+        assigned_by_user: assigning_user,
+      )
+    end
+
+    before do
+      SiteSetting.assign_allow_multiple_topic_assignees = true
+      group.add(user)
+    end
+
+    it "keeps one notification when a directly assigned user is also assigned through a group" do
+      direct_assignment.create_missing_notifications!
+      notification = user.notifications.assigned.find_by!(topic: topic)
+      notification.update!(read: true)
+
+      expect { group_assignment.create_missing_notifications! }.not_to change {
+        user.notifications.assigned.where(topic: topic).count
+      }
+      expect(notification.reload).to be_read
+    end
+
+    it "keeps one notification when a group-assigned user is later assigned directly" do
+      group_assignment.create_missing_notifications!
+
+      expect { direct_assignment.create_missing_notifications! }.not_to change {
+        user.notifications.assigned.where(topic: topic).count
+      }
+    end
+
+    it "retains a separate notification for an assigned post" do
+      direct_assignment.create_missing_notifications!
+      post_assignment =
+        Fabricate(
+          :post_assignment,
+          topic: topic,
+          assigned_to: user,
+          assigned_by_user: assigning_user,
+        )
+
+      expect { post_assignment.create_missing_notifications! }.to change {
+        user.notifications.assigned.where(topic: topic).count
+      }.by(1)
+    end
+  end
+
   describe "#reactivate!" do
     subject(:reactivate!) { assignment.reactivate! }
 
     fab!(:assignment) { Fabricate.create(:topic_assignment, active: false) }
+
+    it "blocks reactivating a second topic assignment with multi-assignment disabled" do
+      SiteSetting.assign_allow_multiple_topic_assignees = false
+      existing = Fabricate(:topic_assignment, topic: assignment.topic)
+
+      reactivate!
+
+      expect(assignment.reload.active?).to eq(false)
+      expect(existing.reload).to be_active
+    end
+
+    it "allows reactivating a second topic assignment with multi-assignment enabled" do
+      SiteSetting.assign_allow_multiple_topic_assignees = true
+      existing = Fabricate(:topic_assignment, topic: assignment.topic)
+
+      reactivate!
+
+      expect(assignment.reload.active?).to eq(true)
+      expect(existing.reload).to be_active
+    end
 
     context "when target does not exist" do
       before { assignment.target.delete }

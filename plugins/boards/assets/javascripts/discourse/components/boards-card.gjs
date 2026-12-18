@@ -18,14 +18,11 @@ import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
-import { renderAvatar } from "discourse/ui-kit/helpers/d-user-avatar";
 import dDragAndDropSource from "discourse/ui-kit/modifiers/d-drag-and-drop-source";
 import { i18n } from "discourse-i18n";
 import { loadCategory } from "../lib/boards-categories.js";
 import { boardsBoardUrl, boardsCardUrl } from "../lib/boards-urls.js";
 import AutoLinkedText from "./auto-linked-text.gjs";
-import BoardsFloaterAssignModal from "./modal/boards-floater-assign.gjs";
 import BoardsTopicCardDetailModal from "./modal/boards-topic-card-detail.gjs";
 
 export function shouldInsertSourceDropIndicator(root = document) {
@@ -203,22 +200,6 @@ export default class BoardsCard extends Component {
     return null;
   }
 
-  get assignedAvatarHtml() {
-    const users = this.allAssignedUsers;
-    if (!users.length) {
-      return null;
-    }
-    return users
-      .map((user) =>
-        renderAvatar(user, {
-          avatarTemplatePath: "avatar_template",
-          usernamePath: "username",
-          imageSize: "tiny",
-        })
-      )
-      .join("");
-  }
-
   get lastPosterUsername() {
     if (this.isTopicCard) {
       return this.topic?.last_poster?.username;
@@ -295,21 +276,22 @@ export default class BoardsCard extends Component {
     );
   }
 
-  get topicAssignments() {
-    return (this.topic?.assignments || []).map((a) => ({
-      ...a,
-      unassignLabel: a.username
-        ? a.target_type === "Post"
-          ? i18n("boards.board.unassign_from_post", {
-              username: a.username,
-              post_number: a.post_number,
-            })
-          : i18n("boards.board.unassign_from_topic", {
-              username: a.username,
-            })
-        : i18n("boards.board.unassign_group_from_topic", {
-            group_name: a.group_name,
-          }),
+  get assignmentMenu() {
+    return getOwner(this).lookup("service:task-actions").assignmentMenu;
+  }
+
+  get floaterAssignees() {
+    return this.args.card.assigned_to ? [this.args.card.assigned_to] : [];
+  }
+
+  get floaterAssignmentRows() {
+    return this.floaterAssignees.map((assignee) => ({
+      key: "unassign-card",
+      assignee,
+      isUser: assignee.type === "User",
+      groupIcon: "group-plus",
+      name: assignee.username || assignee.name,
+      label: i18n("boards.board.unassign"),
     }));
   }
 
@@ -376,39 +358,10 @@ export default class BoardsCard extends Component {
   }
 
   @action
-  editAssignments(close) {
-    close?.();
-    if (this.isTopicCard) {
-      const taskActions = getOwner(this).lookup("service:task-actions");
-      taskActions.showAssignModal(this.topic, {
-        isAssigned: this.isAssigned,
-        targetType: "Topic",
-        onSuccess: () => this.args.onRefreshBoard?.(),
-      });
-    } else {
-      this.#openFloaterAssignModal();
-    }
-  }
-
-  @action
-  async unassignFromMenu(close) {
-    close?.();
-    if (this.isTopicCard) {
-      const taskActions = getOwner(this).lookup("service:task-actions");
-      await taskActions.unassign(this.topic.id, "Topic");
-    } else {
-      await this.args.onUpdateCard?.(this.args.card.id, {
-        assigned_to_name: null,
-      });
-    }
-    this.args.onRefreshBoard?.();
-  }
-
-  @action
-  async unassignTarget(assignment, close) {
-    close?.();
-    const taskActions = getOwner(this).lookup("service:task-actions");
-    await taskActions.unassign(assignment.target_id, assignment.target_type);
+  async unassignFloater() {
+    await this.args.onUpdateCard?.(this.args.card.id, {
+      assigned_to_name: null,
+    });
     this.args.onRefreshBoard?.();
   }
 
@@ -417,6 +370,7 @@ export default class BoardsCard extends Component {
     if (
       event.target.closest(".discourse-boards-card__actions-trigger") ||
       event.target.closest(".discourse-boards-card__assign-btn") ||
+      event.target.closest(".discourse-boards-card__assign-trigger") ||
       event.target.closest("[data-content]") ||
       event.target.closest("a")
     ) {
@@ -500,12 +454,36 @@ export default class BoardsCard extends Component {
 
   #openFloaterAssignModal() {
     const assignedTo = this.args.card.assigned_to;
-    this.modal.show(BoardsFloaterAssignModal, {
+    const assignment = assignedTo
+      ? {
+          username: assignedTo.type === "User" ? assignedTo.username : null,
+          group_name: assignedTo.type === "Group" ? assignedTo.name : null,
+          avatar_template: assignedTo.avatar_template,
+          flair_url: assignedTo.flair_url,
+          flair_bg_color: assignedTo.flair_bg_color,
+          flair_color: assignedTo.flair_color,
+        }
+      : null;
+    const AssignModal = getOwner(this).lookup(
+      "service:task-actions"
+    ).assignmentEditor;
+    this.modal.show(AssignModal, {
       model: {
-        currentAssignee: assignedTo?.username || assignedTo?.name || null,
-        onSave: async (name) => {
+        title: i18n("boards.board.assign_card"),
+        allowNotes: false,
+        allowStatuses: false,
+        useDefaultSearch: true,
+        collectionData: {
+          assignments: assignment ? [assignment] : [],
+          can_add_multiple: false,
+          max_assignments: 1,
+          active_post_assignments: 0,
+        },
+        onSave: async (assignments) => {
+          const assignee = assignments[0];
           await this.args.onUpdateCard?.(this.args.card.id, {
-            assigned_to_name: name,
+            assigned_to_name:
+              assignee?.username || assignee?.group_name || null,
           });
           this.args.onRefreshBoard?.();
         },
@@ -669,55 +647,16 @@ export default class BoardsCard extends Component {
           {{#if this.showAssign}}
             <div class="discourse-boards-card__assign">
               {{#if this.isAssigned}}
-                <DMenu
-                  @identifier="boards-card-assignment"
+                <this.assignmentMenu
+                  @assignees={{unless this.isTopicCard this.floaterAssignees}}
+                  @onChange={{@onRefreshBoard}}
+                  @onEdit={{unless this.isTopicCard this.handleAssign}}
+                  @onUnassign={{unless this.isTopicCard this.unassignFloater}}
+                  @rows={{unless this.isTopicCard this.floaterAssignmentRows}}
+                  @showLabel={{false}}
+                  @topic={{this.topic}}
                   @triggerClass="btn-flat btn-small discourse-boards-card__assign-trigger"
-                >
-                  <:trigger>
-                    {{#if this.assignedAvatarHtml}}
-                      {{trustHTML this.assignedAvatarHtml}}
-                    {{else if this.assignedGroup}}
-                      {{dIcon "group"}}
-                    {{/if}}
-                  </:trigger>
-                  <:content as |args|>
-                    <DDropdownMenu as |dropdown|>
-                      {{#if this.isTopicCard}}
-                        {{#each this.topicAssignments as |assignment|}}
-                          <dropdown.item>
-                            <DButton
-                              class="btn-transparent"
-                              @action={{fn
-                                this.unassignTarget
-                                assignment
-                                args.close
-                              }}
-                              @icon="user-xmark"
-                              @translatedLabel={{assignment.unassignLabel}}
-                            />
-                          </dropdown.item>
-                        {{/each}}
-                      {{else}}
-                        <dropdown.item>
-                          <DButton
-                            class="btn-transparent"
-                            @action={{fn this.unassignFromMenu args.close}}
-                            @icon="user-xmark"
-                            @label="boards.board.unassign"
-                          />
-                        </dropdown.item>
-                      {{/if}}
-                      <dropdown.item>
-                        <DButton
-                          class="btn-transparent"
-                          @action={{fn this.editAssignments args.close}}
-                          @icon="pencil"
-                          @label="boards.board.edit_assignments"
-                        />
-                      </dropdown.item>
-                    </DDropdownMenu>
-                  </:content>
-                </DMenu>
+                />
               {{else}}
                 <DButton
                   class="btn-flat btn-small discourse-boards-card__assign-btn"

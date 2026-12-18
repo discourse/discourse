@@ -383,7 +383,7 @@ export default class Group extends RestModel {
 
   @computed("display_name", "name")
   get displayName() {
-    return this.display_name || this.name;
+    return this.display_name || this.full_name || this.name;
   }
 
   @computed("flair_bg_color")
