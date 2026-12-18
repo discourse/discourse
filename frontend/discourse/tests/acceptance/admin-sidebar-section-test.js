@@ -240,6 +240,61 @@ acceptance("Admin Sidebar - Moderator", function (needs) {
   });
 });
 
+acceptance("Admin Sidebar - Unseen features", function (needs) {
+  needs.user({ admin: true, has_unseen_features: true });
+
+  // parity: sidebar.whats-new.dot
+  test("What's new shows a dot while there are unseen features", async function (assert) {
+    await visit("/admin");
+
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_whats_new'] .admin-sidebar-nav-link__dot"
+      )
+      .exists();
+  });
+});
+
+acceptance("Admin Sidebar - Optional links on", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ enable_gifs: true, enable_form_templates: true });
+
+  // parity: sidebar.optional-links
+  test("GIFs and Form templates links show in Appearance when enabled", async function (assert) {
+    await visit("/admin");
+    await click(".sidebar-toggle-all-sections");
+
+    assert.dom(".sidebar-section-link[data-link-name='admin_gifs']").exists();
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_customize_form_templates']"
+      )
+      .exists();
+  });
+});
+
+acceptance("Admin Sidebar - Optional links off", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ enable_gifs: false, enable_form_templates: false });
+
+  // parity: sidebar.optional-links
+  test("GIFs and Form templates links are hidden when disabled", async function (assert) {
+    await visit("/admin");
+    await click(".sidebar-toggle-all-sections");
+
+    assert.dom(".sidebar-section-link[data-link-name='admin_logo']").exists();
+
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_gifs']")
+      .doesNotExist();
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_customize_form_templates']"
+      )
+      .doesNotExist();
+  });
+});
+
 acceptance("Admin Sidebar - Sections - Plugin API", function (needs) {
   needs.user({
     admin: true,
