@@ -3224,6 +3224,7 @@ de:
     results_page: "Suchergebnisse für „%{term}“"
     audio: "[Audio]"
     video: "[Video]"
+    term_too_long: "Deine Suchanfrage ist zu lang. Kürze sie und versuche es erneut."
   posts_filter:
     description:
       category: "Beiträge in einer bestimmten Kategorie anzeigen"
