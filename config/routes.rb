@@ -184,6 +184,7 @@ Discourse::Application.routes.draw do
       get "recent-changes" => "staff#index", :constraints => staff_html
       get "features" => "staff#index", :constraints => staff_html
       get "features/explore" => "features#explore"
+      get "features/setup" => "features#setup", :constraints => AdminConstraint.new
       get "features/registry" => "feature_pages#registry"
       get "feature-summaries/:feature_id" => "feature_summaries#show"
       get "features/history" => "feature_pages#history"

@@ -7,12 +7,15 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { i18n } from "discourse-i18n";
 
 // Spike: current values of the settings that switch features on and off,
-// loaded once, changed through the normal site setting update.
+// loaded once, changed through the normal site setting update. A switch
+// that's off and can't be turned on yet (its setting's validation refuses,
+// e.g. a login provider without credentials) "needs setup" (OV2, post 116).
 export default class AdminFeatureToggles extends Service {
   @service dialog;
   @service session;
 
   @tracked values = {};
+  @tracked needsSetupReasons = {};
 
   #loading;
 
@@ -26,9 +29,15 @@ export default class AdminFeatureToggles extends Service {
             .filter((s) => s.type === "bool")
             .map((s) => [s.setting, String(s.value) === "true"])
         );
+        return this.#loadNeedsSetup();
       })
       .catch(popupAjaxError);
     return this.#loading;
+  }
+
+  // The reason a switch that's off can't be turned on yet, or undefined.
+  needsSetup(setting) {
+    return this.isOn(setting) ? undefined : this.needsSetupReasons[setting];
   }
 
   has(setting) {
@@ -52,12 +61,32 @@ export default class AdminFeatureToggles extends Service {
     });
   }
 
+  async #loadNeedsSetup() {
+    const off = Object.keys(this.values).filter((name) => !this.values[name]);
+    if (!off.length) {
+      return;
+    }
+    try {
+      const result = await ajax("/admin/features/setup.json", {
+        data: { settings: off },
+      });
+      this.needsSetupReasons = result.needs_setup;
+    } catch {
+      // Without it every switch can be tried; the server still refuses.
+    }
+  }
+
   async #set(setting, value) {
     const previous = this.isOn(setting);
     this.values = { ...this.values, [setting]: value };
     try {
       await SiteSetting.update(setting, value);
       this.session.requiresRefresh = true;
+      if (!value) {
+        // Turning one off can leave it unable to come back on (e.g. a
+        // dependency that was removed while it ran).
+        await this.#loadNeedsSetup();
+      }
     } catch (error) {
       this.values = { ...this.values, [setting]: previous };
       popupAjaxError(error);

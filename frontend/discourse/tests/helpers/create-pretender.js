@@ -177,6 +177,10 @@ export function applyDefaultHandlers() {
   pretender.get("/admin/features/explore.json", () =>
     response({ suggestions: [] })
   );
+  // ...and which of those that are off can't be turned on yet.
+  pretender.get("/admin/features/setup.json", () =>
+    response({ needs_setup: {} })
+  );
   // Admin Home lists the latest updates.
   pretender.get("/admin/whats-new.json", () => response({ new_features: [] }));
 

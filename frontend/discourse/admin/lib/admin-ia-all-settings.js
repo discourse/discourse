@@ -22,6 +22,7 @@ export function settingHomes() {
               key,
               level,
               label,
+              url: `/admin/features/${section.id}/${key}`,
               section: section.name,
               order: homes.size,
             });

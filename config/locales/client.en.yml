@@ -8009,6 +8009,7 @@ en:
           label: "Turn %{name} on or off"
           state_on: "On"
           state_off: "Off"
+          needs_setup: "Needs setup"
           turn_off: "Turn off"
           confirm_off: "Turn off %{name}? It stops working for everyone until you turn it back on."
         favorite:
