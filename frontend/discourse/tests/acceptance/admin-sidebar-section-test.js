@@ -387,6 +387,24 @@ acceptance("Admin Sidebar - Features, new navigation on", function (needs) {
       )
       .doesNotHaveClass("active");
   });
+
+  test("a group's link is active on today's pages its features cover", async function (assert) {
+    await visit("/admin/reports");
+
+    assert
+      .dom(
+        `${FEATURES_SECTION} .sidebar-section-link[data-link-name='admin_ia_section_analytics']`
+      )
+      .hasClass("active");
+
+    await visit("/admin/dashboard");
+
+    assert
+      .dom(
+        `${FEATURES_SECTION} .sidebar-section-link[data-link-name='admin_ia_section_analytics']`
+      )
+      .doesNotHaveClass("active", "the root section links to the dashboard");
+  });
 });
 
 acceptance(
@@ -396,17 +414,39 @@ acceptance(
     needs.settings({ admin_new_navigation: true });
     featureRegistry(needs);
 
-    test("moderators get Moderation only", async function (assert) {
+    test("moderators get Moderation's features directly", async function (assert) {
       await visit("/admin");
 
-      assert
-        .dom(`${FEATURES_SECTION} .sidebar-section-link`)
-        .exists({ count: 1 });
+      const links = [
+        ...document.querySelectorAll(
+          `${FEATURES_SECTION} .sidebar-section-link`
+        ),
+      ].map((link) => link.dataset.linkName);
+      assert.deepEqual(links, [
+        "admin_ia_feature_logs-and-screening",
+        "admin_ia_feature_watched-words",
+        "admin_ia_feature_groups",
+        "admin_ia_feature_reports",
+        "admin_ia_feature_problem-checks",
+      ]);
       assert
         .dom(
-          `${FEATURES_SECTION} .sidebar-section-link[data-link-name='admin_ia_section_moderation']`
+          `${FEATURES_SECTION} .sidebar-section-link[data-link-name='admin_ia_feature_groups']`
         )
-        .exists();
+        .hasAttribute("href", "/admin/features/members/groups");
+    });
+
+    test("a feature's link is active on today's pages it covers", async function (assert) {
+      await visit("/admin/reports");
+
+      assert
+        .dom(
+          `${FEATURES_SECTION} .sidebar-section-link[data-link-name='admin_ia_feature_reports']`
+        )
+        .hasClass("active");
+      assert
+        .dom(`${FEATURES_SECTION} .sidebar-section-link.active`)
+        .exists({ count: 1 });
     });
   }
 );

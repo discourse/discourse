@@ -1,7 +1,11 @@
 // The admin sidebar's entry to the new admin navigation's pages.
 import FavoritesEmptyState from "discourse/components/sidebar/admin/favorites-empty-state";
 import { adminIaGroups } from "discourse/lib/admin-ia-groups";
-import { MODERATION_SECTION } from "discourse/lib/admin-ia-moderation";
+import { localizeAdminIaItem } from "discourse/lib/admin-ia-i18n";
+import {
+  MODERATION_SECTION,
+  moderatorShortcuts,
+} from "discourse/lib/admin-ia-moderation";
 import { adminIaNavSections } from "discourse/lib/admin-ia-plugin-features";
 import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/lib/admin-ia-sections";
 import { i18n } from "discourse-i18n";
@@ -13,49 +17,226 @@ const hasCards = (sections, id) =>
       (item) => !item.shortcut && !ADMIN_IA_HIDDEN_ITEMS.includes(item.id)
     );
 
-// The section of the feature page being shown.
-function activeSectionId(routeInfo) {
+// A tab that opens a route for given models owns it only for those models.
+const itemRoutes = (item) =>
+  item.routes ??
+  (item.tabs ?? [])
+    .flatMap((tab) => [
+      tab.routeModels ? null : tab.route,
+      ...(tab.covers ?? []),
+    ])
+    .filter(Boolean);
+
+function routeNames(routeInfo) {
+  const names = [];
   for (let route = routeInfo; route; route = route.parent) {
-    if (route.name?.startsWith("adminFeatures.") && route.params?.section_id) {
-      return route.params.section_id;
+    names.push(route.name);
+  }
+  return names;
+}
+
+// A route's dynamic segments with its parents', outermost first.
+function routeParams(route) {
+  const params = [];
+  for (let info = route; info; info = info.parent) {
+    params.unshift(...Object.values(info.params ?? {}));
+  }
+  return params;
+}
+
+const targets = (tab, route) =>
+  tab.route === route.name &&
+  tab.routeModels.join("/") === routeParams(route).join("/");
+
+function featurePageParam(routeInfo, param) {
+  for (let route = routeInfo; route; route = route.parent) {
+    if (route.name?.startsWith("adminFeatures.") && route.params?.[param]) {
+      return route.params[param];
     }
   }
 }
 
-function sectionLink(router, section, sectionIds) {
-  return {
-    name: `admin_ia_section_${section.id}`,
-    route: "adminFeatures.section",
-    routeModels: [section.id],
-    text: section.name,
-    icon: section.icon,
-    currentWhen: () =>
-      sectionIds.includes(activeSectionId(router.currentRoute)),
-  };
+// The feature of All settings filtered to one of its tabs.
+const allSettingsItemId = (routeInfo) =>
+  routeInfo?.name === "adminAllSettings"
+    ? routeInfo.queryParams?.tab?.split("/")[0]
+    : undefined;
+
+function pluginId(routeInfo) {
+  for (let route = routeInfo; route; route = route.parent) {
+    if (route.name === "adminPlugins.show" && route.params?.plugin_id) {
+      return route.params.plugin_id;
+    }
+  }
+}
+
+/**
+ * The feature that owns the current page: the feature of a feature page, or
+ * the one whose tabs open today's admin page.
+ */
+export function activeItemId(routeInfo) {
+  if (!routeInfo || routeInfo.name === "admin.dashboard") {
+    return; // Home
+  }
+  const featureItem =
+    featurePageParam(routeInfo, "item_id") ?? allSettingsItemId(routeInfo);
+  if (featureItem) {
+    return featureItem;
+  }
+
+  const items = adminIaNavSections()
+    .flatMap((section) => section.items)
+    .filter((item) => !item.shortcut);
+  // A tab for this page's models (a plugin's report) wins over a feature
+  // that only shares the route (Reports).
+  for (let route = routeInfo; route; route = route.parent) {
+    const item = items.find((i) =>
+      (i.tabs ?? []).some(
+        (tab) => tab.route && tab.routeModels && targets(tab, route)
+      )
+    );
+    if (item) {
+      return item.id;
+    }
+  }
+  for (const name of routeNames(routeInfo)) {
+    const item = items.find((i) => itemRoutes(i).includes(name));
+    if (item) {
+      return item.id;
+    }
+  }
+
+  const plugin = pluginId(routeInfo);
+  return plugin && items.find((item) => item.plugin === plugin)?.id;
+}
+
+// The section with a tab that opens this page for these models; it wins over
+// a section that only shares the route (two features opening the same
+// plugin editor for different modules).
+function targetedSectionId(sections, routeInfo) {
+  for (let route = routeInfo; route; route = route.parent) {
+    const section = sections.find((s) =>
+      s.routeTargets?.some((tab) => targets(tab, route))
+    );
+    if (section) {
+      return section.id;
+    }
+  }
+}
+
+/**
+ * The section that owns the current page: the section of a feature page, or
+ * the section whose features cover today's admin page or its plugin.
+ */
+export function activeSectionId(routeInfo) {
+  if (!routeInfo || routeInfo.name === "admin.dashboard") {
+    return; // Home
+  }
+  const featureSection = featurePageParam(routeInfo, "section_id");
+  if (featureSection) {
+    return featureSection;
+  }
+
+  const sections = adminIaNavSections();
+  const tabItem = allSettingsItemId(routeInfo);
+  if (tabItem) {
+    const section = sections.find((s) =>
+      s.items.some((item) => item.id === tabItem)
+    );
+    if (section) {
+      return section.id;
+    }
+  }
+
+  const targeted = targetedSectionId(sections, routeInfo);
+  if (targeted) {
+    return targeted;
+  }
+
+  for (const name of routeNames(routeInfo)) {
+    const section = sections.find((s) => s.routes.includes(name));
+    if (section) {
+      return section.id;
+    }
+  }
+
+  // Any other page of a plugin belongs to the section that places it most.
+  const plugin = pluginId(routeInfo);
+  if (plugin) {
+    const count = (s) => s.plugins.filter((id) => id === plugin).length;
+    return sections
+      .filter((s) => count(s))
+      .sort((a, b) => count(b) - count(a))[0]?.id;
+  }
+}
+
+// Features the root section already links to for moderators.
+const MODERATOR_ROOT_ITEMS = ["dashboard", "review", "users"];
+
+/**
+ * Moderators' feature links. Moderation is their only section, so its
+ * features are listed directly: its own, then the shortcuts to features
+ * living elsewhere (opening their home), minus what the root section links
+ * to. Each is lit on any page of its feature.
+ */
+export function moderatorFeatureLinks(router) {
+  const sections = adminIaNavSections().filter((section) => section.moderator);
+  const moderation = sections.find((s) => s.id === MODERATION_SECTION);
+  const skipped = new Set([...MODERATOR_ROOT_ITEMS, ...ADMIN_IA_HIDDEN_ITEMS]);
+
+  return [
+    ...(moderation?.items ?? [])
+      .filter((item) => item.moderator)
+      .map((item) => ({ section: moderation, item })),
+    ...moderatorShortcuts(sections),
+  ]
+    .map(({ section, item }) => ({
+      section,
+      item,
+      id: item.canonicalItem ?? item.id,
+    }))
+    .filter(({ id }) => !skipped.has(id))
+    .map(({ section, item, id }) => ({
+      name: `admin_ia_feature_${item.id}`,
+      route: "adminFeatures.item",
+      routeModels: item.shortcut
+        ? [item.canonicalSection, item.canonicalItem]
+        : [section.id, item.id],
+      text: localizeAdminIaItem(item).name,
+      icon: item.icon,
+      currentWhen: () => activeItemId(router.currentRoute) === id,
+    }));
 }
 
 /**
  * The Features section: a link to each group's page of feature cards, lit on
- * the pages of its sections and their features. Moderators get Moderation,
- * their only section.
+ * the pages of its sections and their features, today's pages included (but
+ * not the root section's Dashboard). Moderators get their features directly.
  */
 export function featuresSection({ router, moderator = false }) {
-  const sections = adminIaNavSections();
   let links;
 
   if (moderator) {
-    const moderation = sections.find((s) => s.id === MODERATION_SECTION);
-    links = moderation
-      ? [sectionLink(router, moderation, [MODERATION_SECTION])]
-      : [];
+    links = moderatorFeatureLinks(router);
   } else {
+    const sections = adminIaNavSections();
     links = adminIaGroups()
       .map((group) => {
         const section = sections.find((s) => s.id === group.id);
         const ids = group.entries.map((entry) => entry.section);
-        if (section && ids.some((id) => hasCards(sections, id))) {
-          return sectionLink(router, section, ids);
+        if (!section || !ids.some((id) => hasCards(sections, id))) {
+          return;
         }
+        return {
+          name: `admin_ia_section_${section.id}`,
+          route: "adminFeatures.section",
+          routeModels: [section.id],
+          text: section.name,
+          icon: section.icon,
+          currentWhen: () =>
+            ids.includes(activeSectionId(router.currentRoute)) &&
+            !ADMIN_IA_HIDDEN_ITEMS.includes(activeItemId(router.currentRoute)),
+        };
       })
       .filter(Boolean);
   }
