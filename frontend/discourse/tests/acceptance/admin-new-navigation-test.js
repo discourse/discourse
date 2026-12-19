@@ -14,7 +14,10 @@ import pretender, {
   fixturesByUrl,
   response,
 } from "discourse/tests/helpers/create-pretender";
-import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import {
+  acceptance,
+  updateCurrentUser,
+} from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - new navigation (spike)", function (needs) {
   needs.user({ admin: true, visibleGroups: [AUTO_GROUPS.admins] });
@@ -103,6 +106,22 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.dom(".admin-feature-tab .admin-feature-categories__new").exists();
     assert.dom(".admin-feature-tab .admin-category-management-list").exists();
     assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
+  });
+
+  // parity: category-management.create-category
+  test("Categories' Create category starts the new category flow", async function (assert) {
+    updateCurrentUser({ can_create_category: true });
+    pretender.get("/admin/config/category-management/categories", () =>
+      response({ categories: [], has_more: false })
+    );
+    pretender.get("/categories/types", () =>
+      response({ types: [], counts: {}, name_conflicts: {} })
+    );
+
+    await visit("/admin/features/spaces/discussion/categories");
+    await click(".admin-feature-categories__new");
+
+    assert.strictEqual(currentURL(), "/new-category/setup");
   });
 
   test("a user's page lives under the Users tab and leads with the feature's breadcrumbs", async function (assert) {

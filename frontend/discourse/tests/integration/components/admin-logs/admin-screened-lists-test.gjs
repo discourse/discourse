@@ -1,8 +1,9 @@
-import { fillIn, render } from "@ember/test-helpers";
+import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
 import AdminScreenedUrls from "discourse/admin/components/admin-screened-urls";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -61,5 +62,41 @@ module("Integration | Component | Admin screened lists", function (hooks) {
 
     await fillIn(".ip-address-input", "10.0");
     assert.verifySteps(["all", "10.0"]);
+  });
+
+  // parity: logs.screened-emails.export
+  // parity: logs.screened-ips.export
+  // parity: logs.screened-urls.export
+  test("each screened list exports its own entity as CSV", async function (assert) {
+    this.currentUser.can_see_emails = true;
+    this.currentUser.can_see_ip = true;
+    pretender.get("/admin/logs/screened_emails.json", () => response([]));
+    pretender.get("/admin/logs/screened_ip_addresses.json", () => response([]));
+    pretender.get("/admin/logs/screened_urls.json", () => response([]));
+    pretender.post("/export_csv/export_entity.json", (request) => {
+      assert.step(new URLSearchParams(request.requestBody).get("entity"));
+      return response({ success: true });
+    });
+
+    for (const [List, entity] of [
+      [AdminScreenedEmails, "screened_email"],
+      [AdminScreenedIpAddresses, "screened_ip"],
+      [AdminScreenedUrls, "screened_url"],
+    ]) {
+      await render(
+        <template>
+          <List />
+          <DialogHolder />
+        </template>
+      );
+      await click(`.${entity.replace("_", "-")}-export`);
+
+      assert
+        .dom(".dialog-body")
+        .hasText(i18n("admin.export_csv.success"), `${entity} export starts`);
+      await click(".dialog-footer .btn-primary");
+    }
+
+    assert.verifySteps(["screened_email", "screened_ip", "screened_url"]);
   });
 });
