@@ -14,7 +14,7 @@ export default class AdminFeatureModeratorBadge extends Component {
   <template>
     {{#if this.shown}}
       <DPill
-        class="admin-feature-card__badge --moderator"
+        class="admin-feature-moderator-badge"
         title={{i18n "admin.new_navigation.card.moderator_title"}}
         @icon="shield-halved"
         @label={{i18n "admin.new_navigation.card.moderator"}}

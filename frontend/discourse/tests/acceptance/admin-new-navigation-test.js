@@ -437,7 +437,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .dom(".d-page-header__title .admin-feature-item__name")
       .hasText("Dashboard");
     assert
-      .dom(".d-page-header__title .admin-feature-card__badge.--moderator")
+      .dom(".d-page-header__title .admin-feature-moderator-badge")
       .exists("moderators use it too, said next to the title");
     assert
       .dom(".db-actions .db-date-range__trigger")

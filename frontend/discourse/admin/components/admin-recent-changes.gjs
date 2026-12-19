@@ -113,7 +113,7 @@ export default class AdminRecentChanges extends Component {
                     {{/if}}
                   </td>
                   <td
-                    class="d-table__cell --detail admin-recent-changes__values"
+                    class="d-table__cell --detail admin-recent-changes__values admin-setting-diff"
                   >
                     <del>{{change.previous_value}}</del>
                     →

@@ -40,7 +40,7 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-4);
-  border: 1px solid var(--primary-low);
+  border: 1px solid var(--content-border-color);
   border-radius: var(--d-border-radius-large);
   background: var(--secondary);
   color: var(--primary);
@@ -58,18 +58,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-  }
-
-  &__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 2em;
-    height: 2em;
-    border-radius: var(--d-border-radius);
-    background: var(--tertiary-very-low);
-    color: var(--tertiary);
-    flex-shrink: 0;
   }
 
   &__link {
@@ -102,6 +90,12 @@
     margin: 0;
     font-size: var(--font-down-1);
     color: var(--primary-high);
+  }
+
+  &__lives-in {
+    margin: auto 0 0;
+    font-size: var(--font-down-2);
+    color: var(--primary-medium);
   }
 
   &__tabs {
@@ -137,10 +131,18 @@
   }
 }
 
-.admin-feature-card__lives-in {
-  margin: auto 0 0;
-  font-size: var(--font-down-2);
-  color: var(--primary-medium);
+// Feature icon on cards and Home's Explore tiles.
+.admin-feature-card__icon,
+.admin-feature-tile__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2em;
+  height: 2em;
+  border-radius: var(--d-border-radius);
+  background: var(--tertiary-very-low);
+  color: var(--tertiary);
+  flex-shrink: 0;
 }
 
 .admin-feature-tab {
@@ -178,17 +180,6 @@
     display: none;
   }
 
-  &__placeholder {
-    padding: var(--space-4);
-    border: 1px dashed var(--primary-low);
-    border-radius: var(--d-border-radius);
-    color: var(--primary-high);
-
-    p {
-      margin: 0;
-    }
-  }
-
   &__bar {
     display: flex;
     flex-wrap: wrap;
@@ -204,12 +195,6 @@
     margin-left: auto;
   }
 
-  // Settings span the tab like the rest of its content.
-  .admin-detail {
-    float: none;
-    width: 100%;
-  }
-
   &__legacy {
     font-size: var(--font-down-1);
     color: var(--primary-medium);
@@ -221,7 +206,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--primary-low);
+  border: 1px solid var(--content-border-color);
   border-radius: var(--d-border-radius-large);
   background: var(--secondary);
   color: var(--primary);
@@ -272,7 +257,7 @@
     width: 100%;
     padding: var(--space-3) var(--space-4);
     background: var(--secondary);
-    border: 1px solid var(--primary-low-mid);
+    border: var(--d-input-border);
     border-radius: var(--d-input-border-radius);
     color: var(--primary-medium);
   }
@@ -325,11 +310,6 @@
     white-space: nowrap;
   }
 
-  &__change-value {
-    color: var(--success);
-    text-decoration: none;
-  }
-
   &__list-meta,
   &__list-empty {
     font-size: var(--font-down-1);
@@ -355,6 +335,18 @@
   }
 }
 
+// A setting's old and new value (Recent changes page and Home's card).
+.admin-setting-diff {
+  del {
+    color: var(--danger);
+  }
+
+  ins {
+    color: var(--success);
+    text-decoration: none;
+  }
+}
+
 .admin-recent-changes {
   display: flex;
   flex-direction: column;
@@ -364,22 +356,16 @@
     color: var(--primary-medium);
     font-size: var(--font-down-1);
   }
-
-  &__values {
-    del {
-      color: var(--danger);
-    }
-
-    ins {
-      color: var(--success);
-      text-decoration: none;
-    }
-  }
 }
 
+// Settings span the tab (or All settings) like the rest of its content.
+.admin-feature-tab .admin-detail,
 .admin-all-settings .admin-detail {
   float: none;
   width: 100%;
+}
+
+.admin-all-settings .admin-detail {
   border-left: 0;
   padding-left: 0;
 }
@@ -446,17 +432,6 @@
   }
 }
 
-.admin-favorites-empty-state {
-  margin: 0;
-  padding: var(--space-1) var(--d-sidebar-row-horizontal-padding, 1.25em);
-  font-size: var(--font-down-1);
-  color: var(--primary-medium);
-
-  .d-icon {
-    margin-right: var(--space-1);
-  }
-}
-
 .admin-feature-item > .admin-plugin-config-page {
   margin-top: var(--space-4);
 }
@@ -470,7 +445,7 @@
 
   &__grouping {
     padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--primary-low);
+    border: 1px solid var(--content-border-color);
     border-radius: var(--d-border-radius);
     background: var(--secondary);
   }
@@ -530,7 +505,7 @@
   &__form {
     margin: 0 0 var(--space-2);
     padding: var(--space-4);
-    border: 1px solid var(--primary-low);
+    border: 1px solid var(--content-border-color);
     border-radius: var(--d-border-radius);
   }
 
@@ -677,7 +652,7 @@
 }
 
 // A feature's moderator pill sits after its title, at body size.
-.d-page-header__title .admin-feature-card__badge.--moderator {
+.d-page-header__title .admin-feature-moderator-badge {
   font-size: var(--font-down-2-rem);
   vertical-align: middle;
 }

@@ -62,7 +62,7 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
       </template>
     );
 
-    assert.dom(".admin-feature-card__badge.--moderator").exists({ count: 1 });
+    assert.dom(".admin-feature-moderator-badge").exists({ count: 1 });
   });
 
   test("hides tab chips for single-tab items", async function (assert) {

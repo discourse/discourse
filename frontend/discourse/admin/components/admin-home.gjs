@@ -222,13 +222,11 @@ export default class AdminHome extends Component {
                     data-change-id={{change.id}}
                   >
                     <span
-                      class="admin-home__list-title"
+                      class="admin-home__list-title admin-setting-diff"
                       title={{change.subject}}
                     >
                       {{change.settingName}}
-                      <ins
-                        class="admin-home__change-value"
-                      >{{change.new_value}}</ins>
+                      <ins>{{change.new_value}}</ins>
                     </span>
                     <span class="admin-home__list-meta">
                       {{#if change.settingPlace}}

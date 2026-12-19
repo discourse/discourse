@@ -10,3 +10,15 @@
 .admin-sidebar-nav-link__dot {
   color: var(--token-color-background-accent-subtler);
 }
+
+// Favorites before anything is starred.
+.admin-favorites-empty-state {
+  margin: 0;
+  padding: var(--space-1) var(--d-sidebar-row-horizontal-padding, 1.25em);
+  font-size: var(--font-down-1);
+  color: var(--token-color-text-subtle);
+
+  .d-icon {
+    margin-right: var(--space-1);
+  }
+}

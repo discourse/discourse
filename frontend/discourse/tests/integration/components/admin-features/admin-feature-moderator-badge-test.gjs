@@ -17,13 +17,13 @@ module(
 
     test("tells admins a feature is open to moderators", async function (assert) {
       await renderFor(this.owner, { admin: true }, { moderator: true });
-      assert.dom(".admin-feature-card__badge.--moderator").exists();
+      assert.dom(".admin-feature-moderator-badge").exists();
     });
 
     test("stays out of the way otherwise", async function (assert) {
       await renderFor(this.owner, { admin: true }, { moderator: false });
       assert
-        .dom(".admin-feature-card__badge")
+        .dom(".admin-feature-moderator-badge")
         .doesNotExist("admin-only feature");
 
       await renderFor(
@@ -32,7 +32,7 @@ module(
         { moderator: true }
       );
       assert
-        .dom(".admin-feature-card__badge")
+        .dom(".admin-feature-moderator-badge")
         .doesNotExist("moderators know already");
     });
   }
