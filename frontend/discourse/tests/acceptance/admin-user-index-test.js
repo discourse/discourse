@@ -345,7 +345,7 @@ acceptance("Admin - User Index", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      `/admin/reports/post_edits?filters=${filter}`,
+      `/admin/features/analytics/reports/reports/post_edits?filters=${filter}`,
       "it redirects to the right admin report"
     );
   });

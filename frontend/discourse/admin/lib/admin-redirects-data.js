@@ -594,6 +594,10 @@ export default [
     from: "/admin/reports/dashboard-settings",
     to: "/admin/features/analytics/reports/settings",
   },
+  {
+    from: "/admin/reports/:type",
+    to: "/admin/features/analytics/reports/reports/:type",
+  },
   { from: "/admin/users", to: "/admin/features/members/users/all-users" },
   { from: "/admin/users/list", to: "/admin/features/members/users/all-users" },
   {

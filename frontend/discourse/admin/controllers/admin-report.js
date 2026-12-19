@@ -8,7 +8,7 @@ const DEFAULT_BACK_LINK = {
   label: "admin.reports.back",
 };
 
-export default class AdminReportsShowController extends Controller {
+export default class AdminReportController extends Controller {
   @tracked backLink = DEFAULT_BACK_LINK;
   queryParams = applyValueTransformer("admin-reports-show-query-params", [
     "start_date",

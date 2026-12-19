@@ -459,11 +459,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
   {
     id: "analytics",
     icon: "chart-line",
-    routes: [
-      "adminDashboard",
-      "adminReports",
-      "adminReports.dashboardSettings",
-    ],
+    routes: ["adminDashboard", "adminReport", "adminReports"],
     plugins: [],
     items: [
       {
@@ -475,7 +471,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "reports",
         icon: "chart-bar",
-        routes: ["adminReports", "adminReports.dashboardSettings"],
+        routes: ["adminReport", "adminReports"],
         moderator: true,
       },
     ],

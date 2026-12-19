@@ -104,7 +104,10 @@ module("Integration | Component | Dashboard | WhosPosting", function (hooks) {
     assert
       .dom("a.db-section__row-block-title.--label")
       .hasText("Who's posting?")
-      .hasAttribute("href", /\/admin\/reports\/posters_by_member_type/);
+      .hasAttribute(
+        "href",
+        /\/admin\/features\/analytics\/reports\/reports\/posters_by_member_type/
+      );
     assert.dom(".multiple-categories-selector").exists();
   });
 

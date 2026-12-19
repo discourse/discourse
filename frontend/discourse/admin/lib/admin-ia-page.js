@@ -37,7 +37,7 @@ export function resetReportTitles() {
 }
 
 const DETAIL_TITLES = {
-  "adminReports.show": (route) => reportTitle(route.params.type),
+  adminReport: (route) => reportTitle(route.params.type),
 };
 
 // A detail page's own name: its report's title, or its model's name.

@@ -40,9 +40,15 @@ function owns(tab, route) {
     return true;
   }
   return (
+    (tab.route === route.name && !tab.routeModels) || ownsByModels(tab, route)
+  );
+}
+
+function ownsByModels(tab, route) {
+  return (
+    !!tab.routeModels &&
     tab.route === route.name &&
-    (!tab.routeModels ||
-      tab.routeModels.join("/") === allParams(route).join("/"))
+    tab.routeModels.join("/") === allParams(route).join("/")
   );
 }
 
@@ -76,20 +82,34 @@ function pluginSettingsTab(route, sections) {
   return candidates.toSorted((a, b) => count(b.section) - count(a.section))[0];
 }
 
-// The feature tab whose page (or one of its parents) is the given route.
+// The feature tab whose page (or one of its parents) is the given route. A
+// tab for the page's models (Sentiment's report) beats the tab the page is a
+// detail of (Reports).
 export function featureTabForRoute(routeInfo, sections = adminIaSections()) {
   for (const route of routeInfos(routeInfo)) {
-    const found = eachTab(
-      sections,
-      (section, item, tab) =>
-        owns(tab, route) && {
-          section,
-          item,
-          tab,
-          route,
-          detail: isDetail(tab, route),
-        }
-    );
+    const found =
+      eachTab(
+        sections,
+        (section, item, tab) =>
+          ownsByModels(tab, route) && {
+            section,
+            item,
+            tab,
+            route,
+            detail: false,
+          }
+      ) ??
+      eachTab(
+        sections,
+        (section, item, tab) =>
+          owns(tab, route) && {
+            section,
+            item,
+            tab,
+            route,
+            detail: isDetail(tab, route),
+          }
+      );
     if (found) {
       return found;
     }

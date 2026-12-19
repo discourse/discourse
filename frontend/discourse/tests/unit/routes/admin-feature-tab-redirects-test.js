@@ -75,7 +75,6 @@ const COVERED_SETTINGS = [
   "adminConfig.spam",
   "adminConfig.trustLevels",
   "adminConfig.userDefaults",
-  "adminReports",
 ];
 
 // Pages a tab names as its route.
@@ -110,7 +109,7 @@ const COVERED_PAGES = [
   "adminLogs.screenedUrls",
   "adminLogs.staffActionLogs",
   "adminPlugins.index",
-  "adminReports.index",
+  "adminReports",
   "adminSearchLogs.index",
 ];
 
@@ -137,8 +136,7 @@ function tabExists([sectionId, itemId, tabId]) {
     ?.tabs.some((tab) => !tabId || tab.id === tabId);
 }
 
-const settingsRoute = (parent) =>
-  `${parent}.${parent === "adminReports" ? "dashboardSettings" : "settings"}`;
+const settingsRoute = (parent) => `${parent}.settings`;
 
 module("Unit | Route | admin feature tab redirects", function (hooks) {
   setupTest(hooks);

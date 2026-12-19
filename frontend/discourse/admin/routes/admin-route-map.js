@@ -129,15 +129,7 @@ export default function () {
       }
     );
 
-    this.route(
-      "adminReports",
-      { path: "/reports", resetNamespace: true },
-      function () {
-        this.route("index", { path: "/" });
-        this.route("show", { path: ":type" });
-        this.route("dashboardSettings", { path: "dashboard-settings" });
-      }
-    );
+    this.route("adminReports", { path: "/reports", resetNamespace: true });
 
     this.route(
       "adminLogs",
@@ -200,6 +192,10 @@ export default function () {
         this.route("edit", { path: "/:theme_id/:target/:field_name/edit" });
       }
     );
+    this.route("adminReport", {
+      path: "/features/analytics/reports/reports/:type",
+      resetNamespace: true,
+    });
     this.route("adminEmbeddingHostNew", {
       path: "/features/developers/embed-on-your-site/hosts/new",
       resetNamespace: true,

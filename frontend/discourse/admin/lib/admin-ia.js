@@ -746,12 +746,12 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "reports",
             route: "adminReports",
+            details: ["adminReport"],
             moderator: true,
           },
           {
             id: "settings",
             hasSettings: true,
-            covers: ["adminReports.dashboardSettings"],
           },
         ],
         moderator: true,

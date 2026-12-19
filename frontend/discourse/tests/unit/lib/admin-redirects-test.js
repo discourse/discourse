@@ -198,6 +198,7 @@ const DETAIL_PAGES = {
   "/admin/customize/themes/7/schema/links": "adminCustomizeThemes.show.schema",
   "/admin/customize/themes/7/common/scss/edit": "adminCustomizeThemes.edit",
   "/admin/customize/components/9": "adminCustomizeThemes.show.index",
+  "/admin/reports/signups": "adminReport",
 };
 
 // A feature URL names a section, item and tab of the registry as declared

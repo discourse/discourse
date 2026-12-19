@@ -108,7 +108,9 @@ export function formatAdminReportItem(report) {
     label: report.title,
     subtitle: description || i18n("command_center.subtitles.admin_report"),
     icon: "chart-bar",
-    url: getURL(`/admin/reports/${encodeURIComponent(report.type)}`),
+    url: getURL(
+      `/admin/features/analytics/reports/reports/${encodeURIComponent(report.type)}`
+    ),
     group: "reports",
     modes: ["default", "admin"],
     keywords: [

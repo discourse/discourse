@@ -13,7 +13,7 @@ features:
   tabs:
   - id: settings
   - id: report
-    route: adminReports.show
+    route: adminReport
     route_models:
     - sentiment_analysis
     moderator: true

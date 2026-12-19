@@ -10,7 +10,7 @@ module PageObjects
 
       def visit_default_dashboard_report
         page.visit(
-          "/admin/reports/#{SeedData::AdminDashboardReports::DEFAULT_BUILTIN_REPORTS.first}",
+          "/admin/features/analytics/reports/reports/#{SeedData::AdminDashboardReports::DEFAULT_BUILTIN_REPORTS.first}",
         )
         self
       end
@@ -43,7 +43,7 @@ module PageObjects
       CATEGORY_FILTER = ".admin-report .chart__additional-filters .multiple-categories-selector"
 
       def visit_report(type)
-        page.visit("/admin/reports/#{type}")
+        page.visit("/admin/features/analytics/reports/reports/#{type}")
         self
       end
 

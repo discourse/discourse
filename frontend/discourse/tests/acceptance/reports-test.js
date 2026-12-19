@@ -29,14 +29,14 @@ acceptance("Reports", function (needs) {
   });
 
   test("Visit report page", async function (assert) {
-    await visit("/admin/reports/admin_logins");
+    await visit("/admin/features/analytics/reports/reports/admin_logins");
 
     assert.dom(".export-csv-btn").exists();
   });
 
   // parity: reports.show.back-to-all-reports
   test("leads back to all reports through the breadcrumbs when opened directly", async function (assert) {
-    await visit("/admin/reports/admin_logins");
+    await visit("/admin/features/analytics/reports/reports/admin_logins");
 
     assert.dom(".back-button").doesNotExist();
     assert
@@ -47,7 +47,7 @@ acceptance("Reports", function (needs) {
   // parity: reports.back-to-dashboard
   test("goes back to the Dashboard tab when opened from it", async function (assert) {
     await visit("/admin/features/analytics/dashboard/highlights");
-    await visit("/admin/reports/admin_logins");
+    await visit("/admin/features/analytics/reports/reports/admin_logins");
 
     assert
       .dom(".back-button")
@@ -76,7 +76,7 @@ acceptance("Reports | Moderator related items", function (needs) {
   });
 
   test("moderators request only report aggregates", async function (assert) {
-    await visit("/admin/reports/signups");
+    await visit("/admin/features/analytics/reports/reports/signups");
 
     assert.strictEqual(
       requestParams["reports[signups][include_related_items]"],
@@ -89,7 +89,7 @@ acceptance("Reports | Moderator related items", function (needs) {
   // parity: reports.back-to-dashboard
   test("goes back to the dashboard when opened from it", async function (assert) {
     await visit("/admin/features/analytics/dashboard/highlights");
-    await visit("/admin/reports/admin_logins");
+    await visit("/admin/features/analytics/reports/reports/admin_logins");
 
     assert
       .dom(".back-button")
@@ -99,7 +99,7 @@ acceptance("Reports | Moderator related items", function (needs) {
 
   test("has no way back to Home, which isn't a dashboard", async function (assert) {
     await visit("/admin");
-    await visit("/admin/reports/admin_logins");
+    await visit("/admin/features/analytics/reports/reports/admin_logins");
 
     assert.dom(".back-button").doesNotExist();
   });
@@ -332,7 +332,7 @@ acceptance("Reports: filters", function (needs) {
 
   test("sets the group filter from the query params", async function (assert) {
     await visit(
-      '/admin/reports/signups_with_groups?end_date=2018-07-16&filters=%7B"group"%3A88%7D&start_date=2018-06-16'
+      '/admin/features/analytics/reports/reports/signups_with_groups?end_date=2018-07-16&filters=%7B"group"%3A88%7D&start_date=2018-06-16'
     );
 
     assert.strictEqual(

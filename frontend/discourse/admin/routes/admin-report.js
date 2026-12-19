@@ -2,6 +2,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { findAdminIaItem } from "discourse/admin/lib/admin-ia-registry";
 import DiscourseRoute from "discourse/routes/discourse";
+import { i18n } from "discourse-i18n";
 
 // The dashboard a report was opened from, if any: /admin/dashboard or the
 // feature tab showing it.
@@ -31,7 +32,7 @@ function backToDashboard(from) {
   return models && { route: from.name, models, query, label };
 }
 
-export default class AdminReportsShowRoute extends DiscourseRoute {
+export default class AdminReportRoute extends DiscourseRoute {
   @service router;
 
   queryParams = {
@@ -41,6 +42,10 @@ export default class AdminReportsShowRoute extends DiscourseRoute {
     chart_grouping: { refreshModel: true },
     mode: { refreshModel: true },
   };
+
+  titleToken() {
+    return i18n("admin.config.reports.title");
+  }
 
   beforeModel(transition) {
     if (transition.from?.name === this.routeName) {
@@ -108,7 +113,7 @@ export default class AdminReportsShowRoute extends DiscourseRoute {
       params.type === "site_traffic" &&
       this.siteSettings.use_legacy_pageviews
     ) {
-      this.router.transitionTo("adminReports.show", "consolidated_page_views", {
+      this.router.transitionTo("adminReport", "consolidated_page_views", {
         queryParams: {
           ...params,
           type: "consolidated_page_views",
@@ -132,6 +137,6 @@ export default class AdminReportsShowRoute extends DiscourseRoute {
         : null,
     };
 
-    this.router.transitionTo("adminReports.show", { queryParams });
+    this.router.transitionTo("adminReport", { queryParams });
   }
 }

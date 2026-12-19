@@ -968,7 +968,7 @@ export default <template>
             class="btn btn-icon btn-default"
             @model="post_edits"
             @query={{hash filters=@controller.postEditsByEditorFilter}}
-            @route="adminReports.show"
+            @route="adminReport"
           >
             {{dIcon "far-eye"}}
             {{i18n "admin.user.view_edits"}}

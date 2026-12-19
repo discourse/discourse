@@ -386,7 +386,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
           {
             id: "report",
             name: "Report",
-            route: "adminReports.show",
+            route: "adminReport",
             routeModels: ["signups"],
           },
           { id: "settings", name: "Settings", settings: ["title"] },
@@ -394,7 +394,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       })
     );
 
-    await visit("/admin/reports/signups");
+    await visit("/admin/features/analytics/reports/reports/signups");
 
     assert.dom(".d-page-header").exists({ count: 1 });
     assert

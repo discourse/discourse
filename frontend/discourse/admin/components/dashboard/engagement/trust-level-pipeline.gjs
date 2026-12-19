@@ -92,7 +92,7 @@ export default class TrustLevelPipeline extends Component {
         <LinkTo
           class="db-section__row-block-title --label"
           @model="trust_level_pipeline"
-          @route="adminReports.show"
+          @route="adminReport"
         >
           {{i18n
             "admin.dashboard.sections.engagement.trust_level_pipeline.title"

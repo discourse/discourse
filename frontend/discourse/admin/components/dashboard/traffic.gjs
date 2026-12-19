@@ -429,7 +429,7 @@ export default class DashboardTraffic extends Component {
                   start_date=this.reportQuery.start_date
                   end_date=this.reportQuery.end_date
                 }}
-                @route="adminReports.show"
+                @route="adminReport"
               >
                 {{i18n "admin.dashboard.site_traffic.see_details"}}
               </LinkTo>
@@ -459,7 +459,7 @@ export default class DashboardTraffic extends Component {
                         start_date=this.reportQuery.start_date
                         end_date=this.reportQuery.end_date
                       }}
-                      @route="adminReports.show"
+                      @route="adminReport"
                     >
                       {{i18n
                         "admin.dashboard.site_traffic.top_referrers.title"
@@ -519,7 +519,7 @@ export default class DashboardTraffic extends Component {
                           start_date=this.reportQuery.start_date
                           end_date=this.reportQuery.end_date
                         }}
-                        @route="adminReports.show"
+                        @route="adminReport"
                       >
                         {{i18n
                           "admin.dashboard.site_traffic.top_entry_urls.title"
@@ -578,7 +578,7 @@ export default class DashboardTraffic extends Component {
                         start_date=this.reportQuery.start_date
                         end_date=this.reportQuery.end_date
                       }}
-                      @route="adminReports.show"
+                      @route="adminReport"
                     >
                       {{i18n
                         "admin.dashboard.site_traffic.top_countries.title"

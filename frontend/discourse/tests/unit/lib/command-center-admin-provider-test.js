@@ -299,7 +299,10 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
       (item) => item.id === "admin:report:admin_logins"
     );
     assert.strictEqual(report?.subtitle, "List of admin login times.");
-    assert.strictEqual(report?.url, "/admin/reports/admin_logins");
+    assert.strictEqual(
+      report?.url,
+      "/admin/features/analytics/reports/reports/admin_logins"
+    );
 
     const theme = (await getAsyncItems({ query: "horizon", context })).find(
       (item) => item.id === "admin:theme:10"

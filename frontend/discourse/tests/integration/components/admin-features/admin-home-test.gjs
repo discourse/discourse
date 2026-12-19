@@ -117,12 +117,12 @@ module("Integration | Component | AdminHome", function (hooks) {
       api.addAdminFeature({
         section: "appearance",
         item: { id: "admins-only", name: "Admins only", isNew: true },
-        tabs: [{ id: "one", route: "adminReports.index" }],
+        tabs: [{ id: "one", route: "adminReports" }],
       });
       api.addAdminFeature({
         section: "analytics",
         item: { id: "insights", name: "Insights", isNew: true },
-        tabs: [{ id: "one", route: "adminReports.index", moderator: true }],
+        tabs: [{ id: "one", route: "adminReports", moderator: true }],
       });
     });
 

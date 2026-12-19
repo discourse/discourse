@@ -142,7 +142,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
   test("links plugins add to today's sections leave Other once a feature covers them", function (assert) {
     addAdminFeature(chatFeature());
     const links = [
-      { name: "sentiment", route: "adminReports.show", moderator: true },
+      { name: "sentiment", route: "adminReport", moderator: true },
       { name: "chat", route: "adminPlugins.show.x", routeModels: ["chat"] },
       { name: "custom", route: "adminPlugins.show.y", routeModels: ["mine"] },
     ];
@@ -165,7 +165,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     addAdminFeature({
       section: "analytics",
       item: { id: "insights", name: "Insights", icon: "eye" },
-      tabs: [{ id: "overview", route: "adminReports.index", moderator: true }],
+      tabs: [{ id: "overview", route: "adminReports", moderator: true }],
     });
     const [pinned, features] = newNavigationSections({
       router: { currentRoute: null },

@@ -219,7 +219,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     addAdminFeature({
       section: "analytics",
       item: { id: "insights", icon: "eye" },
-      tabs: [{ id: "overview", route: "adminReports.index", moderator: true }],
+      tabs: [{ id: "overview", route: "adminReports", moderator: true }],
     });
     const shortcuts = findAdminIaSection("moderation")
       .items.filter((item) => item.shortcut)
@@ -385,7 +385,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
             { id: "settings" },
             {
               id: "report",
-              route: "adminReports.show",
+              route: "adminReport",
               routeModels: ["sentiment_analysis"],
               moderator: true,
             },

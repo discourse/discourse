@@ -40,11 +40,7 @@ module("Unit | Lib | admin IA page", function (hooks) {
       "today's pages, by the tab that covers them"
     );
     assert.strictEqual(
-      (
-        await pageForRoute(
-          route("adminReports.index", {}, route("adminReports"))
-        )
-      )?.title,
+      (await pageForRoute(route("adminReports")))?.title,
       "Reports › Reports",
       "a tab's own page"
     );
@@ -58,23 +54,13 @@ module("Unit | Lib | admin IA page", function (hooks) {
     pretender.get("/admin/reports", () =>
       response({ reports: [{ type: "signups", title: "Signups" }] })
     );
-    const reports = route("adminReports");
-
     assert.strictEqual(
-      (
-        await pageForRoute(
-          route("adminReports.show", { type: "signups" }, reports)
-        )
-      )?.title,
+      (await pageForRoute(route("adminReport", { type: "signups" })))?.title,
       "Reports › Signups",
       "a report"
     );
     assert.strictEqual(
-      (
-        await pageForRoute(
-          route("adminReports.show", { type: "gone" }, reports)
-        )
-      )?.title,
+      (await pageForRoute(route("adminReport", { type: "gone" })))?.title,
       "Reports",
       "a report the list doesn't know"
     );
