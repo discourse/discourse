@@ -188,6 +188,7 @@ Discourse::Application.routes.draw do
       constraints ->(request) { request.format.html? } do
         get "all-settings" => "feature_pages#index"
         get "history" => "feature_pages#index"
+        get "recent-changes" => "feature_pages#index"
         get "features" => "feature_pages#index"
         get "features/:section_id" => "feature_pages#index"
         get "features/:section_id/:item_id" => "feature_pages#index"

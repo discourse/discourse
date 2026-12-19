@@ -11,6 +11,7 @@ RSpec.describe Admin::FeaturePagesController do
       %w[
         /admin/all-settings
         /admin/history
+        /admin/recent-changes
         /admin/features
         /admin/features/members
         /admin/features/members/users
@@ -54,11 +55,14 @@ RSpec.describe Admin::FeaturePagesController do
 
       it "still follows a permalink for the path" do
         Permalink.create!(url: "/admin/features/members", external_url: "https://example.com/m")
+        Permalink.create!(url: "/admin/recent-changes", external_url: "https://example.com/r")
         sign_in(admin)
 
         get "/admin/features/members"
-
         expect(response).to redirect_to("https://example.com/m")
+
+        get "/admin/recent-changes"
+        expect(response).to redirect_to("https://example.com/r")
       end
     end
   end
