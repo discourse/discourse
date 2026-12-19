@@ -1,6 +1,7 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
+import { setPrefix } from "discourse/lib/get-url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -68,6 +69,25 @@ module("Integration | Component | AdminFeatureOverview", function (hooks) {
     assert
       .dom(".admin-feature-overview__links a")
       .hasAttribute("href", "/admin/backups/settings");
+  });
+
+  test("prefixes its links on a subfolder install", async function (assert) {
+    setPrefix("/forum");
+    pretender.get(URL, () => response(HEALTHY));
+
+    await render(
+      <template><AdminFeatureOverview @feature="backups" /></template>
+    );
+
+    assert
+      .dom(".admin-feature-overview__numbers a.d-stat-tile__value")
+      .hasAttribute("href", "/forum/admin/backups");
+    assert
+      .dom(".admin-feature-overview__view-all")
+      .hasAttribute("href", "/forum/admin/backups/logs");
+    assert
+      .dom(".admin-feature-overview__links a")
+      .hasAttribute("href", "/forum/admin/backups/settings");
   });
 
   test("lists the setup steps while some are left", async function (assert) {

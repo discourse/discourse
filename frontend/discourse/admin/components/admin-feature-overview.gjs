@@ -4,6 +4,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import { ajax } from "discourse/lib/ajax";
+import getURL from "discourse/lib/get-url";
 import { clipboardCopy } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -132,7 +133,7 @@ export default class AdminFeatureOverview extends Component {
                       >
                         {{dIcon (if step.complete "circle-check" "circle")}}
                         {{#if step.url}}
-                          <a href={{step.url}}>{{step.label}}</a>
+                          <a href={{getURL step.url}}>{{step.label}}</a>
                         {{else}}
                           <span>{{step.label}}</span>
                         {{/if}}
@@ -155,7 +156,7 @@ export default class AdminFeatureOverview extends Component {
                         @formattedValue={{number.formatted}}
                         @label={{number.label}}
                         @tooltip={{number.tooltip}}
-                        @url={{number.url}}
+                        @url={{if number.url (getURL number.url)}}
                         @value={{number.value}}
                       />
                     {{/each}}
@@ -173,7 +174,7 @@ export default class AdminFeatureOverview extends Component {
                   {{#if this.summary.activity.url}}
                     <a
                       class="admin-feature-overview__view-all"
-                      href={{this.summary.activity.url}}
+                      href={{getURL this.summary.activity.url}}
                     >{{i18n "admin.new_navigation.home.view_all"}}</a>
                   {{/if}}
                 </:headerAction>
@@ -182,7 +183,7 @@ export default class AdminFeatureOverview extends Component {
                     {{#each this.summary.activity.items as |entry|}}
                       <li class="admin-feature-overview__list-item">
                         {{#if entry.url}}
-                          <a href={{entry.url}}>{{entry.label}}</a>
+                          <a href={{getURL entry.url}}>{{entry.label}}</a>
                         {{else}}
                           {{entry.label}}
                         {{/if}}
@@ -200,7 +201,7 @@ export default class AdminFeatureOverview extends Component {
           {{#if this.summary.links.length}}
             <ul class="admin-feature-overview__links">
               {{#each this.summary.links as |link|}}
-                <li><a href={{link.url}}>{{link.label}}</a></li>
+                <li><a href={{getURL link.url}}>{{link.label}}</a></li>
               {{/each}}
             </ul>
           {{/if}}
