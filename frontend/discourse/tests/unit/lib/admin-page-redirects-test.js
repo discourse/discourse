@@ -185,6 +185,10 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         "/admin/features/developers/mcp-server/activity",
       "/admin/logs/screened_urls":
         "/admin/features/moderation/logs-and-screening/screened-urls",
+      "/admin/logs/screened_emails":
+        "/admin/features/moderation/logs-and-screening/screened-emails",
+      "/admin/logs/screened_ip_addresses":
+        "/admin/features/moderation/logs-and-screening/screened-ips",
       "/admin/config/colors":
         "/admin/features/appearance/branding/color-palettes",
     };

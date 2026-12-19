@@ -73,6 +73,9 @@ RSpec.describe "Old admin URLs" do
 
         get "/admin/logs/screened_urls"
         expect(response.status).to eq(200)
+
+        get "/admin/logs/screened_ip_addresses"
+        expect(response.status).to eq(200)
       end
 
       it "redirects a category type's list to the Categories tab filtered to it" do
@@ -103,6 +106,10 @@ RSpec.describe "Old admin URLs" do
           "/admin/config/mcp/activity" => "/admin/features/developers/mcp-server/activity",
           "/admin/logs/screened_urls" =>
             "/admin/features/moderation/logs-and-screening/screened-urls",
+          "/admin/logs/screened_emails" =>
+            "/admin/features/moderation/logs-and-screening/screened-emails",
+          "/admin/logs/screened_ip_addresses" =>
+            "/admin/features/moderation/logs-and-screening/screened-ips",
           "/admin/customize/site_texts?q=Test&locale=en" =>
             "/admin/features/site/localization/site-texts?q=Test&locale=en",
           "/admin/config/colors" => "/admin/features/appearance/branding/color-palettes",
@@ -260,6 +267,8 @@ RSpec.describe "Old admin URLs" do
         /admin/config/mcp/activity
         /admin/reports/signups
         /admin/logs/screened_urls
+        /admin/logs/screened_emails
+        /admin/logs/screened_ip_addresses
       ].each do |path|
         get path
         expect(response.status).to eq(200), path

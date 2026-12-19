@@ -130,6 +130,8 @@ module AdminRedirects
       theme_id
       untranslated
     ],
+    "logs-and-screening/screened-emails" => [],
+    "logs-and-screening/screened-ips" => [],
     "logs-and-screening/screened-urls" => [],
     "mcp-server/access" => [],
     "mcp-server/activity" => [],

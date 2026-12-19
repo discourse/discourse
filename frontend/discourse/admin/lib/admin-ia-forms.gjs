@@ -1,3 +1,4 @@
+import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
 import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
@@ -15,10 +16,19 @@ import AdminFeatureUserFields from "discourse/admin/components/admin-feature-use
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
 import AdminReports from "discourse/admin/components/admin-reports";
+import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
+import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
 import AdminScreenedUrls from "discourse/admin/components/admin-screened-urls";
 
 const Overview = <template>
   <AdminFeatureOverview @feature={{@item.id}} />
+</template>;
+
+// Today's routes check these permissions; a tab renders the page only for
+// users who have them.
+const allowedIf = (permissions, Page) => <template>
+  <AdminFeatureAllowed @permissions={{permissions}}><Page
+    /></AdminFeatureAllowed>
 </template>;
 
 // By `item/tab`. `queryParams`: the tab's query params the page reads, which
@@ -64,6 +74,14 @@ const ADMIN_IA_FORMS = {
       "theme_id",
       "untranslated",
     ],
+  },
+  "logs-and-screening/screened-emails": {
+    component: allowedIf(["can_see_emails"], AdminScreenedEmails),
+    embedsPage: true,
+  },
+  "logs-and-screening/screened-ips": {
+    component: allowedIf(["can_see_ip"], AdminScreenedIpAddresses),
+    embedsPage: true,
   },
   "logs-and-screening/screened-urls": {
     component: AdminScreenedUrls,
