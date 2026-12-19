@@ -17,6 +17,7 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked created_through = null;
   @tracked enabled = null;
   @tracked filter = null;
+  @tracked filters = null;
   @tracked impactRole = null;
   @tracked list = null;
   @tracked locale = null;
@@ -46,6 +47,7 @@ export default class AdminFeaturesItemTabController extends Controller {
     "created_through",
     "enabled",
     "filter",
+    "filters",
     "impactRole",
     "list",
     "locale",

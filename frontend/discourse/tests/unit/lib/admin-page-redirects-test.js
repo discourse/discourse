@@ -219,6 +219,10 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         "/admin/features/login-and-authentication/discourse-id/settings",
       "/admin/groups?filter=disc&type=automatic":
         "/admin/features/members/groups/all-groups?filter=disc&type=automatic",
+      "/admin/logs":
+        "/admin/features/moderation/logs-and-screening/staff-actions",
+      "/admin/logs/staff_action_logs":
+        "/admin/features/moderation/logs-and-screening/staff-actions",
       "/admin/customize/watched_words":
         "/admin/features/moderation/watched-words/block",
       "/admin/customize/watched_words/action/require_approval":

@@ -79,6 +79,9 @@ RSpec.describe "Old admin URLs" do
 
         get "/admin/customize/watched_words/action/block"
         expect(response.status).to eq(200)
+
+        get "/admin/logs/staff_action_logs"
+        expect(response.status).to eq(200)
       end
 
       it "redirects a category type's list to the Categories tab filtered to it" do
@@ -142,6 +145,9 @@ RSpec.describe "Old admin URLs" do
           "/admin/groups?filter=disc&type=automatic" =>
             "/admin/features/members/groups/all-groups?filter=disc&type=automatic",
           "/admin/customize/watched_words" => "/admin/features/moderation/watched-words/block",
+          "/admin/logs" => "/admin/features/moderation/logs-and-screening/staff-actions",
+          "/admin/logs/staff_action_logs?filters=%7B%22acting_user%22%3A%22sam%22%7D" =>
+            "/admin/features/moderation/logs-and-screening/staff-actions?filters=%7B%22acting_user%22%3A%22sam%22%7D",
           "/admin/customize/watched_words/action/require_approval" =>
             "/admin/features/moderation/watched-words/require-approval",
           "/admin/customize/watched_words/action/censor?filter=darn" =>
@@ -312,6 +318,7 @@ RSpec.describe "Old admin URLs" do
         /admin/config/login-and-authentication/discourse-id
         /admin/groups
         /admin/customize/watched_words/action/block
+        /admin/logs/staff_action_logs
         /admin/config/upcoming-changes
         /admin/logs/search_logs
       ].each do |path|

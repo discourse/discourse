@@ -144,6 +144,7 @@ module AdminRedirects
     "logs-and-screening/screened-ips" => [],
     "logs-and-screening/screened-urls" => [],
     "logs-and-screening/search-logs" => %w[period searchType],
+    "logs-and-screening/staff-actions" => %w[filters],
     "mcp-server/access" => [],
     "mcp-server/activity" => [],
     "mcp-server/authorizations" => [],
