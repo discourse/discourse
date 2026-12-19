@@ -2,17 +2,25 @@ discourse_assign:
   assign_enabled:
     default: false
     client: true
-  assigns_by_staff_mention: false
-  unassign_creates_tracking_post: true
+  assigns_by_staff_mention:
+    default: false
+  unassign_creates_tracking_post:
+    default: true
   assigns_public:
     default: false
     client: true
-  assign_self_regex: ""
-  assign_other_regex: ""
-  unassign_on_close: false
-  unassign_on_group_archive: false
-  reassign_on_open: false
-  invite_on_assign: false
+  assign_self_regex:
+    default: ""
+  assign_other_regex:
+    default: ""
+  unassign_on_close:
+    default: false
+  unassign_on_group_archive:
+    default: false
+  reassign_on_open:
+    default: false
+  invite_on_assign:
+    default: false
   assigns_user_url_path:
     client: true
     default: "/u/{username}/activity/assigned"
