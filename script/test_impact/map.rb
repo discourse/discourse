@@ -46,7 +46,7 @@ module TestImpact
 
     # `commit` is the commit the recordings ran on, whose line numbers the map
     # has.
-    def self.build(recording_paths, commit: nil)
+    def self.build(recording_paths, commit: nil, branch: nil, image: nil)
       specs = []
       spec_ids = {}
       css = Hash.new { |h, path| h[path] = Hash.new { |lines, line| lines[line] = Set.new } }
@@ -101,6 +101,8 @@ module TestImpact
       end
       new(
         "commit" => commit,
+        "branch" => branch,
+        "image" => image,
         "plugin_consumers" => consumers.transform_values { |names| names.to_a.sort },
         "browser_references" => browser_references&.transform_values { |paths| paths.to_a.sort },
         "specs" => specs,
@@ -133,6 +135,13 @@ module TestImpact
     # The commit the map's line numbers are from, if it was built with one.
     def commit
       @data["commit"]
+    end
+
+    def check_environment!(branch:, image:)
+      raise "missing or different target branch" if branch.to_s.empty? || branch != @data["branch"]
+      unless image.to_s.match?(/\Asha256:[0-9a-f]{64}\z/) && image == @data["image"]
+        raise "missing or different test image digest"
+      end
     end
 
     def css_callers(path, line)
@@ -613,16 +622,37 @@ module TestImpact
       @name = name
     end
 
+    def test_files(root = ".")
+      directory =
+        case @target
+        when "core"
+          @build_type == "frontend" ? "frontend/discourse/tests" : "spec"
+        when "themes"
+          if @build_type == "frontend"
+            "{themes,tmp/themes}/*/test"
+          else
+            "{themes,tmp/themes}/*/spec/system"
+          end
+        else
+          @build_type == "frontend" ? "plugins/*/test" : "plugins/*/spec"
+        end
+      pattern = @build_type == "frontend" ? "*-test.{js,gjs,ts,gts}" : "*_spec.rb"
+      Dir.glob("#{directory}/**/#{pattern}", base: root)
+    end
+
     # ["full" | "none" | "list", reason, files]. `recorded` is every spec and
     # test file in the map: a job none of them belong to wasn't recorded.
-    def run(selection, recorded:, bundled:, exists:)
+    def run(selection, recorded:, bundled:, exists:, available: [])
       if selection.unmapped.any?
         return "full", "outside the map: #{selection.unmapped.first(5).join(", ")}", []
       end
       if recorded.none? { |path| runs?(path, bundled) }
         return "full", "the map records no tests for #{@name}", []
       end
-      files = selection.specs.select { |path| exists.call(path) && runs?(path, bundled) }
+      # A map cannot select a test it has never seen, including files added
+      # to the base or an external plugin after the recording.
+      candidates = selection.specs | (available - recorded)
+      files = candidates.select { |path| runs?(path, bundled) && exists.call(path) }
       return "none", "nothing selected for #{@name}", [] if files.empty?
       count = files.size
       if @name == "frontend/plugins"
