@@ -556,6 +556,41 @@ RSpec.describe SiteSettingExtension do
     end
   end
 
+  describe "a setting placed in the new admin navigation" do
+    before do
+      settings.setting(:test_setting, 1, admin_tab: "posting/general", admin_level: "common")
+      settings.setting(:test_setting2, 2, admin_tab: "posting/general")
+      settings.setting(:test_setting3, 3)
+      settings.refresh!
+    end
+
+    it "groups settings by tab and level, advanced by default" do
+      expect(settings.admin_tab_settings).to eq(
+        "posting/general" => {
+          "common" => ["test_setting"],
+          "advanced" => ["test_setting2"],
+        },
+      )
+    end
+
+    it "includes the placement in the setting's metadata" do
+      setting = settings.all_settings.find { |s| s[:setting] == :test_setting }
+      expect(setting).to include(admin_tab: "posting/general", admin_level: "common")
+    end
+
+    it "rejects an unknown level, a malformed tab, or a level without a tab" do
+      expect {
+        settings.setting(:x, 1, admin_tab: "posting/general", admin_level: "x")
+      }.to raise_error(Discourse::InvalidParameters)
+      expect { settings.setting(:x, 1, admin_tab: "posting") }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+      expect { settings.setting(:x, 1, admin_level: "common") }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+    end
+  end
+
   describe "setting with a validator" do
     before do
       settings.setting(:validated_setting, "info@example.com", type: "email")
