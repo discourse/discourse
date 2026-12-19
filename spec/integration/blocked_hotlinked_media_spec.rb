@@ -146,6 +146,31 @@ RSpec.describe "hotlinked media blocking" do
       expect(post.cooked).to have_tag("img", with: { "src" => "https://example.com" })
       expect(post.cooked).to have_tag("img", with: { "src" => "https://exampleb.com/myimage.png" })
     end
+
+    it "allows external system avatars in quotes" do
+      SiteSetting.external_system_avatars_url =
+        "https://avatars.example.com/v4/letter/{first_letter}/{color}/{size}.png"
+      user = Fabricate(:user, uploaded_avatar_id: nil)
+
+      post = Fabricate(:post, raw: "[quote=\"#{user.username}, post:1, topic:1\"]\nHi\n[/quote]")
+
+      expect(post.cooked).to have_tag("img.avatar[src^='https://avatars.example.com/v4/letter/']")
+    end
+
+    it "still blocks other images from the external system avatars host" do
+      SiteSetting.external_system_avatars_url =
+        "https://avatars.example.com/v4/letter/{first_letter}/{color}/{size}.png"
+      src = "https://avatars.example.com/v4/letter/x/000000/48.png"
+
+      post = Fabricate(:post, raw: "![](#{src})")
+
+      expect(post.cooked).to have_tag(
+        "img",
+        with: {
+          PrettyText::BLOCKED_HOTLINKED_SRC_ATTR => src,
+        },
+      )
+    end
   end
 
   context "with hotlinked media blocked, with post-processing" do
