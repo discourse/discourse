@@ -23,6 +23,45 @@ RSpec.describe "site setting integrity checks" do
     include_examples "validating optional setting flags", property: "client"
   end
 
+  # Reads the registry as text (items at 8 spaces, their tabs at 12) so the
+  # check runs without loading JS.
+  it "places settings only on tabs of the new admin navigation" do
+    registry = File.read(Rails.root.join("frontend/discourse/admin/lib/admin-ia.js"))
+    item = nil
+    core_settings_tabs =
+      registry
+        .lines
+        .each_cons(2)
+        .filter_map do |line, following|
+          item = $1 if line =~ /^ {8}id: "(.+)"/
+          "#{item}/#{$1}" if line =~ /^ {12}id: "(.+)"/ && following.include?("hasSettings: true")
+        end
+
+    plugin_tabs =
+      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
+        features = YAML.load_file(file)
+        Array(features["features"]).flat_map do |f|
+          f["tabs"].map { "#{f["item"]["id"]}/#{_1["id"]}" }
+        end + Array(features["tabs"]).map { "#{_1["item"]}/#{_1["tab"]["id"]}" }
+      end
+
+    files = [site_setting_file, *Dir[Rails.root.join("plugins/*/config/settings.yml")]]
+    placed =
+      files
+        .flat_map do |file|
+          YAML
+            .load_file(file, aliases: true)
+            .values
+            .grep(Hash)
+            .flat_map { |category| category.values.grep(Hash).filter_map { _1["admin_tab"] } }
+        end
+        .uniq
+
+    expect(core_settings_tabs).not_to be_empty
+    expect(core_settings_tabs - placed).to be_empty
+    expect(placed - core_settings_tabs - plugin_tabs).to be_empty
+  end
+
   # parity: <area>.settings
   # Areas and categories of the settings pages the new navigation replaces.
   it "places every visible setting those pages list on a tab" do
