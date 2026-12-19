@@ -1,0 +1,218 @@
+import { module, test } from "qunit";
+import {
+  addAdminFeature,
+  addAdminFeatureTab,
+} from "discourse/lib/admin-ia-plugin-features";
+import {
+  activeItemId,
+  activeSectionId,
+  featuresSection,
+} from "discourse/lib/sidebar/admin-new-navigation";
+
+const route = (name, params = {}, parent = null) => ({ name, params, parent });
+
+module("Unit | Lib | Sidebar | admin new navigation", function () {
+  test("activeSectionId", function (assert) {
+    const item = route("adminFeatures.item", {
+      section_id: "appearance",
+      item_id: "branding",
+    });
+
+    assert.strictEqual(
+      activeSectionId(
+        route("adminFeatures.item.tab", { tab_id: "logo" }, item)
+      ),
+      "appearance",
+      "a feature page"
+    );
+    assert.strictEqual(
+      activeSectionId({
+        ...route("adminAllSettings"),
+        queryParams: { tab: "branding/logo" },
+      }),
+      "appearance",
+      "All settings filtered to a feature's tab"
+    );
+    assert.strictEqual(
+      activeSectionId(route("adminEmojis.settings")),
+      "community",
+      "a page the section covers"
+    );
+    assert.strictEqual(
+      activeSectionId(
+        route(
+          "adminEmail.serverSettings.index",
+          {},
+          route("adminEmail.serverSettings")
+        )
+      ),
+      "site",
+      "a child of a covered page"
+    );
+    assert.strictEqual(
+      activeSectionId(
+        route(
+          "adminPlugins.show.settings",
+          {},
+          route("adminPlugins.show", { plugin_id: "poll" })
+        )
+      ),
+      "community",
+      "a plugin's page, in the section that places the plugin"
+    );
+    assert.strictEqual(
+      activeSectionId(route("admin.dashboard")),
+      undefined,
+      "Home"
+    );
+    assert.strictEqual(
+      activeSectionId(route("discovery.latest")),
+      undefined,
+      "anything else"
+    );
+  });
+
+  test("activeSectionId tells apart tabs that open a route for other models", function (assert) {
+    const edit = "adminPlugins.show.discourse-ai-features.edit";
+    addAdminFeatureTab({
+      section: "site",
+      item: "search",
+      tab: {
+        id: "ai-search",
+        route: edit,
+        routeModels: ["discourse-ai", "search"],
+      },
+    });
+    addAdminFeature({
+      section: "ai",
+      item: { id: "summaries", icon: "list-ul", plugin: "discourse-ai" },
+      tabs: [
+        {
+          id: "settings",
+          route: edit,
+          routeModels: ["discourse-ai", "summarization"],
+        },
+      ],
+    });
+    const editor = (moduleName) =>
+      route(
+        edit,
+        { id: moduleName },
+        route("adminPlugins.show", { plugin_id: "discourse-ai" })
+      );
+
+    assert.strictEqual(activeSectionId(editor("summarization")), "ai");
+    assert.strictEqual(activeSectionId(editor("search")), "site");
+  });
+
+  test("activeItemId", function (assert) {
+    assert.strictEqual(
+      activeItemId(route("adminFeatures.item", { item_id: "branding" })),
+      "branding",
+      "a feature page"
+    );
+    assert.strictEqual(
+      activeItemId({
+        ...route("adminAllSettings"),
+        queryParams: { tab: "branding/logo" },
+      }),
+      "branding",
+      "All settings filtered to a feature's tab"
+    );
+    assert.strictEqual(
+      activeItemId(
+        route("adminDashboard.general", {}, route("adminDashboard"))
+      ),
+      "dashboard",
+      "today's page a feature covers"
+    );
+    assert.strictEqual(
+      activeItemId(route("admin.dashboard")),
+      undefined,
+      "Home"
+    );
+  });
+
+  test("admins get a link per group, lit on today's pages too", function (assert) {
+    const router = { currentRoute: route("adminEmojis.settings") };
+    const link = (id) =>
+      featuresSection({ router }).links.find(
+        (l) => l.name === `admin_ia_section_${id}`
+      );
+    const feature = (section_id, item_id) =>
+      route("adminFeatures.item", { section_id, item_id });
+
+    assert.true(link("community").currentWhen(), "a page a feature covers");
+    router.currentRoute = feature("moderation", "review");
+    assert.true(link("community").currentWhen(), "a card's feature");
+    assert.false(link("members").currentWhen());
+    router.currentRoute = feature("analytics", "dashboard");
+    assert.false(
+      link("analytics").currentWhen(),
+      "the root section links to Dashboard"
+    );
+    router.currentRoute = route("adminDashboard");
+    assert.false(link("analytics").currentWhen(), "today's dashboard too");
+  });
+
+  test("moderators get Moderation's features directly", function (assert) {
+    addAdminFeature({
+      section: "analytics",
+      item: { id: "insights", name: "Insights", icon: "eye" },
+      tabs: [{ id: "overview", route: "adminReports", moderator: true }],
+    });
+    const { links } = featuresSection({
+      router: { currentRoute: null },
+      moderator: true,
+    });
+
+    assert.deepEqual(
+      links.map((l) => [l.route, l.routeModels]),
+      [
+        ["adminFeatures.item", ["moderation", "logs-and-screening"]],
+        ["adminFeatures.item", ["moderation", "watched-words"]],
+        ["adminFeatures.item", ["members", "groups"]],
+        ["adminFeatures.item", ["analytics", "reports"]],
+        ["adminFeatures.item", ["analytics", "insights"]],
+        ["adminFeatures.item", ["advanced", "problem-checks"]],
+      ],
+      "shortcuts open the feature's home; the root's Dashboard, Review and Users aren't repeated"
+    );
+  });
+
+  test("a moderator's feature link is lit on its feature's pages", function (assert) {
+    addAdminFeature({
+      section: "analytics",
+      item: { id: "sentiment", name: "Sentiment", icon: "face-smile" },
+      tabs: [
+        {
+          id: "report",
+          route: "adminReports.show",
+          routeModels: ["sentiment_analysis"],
+          moderator: true,
+        },
+      ],
+    });
+    const report = (type) =>
+      route("adminReports.show", { type }, route("adminReports"));
+    const router = { currentRoute: report("sentiment_analysis") };
+    const link = (item) =>
+      featuresSection({ router, moderator: true }).links.find(
+        (l) => l.routeModels[1] === item
+      );
+
+    assert.true(link("sentiment").currentWhen(), "its tab's report");
+    assert.false(link("reports").currentWhen(), "not every report's feature");
+    router.currentRoute = report("signups");
+    assert.true(link("reports").currentWhen(), "any other report");
+    router.currentRoute = route("adminFeatures.item", {
+      section_id: "moderation",
+      item_id: "groups",
+    });
+    assert.true(link("groups").currentWhen(), "a shortcut's feature page");
+    router.currentRoute = route("adminWatchedWords.action", {
+      action_id: "block",
+    });
+    assert.true(link("watched-words").currentWhen(), "today's page");
+  });
+});
