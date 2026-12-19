@@ -17,7 +17,7 @@ module("Integration | Component | AdminFeatureWatchedWords", function (hooks) {
     await fillIn(".admin-controls input[type=text]", "li");
     assert.dom(".watched-words-block .watched-word").exists({ count: 1 });
 
-    await click(".admin-controls .btn-default");
+    await click(".admin-controls .filter-input-clear-btn");
     assert.dom(".watched-words-list").doesNotExist();
   });
 
@@ -36,7 +36,7 @@ module("Integration | Component | AdminFeatureWatchedWords", function (hooks) {
     assert.dom(".admin-controls input[type=text]").hasValue("li");
     assert.dom(".watched-words-block .watched-word").exists({ count: 1 });
 
-    await click(".admin-controls .btn-default");
+    await click(".admin-controls .filter-input-clear-btn");
     assert.strictEqual(params.values.filter, null);
   });
 });
