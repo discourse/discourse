@@ -1,3 +1,5 @@
+import Helper from "@ember/component/helper";
+import { service } from "@ember/service";
 import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favorite";
 import AdminFeatureModeratorBadge from "discourse/admin/components/admin-feature-moderator-badge";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
@@ -9,8 +11,16 @@ import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
 
-function firstModel(tab) {
-  return tab.routeModels?.[0];
+// A tab whose page is elsewhere links to it with all its route's models (an
+// AI module's editor needs the plugin and the module).
+class elsewhereHref extends Helper {
+  @service router;
+
+  compute([tab]) {
+    return (
+      tab.href ?? this.router.urlFor(tab.route, ...(tab.routeModels ?? []))
+    );
+  }
 }
 
 // A feature that is one page has no tabs to pick from.
@@ -55,10 +65,9 @@ const AdminFeatureItemHeader = <template>
           <DNavItem
             class="admin-feature-item__tab --elsewhere"
             data-tab-id={{tab.id}}
+            @currentWhen={{eq tab.id @activeTabId}}
             @i18nLabel={{tab.name}}
-            @path={{tab.href}}
-            @route={{tab.route}}
-            @routeParam={{firstModel tab}}
+            @path={{elsewhereHref tab}}
           />
         {{else if @section}}
           <DNavItem

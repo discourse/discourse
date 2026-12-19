@@ -31,6 +31,9 @@ RSpec.describe "Admin AI features configuration" do
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/search/edit")
     expect(page).to have_css(".admin-feature-item[data-feature-id='search'] .ai-feature-editor")
     expect(page).to have_css(".sidebar-section-link[data-link-name='admin_ia_section_site'].active")
+    expect(page).to have_css(
+      ".admin-feature-item__tab.active[data-tab-id='ai-search'] a[href$='/ai-features/search/edit']",
+    )
   end
 
   it "lets admins filter modules, see who can use topic summaries, and open summarization settings" do
