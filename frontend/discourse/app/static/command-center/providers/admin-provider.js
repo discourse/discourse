@@ -10,6 +10,7 @@ import {
   formatAdminThemeOrComponentItem,
   formatAdminUpcomingChangeItem,
 } from "discourse/static/command-center/providers/admin-nav-index";
+import { i18n } from "discourse-i18n";
 
 let pendingAdminRequest = null;
 let pendingAdminUserId = null;
@@ -205,13 +206,29 @@ export function preloadAdminFeatureIndex(context) {
   );
 }
 
+// /admin, which today's index names Dashboard, is Home.
+function withHome(pages) {
+  return pages.map((page) =>
+    page.id === "admin:page:admin_home"
+      ? {
+          ...page,
+          label: i18n("admin.new_navigation.home.title"),
+          subtitle: i18n("command_center.subtitles.admin_page"),
+        }
+      : page
+  );
+}
+
 // Feature pages first; today's pages stay listed (as in the sidebar) unless a
 // feature tab already opens them.
 function adminPages(context) {
   const todaysPages = buildAdminNavIndex(context).pages;
+  if (!newNavigation(context)) {
+    return todaysPages;
+  }
   const index = featureIndex(context);
   if (!index) {
-    return todaysPages;
+    return withHome(todaysPages);
   }
 
   const cached = context.sessionCache?.get("adminFeaturePages");
@@ -222,7 +239,7 @@ function adminPages(context) {
   const featureUrls = new Set(index.pages.map((page) => page.url));
   const pages = [
     ...index.pages,
-    ...todaysPages.filter((page) => !featureUrls.has(page.url)),
+    ...withHome(todaysPages).filter((page) => !featureUrls.has(page.url)),
   ];
   context.sessionCache?.set("adminFeaturePages", { index, pages });
   return pages;
