@@ -9,6 +9,22 @@ module(
   function (hooks) {
     setupTest(hooks);
 
+    test("Edit colors opens the palette page for the navigation", function (assert) {
+      const controller = this.owner.lookup(
+        "controller:admin-customize-themes.show.index"
+      );
+      const siteSettings = this.owner.lookup("service:site-settings");
+
+      siteSettings.admin_new_navigation = false;
+      assert.strictEqual(
+        controller.colorPaletteRoute,
+        "adminConfig.colorPalettes.show"
+      );
+
+      siteSettings.admin_new_navigation = true;
+      assert.strictEqual(controller.colorPaletteRoute, "adminColorPalette");
+    });
+
     test("displays settings editor button with settings", function (assert) {
       const theme = Theme.create({
         id: 2,

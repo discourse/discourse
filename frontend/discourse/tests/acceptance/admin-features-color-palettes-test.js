@@ -44,6 +44,8 @@ function crumbs() {
   ].map((item) => item.textContent.trim());
 }
 
+const TAB_URL = "/admin/features/appearance/branding/color-palettes";
+
 acceptance(
   "Admin - Color palettes feature, new navigation off",
   function (needs) {
@@ -55,19 +57,27 @@ acceptance(
     });
     colorPalettes(needs);
 
-    test("a palette's page stays at today's URL", async function (assert) {
+    test("today's list, and a palette at today's URL", async function (assert) {
       await visit("/admin/config/colors");
+
+      assert.strictEqual(currentURL(), "/admin/config/colors");
+      assert.dom(".color-palette").exists({ count: 1 });
+      assert.dom(".create-new-palette").exists();
+      assert.dom(".admin-feature-tab").doesNotExist();
+
       await click(".color-palette__details h3 a");
 
       assert.strictEqual(currentURL(), `/admin/config/colors/${PALETTE.id}`);
       assert.dom(`[data-palette-id="${PALETTE.id}"]`).exists();
       assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+
+      await click(".admin-config-color-palettes__back a");
+
+      assert.strictEqual(currentURL(), "/admin/config/colors");
     });
 
     test("the page under the feature tab is not found", async function (assert) {
-      await visit(
-        `/admin/features/appearance/branding/color-palettes/${PALETTE.id}`
-      );
+      await visit(`${TAB_URL}/${PALETTE.id}`);
 
       assert.dom(".page-not-found").exists();
       assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
@@ -75,40 +85,63 @@ acceptance(
   }
 );
 
-acceptance(
-  "Admin - Color palettes feature, detail page under the tab",
-  function (needs) {
-    needs.user({ admin: true });
-    needs.site({
-      user_themes: [
-        { theme_id: 1, name: "Default", default: true, color_scheme_id: 1 },
-      ],
-    });
-    needs.settings({ admin_new_navigation: true });
-    colorPalettes(needs);
+acceptance("Admin - Color palettes feature, list in the tab", function (needs) {
+  needs.user({ admin: true });
+  needs.site({
+    user_themes: [
+      { theme_id: 1, name: "Default", default: true, color_scheme_id: 1 },
+    ],
+  });
+  needs.settings({ admin_new_navigation: true });
+  colorPalettes(needs);
 
-    test("a palette opens under the tab", async function (assert) {
-      await visit("/admin/config/colors");
-      await click(".color-palette__details h3 a");
+  test("the tab lists the palettes", async function (assert) {
+    await visit(TAB_URL);
 
-      assert.strictEqual(
-        currentURL(),
-        `/admin/features/appearance/branding/color-palettes/${PALETTE.id}`
-      );
-      assert.dom(`[data-palette-id="${PALETTE.id}"]`).exists();
-      assert.deepEqual(
-        crumbs(),
-        ["Admin", "Appearance", "Branding", "Color palettes"],
-        "the feature's trail leads to the tab"
-      );
-      assert.dom(".d-breadcrumbs").exists({ count: 1 });
-    });
+    assert.strictEqual(currentURL(), TAB_URL);
+    assert.dom(".admin-feature-tab .color-palette").exists({ count: 1 });
+    assert.dom(".admin-feature-tab .create-new-palette").exists();
+    assert.dom(".admin-feature-tab__page").doesNotExist();
+  });
 
-    test("today's palette URL keeps today's page", async function (assert) {
-      await visit(`/admin/config/colors/${PALETTE.id}`);
+  test("a palette opens under the tab, and back is the tab", async function (assert) {
+    await visit(TAB_URL);
+    await click(".color-palette__details h3 a");
 
-      assert.strictEqual(currentURL(), `/admin/config/colors/${PALETTE.id}`);
-      assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
-    });
-  }
-);
+    assert.strictEqual(currentURL(), `${TAB_URL}/${PALETTE.id}`);
+    assert.dom(`[data-palette-id="${PALETTE.id}"]`).exists();
+    assert.deepEqual(
+      crumbs(),
+      ["Admin", "Appearance", "Branding", "Color palettes"],
+      "the feature's trail leads to the tab"
+    );
+    assert
+      .dom(".d-breadcrumbs")
+      .exists({ count: 1 }, "a single breadcrumb trail");
+
+    assert
+      .dom(".admin-config-color-palettes__back a")
+      .hasAttribute("href", TAB_URL, "links to the tab itself");
+
+    await click(".admin-config-color-palettes__back a");
+
+    assert.strictEqual(currentURL(), TAB_URL, "back is the tab");
+  });
+
+  test("today's URLs open the tab and the page under it", async function (assert) {
+    await visit("/admin/config/colors");
+
+    assert.strictEqual(currentURL(), TAB_URL);
+    assert.dom(".admin-feature-tab .color-palette").exists();
+
+    await visit(`/admin/config/colors/${PALETTE.id}`);
+
+    assert.strictEqual(currentURL(), `${TAB_URL}/${PALETTE.id}`);
+    assert.dom(`[data-palette-id="${PALETTE.id}"]`).exists();
+    assert.dom(".d-breadcrumbs").exists({ count: 1 });
+
+    await visit(`/admin/customize/colors/${PALETTE.id}`);
+
+    assert.strictEqual(currentURL(), `${TAB_URL}/${PALETTE.id}`);
+  });
+});

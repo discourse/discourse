@@ -78,6 +78,8 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         "/admin/features/community/emoji-and-reactions/emoji",
       "/admin/email/templates": "/admin/features/site/email-settings/templates",
       "/admin/config/mcp": "/admin/features/developers/mcp-server/overview",
+      "/admin/config/colors":
+        "/admin/features/appearance/branding/color-palettes",
     };
 
     Object.entries(lists).forEach(([url, target]) =>
@@ -89,7 +91,9 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
     const routes = {
       "/admin/features/members/badges/badges/5": "adminBadge",
       "/admin/features/developers/api-keys/api-keys/new": "adminApiKeyNew",
-      "/admin/features/appearance/branding/color-palettes/1": "unknown",
+      "/admin/features/appearance/branding/color-palettes/1":
+        "adminColorPalette",
+      "/admin/features/site/email-settings/templates/x": "unknown",
     };
     const router = { recognize: (url) => ({ name: routes[url] }) };
 
@@ -103,8 +107,12 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
     );
     assert.strictEqual(
       adminPageRedirectTarget("/admin/config/colors/1", admin, router),
+      "/admin/features/appearance/branding/color-palettes/1"
+    );
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/email/templates/x", admin, router),
       null,
-      "a detail page not served yet"
+      "a detail page the router doesn't serve under the tab"
     );
     assert.strictEqual(
       adminPageRedirectTarget("/admin/badges/5", admin),

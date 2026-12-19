@@ -59,6 +59,10 @@ export default class AdminConfigAreasColorPalette extends Component {
     return !!this.args.colorPalette.theme_id;
   }
 
+  get palettesRoute() {
+    return adminPageRoute("adminConfig.colorPalettes", [], this.siteSettings);
+  }
+
   @action
   onRegisterApi(api) {
     this.fkApi = api;
@@ -202,7 +206,8 @@ export default class AdminConfigAreasColorPalette extends Component {
       title: i18n("admin.config_areas.color_palettes.delete_confirm"),
       didConfirm: async () => {
         await this.args.colorPalette.destroy();
-        await this.router.replaceWith("adminConfig.colorPalettes");
+        const { route, models } = this.palettesRoute;
+        await this.router.replaceWith(route, ...models);
       },
     });
   }
@@ -258,7 +263,10 @@ export default class AdminConfigAreasColorPalette extends Component {
   <template>
     <div class="admin-config-area__primary-content">
       <div class="admin-config-color-palettes__back">
-        <LinkTo @route="adminConfig.colorPalettes">
+        <LinkTo
+          @models={{this.palettesRoute.models}}
+          @route={{this.palettesRoute.route}}
+        >
           {{dIcon "angle-left"}}
           {{i18n "admin.customize.colors.back_to_colors"}}
         </LinkTo>

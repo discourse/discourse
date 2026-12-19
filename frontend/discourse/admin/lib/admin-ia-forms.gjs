@@ -1,6 +1,7 @@
 import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
+import AdminFeatureColorPalettes from "discourse/admin/components/admin-feature-color-palettes";
 import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
 import AdminFeatureEmoji from "discourse/admin/components/admin-feature-emoji";
 import AdminFeatureFlags from "discourse/admin/components/admin-feature-flags";
@@ -23,6 +24,10 @@ const Overview = <template>
 const ADMIN_IA_FORMS = {
   "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
   "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
+  "branding/color-palettes": {
+    component: AdminFeatureColorPalettes,
+    embedsPage: true,
+  },
   "discussion/categories": {
     component: AdminFeatureCategories,
     embedsPage: true,

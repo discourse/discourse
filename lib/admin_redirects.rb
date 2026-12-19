@@ -116,6 +116,7 @@ module AdminRedirects
     "api-keys/api-keys" => [],
     "backups/overview" => [],
     "badges/badges" => [],
+    "branding/color-palettes" => [],
     "composer/form-templates" => [],
     "discussion/categories" => %w[type],
     "email-settings/templates" => [],

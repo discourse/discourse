@@ -75,6 +75,14 @@ const FEATURE_ROUTES = {
     models: ["site", "email-settings", "templates"],
   },
   "adminEmailTemplates.edit": { route: "adminEmailTemplateEdit" },
+  "adminConfig.colorPalettes": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["appearance", "branding", "color-palettes"],
+  },
+  "adminConfig.colorPalettes.index": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["appearance", "branding", "color-palettes"],
+  },
   "adminConfig.colorPalettes.show": { route: "adminColorPalette" },
   "adminSiteText.index": {
     route: FEATURE_TAB_ROUTE,

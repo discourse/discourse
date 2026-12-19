@@ -158,8 +158,17 @@ module("Unit | Lib | admin-detail-routes", function () {
     );
     assert.deepEqual(
       adminPageRoute("adminConfig.colorPalettes", [], siteSettings),
-      { route: "adminConfig.colorPalettes", models: [] },
-      "the palettes list stays today's page"
+      {
+        route: "adminFeatures.item.tab",
+        models: ["appearance", "branding", "color-palettes"],
+      }
+    );
+    assert.deepEqual(
+      adminPageRoute("adminConfig.colorPalettes.index", [], siteSettings),
+      {
+        route: "adminFeatures.item.tab",
+        models: ["appearance", "branding", "color-palettes"],
+      }
     );
     assert.deepEqual(
       adminPageRoute("adminSiteText.edit", ["site.test"], siteSettings),

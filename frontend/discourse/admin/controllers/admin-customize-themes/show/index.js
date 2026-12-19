@@ -5,6 +5,7 @@ import { isEmpty } from "@ember/utils";
 import ChangeThemeSourceModal from "discourse/admin/components/modal/change-theme-source";
 import { alertSkippedComponents } from "discourse/admin/components/skipped-theme-components";
 import ThemeSettingsEditor from "discourse/admin/components/theme-settings-editor";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { COMPONENTS, THEMES } from "discourse/admin/models/theme";
 import ThemeSettings from "discourse/admin/models/theme-settings";
@@ -31,6 +32,14 @@ export default class AdminCustomizeThemesShowIndexController extends Controller 
   parentThemesSaved = false;
 
   #translationRequests = new WeakMap();
+
+  get colorPaletteRoute() {
+    return adminPageRoute(
+      "adminConfig.colorPalettes.show",
+      [],
+      this.siteSettings
+    ).route;
+  }
 
   @computed("model.id")
   get downloadUrl() {

@@ -308,13 +308,17 @@ acceptance("Admin - features, new navigation on", function (needs) {
   });
 
   test("today's page a feature tab opens leads with the feature's trail", async function (assert) {
-    await visit("/admin/config/colors");
+    pretender.get("/admin/config/customize/themes", () =>
+      response({ themes: [] })
+    );
+
+    await visit("/admin/config/customize/themes");
 
     assert.deepEqual(breadcrumbLabels(), [
       "Admin",
       "Appearance",
-      "Branding",
-      i18n("admin.config.color_palettes.title"),
+      "Themes & components",
+      "Themes",
     ]);
   });
 
