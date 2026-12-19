@@ -66,6 +66,12 @@ RSpec.describe "Old admin URLs" do
         expect(response.status).to eq(404)
       end
 
+      it "redirects a category type's list to the Categories tab filtered to it" do
+        get "/admin/config/category-management/support"
+
+        expect_redirect_to("/admin/features/spaces/discussion/categories?type=support")
+      end
+
       it "keeps today's page when the target opens it or is not served yet" do
         [
           # The watched words tab opens today's page.
@@ -74,8 +80,6 @@ RSpec.describe "Old admin URLs" do
           "/admin/badges",
           # Detail pages under tabs are not served yet.
           "/admin/users/#{admin.id}/#{admin.username}",
-          # The Categories tab doesn't filter by type yet.
-          "/admin/config/category-management/support",
         ].each do |path|
           expect(AdminRedirects.target_for(path)).to be_present
           get path
@@ -126,6 +130,9 @@ RSpec.describe "Old admin URLs" do
       expect(response.status).to eq(200)
 
       get "/admin/reports/dashboard-settings"
+      expect(response.status).to eq(200)
+
+      get "/admin/config/category-management/support"
       expect(response.status).to eq(200)
 
       get "/admin/site_settings/category/required"

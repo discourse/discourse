@@ -1,22 +1,34 @@
+import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
 import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
 
 const Overview = <template>
   <AdminFeatureOverview @feature={{@item.id}} />
 </template>;
 
+// By `item/tab`. `queryParams`: the tab's query params the page reads, which
+// old URLs may add (AdminRedirects::TAB_QUERY_PARAMS on the server).
+const ADMIN_IA_FORMS = {
+  "discussion/categories": {
+    component: AdminFeatureCategories,
+    embedsPage: true,
+    queryParams: ["type"],
+  },
+};
+
 /**
  * What a feature tab renders of its own, instead of a button to today's page.
  * Its `component` is invoked with the tab's `@item` and `@tab`, and with
  * `@queryParams` and `@onChangeQueryParams` for the tab's query params (see
- * the tab's controller); `embedsPage` says it renders in place. Overview tabs (`overview: true` in
- * the registry) show the feature's summary.
+ * the tab's controller); `embedsPage` says it renders in place. Overview
+ * tabs (`overview: true` in the registry) show the feature's summary.
  *
  * @param {object} item - The feature, from the registry.
  * @param {object} tab - One of its tabs.
- * @returns {{ component: object, embedsPage: boolean } | undefined}
+ * @returns {{ component: object, embedsPage: boolean, queryParams?: string[] } | undefined}
  */
 export function adminIaForm(item, tab) {
   if (tab?.overview) {
     return { component: Overview, embedsPage: true };
   }
+  return ADMIN_IA_FORMS[`${item?.id}/${tab?.id}`];
 }

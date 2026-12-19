@@ -75,6 +75,14 @@ RSpec.describe AdminRedirects do
         { "from" => "/admin/api/keys", "to" => "/admin/features/developers/api-keys/api-keys" },
         { "from" => "/admin/old/:tab", "to" => "/admin/features/appearance/branding/:tab" },
         { "from" => "/admin/old-typed", "to" => "/admin/features/appearance/branding/logo?x=1" },
+        {
+          "from" => "/admin/old-types/:type",
+          "to" => "/admin/features/spaces/discussion/categories?type=:type",
+        },
+        {
+          "from" => "/admin/old-sorted",
+          "to" => "/admin/features/spaces/discussion/categories?type=a&sort=b",
+        },
       ]
     end
 
@@ -88,6 +96,13 @@ RSpec.describe AdminRedirects do
       expect(described_class.page_target_for("/admin/old/nothing")).to be_nil
       expect(described_class.page_target_for("/admin/api/keys")).to be_nil
       expect(described_class.page_target_for("/admin/old-typed")).to be_nil
+    end
+
+    it "only has targets with a query the tab reads" do
+      expect(described_class.page_target_for("/admin/old-types/support", "x=1")).to eq(
+        "/admin/features/spaces/discussion/categories?type=support&x=1",
+      )
+      expect(described_class.page_target_for("/admin/old-sorted")).to be_nil
     end
 
     it "sends the site settings pages to All settings, with their filter" do

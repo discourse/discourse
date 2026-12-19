@@ -25,6 +25,41 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
     );
   });
 
+  test("follows the map to a tab with the query the tab reads", function (assert) {
+    assert.strictEqual(
+      adminPageRedirectTarget(
+        "/admin/config/category-management/support",
+        admin
+      ),
+      "/admin/features/spaces/discussion/categories?type=support"
+    );
+
+    PreloadStore.store("adminFeatures", {
+      redirects: [
+        {
+          from: "/admin/plugins/old-sorted",
+          to: "/admin/features/spaces/discussion/categories?sort=x",
+        },
+        {
+          from: "/admin/plugins/old-typed",
+          to: "/admin/features/appearance/branding/logo?type=x",
+        },
+      ],
+    });
+    resetAdminRedirects();
+
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/plugins/old-sorted", admin),
+      null,
+      "a query the tab doesn't read"
+    );
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/plugins/old-typed", admin),
+      null,
+      "another tab's query"
+    );
+  });
+
   test("follows the site settings pages to All settings", function (assert) {
     assert.strictEqual(
       adminPageRedirectTarget("/admin/site_settings?dependsOn=x", admin),

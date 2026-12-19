@@ -7839,6 +7839,7 @@ en:
           header_description: "Review category types, hierarchy, and the categories currently assigned to each type."
           keywords: "categories|category types|discussion|category management"
           create_category: "Create category"
+          type_filter: "Category type"
           tabs:
             settings: "Settings"
           types:

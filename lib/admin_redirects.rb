@@ -108,12 +108,17 @@ module AdminRedirects
 
   ALL_SETTINGS = "/admin/all-settings"
 
+  # The query params a feature tab's embedded page reads, as the app's
+  # admin-ia-forms declares them.
+  TAB_QUERY_PARAMS = { "discussion/categories" => %w[type] }.freeze
+
   # The new page an old URL now opens, only while that page is the old page's
   # home: a feature tab that lists its settings in place, or All settings for
   # the site settings pages. Other feature tabs open today's page, which a
   # redirect would bounce straight back to; detail pages under tabs are not
-  # served yet, and no tab reads the query a target adds (`?type=`, `?list=`)
-  # yet. The admin search page waits for its own replacement.
+  # served yet, and a target whose query the tab doesn't read (`?list=`) would
+  # lose the old page's filter. The admin search page waits for its own
+  # replacement.
   def self.page_target_for(path, query_string = nil)
     entry, params = entry_for(path)
     return if !entry
@@ -121,16 +126,25 @@ module AdminRedirects
     target_path = target.split("?", 2).first
     if target_path == ALL_SETTINGS
       target if entry["from"].start_with?("/admin/site_settings")
-    elsif !entry["to"].include?("?") && renders_in_place?(target_path)
+    elsif renders_in_place?(target_path) && reads_query?(target_path, entry["to"])
       target
     end
   end
 
-  def self.renders_in_place?(path)
+  def self.tab_key(path)
     item_id, tab_id = path.match(%r{\A/admin/features/[^/]+/([^/]+)/([^/]+)\z})&.captures
-    return false if !tab_id
-    key = "#{item_id}/#{tab_id}"
+    "#{item_id}/#{tab_id}" if tab_id
+  end
+
+  def self.renders_in_place?(path)
+    key = tab_key(path)
+    return false if !key
     SiteSetting.admin_tab_settings.key?(key) && !settings_page_tabs.include?(key)
+  end
+
+  def self.reads_query?(path, to)
+    added = Rack::Utils.parse_query(to.split("?", 2).second).keys
+    (added - TAB_QUERY_PARAMS.fetch(tab_key(path), [])).empty?
   end
 
   # Plugin tabs whose own page edits their settings, so they open it instead.

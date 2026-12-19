@@ -21,6 +21,9 @@ function colorPalettes(server, helper) {
 function featureData(needs) {
   needs.pretender((server, helper) => {
     colorPalettes(server, helper);
+    server.get("/admin/config/category-management/categories", () =>
+      helper.response({ categories: [], has_more: false })
+    );
     server.get("/admin/features/registry.json", () =>
       helper.response({
         adminFeatures: { features: [], tabs: [], redirects: [] },
