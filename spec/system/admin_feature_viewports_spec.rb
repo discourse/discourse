@@ -6,6 +6,7 @@ RSpec.describe "Admin feature pages at three viewports" do
   include_context "with everything on"
 
   fab!(:admin)
+  fab!(:moderator)
 
   # Path => element that shows the page has rendered.
   let(:pages) do
@@ -26,11 +27,10 @@ RSpec.describe "Admin feature pages at three viewports" do
     }
   end
 
-  before { sign_in(admin) }
-
-  def overflowing_pages(width, height)
+  def overflowing_pages(width, height, user: admin, paths: pages)
+    sign_in(user)
     resize_window(width:, height:) do
-      pages.filter_map do |path, selector|
+      paths.filter_map do |path, selector|
         visit(path)
         expect(page).to have_css(selector)
         path if page.evaluate_script(<<~JS)
@@ -50,5 +50,15 @@ RSpec.describe "Admin feature pages at three viewports" do
 
   it "fits the window at tablet size (744x1133)" do
     expect(overflowing_pages(744, 1133)).to eq([])
+  end
+
+  it "fits the window at phone size for moderators" do
+    moderator_pages = {
+      "/admin" => ".admin-home",
+      "/admin/features/members/users/all-users" => ".admin-feature-users__lists",
+      "/admin/features/advanced/problem-checks/overview" => ".admin-feature-item",
+    }
+
+    expect(overflowing_pages(390, 844, user: moderator, paths: moderator_pages)).to eq([])
   end
 end
