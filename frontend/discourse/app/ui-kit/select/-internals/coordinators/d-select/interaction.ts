@@ -1,9 +1,9 @@
 import { tracked } from "@glimmer/tracking";
 import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
-import { next as nextRunloop, schedule } from "@ember/runloop";
-import { waitForPromise } from "@ember/test-waiters";
+import { schedule } from "@ember/runloop";
 import type DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
+import { waitForPaint } from "discourse/lib/animation-utils";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import type { DRovingFocusApi } from "discourse/ui-kit/modifiers/d-roving-focus";
 import { isTypeAheadKey } from "discourse/ui-kit/modifiers/d-roving-focus/type-ahead";
@@ -371,15 +371,8 @@ export default class DSelectInteraction {
     const focusedAtOpen = document.activeElement;
     // VoiceOver in Safari ignores focus that moves in the same update that renders the list. Its
     // cursor stays on the trigger, so its users never hear the field or the letters they type.
-    // It does follow focus that moves after the list has been painted. An animation frame runs
-    // just before the next paint, and `next` (a timer) queued from it runs after that paint.
-    // `afterRender` still runs before the paint. `waitForPromise` lets tests settle only once
-    // the focus has moved.
-    waitForPromise(
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => nextRunloop(resolve))
-      )
-    ).then(() => {
+    // It does follow focus that moves after the list has been painted.
+    waitForPaint().then(() => {
       if (this.#pendingFilterFocus !== element) {
         return;
       }

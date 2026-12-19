@@ -44,7 +44,12 @@ module PageObjects
 
       def open_permission_list
         select = component.find(".d-access-control__permission")
-        select.click if select["aria-expanded"] != "true"
+        if select["aria-expanded"] != "true"
+          # A closing select reports collapsed at once but keeps `-expanded` until its list is
+          # removed. A click before then only joins that close.
+          select.assert_matches_selector(":not(.-expanded)")
+          select.click
+        end
         # The list is portaled, so it is found through the id the open select points at.
         listbox_id =
           component.find(".d-access-control__permission[aria-expanded='true']")["aria-controls"]

@@ -150,6 +150,9 @@ module PageObjects
 
           return self if @root_mode && root["aria-expanded"] == "true"
 
+          # A closing select reports collapsed at once but keeps `-expanded` until its list is
+          # removed. A click before then only joins that close.
+          root.assert_matches_selector(":not(.-expanded)") if root["aria-expanded"] != "true"
           root.click
           self
         end
@@ -254,7 +257,7 @@ module PageObjects
           return self if list?
 
           controller.send_keys(:escape) if root["aria-expanded"] == "true"
-          page.assert_selector("#{root_selector}[aria-expanded='false']")
+          page.assert_selector("#{root_selector}[aria-expanded='false']:not(.-expanded)")
           self
         end
 
