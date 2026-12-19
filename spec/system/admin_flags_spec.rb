@@ -128,14 +128,18 @@ describe "Admin Flags Page" do
     )
 
     admin_flags_page.click_tab("settings")
-    expect(page.all(".row.setting", count: 6).map { |row| row["data-setting"] }).to eq(
+    expect(
+      page
+        .all(".admin-settings-form .form-kit__field", count: 6)
+        .map { |field| field["data-name"] },
+    ).to eq(
       %w[
         flag_post_allowed_groups
-        allow_all_users_to_flag_illegal_content
-        email_address_to_report_illegal_content
+        max_flags_per_day
         num_flaggers_to_close_topic
         auto_respond_to_flag_actions
-        max_flags_per_day
+        allow_all_users_to_flag_illegal_content
+        email_address_to_report_illegal_content
       ],
     )
   end
