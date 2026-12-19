@@ -1,4 +1,15 @@
 en:
+  admin_feature_summaries:
+    workflows:
+      status:
+        "on": "Workflows are on"
+        "off": "Workflows are off"
+      last_7_days: "Last 7 days"
+      workflows: "Workflows"
+      executions: "Executions"
+      failed: "Failed"
+      failure_rate: "Failure rate"
+      average_duration: "Average duration"
   activerecord:
     errors:
       models:

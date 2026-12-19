@@ -11,6 +11,8 @@ features:
     is_new: true
     plugin: discourse-workflows
   tabs:
+  - id: overview
+    overview: true
   - id: workflows
     route: adminPlugins.show.discourse-workflows
     route_models:
@@ -42,6 +44,7 @@ features:
     - discourse-workflows
     plugin: discourse-workflows
   - id: settings
+    href: /admin/plugins/discourse-workflows
 redirects:
 - from: /admin/features/collaborate/workflows
   to: /admin/features/community/workflows

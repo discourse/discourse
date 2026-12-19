@@ -12,6 +12,8 @@ features:
     plugin: live
     toggle_setting: live_enabled
   tabs:
+  - id: overview
+    overview: true
   - id: live-rooms
     route: adminPlugins.show.live-rooms
     route_models:
@@ -28,6 +30,7 @@ features:
     - live
     plugin: live
   - id: settings
+    href: /admin/plugins/live
 redirects:
 - from: /admin/features/talk-together/live
   to: /admin/features/spaces/live
