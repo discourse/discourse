@@ -10,6 +10,7 @@ import categoryColorVariable from "discourse/helpers/category-color-variable";
 import discourseDebounce from "discourse/lib/debounce";
 import discourseLater from "discourse/lib/later";
 import { emojiUnescape } from "discourse/lib/text";
+import { manuallyTrack } from "discourse/lib/tracked-tools";
 import { escapeExpression } from "discourse/lib/utilities";
 import {
   buildContext,
@@ -25,6 +26,7 @@ import {
   highlightSegments,
   scoreCommandItem,
 } from "discourse/static/command-center/fuzzy-match";
+import { hasAdminFeatureIndex } from "discourse/static/command-center/providers/admin-provider";
 import { sanitizeHexColor } from "discourse/static/command-center/url-utils";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -346,6 +348,7 @@ export default class CommandCenter extends Component {
   @tracked activeIndex = 0;
   @tracked asyncItems = [];
   @tracked isLoading = false;
+  @tracked adminFeatureIndexLoaded = false;
 
   context;
   #asyncItemsByProvider = new Map();
@@ -366,7 +369,11 @@ export default class CommandCenter extends Component {
     this.args.registerBeforeClose?.(() => this.#handleEscapeBeforeClose());
 
     if (!this.activeSubMenu) {
-      preloadProviders(this.context);
+      preloadProviders(this.context).then(() => {
+        if (!this.isDestroying && hasAdminFeatureIndex(this.context)) {
+          this.adminFeatureIndexLoaded = true;
+        }
+      });
     }
 
     if (this.scope === "admin" || this.query.trim()) {
@@ -438,6 +445,8 @@ export default class CommandCenter extends Component {
       return matched;
     }
 
+    // The admin pages come from a session cache the index lands in while open.
+    manuallyTrack(this.adminFeatureIndexLoaded);
     return getSyncItems({
       query: this.query,
       scope: this.scope,
