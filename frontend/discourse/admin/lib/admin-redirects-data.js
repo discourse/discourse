@@ -80,6 +80,10 @@ export default [
     from: "/admin/config/category-management/all",
     to: "/admin/features/spaces/discussion/categories",
   },
+  {
+    from: "/admin/dashboard",
+    to: "/admin/features/analytics/dashboard/highlights",
+  },
   { from: "/admin/api", to: "/admin/features/developers/api-keys/api-keys" },
   {
     from: "/admin/api/keys",

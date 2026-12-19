@@ -64,6 +64,9 @@ redirects:
   to: /admin/features/site/email-settings/appearance?field=:field_name
 - from: /admin/config/category-management/all
   to: /admin/features/spaces/discussion/categories
+- from: /admin/dashboard
+  to: /admin/features/analytics/dashboard/highlights
+  note: Reports' "Back to dashboard" links here; /admin is Home.
 - from: /admin/api
   to: /admin/features/developers/api-keys/api-keys
 - from: /admin/api/keys

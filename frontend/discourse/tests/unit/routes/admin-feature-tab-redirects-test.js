@@ -2,11 +2,9 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { resetAdminRedirects } from "discourse/admin/lib/admin-redirects";
 import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
-import {
-  addAdminFeatureTab,
-  resetAdminFeatures,
-} from "discourse/lib/admin-ia-plugin-features";
+import PreloadStore from "discourse/lib/preload-store";
 
 const REDIRECTS = [
   "adminApiKeys.index",
@@ -117,11 +115,12 @@ const COVERED_PAGES = [
 ];
 
 // A route's info with its parents', as the router builds it.
-function routeInfo(name) {
+function routeInfo(name, params = {}) {
   const parent = name.includes(".") && name.slice(0, name.lastIndexOf("."));
   return {
     name,
-    params: {},
+    params,
+    paramNames: Object.keys(params),
     queryParams: {},
     parent: parent ? routeInfo(parent) : undefined,
   };
@@ -137,13 +136,43 @@ function tabExists([sectionId, itemId, tabId]) {
     ?.tabs.some((tab) => tab.id === tabId);
 }
 
+const settingsRoute = (parent) =>
+  `${parent}.${parent === "adminReports" ? "dashboardSettings" : "settings"}`;
+
 module("Unit | Route | admin feature tab redirects", function (hooks) {
   setupTest(hooks);
 
-  test("today's list pages open a feature tab that exists", function (assert) {
-    for (const name of REDIRECTS) {
-      const route = this.owner.lookup(`route:${name}`);
-      assert.true(tabExists(route.featureTab), name);
+  hooks.beforeEach(function () {
+    this.owner.setupRouter();
+  });
+
+  // Opens the route the way a link naming it does; returns where it went.
+  function open(owner, name, { params = {}, queryParams = {} } = {}) {
+    const route = owner.lookup(`route:${name}`);
+    const replaceWith = sinon.stub(route.router, "replaceWith");
+    route.beforeModel({ to: { ...routeInfo(name, params), queryParams } });
+    const target = replaceWith.firstCall?.args[0];
+    replaceWith.restore();
+    return target;
+  }
+
+  test("today's pages open a feature tab that exists", function (assert) {
+    const params = {
+      "adminUsersList.show": { filter: "new" },
+      "adminCustomizeEmailStyle.edit": { field_name: "css" },
+    };
+    const names = [
+      ...REDIRECTS,
+      ...COVERED_SETTINGS.map(settingsRoute),
+      ...COVERED_PAGES,
+    ];
+    for (const name of names) {
+      const redirecting =
+        this.owner.lookup(`route:${name}`) instanceof FeatureTabRedirectRoute
+          ? name
+          : name.slice(0, name.lastIndexOf("."));
+      const target = open(this.owner, redirecting, { params: params[name] });
+      assert.true(tabExists(tabOf(target ?? "")), name);
     }
   });
 
@@ -159,62 +188,25 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     }
   });
 
-  test("the URL's query string comes along", function (assert) {
-    const route = this.owner.lookup("route:adminApiKeys.index");
-    const replaceWith = sinon.stub(route.router, "replaceWith");
-
-    route.beforeModel({
-      to: { queryParams: { username: "bot", order: null } },
-    });
-
-    assert.deepEqual(replaceWith.firstCall.args, [
-      "/admin/features/developers/api-keys/api-keys?username=bot",
-    ]);
+  test("the query string comes along", function (assert) {
+    assert.strictEqual(
+      open(this.owner, "adminApiKeys.index", {
+        queryParams: { username: "bot", order: null },
+      }),
+      "/admin/features/developers/api-keys/api-keys?username=bot"
+    );
   });
 
   test("watched word actions open their tab", function (assert) {
-    const route = this.owner.lookup("route:adminWatchedWords.action");
-    const replaceWith = sinon.stub(route.router, "replaceWith");
-
-    route.beforeModel({
-      to: { params: { action_id: "require_approval" }, queryParams: {} },
+    const target = open(this.owner, "adminWatchedWords.action", {
+      params: { action_id: "require_approval" },
     });
 
-    assert.deepEqual(tabOf(replaceWith.firstCall.args[0]), [
+    assert.deepEqual(tabOf(target), [
       "moderation",
       "watched-words",
       "require-approval",
     ]);
-  });
-
-  test("settings pages open the tab that covers them", function (assert) {
-    for (const parent of COVERED_SETTINGS) {
-      const name = `${parent}.${parent === "adminReports" ? "dashboardSettings" : "settings"}`;
-      const route =
-        this.owner.lookup(`route:${parent}`) instanceof FeatureTabRedirectRoute
-          ? this.owner.lookup(`route:${parent}`)
-          : this.owner.lookup(`route:${name}`);
-      const replaceWith = sinon.stub(route.router, "replaceWith");
-
-      route.beforeModel({
-        to: { name, params: {}, queryParams: {}, parent: { name: parent } },
-      });
-
-      assert.true(tabExists(tabOf(replaceWith.firstCall.args[0])), name);
-      replaceWith.restore();
-    }
-  });
-
-  test("pages a tab renders open that tab", function (assert) {
-    for (const name of COVERED_PAGES) {
-      const route = this.owner.lookup(`route:${name}`);
-      const replaceWith = sinon.stub(route.router, "replaceWith");
-
-      route.beforeModel({ to: routeInfo(name) });
-
-      assert.true(tabExists(tabOf(replaceWith.firstCall.args[0])), name);
-      replaceWith.restore();
-    }
   });
 
   test("MCP server's lists open their own tabs", function (assert) {
@@ -224,64 +216,50 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       "adminConfig.mcp.clients.index": "oauth-clients",
     };
     for (const [name, tab] of Object.entries(tabs)) {
-      const route = this.owner.lookup(`route:${name}`);
-      const replaceWith = sinon.stub(route.router, "replaceWith");
-
-      route.beforeModel({ to: routeInfo(name) });
-
       assert.strictEqual(
-        replaceWith.firstCall.args[0],
+        open(this.owner, name),
         `/admin/features/developers/mcp-server/${tab}`,
         name
       );
-      replaceWith.restore();
     }
   });
 
-  test("a login provider's page opens its tab; a third-party one without a tab stays", function (assert) {
-    addAdminFeatureTab({
-      section: "login-and-authentication",
-      item: "single-sign-on",
-      tab: {
-        id: "openid-connect",
-        route: "adminConfig.login.plugin-tab",
-        routeModels: ["oidc"],
-      },
-    });
-    const route = this.owner.lookup("route:adminConfig.login.plugin-tab");
-    const replaceWith = sinon.stub(route.router, "replaceWith");
-    const to = (wildcard) => ({
-      ...routeInfo("adminConfig.login.plugin-tab"),
-      params: { wildcard },
-    });
-
-    route.beforeModel({ to: to("oidc") });
-    route.beforeModel({ to: to("saml") });
-
-    assert.deepEqual(replaceWith.args, [
-      [
-        "/admin/features/login-and-authentication/single-sign-on/openid-connect",
+  test("a login provider's page opens its tab; a third-party one the map doesn't list stays", function (assert) {
+    PreloadStore.store("adminFeatures", {
+      redirects: [
+        {
+          from: "/admin/config/login-and-authentication/oidc",
+          to: "/admin/features/login-and-authentication/single-sign-on/openid-connect",
+        },
       ],
-    ]);
-    resetAdminFeatures();
+    });
+    resetAdminRedirects();
+    const name = "adminConfig.login.plugin-tab";
+
+    assert.strictEqual(
+      open(this.owner, name, { params: { wildcard: "oidc" } }),
+      "/admin/features/login-and-authentication/single-sign-on/openid-connect"
+    );
+    assert.strictEqual(
+      open(this.owner, name, { params: { wildcard: "saml" } }),
+      undefined
+    );
+
+    PreloadStore.remove("adminFeatures");
+    resetAdminRedirects();
   });
 
   test("all categories open the Categories tab; a category type stays", function (assert) {
-    const route = this.owner.lookup(
-      "route:adminConfig.categoryManagement.type"
+    const name = "adminConfig.categoryManagement.type";
+
+    assert.strictEqual(
+      open(this.owner, name, { params: { category_type_id: "all" } }),
+      "/admin/features/spaces/discussion/categories"
     );
-    const replaceWith = sinon.stub(route.router, "replaceWith");
-    const to = (category_type_id) => ({
-      ...routeInfo("adminConfig.categoryManagement.type"),
-      params: { category_type_id },
-    });
-
-    route.beforeModel({ to: to("all") });
-    route.beforeModel({ to: to("support") });
-
-    assert.deepEqual(replaceWith.args, [
-      ["/admin/features/spaces/discussion/categories"],
-    ]);
+    assert.strictEqual(
+      open(this.owner, name, { params: { category_type_id: "support" } }),
+      undefined
+    );
   });
 
   test("links that carry a filter keep it in the tab", function (assert) {
@@ -304,7 +282,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       ],
       "adminUsersList.show": [
         { username: "bob" },
-        "/admin/features/members/users/all-users?username=bob&list=new",
+        "/admin/features/members/users/all-users?list=new&username=bob",
         { filter: "new" },
       ],
       "adminCustomizeEmailStyle.edit": [
@@ -320,13 +298,11 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     for (const [name, [queryParams, url, params = {}]] of Object.entries(
       links
     )) {
-      const route = this.owner.lookup(`route:${name}`);
-      const replaceWith = sinon.stub(route.router, "replaceWith");
-
-      route.beforeModel({ to: { ...routeInfo(name), queryParams, params } });
-
-      assert.strictEqual(replaceWith.firstCall.args[0], url, name);
-      replaceWith.restore();
+      assert.strictEqual(
+        open(this.owner, name, { params, queryParams }),
+        url,
+        name
+      );
     }
   });
 });

@@ -9,6 +9,13 @@ import {
 import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 import PreloadStore from "discourse/lib/preload-store";
 
+// Redirect routes whose page stays for the URLs the map doesn't list (a
+// third-party login provider, a category type).
+const STAYS_UNLESS_LISTED = [
+  "adminConfig.login.plugin-tab",
+  "adminConfig.categoryManagement.type",
+];
+
 // Admin URLs on main before the new navigation: every path of its admin
 // route map, with sample values for the segments that pick a page.
 const MAIN_ADMIN_URLS = [
@@ -242,9 +249,10 @@ module("Unit | Lib | admin-redirects", function (hooks) {
     const router = this.owner.lookup("service:router");
 
     for (const url of MAIN_ADMIN_URLS) {
-      const route = this.owner.lookup(`route:${router.recognize(url)?.name}`);
+      const name = router.recognize(url)?.name;
       const redirects =
-        route instanceof FeatureTabRedirectRoute && !route.ownPageOnly;
+        this.owner.lookup(`route:${name}`) instanceof FeatureTabRedirectRoute &&
+        !STAYS_UNLESS_LISTED.includes(name);
       const covered = redirects ? Boolean(adminRedirectTarget(url)) : true;
       assert.true(covered, url);
     }
