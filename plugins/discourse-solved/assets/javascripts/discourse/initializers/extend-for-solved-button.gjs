@@ -144,14 +144,16 @@ function customizePostMenu(api) {
 }
 
 function handleMessages(api) {
-  const callback = async (controller, message) => {
+  const callback = async (controller) => {
     const topic = controller.model;
 
     if (topic) {
-      setAcceptedSolutions(topic, message.accepted_answers);
+      await topic.reload();
+      setAcceptedSolutions(topic, topic.accepted_answers);
     }
   };
 
+  api.registerCustomPostMessageCallback("solved_changed", callback);
   api.registerCustomPostMessageCallback("accepted_solution", callback);
   api.registerCustomPostMessageCallback("unaccepted_solution", callback);
 
