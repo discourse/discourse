@@ -101,7 +101,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert
       .dom(".--admin-feature-stub")
       .includesText(i18n("admin.new_navigation.tab.coming_soon"))
-      .includesText("Invite");
+      .doesNotIncludeText("Invite", "the header already describes it");
     assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 

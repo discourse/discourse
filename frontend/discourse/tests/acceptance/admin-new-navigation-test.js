@@ -540,6 +540,13 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.dom(".admin-feature-item__tab").exists({ count: 3 });
   });
 
+  test("a group with no features says so", async function (assert) {
+    await visit("/admin/features/monetization");
+
+    assert.dom(".--admin-feature-section-empty").exists();
+    assert.dom(".admin-feature-card").doesNotExist();
+  });
+
   test("shortcut tiles go to the canonical item", async function (assert) {
     addAdminFeature(translationShortcut());
     await visit("/admin/features/ai");

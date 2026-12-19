@@ -7977,6 +7977,8 @@ en:
           title: "All features"
           filter_placeholder: "Filter features or tabs"
           no_results: "No features match."
+          empty_section: "Nothing here yet"
+          empty_section_body: "The features in this group come from plugins, and none of them are installed."
         card:
           new: "New"
           ai: "AI"
@@ -7990,6 +7992,7 @@ en:
         tab:
           manage: "Manage %{name}"
           coming_soon: "Coming soon"
+          coming_soon_body: "This page is planned for the new admin but isn't built yet."
           not_allowed: "You don't have access to this page."
           advanced:
             one: "See its %{count} setting in All settings"

@@ -1,6 +1,7 @@
 import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favorite";
 import AdminFeatureSectionGrid from "discourse/admin/components/admin-feature-section-grid";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
 
@@ -22,6 +23,18 @@ export default <template>
   </DPageHeader>
 
   <div class="admin-features --section">
-    <AdminFeatureSectionGrid @items={{@model.items}} @sectionId={{@model.id}} />
+    {{#if @model.items.length}}
+      <AdminFeatureSectionGrid
+        @items={{@model.items}}
+        @sectionId={{@model.id}}
+      />
+    {{else}}
+      <DEmptyState
+        @body={{i18n "admin.new_navigation.features.empty_section_body"}}
+        @icon={{@model.icon}}
+        @identifier="admin-feature-section-empty"
+        @title={{i18n "admin.new_navigation.features.empty_section"}}
+      />
+    {{/if}}
   </div>
 </template>

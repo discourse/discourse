@@ -102,7 +102,7 @@ export default class AdminFeatureTab extends Component {
 
       {{#if @tab.stub}}
         <DEmptyState
-          @body={{@item.description}}
+          @body={{i18n "admin.new_navigation.tab.coming_soon_body"}}
           @icon={{@item.icon}}
           @identifier="admin-feature-stub"
           @title={{i18n "admin.new_navigation.tab.coming_soon"}}
