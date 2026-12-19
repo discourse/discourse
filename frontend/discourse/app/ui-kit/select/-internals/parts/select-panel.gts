@@ -319,6 +319,21 @@ export default class SelectPanel<State> extends Component<
     return this.args.observeRow ?? observeNothing;
   }
 
+  /**
+   * The options' tabindex while the field drives the highlight. Keep it even though most browsers
+   * behave the same without it: Firefox gives assistive technology an option's states as they were
+   * when it rendered, so an option `aria-activedescendant` reaches later is never focusable there.
+   * A screen reader then says no selected or not selected state while arrowing, and the current
+   * value can't be told apart. A negative tabindex makes every option focusable from the start
+   * without a tab stop, and a press on an option still keeps focus in the field. Roving focus sets
+   * its own.
+   *
+   * @returns `"-1"` while the field drives the highlight, else nothing.
+   */
+  get optionTabIndex(): "-1" | undefined {
+    return this.args.presenter.usesActiveRoving ? "-1" : undefined;
+  }
+
   <template>
     {{yield to="field"}}
     {{#if @limitMessage}}
@@ -600,6 +615,7 @@ export default class SelectPanel<State> extends Component<
                           data-index={{row.index}}
                           data-logical-index={{option.logicalIndex}}
                           data-option-key={{option.key}}
+                          tabindex={{this.optionTabIndex}}
                           @active={{eq
                             option.key
                             @host.listbox.activeOptionKey
