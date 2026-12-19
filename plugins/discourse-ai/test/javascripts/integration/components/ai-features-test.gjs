@@ -472,4 +472,17 @@ module("Integration | Component | AiFeatures", function (hooks) {
       .dom('[data-feature-name="emotion"]')
       .exists("matches the dedicated model identifier");
   });
+
+  test("in a feature tab, leaves naming the page to the feature", async function (assert) {
+    const features = aiFeaturesPayload({ id: 1, name: "GPT-5" }).ai_features;
+
+    await render(
+      <template>
+        <AiFeatures @embedded={{true}} @features={{features}} />
+      </template>
+    );
+
+    assert.dom(".ai-features .d-page-subheader").doesNotExist();
+    assert.dom(".ai-features-module-row").exists();
+  });
 });

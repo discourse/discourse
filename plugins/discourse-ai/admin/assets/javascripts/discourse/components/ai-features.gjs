@@ -190,15 +190,21 @@ export default class AiFeatures extends Component {
   }
 
   <template>
-    <DBreadcrumbsItem
-      @label={{i18n "discourse_ai.features.short_title"}}
-      @path="/admin/plugins/{{this.adminPluginNavManager.currentPlugin.name}}/ai-features"
-    />
-    <section class="ai-features admin-detail">
-      <DPageSubheader
-        @descriptionLabel={{i18n "discourse_ai.features.description"}}
-        @titleLabel={{i18n "discourse_ai.features.short_title"}}
+    {{! @embedded: in a feature tab (AI › Overview), whose header and
+        breadcrumbs already name the page. }}
+    {{#unless @embedded}}
+      <DBreadcrumbsItem
+        @label={{i18n "discourse_ai.features.short_title"}}
+        @path="/admin/plugins/{{this.adminPluginNavManager.currentPlugin.name}}/ai-features"
       />
+    {{/unless}}
+    <section class="ai-features admin-detail">
+      {{#unless @embedded}}
+        <DPageSubheader
+          @descriptionLabel={{i18n "discourse_ai.features.description"}}
+          @titleLabel={{i18n "discourse_ai.features.short_title"}}
+        />
+      {{/unless}}
 
       <AiDefaultLlmSelector @onChange={{this.refreshFeatures}} />
 
