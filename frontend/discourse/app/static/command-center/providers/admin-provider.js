@@ -78,6 +78,10 @@ function featureIndex(context) {
   return context?.sessionCache?.get("adminFeatureIndex");
 }
 
+export function hasAdminFeatureIndex(context) {
+  return Boolean(featureIndex(context));
+}
+
 function formatSettings(settings, context) {
   if (newNavigation(context)) {
     const settingTitles = featureIndex(context)?.settingTitles;
