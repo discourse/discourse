@@ -34,6 +34,23 @@ module("Integration | Component | AdminFeatureTagGroups", function (hooks) {
       .hasText(i18n("tagging.groups.new_title"));
   });
 
+  // parity: tag-groups.empty-state
+  test("without tag groups, says what they are for", async function (assert) {
+    pretender.get("/tag_groups", () => response({ tag_groups: [] }));
+    await render(<template><AdminFeatureTagGroups /></template>);
+
+    assert.dom(".tag-groups-sidebar").doesNotExist();
+    assert
+      .dom(".admin-feature-tag-groups__empty [data-test-title]")
+      .hasText(i18n("tagging.groups.about_heading_empty"));
+
+    await click(".d-page-subheader__actions .admin-feature-tag-groups__new");
+    assert.dom(".admin-feature-tag-groups__empty").doesNotExist();
+    assert
+      .dom(".tag-group-content h3")
+      .hasText(i18n("tagging.groups.new_title"));
+  });
+
   test("says when tagging is off", async function (assert) {
     this.siteSettings.tagging_enabled = false;
     await render(<template><AdminFeatureTagGroups /></template>);

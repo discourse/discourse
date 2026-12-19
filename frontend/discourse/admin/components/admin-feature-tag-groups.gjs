@@ -5,11 +5,13 @@ import TagGroupsForm from "discourse/components/tag-groups-form";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
-// Spike: Talk together › Discussion › Tags edits tag groups in the tab, as
-// today's /tag_groups page does: the list, and the picked group's form.
+// Spike: Spaces › Discussion › Tags edits tag groups in the tab, as today's
+// /tag_groups page does: the list (or what tag groups are for, before the
+// first one), and the picked group's form; New group is the page's action.
 export default class AdminFeatureTagGroups extends Component {
   @service siteSettings;
   @service store;
@@ -69,20 +71,30 @@ export default class AdminFeatureTagGroups extends Component {
     <div class="admin-feature-tag-groups tag-groups-container">
       {{#if this.siteSettings.tagging_enabled}}
         <DConditionalLoadingSpinner @condition={{eq this.tagGroups null}}>
-          <div class="tag-groups-sidebar content-list">
-            <ul>
-              {{#each this.tagGroups as |tagGroup|}}
-                <li>
-                  <DButton
-                    class="btn-transparent admin-feature-tag-groups__group
-                      {{if (eq tagGroup this.selected) '--active'}}"
-                    @action={{fn this.select tagGroup}}
-                    @translatedLabel={{tagGroup.name}}
-                  />
-                </li>
-              {{/each}}
-            </ul>
-          </div>
+          {{#if this.tagGroups.length}}
+            <div class="tag-groups-sidebar content-list">
+              <ul>
+                {{#each this.tagGroups as |tagGroup|}}
+                  <li>
+                    <DButton
+                      class="btn-transparent admin-feature-tag-groups__group
+                        {{if (eq tagGroup this.selected) '--active'}}"
+                      @action={{fn this.select tagGroup}}
+                      @translatedLabel={{tagGroup.name}}
+                    />
+                  </li>
+                {{/each}}
+              </ul>
+            </div>
+          {{else}}{{#unless this.selected}}
+              <DEmptyState
+                class="admin-feature-tag-groups__empty"
+                @body={{i18n "tagging.groups.about_description"}}
+                @icon="tags"
+                @identifier="admin-tag-groups-empty"
+                @title={{i18n "tagging.groups.about_heading_empty"}}
+              />
+            {{/unless}}{{/if}}
 
           {{#if this.selected}}
             <div class="tag-group-content">
