@@ -5,6 +5,9 @@ module DiscourseEvents
     requires_login except: %i[index]
 
     rescue_from Events::Invitee::EventFullError, with: :render_event_full
+    rescue_from Events::Registration::InvalidSubmission do |error|
+      render_json_error(error.message, 422)
+    end
 
     def index
       DiscourseEvents::Events::ListInvitees.call(
@@ -33,6 +36,7 @@ module DiscourseEvents
           recurring: params.dig(:invitee, :recurring) || false,
           event_id: params[:event_id],
           invitee_id: params[:invitee_id],
+          registration: params.dig(:invitee, :registration),
         },
         guardian:,
       ) do
@@ -54,6 +58,7 @@ module DiscourseEvents
           status: params[:invitee][:status],
           recurring: params[:invitee][:recurring] || false,
           user_id: params[:invitee][:user_id],
+          registration: params.dig(:invitee, :registration),
           event_id: params[:event_id],
         },
         guardian:,
@@ -66,13 +71,6 @@ module DiscourseEvents
         on_model_not_found(:event) { raise Discourse::NotFound }
         on_model_not_found(:user) { raise Discourse::NotFound }
         on_failed_contract { raise Discourse::InvalidParameters }
-        on_model_not_found(:invitee) do |result|
-          if result.exception.is_a?(Events::Invitee::EventFullError)
-            render_event_full
-          else
-            render(json: failed_json, status: :unprocessable_entity)
-          end
-        end
         on_failure { render(json: failed_json, status: :unprocessable_entity) }
       end
     end

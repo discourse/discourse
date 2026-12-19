@@ -131,6 +131,7 @@
   .composer-event__url,
   .composer-event__recording,
   .composer-event__attendees,
+  .event-registration-picker,
   .composer-event__reminder,
   .composer-event__livestream {
     position: relative;
@@ -272,6 +273,10 @@
     textarea,
     input {
       background: var(--primary-very-low);
+    }
+
+    .event-registration-picker__select {
+      --token-color-background-input: var(--primary-very-low);
     }
   }
 }

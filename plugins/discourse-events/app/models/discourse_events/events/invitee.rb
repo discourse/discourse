@@ -29,7 +29,10 @@ module DiscourseEvents
             end
 
       before_save :clear_recurring_unless_going
+      after_update :withdraw_registrations,
+                   if: -> { saved_change_to_status?(from: self.class.statuses[:going]) }
       after_destroy :reset_topic_tracking!
+      after_destroy :withdraw_registrations, if: :going?
       after_commit :sync_chat_channel_members
 
       def self.statuses
@@ -40,6 +43,7 @@ module DiscourseEvents
         status = status.to_sym
         event = Event.find(post_id)
 
+        # Isolate a duplicate RSVP from the transaction recording attendance.
         invitee =
           event.with_lock(requires_new: true) do
             if status == :going && event.at_capacity?
@@ -52,11 +56,12 @@ module DiscourseEvents
             create!(post_id:, user_id:, status: statuses[status], recurring:)
           end
 
-        invitee.publish_attendance_change!(acting_user:)
+        ActiveRecord.after_all_transactions_commit do
+          invitee.publish_attendance_change!(acting_user:)
+        end
         invitee
       rescue ActiveRecord::RecordNotUnique
-        # multiple attendances may be created concurrently — return the winning row
-        find_by(post_id:, user_id:)
+        find_by!(post_id:, user_id:)
       end
 
       def update_attendance!(status, recurring: false, acting_user: nil)
@@ -70,7 +75,7 @@ module DiscourseEvents
           update!(status: self.class.statuses[status], recurring:)
         end
 
-        publish_attendance_change!(acting_user:)
+        ActiveRecord.after_all_transactions_commit { publish_attendance_change!(acting_user:) }
         self
       end
 
@@ -150,6 +155,10 @@ module DiscourseEvents
           topic.id,
           notification_level: TopicUser.notification_levels[tracking],
         )
+      end
+
+      def withdraw_registrations
+        Registration.withdraw!(event:, user_id:)
       end
 
       def clear_recurring_unless_going

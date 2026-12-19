@@ -1,11 +1,12 @@
 import { getOwner } from "@ember/owner";
 import { trackedObject } from "@ember/reactive/collections";
-import { render, settled } from "@ember/test-helpers";
+import { click, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import LivestreamZoomPage from "discourse/plugins/discourse-events/discourse/components/livestream/zoom-page";
+import DiscoursePostEventEvent from "discourse/plugins/discourse-events/discourse/models/discourse-post-event-event";
 
 const FALLBACK_SELECTOR = ".discourse-calendar-livestream-zoom-page__fallback";
 const FRAME_SELECTOR = ".discourse-calendar-livestream-zoom-page__frame";
@@ -67,8 +68,7 @@ function stubMessageBus(context) {
 
 function stubEventApi(context) {
   const api = {
-    joinEvent: sinon.fake.resolves(),
-    updateEventAttendance: sinon.fake.resolves(),
+    rsvp: sinon.fake.resolves(true),
   };
 
   const owner = getOwner(context);
@@ -118,6 +118,93 @@ module("Integration | Component | LivestreamZoomPage", function (hooks) {
         ],
       },
     };
+  });
+
+  test("a direct visit waits for registration before loading Zoom or chat", async function (assert) {
+    const event = this.topic.postStream.posts[0].event;
+    event.can_update_attendance = true;
+    event.zoom_registration_required = true;
+    delete event.livestream_url;
+    this.eventApi.rsvp = sinon.stub().resolves(false);
+    this.eventApi.event = sinon.fake.resolves(
+      DiscoursePostEventEvent.create({
+        ...event,
+        location: "https://us06web.zoom.us/j/123456789",
+        watching_invitee: { id: 5, status: "going" },
+        zoom_registration_required: false,
+      })
+    );
+
+    await render(
+      <template><LivestreamZoomPage @topic={{this.topic}} /></template>
+    );
+    assert.dom(FRAME_SELECTOR).doesNotExist("Zoom is withheld");
+    assert.dom(CHAT_SELECTOR).doesNotExist("chat is withheld");
+    assert.true(this.eventApi.rsvp.notCalled, "no automatic registration");
+    await click(`${FALLBACK_SELECTOR} .btn-primary`);
+    assert
+      .dom(FRAME_SELECTOR)
+      .doesNotExist("cancelling keeps the frame closed");
+
+    this.eventApi.rsvp.resolves(true);
+    await click(`${FALLBACK_SELECTOR} .btn-primary`);
+    assert.dom(FRAME_SELECTOR).exists("Zoom loads after registration");
+    assert.dom(CHAT_SELECTOR).exists("chat is available");
+  });
+
+  test("guests cannot skip registration on a direct visit", async function (assert) {
+    getOwner(this).unregister("service:current-user");
+    const event = this.topic.postStream.posts[0].event;
+    event.allow_anonymous_livestream = true;
+    event.zoom_registration_required = true;
+    event.livestream_chat_channel_id = 9;
+
+    await render(
+      <template><LivestreamZoomPage @topic={{this.topic}} /></template>
+    );
+
+    assert.dom(FRAME_SELECTOR).doesNotExist();
+    assert.dom(CHAT_SELECTOR).doesNotExist();
+    assert
+      .dom(`${FALLBACK_SELECTOR} .btn-primary`)
+      .hasText("Log in to register");
+  });
+
+  test("registration unlocks an external join link when the Zoom SDK is disabled", async function (assert) {
+    this.siteSettings.livestream_zoom_enabled = false;
+    const event = this.topic.postStream.posts[0].event;
+    const invitation = event.livestream_url;
+    delete event.livestream_url;
+    event.can_update_attendance = true;
+    event.is_zoom_livestream = false;
+    event.zoom_registration_required = true;
+    this.eventApi.event = sinon.fake.resolves(
+      DiscoursePostEventEvent.create({
+        ...event,
+        location: "/t/-/1/zoom",
+        livestream_url: invitation,
+        zoom_registration_required: false,
+        watching_invitee: { id: 5, status: "going" },
+      })
+    );
+
+    await render(
+      <template><LivestreamZoomPage @topic={{this.topic}} /></template>
+    );
+    assert.dom(FRAME_SELECTOR).doesNotExist("no frame before registration");
+    assert
+      .dom(`a[href="${invitation}"]`)
+      .doesNotExist("the invitation is private");
+
+    await click(`${FALLBACK_SELECTOR} .btn-primary`);
+    assert.dom(FRAME_SELECTOR).doesNotExist("the disabled SDK is never loaded");
+    assert
+      .dom("a.btn-primary")
+      .hasAttribute(
+        "href",
+        invitation,
+        "the registered attendee can join externally"
+      );
   });
 
   test("hands the meeting a frame of its own to run in", async function (assert) {
@@ -188,7 +275,7 @@ module("Integration | Component | LivestreamZoomPage", function (hooks) {
     );
 
     assert.true(
-      this.eventApi.joinEvent.calledWithMatch(sinon.match.any, {
+      this.eventApi.rsvp.calledWithMatch(sinon.match.any, {
         status: "going",
       }),
       "the user is entered into the event on the way in"
@@ -204,8 +291,7 @@ module("Integration | Component | LivestreamZoomPage", function (hooks) {
       <template><LivestreamZoomPage @topic={{this.topic}} /></template>
     );
 
-    assert.false(this.eventApi.joinEvent.called, "no answer is overwritten");
-    assert.false(this.eventApi.updateEventAttendance.called);
+    assert.false(this.eventApi.rsvp.called, "no answer is overwritten");
   });
 
   test("answers once, however often the post changes underneath it", async function (assert) {
@@ -222,7 +308,7 @@ module("Integration | Component | LivestreamZoomPage", function (hooks) {
     post.event = { ...event };
     await settled();
 
-    assert.strictEqual(this.eventApi.joinEvent.callCount, 1);
+    assert.strictEqual(this.eventApi.rsvp.callCount, 1);
   });
 
   test("does not answer for a user the event will not take one from", async function (assert) {
@@ -230,6 +316,6 @@ module("Integration | Component | LivestreamZoomPage", function (hooks) {
       <template><LivestreamZoomPage @topic={{this.topic}} /></template>
     );
 
-    assert.false(this.eventApi.joinEvent.called);
+    assert.false(this.eventApi.rsvp.called);
   });
 });

@@ -1,5 +1,7 @@
 import { camelize } from "@ember/string";
+import { getAbsoluteURL } from "discourse/lib/get-url";
 import { buildBBCodeAttrs, parseBBCodeTag } from "discourse/lib/text";
+import { ACCOUNT_ONLY, accountOnlyForm } from "./registration-forms.js";
 
 let lastSetting;
 let lastHosts;
@@ -43,6 +45,11 @@ function allowedHosts(setting) {
   return lastHosts;
 }
 
+function isZoomTopicUrl(url) {
+  const path = url?.match(/\/t\/-\/\d+\/zoom$/)?.[0];
+  return !!path && url === getAbsoluteURL(path);
+}
+
 // Mirrors DiscourseCalendar::Livestream::AllowedHosts on the server, down to
 // canonicalizing the URL rather than pattern-matching it: a location the editor
 // presents as a livestream must be one the save path still recognizes, or the
@@ -50,6 +57,10 @@ function allowedHosts(setting) {
 // hosts routinely use them (us06web.zoom.us, www.youtube.com); a host that merely
 // ends in an allowed name is not, since the match is anchored to a label boundary.
 export function isLivestreamUrl(url, siteSettings) {
+  if (isZoomTopicUrl(url)) {
+    return true;
+  }
+
   const hosts = allowedHosts(siteSettings?.livestream_allowed_hosts);
   if (!hosts.length) {
     return false;
@@ -70,6 +81,27 @@ export function isLivestreamUrl(url, siteSettings) {
 // counts as absent, matching what `buildParams` serializes.
 export function livestreamSource(location, url) {
   return location?.trim() ? location : url;
+}
+
+// Match ZoomUrlParser before the event has been saved and classified by the server.
+export function zoomRequiresRegistration(
+  event,
+  formId = event.registrationFormId
+) {
+  if (!formId || event.status === "standalone") {
+    return false;
+  }
+
+  const source = livestreamSource(event.location, event.url);
+  if (isZoomTopicUrl(source)) {
+    return true;
+  }
+
+  if (!/(^|\.)zoom\.us$/.test(canonicalHost(source))) {
+    return false;
+  }
+
+  return /\/(j|w|wc)\/\d+(?:\/|$)/.test(new URL(source).pathname);
 }
 
 // Mirrors `Event#expired?` on the server.
@@ -326,6 +358,18 @@ export function buildParams(startsAt, endsAt, event, siteSettings) {
     params.allowedGroups = (event.rawInvitees || []).join(",");
   }
 
+  if (event.registrationFormId && event.status !== "standalone") {
+    params.registrationFormId = String(event.registrationFormId);
+    if (event.registrationNotify === false) {
+      params.registrationNotify = "false";
+    }
+  } else if (
+    event.registrationForm?.builtin === ACCOUNT_ONLY &&
+    event.status !== "standalone"
+  ) {
+    params.registrationForm = ACCOUNT_ONLY;
+  }
+
   const hosts = (event.hosts || [])
     .map((host) => (typeof host === "string" ? host : host?.username))
     .filter(Boolean);
@@ -467,6 +511,9 @@ export function defaultEventState() {
     closed: false,
     customFields: {},
     hosts: null,
+    registrationForm: null,
+    registrationFormId: null,
+    registrationNotify: true,
   };
 }
 
@@ -509,6 +556,12 @@ export function parseEventAttrs(
     closed: attrs.closed === "true",
     customFields,
     hosts: attrs.hosts || null,
+    registrationForm:
+      attrs.registrationForm === ACCOUNT_ONLY ? accountOnlyForm() : null,
+    registrationFormId: attrs.registrationFormId
+      ? Number(attrs.registrationFormId)
+      : null,
+    registrationNotify: attrs.registrationNotify !== "false",
   };
 }
 
@@ -534,6 +587,9 @@ export function stateToEventInput(state) {
     reminders: state.reminders,
     imageUpload: state.image ? { url: state.image } : null,
     customFields: state.customFields,
+    registrationForm: state.registrationForm,
+    registrationFormId: state.registrationFormId,
+    registrationNotify: state.registrationNotify,
     hosts: state.hosts ? state.hosts.split(",") : [],
   };
 }

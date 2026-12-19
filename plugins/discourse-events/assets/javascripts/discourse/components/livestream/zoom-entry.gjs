@@ -7,6 +7,7 @@ import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 import {
   shouldIgnoreZoomTimeframe,
+  usesExternalZoom,
   zoomRouteOptions,
 } from "../../lib/livestream-utils.js";
 import promptAnonymousLivestreamJoin from "../../lib/prompt-anonymous-livestream-join.js";
@@ -22,10 +23,15 @@ export default class LivestreamZoomEntry extends Component {
 
   get shouldRender() {
     return (
-      this.siteSettings.livestream_zoom_enabled &&
-      this.args.event.livestreamChatChannelId &&
+      (usesExternalZoom(this.args.event) ||
+        (this.siteSettings.livestream_zoom_enabled &&
+          this.args.event.livestreamChatChannelId)) &&
       !this.args.event.pastEventTimeframe
     );
+  }
+
+  get externalZoomUrl() {
+    return usesExternalZoom(this.args.event) && this.args.event.livestreamUrl;
   }
 
   get canJoinNow() {
@@ -43,6 +49,10 @@ export default class LivestreamZoomEntry extends Component {
   get joinHref() {
     if (!this.canJoinNow || !this.currentUser) {
       return null;
+    }
+
+    if (this.externalZoomUrl) {
+      return this.externalZoomUrl;
     }
 
     return this.router.urlFor(
@@ -65,7 +75,7 @@ export default class LivestreamZoomEntry extends Component {
       return;
     }
 
-    if (wantsNewWindow(event)) {
+    if (this.externalZoomUrl || wantsNewWindow(event)) {
       return;
     }
 
@@ -91,9 +101,11 @@ export default class LivestreamZoomEntry extends Component {
             {{on "click" this.joinZoom}}
           />
 
-          <p class="discourse-calendar-livestream-zoom-entry__waiting">
-            {{i18n "discourse_events.livestream.zoom.too_early"}}
-          </p>
+          {{#unless this.canJoinNow}}
+            <p class="discourse-calendar-livestream-zoom-entry__waiting">
+              {{i18n "discourse_events.livestream.zoom.too_early"}}
+            </p>
+          {{/unless}}
         </div>
       </div>
     {{/if}}

@@ -40,6 +40,7 @@ module("Integration | Component | LivestreamZoomEntry", function (hooks) {
 
     assert.dom(JOIN_BUTTON_SELECTOR).hasTagName("a");
     assert.dom(JOIN_BUTTON_SELECTOR).hasText("Join Zoom");
+    assert.dom(WAITING_SELECTOR).doesNotExist("the webinar is open");
     assert
       .dom(JOIN_BUTTON_SELECTOR)
       .hasAttribute(

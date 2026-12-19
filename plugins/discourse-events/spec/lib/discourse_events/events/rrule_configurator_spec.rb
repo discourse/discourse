@@ -147,15 +147,15 @@ describe DiscourseEvents::Events::RRuleConfigurator do
     end
 
     context "with a recurrence_until date" do
-      it "adds the UNTIL parameter to the rule" do
-        recurrence_until = Time.utc(2021, 8, 12, 16, 32)
+      it "expresses the cutoff in UTC for a zoned event" do
+        recurrence_until = Time.new(2021, 8, 12, 12, 32, 0, "-04:00")
         rule =
           DiscourseEvents::Events::RRuleConfigurator.rule(
             recurrence: "every_day",
             starts_at: time,
             recurrence_until:,
           )
-        expect(rule).to eq("FREQ=DAILY;UNTIL=20210812T163200")
+        expect(rule).to eq("FREQ=DAILY;UNTIL=20210812T163200Z")
       end
     end
   end

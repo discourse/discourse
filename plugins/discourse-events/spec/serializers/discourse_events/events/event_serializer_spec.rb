@@ -360,6 +360,40 @@ describe DiscourseEvents::Events::EventSerializer do
         expect(json[:event][:livestream_url]).to eq(zoom_url)
       end
 
+      it "withholds the Zoom link until the viewer registers" do
+        attendee = Fabricate(:user)
+        zoom_event.update!(
+          allow_anonymous_livestream: true,
+          url: zoom_url,
+          registration_form: {
+            title: "Registration",
+            fields: [{ id: "team", type: "text", label: "Team", required: false }],
+          },
+        )
+
+        [Guardian.new, attendee.guardian].each do |scope|
+          data = described_class.new(zoom_event, scope:, root: false).as_json
+          expect(data).to include(is_zoom_livestream: true, zoom_registration_required: true)
+          expect(data.values).not_to include(zoom_url)
+          expect(data).not_to have_key(:location_html)
+        end
+
+        Fabricate(
+          :invitee,
+          event: zoom_event,
+          user: attendee,
+          status: DiscourseEvents::Events::Invitee.statuses[:going],
+        )
+        Fabricate(
+          :event_registration,
+          event: zoom_event,
+          member: attendee,
+          definition: zoom_event.registration_form,
+        )
+        data = described_class.new(zoom_event, scope: attendee.guardian, root: false).as_json
+        expect(data).to include(zoom_registration_required: false, livestream_url: zoom_url)
+      end
+
       it "omits the onebox, since the Zoom entry component renders instead" do
         zoom_event.update_columns(
           livestream_onebox: "<aside>stored</aside>",

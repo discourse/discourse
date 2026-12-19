@@ -108,6 +108,10 @@ class TopicViewDetailsSerializer < ApplicationSerializer
     scope.can_move_posts?(object.topic)
   end
 
+  def include_can_split_merge_topic?
+    scope.can_split_merge_topic?(object.topic)
+  end
+
   def include_can_delete?
     scope.can_delete?(object.topic)
   end
@@ -170,7 +174,6 @@ class TopicViewDetailsSerializer < ApplicationSerializer
   end
   alias include_can_close_topic? can_perform_action_available_to_group_moderators?
   alias include_can_archive_topic? can_perform_action_available_to_group_moderators?
-  alias include_can_split_merge_topic? can_perform_action_available_to_group_moderators?
   alias include_can_edit_staff_notes? can_perform_action_available_to_group_moderators?
   alias include_can_moderate_category? can_perform_action_available_to_group_moderators?
 

@@ -1,7 +1,10 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
-import { eventHasLivestream } from "../../lib/livestream-utils.js";
+import {
+  eventHasLivestream,
+  usesExternalZoom,
+} from "../../lib/livestream-utils.js";
 import LivestreamZoomEntry from "../livestream/zoom-entry.gjs";
 import OneboxEmbed from "./onebox-embed.gjs";
 
@@ -18,10 +21,11 @@ export default class Livestream extends Component {
     );
   }
 
-  get isZoomLivestream() {
+  get showZoomEntry() {
     return (
-      this.siteSettings.livestream_zoom_enabled &&
-      this.args.event?.isZoomLivestream
+      usesExternalZoom(this.args.event) ||
+      (this.siteSettings.livestream_zoom_enabled &&
+        this.args.event?.isZoomLivestream)
     );
   }
 
@@ -32,7 +36,7 @@ export default class Livestream extends Component {
   <template>
     {{#if this.show}}
       <section class="event__section event-livestream">
-        {{#if this.isZoomLivestream}}
+        {{#if this.showZoomEntry}}
           <LivestreamZoomEntry @event={{@event}} />
         {{else if this.hasLivestreamOnebox}}
           <OneboxEmbed @html={{@event.livestreamOnebox}} @post={{@post}} />

@@ -28,7 +28,7 @@ module DiscourseEvents
       raise Discourse::NotFound if !event
       raise Discourse::NotFound if guardian.anonymous? && !guardian.can_see_livestream_event?(event)
 
-      ensure_logged_in if !event.allow_anonymous_livestream?
+      deny_zoom_access unless guardian.can_join_zoom_livestream?(event)
 
       # The page is served outside the app, so it has none of the site's colors
       # to hand. Only the one the button is built from is needed.
@@ -61,7 +61,7 @@ module DiscourseEvents
 
         on_model_not_found(:topic) { raise Discourse::NotFound }
         on_failed_policy(:can_see_topic) { raise Discourse::NotFound }
-        on_failed_policy(:can_join_event) { ensure_logged_in }
+        on_failed_policy(:can_join_event) { deny_zoom_access }
         on_failed_contract { raise Discourse::InvalidParameters }
         on_failure { raise Discourse::NotFound }
       end
@@ -91,6 +91,11 @@ module DiscourseEvents
     end
 
     private
+
+    def deny_zoom_access
+      ensure_logged_in
+      raise Discourse::InvalidAccess
+    end
 
     def frame_base_path
       "#{Discourse.base_path}/discourse-calendar/livestream/zoom"

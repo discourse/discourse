@@ -1,11 +1,22 @@
 import { getOwner } from "@ember/owner";
-import { click, fillIn, render } from "@ember/test-helpers";
+import {
+  click,
+  fillIn,
+  find,
+  render,
+  settled,
+  triggerKeyEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import { settledAfterFrame } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import PostEventBuilder from "discourse/plugins/discourse-events/discourse/components/modal/post-event-builder";
 import DiscoursePostEventEvent from "discourse/plugins/discourse-events/discourse/models/discourse-post-event-event";
+
+const registrationField = '[data-name="registrationForm"]';
 
 function eventWith(attrs = {}) {
   return DiscoursePostEventEvent.create({
@@ -57,6 +68,160 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
     getOwner(this).register("service:current-user", this.user, {
       instantiate: false,
     });
+  });
+
+  test("hides form creation and management from members outside the event creation groups", async function (assert) {
+    this.user.setProperties({
+      admin: false,
+      can_create_discourse_post_event: false,
+    });
+    this.siteSettings.discourse_post_event_enabled = true;
+    await renderAdvanced(eventWith());
+    const control = find(registrationField + " select");
+    assert.dom(registrationField).hasClass("--full");
+    assert.dom(control).hasClass("form-kit__control-select");
+    assert
+      .dom(registrationField + " label")
+      .includesText("Registration form")
+      .hasAttribute("for", control.id);
+    assert.dom(".event-registration-picker__sizer").doesNotExist();
+    assert.dom(registrationField + ' option[value="create"]').doesNotExist();
+    assert.dom(registrationField + ' option[value="manage"]').doesNotExist();
+  });
+
+  test("offers Create new and Manage my forms to members who can create events", async function (assert) {
+    this.user.setProperties({
+      admin: false,
+      can_create_discourse_post_event: true,
+    });
+    this.siteSettings.discourse_post_event_enabled = true;
+    await renderAdvanced(eventWith());
+    assert
+      .dom(registrationField + ' option[value="create"]')
+      .hasText("Create new");
+    assert
+      .dom(registrationField + ' option[value="manage"]')
+      .hasText("Manage my forms");
+  });
+
+  test("selects a form created in another tab and previews it without leaving the event", async function (assert) {
+    const event = eventWith();
+    let forms = [];
+    pretender.get("/discourse-post-event/registration-forms.json", () =>
+      response({ registration_forms: forms })
+    );
+    pretender.get("/discourse-post-event/registration-forms/3.json", () =>
+      response({
+        id: 3,
+        definition: {
+          title: "Workshop signup",
+          fields: [
+            { id: "team", label: "Team", required: false, type: "text" },
+          ],
+        },
+      })
+    );
+    await renderAdvanced(event);
+    await fillIn('[data-name="location"] input', "Room 4");
+    assert.dom(registrationField + ' option[value="create"]').exists();
+    forms = [{ id: 3, title: "Workshop signup" }];
+    window.dispatchEvent(new Event("focus"));
+    await settled();
+    await formKit().field("registrationForm").select("3");
+    assert
+      .dom(registrationField + " select")
+      .hasAttribute(
+        "aria-describedby",
+        find(registrationField + " .form-kit__container-help-text").id
+      );
+    assert.dom(registrationField + " .btn-link").hasText("Preview");
+    await click(registrationField + " .btn-link");
+    assert.dom(".event-registration h1").hasText("Event registration");
+    assert
+      .dom('.event-registration [data-name="team"] label')
+      .includesText("Team");
+    await click(".event-registration .modal-close");
+    assert.dom(registrationField + " select").hasValue("3");
+    assert.dom('[data-name="location"] input').hasValue("Room 4");
+    assert.strictEqual(event.registrationFormId, undefined);
+    await click(".btn-primary");
+    assert.strictEqual(event.registrationFormId, 3);
+  });
+
+  test("notifies hosts by default only when the event has a form", async function (assert) {
+    pretender.get("/discourse-post-event/registration-forms.json", () =>
+      response({ registration_forms: [{ id: 3, title: "Workshop signup" }] })
+    );
+    const event = eventWith();
+    await renderAdvanced(event);
+    const notify = formKit().field("registrationNotify");
+    assert.dom(registrationField + ' option[value="account"]').doesNotExist();
+    assert.false(notify.value(), "off without a form");
+
+    await notify.toggle();
+    await click(".btn-primary");
+    assert.deepEqual(
+      event.registrationForm,
+      { builtin: "account", fields: [] },
+      "notifying without a form records each Going RSVP"
+    );
+
+    await formKit().field("registrationForm").select("3");
+    assert.true(
+      formKit().field("registrationNotify").value(),
+      "on once a form is chosen"
+    );
+    await formKit().field("registrationNotify").toggle();
+    await click(".btn-primary");
+    assert.strictEqual(event.registrationFormId, 3);
+    assert.false(event.registrationNotify);
+  });
+
+  test("keeps notifications off when the host switches to another form", async function (assert) {
+    pretender.get("/discourse-post-event/registration-forms.json", () =>
+      response({
+        registration_forms: [
+          { id: 3, title: "Workshop signup" },
+          { id: 4, title: "Dinner signup" },
+        ],
+      })
+    );
+    const event = eventWith({
+      registration_form_id: 3,
+      registration_form: { title: "Workshop signup", fields: [] },
+      registration_notify: false,
+    });
+    await renderAdvanced(event);
+    assert.false(formKit().field("registrationNotify").value());
+
+    await formKit().field("registrationForm").select("4");
+    assert.false(formKit().field("registrationNotify").value());
+    await click(".btn-primary");
+    assert.strictEqual(event.registrationFormId, 4);
+    assert.false(event.registrationNotify);
+  });
+
+  test("keeps an event’s removed form selected until the host chooses another registration option", async function (assert) {
+    pretender.get("/discourse-post-event/registration-forms.json", () =>
+      response({ registration_forms: [] })
+    );
+    const event = eventWith({
+      registration_form_id: 7,
+      registration_form: { title: "Original signup", fields: [] },
+    });
+    await renderAdvanced(event);
+    const control = registrationField + " select";
+    assert.dom(control).hasValue("7");
+    assert
+      .dom(control + ' option[value="7"]')
+      .isDisabled()
+      .hasText("Original signup");
+    await formKit().field("registrationForm").select("__NONE__");
+    assert.dom(control).hasValue("__NONE__");
+    assert.dom(registrationField + " .btn-link").doesNotExist();
+    await click(".btn-primary");
+    assert.strictEqual(event.registrationForm, null);
+    assert.strictEqual(event.registrationFormId, null);
   });
 
   test("reminder edits persist in advanced settings and the saved event", async function (assert) {
@@ -349,6 +514,109 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
       event.livestream,
       "livestream is reset so it is not submitted for a non-livestream url"
     );
+  });
+
+  test("a Zoom registration form clears guest access until the host opts back in", async function (assert) {
+    this.siteSettings.chat_enabled = true;
+    this.siteSettings.livestream_zoom_enabled = true;
+    pretender.get("/discourse-post-event/registration-forms.json", () =>
+      response({ registration_forms: [{ id: 3, title: "Workshop signup" }] })
+    );
+    const event = eventWith({
+      url: "https://us06web.zoom.us/j/123456789?pwd=secret",
+      livestream: true,
+    });
+    await renderAdvanced(event);
+    const guests = formKit().field("allowAnonymousLivestream");
+    const form = formKit().field("registrationForm");
+    const hint =
+      '[data-name="allowAnonymousLivestream"] .fk-d-tooltip__trigger';
+
+    await guests.toggle();
+    await formKit().field("registrationNotify").toggle();
+    assert.true(guests.value(), "RSVP notifications preserve guest access");
+    assert.false(guests.isDisabled(), "notifications allow guest access");
+
+    await form.select("3");
+    assert.false(guests.value(), "choosing a form unchecks guest access");
+    assert.true(guests.isDisabled(), "registration prevents opting in");
+
+    // A pending modal scroll would dismiss the tooltip as soon as it opens.
+    await settledAfterFrame();
+    await triggerKeyEvent(hint, "keydown", "Enter");
+    assert
+      .dom(".fk-d-tooltip__inner-content")
+      .hasText(
+        "Anonymous viewing is unavailable when registration is required.",
+        "the tooltip explains the restriction"
+      );
+    await click(hint);
+
+    await form.select("__NONE__");
+    assert.false(guests.isDisabled(), "removing the form enables the checkbox");
+    assert.false(
+      guests.value(),
+      "removing the form does not reopen guest access"
+    );
+    assert.dom(hint).doesNotExist("the explanation disappears with the form");
+    await guests.toggle();
+    await click(".btn-primary");
+    assert.true(
+      event.allowAnonymousLivestream,
+      "the host can explicitly re-enable guest access"
+    );
+  });
+
+  test("editing a Zoom event with both options enabled saves guest access as off", async function (assert) {
+    this.siteSettings.chat_enabled = true;
+    this.siteSettings.livestream_zoom_enabled = true;
+    const event = eventWith({
+      location: "https://zoom.us/w/123456789",
+      livestream: true,
+      allow_anonymous_livestream: true,
+      registration_form_id: 3,
+      registration_form: { fields: [] },
+      registration_notify: false,
+    });
+    await renderAdvanced(event);
+    const guests = formKit().field("allowAnonymousLivestream");
+    assert.true(guests.isDisabled(), "the saved form requires registration");
+    assert.false(
+      guests.value(),
+      "the conflicting setting is cleared on opening"
+    );
+    await click(".btn-primary");
+    assert.false(
+      event.allowAnonymousLivestream,
+      "the update clears the saved setting"
+    );
+  });
+
+  test("changing the livestream source to Zoom applies the selected form", async function (assert) {
+    this.siteSettings.chat_enabled = true;
+    this.siteSettings.livestream_zoom_enabled = true;
+    await renderAdvanced(
+      eventWith({
+        location: "https://www.youtube.com/watch?v=123",
+        livestream: true,
+        allow_anonymous_livestream: true,
+        registration_form_id: 3,
+        registration_form: { fields: [] },
+      })
+    );
+    const guests = formKit().field("allowAnonymousLivestream");
+    assert.false(
+      guests.isDisabled(),
+      "other providers keep their guest setting"
+    );
+    assert.true(guests.value(), "the original guest setting is preserved");
+
+    await fillIn(
+      '[data-name="location"] input',
+      "https://zoom.us/wc/123456789/join"
+    );
+    assert.true(guests.isDisabled(), "the Zoom link requires registration");
+    assert.false(guests.value(), "switching to Zoom clears guest access");
   });
 
   test("keeps the livestream flag when only the companion url changes", async function (assert) {

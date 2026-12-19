@@ -37,8 +37,28 @@ module DiscourseEvents
         attributes =
           Event::Action::AttributesFromRaw.new(
             raw_event: extracted_event,
+            current_event: @post.event,
             current_status: @post.event&.status || Event.statuses[:standalone],
           )
+
+        if extracted_event.key?(:"registration-form") ||
+             extracted_event.key?(:"registration-form-id")
+          form = attributes.registration_form
+          unless form
+            add_error("unknown_registration_form")
+            return
+          end
+          error =
+            RegistrationForm.definition_error(
+              form,
+              allow_account_only:
+                extracted_event[:"registration-form"] == RegistrationForm::ACCOUNT_ONLY,
+            )
+          if error
+            add_error(error)
+            return
+          end
+        end
 
         group_names = attributes.raw_invitees.to_a
         invitees = group_names - [Event::PUBLIC_GROUP]
@@ -50,6 +70,7 @@ module DiscourseEvents
 
         return unless can_invite_groups?(group_names)
         return unless valid_hosts?(extracted_event)
+        return unless valid_registration_edit?(extracted_event, attributes)
 
         if @authorization_user && @post.event
           if !@authorization_user.guardian.can_act_on_discourse_post_event?(@post.event)
@@ -154,19 +175,40 @@ module DiscourseEvents
       private
 
       def validate_event_removal
-        return if !SiteSetting.discourse_events_enabled || !@post.persisted? || !@post.acting_user
+        return if !SiteSetting.discourse_events_enabled || !@post.persisted?
 
         event = Event.find_by(id: @post.id)
         return if !event
 
         event.post = @post
-        return if @post.acting_user.guardian.can_act_on_discourse_post_event?(event)
-
-        add_error("acting_user_not_allowed_to_act_on_this_event")
+        guardian = @post.acting_user&.guardian || Guardian.new
+        if @post.acting_user && !guardian.can_act_on_discourse_post_event?(event)
+          add_error("acting_user_not_allowed_to_act_on_this_event")
+        elsif !guardian.can_remove_event_registrations?(event)
+          add_error("registration_hosts")
+        end
       end
 
       def add_error(key, **args)
         @post.errors.add(:base, I18n.t("discourse_post_event.errors.models.event.#{key}", **args))
+      end
+
+      def valid_registration_edit?(raw, attributes)
+        event = @post.event
+        return true unless event
+        if attributes.registration_form_id == event.registration_form_id &&
+             attributes.registration_form == event.registration_form &&
+             attributes.registration_notify == event.registration_notify &&
+             (
+               extract_hosts(raw).sort == event.hosts.pluck(:username_lower).sort ||
+                 !event.has_registration_data?
+             )
+          return true
+        end
+        return true if @post.acting_user&.guardian&.can_export_event_registrations?(event)
+
+        add_error("registration_hosts")
+        false
       end
 
       def can_establish_recurrence?(event, attributes)

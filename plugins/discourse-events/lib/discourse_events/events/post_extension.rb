@@ -15,7 +15,19 @@ module DiscourseEvents
                 class_name: "DiscourseEvents::Events::Event",
                 foreign_key: :id
 
+        has_one :event_zoom_link,
+                -> { where(key: DiscourseEvents::Livestream::ProtectedZoomLink::KEY) },
+                class_name: "PostDetail",
+                autosave: true,
+                dependent: :destroy
+
         validate :valid_event
+
+        before_save(prepend: true) do
+          if will_save_change_to_raw? && raw.present? && is_first_post?
+            DiscourseEvents::Livestream::ProtectedZoomLink.protect!(self)
+          end
+        end
       end
 
       def system_generated_post_length_overhead_for_validation

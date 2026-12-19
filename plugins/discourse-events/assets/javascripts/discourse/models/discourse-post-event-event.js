@@ -90,6 +90,7 @@ export default class DiscoursePostEventEvent {
   @tracked chatEnabled;
   @tracked livestream;
   @tracked allowAnonymousLivestream;
+  @tracked zoomRegistrationRequired;
   @tracked livestreamOnebox;
   @tracked livestreamUrl;
   @tracked livestreamChatChannelId;
@@ -108,6 +109,11 @@ export default class DiscoursePostEventEvent {
   @tracked recurrence;
   @tracked recurrenceAnchorStartsAt;
   @tracked customFields;
+  @tracked registrationForm;
+  @tracked registrationFormId;
+  @tracked registrationNotify;
+  @tracked registrationRevision;
+  @tracked canExportRegistrations;
   @tracked channel;
   @tracked imageUpload;
   @tracked isFutureOccurrence = false;
@@ -140,6 +146,11 @@ export default class DiscoursePostEventEvent {
     this.showLocalTime = args.show_local_time;
     this.status = args.status;
     this.creator = args.creator;
+    this.registrationForm = args.registration_form;
+    this.registrationFormId = args.registration_form_id;
+    this.registrationNotify = args.registration_notify ?? true;
+    this.registrationRevision = args.registration_revision;
+    this.canExportRegistrations = args.can_export_registrations;
     this.hosts = args.hosts || [];
     this.post = args.post;
     this.isClosed = args.is_closed;
@@ -149,6 +160,7 @@ export default class DiscoursePostEventEvent {
     this.chatEnabled = args.chat_enabled;
     this.livestream = args.livestream;
     this.allowAnonymousLivestream = args.allow_anonymous_livestream;
+    this.zoomRegistrationRequired = args.zoom_registration_required;
     this.livestreamOnebox = args.livestream_onebox;
     this.livestreamUrl = args.livestream_url;
     this.livestreamChatChannelId = args.livestream_chat_channel_id;
@@ -280,6 +292,11 @@ export default class DiscoursePostEventEvent {
     this.descriptionHtml = event.descriptionHtml;
     this.status = event.status;
     this.creator = event.creator;
+    this.registrationForm = event.registrationForm;
+    this.registrationFormId = event.registrationFormId;
+    this.registrationNotify = event.registrationNotify;
+    this.registrationRevision = event.registrationRevision;
+    this.canExportRegistrations = event.canExportRegistrations;
     this.hosts = event.hosts || [];
     this.isClosed = event.isClosed;
     this.isExpired = event.isExpired;
@@ -288,11 +305,12 @@ export default class DiscoursePostEventEvent {
     this.chatEnabled = event.chatEnabled;
     this.livestream = event.livestream;
     this.allowAnonymousLivestream = event.allowAnonymousLivestream;
+    this.zoomRegistrationRequired = event.zoomRegistrationRequired;
     // Assigning the same markup again would re-render the embed and restart playback.
     if (this.livestreamOnebox !== event.livestreamOnebox) {
       this.livestreamOnebox = event.livestreamOnebox;
     }
-    this.livestreamUrl = this.location || this.url;
+    this.livestreamUrl = event.livestreamUrl;
     this.livestreamChatChannelId = event.livestreamChatChannelId;
     this.isZoomLivestream = event.isZoomLivestream;
     this.recordingUrl = event.recordingUrl;

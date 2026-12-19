@@ -12,7 +12,7 @@ module DiscourseEvents
         every_weekday
       ]
 
-      def self.rule(recurrence:, starts_at:, recurrence_until: nil)
+      def self.rule(recurrence:, starts_at:, recurrence_until: nil, show_local_time: false)
         rule =
           case recurrence
           when "every_day"
@@ -38,8 +38,13 @@ module DiscourseEvents
             "FREQ=WEEKLY;BYDAY=#{byday}"
           end
 
-        rule += ";UNTIL=#{recurrence_until.strftime("%Y%m%dT%H%M%S")}" if recurrence_until
-        rule
+        return rule unless recurrence_until
+
+        if show_local_time
+          "#{rule};UNTIL=#{recurrence_until.strftime("%Y%m%dT%H%M%S")}"
+        else
+          "#{rule};UNTIL=#{recurrence_until.in_time_zone("UTC").strftime("%Y%m%dT%H%M%SZ")}"
+        end
       end
 
       def self.how_many_recurring_events(recurrence:, max_years: nil)

@@ -14,13 +14,15 @@ module Jobs
     LOCK_TTL = 3.minutes
     MAX_DELAY = 30.minutes
 
-    def self.add(user_id:, message:, subscription_id: nil)
+    def self.add(user_id:, message:, subscription_id: nil, private_post_id: nil)
       entry = {
         user_id: user_id,
         message: message,
         subscription_id: subscription_id,
         enqueued_at: Time.zone.now.to_i,
       }
+
+      entry[:private_post_id] = private_post_id if private_post_id
 
       Discourse.redis.rpush(QUEUE_KEY, entry.to_json)
       Discourse.redis.ltrim(QUEUE_KEY, -MAX_QUEUED, -1)
@@ -60,6 +62,11 @@ module Jobs
 
       user = User.find_by(id: entry["user_id"])
       return if !user
+
+      if post_id = entry["private_post_id"]
+        post = Post.find_by(id: post_id)
+        return unless post&.topic && user.guardian.can_receive_post_notifications?(post)
+      end
 
       PushNotificationPusher.push_untrusted(
         user,
