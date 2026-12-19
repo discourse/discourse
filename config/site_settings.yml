@@ -2339,17 +2339,25 @@ email:
   pop3_polling_enabled:
     default: false
     validator: "POP3PollingEnabledSettingValidator"
-  pop3_polling_ssl: true
-  pop3_polling_openssl_verify: true
-  pop3_polling_period_mins: 5
-  pop3_polling_host: ""
-  pop3_polling_port: 995
-  pop3_polling_username: ""
+  pop3_polling_ssl:
+    default: true
+  pop3_polling_openssl_verify:
+    default: true
+  pop3_polling_period_mins:
+    default: 5
+  pop3_polling_host:
+    default: ""
+  pop3_polling_port:
+    default: 995
+  pop3_polling_username:
+    default: ""
   pop3_polling_password:
     default: ""
     secret: true
-  pop3_polling_delete_from_server: true
-  log_mail_processing_failures: false
+  pop3_polling_delete_from_server:
+    default: true
+  log_mail_processing_failures:
+    default: false
   incoming_email_prefer_html:
     default: true
     area: "email"
@@ -2635,7 +2643,8 @@ files:
     default: 500
   download_remote_images_to_local:
     default: true
-  download_remote_images_threshold: 10
+  download_remote_images_threshold:
+    default: 10
   disabled_image_download_domains:
     type: list
     list_type: simple
@@ -2646,10 +2655,12 @@ files:
     default: ""
     type: list
     regex: '\A((https?:\/\/.+)(\|https?:\/\/.+[|$])*)?\z'
-  create_thumbnails: true
+  create_thumbnails:
+    default: true
   animated_topic_thumbnails:
     default: false
-  clean_up_uploads: true
+  clean_up_uploads:
+    default: true
   clean_orphan_uploads_grace_period_hours:
     default: 48
     max: 168
@@ -2756,7 +2767,8 @@ files:
   allow_profile_backgrounds:
     client: true
     default: true
-  automatically_download_gravatars: true
+  automatically_download_gravatars:
+    default: true
   uploaded_avatars_allowed_groups:
     default: "10"
     type: group_list
@@ -2811,7 +2823,8 @@ files:
     default: ""
     client: true
     type: uploaded_image_list
-  allow_all_attachments_for_group_messages: false
+  allow_all_attachments_for_group_messages:
+    default: false
   image_quality:
     enum: "ImageQualitySetting"
     client: true
@@ -2834,7 +2847,8 @@ files:
   allow_staff_to_upload_any_file_in_pm:
     default: true
     client: true
-  strip_image_metadata: true
+  strip_image_metadata:
+    default: true
   min_ratio_to_crop:
     type: float
     default: 0.22
@@ -3032,9 +3046,12 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "group_permissions"
-  allow_flagging_staff: true
-  send_tl1_welcome_message: true
-  send_tl2_promotion_message: true
+  allow_flagging_staff:
+    default: true
+  send_tl1_welcome_message:
+    default: true
+  send_tl2_promotion_message:
+    default: true
   tl1_requires_topics_entered:
     default: 5
     area: "trust_levels"
@@ -3138,7 +3155,8 @@ trust:
     area: "group_permissions"
 
 security:
-  detailed_404: false
+  detailed_404:
+    default: false
   enforce_second_factor_on_external_auth:
     client: true
     default: true
@@ -3164,8 +3182,10 @@ security:
       - Disabled
       - None
     regex: "^(Lax|Strict|Disabled|None)$"
-  enable_escaped_fragments: true
-  allow_index_in_robots_txt: true
+  enable_escaped_fragments:
+    default: true
+  allow_index_in_robots_txt:
+    default: true
   allow_indexing_non_canonical_urls:
     default: true
     hidden: true
@@ -3274,7 +3294,8 @@ security:
     default: "gptbot|claudebot|anthropic-ai|brightbot"
     list_type: compact
     requires_confirmation: "simple"
-  slow_down_crawler_rate: 60
+  slow_down_crawler_rate:
+    default: 60
   llms_txt:
     default: ""
     type: upload
@@ -3388,12 +3409,14 @@ onebox:
     secret: true
     list_type: secret
 spam:
-  add_rel_nofollow_to_user_content: true
+  add_rel_nofollow_to_user_content:
+    default: true
   hide_post_sensitivity:
     type: enum
     enum: "ReviewableSensitivitySetting"
     default: 6
-  cooldown_minutes_after_hiding_posts: 10
+  cooldown_minutes_after_hiding_posts:
+    default: 10
   silence_new_user_sensitivity:
     type: enum
     enum: "ReviewableSensitivitySetting"
@@ -3402,11 +3425,13 @@ spam:
   num_users_to_silence_new_user:
     default: 3
     area: "flags"
-  notify_mods_when_user_silenced: false
+  notify_mods_when_user_silenced:
+    default: false
   flag_sockpuppets:
     default: false
     area: "flags"
-  newuser_spam_host_threshold: 3
+  newuser_spam_host_threshold:
+    default: 3
   allowed_spam_host_domains:
     default: ""
     type: list
@@ -3414,10 +3439,14 @@ spam:
   levenshtein_distance_spammer_emails:
     default: 2
     max: 3
-  max_new_accounts_per_registration_ip: 3
-  min_ban_entries_for_roll_up: 5
-  max_age_unmatched_emails: 365
-  max_age_unmatched_ips: 365
+  max_new_accounts_per_registration_ip:
+    default: 3
+  min_ban_entries_for_roll_up:
+    default: 5
+  max_age_unmatched_emails:
+    default: 365
+  max_age_unmatched_ips:
+    default: 365
   num_flaggers_to_close_topic:
     default: 5
     area: "flags"
@@ -3442,18 +3471,21 @@ spam:
       - low
       - standard
       - high
-  auto_silence_fast_typers_on_first_post: true
+  auto_silence_fast_typers_on_first_post:
+    default: true
   auto_silence_fast_typers_max_trust_level:
     default: 0
     enum: "TrustLevelSetting"
-  auto_silence_first_post_regex: ""
+  auto_silence_first_post_regex:
+    default: ""
   high_trust_flaggers_auto_hide_posts:
     default: true
     area: "flags"
   cooldown_hours_until_reflag:
     default: 24
     min: 0
-  slow_mode_prevents_editing: true
+  slow_mode_prevents_editing:
+    default: true
 
   reviewable_claiming:
     client: true
@@ -3481,10 +3513,14 @@ spam:
     client: true
 
 rate_limits:
-  unique_posts_mins: 5
-  rate_limit_create_topic: 15
-  rate_limit_create_post: 5
-  rate_limit_new_user_create_post: 30
+  unique_posts_mins:
+    default: 5
+  rate_limit_create_topic:
+    default: 15
+  rate_limit_create_post:
+    default: 5
+  rate_limit_new_user_create_post:
+    default: 30
   max_interactive_bot_posts_per_day:
     default: 1000
     min: 1
@@ -3505,31 +3541,49 @@ rate_limits:
   rate_limit_search_user:
     hidden: true
     default: 30
-  max_topics_per_day: 20
-  max_personal_messages_per_day: 20
+  max_topics_per_day:
+    default: 20
+  max_personal_messages_per_day:
+    default: 20
   limit_admin_personal_messages_per_day:
     default: 0
     min: 0
     hidden: true
-  max_likes_per_day: 50
-  max_bookmarks_per_day: 20
+  max_likes_per_day:
+    default: 50
+  max_bookmarks_per_day:
+    default: 20
   max_flags_per_day:
     default: 20
     area: "flags"
-  max_edits_per_day: 30
-  max_invites_per_day: 10
-  max_topic_invitations_per_day: 30
-  max_topic_invitations_per_minute: 5
-  max_topics_in_first_day: 3
-  max_replies_in_first_day: 10
-  tl1_max_topics_in_first_day: 6
-  tl1_max_replies_in_first_day: 30
-  tl2_additional_likes_per_day_multiplier: 1.5
-  tl3_additional_likes_per_day_multiplier: 2
-  tl4_additional_likes_per_day_multiplier: 3
-  tl2_additional_edits_per_day_multiplier: 1.5
-  tl3_additional_edits_per_day_multiplier: 2
-  tl4_additional_edits_per_day_multiplier: 3
+  max_edits_per_day:
+    default: 30
+  max_invites_per_day:
+    default: 10
+  max_topic_invitations_per_day:
+    default: 30
+  max_topic_invitations_per_minute:
+    default: 5
+  max_topics_in_first_day:
+    default: 3
+  max_replies_in_first_day:
+    default: 10
+  tl1_max_topics_in_first_day:
+    default: 6
+  tl1_max_replies_in_first_day:
+    default: 30
+  tl2_additional_likes_per_day_multiplier:
+    default: 1.5
+  tl3_additional_likes_per_day_multiplier:
+    default: 2
+  tl4_additional_likes_per_day_multiplier:
+    default: 3
+  tl2_additional_edits_per_day_multiplier:
+    default: 1.5
+  tl3_additional_edits_per_day_multiplier:
+    default: 2
+  tl4_additional_edits_per_day_multiplier:
+    default: 3
   tl2_additional_flags_per_day_multiplier:
     default: 1.5
     area: "flags"
@@ -3828,7 +3882,8 @@ backups:
   backup_time_of_day:
     default: "3:30"
     regex: "^((0?(0|1|2|3|4|5|6|7|8|9)|(10|11|12|13|14|15|16|17|18|19|20|21|22|23))):\\d\\d$"
-  backup_with_uploads: true
+  backup_with_uploads:
+    default: true
   backup_gzip_compression_level_for_uploads:
     default: 1
     min: 1
@@ -3879,7 +3934,8 @@ search:
   search_tokenize_japanese:
     default: false
     validator: "SearchTokenizeJapaneseValidator"
-  search_prefer_recent_posts: false
+  search_prefer_recent_posts:
+    default: false
   search_recent_posts_size:
     default: 1000000
     max: 10000000
