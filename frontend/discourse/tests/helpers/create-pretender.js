@@ -181,8 +181,17 @@ export function applyDefaultHandlers() {
   pretender.get("/admin/features/setup.json", () =>
     response({ needs_setup: {} })
   );
-  // Admin Home lists the latest updates.
+  // Admin Home lists the latest updates and says whether the site is up to
+  // date, as Updates does.
   pretender.get("/admin/whats-new.json", () => response({ new_features: [] }));
+  pretender.get("/admin/version_check.json", () =>
+    response({
+      installed_version: "3.6.0",
+      latest_version: "3.6.0",
+      missing_versions_count: 0,
+      updated_at: new Date().toISOString(),
+    })
+  );
 
   pretender.get("/composer_messages", () =>
     response({ composer_messages: [] })

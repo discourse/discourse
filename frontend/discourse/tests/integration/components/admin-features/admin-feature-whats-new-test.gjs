@@ -31,4 +31,24 @@ module("Integration | Component | AdminFeatureWhatsNew", function (hooks) {
     await click(".d-page-subheader .btn-primary");
     assert.verifySteps(["force_refresh=false", "force_refresh=true"]);
   });
+
+  test("leads with the installed version, which Updates owns", async function (assert) {
+    pretender.get("/admin/version_check.json", () =>
+      response({
+        installed_version: "3.6.0",
+        latest_version: "3.7.0",
+        missing_versions_count: 1,
+        updated_at: "2026-12-18T10:00:00Z",
+      })
+    );
+
+    await render(<template><AdminFeatureWhatsNew /></template>);
+
+    assert
+      .dom(".admin-feature-whats-new__version .db-system__value")
+      .hasText("3.6.0");
+    assert
+      .dom(".admin-feature-whats-new__version .db-system__footer.--warning")
+      .exists();
+  });
 });

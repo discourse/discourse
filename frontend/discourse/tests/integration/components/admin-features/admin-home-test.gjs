@@ -267,13 +267,24 @@ module("Integration | Component | AdminHome", function (hooks) {
         </template>
       )
     );
-    pretender.get("/admin/features/explore.json", () =>
-      response({ suggestions: [], version: { latest_version: "2026.12.0" } })
+    pretender.get("/admin/version_check.json", () =>
+      response({
+        installed_version: "2026.11.0",
+        latest_version: "2026.12.0",
+        missing_versions_count: 1,
+        updated_at: "2026-12-18T10:00:00Z",
+      })
     );
 
     await render(<template><AdminHome /></template>);
 
     assert.dom(".admin-home__updates .test-update-notice").hasText("2026.12.0");
+    assert.dom(".admin-home__version.--warning").hasText(
+      i18n("admin.dashboard.sections.system.update_available", {
+        version: "2026.12.0",
+      }),
+      "says what Updates says"
+    );
   });
 
   test("Support links to community support without hosted support", async function (assert) {

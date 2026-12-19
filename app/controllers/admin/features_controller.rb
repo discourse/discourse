@@ -9,10 +9,7 @@ class Admin::FeaturesController < Admin::StaffController
   def explore
     return render json: { suggestions: [searches_without_results].compact } if !current_user.admin?
 
-    suggestions = [setup_wizard, searches_without_results, *features_off].compact
-    version = DiscourseUpdates.check_version.as_json
-
-    render json: { suggestions:, version: }
+    render json: { suggestions: [setup_wizard, searches_without_results, *features_off].compact }
   end
 
   # OV2 (PM 420271 post 116): which of these feature switches can't be turned

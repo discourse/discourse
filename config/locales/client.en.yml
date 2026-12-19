@@ -8737,7 +8737,6 @@ en:
           one: "%{count} backup on %{location}"
           other: "%{count} backups on %{location}"
         lastest_backup: "Latest: %{date}"
-        whats_new_in_discourse: What’s new in Discourse?
         report_filter_any: "any"
         disabled: Disabled
         timeout_error: Sorry, query is taking too long, please pick a shorter interval
@@ -8960,7 +8959,6 @@ en:
           system:
             title: "System"
             storage: "Storage"
-            status: "Status"
             fetch_error: "Couldn't load system information. Try refreshing the page."
             commits:
               one: "+%{count} commit"
@@ -8975,6 +8973,7 @@ en:
             uploads_size: "%{size} uploads"
             latest_backup: "Latest backup %{date}"
             manage_backups: "Manage backups"
+            version_in_updates: "See the version and updates in Updates"
             discourse_updated: "Discourse updated"
         reports_section:
           header_action: "Manage"

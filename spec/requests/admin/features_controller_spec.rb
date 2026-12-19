@@ -38,13 +38,6 @@ RSpec.describe Admin::FeaturesController do
       expect(kinds).to include("setup_wizard")
     end
 
-    it "includes the version check for the update notice" do
-      get "/admin/features/explore.json"
-      expect(response.parsed_body["version"]).to include(
-        "installed_version" => Discourse::VERSION::STRING,
-      )
-    end
-
     it "lists terms searched more than once without results this week" do
       2.times { Fabricate(:search_log, term: "kittens") }
       Fabricate(:search_log, term: "puppies")

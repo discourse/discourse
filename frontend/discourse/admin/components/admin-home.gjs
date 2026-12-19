@@ -8,13 +8,16 @@ import { historyPages } from "discourse/admin/components/admin-history";
 import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { loadSettingChanges } from "discourse/admin/lib/admin-setting-changes";
+import { versionStatus } from "discourse/admin/lib/version-status";
 import VersionCheck from "discourse/admin/models/version-check";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 const COMMUNITY_SUPPORT_URL = "https://meta.discourse.org";
@@ -73,6 +76,7 @@ export default class AdminHome extends Component {
       this.loadChanges();
     }
     this.loadNewFeatures();
+    this.loadVersion();
   }
 
   // Setting changes are in the staff action log only admins see in full.
@@ -104,6 +108,10 @@ export default class AdminHome extends Component {
     ].slice(0, 4);
   }
 
+  get updateStatus() {
+    return this.versionCheck && versionStatus(this.versionCheck);
+  }
+
   @action
   openSearch() {
     this.commandCenter.open({ scope: "admin" });
@@ -113,11 +121,19 @@ export default class AdminHome extends Component {
     try {
       const result = await ajax("/admin/features/explore.json");
       this.suggestions = result.suggestions;
-      this.versionCheck = result.version
-        ? new VersionCheck(result.version)
-        : null;
     } catch {
       // Explore still shows new features without the suggestions.
+    }
+  }
+
+  // Updates owns the version (OV3); Home shows whether it's up to date.
+  async loadVersion() {
+    try {
+      this.versionCheck = new VersionCheck(
+        await ajax("/admin/version_check.json")
+      );
+    } catch {
+      // Updates still lists What's new.
     }
   }
 
@@ -240,6 +256,17 @@ export default class AdminHome extends Component {
             {{/if}}
           </:headerAction>
           <:content>
+            {{#if this.updateStatus}}
+              <div
+                class={{dConcatClass
+                  "admin-home__version"
+                  this.updateStatus.className
+                }}
+              >
+                {{dIcon this.updateStatus.icon}}
+                {{this.updateStatus.message}}
+              </div>
+            {{/if}}
             {{#if this.versionCheck}}
               <PluginOutlet
                 @name="admin-upgrade-header"
