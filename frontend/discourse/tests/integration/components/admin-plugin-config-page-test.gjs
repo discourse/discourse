@@ -146,6 +146,7 @@ module("Integration | Component | AdminPluginConfigPage", function (hooks) {
           name: "One",
           route: "adminPlugins.show.discourse-test-plugin.one",
           routeModels: [PLUGIN_ID],
+          href: `/admin/plugins/${PLUGIN_ID}/one`,
         },
         { id: "settings", name: "Settings", settings: ["title"] },
       ],

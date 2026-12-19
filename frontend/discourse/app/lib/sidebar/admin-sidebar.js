@@ -1,4 +1,4 @@
-import { cached } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { warn } from "@ember/debug";
 import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import { configNavForPlugin } from "discourse/lib/admin-plugin-config-nav";
@@ -432,11 +432,27 @@ function pluginAdminRouteLinks(router) {
 }
 
 export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
+  // Sections plugins add with addSidebarSection; they outlive navSections'
+  // recomputes.
+  @tracked pluginSections = [];
+
   key = ADMIN_PANEL;
   hidden = true;
   displayHeader = true;
   expandActiveSection = true;
   scrollActiveLinkIntoView = true;
+
+  /** @returns {BaseCustomSidebarSection[]} */
+  get sections() {
+    return [...this.navSections, ...this.pluginSections];
+  }
+
+  // addSidebarSection and resetPanelSections assign the whole list.
+  set sections(value) {
+    this.pluginSections = value.filter(
+      (section) => !this.navSections.includes(section)
+    );
+  }
 
   get mobileTab() {
     const currentUser = getOwnerWithFallback(this).lookup(
@@ -458,7 +474,7 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
 
   /** @returns {BaseCustomSidebarSection[]} */
   @cached
-  get sections() {
+  get navSections() {
     const owner = getOwnerWithFallback(this);
     const currentUser = owner.lookup("service:current-user");
     const router = owner.lookup("service:router");
