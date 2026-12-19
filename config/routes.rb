@@ -406,6 +406,7 @@ Discourse::Application.routes.draw do
 
         # They have periods in their URLs often:
         get "site_texts" => "site_texts#index"
+        put "site_texts/bulk" => "site_texts#bulk_update"
         get "site_texts/:id.json" => "site_texts#show", :constraints => { id: /[\w.\-\+\%\&]+/i }
         get "site_texts/:id" => "site_texts#show", :constraints => { id: /[\w.\-\+\%\&]+/i }
         put "site_texts/:id.json" => "site_texts#update", :constraints => { id: /[\w.\-\+\%\&]+/i }

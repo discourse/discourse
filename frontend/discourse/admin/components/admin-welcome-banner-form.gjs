@@ -262,34 +262,21 @@ export default class AdminWelcomeBannerForm extends Component {
           this.originalFormData.searchPlaceholder,
       };
 
+      // One request for every changed text, all or nothing; a blank value
+      // reverts the text to its default.
+      const changedTexts = {};
       for (const text of siteTextUpdates) {
-        const originalValue = originalTextValues[text.id] || "";
-        const newValue = text.value || "";
-
-        if (newValue !== originalValue) {
-          if (!newValue || newValue.trim() === "") {
-            await ajax(
-              `/admin/customize/site_texts/${text.id}?locale=${locale}`,
-              {
-                type: "DELETE",
-              }
-            );
-          } else {
-            await ajax(
-              `/admin/customize/site_texts/${text.id}?locale=${locale}`,
-              {
-                type: "PUT",
-                data: {
-                  site_text: {
-                    value: newValue,
-                    locale,
-                  },
-                },
-              }
-            );
-          }
-          siteTextsChanged = true;
+        const value = text.value?.trim() ? text.value : "";
+        if (value !== (originalTextValues[text.id] || "")) {
+          changedTexts[text.id] = value;
         }
+      }
+      if (Object.keys(changedTexts).length > 0) {
+        await ajax("/admin/customize/site_texts/bulk.json", {
+          type: "PUT",
+          data: { locale, site_texts: changedTexts },
+        });
+        siteTextsChanged = true;
       }
 
       const wasEnabled = new Set(
