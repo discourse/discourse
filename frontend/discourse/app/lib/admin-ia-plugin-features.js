@@ -102,11 +102,13 @@ function registered() {
     preloaded = {
       features: (data?.features ?? []).map(feature),
       tabs: (data?.tabs ?? []).map(featureTab),
+      moderatorOverviews: data?.moderatorOverviews ?? [],
     };
   }
   return {
     features: [...preloaded.features, ...added.features],
     tabs: [...preloaded.tabs, ...added.tabs],
+    moderatorOverviews: preloaded.moderatorOverviews,
   };
 }
 
@@ -123,6 +125,12 @@ export function resetAdminFeatures() {
   added = { features: [], tabs: [] };
   preloaded = undefined;
   loading = undefined;
+}
+
+// Whether moderators see the feature's Overview: the server decides it with
+// the feature's summary.
+export function moderatorOverview(itemId) {
+  return registered().moderatorOverviews.includes(itemId);
 }
 
 export function pluginFeatureTabs(itemId) {

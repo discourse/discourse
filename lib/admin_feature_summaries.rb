@@ -34,15 +34,25 @@ module AdminFeatureSummaries
     CORE.keys + plugin_summaries.keys
   end
 
+  # The features whose Overview moderators see; the admin navigation shows
+  # them the Overview tab from this list (registry.json).
+  def self.moderator_features
+    features.select { summary_class(_1).moderator? }
+  end
+
   # The summary of `feature` for `guardian`'s user, or nil when there's none
   # they can see.
   def self.for(feature, guardian)
-    class_name = CORE[feature.to_s] || plugin_summaries[feature.to_s]
-    return if !class_name
+    summary = summary_class(feature)
+    return if !summary
 
-    summary = class_name.constantize
     summary.new(guardian) if guardian.is_admin? || (guardian.is_moderator? && summary.moderator?)
   end
+
+  def self.summary_class(feature)
+    (CORE[feature.to_s] || plugin_summaries[feature.to_s])&.constantize
+  end
+  private_class_method :summary_class
 
   def self.plugin_summaries
     @plugin_summaries ||= {}

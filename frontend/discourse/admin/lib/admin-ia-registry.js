@@ -15,6 +15,7 @@ import {
   moderatorShortcuts,
 } from "discourse/lib/admin-ia-moderation";
 import {
+  moderatorOverview,
   placeAfter,
   pluginFeatures,
   pluginFeatureTabs,
@@ -95,6 +96,17 @@ function tabEnabled(item, tab) {
   );
 }
 
+function withOverviewAccess(item) {
+  return item.tabs?.some((tab) => tab.overview)
+    ? {
+        ...item,
+        tabs: item.tabs.map((tab) =>
+          tab.overview ? { ...tab, moderator: moderatorOverview(item.id) } : tab
+        ),
+      }
+    : item;
+}
+
 function withoutUnloadedTabs(item) {
   return item.tabs
     ? {
@@ -116,6 +128,7 @@ export function adminIaSections() {
         entry: item,
       }))
     )
+      .map(withOverviewAccess)
       .map(withoutUnloadedTabs)
       .filter((item) => item.shortcut || item.tabs.length);
 

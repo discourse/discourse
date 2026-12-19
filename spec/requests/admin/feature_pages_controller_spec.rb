@@ -20,7 +20,7 @@ RSpec.describe Admin::FeaturePagesController do
       Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
     end
 
-    it "gives what plugins declare, camelCased (redirects as declared), naming the plugin" do
+    it "gives what plugins declare, camelCased (redirects as declared), naming the plugin, and the Overviews moderators see" do
       get "/admin/features/registry.json"
 
       expect(response.parsed_body["adminFeatures"]).to eq(
@@ -51,6 +51,7 @@ RSpec.describe Admin::FeaturePagesController do
             "plugin" => "sample-plugin",
           },
         ],
+        "moderatorOverviews" => ["problem-checks"],
       )
       expect(
         response.parsed_body.dig("adminTabSettings", "about-your-site/general", "common"),
