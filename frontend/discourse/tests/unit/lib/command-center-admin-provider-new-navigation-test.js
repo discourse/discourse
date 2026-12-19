@@ -144,6 +144,13 @@ module(
         )?.url,
         "/admin/all-settings"
       );
+      assert.strictEqual(
+        find(
+          await search(this.owner, "recent changes"),
+          "admin:feature:recent_changes"
+        )?.url,
+        "/admin/recent-changes"
+      );
     });
 
     test("on: /admin is Home, and the dashboard is its feature", async function (assert) {
@@ -241,6 +248,14 @@ module(
         (await search(this.owner, "gifs")).some((item) =>
           /^admin-(feature-toggle|all-settings):/.test(item.id)
         )
+      );
+      assert.strictEqual(
+        find(
+          await search(this.owner, "recent changes"),
+          "admin:feature:recent_changes"
+        ),
+        undefined,
+        "no setting changes"
       );
     });
   }

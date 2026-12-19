@@ -32,6 +32,10 @@ module("Unit | Lib | admin IA page", function (hooks) {
       "Emoji & reactions › Emoji",
       "today's pages, by the tab that covers them"
     );
+    assert.strictEqual(
+      pageForRoute(route("adminRecentChanges"))?.title,
+      "Recent changes"
+    );
     assert.strictEqual(pageForRoute(route("discovery.latest")), undefined);
   });
 
