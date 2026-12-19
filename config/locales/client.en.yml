@@ -8086,7 +8086,7 @@ en:
             other: "%{count} settings"
         heat:
           title: "How hot is hot?"
-          description: "When topics show as popular: view and like counts get highlighted."
+          description: "When topics show as popular: view and like counts get highlighted. Picking one saves it."
           automatic: "Automatic"
           automatic_hint: "Adjusts to your traffic"
           quiet: "Quiet"
