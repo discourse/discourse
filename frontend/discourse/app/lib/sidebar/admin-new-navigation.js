@@ -110,8 +110,8 @@ function featureLink(section, item) {
 // What moderators get under Features. Moderation is their only section, so
 // it shows its features directly: its own, then the shortcuts to features
 // that live elsewhere (opening their home), minus what's already pinned or
-// on Home (Updates).
-export function moderatorFeatureLinks() {
+// on Home (Updates). Each is highlighted on any page of its feature.
+export function moderatorFeatureLinks(router) {
   const sections = adminIaNavSections().filter((section) => section.moderator);
   const moderation = sections.find((s) => s.id === MODERATION_SECTION);
   const pinned = new Set([
@@ -126,7 +126,11 @@ export function moderatorFeatureLinks() {
     ...moderatorShortcuts(sections),
   ]
     .filter(({ item }) => !pinned.has(item.canonicalItem ?? item.id))
-    .map(({ section, item }) => featureLink(section, item));
+    .map(({ section, item }) => ({
+      ...featureLink(section, item),
+      currentWhen: () =>
+        activeItemId(router.currentRoute) === (item.canonicalItem ?? item.id),
+    }));
 }
 
 // L4 (PM 420271 post 97): the Features section links to each group's page of
@@ -195,6 +199,18 @@ export function activeItemId(routeInfo) {
   const items = adminIaNavSections()
     .flatMap((section) => section.items)
     .filter((item) => !item.shortcut);
+  // A tab for this page's models (Sentiment analysis' report) wins over a
+  // feature that only shares the route (Reports).
+  for (let route = routeInfo; route; route = route.parent) {
+    const item = items.find((i) =>
+      (i.tabs ?? []).some(
+        (tab) => tab.route && tab.routeModels && targets(tab, route)
+      )
+    );
+    if (item) {
+      return item.id;
+    }
+  }
   for (const name of routeNames(routeInfo)) {
     const item = items.find((i) => itemRoutes(i).includes(name));
     if (item) {
@@ -417,7 +433,7 @@ export function newNavigationSections({
             name: "features",
             text: i18n("admin.new_navigation.sidebar.features"),
             collapsedByDefault: false,
-            links: moderatorFeatureLinks(),
+            links: moderatorFeatureLinks(router),
           },
         ]
       : [featuresSection(router)]),

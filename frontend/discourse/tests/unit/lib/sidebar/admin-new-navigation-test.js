@@ -195,6 +195,33 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     );
   });
 
+  test("a moderator's feature link highlights on its feature's pages", function (assert) {
+    addAdminFeature({
+      section: "analytics",
+      item: { id: "sentiment", name: "Sentiment", icon: "face-smile" },
+      tabs: [
+        {
+          id: "report",
+          route: "adminReport",
+          routeModels: ["sentiment_analysis"],
+          moderator: true,
+        },
+      ],
+    });
+    const router = {
+      currentRoute: route("adminReport", { type: "sentiment_analysis" }),
+    };
+    const link = (item) =>
+      newNavigationSections({ router, moderator: true })[1].links.find(
+        (l) => l.routeModels[1] === item
+      );
+
+    assert.true(link("sentiment").currentWhen(), "its tab's report");
+    assert.false(link("reports").currentWhen(), "not every report's feature");
+    router.currentRoute = route("adminReport", { type: "signups" });
+    assert.true(link("reports").currentWhen(), "any other report");
+  });
+
   test("Manage account is pinned once a plugin gives it tabs", function (assert) {
     const account = () =>
       newNavigationSections({ router: {} })[0].links.find(
