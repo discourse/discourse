@@ -23,6 +23,9 @@
   }
 
   .dropdown-menu {
+    // Sheets can open under a held finger, where iOS starts selecting labels.
+    user-select: none;
+
     li a:focus-visible {
       outline: 0;
     }
