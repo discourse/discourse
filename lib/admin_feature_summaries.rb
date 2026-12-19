@@ -15,6 +15,7 @@
 # Moderators see a summary only where the summary class says so (`moderator?`).
 module AdminFeatureSummaries
   CORE = {
+    "mcp-server" => "AdminFeatureSummaries::McpServer",
     "backups" => "AdminFeatureSummaries::Backups",
     "problem-checks" => "AdminFeatureSummaries::ProblemChecks",
   }

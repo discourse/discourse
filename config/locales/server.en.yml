@@ -1264,6 +1264,23 @@ en:
   admin_favorite_pages:
     too_many: "You can star up to %{count} admin pages."
   admin_feature_summaries:
+    mcp_server:
+      status:
+        available: "Available"
+      endpoint: "Server endpoint"
+      protocol: "Protocol version"
+      server_version: "Server version"
+      catalog: "Exposed primitives"
+      tools: "Tools"
+      resources: "Resources"
+      prompts: "Prompts"
+      schema_size: "Estimated schema size"
+      schema_size_value: "%{bytes} bytes"
+      usage: "Current usage"
+      approved_oauth_clients: "Approved OAuth clients"
+      authorizations: "Authorizations"
+      tokens: "Active tokens"
+      errors: "Errors in the last 24 hours"
     backups:
       status:
         "off": "Backups are turned off"
