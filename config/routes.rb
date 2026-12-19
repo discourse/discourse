@@ -176,6 +176,13 @@ Discourse::Application.routes.draw do
       get "menu" => "admin#index"
       get "schema/:setting_name" => "admin#index"
       get "features/registry" => "feature_pages#registry"
+      get "features/history" => "feature_pages#history"
+      post "features/history" => "feature_pages#record_visit"
+      delete "features/history" => "feature_pages#clear_history"
+      get "features/favorites" => "feature_pages#favorites"
+      post "features/favorites" => "feature_pages#add_favorite"
+      put "features/favorites" => "feature_pages#reorder_favorites"
+      delete "features/favorites" => "feature_pages#remove_favorite"
       constraints ->(request) { request.format.html? } do
         get "all-settings" => "feature_pages#index"
         get "features" => "feature_pages#index"
