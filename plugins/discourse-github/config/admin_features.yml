@@ -5,7 +5,7 @@ features:
   after: discord-integration
   item:
     id: github
-    icon: github
+    icon: fab-github
     current_href: /admin/plugins/discourse-github
     plugin: discourse-github
     toggle_setting: enable_discourse_github_plugin

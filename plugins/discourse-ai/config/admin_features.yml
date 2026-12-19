@@ -241,7 +241,7 @@ features:
   after: chat-integrations
   item:
     id: discord-integration
-    icon: discord
+    icon: fab-discord
     current_href: /admin/all-settings?filter=discord
     ai: true
     plugin: discourse-ai
