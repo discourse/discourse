@@ -75,6 +75,7 @@ const FEATURE_ROUTES = {
     models: ["site", "email-settings", "templates"],
   },
   "adminEmailTemplates.edit": { route: "adminEmailTemplateEdit" },
+  "adminConfig.colorPalettes.show": { route: "adminColorPalette" },
 };
 
 /**

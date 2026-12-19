@@ -575,6 +575,10 @@ export default function () {
       path: "/features/site/email-settings/templates/:id",
       resetNamespace: true,
     });
+    this.route("adminColorPalette", {
+      path: "/features/appearance/branding/color-palettes/:palette_id",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {

@@ -6,6 +6,7 @@ import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import ColorPaletteEditor from "discourse/admin/components/color-palette-editor";
 import Form from "discourse/components/form";
+import { adminPageRoute } from "discourse/lib/admin-detail-routes";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
 import { clipboardCopy } from "discourse/lib/utilities";
@@ -18,6 +19,7 @@ export default class AdminConfigAreasColorPalette extends Component {
   @service router;
   @service dialog;
   @service site;
+  @service siteSettings;
 
   @tracked editingName = false;
   @tracked saving = false;
@@ -179,7 +181,12 @@ export default class AdminConfigAreasColorPalette extends Component {
       name: originalName,
     });
     await copy.save();
-    await this.router.replaceWith("adminConfig.colorPalettes.show", copy);
+    const { route } = adminPageRoute(
+      "adminConfig.colorPalettes.show",
+      [],
+      this.siteSettings
+    );
+    await this.router.replaceWith(route, copy);
     this.toasts.success({
       data: {
         message: i18n("admin.config_areas.color_palettes.copy_created", {

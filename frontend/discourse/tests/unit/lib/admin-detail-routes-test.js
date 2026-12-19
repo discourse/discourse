@@ -153,6 +153,15 @@ module("Unit | Lib | admin-detail-routes", function () {
       models: ["site", "email-settings", "templates"],
     });
     assert.deepEqual(
+      adminPageRoute("adminConfig.colorPalettes.show", [2], siteSettings),
+      { route: "adminColorPalette", models: [2] }
+    );
+    assert.deepEqual(
+      adminPageRoute("adminConfig.colorPalettes", [], siteSettings),
+      { route: "adminConfig.colorPalettes", models: [] },
+      "the palettes list stays today's page"
+    );
+    assert.deepEqual(
       adminPageRoute("adminLogs.staffActionLogs", [], siteSettings),
       { route: "adminLogs.staffActionLogs", models: [] },
       "a page without one under a tab keeps today's route"

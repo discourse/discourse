@@ -152,6 +152,7 @@ module AdminRedirects
     /admin/features/community/emoji-and-reactions/emoji/new
     /admin/features/community/emoji-and-reactions/emoji/import
     /admin/features/site/email-settings/templates/:id
+    /admin/features/appearance/branding/color-palettes/:palette_id
   ].freeze
 
   # Tabs that exist only while a setting is on, as in the app's registry.

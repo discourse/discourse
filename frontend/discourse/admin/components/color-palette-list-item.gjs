@@ -2,17 +2,29 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
+import { service } from "@ember/service";
 import ColorPalettePreview from "discourse/components/color-palette-preview";
 import DButtonTooltip from "discourse/float-kit/components/d-button-tooltip";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
+import { adminPageRoute } from "discourse/lib/admin-detail-routes";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default class ColorPaletteListItem extends Component {
+  @service siteSettings;
+
   @tracked isLoading = false;
+
+  get showRoute() {
+    return adminPageRoute(
+      "adminConfig.colorPalettes.show",
+      [],
+      this.siteSettings
+    ).route;
+  }
 
   get isBuiltInDefault() {
     return this.args.scheme?.is_builtin_default || false;
@@ -92,7 +104,7 @@ export default class ColorPaletteListItem extends Component {
           {{#if this.canEdit}}
             <h3><LinkTo
                 @model={{@scheme.id}}
-                @route="adminConfig.colorPalettes.show"
+                @route={{this.showRoute}}
               >{{@scheme.description}}</LinkTo></h3>
           {{else}}
             <h3>{{@scheme.description}}</h3>
@@ -151,7 +163,7 @@ export default class ColorPaletteListItem extends Component {
                 class="btn-default"
                 @disabled={{not this.canEdit}}
                 @label="admin.customize.colors.edit"
-                @route="adminConfig.colorPalettes.show"
+                @route={{this.showRoute}}
                 @routeModels={{array @scheme.id}}
               />
             </:button>
