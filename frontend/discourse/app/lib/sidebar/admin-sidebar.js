@@ -5,6 +5,7 @@ import { configNavForPlugin } from "discourse/lib/admin-plugin-config-nav";
 import { adminRouteValid } from "discourse/lib/admin-utilities";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import getURL from "discourse/lib/get-url";
+import loadAdminModule from "discourse/lib/load-admin-module";
 import PreloadStore from "discourse/lib/preload-store";
 import BaseCustomSidebarPanel from "discourse/lib/sidebar/base-custom-sidebar-panel";
 import BaseCustomSidebarSection from "discourse/lib/sidebar/base-custom-sidebar-section";
@@ -35,11 +36,9 @@ let loadingNewNavigation;
  */
 export function loadAdminNewNavigation() {
   loadingNewNavigation ??= waitForPromise(
-    import("discourse/admin/lib/sidebar/admin-new-navigation").then(
-      (module) => {
-        newNavigation.module = module;
-      }
-    )
+    loadAdminModule("lib/sidebar/admin-new-navigation").then((module) => {
+      newNavigation.module = module;
+    })
   ).catch((error) => {
     loadingNewNavigation = undefined;
     throw error;
@@ -54,8 +53,7 @@ const SECTION_HEADER_ACTIONS = {
     available: ({ currentUser }) => currentUser?.staff,
     // the admin bundle is loaded on demand
     action: async ({ adminFeaturesFavorites, router }) => {
-      const { currentAdminPage } =
-        await import("discourse/admin/lib/admin-ia-page");
+      const { currentAdminPage } = await loadAdminModule("lib/admin-ia-page");
       return adminFeaturesFavorites.add(currentAdminPage(router));
     },
   },

@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import Wrapper from "discourse/components/form-template-field/wrapper";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import loadAdminModule from "discourse/lib/load-admin-module";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
 import DButton from "discourse/ui-kit/d-button";
 import DHighlightedCode from "discourse/ui-kit/d-highlighted-code";
@@ -36,8 +37,9 @@ export default class CustomizeFormTemplateViewModal extends Component {
   @action
   async editTemplate() {
     // the admin bundle is loaded whenever this modal opens
-    const { transitionToAdminPage } =
-      await import("discourse/admin/lib/admin-detail-routes");
+    const { transitionToAdminPage } = await loadAdminModule(
+      "lib/admin-detail-routes"
+    );
     transitionToAdminPage(
       this.router,
       this.siteSettings,

@@ -1,5 +1,6 @@
 import { waitForPromise } from "@ember/test-waiters";
 import { ajax } from "discourse/lib/ajax";
+import loadAdminModule from "discourse/lib/load-admin-module";
 import { getAdditionalAdminSidebarSectionLinks } from "discourse/lib/sidebar/admin-sidebar";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import {
@@ -20,8 +21,8 @@ let adminNewNavigation = null;
 
 // The new navigation lives in the admin bundle, so it's loaded on demand.
 function loadAdminFeatureData() {
-  return import("discourse/admin/lib/admin-ia-plugin-features").then(
-    (features) => features.loadAdminFeatureData()
+  return loadAdminModule("lib/admin-ia-plugin-features").then((features) =>
+    features.loadAdminFeatureData()
   );
 }
 
@@ -208,8 +209,8 @@ export function preloadAdminFeatureIndex(context) {
 
   return waitForPromise(
     Promise.all([
-      import("discourse/admin/lib/admin-ia-actions"),
-      import("discourse/admin/lib/sidebar/admin-new-navigation"),
+      loadAdminModule("lib/admin-ia-actions"),
+      loadAdminModule("lib/sidebar/admin-new-navigation"),
       loadAdminFeatureData(),
     ])
       .then(([{ featureSearchIndex }, navigation]) => {
@@ -342,7 +343,7 @@ export const adminFeatureActionsProvider = {
 
     return waitForPromise(
       Promise.all([
-        import("discourse/admin/lib/admin-ia-actions"),
+        loadAdminModule("lib/admin-ia-actions"),
         loadAdminFeatureData(),
       ]).then(async ([{ actionItems }]) => {
         const toggles = context.owner.lookup("service:admin-feature-toggles");

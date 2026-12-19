@@ -2,6 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import loadAdminModule from "discourse/lib/load-admin-module";
 
 const URL = "/admin/features/history.json";
 const MAX_VISITS = 500;
@@ -19,7 +20,7 @@ export default class AdminFeaturesHistory extends Service {
     this.#loading ??= Promise.all([
       ajax(URL),
       // the admin bundle keeps which pages moderators can open
-      import("discourse/admin/lib/admin-ia-moderation"),
+      loadAdminModule("lib/admin-ia-moderation"),
     ])
       .then(
         ([result, { canOpenAdminPage }]) =>

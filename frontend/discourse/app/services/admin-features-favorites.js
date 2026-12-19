@@ -2,6 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import loadAdminModule from "discourse/lib/load-admin-module";
 
 const URL = "/admin/features/favorites.json";
 
@@ -59,8 +60,9 @@ export default class AdminFeaturesFavorites extends Service {
 
   // the admin bundle keeps which pages moderators can open
   async #openable(pages) {
-    const { canOpenAdminPage } =
-      await import("discourse/admin/lib/admin-ia-moderation");
+    const { canOpenAdminPage } = await loadAdminModule(
+      "lib/admin-ia-moderation"
+    );
     return pages.filter((page) => canOpenAdminPage(page.url, this.currentUser));
   }
 
