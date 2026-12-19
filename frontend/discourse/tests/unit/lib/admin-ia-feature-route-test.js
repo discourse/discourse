@@ -30,6 +30,7 @@ const DETAIL_PAGES = [
   [["adminWebHook"], "webhooks/settings"],
   [["adminMcpClient"], "mcp-server/oauth-clients"],
   [["adminMcpAccessEdit"], "mcp-server/access"],
+  [["adminEmbeddingHost"], "embed-on-your-site/hosts"],
 ];
 
 const chain = (names) =>

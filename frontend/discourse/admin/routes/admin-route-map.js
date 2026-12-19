@@ -81,6 +81,7 @@ export default function () {
             this.route("settings");
             this.route("postsAndTopics", { path: "/posts_and_topics" });
             this.route("crawlers");
+            // Today's host URLs, which the themes route would otherwise take.
             this.route("new");
             this.route("edit", { path: "/:id" });
           }
@@ -202,6 +203,14 @@ export default function () {
     });
     this.route("adminMcpClientEdit", {
       path: "/features/developers/mcp-server/oauth-clients/:id/edit",
+      resetNamespace: true,
+    });
+    this.route("adminEmbeddingHostNew", {
+      path: "/features/developers/embed-on-your-site/hosts/new",
+      resetNamespace: true,
+    });
+    this.route("adminEmbeddingHost", {
+      path: "/features/developers/embed-on-your-site/hosts/:id",
       resetNamespace: true,
     });
     this.route("adminApiKeyNew", {

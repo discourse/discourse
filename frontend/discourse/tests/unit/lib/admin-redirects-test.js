@@ -192,6 +192,8 @@ const DETAIL_PAGES = {
   "/admin/config/mcp/clients/new": "adminMcpClientNew",
   "/admin/config/mcp/clients/8": "adminMcpClient",
   "/admin/config/mcp/clients/8/edit": "adminMcpClientEdit",
+  "/admin/customize/embedding/new": "adminEmbeddingHostNew",
+  "/admin/customize/embedding/9": "adminEmbeddingHost",
 };
 
 // A feature URL names a section, item and tab of the registry as declared

@@ -88,7 +88,7 @@ export default class EmbeddableHost extends Component {
           <DButton
             class="btn-default btn-small admin-embeddable-host-item__edit"
             @label="admin.embedding.edit"
-            @route="adminEmbedding.edit"
+            @route="adminEmbeddingHost"
             @routeModels={{this.host}}
           />
           <DMenu

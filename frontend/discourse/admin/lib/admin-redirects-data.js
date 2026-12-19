@@ -474,6 +474,14 @@ export default [
     to: "/admin/features/developers/embed-on-your-site/settings",
   },
   {
+    from: "/admin/customize/embedding/new",
+    to: "/admin/features/developers/embed-on-your-site/hosts/new",
+  },
+  {
+    from: "/admin/customize/embedding/:id",
+    to: "/admin/features/developers/embed-on-your-site/hosts/:id",
+  },
+  {
     from: "/admin/customize/form-templates",
     to: "/admin/features/community/composer/form-templates",
   },

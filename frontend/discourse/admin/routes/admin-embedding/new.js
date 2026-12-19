@@ -1,8 +1,3 @@
-import DiscourseRoute from "discourse/routes/discourse";
-import { i18n } from "discourse-i18n";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminEmbeddingNewRoute extends DiscourseRoute {
-  titleToken() {
-    return i18n("admin.embedding.host_form.add_header");
-  }
-}
+export default class AdminEmbeddingNewRoute extends FeatureTabRedirectRoute {}

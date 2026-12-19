@@ -517,6 +517,8 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminEmbedding.index",
       "adminEmbedding.postsAndTopics",
       "adminEmbedding.settings",
+      "adminEmbeddingHost",
+      "adminEmbeddingHostNew",
       "adminMcpAccessEdit",
       "adminMcpAccessNew",
       "adminMcpClient",
@@ -576,6 +578,8 @@ export const ADMIN_IA_NAV_SECTIONS = [
           "adminEmbedding.index",
           "adminEmbedding.postsAndTopics",
           "adminEmbedding.settings",
+          "adminEmbeddingHost",
+          "adminEmbeddingHostNew",
         ],
       },
       {

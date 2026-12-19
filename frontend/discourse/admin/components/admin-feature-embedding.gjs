@@ -47,7 +47,7 @@ export default class AdminFeatureEmbedding extends Component {
           <actions.Primary
             class="admin-embedding__header-add-host"
             @label="admin.embedding.add_host"
-            @route="adminEmbedding.new"
+            @route="adminEmbeddingHostNew"
           />
         </:actions>
       </DPageSubheader>

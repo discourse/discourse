@@ -103,7 +103,9 @@ const COVERED_PAGES = [
   "adminCustomizeRobotsTxt",
   "adminDashboard",
   "adminEmbedding.crawlers",
+  "adminEmbedding.edit",
   "adminEmbedding.index",
+  "adminEmbedding.new",
   "adminEmbedding.postsAndTopics",
   "adminLogs.index",
   "adminLogs.screenedEmails",
@@ -163,6 +165,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       "adminUsersList.show": { filter: "new" },
       "adminCustomizeEmailStyle.edit": { field_name: "css" },
       "adminSiteText.edit": { id: "title" },
+      "adminEmbedding.edit": { id: "9" },
     };
     const names = [
       ...REDIRECTS,

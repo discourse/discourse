@@ -141,7 +141,7 @@ export default class EmbeddingHosts extends Component {
       <AdminConfigAreaEmptyList
         @ctaClass="admin-embedding__add-host"
         @ctaLabel="admin.embedding.add_host"
-        @ctaRoute="adminEmbedding.new"
+        @ctaRoute="adminEmbeddingHostNew"
         @emptyLabel="admin.embedding.get_started"
       />
     {{/if}}
