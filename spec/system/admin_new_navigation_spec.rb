@@ -37,6 +37,17 @@ describe "Admin new navigation" do
     expect(page).to have_current_path("/admin/features/site/about-your-site/general")
   end
 
+  it "opens a feature with runtime state on its Overview" do
+    Fabricate(:admin_notice, identifier: "host_names", priority: "high")
+
+    visit "/admin/features/advanced/problem-checks"
+
+    expect(page).to have_css(".admin-feature-item__tab[data-tab-id='overview'] a.active")
+    expect(page).to have_css(".admin-feature-overview__status .d-pill.--danger")
+    find(".admin-feature-overview__numbers a.d-stat-tile__value", match: :first).click
+    expect(page).to have_current_path("/admin/features/advanced/problem-checks/problems")
+  end
+
   it "embeds today's page in the feature's tab" do
     visit "/admin/features/appearance"
     find(card_link("themes-and-components")).click
