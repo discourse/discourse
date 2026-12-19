@@ -22,6 +22,17 @@ module("Unit | Lib | admin-ia-destination", function () {
     assert.strictEqual(firstTab(item).id, "elsewhere");
   });
 
+  test("an Overview tab renders in place, even with a page of its own", function (assert) {
+    const item = {
+      id: "mcp-server",
+      tabs: [
+        { id: "overview", overview: true, route: "adminConfig.mcp.index" },
+      ],
+    };
+
+    assert.false(opensElsewhere(item, item.tabs[0]));
+  });
+
   test("a tab whose page edits its settings opens that page", function (assert) {
     const item = { id: "summaries" };
     const editor = {
