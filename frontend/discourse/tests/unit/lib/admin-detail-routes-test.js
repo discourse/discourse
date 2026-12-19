@@ -132,6 +132,18 @@ module("Unit | Lib | admin-detail-routes", function () {
       route: "adminFeatures.item.tab",
       models: ["developers", "webhooks", "settings"],
     });
+    assert.deepEqual(adminPageRoute("adminEmojis.new", [], siteSettings), {
+      route: "adminEmojiNew",
+      models: [],
+    });
+    assert.deepEqual(adminPageRoute("adminEmojis.import", [], siteSettings), {
+      route: "adminEmojiImport",
+      models: [],
+    });
+    assert.deepEqual(adminPageRoute("adminEmojis.index", [], siteSettings), {
+      route: "adminFeatures.item.tab",
+      models: ["community", "emoji-and-reactions", "emoji"],
+    });
     assert.deepEqual(
       adminPageRoute("adminLogs.staffActionLogs", [], siteSettings),
       { route: "adminLogs.staffActionLogs", models: [] },

@@ -4,11 +4,20 @@ import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import EmojiUploader from "discourse/admin/components/emoji-uploader";
 import BackButton from "discourse/components/back-button";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/lib/admin-detail-routes";
 
 export default class AdminConfigAreasEmojisNew extends Component {
   @service router;
   @service currentUser;
   @service adminEmojis;
+  @service siteSettings;
+
+  get listRoute() {
+    return adminPageRoute("adminEmojis.index", [], this.siteSettings);
+  }
 
   get emojiGroups() {
     return this.adminEmojis.emojiGroups;
@@ -23,11 +32,15 @@ export default class AdminConfigAreasEmojisNew extends Component {
       ...this.adminEmojis.emojis,
       EmberObject.create(emoji),
     ];
-    this.router.transitionTo("adminEmojis.index");
+    transitionToAdminPage(this.router, this.siteSettings, "adminEmojis.index");
   }
 
   <template>
-    <BackButton @label="admin.emoji.back" @route="adminEmojis.index" />
+    <BackButton
+      @label="admin.emoji.back"
+      @models={{this.listRoute.models}}
+      @route={{this.listRoute.route}}
+    />
     <div class="admin-config-area">
       <div class="admin-config-area__primary-content admin-emoji-form">
         <AdminConfigAreaCard @heading="admin.emoji.add">

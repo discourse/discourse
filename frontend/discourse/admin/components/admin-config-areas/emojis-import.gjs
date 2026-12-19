@@ -4,6 +4,10 @@ import { concat, get } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import BackButton from "discourse/components/back-button";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/lib/admin-detail-routes";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
@@ -163,6 +167,7 @@ const ImportSection = <template>
 export default class AdminConfigAreasEmojisImport extends Component {
   @service router;
   @service adminEmojis;
+  @service siteSettings;
 
   /** @type {string | null} */
   @tracked previewToken = null;
@@ -172,6 +177,10 @@ export default class AdminConfigAreasEmojisImport extends Component {
   @tracked resolutions = {};
   @tracked isUploading = false;
   @tracked isConfirming = false;
+
+  get listRoute() {
+    return adminPageRoute("adminEmojis.index", [], this.siteSettings);
+  }
 
   get isPreviewPhase() {
     return this.previewRows !== null;
@@ -256,7 +265,11 @@ export default class AdminConfigAreasEmojisImport extends Component {
 
       await this.adminEmojis.refresh();
 
-      this.router.transitionTo("adminEmojis.index");
+      transitionToAdminPage(
+        this.router,
+        this.siteSettings,
+        "adminEmojis.index"
+      );
     } catch (err) {
       popupAjaxError(err);
     } finally {
@@ -272,7 +285,11 @@ export default class AdminConfigAreasEmojisImport extends Component {
   }
 
   <template>
-    <BackButton @label="admin.emoji.back" @route="adminEmojis.index" />
+    <BackButton
+      @label="admin.emoji.back"
+      @models={{this.listRoute.models}}
+      @route={{this.listRoute.route}}
+    />
     <div class="admin-emoji-import">
 
       {{#if this.isPreviewPhase}}

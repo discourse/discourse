@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
+import { adminPageRoute } from "discourse/lib/admin-detail-routes";
 import DButton from "discourse/ui-kit/d-button";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import { i18n } from "discourse-i18n";
@@ -9,6 +10,7 @@ const ALL_GROUPS = "all";
 
 export default class AdminConfigAreasEmojisList extends Component {
   @service adminEmojis;
+  @service siteSettings;
 
   isEmojiSelected = (name) => {
     return this.adminEmojis.selectedEmojis.has(name);
@@ -31,6 +33,10 @@ export default class AdminConfigAreasEmojisList extends Component {
       )
     );
   };
+
+  get newRoute() {
+    return adminPageRoute("adminEmojis.new", [], this.siteSettings).route;
+  }
 
   get emojis() {
     return this.adminEmojis.emojis;
@@ -183,7 +189,7 @@ export default class AdminConfigAreasEmojisList extends Component {
       <AdminConfigAreaEmptyList
         @ctaClass="admin-emoji__add-emoji"
         @ctaLabel="admin.emoji.add"
-        @ctaRoute="adminEmojis.new"
+        @ctaRoute={{this.newRoute}}
         @emptyLabel="admin.emoji.no_emoji"
       />
     {{/if}}

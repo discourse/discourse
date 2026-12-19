@@ -563,6 +563,14 @@ export default function () {
       path: "/features/developers/webhooks/settings/:web_hook_id/edit",
       resetNamespace: true,
     });
+    this.route("adminEmojiNew", {
+      path: "/features/community/emoji-and-reactions/emoji/new",
+      resetNamespace: true,
+    });
+    this.route("adminEmojiImport", {
+      path: "/features/community/emoji-and-reactions/emoji/import",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {

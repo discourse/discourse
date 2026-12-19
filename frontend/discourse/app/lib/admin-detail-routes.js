@@ -64,6 +64,12 @@ const FEATURE_ROUTES = {
   "adminWebHooks.new": { route: "adminWebHookNew" },
   "adminWebHooks.show": { route: "adminWebHook" },
   "adminWebHooks.edit": { route: "adminWebHookEdit" },
+  "adminEmojis.index": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["community", "emoji-and-reactions", "emoji"],
+  },
+  "adminEmojis.new": { route: "adminEmojiNew" },
+  "adminEmojis.import": { route: "adminEmojiImport" },
 };
 
 /**
