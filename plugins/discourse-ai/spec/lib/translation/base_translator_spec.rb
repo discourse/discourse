@@ -128,6 +128,19 @@ describe DiscourseAi::Translation::BaseTranslator do
       end
     end
 
+    it "offers the agent's tools without forcing them, so each chunk takes one request" do
+      custom_agent = Fabricate(:ai_agent, tools: [["Time", {}, true]])
+      SiteSetting.ai_translation_post_raw_translator_agent = custom_agent.id
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([llm_response]) do |_, _, prompts|
+        expect(
+          DiscourseAi::Translation::PostRawTranslator.new(text:, target_locale:).translate,
+        ).to eq(llm_response)
+        expect(prompts.first.tools.map(&:name)).to include("time")
+        expect(prompts.first.tool_choice).to be_nil
+      end
+    end
+
     it "strips control characters from the model response but keeps newlines" do
       DiscourseAi::Completions::Llm.with_prepared_responses(["hur\u001Cdur \u001Ehur\ndur!"]) do
         expect(

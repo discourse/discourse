@@ -38,6 +38,17 @@ describe DiscourseAi::Translation::LanguageDetector do
       end
     end
 
+    it "offers the agent's tools without forcing them" do
+      custom_agent = Fabricate(:ai_agent, tools: [["Time", {}, true]])
+      SiteSetting.ai_translation_locale_detector_agent = custom_agent.id
+
+      DiscourseAi::Completions::Llm.with_prepared_responses([llm_response]) do |_, _, prompts|
+        expect(locale_detector.detect).to eq(llm_response)
+        expect(prompts.first.tools.map(&:name)).to include("time")
+        expect(prompts.first.tool_choice).to be_nil
+      end
+    end
+
     it "rejects malformed locale responses" do
       ["not a language code", "", "1234", "en-US-INCORRECT"].each do |response|
         DiscourseAi::Completions::Llm.with_prepared_responses([response]) do
