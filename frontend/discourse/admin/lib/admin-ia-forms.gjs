@@ -490,7 +490,20 @@ const ADMIN_IA_FORMS = {
   "workflows/settings": simpleForm(),
   "developer/styleguide": simpleForm(),
   "llms-and-usage/settings": simpleForm(),
-  "ads/ad-slots": simpleForm(),
+  "ads/ad-slots": simpleForm(
+    group("ad_networks", [
+      "adsense_publisher_code",
+      "dfp_publisher_id",
+      "carbonads_serve_id",
+    ]),
+    group("where_ads_hide", [
+      "no_ads_for_personal_messages",
+      "no_ads_for_groups",
+      "no_ads_for_categories",
+    ]),
+    group("house_ads", ["house_ads_frequency"]),
+    group("ads_txt", ["ads_txt"])
+  ),
   "assign/settings": simpleForm(
     group("who_can_use", ["assign_allowed_on_groups", "assigns_public"]),
     group("assignments", [
