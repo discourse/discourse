@@ -3,8 +3,8 @@
 # What the new admin navigation needs from the server beyond the admin bundle:
 # the features and tabs plugins declare in config/admin_features.yml
 # (camelCased, each naming its plugin; redirects as declared, see
-# AdminRedirects) and each tab's settings by level. Staff load it on their
-# first admin page (GET /admin/features/registry.json) instead of every page
+# AdminRedirects), the features whose Overview moderators see, and each tab's
+# settings by level. Staff load it on their first admin page (GET /admin/features/registry.json) instead of every page
 # preloading it.
 module AdminFeatureData
   def self.as_json
@@ -15,7 +15,10 @@ module AdminFeatureData
           features: plugins.flat_map { declared(_1, :features, :item) },
           tabs: plugins.flat_map { declared(_1, :tabs, :tab) },
         }.deep_transform_keys { _1.to_s.camelize(:lower) }
-          .merge("redirects" => AdminRedirects.plugin_entries(plugins)),
+          .merge(
+            "redirects" => AdminRedirects.plugin_entries(plugins),
+            "moderatorOverviews" => AdminFeatureSummaries.moderator_features,
+          ),
       "adminTabSettings" => SiteSetting.admin_tab_settings,
     }
   end

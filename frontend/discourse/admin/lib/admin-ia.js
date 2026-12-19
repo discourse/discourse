@@ -998,7 +998,6 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "overview",
             overview: true,
-            moderator: true,
           },
           {
             id: "problems",

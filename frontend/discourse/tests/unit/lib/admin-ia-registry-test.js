@@ -206,6 +206,28 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
   });
 
+  test("moderators see an Overview when the server says so", function (assert) {
+    const overview = () =>
+      findAdminIaItem("advanced", "problem-checks", { moderator: true })
+        ?.tabs[0].id;
+
+    assert.strictEqual(
+      overview(),
+      "problems",
+      "not without a summary for them"
+    );
+
+    PreloadStore.store("adminFeatures", {
+      features: [],
+      tabs: [],
+      moderatorOverviews: ["problem-checks"],
+    });
+    resetAdminFeatures();
+
+    assert.strictEqual(overview(), "overview");
+    PreloadStore.remove("adminFeatures");
+  });
+
   test("Moderation points at every feature moderators can use elsewhere", function (assert) {
     addAdminFeature({
       section: "analytics",
