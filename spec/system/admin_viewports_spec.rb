@@ -8,11 +8,12 @@ RSpec.describe "Admin viewports with everything on" do
 
   fab!(:admin)
 
-  # Path => element that shows the page has rendered. The old site settings URL opens
-  # All settings with the new admin navigation on (AdminRedirects).
+  # Path => element that shows the page has rendered. With the new admin navigation on,
+  # today's dashboard is at /admin/dashboard (/admin is Home) and the old site settings
+  # URL opens All settings (AdminRedirects).
   let(:pages) do
     pages = {
-      "/admin" => ".db-section.--traffic",
+      "/admin/dashboard" => ".db-section.--traffic",
       "/admin/users/list/active" => ".admin-users-list .users-list",
       "/admin/site_settings/category/all_results" => ".admin-all-settings__group",
       "/admin/config/customize/themes" => ".themes-cards-container",
@@ -51,7 +52,7 @@ RSpec.describe "Admin viewports with everything on" do
   # parity: everything-on.viewport.themes.desktop
   # parity: everything-on.viewport.plugin-page.desktop
   it "renders representative pages at desktop size (1280x832)" do
-    expect(results_at(1280, 832)).to eq(expected(overflowing: %w[/admin]))
+    expect(results_at(1280, 832)).to eq(expected(overflowing: %w[/admin/dashboard]))
   end
 
   # parity: everything-on.viewport.dashboard.phone
@@ -60,7 +61,7 @@ RSpec.describe "Admin viewports with everything on" do
   # parity: everything-on.viewport.themes.phone
   # parity: everything-on.viewport.plugin-page.phone
   it "renders representative pages at phone size (390x844)" do
-    expect(results_at(390, 844)).to eq(expected(overflowing: %w[/admin]))
+    expect(results_at(390, 844)).to eq(expected(overflowing: %w[/admin/dashboard]))
   end
 
   # parity: everything-on.viewport.dashboard.tablet
@@ -69,7 +70,7 @@ RSpec.describe "Admin viewports with everything on" do
   # parity: everything-on.viewport.themes.tablet
   # parity: everything-on.viewport.plugin-page.tablet
   it "renders representative pages at tablet size (744x1133)" do
-    expect(results_at(744, 1133)).to eq(expected(overflowing: %w[/admin]))
+    expect(results_at(744, 1133)).to eq(expected(overflowing: %w[/admin/dashboard]))
   end
 
   context "as a moderator" do
@@ -77,7 +78,7 @@ RSpec.describe "Admin viewports with everything on" do
 
     let(:pages) do
       {
-        "/admin" => ".db-section.--traffic",
+        "/admin/dashboard" => ".db-section.--traffic",
         "/admin/users/list/active" => ".admin-users-list .users-list",
         "/admin/reports" => ".admin-reports-list",
       }
