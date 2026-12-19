@@ -28,8 +28,12 @@ function showTabs(tabs) {
 export default class AdminFeatureCard extends Component {
   @service router;
 
+  // A section's card (L4) lists its features; a feature's card, its tabs.
   tabHref = (tab) => {
     const { item, sectionId } = this.args;
+    if (item.sectionCard) {
+      return getURL(`/admin/features/${item.id}/${tab.id}`);
+    }
     if (opensElsewhere(item, tab)) {
       return tab.href
         ? getURL(tab.href)
@@ -42,6 +46,9 @@ export default class AdminFeatureCard extends Component {
   // elsewhere (a list or an editor) goes straight to that page.
   get href() {
     const { item, sectionId } = this.args;
+    if (item.sectionCard) {
+      return getURL(`/admin/features/${item.id}`);
+    }
     if (item.shortcut) {
       const tab = item.canonicalTab ? `/${item.canonicalTab}` : "";
       return getURL(
@@ -58,9 +65,17 @@ export default class AdminFeatureCard extends Component {
     return getURL(`/admin/features/${sectionId}/${item.id}`);
   }
 
+  get tabs() {
+    return this.args.item.sectionCard
+      ? this.args.item.features
+      : this.args.item.tabs;
+  }
+
   <template>
     <div
-      class="admin-feature-card {{if @item.shortcut '--shortcut'}}"
+      class="admin-feature-card
+        {{if @item.shortcut '--shortcut'}}
+        {{if @item.sectionCard '--section'}}"
       data-feature-id={{@item.id}}
     >
       <div class="admin-feature-card__header">
@@ -98,21 +113,21 @@ export default class AdminFeatureCard extends Component {
             "admin.new_navigation.card.lives_in"
             section=@item.canonicalSectionName
           }}</p>
-      {{else if (showTabs @item.tabs)}}
+      {{else if (showTabs this.tabs)}}
         <ul class="admin-feature-card__tabs">
-          {{#each (visibleTabs @item.tabs) as |tab|}}
+          {{#each (visibleTabs this.tabs) as |tab|}}
             <li class="admin-feature-card__tab">
               <a href={{this.tabHref tab}}>{{tab.name}}</a>
             </li>
           {{/each}}
-          {{#if (hiddenTabCount @item.tabs)}}
+          {{#if (hiddenTabCount this.tabs)}}
             <li class="admin-feature-card__tab --more">+{{hiddenTabCount
-                @item.tabs
+                this.tabs
               }}</li>
           {{/if}}
         </ul>
       {{/if}}
-      {{#unless @item.shortcut}}
+      {{#unless (or @item.shortcut @item.sectionCard)}}
         <AdminFeatureToggle
           @name={{@item.name}}
           @setting={{toggleSettingFor @item.id}}

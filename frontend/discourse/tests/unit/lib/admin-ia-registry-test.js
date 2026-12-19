@@ -2,6 +2,7 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import {
   findAdminIaItem,
+  findAdminIaPage,
   findAdminIaSection,
   listedAdminIaSections,
   tabSettings,
@@ -261,6 +262,52 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.true(
       findAdminIaItem("members", "users", moderator).tabs.length > 0,
       "shortcuts open the feature's home"
+    );
+  });
+
+  test("a group's page shows its card sections and its features", function (assert) {
+    const cards = (id, user) =>
+      findAdminIaPage(id, user).items.map((card) =>
+        card.sectionCard ? `[${card.id}]` : card.id
+      );
+
+    assert.deepEqual(cards("community"), [
+      "[moderation]",
+      "[login-and-authentication]",
+      "[spaces]",
+      "composer",
+      "emoji-and-reactions",
+      "uploads-and-previews",
+    ]);
+    assert.deepEqual(
+      findAdminIaPage("community").items[0].features.map((f) => f.id),
+      [
+        "review",
+        "logs-and-screening",
+        "moderation",
+        "watched-words",
+        "trust-levels",
+        "spam",
+      ],
+      "a section's card lists its features"
+    );
+    assert.false(cards("analytics").includes("dashboard"), "pinned");
+    assert.false(cards("site").includes("updates"), "on Home");
+
+    addAdminFeature({
+      section: "monetization",
+      item: { id: "ads", icon: "rectangle-ad" },
+      tabs: [{ id: "settings", settings: ["ads_enabled"] }],
+    });
+    const site = cards("site");
+    assert.strictEqual(site[site.indexOf("security") + 1], "[monetization]");
+
+    const moderator = { admin: false, moderator: true };
+    assert.deepEqual(cards("community", moderator), ["[moderation]"]);
+    assert.deepEqual(
+      findAdminIaPage("moderation").id,
+      "moderation",
+      "a card section's page is the section"
     );
   });
 

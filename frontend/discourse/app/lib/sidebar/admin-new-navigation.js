@@ -1,4 +1,5 @@
 import FavoritesEmptyState from "discourse/components/sidebar/admin/favorites-empty-state";
+import { adminIaGroups } from "discourse/lib/admin-ia-groups";
 import { localizeAdminIaItem } from "discourse/lib/admin-ia-i18n";
 import {
   MODERATION_SECTION,
@@ -6,13 +7,9 @@ import {
 } from "discourse/lib/admin-ia-moderation";
 import {
   adminIaNavSections,
-  placeAfter,
   unplacedFeatureLinks,
 } from "discourse/lib/admin-ia-plugin-features";
-import {
-  ADMIN_IA_HIDDEN_ITEMS,
-  ADMIN_IA_NAV_GROUPS,
-} from "discourse/lib/admin-ia-sections";
+import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/lib/admin-ia-sections";
 import { withoutPrefix } from "discourse/lib/get-url";
 import { extractDroppedWebLink } from "discourse/lib/sidebar/link-drop";
 import { i18n } from "discourse-i18n";
@@ -20,7 +17,7 @@ import { i18n } from "discourse-i18n";
 // Spike: the admin sidebar (registry-driven).
 
 // L1 (PM 420271 post 87): Home, Dashboard and Account sit above Favorites;
-// everything else is a group of features.
+// then Features (L4, post 97) links to each group of features.
 const PINNED = [
   ["admin_ia_home", "admin.dashboard", "home", "house"],
   [
@@ -135,75 +132,44 @@ export function moderatorFeatureLinks() {
     .map(({ section, item }) => featureLink(section, item));
 }
 
-// A section link; a section with a single feature links to the feature.
-function sectionLink(section, router) {
-  const link =
-    section.items.length === 1
-      ? featureLink(section, section.items[0])
-      : {
-          route: "adminFeatures.section",
-          routeModels: [section.id],
-          text: section.name,
-          icon: section.icon,
-        };
-  return {
-    ...link,
-    name: `admin_ia_section_${section.id}`,
-    currentWhen: () => activeSectionId(router.currentRoute) === section.id,
-  };
-}
-
-// A link straight to a feature from a group, highlighted on its pages.
-function itemLink(section, item, router) {
-  return {
-    ...featureLink(section, item),
-    currentWhen: () => activeItemId(router.currentRoute) === item.id,
-  };
-}
-
-// A sidebar group: card sections are one link to their page of cards, other
-// sections list their features (minus the hidden ones, reached from Home or
-// the pinned links). A card with `after` goes after that feature's link.
-function groupLinks(group, sections, router) {
-  const links = [];
-  const placed = [];
-  for (const entry of group.entries) {
-    const section = sections.find((s) => s.id === entry.section);
-    if (!section?.items.length) {
-      continue;
-    }
-    if (entry.card) {
-      const link = {
-        id: `section-${section.id}`,
-        link: sectionLink(section, router),
-      };
-      entry.after
-        ? placed.push({ after: entry.after, entry: link })
-        : links.push(link);
-      continue;
-    }
-    links.push(
-      ...section.items
-        .filter(
-          (item) => !item.shortcut && !ADMIN_IA_HIDDEN_ITEMS.includes(item.id)
-        )
-        .map((item) => ({ id: item.id, link: itemLink(section, item, router) }))
-    );
-  }
-  return placeAfter(links, placed).map(({ link }) => link);
-}
-
-function groupSections(router) {
+// L4 (PM 420271 post 97): the Features section links to each group's page of
+// cards, highlighted on the pages of its sections and their features (but not
+// on the pinned ones, e.g. Dashboard).
+function featuresSection(router) {
   const sections = adminIaNavSections();
-  return ADMIN_IA_NAV_GROUPS.map((group) => ({
-    name: `ia_group_${group.id}`,
-    text: i18n(
-      `admin.new_navigation.registry.groups.${group.id.replaceAll("-", "_")}.name`
-    ),
+  const links = adminIaGroups()
+    .map((group) => {
+      const section = sections.find((s) => s.id === group.id);
+      const ids = group.entries.map((entry) => entry.section);
+      if (!section || !ids.some((id) => hasCards(sections, id))) {
+        return;
+      }
+      return {
+        name: `admin_ia_section_${group.id}`,
+        route: "adminFeatures.section",
+        routeModels: [group.id],
+        text: section.name,
+        icon: section.icon,
+        currentWhen: () =>
+          ids.includes(activeSectionId(router.currentRoute)) &&
+          !ADMIN_IA_HIDDEN_ITEMS.includes(activeItemId(router.currentRoute)),
+      };
+    })
+    .filter(Boolean);
+  return {
+    name: "features",
+    text: i18n("admin.new_navigation.sidebar.features"),
     collapsedByDefault: false,
-    links: groupLinks(group, sections, router),
-  })).filter((section) => section.links.length);
+    links,
+  };
 }
+
+const hasCards = (sections, id) =>
+  sections
+    .find((s) => s.id === id)
+    ?.items.some(
+      (item) => !item.shortcut && !ADMIN_IA_HIDDEN_ITEMS.includes(item.id)
+    );
 
 const itemRoutes = (item) =>
   item.routes ??
@@ -425,7 +391,7 @@ export function newNavigationSections({
             links: moderatorFeatureLinks(),
           },
         ]
-      : groupSections(router)),
+      : [featuresSection(router)]),
     ...(otherLinks.length
       ? [
           {

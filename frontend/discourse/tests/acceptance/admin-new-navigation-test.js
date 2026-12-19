@@ -110,7 +110,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
 
     assert.strictEqual(currentURL(), "/admin/users/1/eviltrout");
     assert
-      .dom(".sidebar-section-link[data-link-name='admin_ia_feature_users']")
+      .dom(".sidebar-section-link[data-link-name='admin_ia_section_members']")
       .hasClass("active");
     assert
       .dom(".d-breadcrumbs__item")
@@ -209,27 +209,43 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.verifySteps(["sam@example.com"]);
   });
 
-  test("sidebar groups link card pages and features", async function (assert) {
+  test("Features leads to group, section and feature pages", async function (assert) {
     await visit("/admin");
 
     assert
       .dom(
-        ".sidebar-section[data-section-name='admin-ia_group_community'] .sidebar-section-header"
+        ".sidebar-section[data-section-name='admin-features'] .sidebar-section-header"
       )
-      .hasText("Community");
+      .hasText("Features");
     assert
-      .dom(
-        ".sidebar-section[data-section-name='admin-ia_group_community'] .sidebar-section-link[data-link-name='admin_ia_section_moderation']"
-      )
-      .exists("a page of cards");
+      .dom(".sidebar-section-link[data-link-name='admin_ia_feature_branding']")
+      .doesNotExist("features are cards, not sidebar links");
+
+    await click(
+      ".sidebar-section-link[data-link-name='admin_ia_section_community']"
+    );
+    assert.strictEqual(currentURL(), "/admin/features/community");
     assert
-      .dom(
-        ".sidebar-section[data-section-name='admin-ia_group_appearance'] .sidebar-section-link[data-link-name='admin_ia_feature_branding']"
-      )
-      .exists("a feature, straight");
+      .dom(".admin-feature-card[data-feature-id='composer']")
+      .exists("a feature card");
+
+    await click(
+      ".admin-feature-card.--section[data-feature-id='moderation'] .admin-feature-card__link"
+    );
+    assert.strictEqual(currentURL(), "/admin/features/moderation");
     assert
-      .dom(".sidebar-section[data-section-name='admin-features']")
-      .doesNotExist();
+      .dom(".sidebar-section-link[data-link-name='admin_ia_section_community']")
+      .hasClass("active");
+
+    await click(
+      ".admin-feature-card[data-feature-id='watched-words'] .admin-feature-card__link"
+    );
+    assert
+      .dom(".d-breadcrumbs")
+      .hasText(
+        /Admin\s*Community\s*Moderation\s*Watched words/,
+        "Admin › Community › Moderation › Watched words"
+      );
   });
 
   test("pinned links sit above the sections, outside any section header", async function (assert) {
@@ -252,12 +268,8 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   });
 
   test("section page lists that section's features", async function (assert) {
-    await visit("/admin");
-    await click(
-      ".sidebar-section-link[data-link-name='admin_ia_section_moderation']"
-    );
+    await visit("/admin/features/moderation");
 
-    assert.strictEqual(currentURL(), "/admin/features/moderation");
     assert.dom(".d-page-header__title").hasText("Moderation");
     assert
       .dom(".admin-feature-card[data-feature-id='trust-levels']")

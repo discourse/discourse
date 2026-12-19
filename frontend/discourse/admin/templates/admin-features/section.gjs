@@ -11,10 +11,9 @@ export default <template>
   >
     <:breadcrumbs>
       <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-      <DBreadcrumbsItem
-        @label={{@model.name}}
-        @path="/admin/features/{{@model.id}}"
-      />
+      {{#each @model.breadcrumbs as |crumb|}}
+        <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
+      {{/each}}
     </:breadcrumbs>
   </DPageHeader>
 

@@ -3,6 +3,10 @@
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import { tabRouteLoaded } from "discourse/admin/lib/admin-ia-routes";
 import {
+  adminIaGroupCards,
+  adminIaGroups,
+} from "discourse/lib/admin-ia-groups";
+import {
   localizeAdminIaItem,
   localizeAdminIaSection,
 } from "discourse/lib/admin-ia-i18n";
@@ -154,6 +158,23 @@ export function listedAdminIaSections(user) {
 
 export function findAdminIaSection(id, user = { admin: true }) {
   return visibleAdminIaSections(user).find((section) => section.id === id);
+}
+
+// A section's page: a group's page shows its cards (L4), any other section
+// its features.
+export function findAdminIaPage(id, user = { admin: true }) {
+  const sections = visibleAdminIaSections(user);
+  const group = adminIaGroups().find((g) => g.id === id);
+  if (!group) {
+    return sections.find((section) => section.id === id);
+  }
+  const items = adminIaGroupCards(group, sections);
+  if (items.length) {
+    const own = localizeAdminIaSection(
+      ADMIN_IA_SECTIONS.find((s) => s.id === id)
+    );
+    return { ...own, items };
+  }
 }
 
 export function findAdminIaItem(sectionId, itemId, user = { admin: true }) {

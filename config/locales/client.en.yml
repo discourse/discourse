@@ -8132,25 +8132,6 @@ en:
         # BEGIN admin IA registry strings
         # Generated from the admin IA handoff (gen2.py); don't edit by hand.
         registry:
-          groups:
-            appearance:
-              name: "Appearance"
-            community:
-              name: "Community"
-            members:
-              name: "Members"
-            site:
-              name: "Site"
-            analytics:
-              name: "Analytics"
-            ai:
-              name: "AI"
-            integrations:
-              name: "Integrations"
-            developer:
-              name: "Developer"
-            advanced:
-              name: "Advanced"
           sections:
             appearance:
               name: "Appearance"
@@ -8166,13 +8147,13 @@ en:
               description: "The places where members talk, meet and publish."
             community:
               name: "Community"
-              description: "Tools members and staff use together."
+              description: "Moderation, sign-up and login, the spaces where members talk, and the tools around them."
             members:
               name: "Members"
               description: "The people in your community, their groups and recognition."
             site:
               name: "Site"
-              description: "Your site's identity, defaults, search, security and email."
+              description: "Your site's identity, defaults, search, security, email and monetization."
             monetization:
               name: "Monetization"
               description: "Earn from your community with ads, affiliate links and paid memberships."
@@ -8186,7 +8167,7 @@ en:
               name: "Integrations"
               description: "Connect Discourse to the products your team already uses."
             developers:
-              name: "Developers"
+              name: "Developer"
               description: "Build on Discourse: API keys, webhooks, the MCP server, embedding, developer tools and rate limits."
             advanced:
               name: "Advanced"

@@ -1,5 +1,6 @@
 import { service } from "@ember/service";
-import { findAdminIaSection } from "discourse/admin/lib/admin-ia-registry";
+import { featureBreadcrumbs } from "discourse/admin/lib/admin-ia-breadcrumbs";
+import { findAdminIaPage } from "discourse/admin/lib/admin-ia-registry";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export default class AdminFeaturesSectionRoute extends DiscourseRoute {
@@ -7,14 +8,22 @@ export default class AdminFeaturesSectionRoute extends DiscourseRoute {
   @service router;
 
   model(params) {
-    return findAdminIaSection(params.section_id, this.currentUser);
+    const page = findAdminIaPage(params.section_id, this.currentUser);
+    return (
+      page && {
+        ...page,
+        breadcrumbs: featureBreadcrumbs(page, null, this.currentUser),
+      }
+    );
   }
 
-  // A section with a single feature is that feature.
+  // A page with a single card is that card's page.
   afterModel(model) {
     const [item, ...others] = model?.items ?? [];
     if (!model) {
       this.router.replaceWith("adminFeatures.index");
+    } else if (item?.sectionCard && !others.length) {
+      this.router.replaceWith("adminFeatures.section", item.id);
     } else if (item && !others.length && !item.shortcut) {
       this.router.replaceWith("adminFeatures.item", model.id, item.id);
     }
