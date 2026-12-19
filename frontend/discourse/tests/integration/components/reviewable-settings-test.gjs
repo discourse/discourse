@@ -1,9 +1,9 @@
-import { click, render } from "@ember/test-helpers";
+import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ReviewableSettings from "discourse/components/reviewable/settings";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
-import selectKit from "discourse/tests/helpers/select-kit-helper";
+import formKit from "discourse/tests/helpers/form-kit-helper";
 
 module("Integration | Component | ReviewableSettings", function (hooks) {
   setupRenderingTest(hooks);
@@ -28,16 +28,11 @@ module("Integration | Component | ReviewableSettings", function (hooks) {
     await render(
       <template><ReviewableSettings @settings={{settings}} /></template>
     );
-    assert.dom(".reviewable-score-type .title").hasText("Off-Topic");
+    assert.form().field("3").hasTitle("Off-Topic");
 
-    const priority = selectKit(
-      ".reviewable-score-type:nth-of-type(1) .combo-box"
-    );
-    await priority.expand();
-    await priority.selectRowByValue(10);
-    await click(".save-settings");
+    await formKit().field("3").select(10);
+    await formKit().submit();
 
-    assert.dom(".reviewable-settings .saved").exists();
     assert.verifySteps([
       "reviewable_priorities[3]=10&reviewable_priorities[4]=5",
     ]);

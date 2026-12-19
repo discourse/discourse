@@ -26,7 +26,7 @@ module(
 
       await render(<template><AdminFeatureReviewSettings /></template>);
 
-      assert.dom(".reviewable-score-type .title").hasText("Off-Topic");
+      assert.form().field("3").hasTitle("Off-Topic");
     });
   }
 );
