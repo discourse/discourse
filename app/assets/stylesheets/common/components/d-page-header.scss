@@ -105,6 +105,10 @@ $mobile-breakpoint: 700px;
       align-items: center;
     }
   }
+
+  &__description {
+    overflow-wrap: anywhere;
+  }
 }
 
 .d-page-action-list-item {
