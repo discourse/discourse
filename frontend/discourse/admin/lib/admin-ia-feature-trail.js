@@ -37,3 +37,38 @@ export function currentFeatureTrail({ currentUser, router, siteSettings }) {
         (route.name.endsWith(".index") && found.route === route.parent)),
   };
 }
+
+const tabRoutes = (tab) => [
+  tab.route,
+  ...(tab.covers ?? []),
+  ...(tab.details ?? []),
+];
+
+/**
+ * The feature owning today's parent page `routeName` and all its child
+ * routes, with its breadcrumb trail. The parent's crumbs stay while its
+ * children change, so the trail can't follow the current route. Nothing while
+ * the new admin navigation is off or when no feature, or several, own them.
+ */
+export function routeFeatureTrail(routeName, { currentUser, siteSettings }) {
+  if (!siteSettings.admin_new_navigation || !currentUser?.staff) {
+    return;
+  }
+
+  const under = (name) =>
+    name === routeName || !!name?.startsWith(`${routeName}.`);
+  const owners = visibleAdminIaSections(currentUser).flatMap((section) =>
+    section.items
+      .filter((item) => item.tabs?.some((tab) => tabRoutes(tab).some(under)))
+      .map((item) => ({ section, item }))
+  );
+  if (owners.length !== 1) {
+    return;
+  }
+  const [{ section, item }] = owners;
+  return {
+    crumbs: featureBreadcrumbs(section, item, currentUser),
+    section,
+    item,
+  };
+}

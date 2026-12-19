@@ -1,13 +1,18 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
-import { currentFeatureTrail } from "discourse/admin/lib/admin-ia-feature-trail";
+import {
+  currentFeatureTrail,
+  routeFeatureTrail,
+} from "discourse/admin/lib/admin-ia-feature-trail";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import { i18n } from "discourse-i18n";
 
 /**
  * A page's breadcrumbs: Admin, then the page. While the new admin navigation
  * is on, the trail of the feature that owns the page comes between them,
- * without the feature's own crumb when the page has its name.
+ * without the feature's own crumb when the page has its name. A page with
+ * child routes names its `@route` and gets the trail of the one feature that
+ * owns them all, as its crumbs stay while the children change.
  */
 export default class AdminPageBreadcrumbs extends Component {
   @service currentUser;
@@ -19,12 +24,16 @@ export default class AdminPageBreadcrumbs extends Component {
   trail = this.#featureTrail();
 
   #featureTrail() {
+    const context = {
+      currentUser: this.currentUser,
+      router: this.router,
+      siteSettings: this.siteSettings,
+    };
     const crumbs =
-      currentFeatureTrail({
-        currentUser: this.currentUser,
-        router: this.router,
-        siteSettings: this.siteSettings,
-      })?.crumbs ?? [];
+      (this.args.route
+        ? routeFeatureTrail(this.args.route, context)
+        : currentFeatureTrail(context)
+      )?.crumbs ?? [];
     return crumbs.at(-1)?.label === this.args.label
       ? crumbs.slice(0, -1)
       : crumbs;
