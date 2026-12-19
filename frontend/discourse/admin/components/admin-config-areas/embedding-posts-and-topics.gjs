@@ -50,6 +50,8 @@ export default class EmbeddingPostsAndTopics extends Component {
 
     <Form @data={{this.formData}} @onSubmit={{this.save}} as |form|>
       <form.Field
+        @description={{i18n "admin.embedding.embed_by_username_description"}}
+        @format="large"
         @name="embed_by_username"
         @title={{i18n "admin.embedding.embed_by_username"}}
         @type="custom"
@@ -66,6 +68,7 @@ export default class EmbeddingPostsAndTopics extends Component {
         </field.Control>
       </form.Field>
       <form.Field
+        @description={{i18n "admin.embedding.embed_post_limit_description"}}
         @format="large"
         @name="embed_post_limit"
         @title={{i18n "admin.embedding.embed_post_limit"}}
@@ -75,6 +78,7 @@ export default class EmbeddingPostsAndTopics extends Component {
         <field.Control />
       </form.Field>
       <form.Field
+        @description={{i18n "admin.embedding.embed_title_scrubber_description"}}
         @format="large"
         @name="embed_title_scrubber"
         @title={{i18n "admin.embedding.embed_title_scrubber"}}
@@ -85,6 +89,7 @@ export default class EmbeddingPostsAndTopics extends Component {
       </form.Field>
       <form.CheckboxGroup as |checkboxGroup|>
         <checkboxGroup.Field
+          @description={{i18n "admin.embedding.embed_truncate_description"}}
           @name="embed_truncate"
           @title={{i18n "admin.embedding.embed_truncate"}}
           @type="checkbox"

@@ -41,6 +41,9 @@ export default class EmbeddingCrawlers extends Component {
 
     <Form @data={{this.formData}} @onSubmit={{this.save}} as |form|>
       <form.Field
+        @description={{i18n
+          "admin.embedding.allowed_embed_selectors_description"
+        }}
         @format="large"
         @name="allowed_embed_selectors"
         @title={{i18n "admin.embedding.allowed_embed_selectors"}}
@@ -50,6 +53,9 @@ export default class EmbeddingCrawlers extends Component {
         <field.Control placeholder="article, #story, .post" />
       </form.Field>
       <form.Field
+        @description={{i18n
+          "admin.embedding.blocked_embed_selectors_description"
+        }}
         @format="large"
         @name="blocked_embed_selectors"
         @title={{i18n "admin.embedding.blocked_embed_selectors"}}
@@ -59,6 +65,9 @@ export default class EmbeddingCrawlers extends Component {
         <field.Control placeholder=".ad-unit, header" />
       </form.Field>
       <form.Field
+        @description={{i18n
+          "admin.embedding.allowed_embed_classnames_description"
+        }}
         @format="large"
         @name="allowed_embed_classnames"
         @title={{i18n "admin.embedding.allowed_embed_classnames"}}
