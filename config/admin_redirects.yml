@@ -55,6 +55,14 @@ redirects:
 - from: /admin/features/login-and-security
   to: /admin/features/login-and-authentication
   note: Section retired; Security moved to Site, the rest is Login & authentication.
+- from: /admin/features/appearance/navigation
+  to: /admin/features/appearance/interface-and-layout/navigation
+- from: /admin/features/appearance/navigation/:tab_id
+  to: /admin/features/appearance/interface-and-layout/navigation
+- from: /admin/features/appearance/welcome-banner
+  to: /admin/features/appearance/interface-and-layout/welcome-banner
+- from: /admin/features/appearance/welcome-banner/:tab_id
+  to: /admin/features/appearance/interface-and-layout/welcome-banner
 - from: /admin/features/your-site/setup-wizard/design-wizard
   to: /admin/features/appearance/setup-wizard
   note: The design wizard tab only shows where the design wizard is available.
@@ -164,7 +172,7 @@ redirects:
 - from: /admin/config/mcp/settings
   to: /admin/features/developers/mcp-server/settings
 - from: /admin/config/navigation
-  to: /admin/features/appearance/navigation/settings
+  to: /admin/features/appearance/interface-and-layout/navigation
 - from: /admin/config/notifications
   to: /admin/features/site/notifications/settings
 - from: /admin/config/onebox
@@ -192,7 +200,7 @@ redirects:
 - from: /admin/config/user-fields
   to: /admin/features/members/user-fields/user-fields
 - from: /admin/config/welcome-banner
-  to: /admin/features/appearance/welcome-banner/settings
+  to: /admin/features/appearance/interface-and-layout/welcome-banner
 - from: /admin/customize
   to: /admin/features/appearance/themes-and-components/themes
 - from: /admin/customize/colors

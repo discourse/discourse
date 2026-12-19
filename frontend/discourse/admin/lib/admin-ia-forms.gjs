@@ -252,7 +252,7 @@ const ADMIN_IA_FORMS = {
     component: ThemeSiteSettings,
     embedsPage: true,
   },
-  "welcome-banner/settings": {
+  "interface-and-layout/welcome-banner": {
     component: AdminWelcomeBannerForm,
     embedsPage: true,
   },

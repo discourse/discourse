@@ -73,27 +73,13 @@ export const ADMIN_IA_SECTIONS = [
             hasSettings: true,
             covers: ["adminConfig.interface"],
           },
-        ],
-      },
-      {
-        id: "navigation",
-        icon: "diagram-project",
-        currentHref: "/admin/config/navigation",
-        tabs: [
           {
-            id: "settings",
+            id: "navigation",
             hasSettings: true,
             covers: ["adminConfig.navigation.settings"],
           },
-        ],
-      },
-      {
-        id: "welcome-banner",
-        icon: "sign-hanging",
-        currentHref: "/admin/config/welcome-banner",
-        tabs: [
           {
-            id: "settings",
+            id: "welcome-banner",
             route: "adminConfig.adminWelcomeBanner",
           },
         ],

@@ -26,6 +26,14 @@ RSpec.describe "Old admin URLs" do
       expect(response.location).to end_with("/admin/all-settings?filter=category%3Arequired")
     end
 
+    it "redirects a feature that became another feature's tab" do
+      get "/admin/features/appearance/welcome-banner/settings"
+
+      expect(response).to redirect_permanently_to(
+        "/admin/features/appearance/interface-and-layout/welcome-banner",
+      )
+    end
+
     it "redirects moderators too: the new page decides what they see" do
       sign_in(moderator)
       get "/admin/logs/staff_action_logs"

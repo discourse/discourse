@@ -65,6 +65,22 @@ export default [
     to: "/admin/features/login-and-authentication",
   },
   {
+    from: "/admin/features/appearance/navigation",
+    to: "/admin/features/appearance/interface-and-layout/navigation",
+  },
+  {
+    from: "/admin/features/appearance/navigation/:tab_id",
+    to: "/admin/features/appearance/interface-and-layout/navigation",
+  },
+  {
+    from: "/admin/features/appearance/welcome-banner",
+    to: "/admin/features/appearance/interface-and-layout/welcome-banner",
+  },
+  {
+    from: "/admin/features/appearance/welcome-banner/:tab_id",
+    to: "/admin/features/appearance/interface-and-layout/welcome-banner",
+  },
+  {
     from: "/admin/features/your-site/setup-wizard/design-wizard",
     to: "/admin/features/appearance/setup-wizard",
   },
@@ -266,7 +282,7 @@ export default [
   },
   {
     from: "/admin/config/navigation",
-    to: "/admin/features/appearance/navigation/settings",
+    to: "/admin/features/appearance/interface-and-layout/navigation",
   },
   {
     from: "/admin/config/notifications",
@@ -319,7 +335,7 @@ export default [
   },
   {
     from: "/admin/config/welcome-banner",
-    to: "/admin/features/appearance/welcome-banner/settings",
+    to: "/admin/features/appearance/interface-and-layout/welcome-banner",
   },
   {
     from: "/admin/customize",

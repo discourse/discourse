@@ -29,7 +29,7 @@ RSpec.describe "Admin appearance settings pages" do
   it "redirects staff from the navigation settings page and hides it from users" do
     expect_staff_redirect(
       "/admin/config/navigation",
-      "/admin/features/appearance/navigation/settings",
+      "/admin/features/appearance/interface-and-layout/navigation",
     )
   end
 end

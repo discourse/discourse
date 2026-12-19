@@ -8185,12 +8185,6 @@ en:
             interface_and_layout:
               name: "Interface & layout"
               description: "Homepage, topic list and post layout options."
-            navigation:
-              name: "Navigation"
-              description: "Sidebar, header and navigation menu defaults."
-            welcome_banner:
-              name: "Welcome banner"
-              description: "Greet visitors at the top of the homepage."
             review:
               name: "Review"
               description: "One queue for flagged posts, new users and anything waiting on approval."
@@ -8346,12 +8340,12 @@ en:
             interface_and_layout:
               settings:
                 name: "Settings"
-            navigation:
-              settings:
-                name: "Settings"
-            welcome_banner:
-              settings:
-                name: "Settings"
+              navigation:
+                name: "Navigation"
+                description: "Sidebar, header and navigation menu defaults."
+              welcome_banner:
+                name: "Welcome banner"
+                description: "Greet visitors at the top of the homepage."
             review:
               queue:
                 name: "Queue"

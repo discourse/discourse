@@ -678,7 +678,7 @@ basic:
       - spinner
       - slider
     area: "navigation"
-    admin_tab: navigation/settings
+    admin_tab: interface-and-layout/navigation
   show_user_menu_avatars:
     client: true
     default: false
@@ -4645,21 +4645,21 @@ navigation:
     type: enum
     enum: "NavigationMenuSiteSetting"
     area: "navigation"
-    admin_tab: navigation/settings
+    admin_tab: interface-and-layout/navigation
     admin_level: common
   default_navigation_menu_categories:
     type: category_list
     default: ""
     client: true
     area: "navigation|categories"
-    admin_tab: navigation/settings
+    admin_tab: interface-and-layout/navigation
     admin_level: common
   default_navigation_menu_tags:
     type: tag_list
     default: ""
     client: true
     area: "navigation"
-    admin_tab: navigation/settings
+    admin_tab: interface-and-layout/navigation
     admin_level: common
   default_sidebar_switch_panel_position:
     default: "bottom"
@@ -4669,14 +4669,14 @@ navigation:
       - "top"
       - "bottom"
     area: "navigation"
-    admin_tab: navigation/settings
+    admin_tab: interface-and-layout/navigation
   mobile_footer_navigation_tabs:
     default: "*"
     type: list
     list_type: mobile_footer_tabs
     client: true
     area: "navigation"
-    admin_tab: navigation/settings
+    admin_tab: interface-and-layout/navigation
     admin_level: common
     depends_on:
       - mobile_footer_navigation
@@ -4975,7 +4975,7 @@ uncategorized:
     client: true
     default: 8
     area: "navigation|categories"
-    admin_tab: navigation/settings
+    admin_tab: interface-and-layout/navigation
 
   slug_generation_method:
     default: "ascii"
@@ -5673,11 +5673,11 @@ user_preferences:
   default_sidebar_link_to_filtered_list:
     default: false
     area: "navigation"
-    admin_tab: navigation/settings
+    admin_tab: interface-and-layout/navigation
   default_sidebar_show_count_of_new_items:
     default: false
     area: "navigation"
-    admin_tab: navigation/settings
+    admin_tab: interface-and-layout/navigation
     admin_level: common
   default_composition_mode:
     default: 1

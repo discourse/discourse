@@ -12,7 +12,7 @@ RSpec.describe Admin::Config::WelcomeBannerController do
         sign_in(staff)
         get "/admin/config/welcome-banner"
         expect(response).to redirect_permanently_to(
-          "/admin/features/appearance/welcome-banner/settings",
+          "/admin/features/appearance/interface-and-layout/welcome-banner",
         )
       end
 

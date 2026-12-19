@@ -45,17 +45,11 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "interface-and-layout",
         icon: "table-cells",
-        routes: ["adminConfig.interface"],
-      },
-      {
-        id: "navigation",
-        icon: "diagram-project",
-        routes: ["adminConfig.navigation.settings"],
-      },
-      {
-        id: "welcome-banner",
-        icon: "sign-hanging",
-        routes: ["adminConfig.adminWelcomeBanner"],
+        routes: [
+          "adminConfig.adminWelcomeBanner",
+          "adminConfig.interface",
+          "adminConfig.navigation.settings",
+        ],
       },
     ],
   },

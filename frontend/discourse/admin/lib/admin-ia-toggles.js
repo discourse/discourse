@@ -8,7 +8,6 @@ import {
 } from "discourse/lib/admin-ia-plugin-features";
 
 export const ADMIN_IA_TOGGLES = {
-  "welcome-banner": "enable_welcome_banner",
   "emoji-and-reactions/emoji": "enable_emoji",
   "emoji-and-reactions/gifs": "enable_gifs",
   badges: "enable_badges",
