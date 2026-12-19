@@ -129,11 +129,12 @@ function routeInfo(name, params = {}) {
 // The tab a redirect's URL names.
 const tabOf = (url) => url.split("?")[0].split("/").slice(3);
 
+// A feature without a tab opens its first one.
 function tabExists([sectionId, itemId, tabId]) {
   return adminIaSections()
     .find((section) => section.id === sectionId)
     ?.items.find((item) => item.id === itemId)
-    ?.tabs.some((tab) => tab.id === tabId);
+    ?.tabs.some((tab) => !tabId || tab.id === tabId);
 }
 
 const settingsRoute = (parent) =>

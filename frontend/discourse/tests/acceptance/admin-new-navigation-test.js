@@ -342,6 +342,21 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.dom(".d-page-header__title").hasText("Polls");
   });
 
+  test("a group page opened first leaves out features of turned-off plugins", async function (assert) {
+    withPluginApi((api) =>
+      api.addAdminFeature({
+        section: "community",
+        item: { id: "gone", name: "Gone", icon: "bolt", plugin: "gone" },
+        tabs: [{ id: "gone", route: "adminPlugins.show.gone", plugin: "gone" }],
+      })
+    );
+
+    await visit("/admin/features/community");
+
+    assert.dom(".admin-feature-card[data-feature-id='gone']").doesNotExist();
+    assert.dom(".admin-feature-card[data-feature-id='composer']").exists();
+  });
+
   test("a report a feature tab opens renders in that feature's header", async function (assert) {
     pretender.get("/admin/reports/bulk", () =>
       response(reportsBulkFixtures["/admin/reports/bulk"])

@@ -27,8 +27,12 @@ export default class AdminRoute extends DiscourseRoute {
     return i18n("admin_title");
   }
 
-  activate() {
+  // Before the child routes' models, which read the registry on a first visit.
+  beforeModel() {
     setAdminIaRouter(this.router);
+  }
+
+  activate() {
     if (this.#usesNewNavigation) {
       this.adminFeaturesFavorites.load();
       this.adminFeaturesHistory.load();
