@@ -1,4 +1,21 @@
 en:
+  admin_feature_summaries:
+    spam:
+      status:
+        "on": "AI spam detection is on"
+        "off": "AI spam detection is off"
+        needs_model: "Choose a model for AI spam detection"
+      last_7_days: "Last 7 days"
+      scanned_count: "Scanned"
+      spam_detected: "Spam detected"
+      false_positives: "False positives"
+      false_negatives: "False negatives"
+      tooltips:
+        false_positives: "Items that the AI bot flagged as spam where moderators disagreed"
+        false_negatives: "Items flagged by the community as spam that were not detected by the AI bot, which moderators agreed with"
+      steps:
+        choose_model: "Choose a model"
+        enable: "Turn on AI spam detection"
   activerecord:
     attributes:
       llm_model:

@@ -7,7 +7,7 @@
 #
 #   status:    { state: "on" | "off" | "needs_setup" | "error", label: }
 #   facts:     [{ label:, value:, copy: }]
-#   numbers:   [{ heading:, items: [{ label:, value:, formatted:, url: }] }]
+#   numbers:   [{ heading:, items: [{ label:, value:, formatted:, url:, tooltip: }] }]
 #   checklist: [{ label:, complete:, url: }]
 #   activity:  { items: [{ label:, at:, url: }], url: }
 #   links:     [{ label:, url: }]
