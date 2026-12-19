@@ -24,6 +24,10 @@ module("Unit | Lib | admin-detail-routes", function () {
       route: "adminPermalinks",
       models: [],
     });
+    assert.deepEqual(adminPageRoute("adminBadges.show", [2], siteSettings), {
+      route: "adminBadges.show",
+      models: [2],
+    });
   });
 
   test("links to the pages under the feature tab while it's on", function (assert) {
@@ -88,9 +92,21 @@ module("Unit | Lib | admin-detail-routes", function () {
       route: "adminFeatures.item.tab",
       models: ["moderation", "moderation", "flags"],
     });
+    assert.deepEqual(adminPageRoute("adminBadges.show", [1], siteSettings), {
+      route: "adminBadge",
+      models: [1],
+    });
     assert.deepEqual(
-      adminPageRoute("adminBadges.show", [1], siteSettings),
-      { route: "adminBadges.show", models: [1] },
+      adminPageRoute("adminBadges.award", ["new"], siteSettings),
+      { route: "adminBadgeAward", models: ["new"] }
+    );
+    assert.deepEqual(adminPageRoute("adminBadges.index", [], siteSettings), {
+      route: "adminFeatures.item.tab",
+      models: ["members", "badges", "badges"],
+    });
+    assert.deepEqual(
+      adminPageRoute("adminLogs.staffActionLogs", [], siteSettings),
+      { route: "adminLogs.staffActionLogs", models: [] },
       "a page without one under a tab keeps today's route"
     );
   });

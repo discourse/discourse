@@ -5,6 +5,7 @@ import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import AdminBadgesList from "discourse/admin/components/admin-badges-list";
+import { adminPageRoute } from "discourse/lib/admin-detail-routes";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
@@ -15,6 +16,7 @@ import { i18n } from "discourse-i18n";
 export default class AdminBadgesAward extends Component {
   @service adminBadges;
   @service dialog;
+  @service siteSettings;
 
   @tracked saving = false;
   @tracked replaceBadgeOwners = false;
@@ -31,6 +33,10 @@ export default class AdminBadgesAward extends Component {
 
   get badges() {
     return this.adminBadges.badges;
+  }
+
+  get listRoute() {
+    return adminPageRoute("adminBadges.index", [], this.siteSettings);
   }
 
   get massAwardButtonDisabled() {
@@ -153,7 +159,11 @@ export default class AdminBadgesAward extends Component {
             @icon="certificate"
             @label="admin.badges.mass_award.perform"
           />
-          <LinkTo class="btn btn-normal" @route="adminBadges.index">
+          <LinkTo
+            class="btn btn-normal"
+            @models={{this.listRoute.models}}
+            @route={{this.listRoute.route}}
+          >
             {{dIcon "xmark"}}
             <span>{{i18n "cancel"}}</span>
           </LinkTo>

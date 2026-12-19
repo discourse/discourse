@@ -41,6 +41,12 @@ const FEATURE_ROUTES = {
   },
   "adminConfig.flags.new": { route: "adminFlagNew" },
   "adminConfig.flags.edit": { route: "adminFlag" },
+  "adminBadges.index": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["members", "badges", "badges"],
+  },
+  "adminBadges.show": { route: "adminBadge" },
+  "adminBadges.award": { route: "adminBadgeAward" },
 };
 
 /**

@@ -1,3 +1,4 @@
+import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
 import AdminFeatureFlags from "discourse/admin/components/admin-feature-flags";
 import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
@@ -14,6 +15,7 @@ const Overview = <template>
 // By `item/tab`. `queryParams`: the tab's query params the page reads, which
 // old URLs may add (AdminRedirects::TAB_QUERY_PARAMS on the server).
 const ADMIN_IA_FORMS = {
+  "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
   "discussion/categories": {
     component: AdminFeatureCategories,
     embedsPage: true,

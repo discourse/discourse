@@ -535,6 +535,14 @@ export default function () {
       path: "/features/moderation/moderation/flags/:flag_id",
       resetNamespace: true,
     });
+    this.route("adminBadge", {
+      path: "/features/members/badges/badges/:badge_id",
+      resetNamespace: true,
+    });
+    this.route("adminBadgeAward", {
+      path: "/features/members/badges/badges/:badge_id/award",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {
