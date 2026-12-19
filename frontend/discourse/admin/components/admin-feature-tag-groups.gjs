@@ -5,6 +5,7 @@ import TagGroupsForm from "discourse/components/tag-groups-form";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
 // Spike: Talk together › Discussion › Tags edits tag groups in the tab, as
@@ -53,6 +54,18 @@ export default class AdminFeatureTagGroups extends Component {
   }
 
   <template>
+    {{#if this.siteSettings.tagging_enabled}}
+      <DPageSubheader>
+        <:actions as |actions|>
+          <actions.Primary
+            class="admin-feature-tag-groups__new"
+            @action={{this.create}}
+            @icon="plus"
+            @label="tagging.groups.new"
+          />
+        </:actions>
+      </DPageSubheader>
+    {{/if}}
     <div class="admin-feature-tag-groups tag-groups-container">
       {{#if this.siteSettings.tagging_enabled}}
         <DConditionalLoadingSpinner @condition={{eq this.tagGroups null}}>
@@ -69,12 +82,6 @@ export default class AdminFeatureTagGroups extends Component {
                 </li>
               {{/each}}
             </ul>
-            <DButton
-              class="btn-default admin-feature-tag-groups__new"
-              @action={{this.create}}
-              @icon="plus"
-              @label="tagging.groups.new"
-            />
           </div>
 
           {{#if this.selected}}

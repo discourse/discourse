@@ -28,7 +28,7 @@ module("Integration | Component | AdminFeatureTagGroups", function (hooks) {
     await click(".admin-feature-tag-groups__group");
     assert.dom(".tag-group-content .group-name").exists();
 
-    await click(".admin-feature-tag-groups__new");
+    await click(".d-page-subheader__actions .admin-feature-tag-groups__new");
     assert
       .dom(".tag-group-content h3")
       .hasText(i18n("tagging.groups.new_title"));
