@@ -1,13 +1,14 @@
 // Spike: All features and section pages of the admin navigation.
+
+// The filter on All features, History and Recent changes (DFilterInput).
+.admin-nav-filter {
+  max-width: 24em;
+}
+
 .admin-features {
   display: flex;
   flex-direction: column;
   gap: 2em;
-
-  &__filter {
-    max-width: 24em;
-    margin: 0;
-  }
 
   &__note {
     margin: 0;
@@ -375,11 +376,6 @@
     align-items: center;
   }
 
-  &__filter {
-    margin: 0;
-    max-width: 24em;
-  }
-
   &__pages {
     display: flex;
     flex-direction: column;
@@ -391,11 +387,6 @@
   display: flex;
   flex-direction: column;
   gap: 1em;
-
-  &__filter {
-    margin: 0;
-    max-width: 24em;
-  }
 
   &__place {
     color: var(--primary-medium);

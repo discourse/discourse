@@ -5,6 +5,7 @@ import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import { recentPages } from "discourse/lib/admin-features-pages";
 import { relativeAge } from "discourse/lib/formatter";
 import DButton from "discourse/ui-kit/d-button";
+import DFilterInput from "discourse/ui-kit/d-filter-input";
 import { i18n } from "discourse-i18n";
 
 const PAGE_LIMIT = 24;
@@ -42,6 +43,8 @@ export default class AdminHistory extends Component {
 
   updateFilter = (event) => (this.filter = event.target.value);
 
+  clearFilter = () => (this.filter = "");
+
   clear = () => this.adminFeaturesHistory.clear();
 
   get pages() {
@@ -51,12 +54,14 @@ export default class AdminHistory extends Component {
   <template>
     <div class="admin-history">
       <div class="admin-history__controls">
-        <input
+        <DFilterInput
           class="admin-history__filter"
           placeholder={{i18n "admin.new_navigation.history.filter_placeholder"}}
-          type="search"
-          value={{this.filter}}
-          {{on "input" this.updateFilter}}
+          @containerClass="admin-nav-filter"
+          @filterAction={{this.updateFilter}}
+          @icons={{hash left="magnifying-glass"}}
+          @onClearInput={{this.clearFilter}}
+          @value={{this.filter}}
         />
         <DButton
           class="btn-default admin-history__clear"

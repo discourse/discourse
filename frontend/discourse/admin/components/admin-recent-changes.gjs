@@ -7,6 +7,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DFilterInput from "discourse/ui-kit/d-filter-input";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import { i18n } from "discourse-i18n";
 
@@ -21,6 +22,11 @@ export default class AdminRecentChanges extends Component {
   updateFilter = (event) => {
     this.filter = event.target.value;
     discourseDebounce(this, this.load, 300);
+  };
+
+  clearFilter = () => {
+    this.filter = "";
+    this.load();
   };
 
   revert = async (change) => {
@@ -60,14 +66,16 @@ export default class AdminRecentChanges extends Component {
 
   <template>
     <div class="admin-recent-changes">
-      <input
+      <DFilterInput
         class="admin-recent-changes__filter"
         placeholder={{i18n
           "admin.new_navigation.recent_changes.filter_placeholder"
         }}
-        type="search"
-        value={{this.filter}}
-        {{on "input" this.updateFilter}}
+        @containerClass="admin-nav-filter"
+        @filterAction={{this.updateFilter}}
+        @icons={{hash left="magnifying-glass"}}
+        @onClearInput={{this.clearFilter}}
+        @value={{this.filter}}
       />
       <DConditionalLoadingSpinner @condition={{this.loading}}>
         <table class="d-table admin-recent-changes__table">
