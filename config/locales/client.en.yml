@@ -8020,6 +8020,21 @@ en:
           state_off: "Off"
           turn_off: "Turn off"
           confirm_off: "Turn off %{name}? It stops working for everyone until you turn it back on."
+        all_settings:
+          title: "All settings"
+          description: "Every site setting, grouped by where it lives."
+          for_tab: "Showing the settings of %{name}."
+          show_all: "Show all settings"
+          back_to_tab: "Back to %{name}"
+          no_other_home: "No other home"
+          expand_all: "Expand all"
+          collapse_all: "Collapse all"
+          hidden_legacy:
+            one: "%{count} unchanged legacy setting only shows when you search for it."
+            other: "%{count} unchanged legacy settings only show when you search for them."
+          setting_count:
+            one: "%{count} setting"
+            other: "%{count} settings"
         registry:
           sections:
             appearance:

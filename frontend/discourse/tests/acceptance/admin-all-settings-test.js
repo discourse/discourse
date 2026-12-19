@@ -1,0 +1,128 @@
+import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import { test } from "qunit";
+import { tabSettings } from "discourse/tests/helpers/admin-ia-helpers";
+import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+
+function breadcrumbLabels() {
+  return [...document.querySelectorAll(".d-breadcrumbs__item")].map((item) =>
+    item.textContent.trim()
+  );
+}
+
+const setting = (name, value = "", def = "") => ({
+  setting: name,
+  description: `${name} description`,
+  value,
+  default: def,
+  type: "string",
+  category: "required",
+});
+
+function settingsData(needs) {
+  needs.pretender((server, helper) => {
+    server.get("/admin/features/registry.json", () =>
+      helper.response({
+        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminTabSettings: tabSettings(),
+      })
+    );
+    server.get("/admin/site_settings.json", () =>
+      helper.response({
+        site_settings: [
+          setting("logo"),
+          setting("digest_logo"),
+          setting("allow_uppercase_posts", "true", "false"),
+        ],
+      })
+    );
+  });
+}
+
+acceptance("Admin - All settings, new navigation off", function (needs) {
+  const permalinkPaths = [];
+
+  needs.user({ admin: true });
+  needs.hooks.beforeEach(() => (permalinkPaths.length = 0));
+  needs.pretender((server, helper) => {
+    server.get("/permalink-check.json", (request) => {
+      permalinkPaths.push(request.queryParams.path);
+      return helper.response({
+        found: false,
+        html: "<div class='page-not-found'>not found</div>",
+      });
+    });
+  });
+
+  test("its URL is handled like any unknown admin URL", async function (assert) {
+    await visit("/admin/all-settings?filter=logo");
+
+    assert.dom(".page-not-found").exists();
+    assert.dom(".admin-contents").doesNotExist();
+    assert.dom(".admin-all-settings").doesNotExist();
+    assert.strictEqual(currentURL(), "/admin/all-settings?filter=logo");
+    assert.deepEqual(permalinkPaths, ["/admin/all-settings?filter=logo"]);
+  });
+});
+
+acceptance("Admin - All settings, new navigation on", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ admin_new_navigation: true });
+  settingsData(needs);
+
+  test("lists every setting by its tab and filters them", async function (assert) {
+    await visit("/admin/all-settings");
+
+    assert.deepEqual(breadcrumbLabels(), ["Admin", "All settings"]);
+    assert.dom(".admin-all-settings__group").exists({ count: 2 });
+
+    await click(
+      "[data-group='branding/logo'] .admin-all-settings__group-toggle"
+    );
+    assert.dom("[data-group='branding/logo'] [data-setting='logo']").exists();
+
+    await fillIn(".admin-site-settings-filter-controls__input", "uppercase");
+
+    assert.dom(".admin-all-settings__group").exists({ count: 1 });
+    assert
+      .dom(
+        "[data-group='discussion/posting'] [data-setting='allow_uppercase_posts']"
+      )
+      .exists();
+  });
+
+  test("filtered to a tab, it sits under that feature", async function (assert) {
+    await visit("/admin/all-settings?tab=branding/logo");
+
+    assert.deepEqual(breadcrumbLabels(), [
+      "Admin",
+      "Appearance",
+      "Branding",
+      "All settings",
+    ]);
+    assert.dom(".admin-all-settings__group").exists({ count: 1 });
+    assert
+      .dom(".admin-all-settings__back")
+      .hasAttribute("href", "/admin/features/appearance/branding/logo");
+
+    await click(".admin-all-settings__tab a");
+
+    assert.strictEqual(currentURL(), "/admin/all-settings");
+    assert.dom(".admin-all-settings__group").exists({ count: 2 });
+  });
+});
+
+acceptance(
+  "Admin - All settings, new navigation on, moderator",
+  function (needs) {
+    needs.user({ admin: false, moderator: true });
+    needs.settings({ admin_new_navigation: true });
+    settingsData(needs);
+
+    test("sends moderators to the dashboard", async function (assert) {
+      await visit("/admin/all-settings");
+
+      assert.strictEqual(currentURL(), "/admin");
+      assert.dom(".admin-all-settings").doesNotExist();
+    });
+  }
+);
