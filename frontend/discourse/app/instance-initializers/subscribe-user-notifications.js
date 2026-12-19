@@ -11,6 +11,7 @@ import {
 import EmbedMode from "discourse/lib/embed-mode";
 import { isTesting } from "discourse/lib/environment";
 import {
+  forgetRegistration,
   isPushNotificationsEnabled,
   unsubscribe as unsubscribePushNotifications,
 } from "discourse/lib/push-notifications";
@@ -31,6 +32,8 @@ class SubscribeUserNotificationsInit {
     setOwner(this, owner);
 
     if (!this.currentUser) {
+      // a login can also end without logging out
+      forgetRegistration();
       return;
     }
 

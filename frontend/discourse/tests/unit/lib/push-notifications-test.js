@@ -179,6 +179,7 @@ module("Unit | Lib | push-notifications", function (hooks) {
 
   test("register names the user it acts for", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "subscribed");
+    keyValueStore.setItem("registered-user", this.currentUser.id);
     this.pushManager.getSubscription.resolves(
       fakeSubscription("https://push.example.com/expired")
     );
@@ -194,6 +195,7 @@ module("Unit | Lib | push-notifications", function (hooks) {
 
   test("register keeps a subscription the server knows", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "subscribed");
+    keyValueStore.setItem("registered-user", this.currentUser.id);
     const existing = fakeSubscription("https://push.example.com/existing");
     this.pushManager.getSubscription.resolves(existing);
     pretender.post("/push_notifications/subscribe", (request) => {
@@ -208,8 +210,32 @@ module("Unit | Lib | push-notifications", function (hooks) {
     assert.true(this.pushManager.subscribe.notCalled);
   });
 
+  test("register keeps the browser's subscription after logging back in", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    const existing = fakeSubscription("https://push.example.com/existing");
+    this.pushManager.getSubscription.resolves(existing);
+
+    assert.true(await register(this.currentUser, VAPID_KEY));
+    logout();
+    assert.true(await register(this.currentUser, VAPID_KEY));
+
+    assert.deepEqual(
+      this.subscribed.map((data) => data.known_endpoint),
+      [undefined, undefined]
+    );
+    assert.true(existing.unsubscribe.notCalled);
+    assert.true(this.pushManager.subscribe.notCalled);
+
+    assert.true(await register(this.currentUser, VAPID_KEY));
+    assert.true(
+      existing.unsubscribe.calledOnce,
+      "later checks still replace one the server dropped"
+    );
+  });
+
   test("register replaces a subscription the server no longer uses", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "subscribed");
+    keyValueStore.setItem("registered-user", this.currentUser.id);
     const expired = fakeSubscription("https://push.example.com/expired");
     this.pushManager.getSubscription.resolves(expired);
 
