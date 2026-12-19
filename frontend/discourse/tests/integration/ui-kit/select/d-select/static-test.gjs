@@ -16,6 +16,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { forceMobile } from "discourse/lib/mobile";
+import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
@@ -36,19 +37,18 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
-    test("opens into a search field + listbox with wired ids, and filters as you type", async function (assert) {
+    // VoiceOver in Safari reads the active option only from a field with the combobox role.
+    test("opens into an expanded combo box filter + listbox with wired ids, and filters as you type", async function (assert) {
       await render(<template><Host @variant="button" /></template>);
       await click(".d-select__trigger");
 
       assert
         .dom(".d-select__filter")
-        .exists("the panel filter is a search field");
-      assert
-        .dom(".d-select__filter")
         .hasAttribute("aria-autocomplete", "list")
-        .doesNotHaveAttribute("role")
-        .hasAttribute("type", "search")
-        .doesNotHaveAttribute("aria-expanded");
+        .hasAttribute("role", "combobox")
+        .hasAttribute("type", "text")
+        .hasAttribute("aria-expanded", "true")
+        .hasAttribute("aria-haspopup", "listbox");
       assert.dom("[role='listbox']").exists("results are a listbox");
       assert.dom("[role='option']").exists({ count: 3 }, "one option per item");
 
@@ -73,17 +73,140 @@ module(
         .hasText("Cherry pie", "spaces reach the filter");
     });
 
+    /**
+     * Holds animation frames until the returned function runs them, so a test can act between the
+     * update that opens the list and the next painted frame.
+     */
+    function holdFrames() {
+      const frames = [];
+      const stub = sinon
+        .stub(window, "requestAnimationFrame")
+        .callsFake((callback) => frames.push(callback));
+      return () => {
+        stub.restore();
+        frames.splice(0).forEach((callback) => callback(performance.now()));
+      };
+    }
+
+    /** Presses a key on the trigger without settling, so the next frame stays held. */
+    function pressOnTrigger(key) {
+      find(".d-select__trigger").dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+      );
+    }
+
+    // VoiceOver in Safari keeps its cursor on the trigger when the field takes focus in the update
+    // that opens the list. Other browsers don't need the wait. iOS shows its keyboard only for
+    // focus taken during the opening gesture, and the mobile modal moves focus itself as it opens.
+    for (const { where, safari, ios, mobile } of [
+      { where: "in Safari", safari: true },
+      { where: "in other browsers", safari: false },
+      { where: "on iOS", safari: true, ios: true },
+      { where: "in the mobile modal", safari: true, mobile: true },
+    ]) {
+      const delayed = where === "in Safari";
+      test(`the search field takes focus ${delayed ? "a painted frame after the list opens" : "at once"} ${where}`, async function (assert) {
+        sinon.stub(capabilities, "isSafari").value(safari);
+        sinon.stub(capabilities, "isIOS").value(Boolean(ios));
+        if (mobile) {
+          forceMobile();
+        }
+        await render(<template><Host @variant="button" /></template>);
+        await focus(".d-select__trigger");
+        const runFrames = holdFrames();
+        pressOnTrigger("Enter");
+        await waitUntil(() => find(".d-select__filter"));
+
+        if (delayed) {
+          assert
+            .dom(".d-select__trigger")
+            .isFocused("the trigger keeps focus until a frame is painted");
+        } else {
+          assert
+            .dom(".d-select__filter")
+            .isFocused("the field takes focus in the opening update");
+        }
+
+        runFrames();
+        await settled();
+        assert
+          .dom(".d-select__filter")
+          .isFocused("the field has focus once the list is shown");
+      });
+    }
+
+    test("in Safari, an arrow pressed before the search field takes focus moves through the list", async function (assert) {
+      sinon.stub(capabilities, "isSafari").value(true);
+      await render(<template><Host @variant="button" /></template>);
+      await focus(".d-select__trigger");
+      const runFrames = holdFrames();
+      pressOnTrigger("Enter");
+      await waitUntil(() => find(".d-select__filter"));
+      pressOnTrigger("ArrowDown");
+      runFrames();
+      await settled();
+
+      assert.dom(".d-select__filter").isFocused();
+      assert
+        .dom("[role='option'].--active")
+        .hasText("Apple", "the arrow reached the list");
+    });
+
+    test("in Safari, focus that leaves before the search field takes it stays where it went", async function (assert) {
+      sinon.stub(capabilities, "isSafari").value(true);
+      await render(
+        <template>
+          <button class="elsewhere" type="button">Elsewhere</button>
+          <Host @variant="button" />
+        </template>
+      );
+      await focus(".d-select__trigger");
+      const runFrames = holdFrames();
+      pressOnTrigger("Enter");
+      await waitUntil(() => find(".d-select__filter"));
+      find(".elsewhere").focus();
+      runFrames();
+      await settled();
+
+      assert
+        .dom(".elsewhere")
+        .isFocused("the delayed focus doesn't pull it back");
+    });
+
+    // A new search that keeps the count still says it, or the reader can't tell the search ran.
+    test("a new search with an unchanged count says the count again", async function (assert) {
+      const announce = sinon.spy(
+        getOwner(this).lookup("service:a11y"),
+        "announce"
+      );
+      await render(<template><Host @variant="button" /></template>);
+      await click(".d-select__trigger");
+      await fillIn(".d-select__filter", "b");
+
+      announce.resetHistory();
+
+      await fillIn(".d-select__filter", "ba");
+
+      assert
+        .dom("[role='option'].--active")
+        .doesNotExist("no row holds the cursor to report the set");
+      assert.strictEqual(
+        announce.withArgs(sinon.match(/result/), "polite").callCount,
+        1,
+        "the second search says its count, the same as the first's"
+      );
+    });
+
     test("the trigger is a disclosure button that Enter, Space, a letter and click open", async function (assert) {
       await render(<template><Host @variant="button" /></template>);
 
-      // The panel filter is a search field, so the trigger is a disclosure, not a second combobox.
+      // The trigger is a disclosure that opens the panel; the panel's field is the combo box.
       assert
         .dom(".d-select__trigger")
         .hasAttribute("role", "button", "the trigger is a disclosure button")
-        .hasAttribute(
+        .doesNotHaveAttribute(
           "aria-haspopup",
-          "dialog",
-          "haspopup names the popup container, which is a dialog holding the filter and the list"
+          "the trigger names no pop-up type, so its expanded state is reported"
         )
         .hasAttribute("tabindex", "0", "the trigger is focusable")
         .hasAttribute("aria-expanded", "false");
@@ -243,7 +366,7 @@ module(
       }
     });
 
-    // A panel with its own query input is the dialog its trigger's `aria-haspopup` promises.
+    // The trigger names no pop-up type, so the dialog role is what names the popup as it opens.
     test("a panel with a query input keeps its dialog role", async function (assert) {
       await render(<template><Host @variant="button" /></template>);
       await click(".d-select__trigger");
@@ -251,11 +374,7 @@ module(
       assert.dom("[role='listbox']").exists("the list is open");
       assert
         .dom(".d-select__content")
-        .hasAttribute(
-          "role",
-          "dialog",
-          "a searchable panel stays a dialog, matching aria-haspopup"
-        );
+        .hasAttribute("role", "dialog", "a searchable panel stays a dialog");
     });
   }
 );

@@ -2606,37 +2606,40 @@ module(
       ]);
     });
 
-    test("a new query with the same matches and selection says nothing", async function (assert) {
+    // A new search answers even when nothing changed, or the reader can't tell that it ran.
+    test("a new query with the same matches and selection says its count again", async function (assert) {
       await renderBerries();
       await fillIn("[role='combobox']", "bla");
       this.announce.resetHistory();
 
       await fillIn("[role='combobox']", "blac");
 
-      assert.deepEqual(countReports(this.announce), []);
+      assert.deepEqual(countReports(this.announce), [
+        "1 result for “blac”, none of them selected",
+      ]);
     });
 
-    // Typing faster than the report delay leaves an earlier query's report waiting. A later query
-    // that lands on what was last spoken is not news, but it still replaces the earlier one, whose
-    // rows are gone.
+    // Typing faster than the report delay leaves an earlier query's report waiting. Going back to
+    // the search last spoken is not news, but it still replaces the earlier report, whose rows are
+    // gone.
     test("a report still waiting for an earlier query is dropped when a later one settles", async function (assert) {
       await renderBerries();
       await fillIn("[role='combobox']", "bl");
       this.announce.resetHistory();
 
-      // Don't settle between queries: the report for "b" must still be waiting when "bi" is typed.
-      for (const query of ["b", "bi"]) {
+      // Don't settle between queries: the report for "b" must still be waiting when "bl" is typed.
+      for (const query of ["b", "bl"]) {
         await dSelect().search(query, { settle: false });
       }
       assert
         .dom("[role='option'].--active")
-        .hasText("Bilberry", "the list already shows the last query");
+        .hasText("Blackberry", "the list already shows the last query");
       await settled();
 
       assert.deepEqual(
         countReports(this.announce),
         [],
-        "nothing is said about “b”, and “bi” matches what was last spoken"
+        "nothing is said about “b”, and “bl” is the search last spoken"
       );
     });
 

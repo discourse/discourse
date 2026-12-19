@@ -86,14 +86,14 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         .hasText("No match for zzzz", "the block reads the search it is for");
     });
 
-    test("DSelectList ties aria-controls to a rendered listbox without disclosure semantics", async function (assert) {
+    test("DSelectList's field is an expanded combo box that ties aria-controls to a rendered listbox", async function (assert) {
       const held = tracked([]);
       const load = fruitLoader();
       await renderList(held, { load });
 
       assert
         .dom(input())
-        .doesNotHaveAria("expanded", "search fields have no disclosure state");
+        .hasAria("expanded", "true", "the list is always shown");
       assert
         .dom(input())
         .hasAria("controls", listbox().id, "controls the rendered listbox");
@@ -104,9 +104,31 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       assert
         .dom(input())
         .doesNotHaveAria("controls", "no reference to a missing listbox");
+    });
+
+    test("DSelectList's options are focusable from the start without becoming tab stops", async function (assert) {
+      const held = tracked([]);
+      const load = fruitLoader();
+      await renderList(held, { load });
+
+      const tabIndexes = () =>
+        rows().map((row) => row.getAttribute("tabindex"));
+      assert.true(rows().length > 1, "the list has options");
+      assert.true(
+        tabIndexes().every((tabIndex) => tabIndex === "-1"),
+        "every option is focusable as it renders"
+      );
+
+      await focus(input());
+      await triggerKeyEvent(input(), "keydown", "ArrowDown");
+      assert.true(
+        tabIndexes().every((tabIndex) => tabIndex === "-1"),
+        "moving the highlight makes no option a tab stop"
+      );
       assert
         .dom(input())
-        .doesNotHaveAria("expanded", "not expanded without a listbox");
+        .isFocused("focus stays on the field that drives the highlight")
+        .hasAria("activedescendant", activeRow().id);
     });
 
     test("DSelectList stays in place when the mobile modal would apply", async function (assert) {

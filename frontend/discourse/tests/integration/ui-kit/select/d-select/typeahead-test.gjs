@@ -500,6 +500,49 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
     );
   });
 
+  // Firefox gives assistive technology each option's states as they were when the option was
+  // rendered, so an option aria-activedescendant reaches later is never focusable there, and a
+  // screen reader says no selected or not selected state while arrowing. Every browser gets the
+  // same markup, so this runs in any of them.
+  test("the options a field drives are focusable from the start without becoming tab stops", async function (assert) {
+    const tabIndexes = () =>
+      findAll("[role='option']").map((option) =>
+        option.getAttribute("tabindex")
+      );
+
+    for (const variant of ["typeahead", "button", "static"]) {
+      await render(<template><Host @variant={{variant}} /></template>);
+      await dSelect().open();
+      assert.deepEqual(
+        tabIndexes(),
+        ["-1", "-1", "-1"],
+        `${variant}: every option is focusable as it renders`
+      );
+
+      await dSelect().press("ArrowDown");
+      assert.deepEqual(
+        tabIndexes(),
+        ["-1", "-1", "-1"],
+        `${variant}: moving the highlight makes no option a tab stop`
+      );
+      assert.strictEqual(
+        document.activeElement.getAttribute("aria-activedescendant"),
+        find("[role='option'].--active").id,
+        `${variant}: focus stays on the field that drives the highlight`
+      );
+
+      const press = new MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+      });
+      find("[role='option']").dispatchEvent(press);
+      assert.true(
+        press.defaultPrevented,
+        `${variant}: a press on an option still keeps focus in the field`
+      );
+    }
+  });
+
   test("Enter (without an ArrowDown) and a pointer click select an option and close", async function (assert) {
     for (const [name, pick] of [
       [
@@ -778,10 +821,9 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
     );
   });
 
-  // A query that lands on exactly the set it already had has nothing to report: an unchanged count
-  // is audible only when the live region's clear timer has fired, so it would come and go with the
-  // typing rhythm. The screen reader echoes the typed character itself.
-  test("a new query with unchanged results says nothing", async function (assert) {
+  // A new query that lands on the set it already had still answers, or the reader can't tell the
+  // search ran. The cursor stayed on its row, so the row is read again with its "N of M".
+  test("a new query with unchanged results reads the active row again", async function (assert) {
     const announce = spyAnnounce(this);
 
     await render(<template><Host /></template>);
@@ -825,13 +867,11 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
       pointedAt,
       "pointing where it already pointed"
     );
-    // Both channels have to be silent, not just the count: re-reading the row would repeat what
-    // the reader heard a keystroke ago, and it is the same row in the same set.
-    assert.strictEqual(cursorDropped, 0, "the row is not read again");
+    assert.true(cursorDropped > 0, "the row is read again");
     assert.strictEqual(
       announce.withArgs(sinon.match(/result/), "polite").callCount,
       0,
-      "and no count is announced over the silence"
+      "and no count is announced over it"
     );
   });
 
@@ -1088,7 +1128,10 @@ module(
       assert
         .dom(".kt")
         .hasAttribute("role", "button")
-        .hasAria("haspopup", "dialog", "it opens a dialog")
+        .doesNotHaveAria(
+          "haspopup",
+          "it names no pop-up type, so its expanded state is reported"
+        )
         .hasAria("expanded", "false")
         .hasAria("label", "Fruit, Banana")
         .hasAttribute("tabindex", "0", "it is a tab stop");

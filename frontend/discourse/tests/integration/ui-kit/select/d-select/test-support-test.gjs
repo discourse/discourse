@@ -817,7 +817,7 @@ module(
           );
         assert
           .dom(dSelect(".list .d-select").searchField())
-          .hasAttribute("type", "search", "a list types into its filter");
+          .hasClass("d-select__filter", "a list types into its filter");
         assert.throws(
           () => button.searchField(),
           /no search field/,
@@ -849,7 +849,7 @@ module(
         assert
           .dom(button.searchField())
           .hasValue("ban", "an open button select types into its panel")
-          .hasAttribute("type", "search");
+          .hasClass("d-select__filter");
       });
 
       test("chips and chipElement read the held chips on the surface that shows them", async function (assert) {

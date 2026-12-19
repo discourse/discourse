@@ -263,14 +263,13 @@ export default class DSelectPresenter
   }
 
   /**
-   * `listbox` for a static combobox; `dialog` for a button root, whose popup holds a query input
-   * as well as the list.
+   * `listbox` for a static combobox, and none elsewhere. A button root names no pop-up type even
+   * though it opens a dialog: with one, a screen reader can present it as a pop-up button and
+   * leave out its expanded state, which matters more to users than the popup's type. The dialog
+   * names itself as it opens.
    */
   get triggerRootHasPopup(): string | undefined {
-    if (this.isStatic) {
-      return "listbox";
-    }
-    return this.#triggerIsButton ? "dialog" : undefined;
+    return this.isStatic ? "listbox" : undefined;
   }
 
   /**

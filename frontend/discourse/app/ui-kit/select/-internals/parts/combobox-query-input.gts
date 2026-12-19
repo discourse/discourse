@@ -11,8 +11,6 @@ interface ComboboxQueryInputSignature {
   Element: HTMLInputElement;
   /** The input's arguments. */
   Args: {
-    /** Search fields omit disclosure semantics while their list stays visible. */
-    roleMode?: "combobox" | "search";
     /** The headless engine; the input reads/writes only its `filter` (the query). */
     engine: SelectEngine;
     /**
@@ -77,7 +75,11 @@ interface ComboboxQueryInputSignature {
   };
 }
 
-/** Query input shared by typeahead triggers and visible-list search fields. */
+/**
+ * Query input shared by typeahead triggers and visible-list search fields. Both are combo boxes:
+ * VoiceOver in Safari reads the option `aria-activedescendant` points at only from a field with
+ * the combobox role, and says nothing while a search or text field moves through the list.
+ */
 export default class ComboboxQueryInput extends Component<ComboboxQueryInputSignature> {
   /** Whether the coming focus is a pointer press's, whose label selection waits for the click. */
   #pointerFocus = false;
@@ -87,11 +89,6 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
 
   /** Whether a pointer press focused the input, so its click selects the label. */
   #selectOnClick = false;
-
-  /** Whether the input is a combobox. A search field leaves out the disclosure semantics. */
-  get isCombobox(): boolean {
-    return this.args.roleMode !== "search";
-  }
 
   /** The text in the input: the query while it is edited, otherwise `@displayValue` when given. */
   get value(): string {
@@ -105,9 +102,7 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
 
   /** `aria-controls` only resolves to a live element while the listbox is rendered. */
   get controlsId(): string | undefined {
-    return this.args.roleMode === "search" || this.args.expanded
-      ? this.args.listboxId
-      : undefined;
+    return this.args.expanded ? this.args.listboxId : undefined;
   }
 
   /** `aria-owns` (desktop, cross-portal) only while the listbox is rendered. */
@@ -323,8 +318,8 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
       aria-autocomplete="list"
       aria-controls={{this.controlsId}}
       aria-describedby={{this.describedBy}}
-      aria-expanded={{if this.isCombobox (if @expanded "true" "false")}}
-      aria-haspopup={{if this.isCombobox "listbox"}}
+      aria-expanded={{if @expanded "true" "false"}}
+      aria-haspopup="listbox"
       aria-label={{this.labelAttribute}}
       aria-labelledby={{@labelledBy}}
       aria-owns={{this.ownsId}}
@@ -334,9 +329,9 @@ export default class ComboboxQueryInput extends Component<ComboboxQueryInputSign
       class="d-select__input"
       disabled={{@disabled}}
       placeholder={{this.placeholderAttribute}}
-      role={{if this.isCombobox "combobox"}}
+      role="combobox"
       spellcheck="false"
-      type={{if this.isCombobox "text" "search"}}
+      type="text"
       value={{this.value}}
       ...attributes
       {{on "input" this.handleInput}}
