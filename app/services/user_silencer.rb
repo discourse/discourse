@@ -78,14 +78,18 @@ class UserSilencer
   def hide_posts
     return unless @user.trust_level == TrustLevel[0]
 
-    Post
-      .where(user_id: @user.id)
-      .where("created_at > ?", 24.hours.ago)
-      .update_all(
-        [
-          "hidden = true, hidden_reason_id = COALESCE(hidden_reason_id, ?)",
-          Post.hidden_reasons[:new_user_spam_threshold_reached],
-        ],
+    # A reply can move before post_hidden runs. Dispatch the post as it was when hidden.
+    newly_hidden_posts =
+      DB.query_hash(
+        <<~SQL,
+          UPDATE posts
+          SET hidden = true, hidden_reason_id = COALESCE(hidden_reason_id, :reason_id)
+          WHERE user_id = :user_id AND created_at > :since AND deleted_at IS NULL AND NOT hidden
+          RETURNING posts.*
+        SQL
+        user_id: @user.id,
+        since: 24.hours.ago,
+        reason_id: Post.hidden_reasons[:new_user_spam_threshold_reached],
       )
     topic_ids =
       Post
@@ -96,6 +100,10 @@ class UserSilencer
       Topic.where(id: topic_ids).update_all(visible: false, excerpt: nil)
       TopicLocalization.where(topic_id: topic_ids).update_all(excerpt: nil)
       CategoryFeaturedTopic.where(topic_id: topic_ids).delete_all
+    end
+
+    newly_hidden_posts.each do |attributes|
+      DiscourseEvent.trigger(:post_hidden, Post.instantiate(attributes))
     end
   end
 

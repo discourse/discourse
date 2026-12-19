@@ -127,6 +127,18 @@ RSpec.describe UserSilencer do
       expect(old_post.topic).to be_visible
     end
 
+    it "triggers post_hidden for each post it newly hides" do
+      reply = Fabricate(:post, user: user, topic: post.topic)
+      Fabricate(:post, user: user, hidden: true)
+      Fabricate(:post, user: user, created_at: 2.days.ago)
+
+      events = DiscourseEvent.track_events(:post_hidden) { silence_user }
+
+      hidden_posts = events.map { |event| event[:params].first }
+      expect(hidden_posts.map(&:id)).to contain_exactly(post.id, reply.id)
+      expect(hidden_posts).to all(be_hidden)
+    end
+
     it "links the staff action log to the reviewable when passed via opts" do
       reviewable = Fabricate(:reviewable_flagged_post, target_created_by: user)
 
