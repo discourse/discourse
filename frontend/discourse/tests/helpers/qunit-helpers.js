@@ -13,6 +13,7 @@ import { resetCache as resetOneboxCache } from "pretty-text/oneboxer";
 import QUnit, { module, test } from "qunit";
 import sinon from "sinon";
 import { resetAdminDashboardSections } from "discourse/admin/lib/admin-dashboard-sections";
+import { resetAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
 import { resetAdminReportRelatedItemsRenderers } from "discourse/admin/lib/admin-report-related-items";
 import { _resetOutletLayoutsForTesting } from "discourse/blocks/block-outlet";
 import { clearAboutPageActivities } from "discourse/components/about-page";
@@ -297,6 +298,7 @@ export function testCleanup(app) {
   resetComposerPickerTabs();
   clearAdditionalAdminSidebarSectionLinks();
   resetAdminFeatures();
+  resetAdminIaRouter();
   resetAdminPluginConfigNav();
   resetTransformers();
   rollbackAllPrepends();

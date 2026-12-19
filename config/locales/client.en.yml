@@ -7995,6 +7995,23 @@ en:
           other: '%{count} results for "%{filter}"'
 
       new_navigation:
+        features:
+          title: "All features"
+          filter_placeholder: "Filter features or tabs"
+          no_results: "No features match."
+        card:
+          new: "New"
+          ai: "AI"
+          moderator: "Moderators"
+          moderator_title: "Moderators can use this too"
+          lives_in: "Lives in %{section}"
+        moderation:
+          note: "Moderators get the features under “Moderators can use”, including the ones listed there that live in other sections. They don't see the rest of the admin."
+          moderators: "Moderators can use"
+          admins: "Admins only"
+        tab:
+          manage: "Manage %{name}"
+          coming_soon: "Coming soon"
         registry:
           sections:
             appearance:
