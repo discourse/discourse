@@ -3,7 +3,7 @@ import { i18n } from "discourse-i18n";
 const PREFIX = "admin.dashboard.sections.system";
 
 // Whether the installed version is up to date, from a VersionCheck: the
-// icon, CSS modifier and message Updates and Home show (OV3, post 116).
+// icon, CSS modifier and message Updates and Home show.
 export function versionStatus(check) {
   if (
     check.noCheckPerformed ||

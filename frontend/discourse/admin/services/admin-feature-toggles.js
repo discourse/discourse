@@ -9,7 +9,7 @@ import { i18n } from "discourse-i18n";
 // Spike: current values of the settings that switch features on and off,
 // loaded once, changed through the normal site setting update. A switch
 // that's off and can't be turned on yet (its setting's validation refuses,
-// e.g. a login provider without credentials) "needs setup" (OV2, post 116).
+// e.g. a login provider without credentials) "needs setup".
 export default class AdminFeatureToggles extends Service {
   @service dialog;
   @service session;

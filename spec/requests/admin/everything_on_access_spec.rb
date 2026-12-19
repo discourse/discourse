@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Every bundled plugin and every non-conceptual upcoming change on (PM 420271 post 104).
+# Every bundled plugin and every non-conceptual upcoming change on.
 # Core CI runs without plugins (LOAD_PLUGINS=0), so plugin examples only run with LOAD_PLUGINS=1.
 # Staff page loads of retired URLs follow their permanent redirect (AdminRedirects).
 RSpec.describe "Admin access with everything on" do

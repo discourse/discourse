@@ -18,7 +18,7 @@ function featureUrl(itemId, fallback) {
 }
 
 export default class DashboardSystem extends Component {
-  // Updates owns the version and What's new (OV3, PM 420271 post 116).
+  // Updates owns the version and What's new.
   get updatesUrl() {
     return featureUrl("updates", "/admin/whats-new");
   }

@@ -12,7 +12,7 @@ class AdminDashboardSystem
     @guardian = guardian
   end
 
-  # The version and the last update are Updates' (OV3, PM 420271 post 116).
+  # The version and the last update are Updates'.
   def build
     { storage: storage }
   end

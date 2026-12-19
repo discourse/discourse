@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Representative feature pages with everything on, at desktop, phone and tablet sizes
-# (PM 420271 post 104): none may be wider than the window.
+# Representative feature pages with everything on, at desktop, phone and tablet
+# sizes: none may be wider than the window.
 RSpec.describe "Admin feature pages at three viewports" do
   include_context "with everything on"
 

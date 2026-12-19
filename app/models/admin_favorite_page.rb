@@ -6,7 +6,7 @@ class AdminFavoritePage < ActiveRecord::Base
 
   MAX_PER_USER = 50
 
-  # Every admin starts with these (L1, PM 420271 post 87). They can remove
+  # Every admin starts with these. They can remove
   # them; once seeded, removed ones don't come back.
   SEEDED_CUSTOM_FIELD = "admin_favorites_seeded"
   SEEDS = [

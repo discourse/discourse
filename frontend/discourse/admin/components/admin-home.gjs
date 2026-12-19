@@ -85,7 +85,7 @@ export default class AdminHome extends Component {
     return this.currentUser.admin;
   }
 
-  // H2 (PM 420271 post 107): the pages used most lately, ranked as History
+  // The pages used most lately, ranked as History
   // ranks them.
   get recent() {
     return historyPages(this.adminFeaturesHistory.visits)

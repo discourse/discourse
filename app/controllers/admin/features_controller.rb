@@ -12,7 +12,7 @@ class Admin::FeaturesController < Admin::StaffController
     render json: { suggestions: [setup_wizard, searches_without_results, *features_off].compact }
   end
 
-  # OV2 (PM 420271 post 116): which of these feature switches can't be turned
+  # Which of these feature switches can't be turned
   # on yet, and why: their setting's own validation (a validator or a
   # `validate_<name>` check) refuses `true`, e.g. a login provider without
   # its credentials.

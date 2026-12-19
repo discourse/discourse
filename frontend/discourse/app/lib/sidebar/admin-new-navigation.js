@@ -16,8 +16,8 @@ import { i18n } from "discourse-i18n";
 
 // Spike: the admin sidebar (registry-driven).
 
-// L1 (PM 420271 post 87): Home, Dashboard and Account sit above Favorites;
-// then Features (L4, post 97) links to each group of features.
+// Home, Dashboard and Account sit above Favorites;
+// then Features links to each group of features.
 const PINNED = [
   ["admin_ia_home", "admin.dashboard", "home", "house"],
   [
@@ -30,7 +30,7 @@ const PINNED = [
   ["admin_ia_account", "adminFeatures.item", "account", "id-card"],
 ];
 
-// Moderators get Home and the Dashboard too (PM 420271 post 107), then the
+// Moderators get Home and the Dashboard too, then the
 // pages today's moderator sidebar pins; `item` is the feature each one opens.
 const MODERATOR_PINNED = [
   {
@@ -133,7 +133,7 @@ export function moderatorFeatureLinks(router) {
     }));
 }
 
-// L4 (PM 420271 post 97): the Features section links to each group's page of
+// The Features section links to each group's page of
 // cards, highlighted on the pages of its sections and their features (but not
 // on the pinned ones, e.g. Dashboard).
 function featuresSection(router) {

@@ -93,7 +93,7 @@ const backups = (tab) => <template>
 
 const mcp = (tab) => <template><AdminFeatureMcp @tab={{tab}} /></template>;
 
-// Overview tabs (Revision 14, post 116; `overview` in the registry): the
+// Overview tabs (`overview` in the registry): the
 // feature's summary.
 const overview = (feature) => <template>
   <AdminFeatureOverview @feature={{feature}} />

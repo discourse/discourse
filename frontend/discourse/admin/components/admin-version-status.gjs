@@ -12,7 +12,7 @@ import { i18n } from "discourse-i18n";
 /**
  * Spike: the installed version (with extra commits and a GitHub link),
  * whether it's up to date and when Discourse was last updated. Updates owns
- * these (OV3, PM 420271 post 116); the dashboard's System section links here.
+ * these; the dashboard's System section links here.
  * `@version` is /admin/version_check.json.
  */
 export default class AdminVersionStatus extends Component {

@@ -6,7 +6,7 @@ import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import { i18n } from "discourse-i18n";
 
 // Spike: switches a feature on or off with its enabling site setting, and
-// says On, Off or Needs setup (OV2, post 116): a feature that can't be turned
+// says On, Off or Needs setup: a feature that can't be turned
 // on yet has its switch disabled, linking to where it's set up (`@setupUrl`,
 // or the tab with the setting). Renders nothing when the site doesn't have
 // that setting, or for moderators, who can't change site settings.

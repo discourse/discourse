@@ -1,4 +1,4 @@
-// Spike (L4, PM 420271 post 97): the sidebar's Features section links to a
+// Spike: the sidebar's Features section links to a
 // page of cards per group (Appearance, Community…). A group's id is its own
 // section's: its page shows that section's features, and each `card` section
 // (Moderation, Spaces…) as one card that opens its own page of cards.

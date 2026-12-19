@@ -9,7 +9,7 @@ import DEmptyState from "discourse/ui-kit/d-empty-state";
 import { i18n } from "discourse-i18n";
 
 // Spike: one tab of a feature page is a form: a purpose-built one, or the
-// tab's common settings as a simple form (FormKit rows; PM 420271 post 104). "All settings" links to the bare settings UI
+// tab's common settings as a simple form (FormKit rows). "All settings" links to the bare settings UI
 // (All settings, filtered to this tab). Legacy settings are only counted.
 // Functionality that isn't a setting (lists, editors, logs) is today's page,
 // embedded above the settings, or a button that opens it.

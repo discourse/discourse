@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Spike: what a feature's Overview tab shows (PM 420271 post 116). Only a
+# Spike: what a feature's Overview tab shows. Only a
 # feature with runtime state (numbers or setup steps, not just settings) has
 # one. Its summary is a class whose `#as_json` returns the shared parts the
 # Overview renders, each optional:

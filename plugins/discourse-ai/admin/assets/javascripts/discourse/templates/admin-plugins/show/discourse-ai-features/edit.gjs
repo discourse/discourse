@@ -30,7 +30,7 @@ export default <template>
         </h2>
       {{/unless}}
       {{! Each module gets its own editor block, which keeps its module while
-          it is torn down during a hop to another module (AUDIT COMP-5). }}
+          it is torn down during a hop to another module. }}
       {{#each (array @model) as |editor|}}
         {{#if editor.unavailable}}
           <p class="admin-ai-features-edit__unavailable">

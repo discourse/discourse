@@ -22,7 +22,7 @@ const PILL_TYPES = {
 };
 
 /**
- * Spike: a feature's Overview tab (PM 420271 post 116), built from the
+ * Spike: a feature's Overview tab, built from the
  * shared parts of the summary its server loader returns
  * (AdminFeatureSummaries): status, facts, key numbers, a setup checklist
  * while something is left to do, recent activity and links.
