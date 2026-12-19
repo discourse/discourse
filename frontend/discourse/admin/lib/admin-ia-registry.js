@@ -204,9 +204,46 @@ export function findAdminIaItem(sectionId, itemId, user = { admin: true }) {
 // Site settings for a tab, by level: a plugin tab lists its own; core tabs
 // come from each setting's `admin_tab` and `admin_level` in site_settings.yml
 // (preloaded as `adminTabSettings`).
-export function tabSettings(item, tab) {
+function ownTabSettings(item, tab) {
   if (tab.settings) {
     return settingLevels(tab.settings);
   }
   return PreloadStore.get("adminTabSettings")?.[`${item.id}/${tab.id}`] ?? {};
 }
+
+// In a feature with an Advanced tab (pilot: About your site), the other tabs
+// keep their common and form settings, the Advanced tab gets their advanced
+// ones (and any placed on it), and the feature's legacy settings are listed
+// as the Advanced tab's legacy, shown only in All settings.
+export function tabSettings(item, tab) {
+  if (!item.tabs?.some((t) => t.advanced)) {
+    return ownTabSettings(item, tab);
+  }
+  if (!tab.advanced) {
+    const { common, form } = ownTabSettings(item, tab);
+    return nonEmptyLevels({ common, form });
+  }
+  const common = [];
+  const legacy = [];
+  for (const other of item.tabs) {
+    const levels = ownTabSettings(item, other);
+    if (other.id === tab.id) {
+      common.push(...(levels.common ?? []), ...(levels.form ?? []));
+    }
+    common.push(...(levels.advanced ?? []));
+    legacy.push(...(levels.legacy ?? []));
+  }
+  return nonEmptyLevels({ common, legacy });
+}
+
+// Every setting of a feature, all levels: the count All settings shows for it.
+export function featureSettingsCount(item) {
+  return (item?.tabs ?? []).flatMap((tab) =>
+    Object.values(ownTabSettings(item, tab)).flat()
+  ).length;
+}
+
+const nonEmptyLevels = (levels) =>
+  Object.fromEntries(
+    Object.entries(levels).filter(([, names]) => names?.length)
+  );

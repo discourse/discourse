@@ -2,7 +2,6 @@
 
 describe "Admin new navigation" do
   fab!(:admin)
-  let(:settings_page) { PageObjects::Pages::AdminSiteSettings.new }
 
   def section_link(id) = ".sidebar-section-link[data-link-name='admin_ia_section_#{id}']"
   def card_link(id) = ".admin-feature-card[data-feature-id='#{id}'] .admin-feature-card__link"
@@ -15,26 +14,35 @@ describe "Admin new navigation" do
     find(card_link("about-your-site")).click
     find(".admin-feature-item__tab[data-tab-id='legal'] a").click
 
-    settings_page.submit_setting_with_keyboard("tos_url", "https://example.com/tos")
+    find(".admin-settings-form input[name='tos_url']").fill_in(with: "https://example.com/tos")
+    find(".d-floating-control-bar .btn-primary").click
 
+    expect(page).to have_no_css(".d-floating-control-bar")
     expect(page).to have_current_path("/admin/features/site/about-your-site/legal")
     expect(page).to have_css("#{section_link("site")}.active")
-    try_until_success { expect(SiteSetting.tos_url).to eq("https://example.com/tos") }
+    expect(SiteSetting.tos_url).to eq("https://example.com/tos")
   end
 
-  it "shows About your site as today's About form, with the rest in All settings" do
+  it "lists About your site's other settings on its Advanced tab, and all of them in All settings" do
     visit "/admin/features/site/about-your-site/general"
     expect(page).to have_css(".admin-config-area-about__general-settings-section")
+    expect(page).to have_no_css(".admin-feature-tab__advanced")
+
+    find(".admin-feature-item__tab[data-tab-id='advanced'] a").click
+    expect(page).to have_css(".row.setting[data-setting='svg_icon_subset']")
+    expect(page).to have_no_css("[data-setting='global_notice']")
 
     find(".admin-feature-tab__advanced").click
 
     expect(page).to have_css(".admin-all-settings__tab", text: "About your site")
-    expect(page).to have_css("[data-setting='site_contact_group_name']")
-    expect(page).to have_no_css("[data-setting='tos_url']")
+    expect(page).to have_css(
+      "[data-group='about-your-site'] [data-subheading='advanced'] ~ [data-setting='svg_icon_subset']",
+    )
+    expect(page).to have_css("[data-setting='tos_url']")
     expect(page).to have_css("#{section_link("site")}.active")
 
     find(".admin-all-settings__back").click
-    expect(page).to have_current_path("/admin/features/site/about-your-site/general")
+    expect(page).to have_current_path("/admin/features/site/about-your-site/advanced")
   end
 
   it "opens a feature with runtime state on its Overview" do
@@ -210,12 +218,14 @@ describe "Admin new navigation" do
     expect(page).to have_css(".admin-all-settings__section", text: "Appearance")
     expect(page).to have_no_css(".admin-all-settings [data-setting='logo']")
 
-    find("[data-group='branding/logo'] .admin-all-settings__group-toggle").click
+    find("[data-group='branding'] .admin-all-settings__group-toggle").click
     expect(page).to have_css(".admin-all-settings [data-setting='logo']")
 
     find(".admin-site-settings-filter-controls__input").fill_in(with: "logo_small")
-    expect(page).to have_css("[data-group='branding/logo'] [data-setting='logo_small']")
-    expect(page).to have_no_css("[data-group='branding/logo'] [data-setting='digest_logo']")
+    expect(page).to have_css(
+      "[data-group='branding'] [data-subheading='logo'] ~ [data-setting='logo_small']",
+    )
+    expect(page).to have_no_css("[data-group='branding'] [data-setting='digest_logo']")
   end
 
   it "reviews flagged posts without leaving the admin" do

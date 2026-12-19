@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { LinkTo } from "@ember/routing";
 import { cancel } from "@ember/runloop";
 import { service } from "@ember/service";
@@ -8,6 +8,8 @@ import AdminSiteSettingsFilterControls from "discourse/admin/components/admin-si
 import SiteSettingComponent from "discourse/admin/components/site-setting";
 import {
   groupAllSettings,
+  settingHomes,
+  settingSubheadings,
   tabFilter,
 } from "discourse/admin/lib/admin-ia-all-settings";
 import SiteSettingFilter from "discourse/admin/lib/site-setting-filter";
@@ -22,10 +24,11 @@ import DEmptyState from "discourse/ui-kit/d-empty-state";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
-// Spike: every site setting, grouped by the tab it lives on. Without a
-// filter only the group headings render, and a group's settings render when
-// it's opened; a filter (two characters or more) shows the groups with a
-// match, open. Unchanged legacy settings only show up in a search.
+// Spike: every site setting, grouped by the feature it lives in, under the
+// feature page's tabs as subheadings (then Legacy). Without a filter only the
+// feature headings render, and a feature's settings render when it's opened;
+// a filter (two characters or more) shows the features with a match, open.
+// Unchanged legacy settings only show up in a search.
 const MIN_FILTER_LENGTH = 2;
 const FILTER_DEBOUNCE_MS = 250;
 
@@ -37,7 +40,8 @@ export default class AdminAllSettings extends Component {
   @tracked filter = "";
   @tracked onlyOverridden = false;
 
-  @tracked expanded = new Set(this.args.tab ? [this.args.tab] : []);
+  @tracked
+  expanded = new Set([tabFilter(this.args.tab)?.item.id].filter(Boolean));
   // Groups closed while filtering; a new filter opens them all again.
   @tracked collapsed = new Set();
 
@@ -96,6 +100,11 @@ export default class AdminAllSettings extends Component {
     return this.textFilter !== "" || this.onlyOverridden;
   }
 
+  @cached
+  get homes() {
+    return settingHomes();
+  }
+
   get grouped() {
     return groupAllSettings(this.settings, {
       includeLegacy: this.isFiltering,
@@ -116,16 +125,20 @@ export default class AdminAllSettings extends Component {
     }
 
     return groups
-      .map((group, index) => ({
-        ...group,
-        siteSettings: group.siteSettings.filter((setting) =>
+      .map((group, index) => {
+        const siteSettings = group.siteSettings.filter((setting) =>
           this.adminSiteSettingStore.isVisible(setting, this.textFilter)
-        ),
-        firstInSection: group.section !== groups[index - 1]?.section,
-        open: this.isFiltering
-          ? !this.collapsed.has(group.nameKey)
-          : this.expanded.has(group.nameKey),
-      }))
+        );
+        return {
+          ...group,
+          siteSettings,
+          subheadings: settingSubheadings(siteSettings, this.homes),
+          firstInSection: group.section !== groups[index - 1]?.section,
+          open: this.isFiltering
+            ? !this.collapsed.has(group.nameKey)
+            : this.expanded.has(group.nameKey),
+        };
+      })
       .filter((group) => group.siteSettings.length > 0);
   }
 
@@ -215,8 +228,16 @@ export default class AdminAllSettings extends Component {
                 </span>
               </button>
               {{#if group.open}}
-                {{#each group.siteSettings as |setting|}}
-                  <SiteSettingComponent @setting={{setting}} />
+                {{#each group.subheadings key="key" as |subheading|}}
+                  {{#if subheading.name}}
+                    <h3
+                      class="admin-all-settings__subheading"
+                      data-subheading={{subheading.key}}
+                    >{{subheading.name}}</h3>
+                  {{/if}}
+                  {{#each subheading.siteSettings as |setting|}}
+                    <SiteSettingComponent @setting={{setting}} />
+                  {{/each}}
                 {{/each}}
               {{/if}}
             </div>

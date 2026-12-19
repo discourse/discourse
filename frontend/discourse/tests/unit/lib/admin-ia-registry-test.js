@@ -51,15 +51,44 @@ module("Unit | Lib | admin IA registry", function (hooks) {
 
   test("core tabs take their settings from site_settings.yml placements", function (assert) {
     PreloadStore.store("adminTabSettings", {
-      "about-your-site/general": { common: ["title"], advanced: ["x"] },
+      "branding/logo": { common: ["logo"], advanced: ["x"] },
     });
 
-    const item = findAdminIaItem("site", "about-your-site");
+    const item = findAdminIaItem("appearance", "branding");
     assert.deepEqual(tabSettings(item, item.tabs[0]), {
-      common: ["title"],
+      common: ["logo"],
       advanced: ["x"],
     });
     assert.deepEqual(tabSettings(item, { id: "nothing-here" }), {});
+  });
+
+  test("a feature's Advanced tab gets the settings its other tabs don't show", function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "about-your-site/general": { common: ["title"], form: ["extra"] },
+      "about-your-site/legal": { common: ["tos_url"], advanced: ["a"] },
+      "about-your-site/site-admin": {
+        common: ["global_notice"],
+        advanced: ["b"],
+        legacy: ["old"],
+      },
+    });
+
+    const item = findAdminIaItem("site", "about-your-site");
+    const [general, legal, siteAdmin, advanced] = item.tabs;
+    assert.deepEqual(tabSettings(item, general), {
+      common: ["title"],
+      form: ["extra"],
+    });
+    assert.deepEqual(tabSettings(item, legal), { common: ["tos_url"] });
+    assert.deepEqual(tabSettings(item, siteAdmin), {
+      common: ["global_notice"],
+    });
+    assert.true(advanced.advanced);
+    assert.deepEqual(
+      tabSettings(item, advanced),
+      { common: ["a", "b"], legacy: ["old"] },
+      "in tab order, legacy kept apart"
+    );
   });
 
   test("a plugin feature joins its section", function (assert) {

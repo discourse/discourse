@@ -8000,6 +8000,7 @@ en:
             digests: "Digests"
             discourse_connect_client: "Log in through another site"
             discourse_connect_provider: "Let other sites log in through this one"
+            discourse_updates: "Discourse updates"
             email: "Email"
             email_domains: "Email domains"
             embedded_topics: "Embedded topics"
@@ -8021,6 +8022,7 @@ en:
             mobile_footer: "Mobile footer"
             moderators: "What moderators can do"
             new_accounts: "New accounts"
+            policy_pages: "Policy pages"
             privacy: "Privacy"
             profiles: "Profiles"
             provider: "Provider"
@@ -8031,7 +8033,9 @@ en:
             schedule: "Schedule"
             sender: "Sender"
             sending: "Sending"
+            sharing_with_discourse: "Sharing with Discourse"
             sidebar: "Sidebar"
+            site_notice: "Site notice"
             site_security: "Site security"
             sizes_and_types: "Sizes and file types"
             storage: "Storage"
@@ -8130,6 +8134,7 @@ en:
           show_all: "Show all settings"
           back_to_tab: "Back to %{name}"
           no_other_home: "No other home"
+          legacy: "Legacy"
           expand_all: "Expand all"
           collapse_all: "Collapse all"
           hidden_legacy:
@@ -8515,6 +8520,9 @@ en:
                 name: "Legal"
               site_admin:
                 name: "Site admin"
+              advanced:
+                name: "Advanced"
+                description: "Less common settings that the other tabs don't show."
             domain:
               domain:
                 name: "Domain"

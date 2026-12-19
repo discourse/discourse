@@ -47,6 +47,8 @@ RSpec.describe "Admin feature pages at three viewports" do
       "/admin/all-settings" => ".admin-all-settings__group",
       "/admin/features/site/about-your-site/general" =>
         ".admin-config-area-about__general-settings-section",
+      "/admin/features/site/about-your-site/site-admin" => ".admin-settings-form .form-kit__field",
+      "/admin/features/site/about-your-site/advanced" => ".row.setting",
     }.tap do |pages|
       # Core CI runs without plugins.
       if defined?(DiscourseAi)

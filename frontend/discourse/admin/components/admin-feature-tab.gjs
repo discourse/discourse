@@ -3,6 +3,7 @@ import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
+import { featureSettingsCount } from "discourse/admin/lib/admin-ia-registry";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
@@ -11,8 +12,10 @@ import { i18n } from "discourse-i18n";
 
 // Spike: one tab of a feature page is a form: a purpose-built one, the tab's
 // common settings as a simple form (grouped cards, one Save) where the tab
-// defines its groups, or else as FormKit rows. "All settings" links to the bare settings UI
-// (All settings, filtered to this tab). Legacy settings are only counted.
+// defines its groups, or else as FormKit rows. An Advanced tab lists the
+// feature's other settings as a dense list. "All settings" links to the bare
+// settings UI (All settings, filtered to this tab, or to the feature from its
+// Advanced tab). Legacy settings are only counted.
 // Functionality that isn't a setting (lists, editors, logs) is today's page,
 // embedded above the settings, or a button that opens it.
 
@@ -54,13 +57,24 @@ export default class AdminFeatureTab extends Component {
     );
   }
 
+  get featureHasAdvancedTab() {
+    return this.args.item?.tabs?.some((tab) => tab.advanced);
+  }
+
   get settingsCount() {
+    if (this.args.tab.advanced) {
+      return featureSettingsCount(this.args.item);
+    }
     const { common, advanced, form } = this.args.settings;
     return [common, advanced, form].flat().filter(Boolean).length;
   }
 
-  // Worth leaving the tab for only when it shows part of its settings.
+  // Worth leaving the tab for only when it shows part of its settings. In a
+  // feature with an Advanced tab, that tab is the way out.
   get showAdvanced() {
+    if (this.featureHasAdvancedTab) {
+      return this.args.tab.advanced;
+    }
     return this.settingsCount > this.common.length || this.legacyCount > 0;
   }
 
@@ -69,7 +83,8 @@ export default class AdminFeatureTab extends Component {
   }
 
   get advancedHref() {
-    return getURL(`/admin/all-settings?tab=${encodeURIComponent(this.key)}`);
+    const key = this.args.tab.advanced ? this.args.item.id : this.key;
+    return getURL(`/admin/all-settings?tab=${encodeURIComponent(key)}`);
   }
 
   get hasPage() {
@@ -138,7 +153,7 @@ export default class AdminFeatureTab extends Component {
           />
         {{else}}
           <AdminAreaSettings
-            @formKitRows={{true}}
+            @formKitRows={{not @tab.advanced}}
             @hideFilter={{true}}
             @names={{this.common}}
             @showBreadcrumb={{false}}

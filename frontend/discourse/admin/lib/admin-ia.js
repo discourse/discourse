@@ -541,7 +541,12 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "site-admin",
             hasSettings: true,
-            route: "adminConfig.siteAdmin",
+            covers: ["adminConfig.siteAdmin"],
+          },
+          {
+            id: "advanced",
+            advanced: true,
+            hasSettings: true,
           },
         ],
       },

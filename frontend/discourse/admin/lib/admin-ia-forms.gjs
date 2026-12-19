@@ -121,6 +121,19 @@ const simpleForm = (...groups) => ({ simpleForm: true, groups });
 const credentials = (...settings) => simpleForm(group("credentials", settings));
 
 const ADMIN_IA_FORMS = {
+  "about-your-site/legal": simpleForm(
+    group("policy_pages", ["tos_url", "privacy_policy_url", "faq_url"]),
+    group("privacy", ["log_anonymizer_details", "display_eu_visitor_stats"])
+  ),
+  "about-your-site/site-admin": simpleForm(
+    group("site_notice", ["global_notice"]),
+    group("discourse_updates", ["version_checks", "new_version_emails"]),
+    group("sharing_with_discourse", [
+      "share_anonymized_statistics",
+      "include_in_discourse_discover",
+      "enable_powered_by_discourse",
+    ])
+  ),
   "api-keys/settings": simpleForm(
     group("api_keys", [
       "revoke_api_keys_unused_days",
@@ -471,16 +484,6 @@ const ADMIN_IA_FORMS = {
   ),
   "about-your-site/general": {
     component: AdminAboutYourSiteForm,
-    embedsPage: true,
-    ownsSettings: true,
-  },
-  "about-your-site/legal": {
-    component: areaForm("legal"),
-    embedsPage: true,
-    ownsSettings: true,
-  },
-  "about-your-site/site-admin": {
-    component: areaForm("site_admin"),
     embedsPage: true,
     ownsSettings: true,
   },

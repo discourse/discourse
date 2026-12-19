@@ -1,6 +1,11 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
+import {
+  findAdminIaItem,
+  tabSettings,
+} from "discourse/admin/lib/admin-ia-registry";
+import PreloadStore from "discourse/lib/preload-store";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -216,21 +221,22 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
   });
 
   test("a form that embeds today's page replaces the common settings and the page link", async function (assert) {
-    const item = { id: "about-your-site" };
+    const item = { id: "login-providers" };
     const tab = {
-      id: "site-admin",
-      name: "Site admin",
+      id: "apple",
+      name: "Apple",
       hasSettings: true,
-      route: "adminConfig.siteAdmin",
+      route: "adminConfig.login.plugin-tab",
+      routeModels: ["apple"],
     };
     const settings = {
-      common: ["version_checks"],
-      advanced: ["svg_icon_subset"],
+      common: ["enable_apple_login"],
+      advanced: ["apple_verbose_logging"],
     };
     let area;
     pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
       area = queryParams.filter_area;
-      return response({ site_settings: [setting("global_notice")] });
+      return response({ site_settings: [setting("apple_client_id")] });
     });
 
     await render(
@@ -239,13 +245,60 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert.strictEqual(area, "site_admin");
-    assert.dom("[data-setting='global_notice']").exists();
-    assert.dom("[data-setting='version_checks']").doesNotExist();
+    assert.strictEqual(area, "apple");
+    assert.dom("[data-setting='apple_client_id']").exists();
+    assert.dom("[data-setting='enable_apple_login']").doesNotExist();
     assert.dom(".admin-feature-tab__page").doesNotExist();
     assert
       .dom(".admin-feature-tab__advanced")
       .hasText(i18n("admin.new_navigation.tab.advanced", { count: 2 }));
+  });
+
+  test("an Advanced tab lists the feature's other settings as a dense list", async function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "about-your-site/general": { common: ["title"], form: ["extra"] },
+      "about-your-site/site-admin": {
+        common: ["global_notice"],
+        advanced: ["svg_icon_subset"],
+        legacy: ["old_about"],
+      },
+    });
+    const item = findAdminIaItem("site", "about-your-site");
+    const tab = item.tabs.find((t) => t.advanced);
+    const settings = tabSettings(item, tab);
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".row.setting").exists({ count: 1 });
+    assert.dom(".row.setting[data-setting='svg_icon_subset']").exists();
+    assert.dom(".row.setting .setting-label").exists("classic rows");
+    assert.dom(".admin-settings-form").doesNotExist();
+    assert
+      .dom(".admin-feature-tab__advanced")
+      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 5 }))
+      .hasAttribute("href", "/admin/all-settings?tab=about-your-site");
+    assert
+      .dom(".admin-feature-tab__legacy")
+      .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
+  });
+
+  test("the other tabs of a feature with an Advanced tab don't link to All settings", async function (assert) {
+    const item = findAdminIaItem("site", "about-your-site");
+    const tab = item.tabs.find((t) => t.id === "legal");
+    const settings = { common: ["tos_url"] };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-settings-form [data-name='tos_url']").exists();
+    assert.dom(".admin-feature-tab__advanced").doesNotExist();
   });
 
   test("embeds today's page above the common settings", async function (assert) {
