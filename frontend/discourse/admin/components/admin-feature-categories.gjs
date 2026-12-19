@@ -4,7 +4,7 @@ import { service } from "@ember/service";
 import AdminCategoryManagementList from "discourse/admin/components/admin-category-management-list";
 import { allCategoriesType } from "discourse/admin/lib/category-management-types";
 import ComboBox from "discourse/select-kit/components/combo-box";
-import DButton from "discourse/ui-kit/d-button";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
 // Spike: Spaces › Discussion › Categories is today's category list; the
@@ -32,6 +32,16 @@ export default class AdminFeatureCategories extends Component {
 
   <template>
     <div class="admin-feature-categories">
+      <DPageSubheader>
+        <:actions as |actions|>
+          <actions.Primary
+            class="admin-feature-categories__new"
+            @icon="plus"
+            @label="admin.config.category_management.create_category"
+            @route="newCategory.setup"
+          />
+        </:actions>
+      </DPageSubheader>
       <div class="admin-feature-categories__controls">
         {{#if this.site.category_types.length}}
           <ComboBox
@@ -46,12 +56,6 @@ export default class AdminFeatureCategories extends Component {
             @value={{this.categoryType.id}}
           />
         {{/if}}
-        <DButton
-          class="btn-primary admin-feature-categories__new"
-          @icon="plus"
-          @label="admin.config.category_management.create_category"
-          @route="newCategory.setup"
-        />
       </div>
       <AdminCategoryManagementList @categoryType={{this.categoryType}} />
     </div>

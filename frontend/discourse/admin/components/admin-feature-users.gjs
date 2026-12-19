@@ -86,7 +86,7 @@ export default class AdminFeatureUsers extends Component {
             />
           {{/if}}
           {{#if this.currentUser.admin}}
-            <actions.Primary
+            <actions.Default
               class="admin-users__header-export-users"
               @action={{this.exportUsers}}
               @label="admin.export_csv.button_text"

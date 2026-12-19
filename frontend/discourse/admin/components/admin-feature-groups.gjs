@@ -7,11 +7,14 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
+import { i18n } from "discourse-i18n";
 
 // Spike: People › Groups › All groups is the groups list (GroupList),
 // loading in the tab; filter and type live in the tab's query params, and
 // order, asc and username from the URL are passed on.
 export default class AdminFeatureGroups extends Component {
+  @service currentUser;
   @service store;
 
   @tracked groups = null;
@@ -65,10 +68,23 @@ export default class AdminFeatureGroups extends Component {
   }
 
   <template>
+    <DPageSubheader @titleLabel={{i18n "admin.groups.title"}}>
+      <:actions as |actions|>
+        {{#if this.currentUser.can_create_group}}
+          <actions.Primary
+            class="groups-header-new"
+            @icon="plus"
+            @label="admin.groups.new.title"
+            @route="groups.new"
+          />
+        {{/if}}
+      </:actions>
+    </DPageSubheader>
     <DConditionalLoadingSpinner @condition={{eq this.groups null}}>
       <GroupList
         @filter={{this.filter}}
         @groups={{this.groups}}
+        @hideNew={{true}}
         @onFilterChanged={{this.onFilterChanged}}
         @onTypeChanged={{this.onTypeChanged}}
         @type={{this.type}}

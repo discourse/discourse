@@ -50,21 +50,21 @@ export default class AdminScreenedEmails extends Component {
       @descriptionLabel={{i18n
         "admin.config.staff_action_logs.sub_pages.screened_emails.header_description"
       }}
-    />
-
-    {{#if this.currentUser.can_see_emails}}
-      {{#if this.currentUser.can_see_ip}}
-        <DButton
-          class="btn-default screened-email-export"
-          @action={{this.exportScreenedEmailList}}
-          @icon="download"
-          @label="admin.export_csv.button_text"
-          @title="admin.export_csv.button_title.screened_email"
-        />
-      {{/if}}
-    {{/if}}
-
-    <br />
+    >
+      <:actions as |actions|>
+        {{#if this.currentUser.can_see_emails}}
+          {{#if this.currentUser.can_see_ip}}
+            <actions.Default
+              class="screened-email-export"
+              @action={{this.exportScreenedEmailList}}
+              @icon="download"
+              @label="admin.export_csv.button_text"
+              @title="admin.export_csv.button_title.screened_email"
+            />
+          {{/if}}
+        {{/if}}
+      </:actions>
+    </DPageSubheader>
 
     <DConditionalLoadingSpinner @condition={{this.loading}}>
       {{#if this.model.length}}

@@ -34,19 +34,20 @@ module("Integration | Component | Admin screened lists", function (hooks) {
     assert
       .dom(".screened-emails .admin-list-item .btn")
       .hasText(i18n("admin.logs.screened_emails.actions.allow"));
-    assert.dom(".screened-email-export").exists();
+    assert.dom(".d-page-subheader__actions .screened-email-export").exists();
   });
 
-  test("AdminScreenedUrls loads its rows", async function (assert) {
+  test("AdminScreenedUrls loads its rows, with an export", async function (assert) {
     pretender.get("/admin/logs/screened_urls.json", () =>
       response([{ ...row, domain: "spam.example", action: "do_nothing" }])
     );
 
     await render(<template><AdminScreenedUrls /></template>);
     assert.dom(".screened-urls td.domain").hasText("spam.example");
+    assert.dom(".d-page-subheader__actions .screened-url-export").exists();
   });
 
-  test("AdminScreenedIpAddresses loads and filters its rows", async function (assert) {
+  test("AdminScreenedIpAddresses loads and filters its rows, with an export", async function (assert) {
     pretender.get("/admin/logs/screened_ip_addresses.json", (request) => {
       assert.step(request.queryParams.filter || "all");
       return response([
@@ -56,6 +57,7 @@ module("Integration | Component | Admin screened lists", function (hooks) {
 
     await render(<template><AdminScreenedIpAddresses /></template>);
     assert.dom(".screened-ip-addresses .admin-list-item").exists();
+    assert.dom(".d-page-subheader__actions .screened-ip-export").exists();
 
     await fillIn(".ip-address-input", "10.0");
     assert.verifySteps(["all", "10.0"]);

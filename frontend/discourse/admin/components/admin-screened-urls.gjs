@@ -4,7 +4,6 @@ import { action } from "@ember/object";
 import ScreenedUrl from "discourse/admin/models/screened-url";
 import { exportEntity } from "discourse/lib/export-csv";
 import { outputExportResult } from "discourse/lib/export-result";
-import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
@@ -39,16 +38,17 @@ export default class AdminScreenedUrls extends Component {
       @descriptionLabel={{i18n
         "admin.config.staff_action_logs.sub_pages.screened_urls.header_description"
       }}
-    />
-
-    <DButton
-      class="btn-default"
-      @action={{this.exportScreenedUrlList}}
-      @icon="download"
-      @label="admin.export_csv.button_text"
-      @title="admin.export_csv.button_title.screened_url"
-    />
-    <br />
+    >
+      <:actions as |actions|>
+        <actions.Default
+          class="screened-url-export"
+          @action={{this.exportScreenedUrlList}}
+          @icon="download"
+          @label="admin.export_csv.button_text"
+          @title="admin.export_csv.button_title.screened_url"
+        />
+      </:actions>
+    </DPageSubheader>
 
     <DConditionalLoadingSpinner @condition={{this.loading}}>
       {{#if this.model.length}}

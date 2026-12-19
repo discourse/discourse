@@ -6,6 +6,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DDateTimeInputRange from "discourse/ui-kit/d-date-time-input-range";
 import DLoadMore from "discourse/ui-kit/d-load-more";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -64,6 +65,16 @@ const LogContext = <template>
 // Today's staff action logs list, filters and date range. `@state` is a
 // StaffActionLogsState.
 const AdminStaffActionLogs = <template>
+  <DPageSubheader>
+    <:actions as |actions|>
+      <actions.Default
+        class="export-staff-action-logs"
+        @action={{@state.exportStaffActionLogs}}
+        @icon="download"
+        @label="admin.export_csv.button_text"
+      />
+    </:actions>
+  </DPageSubheader>
   <div class="staff-action-logs-controls">
     {{#if @state.filtersExists}}
       <div
@@ -109,12 +120,6 @@ const AdminStaffActionLogs = <template>
       @to={{@state.endDate}}
     />
 
-    <DButton
-      class="btn-default export-staff-action-logs"
-      @action={{@state.exportStaffActionLogs}}
-      @icon="download"
-      @label="admin.export_csv.button_text"
-    />
   </div>
 
   {{#if @state.model.content}}

@@ -149,7 +149,17 @@ export default class AdminScreenedIpAddresses extends Component {
       @descriptionLabel={{i18n
         "admin.config.staff_action_logs.sub_pages.screened_ips.header_description"
       }}
-    />
+    >
+      <:actions as |actions|>
+        <actions.Default
+          class="screened-ip-export"
+          @action={{this.exportScreenedIpList}}
+          @icon="download"
+          @label="admin.export_csv.button_text"
+          @title="admin.export_csv.button_title.screened_ip"
+        />
+      </:actions>
+    </DPageSubheader>
 
     <div class="screened-ip-controls">
       <div class="filter-screened-ip-address inline-form">
@@ -159,13 +169,6 @@ export default class AdminScreenedIpAddresses extends Component {
           @autocorrect="off"
           @placeholderKey="admin.logs.screened_ips.form.filter"
           @value={{this.filter}}
-        />
-        <DButton
-          class="btn-default"
-          @action={{this.exportScreenedIpList}}
-          @icon="download"
-          @label="admin.export_csv.button_text"
-          @title="admin.export_csv.button_title.screened_ip"
         />
       </div>
 

@@ -70,6 +70,9 @@ module("Integration | Component | AdminFeatureUsers", function (hooks) {
     await render(
       <template><AdminFeatureUsers @queryParams={{params.values}} /></template>
     );
+    assert
+      .dom(".admin-users__header-export-users")
+      .hasClass("btn-default", "one primary action per subheader");
     await click(".admin-users__header-export-users");
 
     assert.verifySteps(["new"]);
