@@ -1,11 +1,13 @@
 import { click, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { stubLongTopic } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
 acceptance("Topic move posts", function (needs) {
   needs.user();
   needs.pretender((server, helper) => {
+    stubLongTopic(server);
     server.post("/t/280/move-posts", () => {
       return helper.response(404, {
         errors: ["Invalid title"],
