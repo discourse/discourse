@@ -16,6 +16,7 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
     <@form.Field
       @format="max"
       @name="about_page_extra_groups"
+      @showOptional={{false}}
       @title={{i18n "admin.config_areas.about.extra_groups.groups"}}
       @type="custom"
       as |field|
@@ -36,6 +37,7 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
       @format="small"
       @labelFormat="max"
       @name="about_page_extra_groups_initial_members"
+      @showOptional={{false}}
       @title={{i18n "admin.config_areas.about.extra_groups.initial_members"}}
       @type="input-number"
       @validation="required"
@@ -47,6 +49,7 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
     <@form.Field
       @format="medium"
       @name="about_page_extra_groups_order"
+      @showOptional={{false}}
       @title={{i18n "admin.config_areas.about.extra_groups.order"}}
       @type="select"
       @validation="required"
@@ -64,6 +67,7 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
     <@form.Field
       @format="max"
       @name="about_page_extra_groups_show_description"
+      @showOptional={{false}}
       @title={{i18n "admin.config_areas.about.extra_groups.show_description"}}
       @type="checkbox"
       as |field|
@@ -75,6 +79,7 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
       @description={{i18n "admin.config_areas.about.hidden_groups_description"}}
       @format="max"
       @name="about_page_hidden_groups"
+      @showOptional={{false}}
       @title={{i18n "admin.config_areas.about.hidden_groups"}}
       @type="custom"
       as |field|

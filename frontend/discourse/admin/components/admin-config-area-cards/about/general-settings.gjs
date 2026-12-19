@@ -12,6 +12,7 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
     <@form.Field
       @format="max"
       @name="title"
+      @showOptional={{false}}
       @title={{i18n "admin.config_areas.about.community_name"}}
       @type="input"
       @validation={{if @isDefaultLocale "required"}}
@@ -27,6 +28,7 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
     <@form.Field
       @format="max"
       @name="site_description"
+      @showOptional={{false}}
       @title={{i18n "admin.config_areas.about.community_summary"}}
       @type="input"
       as |field|
@@ -37,6 +39,7 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
     <@form.Field
       @format="max"
       @name="extended_site_description"
+      @showOptional={{false}}
       @title={{i18n "admin.config_areas.about.community_description"}}
       @type="composer"
       as |field|
@@ -49,6 +52,7 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
         @description={{i18n "admin.config_areas.about.community_title_help"}}
         @format="max"
         @name="short_site_description"
+        @showOptional={{false}}
         @title={{i18n "admin.config_areas.about.community_title"}}
         @type="input"
         as |field|
@@ -61,6 +65,7 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
         @helpText={{i18n "admin.config_areas.about.banner_image_help"}}
         @name="about_banner_image"
         @onSet={{this.setImage}}
+        @showOptional={{false}}
         @title={{i18n "admin.config_areas.about.banner_image"}}
         @type="image"
         as |field|

@@ -23,6 +23,7 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
       @description={{i18n "admin.config_areas.about.community_owner_help"}}
       @format="max"
       @name="community_owner"
+      @showOptional={{false}}
       @title={{i18n "admin.config_areas.about.community_owner"}}
       @type="input"
       as |field|
@@ -38,6 +39,7 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
       @description={{i18n "admin.config_areas.about.contact_email_help"}}
       @format="max"
       @name="contact_email"
+      @showOptional={{false}}
       @title={{i18n "admin.config_areas.about.contact_email"}}
       @type="input-email"
       as |field|
@@ -53,6 +55,7 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
       @description={{i18n "admin.config_areas.about.contact_url_help"}}
       @format="max"
       @name="contact_url"
+      @showOptional={{false}}
       @title={{i18n "admin.config_areas.about.contact_url"}}
       @type="input-url"
       as |field|
@@ -67,6 +70,7 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
       @format="max"
       @name="site_contact_username"
       @onSet={{this.setContactUsername}}
+      @showOptional={{false}}
       @title={{i18n "admin.config_areas.about.site_contact_name"}}
       @type="custom"
       as |field|
@@ -85,6 +89,7 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
       @format="max"
       @name="site_contact_group_name"
       @onSet={{this.setContactGroup}}
+      @showOptional={{false}}
       @title={{i18n "admin.config_areas.about.site_contact_group"}}
       @type="custom"
       as |field|

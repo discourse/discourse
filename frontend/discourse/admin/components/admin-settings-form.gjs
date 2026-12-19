@@ -81,9 +81,10 @@ function toWire(setting, value) {
  * Dependent settings follow their parents as you edit: a `hidden` one shows
  * once its parents allow it, any other says when it won't apply.
  *
- * A group can render its own fields (`component`, given `@form` and its
- * `@settings`), named after their settings; it shows every setting it lists.
- * Fields with other names aren't settings, and are left to the component.
+ * A group can render its own fields (`component`, given `@form`, the form's
+ * `@data` and its `@settings`), named after their settings; it shows every
+ * setting it lists. Fields with other names aren't settings, and are left to
+ * the component.
  *
  * @param {string[]} names - the settings to show, in order
  * @param {{ id: string, heading: string, description?: string,
