@@ -13,7 +13,11 @@ module DiscourseAi
       def edit
         raise Discourse::InvalidParameters.new(:id) if params[:id].blank?
 
-        a_module = DiscourseAi::Configuration::Module.find_by(id: params[:id].to_i)
+        # A module's page is addressed by its name; numeric ids still work.
+        a_module =
+          DiscourseAi::Configuration::Module.all.find { |m| m.name == params[:id] } ||
+            DiscourseAi::Configuration::Module.find_by(id: params[:id].to_i)
+        raise Discourse::NotFound if a_module.nil?
 
         render json: serialize_module(a_module)
       end

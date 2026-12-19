@@ -8,6 +8,9 @@ en:
             sentiment_analysis:
               name: Sentiment analysis
               description: Track the mood of conversations over time.
+            ai_overview:
+              name: Overview
+              description: 'Every AI feature at a glance: whether it''s on, and the agents and models it uses.'
             llms_and_usage:
               name: LLMs & usage
               description: The language models your AI features use, and what they cost.
@@ -62,6 +65,9 @@ en:
                 name: Settings
               report:
                 name: Report
+            ai_overview:
+              features:
+                name: Features
             llms_and_usage:
               models:
                 name: Models
@@ -87,6 +93,8 @@ en:
               settings:
                 name: Settings
             concepts:
+              concepts:
+                name: Concepts
               settings:
                 name: Settings
             embeddings:
@@ -750,6 +758,7 @@ en:
           reset: "Reset"
 
         no_automations: "There are no automations yet"
+        automation_unavailable: "Turn on the Automation plugin to set up AI automations."
 
         sentiment:
           name: "Sentiment and emotion"

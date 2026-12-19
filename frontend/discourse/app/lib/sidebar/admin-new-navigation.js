@@ -212,6 +212,33 @@ export function activeItemId(routeInfo) {
   return plugin && items.find((item) => item.plugin === plugin)?.id;
 }
 
+// A route's dynamic segments with its parents', outermost first.
+function routeParams(route) {
+  const params = [];
+  for (let info = route; info; info = info.parent) {
+    params.unshift(...Object.values(info.params ?? {}));
+  }
+  return params;
+}
+
+const targets = (tab, route) =>
+  tab.route === route.name &&
+  tab.routeModels.join("/") === routeParams(route).join("/");
+
+// The section with a tab that opens this page for these models; it wins
+// over a section that only shares the route (Site › Search › AI search and
+// AI › Summaries both open an AI module's editor).
+function targetedSectionId(routeInfo) {
+  for (let route = routeInfo; route; route = route.parent) {
+    const section = adminIaNavSections().find((s) =>
+      s.routeTargets?.some((tab) => targets(tab, route))
+    );
+    if (section) {
+      return section.id;
+    }
+  }
+}
+
 function routeNames(routeInfo) {
   const names = [];
   for (let route = routeInfo; route; route = route.parent) {
@@ -243,6 +270,11 @@ export function activeSectionId(routeInfo) {
     if (section) {
       return section.id;
     }
+  }
+
+  const targeted = targetedSectionId(routeInfo);
+  if (targeted) {
+    return targeted;
   }
 
   for (const name of routeNames(routeInfo)) {

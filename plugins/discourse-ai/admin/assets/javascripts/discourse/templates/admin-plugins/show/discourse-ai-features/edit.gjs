@@ -5,19 +5,37 @@ import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
 import { i18n } from "discourse-i18n";
+import AiFeaturesList from "../../../../components/ai-features-list.gjs";
 
 export default <template>
-  <BackButton
-    @label={{@controller.backLink.label}}
-    @query={{@controller.backLink.query}}
-    @route={{@controller.backLink.route}}
-  />
+  {{#if @controller.showBackLink}}
+    <BackButton
+      @label={{@controller.backLink.label}}
+      @query={{@controller.backLink.query}}
+      @route={{@controller.backLink.route}}
+    />
+  {{/if}}
   <div class="admin-config-area">
-    <div class="admin-config-area__primary-content admin-ai-features-edit">
-      <h2 class="admin-config-area__title">
-        {{i18n (concat "discourse_ai.features." @model.module_name ".name")}}
-      </h2>
-      {{#if @model.feature_settings.length}}
+    <div
+      class="admin-config-area__primary-content admin-ai-features-edit"
+      data-module-name={{@model.module_name}}
+    >
+      {{#unless @controller.inFeature}}
+        <h2 class="admin-config-area__title">
+          {{i18n (concat "discourse_ai.features." @model.module_name ".name")}}
+        </h2>
+      {{/unless}}
+      {{#if @model.unavailable}}
+        <p class="admin-ai-features-edit__unavailable">
+          {{i18n "discourse_ai.features.automation_unavailable"}}
+        </p>
+      {{else if @controller.isAutomation}}
+        <AiFeaturesList
+          @expandAll={{true}}
+          @modules={{array @model}}
+          @onChange={{@controller.refreshModule}}
+        />
+      {{else if @model.feature_settings.length}}
         <AdminConfigAreaCard>
           <:content>
             <Form

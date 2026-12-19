@@ -226,6 +226,9 @@ export function adminIaNavSections() {
         ...section.routes,
         ...tabs.map((tab) => tab.route).filter(Boolean),
       ],
+      // Tabs that open a route for given models (an AI module's editor):
+      // the page is theirs only for those models.
+      routeTargets: tabs.filter((tab) => tab.route && tab.routeModels),
       plugins: [
         ...section.plugins,
         ...pluginFeatureItems(section.id)

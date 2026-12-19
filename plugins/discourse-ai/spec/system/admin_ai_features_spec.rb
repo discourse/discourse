@@ -39,7 +39,7 @@ RSpec.describe "Admin AI features configuration" do
 
     ai_features_page.show_all_modules
     ai_features_page.click_edit_module("summarization")
-    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/1/edit")
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/summarization/edit")
     expect(page).to have_css(".ai-feature-editor")
     expect(page).to have_css(".form-kit__section")
     expect(page).to have_css(".form-kit__field")
@@ -319,9 +319,7 @@ RSpec.describe "Admin AI features configuration" do
     expect(ai_features_page).to have_no_feature_groups("deduplicate_concepts")
 
     ai_features_page.click_edit_module("concepts")
-    expect(page).to have_current_path(
-      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::CONCEPTS_ID}/edit",
-    )
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/concepts/edit")
     expect(page).to have_css(".ai-feature-editor")
   end
 

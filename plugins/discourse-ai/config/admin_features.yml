@@ -19,6 +19,19 @@ features:
     moderator: true
 - section: ai
   item:
+    id: ai-overview
+    icon: toggle-on
+    current_href: /admin/plugins/discourse-ai/ai-features
+    plugin: discourse-ai
+  tabs:
+  - id: features
+    route: adminPlugins.show.discourse-ai-features
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
+- section: ai
+  after: ai-overview
+  item:
     id: llms-and-usage
     icon: microchip
     current_href: /admin/plugins/discourse-ai/ai-llms
@@ -28,6 +41,10 @@ features:
     route: adminPlugins.show.discourse-ai-models
     route_models:
     - discourse-ai
+    covers:
+    - adminPlugins.show.discourse-ai-llms
+    - adminPlugins.show.discourse-ai-embeddings
+    - adminPlugins.show.discourse-ai-decision-models
     plugin: discourse-ai
   - id: credentials
     route: adminPlugins.show.discourse-ai-secrets
@@ -60,6 +77,11 @@ features:
     toggle_setting: ai_helper_enabled
   tabs:
   - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - ai_helper
+    plugin: discourse-ai
 - section: ai
   after: ai-helper
   item:
@@ -72,7 +94,7 @@ features:
     route: adminPlugins.show.discourse-ai-features.edit
     route_models:
     - discourse-ai
-    - '10'
+    - automation_reports
     plugin: discourse-ai
 - section: ai
   after: automated-reports
@@ -89,6 +111,11 @@ features:
     - discourse-ai
     plugin: discourse-ai
   - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - bot
+    plugin: discourse-ai
 - section: ai
   after: bot
   item:
@@ -98,7 +125,17 @@ features:
     is_new: true
     plugin: discourse-ai
   tabs:
+  - id: concepts
+    route: adminPlugins.show.discourse-ai-concepts
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
   - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - concepts
+    plugin: discourse-ai
 - section: ai
   after: concepts
   item:
@@ -109,6 +146,11 @@ features:
     toggle_setting: ai_embeddings_enabled
   tabs:
   - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - embeddings
+    plugin: discourse-ai
 - section: ai
   after: embeddings
   item:
@@ -118,6 +160,11 @@ features:
     plugin: discourse-ai
   tabs:
   - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - image_caption
+    plugin: discourse-ai
 - section: ai
   after: image-caption
   item:
@@ -128,6 +175,11 @@ features:
     toggle_setting: ai_sentiment_enabled
   tabs:
   - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - sentiment
+    plugin: discourse-ai
 - section: ai
   after: sentiment-and-emotion
   item:
@@ -138,6 +190,11 @@ features:
     toggle_setting: ai_summarization_enabled
   tabs:
   - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - summarization
+    plugin: discourse-ai
 - section: ai
   after: summaries
   item:
@@ -151,7 +208,7 @@ features:
     route: adminPlugins.show.discourse-ai-features.edit
     route_models:
     - discourse-ai
-    - '11'
+    - automation_triage
     plugin: discourse-ai
 - section: ai
   after: posts-triage
@@ -164,6 +221,11 @@ features:
     toggle_setting: ai_reviewable_action_suggestions_enabled
   tabs:
   - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - review_queue
+    plugin: discourse-ai
 - section: integrations
   after: chat-integrations
   item:
@@ -174,6 +236,11 @@ features:
     plugin: discourse-ai
   tabs:
   - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - discord
+    plugin: discourse-ai
 tabs:
 - section: moderation
   item: spam
@@ -192,13 +259,22 @@ tabs:
   tab:
     id: ai-translation
     ai: true
+    route: adminPlugins.show.discourse-ai-translations
+    route_models:
+    - discourse-ai
     toggle_setting: ai_translation_enabled
+    plugin: discourse-ai
 - section: site
   item: search
   after: settings
   tab:
     id: ai-search
     ai: true
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - search
+    plugin: discourse-ai
 redirects:
 - from: /admin/features/member-experience/localization/ai-translation
   to: /admin/features/site/localization/ai-translation

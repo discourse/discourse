@@ -86,6 +86,39 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     );
   });
 
+  test("activeSectionId tells apart tabs that open a route for other models", function (assert) {
+    const edit = "adminPlugins.show.discourse-ai-features.edit";
+    addAdminFeatureTab({
+      section: "site",
+      item: "search",
+      tab: {
+        id: "ai-search",
+        route: edit,
+        routeModels: ["discourse-ai", "search"],
+      },
+    });
+    addAdminFeature({
+      section: "ai",
+      item: { id: "summaries", icon: "list-ul", plugin: "discourse-ai" },
+      tabs: [
+        {
+          id: "settings",
+          route: edit,
+          routeModels: ["discourse-ai", "summarization"],
+        },
+      ],
+    });
+    const editor = (moduleName) =>
+      route(
+        edit,
+        { id: moduleName },
+        route("adminPlugins.show", { plugin_id: "discourse-ai" })
+      );
+
+    assert.strictEqual(activeSectionId(editor("summarization")), "ai");
+    assert.strictEqual(activeSectionId(editor("search")), "site");
+  });
+
   test("unplacedPluginLinks keeps plugin pages the IA doesn't place", function (assert) {
     addAdminFeature(chatFeature());
     addAdminFeatureTab({
