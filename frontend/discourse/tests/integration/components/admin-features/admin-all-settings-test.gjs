@@ -113,5 +113,8 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     assert
       .dom(`${group("branding/logo")} [data-setting='digest_logo']`)
       .exists();
+    assert
+      .dom(".admin-all-settings__back.back-button")
+      .includesText("Branding", "BackButton, named after the feature");
   });
 });
