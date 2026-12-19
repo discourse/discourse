@@ -9,7 +9,7 @@ import { i18n } from "discourse-i18n";
  * same sections as `configure-menu.gjs`, over the shared reorderable list.
  *
  * TODO (ui-kit-reorderable-list-cleanup) rename this over `configure-menu.gjs`
- * and drop the branch in `redesigned-admin-dashboard.gjs`.
+ * and drop the branch in `dashboard/header-actions.gjs`.
  */
 export default class ConfigureMenu extends Component {
   sectionLabel = (section) =>
