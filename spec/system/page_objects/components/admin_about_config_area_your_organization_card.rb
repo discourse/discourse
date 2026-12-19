@@ -17,14 +17,12 @@ module PageObjects
 
       def has_saved_successfully?
         PageObjects::Components::Toasts.new.has_success?(
-          I18n.t("admin_js.admin.config_areas.about.toasts.your_organization_saved"),
+          I18n.t("admin_js.admin.config_areas.about.toasts.saved"),
         )
       end
 
       def form
-        PageObjects::Components::FormKit.new(
-          ".admin-config-area-about__your-organization-section .form-kit",
-        )
+        PageObjects::Components::FormKit.new(".admin-config-area-about__form")
       end
     end
   end

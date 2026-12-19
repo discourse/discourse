@@ -9684,10 +9684,7 @@ en:
           optional: "(optional)"
           update: "Update"
           toasts:
-            general_settings_saved: "General settings saved"
-            contact_information_saved: "Contact information saved"
-            your_organization_saved: "Your organization saved"
-            extra_groups_saved: "Group listing saved"
+            saved: "About page saved"
           saved: "saved!"
         flags:
           edit_header: "Edit Flag"

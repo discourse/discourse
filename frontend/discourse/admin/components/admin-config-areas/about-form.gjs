@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
@@ -16,7 +16,9 @@ import { i18n } from "discourse-i18n";
 // The About page form, shared by /admin/config/about and the new admin
 // navigation's About your site › General tab.
 export default class AdminConfigAreasAboutForm extends Component {
+  @service site;
   @service siteSettings;
+  @service toasts;
 
   @tracked saving = false;
   @tracked loadingLocalizations = false;
@@ -56,55 +58,68 @@ export default class AdminConfigAreasAboutForm extends Component {
     );
   }
 
-  get generalSettings() {
-    return {
-      title: this.#lookupSettingFromData("title"),
-      siteDescription: this.#lookupSettingFromData("site_description"),
-      extendedSiteDescription: this.#lookupSettingFromData(
-        "extended_site_description"
-      ),
-      communityTitle: this.#lookupSettingFromData("short_site_description"),
-      aboutBannerImage: this.#lookupSettingFromData("about_banner_image"),
-    };
+  get orderings() {
+    return this.#setting("about_page_extra_groups_order").choices;
   }
 
-  get contactInformation() {
-    return {
-      communityOwner: this.#lookupSettingFromData("community_owner"),
-      contactEmail: this.#lookupSettingFromData("contact_email"),
-      contactURL: this.#lookupSettingFromData("contact_url"),
-      contactUsername: this.#lookupSettingFromData("site_contact_username"),
-      contactGroupName: this.#lookupSettingFromData("site_contact_group_name"),
+  @cached
+  get formData() {
+    const data = {
+      name: this.#localizedValue("title"),
+      summary: this.#localizedValue("site_description"),
+      extendedDescription: this.#localizedValue("extended_site_description"),
     };
-  }
 
-  get yourOrganization() {
-    return {
-      companyName: this.#lookupSettingFromData("company_name"),
-      companyURL: this.#lookupSettingFromData("company_url"),
-    };
-  }
+    if (!this.isDefaultLocale) {
+      return data;
+    }
 
-  get extraGroups() {
     return {
-      aboutPageExtraGroups: this.#lookupSettingFromData(
-        "about_page_extra_groups"
-      ),
-      aboutPageExtraGroupsInitialMembers: this.#lookupSettingFromData(
+      ...data,
+      communityTitle: this.#value("short_site_description"),
+      aboutBannerImage: this.#value("about_banner_image"),
+      communityOwner: this.#value("community_owner"),
+      contactEmail: this.#value("contact_email"),
+      contactURL: this.#value("contact_url"),
+      contactUsername: this.#value("site_contact_username") || null,
+      contactGroupName:
+        this.site.groupsById[this.#value("site_contact_group_name")]?.id ??
+        null,
+      companyName: this.#value("company_name"),
+      companyURL: this.#value("company_url"),
+      aboutPageExtraGroups: this.#value("about_page_extra_groups")
+        .split("|")
+        .filter(Boolean)
+        .map(Number),
+      aboutPageExtraGroupsInitialMembers: this.#value(
         "about_page_extra_groups_initial_members"
       ),
-      aboutPageExtraGroupsOrder: this.#lookupSettingFromData(
-        "about_page_extra_groups_order"
-      ),
-      aboutPageExtraGroupsShowDescription: this.#lookupSettingFromData(
-        "about_page_extra_groups_show_description"
-      ),
+      aboutPageExtraGroupsOrder: this.#value("about_page_extra_groups_order"),
+      aboutPageExtraGroupsShowDescription:
+        this.#value("about_page_extra_groups_show_description") === "true",
     };
   }
 
   @action
-  setSavingStatus(status) {
-    this.saving = status;
+  async save(data) {
+    this.saving = true;
+
+    try {
+      await ajax(
+        this.isDefaultLocale
+          ? "/admin/config/about.json"
+          : "/admin/config/about/localizations.json",
+        { type: "PUT", data: this.#payload(data) }
+      );
+      this.toasts.success({
+        duration: "short",
+        data: { message: i18n("admin.config_areas.about.toasts.saved") },
+      });
+    } catch (err) {
+      popupAjaxError(err);
+    } finally {
+      this.saving = false;
+    }
   }
 
   @action
@@ -143,8 +158,57 @@ export default class AdminConfigAreasAboutForm extends Component {
     }
   }
 
-  #lookupSettingFromData(name) {
+  #setting(name) {
     return this.args.data.find((value) => value.setting === name);
+  }
+
+  #value(name) {
+    return this.#setting(name).value;
+  }
+
+  #localizedValue(name) {
+    if (this.isDefaultLocale) {
+      return this.#value(name);
+    }
+
+    return this.localizations?.[name]?.value ?? "";
+  }
+
+  #payload(data) {
+    const generalSettings = {
+      name: data.name,
+      summary: data.summary,
+      extended_description: data.extendedDescription,
+    };
+
+    if (!this.isDefaultLocale) {
+      return { locale: this.selectedLocale, general_settings: generalSettings };
+    }
+
+    return {
+      general_settings: {
+        ...generalSettings,
+        community_title: data.communityTitle,
+        about_banner_image: data.aboutBannerImage,
+      },
+      contact_information: {
+        community_owner: data.communityOwner,
+        contact_email: data.contactEmail,
+        contact_url: data.contactURL,
+        contact_username: data.contactUsername,
+        contact_group_name: data.contactGroupName,
+      },
+      your_organization: {
+        company_name: data.companyName,
+        company_url: data.companyURL,
+      },
+      extra_groups: {
+        groups: data.aboutPageExtraGroups.join("|"),
+        initial_members: data.aboutPageExtraGroupsInitialMembers,
+        order: data.aboutPageExtraGroupsOrder,
+        show_description: data.aboutPageExtraGroupsShowDescription,
+      },
+    };
   }
 
   <template>
@@ -188,71 +252,64 @@ export default class AdminConfigAreasAboutForm extends Component {
           {{/if}}
 
           <DConditionalLoadingSpinner @condition={{this.loadingLocalizations}}>
-            <AdminConfigAreaCard
-              class="admin-config-area-about__general-settings-section"
-              @collapsable={{true}}
-              @heading="admin.config_areas.about.general_settings"
+            <Form
+              class="admin-config-area-about__form"
+              @data={{this.formData}}
+              @onSubmit={{this.save}}
+              as |form|
             >
-              <:content>
-                <AdminConfigAreasAboutGeneralSettings
-                  @generalSettings={{this.generalSettings}}
-                  @globalSavingStatus={{this.saving}}
-                  @isDefaultLocale={{this.isDefaultLocale}}
-                  @locale={{this.selectedLocale}}
-                  @localizations={{this.localizations}}
-                  @setGlobalSavingStatus={{this.setSavingStatus}}
-                />
-              </:content>
-            </AdminConfigAreaCard>
-            {{#if this.isDefaultLocale}}
               <AdminConfigAreaCard
-                class="admin-config-area-about__contact-information-section"
+                class="admin-config-area-about__general-settings-section"
                 @collapsable={{true}}
-                @heading="admin.config_areas.about.contact_information"
+                @heading="admin.config_areas.about.general_settings"
               >
                 <:content>
-                  <AdminConfigAreasAboutContactInformation
-                    @contactInformation={{this.contactInformation}}
-                    @globalSavingStatus={{this.saving}}
+                  <AdminConfigAreasAboutGeneralSettings
+                    @form={{form}}
                     @isDefaultLocale={{this.isDefaultLocale}}
-                    @locale={{this.selectedLocale}}
-                    @localizations={{this.localizations}}
-                    @setGlobalSavingStatus={{this.setSavingStatus}}
                   />
                 </:content>
               </AdminConfigAreaCard>
-              <AdminConfigAreaCard
-                class="admin-config-area-about__your-organization-section"
-                @collapsable={{true}}
-                @description="admin.config_areas.about.your_organization_description"
-                @heading="admin.config_areas.about.your_organization"
-              >
-                <:content>
-                  <AdminConfigAreasAboutYourOrganization
-                    @globalSavingStatus={{this.saving}}
-                    @isDefaultLocale={{this.isDefaultLocale}}
-                    @locale={{this.selectedLocale}}
-                    @localizations={{this.localizations}}
-                    @setGlobalSavingStatus={{this.setSavingStatus}}
-                    @yourOrganization={{this.yourOrganization}}
-                  />
-                </:content>
-              </AdminConfigAreaCard>
-              <AdminConfigAreaCard
-                class="admin-config-area-about__extra-groups-section"
-                @collapsable={{true}}
-                @description="admin.config_areas.about.extra_groups.description"
-                @heading="admin.config_areas.about.extra_groups.heading"
-              >
-                <:content>
-                  <AdminConfigAreasAboutExtraGroups
-                    @extraGroups={{this.extraGroups}}
-                    @globalSavingStatus={{this.saving}}
-                    @setGlobalSavingStatus={{this.setSavingStatus}}
-                  />
-                </:content>
-              </AdminConfigAreaCard>
-            {{/if}}
+              {{#if this.isDefaultLocale}}
+                <AdminConfigAreaCard
+                  class="admin-config-area-about__contact-information-section"
+                  @collapsable={{true}}
+                  @heading="admin.config_areas.about.contact_information"
+                >
+                  <:content>
+                    <AdminConfigAreasAboutContactInformation @form={{form}} />
+                  </:content>
+                </AdminConfigAreaCard>
+                <AdminConfigAreaCard
+                  class="admin-config-area-about__your-organization-section"
+                  @collapsable={{true}}
+                  @description="admin.config_areas.about.your_organization_description"
+                  @heading="admin.config_areas.about.your_organization"
+                >
+                  <:content>
+                    <AdminConfigAreasAboutYourOrganization @form={{form}} />
+                  </:content>
+                </AdminConfigAreaCard>
+                <AdminConfigAreaCard
+                  class="admin-config-area-about__extra-groups-section"
+                  @collapsable={{true}}
+                  @description="admin.config_areas.about.extra_groups.description"
+                  @heading="admin.config_areas.about.extra_groups.heading"
+                >
+                  <:content>
+                    <AdminConfigAreasAboutExtraGroups
+                      @form={{form}}
+                      @orderings={{this.orderings}}
+                    />
+                  </:content>
+                </AdminConfigAreaCard>
+              {{/if}}
+
+              <form.Submit
+                @disabled={{this.saving}}
+                @label="admin.config_areas.about.update"
+              />
+            </Form>
           </DConditionalLoadingSpinner>
         </div>
       </div>
