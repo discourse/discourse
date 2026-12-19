@@ -2071,6 +2071,13 @@ nested_replies:
     depends_on:
       - "nested_replies_enabled"
     depends_behavior: "hidden"
+  nested_replies_allow_flat_view:
+    default: true
+    client: true
+    area: "posts_and_topics"
+    depends_on:
+      - "nested_replies_enabled"
+    depends_behavior: "hidden"
   nested_replies_hot_sort_enabled:
     default: false
     client: true

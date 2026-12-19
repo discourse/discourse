@@ -77,7 +77,11 @@ export default class TopicFromParams extends DiscourseRoute {
     const topic = this.modelFor("topic");
     const queryParams = transition?.to?.queryParams || {};
 
-    const preferFlat = prefersFlatReplies(this.currentUser, this.keyValueStore);
+    const preferFlat = prefersFlatReplies(
+      this.siteSettings,
+      this.currentUser,
+      this.keyValueStore
+    );
     const allowNested = this.siteSettings.nested_replies_enabled && !preferFlat;
     const preloadKey = `nested_topic_${topic.id}`;
     if (preferFlat) {

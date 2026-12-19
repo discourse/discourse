@@ -1082,7 +1082,11 @@ export default class Topic extends RestModel {
   get rendersNested(): boolean {
     return (
       !!this.get("is_nested_view") &&
-      !prefersFlatReplies(this.currentUser, this.keyValueStore)
+      !prefersFlatReplies(
+        this.siteSettings,
+        this.currentUser,
+        this.keyValueStore
+      )
     );
   }
 

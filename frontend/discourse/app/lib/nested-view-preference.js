@@ -15,9 +15,13 @@ export function clearAnonymousFlatRepliesPreference(keyValueStore) {
 
 /**
  * Whether the viewer prefers flat replies in nested topics. Anonymous viewers
- * keep the choice in local storage.
+ * keep the choice in local storage. Saved choices are ignored while the site
+ * doesn't allow the flat view.
  */
-export function prefersFlatReplies(currentUser, keyValueStore) {
+export function prefersFlatReplies(siteSettings, currentUser, keyValueStore) {
+  if (!siteSettings.nested_replies_allow_flat_view) {
+    return false;
+  }
   if (currentUser) {
     return !!get(currentUser, "user_option.prefer_flat_replies");
   }
@@ -39,10 +43,11 @@ function saveFlatRepliesPreference(user, preferFlat) {
  * the viewer logs in.
  */
 export async function adoptAnonymousFlatRepliesPreference(
+  siteSettings,
   currentUser,
   keyValueStore
 ) {
-  if (!currentUser || !prefersFlatReplies(null, keyValueStore)) {
+  if (!currentUser || !prefersFlatReplies(siteSettings, null, keyValueStore)) {
     return;
   }
 
@@ -105,10 +110,23 @@ export async function switchTopicView(router, topic, applyChange) {
   const targetsPost = Number.isInteger(postNumber) && postNumber > 1;
   const current = router.currentRoute;
 
-  await applyChange();
+  // currentRoute only changes once a navigation completes.
+  let pending = null;
+  const navigationStarted = (transition) => (pending = transition);
+  const navigationEnded = () => (pending = null);
+  router.on("routeWillChange", navigationStarted);
+  router.on("routeDidChange", navigationEnded);
+  try {
+    await applyChange();
+  } finally {
+    router.off("routeWillChange", navigationStarted);
+    router.off("routeDidChange", navigationEnded);
+  }
 
-  if (router.currentRoute !== current) {
-    const parent = router.currentRoute?.parent;
+  const destination =
+    pending && !pending.isAborted ? pending.to : router.currentRoute;
+  if (destination !== current) {
+    const parent = destination?.parent;
     if (
       parent?.name === "topic" &&
       Number(parent.params.id) === Number(topic.id)

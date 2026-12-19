@@ -142,6 +142,10 @@ class UserOption < ActiveRecord::Base
     last_redirected_to_top_at.present?
   end
 
+  def shows_flat_replies?
+    SiteSetting.nested_replies_allow_flat_view && prefer_flat_replies
+  end
+
   def light_mode_forced?
     interface_color_mode == LIGHT_MODE
   end

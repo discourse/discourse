@@ -3815,6 +3815,19 @@ RSpec.describe TopicsController do
         end
       end
 
+      it "preloads the nested view for a reader who prefers flat replies when the site doesn't allow it" do
+        SiteSetting.nested_replies_allow_flat_view = false
+        user.user_option.update!(prefer_flat_replies: true)
+        sign_in(user)
+
+        get nested_topic.relative_url
+
+        expect(response.body).to have_tag("script#data-preloaded") do |element|
+          preloaded = JSON.parse(element.current_scope.text)
+          expect(preloaded).to have_key("nested_topic_#{nested_topic.id}")
+        end
+      end
+
       it "preloads nested_topic_ instead of flat topic_ on HTML application loads and keeps meta tags" do
         reader = Fabricate(:user)
         sign_in(reader)

@@ -263,7 +263,12 @@ export default <template>
       @checked={{@controller.model.user_option.enable_smart_lists}}
       @labelKey="user.enable_smart_lists"
     />
-    {{#if @controller.siteSettings.nested_replies_enabled}}
+    {{#if
+      (and
+        @controller.siteSettings.nested_replies_enabled
+        @controller.siteSettings.nested_replies_allow_flat_view
+      )
+    }}
       <PreferenceCheckbox
         class="pref-prefer-flat-replies"
         data-setting-name="user-prefer-flat-replies"

@@ -15,6 +15,7 @@ module("Unit | Lib | nested-view-preference", function (hooks) {
 
   hooks.beforeEach(function () {
     this.keyValueStore = this.owner.lookup("service:key-value-store");
+    this.siteSettings = this.owner.lookup("service:site-settings");
   });
 
   hooks.afterEach(function () {
@@ -32,7 +33,11 @@ module("Unit | Lib | nested-view-preference", function (hooks) {
     });
     this.keyValueStore.set({ key: "prefer_flat_replies", value: "true" });
 
-    await adoptAnonymousFlatRepliesPreference(user, this.keyValueStore);
+    await adoptAnonymousFlatRepliesPreference(
+      this.siteSettings,
+      user,
+      this.keyValueStore
+    );
 
     assert.strictEqual(savedValue, "true");
     assert.true(user.user_option.prefer_flat_replies);
@@ -50,10 +55,46 @@ module("Unit | Lib | nested-view-preference", function (hooks) {
       return response(200, { user: {} });
     });
 
-    await adoptAnonymousFlatRepliesPreference(user, this.keyValueStore);
+    await adoptAnonymousFlatRepliesPreference(
+      this.siteSettings,
+      user,
+      this.keyValueStore
+    );
 
     assert.strictEqual(requests, 0);
     assert.false(!!user.user_option.prefer_flat_replies);
+  });
+
+  test("ignores saved preferences while the site doesn't allow the flat view", async function (assert) {
+    this.siteSettings.nested_replies_allow_flat_view = false;
+    const user = logIn(this.owner);
+    user.set("user_option.prefer_flat_replies", true);
+    let requests = 0;
+    pretender.put("/u/eviltrout.json", () => {
+      requests++;
+      return response(200, { user: {} });
+    });
+    this.keyValueStore.set({ key: "prefer_flat_replies", value: "true" });
+    const topic = this.owner.lookup("service:store").createRecord("topic", {
+      id: 123,
+      is_nested_view: true,
+    });
+
+    assert.false(
+      prefersFlatReplies(this.siteSettings, user, this.keyValueStore)
+    );
+    assert.false(
+      prefersFlatReplies(this.siteSettings, null, this.keyValueStore)
+    );
+    assert.true(topic.rendersNested);
+
+    await adoptAnonymousFlatRepliesPreference(
+      this.siteSettings,
+      user,
+      this.keyValueStore
+    );
+    assert.strictEqual(requests, 0);
+    assert.strictEqual(this.keyValueStore.get("prefer_flat_replies"), "true");
   });
 
   module("visible post when switching", function (switchHooks) {
@@ -70,7 +111,10 @@ module("Unit | Lib | nested-view-preference", function (hooks) {
         rendersNested: true,
         currentPost: 3,
       };
+      this.routerEvents = {};
       this.router = {
+        on: (name, callback) => (this.routerEvents[name] = callback),
+        off: (name) => delete this.routerEvents[name],
         currentRoute: {
           name: "topic.fromParamsNear",
           params: { nearPost: "3" },
@@ -110,7 +154,11 @@ module("Unit | Lib | nested-view-preference", function (hooks) {
       this.keyValueStore.set({ key: "prefer_flat_replies", value: "true" });
       pretender.put("/u/eviltrout.json", () => response(500, {}));
       await assert.rejects(
-        adoptAnonymousFlatRepliesPreference(user, this.keyValueStore)
+        adoptAnonymousFlatRepliesPreference(
+          this.siteSettings,
+          user,
+          this.keyValueStore
+        )
       );
       assert.strictEqual(this.keyValueStore.get("prefer_flat_replies"), "true");
 
@@ -122,7 +170,11 @@ module("Unit | Lib | nested-view-preference", function (hooks) {
         router: this.router,
         topic: this.topic,
       });
-      await adoptAnonymousFlatRepliesPreference(user, this.keyValueStore);
+      await adoptAnonymousFlatRepliesPreference(
+        this.siteSettings,
+        user,
+        this.keyValueStore
+      );
       assert.false(user.user_option.prefer_flat_replies);
     });
 
@@ -141,10 +193,10 @@ module("Unit | Lib | nested-view-preference", function (hooks) {
           topic,
         });
       await toggle();
-      assert.true(prefersFlatReplies(null, keyValueStore));
+      assert.true(prefersFlatReplies(this.siteSettings, null, keyValueStore));
       assert.false(topic.rendersNested);
       await toggle();
-      assert.false(prefersFlatReplies(null, keyValueStore));
+      assert.false(prefersFlatReplies(this.siteSettings, null, keyValueStore));
     });
 
     test("a sort change while saving refreshes the new location on the same topic", async function (assert) {
@@ -197,6 +249,15 @@ module("Unit | Lib | nested-view-preference", function (hooks) {
       this.addPost(8, 70, 300);
       await switchTopicView(this.router, this.topic, () => {
         this.router.currentRoute = { name: "discovery.latest" };
+      });
+      assert.strictEqual(this.path, undefined);
+      assert.strictEqual(this.refreshed, undefined);
+    });
+
+    test("does not cancel a navigation still loading when the preference saves", async function (assert) {
+      this.addPost(8, 70, 300);
+      await switchTopicView(this.router, this.topic, () => {
+        this.routerEvents.routeWillChange({ to: { name: "discovery.latest" } });
       });
       assert.strictEqual(this.path, undefined);
       assert.strictEqual(this.refreshed, undefined);

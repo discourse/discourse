@@ -9,6 +9,7 @@ export default class NestedViewToggle extends Component {
   @service currentUser;
   @service keyValueStore;
   @service router;
+  @service siteSettings;
 
   @action
   toggle() {
@@ -21,7 +22,11 @@ export default class NestedViewToggle extends Component {
   }
 
   <template>
-    {{#if @topic.is_nested_view}}
+    {{#if
+      (and
+        this.siteSettings.nested_replies_allow_flat_view @topic.is_nested_view
+      )
+    }}
       <DButton
         class={{dConcatClass
           "btn-flat nested-view-toggle"
