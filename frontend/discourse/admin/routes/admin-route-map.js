@@ -184,6 +184,26 @@ export default function () {
       path: "/features/members/users/all-users/bots/new",
       resetNamespace: true,
     });
+    this.route("adminMcpAccessNew", {
+      path: "/features/developers/mcp-server/access/new",
+      resetNamespace: true,
+    });
+    this.route("adminMcpAccessEdit", {
+      path: "/features/developers/mcp-server/access/:group_id/edit",
+      resetNamespace: true,
+    });
+    this.route("adminMcpClientNew", {
+      path: "/features/developers/mcp-server/oauth-clients/new",
+      resetNamespace: true,
+    });
+    this.route("adminMcpClient", {
+      path: "/features/developers/mcp-server/oauth-clients/:id",
+      resetNamespace: true,
+    });
+    this.route("adminMcpClientEdit", {
+      path: "/features/developers/mcp-server/oauth-clients/:id/edit",
+      resetNamespace: true,
+    });
     this.route("adminApiKeyNew", {
       path: "/features/developers/api-keys/api-keys/new",
       resetNamespace: true,
@@ -464,15 +484,10 @@ export default function () {
           this.route("index", { path: "/" });
           this.route("access", function () {
             this.route("index", { path: "/" });
-            this.route("new");
-            this.route("edit", { path: "/:group_id/edit" });
           });
           this.route("capabilities");
           this.route("clients", function () {
             this.route("index", { path: "/" });
-            this.route("new");
-            this.route("edit", { path: "/:id/edit" });
-            this.route("show", { path: "/:id" });
           });
           this.route("authorizations");
           this.route("activity");

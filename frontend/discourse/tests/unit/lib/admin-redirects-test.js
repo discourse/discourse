@@ -187,6 +187,11 @@ const DETAIL_PAGES = {
   "/admin/customize/site_texts/title": "adminSiteTextEdit",
   "/admin/email/templates/user_notifications.mailing_list":
     "adminEmailTemplateEdit",
+  "/admin/config/mcp/access/new": "adminMcpAccessNew",
+  "/admin/config/mcp/access/41/edit": "adminMcpAccessEdit",
+  "/admin/config/mcp/clients/new": "adminMcpClientNew",
+  "/admin/config/mcp/clients/8": "adminMcpClient",
+  "/admin/config/mcp/clients/8/edit": "adminMcpClientEdit",
 };
 
 // A feature URL names a section, item and tab of the registry as declared

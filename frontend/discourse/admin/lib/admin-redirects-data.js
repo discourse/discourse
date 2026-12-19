@@ -349,6 +349,26 @@ export default [
     to: "/admin/features/developers/mcp-server/settings",
   },
   {
+    from: "/admin/config/mcp/access/new",
+    to: "/admin/features/developers/mcp-server/access/new",
+  },
+  {
+    from: "/admin/config/mcp/access/:group_id/edit",
+    to: "/admin/features/developers/mcp-server/access/:group_id/edit",
+  },
+  {
+    from: "/admin/config/mcp/clients/new",
+    to: "/admin/features/developers/mcp-server/oauth-clients/new",
+  },
+  {
+    from: "/admin/config/mcp/clients/:id",
+    to: "/admin/features/developers/mcp-server/oauth-clients/:id",
+  },
+  {
+    from: "/admin/config/mcp/clients/:id/edit",
+    to: "/admin/features/developers/mcp-server/oauth-clients/:id/edit",
+  },
+  {
     from: "/admin/config/navigation",
     to: "/admin/features/appearance/interface-and-layout/navigation",
   },

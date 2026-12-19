@@ -710,10 +710,7 @@ export default class AdminMcp extends Component {
         duration: "short",
         data: { message: i18n("admin.config.mcp.clients.created") },
       });
-      this.router.transitionTo(
-        "adminConfig.mcp.clients.show",
-        result.client.id
-      );
+      this.router.transitionTo("adminMcpClient", result.client.id);
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -723,7 +720,7 @@ export default class AdminMcp extends Component {
 
   @action
   cancelClientEdit() {
-    this.router.transitionTo("adminConfig.mcp.clients.show", this.client.id);
+    this.router.transitionTo("adminMcpClient", this.client.id);
   }
 
   @action
@@ -753,7 +750,7 @@ export default class AdminMcp extends Component {
         });
       }
       this.#clientFormApi.commit();
-      this.router.transitionTo("adminConfig.mcp.clients.show", this.client.id);
+      this.router.transitionTo("adminMcpClient", this.client.id);
       this.toasts.success({
         duration: "short",
         data: { message: i18n("admin.config.mcp.clients.updated") },
@@ -1062,7 +1059,7 @@ export default class AdminMcp extends Component {
           <:actions as |actions|>
             <actions.Primary
               @label="admin.config.mcp.access.add"
-              @route="adminConfig.mcp.access.new"
+              @route="adminMcpAccessNew"
             />
           </:actions>
         </DPageSubheader>
@@ -1114,7 +1111,7 @@ export default class AdminMcp extends Component {
                     class="btn-small admin-mcp__edit-access-rule"
                     @icon="pencil"
                     @label="admin.config.mcp.access.edit"
-                    @route="adminConfig.mcp.access.edit"
+                    @route="adminMcpAccessEdit"
                     @routeModels={{array rule.group_id}}
                   />
                 </td>
@@ -1488,7 +1485,7 @@ export default class AdminMcp extends Component {
         <:actions as |actions|>
           <actions.Primary
             @label="admin.config.mcp.clients.add"
-            @route="adminConfig.mcp.clients.new"
+            @route="adminMcpClientNew"
           />
         </:actions>
       </DPageSubheader>
@@ -1539,7 +1536,7 @@ export default class AdminMcp extends Component {
                   <td class="d-table__cell --overview"><LinkTo
                       class="d-table__overview-link"
                       @model={{client.id}}
-                      @route="adminConfig.mcp.clients.show"
+                      @route="adminMcpClient"
                     ><span
                         class="d-table__overview-name"
                       >{{client.name}}</span><small
@@ -1598,7 +1595,7 @@ export default class AdminMcp extends Component {
       {{else}}
         <AdminConfigAreaEmptyList
           @ctaLabel="admin.config.mcp.clients.add"
-          @ctaRoute="adminConfig.mcp.clients.new"
+          @ctaRoute="adminMcpClientNew"
           @emptyLabel="admin.config.mcp.clients.empty"
         />
       {{/if}}
@@ -1698,10 +1695,7 @@ export default class AdminMcp extends Component {
         </section>
       {{/if}}
     {{else if (eq @section "client-edit")}}
-      <BackButton
-        @model={{this.client.id}}
-        @route="adminConfig.mcp.clients.show"
-      />
+      <BackButton @model={{this.client.id}} @route="adminMcpClient" />
       <AdminConfigAreaCard @heading="admin.config.mcp.clients.edit">
         <:content>
           <p>{{i18n this.clientManagementDescription}}</p>
@@ -1757,7 +1751,7 @@ export default class AdminMcp extends Component {
           <actions.Default
             class="admin-mcp__edit-client"
             @label="admin.config.mcp.clients.edit"
-            @route="adminConfig.mcp.clients.edit"
+            @route="adminMcpClientEdit"
             @routeModels={{array this.client.id}}
           />
           <actions.Default

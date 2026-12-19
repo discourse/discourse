@@ -7286,16 +7286,8 @@ en:
           header_description: "Developer settings to control safe mode and other advanced features"
         mcp:
           title: "MCP server"
-          header_description: "Configure MCP access, primitives, OAuth clients, authorizations, and activity."
           settings:
             description: "Site settings that control the MCP server and OAuth security."
-          tabs:
-            overview: "Overview"
-            access: "Access"
-            capabilities: "Capabilities"
-            clients: "OAuth clients"
-            authorizations: "Authorizations"
-            activity: "Activity"
           access:
             title: "Access"
             description: "Control who can connect to this server and which scopes apply."

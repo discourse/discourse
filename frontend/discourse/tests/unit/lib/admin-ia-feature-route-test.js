@@ -28,6 +28,8 @@ const DETAIL_PAGES = [
   ],
   [["adminApiKey"], "api-keys/api-keys"],
   [["adminWebHook"], "webhooks/settings"],
+  [["adminMcpClient"], "mcp-server/oauth-clients"],
+  [["adminMcpAccessEdit"], "mcp-server/access"],
 ];
 
 const chain = (names) =>

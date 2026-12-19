@@ -822,10 +822,16 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "access",
             route: "adminConfig.mcp.access",
+            details: ["adminMcpAccessNew", "adminMcpAccessEdit"],
           },
           {
             id: "oauth-clients",
             route: "adminConfig.mcp.clients",
+            details: [
+              "adminMcpClientNew",
+              "adminMcpClient",
+              "adminMcpClientEdit",
+            ],
           },
           {
             id: "authorizations",

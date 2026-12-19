@@ -2,7 +2,7 @@ import { ajax } from "discourse/lib/ajax";
 import DiscourseRoute from "discourse/routes/discourse";
 import { i18n } from "discourse-i18n";
 
-export default class AdminConfigMcpClientEditRoute extends DiscourseRoute {
+export default class AdminMcpClientEditRoute extends DiscourseRoute {
   model({ id }) {
     return ajax(`/admin/mcp/clients/${id}.json`);
   }
