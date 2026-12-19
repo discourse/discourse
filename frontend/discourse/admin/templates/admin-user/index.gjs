@@ -333,7 +333,7 @@ export default <template>
           <LinkTo
             class="btn btn-default"
             @model={{@controller.model}}
-            @route="adminUser.badges"
+            @route={{@controller.badgesRoute}}
           >
             {{dIcon "certificate"}}
             {{i18n "admin.badges.edit_badges"}}

@@ -595,6 +595,10 @@ export default function () {
       path: "/features/members/users/all-users/:user_id/:username/tl3_requirements",
       resetNamespace: true,
     });
+    this.route("adminUserBadges", {
+      path: "/features/members/users/all-users/:user_id/:username/badges",
+      resetNamespace: true,
+    });
     this.route("adminMcpAccessNew", {
       path: "/features/developers/mcp-server/access/new",
       resetNamespace: true,

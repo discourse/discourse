@@ -40,6 +40,10 @@ module("Unit | Lib | admin-detail-routes", function () {
       adminPageRoute("adminConfig.mcp.clients.show", [8], siteSettings),
       { route: "adminConfig.mcp.clients.show", models: [8] }
     );
+    assert.deepEqual(adminPageRoute("adminUser.badges", [2], siteSettings), {
+      route: "adminUser.badges",
+      models: [2],
+    });
     assert.deepEqual(
       adminPageRoute("adminConfig.mcp.access", [], siteSettings),
       { route: "adminConfig.mcp.access", models: [] }
@@ -210,6 +214,10 @@ module("Unit | Lib | admin-detail-routes", function () {
       adminPageRoute("adminUser.tl3Requirements", [2], siteSettings),
       { route: "adminUserTl3Requirements", models: [2] }
     );
+    assert.deepEqual(adminPageRoute("adminUser.badges", [2], siteSettings), {
+      route: "adminUserBadges",
+      models: [2],
+    });
     assert.deepEqual(
       adminPageRoute("adminUsersList.show", ["bots"], siteSettings),
       { route: "adminUsersList.show", models: ["bots"] },

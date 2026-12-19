@@ -170,6 +170,7 @@ module AdminRedirects
     /admin/features/members/users/all-users/bots/new
     /admin/features/members/users/all-users/:user_id/:username
     /admin/features/members/users/all-users/:user_id/:username/tl3_requirements
+    /admin/features/members/users/all-users/:user_id/:username/badges
     /admin/features/developers/mcp-server/access/new
     /admin/features/developers/mcp-server/access/:group_id/edit
     /admin/features/developers/mcp-server/oauth-clients/new

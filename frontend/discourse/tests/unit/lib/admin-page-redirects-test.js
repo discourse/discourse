@@ -16,7 +16,7 @@ import PreloadStore from "discourse/lib/preload-store";
 const OLD_DETAIL_URLS = {
   "/admin/users/bots/new": ["adminBotsNew", "adminBotNew"],
   "/admin/users/2/sam": ["adminUser.index", "adminUserPage"],
-  "/admin/users/2/sam/badges": ["adminUser.badges", null],
+  "/admin/users/2/sam/badges": ["adminUser.badges", "adminUserBadges"],
   "/admin/users/2/sam/tl3_requirements": [
     "adminUser.tl3Requirements",
     "adminUserTl3Requirements",

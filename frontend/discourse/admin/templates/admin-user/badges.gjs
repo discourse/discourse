@@ -15,9 +15,10 @@ export default <template>
   <div class="admin-controls">
     <nav>
       <ul class="nav nav-pills">
-        <li><LinkTo @model={{@controller.user}} @route="adminUser">{{dIcon
-              "angle-left"
-            }}
+        <li><LinkTo
+            @model={{@controller.user}}
+            @route={{@controller.userRoute}}
+          >{{dIcon "angle-left"}}
             &nbsp;{{@controller.user.username}}</LinkTo></li>
       </ul>
     </nav>

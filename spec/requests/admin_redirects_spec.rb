@@ -132,6 +132,7 @@ RSpec.describe "Old admin URLs" do
           "/admin/users/5/sam" => "/admin/features/members/users/all-users/5/sam",
           "/admin/users/5/sam/tl3_requirements" =>
             "/admin/features/members/users/all-users/5/sam/tl3_requirements",
+          "/admin/users/5/sam/badges" => "/admin/features/members/users/all-users/5/sam/badges",
           "/admin/config/mcp/access/new" => "/admin/features/developers/mcp-server/access/new",
           "/admin/config/mcp/access/7/edit" =>
             "/admin/features/developers/mcp-server/access/7/edit",
@@ -163,8 +164,6 @@ RSpec.describe "Old admin URLs" do
           "/admin/customize/watched_words/action/block",
           # The Groups tab opens today's groups page.
           "/admin/groups",
-          # Detail pages under tabs are not served yet.
-          "/admin/users/#{admin.id}/#{admin.username}/badges",
           # The MCP server's Capabilities tab opens today's page.
           "/admin/config/mcp/capabilities",
         ].each do |path|

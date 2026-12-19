@@ -217,6 +217,27 @@ acceptance("Admin - User page, new navigation off", function (needs) {
       .hasAttribute("href", "/admin/users/1/eviltrout");
   });
 
+  test("today's badges page stays, and links to today's user page", async function (assert) {
+    await visit("/admin/users/1/eviltrout");
+
+    assert
+      .dom("a[href$='/badges']")
+      .hasAttribute("href", "/admin/users/1/eviltrout/badges");
+
+    await click("a[href$='/badges']");
+
+    assert.strictEqual(currentURL(), "/admin/users/1/eviltrout/badges");
+    assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+    assert
+      .dom(".admin-controls .nav-pills a")
+      .hasAttribute("href", "/admin/users/1/eviltrout");
+
+    await visit(`${USER_URL}/badges`);
+
+    assert.dom(".page-not-found").exists();
+    assert.dom("#user-badges").doesNotExist();
+  });
+
   test("the users list links to today's user page", async function (assert) {
     await visit("/admin/users/list/active");
     await click(".users-list .admin-users-list__username");
@@ -267,7 +288,7 @@ acceptance("Admin - User page, new navigation on", function (needs) {
     assert.strictEqual(currentURL(), USER_URL);
   });
 
-  test("today's user URL opens the page under the tab; its badges stay", async function (assert) {
+  test("today's user and badges URLs open the pages under the tab", async function (assert) {
     await visit("/admin/users/1/eviltrout");
 
     assert.strictEqual(currentURL(), USER_URL);
@@ -275,11 +296,29 @@ acceptance("Admin - User page, new navigation on", function (needs) {
 
     await visit("/admin/users/1/eviltrout/badges");
 
-    assert.strictEqual(
-      currentURL(),
-      "/admin/users/1/eviltrout/badges",
-      "the badges page isn't served under the tab yet"
-    );
+    assert.strictEqual(currentURL(), `${USER_URL}/badges`);
+  });
+
+  test("the user's badges open under the tab, and back is the user's page", async function (assert) {
+    await visit(USER_URL);
+
+    assert
+      .dom("a[href$='/badges']")
+      .hasAttribute("href", `${USER_URL}/badges`, "the link names the page");
+
+    await click("a[href$='/badges']");
+
+    assert.strictEqual(currentURL(), `${USER_URL}/badges`);
+    assert.dom(".admin-user-badges #user-badges").exists();
+    assert.dom(`span[data-badge-name="Badge 8"]`).exists();
+    assert.deepEqual(crumbs(), ["Admin", "Members", "Users", "All users"]);
+    assert
+      .dom(".admin-controls .nav-pills a")
+      .hasAttribute("href", USER_URL, "back is the user's page under the tab");
+
+    await click(".admin-controls .nav-pills a");
+
+    assert.strictEqual(currentURL(), USER_URL);
   });
 });
 

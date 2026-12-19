@@ -93,6 +93,7 @@ const FEATURE_ROUTES = {
   adminUser: { route: "adminUserPage" },
   "adminUser.index": { route: "adminUserPage" },
   "adminUser.tl3Requirements": { route: "adminUserTl3Requirements" },
+  "adminUser.badges": { route: "adminUserBadges" },
   "adminConfig.mcp.access": {
     route: FEATURE_TAB_ROUTE,
     models: ["developers", "mcp-server", "access"],
