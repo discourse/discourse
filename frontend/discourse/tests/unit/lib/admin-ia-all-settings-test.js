@@ -122,7 +122,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     assert.strictEqual(tab.name, "Appearance › Branding › Logo");
     assert.strictEqual(tab.url, "/admin/features/appearance/branding/logo");
     assert.deepEqual(titles(groupAllSettings(settings, { names: tab.names })), [
-      ["Branding", ["logo_small", "logo", "digest_logo"]],
+      ["Branding", ["logo_small", "logo"]],
     ]);
     assert.strictEqual(
       groupAllSettings(settings, { names: tab.names })[0].nameKey,

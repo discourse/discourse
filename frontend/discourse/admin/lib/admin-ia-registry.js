@@ -24,6 +24,7 @@ import {
 import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/lib/admin-ia-sections";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import PreloadStore from "discourse/lib/preload-store";
+import { i18n } from "discourse-i18n";
 
 const sectionName = (id) =>
   localizeAdminIaSection(ADMIN_IA_SECTIONS.find((s) => s.id === id)).name;
@@ -118,6 +119,26 @@ function withoutUnloadedTabs(item) {
     : item;
 }
 
+// Every feature whose tabs leave settings out gets an Advanced tab, last,
+// listing them as a dense list (About your site's is in the registry).
+function withAdvancedTab(item) {
+  const tabs = item.tabs ?? [];
+  if (
+    item.shortcut ||
+    tabs.some((tab) => tab.advanced) ||
+    !tabs.some((tab) => ownTabSettings(item, tab).advanced?.length)
+  ) {
+    return item;
+  }
+  const advanced = {
+    id: "advanced",
+    name: i18n("admin.new_navigation.tab.advanced_name"),
+    advanced: true,
+    hasSettings: true,
+  };
+  return { ...item, tabs: [...tabs, advanced] };
+}
+
 export function adminIaSections() {
   const sections = ADMIN_IA_SECTIONS.map((section) => {
     const items = placeAfter(
@@ -130,7 +151,8 @@ export function adminIaSections() {
     )
       .map(withOverviewAccess)
       .map(withoutUnloadedTabs)
-      .filter((item) => item.shortcut || item.tabs.length);
+      .filter((item) => item.shortcut || item.tabs.length)
+      .map(withAdvancedTab);
 
     return {
       ...localizeAdminIaSection(section),
@@ -211,10 +233,10 @@ function ownTabSettings(item, tab) {
   return PreloadStore.get("adminTabSettings")?.[`${item.id}/${tab.id}`] ?? {};
 }
 
-// In a feature with an Advanced tab (pilot: About your site), the other tabs
-// keep their common and form settings, the Advanced tab gets their advanced
-// ones (and any placed on it), and the feature's legacy settings are listed
-// as the Advanced tab's legacy, shown only in All settings.
+// In a feature with an Advanced tab, the other tabs keep their common and
+// form settings, the Advanced tab gets their advanced ones (and any placed on
+// it), and the feature's legacy settings are listed as the Advanced tab's
+// legacy, shown only in All settings.
 export function tabSettings(item, tab) {
   if (!item.tabs?.some((t) => t.advanced)) {
     return ownTabSettings(item, tab);

@@ -335,7 +335,10 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       "/admin/features/appearance/branding/logo"
     );
     assert.dom(".d-page-header__title").hasText("Branding");
-    assert.dom(".admin-feature-item__tab").exists({ count: 3 });
+    assert.dom(".admin-feature-item__tab").exists({ count: 4 });
+    assert
+      .dom(".admin-feature-item__tab[data-tab-id='advanced']")
+      .exists("an Advanced tab for the settings the others leave out");
     assert.dom(".admin-feature-tab[data-tab-id='logo']").exists();
 
     await click(".admin-feature-item__tab[data-tab-id='fonts'] a");

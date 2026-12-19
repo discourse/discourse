@@ -151,7 +151,10 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     );
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
-    assert.dom(`${group("branding")} [data-setting='digest_logo']`).exists();
+    assert.dom(`${group("branding")} [data-setting='logo']`).exists();
+    assert
+      .dom(`${group("branding")} [data-setting='digest_logo']`)
+      .doesNotExist("on the feature's Advanced tab");
     assert
       .dom(".admin-all-settings__back.back-button")
       .includesText("Branding", "BackButton, named after the feature");

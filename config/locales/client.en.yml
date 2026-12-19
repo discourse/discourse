@@ -8054,6 +8054,7 @@ en:
           coming_soon: "Coming soon"
           coming_soon_body: "This page is planned for the new admin but isn't built yet."
           not_allowed: "You don't have access to this page."
+          advanced_name: "Advanced"
           legacy_hidden:
             one: "%{count} legacy setting is hidden. Search All settings to find it."
             other: "%{count} legacy settings are hidden. Search All settings to find them."
