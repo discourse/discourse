@@ -189,15 +189,7 @@ class DiscourseSolved::AcceptAnswer
     DiscourseEvent.trigger(:accepted_solution, post)
     MessageBus.publish(
       "/topic/#{topic.id}",
-      {
-        type: :accepted_solution,
-        accepted_answers:
-          DiscourseSolved::AcceptedAnswersHelper.serialize(
-            topic.reload,
-            guardian,
-            for_broadcast: true,
-          ),
-      },
+      { type: :solved_changed },
       topic.secure_audience_publish_messages,
     )
   end

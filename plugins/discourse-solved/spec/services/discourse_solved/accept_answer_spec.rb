@@ -438,14 +438,13 @@ RSpec.describe DiscourseSolved::AcceptAnswer do
         expect(events).to include(a_hash_including(params: [post]))
       end
 
-      it "broadcasts the accepted solution in a restricted topic" do
+      it "broadcasts a scoped topic refresh after accepting the solution" do
         category.set_permissions(staff: :full)
         category.save!
         acting_user.update!(admin: true)
 
-        message = messages.find { |published| published.data[:type] == :accepted_solution }
-        expect(message.data[:accepted_answers].first).to include(id: post.id, cooked: post.cooked)
-        expect(message.group_ids).to eq([Group::AUTO_GROUPS[:staff]])
+        expect(messages.map(&:data)).to eq([{ type: :solved_changed }])
+        expect(messages.first.group_ids).to eq([Group::AUTO_GROUPS[:staff]])
       end
     end
   end
