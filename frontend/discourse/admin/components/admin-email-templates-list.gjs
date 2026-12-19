@@ -1,6 +1,8 @@
 import Component from "@glimmer/component";
 import { LinkTo } from "@ember/routing";
+import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
+import { adminPageRoute } from "discourse/lib/admin-detail-routes";
 import { arraySortedByProperties } from "discourse/lib/array-tools";
 import DButton from "discourse/ui-kit/d-button";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
@@ -8,6 +10,13 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
 export default class AdminEmailTemplatesList extends Component {
+  @service siteSettings;
+
+  get editRoute() {
+    return adminPageRoute("adminEmailTemplates.edit", [], this.siteSettings)
+      .route;
+  }
+
   get shownTemplates() {
     const sorted = arraySortedByProperties(this.args.templates?.content, [
       "title",
@@ -66,7 +75,7 @@ export default class AdminEmailTemplatesList extends Component {
                     <LinkTo
                       class="d-table__overview-name admin-email-templates__name"
                       @model={{template.id}}
-                      @route="adminEmailTemplates.edit"
+                      @route={{this.editRoute}}
                     >
                       {{template.title}}
                     </LinkTo>
@@ -76,7 +85,7 @@ export default class AdminEmailTemplatesList extends Component {
                       <DButton
                         class="btn-default admin-email-templates__edit-button"
                         @label="admin.customize.email_templates.edit"
-                        @route="adminEmailTemplates.edit"
+                        @route={{this.editRoute}}
                         @routeModels={{array template.id}}
                       />
                     </div>

@@ -145,6 +145,14 @@ module("Unit | Lib | admin-detail-routes", function () {
       models: ["community", "emoji-and-reactions", "emoji"],
     });
     assert.deepEqual(
+      adminPageRoute("adminEmailTemplates.edit", ["digest"], siteSettings),
+      { route: "adminEmailTemplateEdit", models: ["digest"] }
+    );
+    assert.deepEqual(adminPageRoute("adminEmailTemplates", [], siteSettings), {
+      route: "adminFeatures.item.tab",
+      models: ["site", "email-settings", "templates"],
+    });
+    assert.deepEqual(
       adminPageRoute("adminLogs.staffActionLogs", [], siteSettings),
       { route: "adminLogs.staffActionLogs", models: [] },
       "a page without one under a tab keeps today's route"

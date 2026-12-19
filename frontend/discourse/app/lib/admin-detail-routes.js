@@ -70,6 +70,11 @@ const FEATURE_ROUTES = {
   },
   "adminEmojis.new": { route: "adminEmojiNew" },
   "adminEmojis.import": { route: "adminEmojiImport" },
+  adminEmailTemplates: {
+    route: FEATURE_TAB_ROUTE,
+    models: ["site", "email-settings", "templates"],
+  },
+  "adminEmailTemplates.edit": { route: "adminEmailTemplateEdit" },
 };
 
 /**

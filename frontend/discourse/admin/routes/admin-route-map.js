@@ -571,6 +571,10 @@ export default function () {
       path: "/features/community/emoji-and-reactions/emoji/import",
       resetNamespace: true,
     });
+    this.route("adminEmailTemplateEdit", {
+      path: "/features/site/email-settings/templates/:id",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {

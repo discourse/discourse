@@ -1,6 +1,7 @@
 import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
+import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
 import AdminFeatureEmoji from "discourse/admin/components/admin-feature-emoji";
 import AdminFeatureFlags from "discourse/admin/components/admin-feature-flags";
 import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
@@ -24,6 +25,10 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureCategories,
     embedsPage: true,
     queryParams: ["type"],
+  },
+  "email-settings/templates": {
+    component: AdminFeatureEmailTemplates,
+    embedsPage: true,
   },
   "emoji-and-reactions/emoji": {
     component: AdminFeatureEmoji,
