@@ -25,6 +25,17 @@ module("Unit | Lib | admin IA feature trail", function (hooks) {
     );
   });
 
+  test("child routes on several tabs of one feature", function (assert) {
+    const owner = (route) => {
+      const found = routeFeatureTrail(route, this.context);
+      return `${found?.section.id}/${found?.item.id}`;
+    };
+
+    assert.strictEqual(owner("adminLogs"), "moderation/logs-and-screening");
+    assert.strictEqual(owner("adminEmailLogs"), "advanced/email-logs");
+    assert.strictEqual(owner("admin.backups"), "advanced/backups");
+  });
+
   test("no trail when several features own the children", function (assert) {
     assert.strictEqual(
       routeFeatureTrail("adminConfig.login", this.context),
