@@ -3,6 +3,12 @@ import { test } from "qunit";
 import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
+function breadcrumbLabels() {
+  return [...document.querySelectorAll(".d-breadcrumbs__item")].map((item) =>
+    item.textContent.trim()
+  );
+}
+
 acceptance("Admin - Plugins", function (needs) {
   needs.user();
 
@@ -133,6 +139,17 @@ acceptance("Admin - Plugins", function (needs) {
   });
 
   // parity: plugins.show.settings
+  test("a plugin's settings page has the plugin's breadcrumbs", async function (assert) {
+    await visit("/admin/plugins/some-test-plugin/settings");
+
+    assert.deepEqual(breadcrumbLabels(), [
+      "Admin",
+      "Plugins",
+      "Some test plugin",
+      "Settings",
+    ]);
+  });
+
   test("renders the standard layout for a plugin using the default", async function (assert) {
     await visit("/admin/plugins/some-test-plugin/settings");
 
@@ -211,6 +228,18 @@ acceptance("Admin - Plugins - new navigation", function (needs) {
     assert.dom(".admin-feature-item .d-page-header__title").hasText("Chat");
     assert.dom('[data-setting="chat_enabled"]').exists();
     assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
+  });
+
+  test("a plugin page in a feature has the feature's breadcrumbs once", async function (assert) {
+    await visit("/admin/plugins/chat/settings");
+
+    assert.deepEqual(breadcrumbLabels(), [
+      "Admin",
+      "Community",
+      "Spaces",
+      "Chat",
+      "Settings",
+    ]);
   });
 });
 
