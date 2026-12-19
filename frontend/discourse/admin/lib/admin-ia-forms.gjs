@@ -1,4 +1,5 @@
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
+import AdminFeatureFlags from "discourse/admin/components/admin-feature-flags";
 import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
 import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
 import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
@@ -26,6 +27,7 @@ const ADMIN_IA_FORMS = {
     component: AdminFeaturePermalinks,
     embedsPage: true,
   },
+  "moderation/flags": { component: AdminFeatureFlags, embedsPage: true },
   "plugins/settings": { component: AdminFeaturePlugins, embedsPage: true },
   "reports/reports": { component: AdminReports, embedsPage: true },
   "user-fields/user-fields": {

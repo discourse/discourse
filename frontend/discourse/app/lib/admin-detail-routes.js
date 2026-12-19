@@ -31,6 +31,16 @@ const FEATURE_ROUTES = {
   },
   "adminPermalinks.new": { route: "adminPermalinkNew" },
   "adminPermalinks.edit": { route: "adminPermalink" },
+  "adminConfig.flags": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["moderation", "moderation", "flags"],
+  },
+  "adminConfig.flags.index": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["moderation", "moderation", "flags"],
+  },
+  "adminConfig.flags.new": { route: "adminFlagNew" },
+  "adminConfig.flags.edit": { route: "adminFlag" },
 };
 
 /**

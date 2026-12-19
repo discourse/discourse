@@ -5,6 +5,10 @@ import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/lib/admin-detail-routes";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";
@@ -15,6 +19,11 @@ import { i18n } from "discourse-i18n";
 export default class AdminFlagsForm extends Component {
   @service router;
   @service site;
+  @service siteSettings;
+
+  get listRoute() {
+    return adminPageRoute("adminConfig.flags", [], this.siteSettings);
+  }
 
   get isUpdate() {
     return this.args.flag;
@@ -97,7 +106,7 @@ export default class AdminFlagsForm extends Component {
         data,
       });
       this.site.flagTypes.push(PostActionType.create(response.flag));
-      this.router.transitionTo("adminConfig.flags");
+      this.#toList();
     } catch (error) {
       popupAjaxError(error);
     }
@@ -117,16 +126,21 @@ export default class AdminFlagsForm extends Component {
       this.args.flag.require_message = response.flag.require_message;
       this.args.flag.enabled = response.flag.enabled;
       this.args.flag.auto_action_type = response.flag.auto_action_type;
-      this.router.transitionTo("adminConfig.flags");
+      this.#toList();
     } catch (error) {
       popupAjaxError(error);
     }
   }
 
+  #toList() {
+    transitionToAdminPage(this.router, this.siteSettings, "adminConfig.flags");
+  }
+
   <template>
     <BackButton
       @label="admin.config_areas.flags.back"
-      @route="adminConfig.flags"
+      @models={{this.listRoute.models}}
+      @route={{this.listRoute.route}}
     />
     <div class="admin-config-area">
       <div class="admin-config-area__primary-content admin-flag-form">

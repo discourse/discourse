@@ -7,6 +7,10 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { SYSTEM_FLAG_IDS } from "discourse/admin/lib/constants";
 import DMenu from "discourse/float-kit/components/d-menu";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/lib/admin-detail-routes";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
@@ -20,9 +24,16 @@ import { i18n } from "discourse-i18n";
 export default class AdminFlagItem extends Component {
   @service dialog;
   @service router;
+  @service siteSettings;
 
   @tracked enabled = this.args.flag.enabled;
+
   @tracked isSaved = true;
+
+  get editRoute() {
+    return adminPageRoute("adminConfig.flags.edit", [], this.siteSettings)
+      .route;
+  }
 
   get canMove() {
     return this.args.flag.id !== SYSTEM_FLAG_IDS.notify_user;
@@ -93,7 +104,12 @@ export default class AdminFlagItem extends Component {
 
   @action
   edit() {
-    this.router.transitionTo("adminConfig.flags.edit", this.args.flag);
+    transitionToAdminPage(
+      this.router,
+      this.siteSettings,
+      "adminConfig.flags.edit",
+      this.args.flag
+    );
   }
 
   @action
@@ -132,7 +148,7 @@ export default class AdminFlagItem extends Component {
           <LinkTo
             class="d-table__overview-link"
             @model={{@flag}}
-            @route="adminConfig.flags.edit"
+            @route={{this.editRoute}}
           >
             <div
               class="d-table__overview-name admin-flag-item__name"

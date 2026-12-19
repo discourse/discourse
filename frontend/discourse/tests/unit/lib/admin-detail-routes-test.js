@@ -81,6 +81,14 @@ module("Unit | Lib | admin-detail-routes", function () {
       models: ["site", "tracking-and-seo", "permalinks"],
     });
     assert.deepEqual(
+      adminPageRoute("adminConfig.flags.edit", [9], siteSettings),
+      { route: "adminFlag", models: [9] }
+    );
+    assert.deepEqual(adminPageRoute("adminConfig.flags", [], siteSettings), {
+      route: "adminFeatures.item.tab",
+      models: ["moderation", "moderation", "flags"],
+    });
+    assert.deepEqual(
       adminPageRoute("adminBadges.show", [1], siteSettings),
       { route: "adminBadges.show", models: [1] },
       "a page without one under a tab keeps today's route"

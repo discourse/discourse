@@ -527,6 +527,14 @@ export default function () {
       path: "/features/site/tracking-and-seo/permalinks/:permalink_id",
       resetNamespace: true,
     });
+    this.route("adminFlagNew", {
+      path: "/features/moderation/moderation/flags/new",
+      resetNamespace: true,
+    });
+    this.route("adminFlag", {
+      path: "/features/moderation/moderation/flags/:flag_id",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {
