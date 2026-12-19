@@ -1,11 +1,13 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import AdminFeatureModeratorBadge from "discourse/admin/components/admin-feature-moderator-badge";
+import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import {
   firstTab,
   leavesAdmin,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
+import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import getURL from "discourse/lib/get-url";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -149,6 +151,12 @@ export default class AdminFeatureCard extends Component {
           {{/if}}
         </ul>
       {{/if}}
+      {{#unless (or @item.shortcut @item.sectionCard)}}
+        <AdminFeatureToggle
+          @name={{@item.name}}
+          @setting={{toggleSettingFor @item.id}}
+        />
+      {{/unless}}
     </div>
   </template>
 }
