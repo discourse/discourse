@@ -19,6 +19,11 @@ depends on. Experimental.
   examples from;
 - for system specs, the browser JavaScript functions it ran.
 
+Ruby coverage runs through boot and the first suite hooks, then pauses after
+each top-level RSpec group until the next group begins. Each group takes one
+snapshot. This keeps work between groups out of the map without collecting
+and discarding another snapshot of the whole process.
+
 QUnit records the same JavaScript per test file, through testem
 (`frontend/discourse/patch-testem-test-impact.js`): the page waits at each
 new top-level module while coverage of the one before is taken.
