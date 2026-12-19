@@ -105,7 +105,7 @@ module DiscourseAi
         return if prompt.tool_choice == :none
 
         context.chosen_tools ||= []
-        if !force
+        if !force || context.skip_forced_tools
           prompt.tool_choice = nil
           return
         end

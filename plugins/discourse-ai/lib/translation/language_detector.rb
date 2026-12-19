@@ -60,6 +60,7 @@ module DiscourseAi
           DiscourseAi::Agents::BotContext.new(
             user: ai_agent.user || Discourse.system_user,
             skip_show_thinking: true,
+            skip_forced_tools: true,
             feature_name: "translation",
             messages: [{ type: :user, content: @text }],
             topic: @topic,
