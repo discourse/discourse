@@ -11,6 +11,7 @@ import {
   featuresSection,
   otherSection,
   pinnedRootSection,
+  pluginRootLinks,
 } from "discourse/lib/sidebar/admin-new-navigation";
 import BaseCustomSidebarPanel from "discourse/lib/sidebar/base-custom-sidebar-panel";
 import BaseCustomSidebarSection from "discourse/lib/sidebar/base-custom-sidebar-section";
@@ -552,16 +553,16 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
       // Plugin features; the section recomputes when they land.
       loadAdminFeatureData().catch(() => {});
       adminFeaturesFavorites.load();
+      const moderator = !currentUser.admin;
       const afterRoot = navMap.findIndex((section) => section.name === "root");
-      navMap[afterRoot] = pinnedRootSection(navMap[afterRoot], {
-        moderator: !currentUser.admin,
-      });
+      const extraLinks = pluginRootLinks(navMap[afterRoot]);
+      navMap[afterRoot] = pinnedRootSection(navMap[afterRoot], { moderator });
       navMap.splice(
         afterRoot + 1,
         0,
         favoritesSection(adminFeaturesFavorites),
-        featuresSection({ router, moderator: !currentUser.admin }),
-        ...(currentUser.admin ? [otherSection()].filter(Boolean) : [])
+        featuresSection({ router, moderator }),
+        ...[otherSection({ extraLinks, moderator })].filter(Boolean)
       );
     }
 
