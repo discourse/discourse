@@ -62,9 +62,7 @@ export default class AdminAreaSettings extends Component {
         SiteSetting.create(setting)
       );
       this.adminSiteSettingStore.register(siteSettings);
-      if (this.args.groups) {
-        this.settings = this.#groupByNames(siteSettings, this.args.groups);
-      } else if (this.args.plugin && !this.args.area) {
+      if (this.args.plugin && !this.args.area) {
         this.settings = this.#groupBySection(siteSettings);
       } else {
         this.settings = [this.#untitledGroup(siteSettings)];
@@ -79,25 +77,6 @@ export default class AdminAreaSettings extends Component {
 
   #untitledGroup(siteSettings) {
     return { nameKey: "all_results", siteSettings };
-  }
-
-  // `groups`: [{ nameKey, name, names }], titled in that order; settings in
-  // no group come last, untitled.
-  #groupByNames(siteSettings, groups) {
-    const byName = new Map(siteSettings.map((s) => [s.setting, s]));
-    const result = groups
-      .map(({ nameKey, name, names }) => ({
-        nameKey,
-        name,
-        siteSettings: names.map((n) => byName.get(n)).filter(Boolean),
-      }))
-      .filter((group) => group.siteSettings.length);
-    const grouped = new Set(groups.flatMap((group) => group.names));
-    const rest = siteSettings.filter((s) => !grouped.has(s.setting));
-    if (rest.length) {
-      result.push(this.#untitledGroup(rest));
-    }
-    return result;
   }
 
   #groupBySection(siteSettings) {

@@ -2,12 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { service } from "@ember/service";
-import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
-import SiteSetting from "discourse/admin/models/site-setting";
 import Form from "discourse/components/form";
-import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
-import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
 
 const AUTOMATIC = "automatic_topic_heat_values";
@@ -41,101 +36,88 @@ export function presetFor(values) {
   );
 }
 
-// Spike: "How hot is hot?" on Discussion › Posting. Choosing a preset saves
-// the real heat thresholds, like any other setting on the page; Custom leaves
-// them to All settings.
+/**
+ * A row of Discussion › Advanced's settings list: one choice that drafts the
+ * heat settings listed below it, saved with the rest through the "Save N
+ * changes" bar. Custom leaves the thresholds to edit in the list.
+ */
 export default class AdminHeatPresets extends Component {
-  @service toasts;
+  @service adminSiteSettingStore;
+  @service siteSettingChangeTracker;
 
-  @tracked data;
+  @tracked chosenCustom = false;
 
-  customHref = getURL("/admin/all-settings?filter=heat");
-
-  choose = async (preset, { set }) => {
+  choose = (preset, { set }) => {
     set("preset", preset);
-    if (preset !== "custom") {
-      await this.#save(preset);
+    this.chosenCustom = preset === "custom";
+    if (this.chosenCustom) {
+      return;
     }
+    const [automatic, ...thresholds] = this.settings;
+    this.#draft(automatic, String(preset === "automatic"));
+    PRESETS[preset]?.forEach((value, i) =>
+      this.#draft(thresholds[i], String(value))
+    );
   };
 
-  constructor() {
-    super(...arguments);
-    this.load();
+  // The list registers the settings once it has loaded them.
+  get settings() {
+    const settings = [AUTOMATIC, ...THRESHOLDS].map((name) =>
+      this.adminSiteSettingStore.get(name)
+    );
+    return settings.every(Boolean) ? settings : null;
   }
 
-  async load() {
-    try {
-      const result = await ajax("/admin/config/site_settings.json", {
-        data: { filter_names: [AUTOMATIC, ...THRESHOLDS] },
-      });
-      const values = Object.fromEntries(
-        result.site_settings.map((s) => [s.setting, s.value])
-      );
-      this.data = { preset: presetFor(values) };
-    } catch (error) {
-      popupAjaxError(error);
+  get data() {
+    if (this.chosenCustom) {
+      return { preset: "custom" };
     }
+    const values = Object.fromEntries(
+      this.settings.map((s) => [s.setting, s.buffered.get("value")])
+    );
+    return { preset: presetFor(values) };
   }
 
-  async #save(preset) {
-    const settings = { [AUTOMATIC]: { value: preset === "automatic" } };
-    PRESETS[preset]?.forEach((value, i) => {
-      settings[THRESHOLDS[i]] = { value };
-    });
-
-    try {
-      await SiteSetting.bulkUpdate(settings);
-      this.toasts.success({
-        duration: "short",
-        data: { message: i18n("saved") },
-      });
-    } catch (error) {
-      popupAjaxError(error);
+  #draft(setting, value) {
+    setting.buffered.set("value", value);
+    if (setting.hasPendingChanges) {
+      this.siteSettingChangeTracker.add(setting);
+    } else {
+      this.siteSettingChangeTracker.remove(setting);
     }
   }
 
   <template>
-    <AdminConfigAreaCard
-      class="admin-heat-presets"
-      @heading="admin.new_navigation.heat.title"
-    >
-      <:content>
-        {{#if this.data}}
-          <Form @data={{this.data}} as |form data|>
+    {{#if this.settings}}
+      <div class="row setting admin-heat-presets">
+        <div class="setting-label">
+          <div class="setting-label__heading">
+            <h3>{{i18n "admin.new_navigation.heat.title"}}</h3>
+          </div>
+        </div>
+        <div class="setting-value">
+          <Form @data={{this.data}} as |form|>
             <form.Field
               @description={{i18n "admin.new_navigation.heat.description"}}
-              @format="full"
+              @format="large"
               @name="preset"
               @onSet={{this.choose}}
               @showTitle={{false}}
               @title={{i18n "admin.new_navigation.heat.title"}}
-              @type="radio-group"
+              @type="select"
               as |field|
             >
-              <field.Control as |radioGroup|>
+              <field.Control @includeNone={{false}} as |select|>
                 {{#each CHOICES as |choice|}}
-                  <radioGroup.Radio @value={{choice}} as |radio|>
-                    <radio.Title>
-                      {{i18n (concat "admin.new_navigation.heat." choice)}}
-                    </radio.Title>
-                    <radio.Description>
-                      {{i18n
-                        (concat "admin.new_navigation.heat." choice "_hint")
-                      }}
-                    </radio.Description>
-                  </radioGroup.Radio>
+                  <select.Option @value={{choice}}>
+                    {{i18n (concat "admin.new_navigation.heat." choice)}}
+                  </select.Option>
                 {{/each}}
               </field.Control>
             </form.Field>
-
-            {{#if (eq data.preset "custom")}}
-              <a class="admin-heat-presets__custom" href={{this.customHref}}>
-                {{i18n "admin.new_navigation.heat.edit_custom"}}
-              </a>
-            {{/if}}
           </Form>
-        {{/if}}
-      </:content>
-    </AdminConfigAreaCard>
+        </div>
+      </div>
+    {{/if}}
   </template>
 }

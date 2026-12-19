@@ -5,12 +5,8 @@ import AdminHeatPresets, {
   PRESETS,
   THRESHOLDS,
 } from "discourse/admin/components/admin-heat-presets";
-import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
+import SiteSetting from "discourse/admin/models/site-setting";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import pretender, {
-  parsePostData,
-  response,
-} from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 
 const values = (automatic, thresholds) => ({
@@ -22,12 +18,12 @@ module("Integration | Component | AdminHeatPresets", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({
-        site_settings: Object.entries(values(false, PRESETS.average)).map(
-          ([setting, value]) => ({ setting, value })
-        ),
-      })
+    this.store = this.owner.lookup("service:admin-site-setting-store");
+    this.tracker = this.owner.lookup("service:site-setting-change-tracker");
+    this.store.register(
+      Object.entries(values("false", PRESETS.average)).map(([setting, value]) =>
+        SiteSetting.create({ setting, value: String(value), type: "string" })
+      )
     );
   });
 
@@ -37,54 +33,35 @@ module("Integration | Component | AdminHeatPresets", function (hooks) {
     assert.strictEqual(presetFor(values(false, [1, 2, 3, 4, 5, 6])), "custom");
   });
 
-  test("choosing a preset saves the real thresholds", async function (assert) {
-    pretender.put("/admin/site_settings/bulk_update.json", (request) => {
-      const { settings } = parsePostData(request.requestBody);
-      assert.step(
-        [
-          settings["automatic_topic_heat_values.value"],
-          settings["topic_views_heat_high.value"],
-        ].join(" ")
-      );
-      return response({});
-    });
-
+  test("a preset drafts the thresholds for the Save bar", async function (assert) {
     await render(<template><AdminHeatPresets /></template>);
     assert.form().field("preset").hasValue("average");
 
     await formKit().field("preset").select("busy");
 
-    assert.verifySteps(["false 10000"]);
+    assert.strictEqual(
+      this.store.get("topic_views_heat_high").buffered.get("value"),
+      "10000"
+    );
+    assert.strictEqual(this.tracker.count, 6, "automatic stays off");
   });
 
-  test("Custom leaves the thresholds alone, and links to them", async function (assert) {
-    pretender.put("/admin/site_settings/bulk_update.json", () => {
-      assert.step("saved");
-      return response({});
-    });
+  test("Automatic drafts only its switch", async function (assert) {
+    await render(<template><AdminHeatPresets /></template>);
+    await formKit().field("preset").select("automatic");
 
+    assert.strictEqual(this.tracker.count, 1);
+    assert.strictEqual(
+      this.store.get("automatic_topic_heat_values").buffered.get("value"),
+      "true"
+    );
+  });
+
+  test("Custom leaves the thresholds to edit in the list", async function (assert) {
     await render(<template><AdminHeatPresets /></template>);
     await formKit().field("preset").select("custom");
 
-    assert.verifySteps([]);
-    assert
-      .dom(".admin-heat-presets__custom")
-      .hasAttribute("href", "/admin/all-settings?filter=heat");
-  });
-
-  test("shows the error when saving fails", async function (assert) {
-    pretender.put("/admin/site_settings/bulk_update.json", () =>
-      response(422, { errors: ["nope"] })
-    );
-
-    await render(
-      <template>
-        <DialogHolder />
-        <AdminHeatPresets />
-      </template>
-    );
-    await formKit().field("preset").select("quiet");
-
-    assert.dom(".dialog-body").includesText("nope");
+    assert.form().field("preset").hasValue("custom");
+    assert.strictEqual(this.tracker.count, 0);
   });
 });

@@ -758,28 +758,26 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureDashboard,
     embedsPage: true,
   },
-  // A simple form, with the heat presets (saved as you pick one) below it.
-  "discussion/posting": {
-    ...simpleForm(
-      group("topics", [
-        "min_topic_title_length",
-        "max_topic_title_length",
-        "allow_uncategorized_topics",
-        "topic_featured_link_enabled",
-        "auto_close_topics_post_count",
-      ]),
-      group("posts", ["min_post_length", "max_post_length"]),
-      group("mentions_and_edits", [
-        "enable_mentions",
-        "here_mention",
-        "post_edit_time_limit",
-        "edit_history_visible_to_public",
-      ]),
-      group("reading", ["suggested_topics", "nested_replies_enabled"]),
-      group("sharing", ["share_links", "enable_page_publishing"])
-    ),
-    component: AdminHeatPresets,
-  },
+  "discussion/posting": simpleForm(
+    group("topics", [
+      "min_topic_title_length",
+      "max_topic_title_length",
+      "allow_uncategorized_topics",
+      "topic_featured_link_enabled",
+      "auto_close_topics_post_count",
+    ]),
+    group("posts", ["min_post_length", "max_post_length"]),
+    group("mentions_and_edits", [
+      "enable_mentions",
+      "here_mention",
+      "post_edit_time_limit",
+      "edit_history_visible_to_public",
+    ]),
+    group("reading", ["suggested_topics", "nested_replies_enabled"]),
+    group("sharing", ["share_links", "enable_page_publishing"])
+  ),
+  // The heat thresholds' presets, above the list that holds them.
+  "discussion/advanced": { component: AdminHeatPresets },
   "email-logs/sent": { component: EmailLogsSent, embedsPage: true },
   "email-logs/skipped": { component: EmailLogsSkipped, embedsPage: true },
   "email-logs/bounced": { component: EmailLogsBounced, embedsPage: true },

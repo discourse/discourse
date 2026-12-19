@@ -1,6 +1,7 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
+import { THRESHOLDS } from "discourse/admin/components/admin-heat-presets";
 import {
   findAdminIaItem,
   tabSettings,
@@ -201,12 +202,11 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".admin-feature-tab__legacy").doesNotExist();
   });
 
-  test("shows the tab's simple form with its purpose-built form below", async function (assert) {
+  test("Discussion's Advanced tab leads with the heat presets", async function (assert) {
     const item = { id: "discussion" };
-    const tab = { id: "posting", name: "Posting", hasSettings: true };
+    const tab = { id: "advanced", name: "Advanced", advanced: true };
     const settings = {
-      common: ["min_post_length"],
-      form: ["topic_views_heat_low"],
+      common: ["automatic_topic_heat_values", ...THRESHOLDS],
     };
 
     await render(
@@ -215,8 +215,8 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert.dom(".admin-settings-form [data-name='min_post_length']").exists();
-    assert.dom(".admin-heat-presets").exists();
+    assert.dom(".admin-heat-presets + .admin-config-area__settings").exists();
+    assert.dom(".row.setting[data-setting='topic_views_heat_low']").exists();
   });
 
   test("a form that embeds today's page replaces the common settings and the page link", async function (assert) {
@@ -279,7 +279,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
   });
 
-  test("an Advanced tab heads its settings with the tabs they come from", async function (assert) {
+  test("an Advanced tab is one list, whichever tabs its settings come from", async function (assert) {
     PreloadStore.store("adminTabSettings", {
       "about-your-site/legal": { common: ["tos_url"], advanced: ["faq_url"] },
       "about-your-site/site-admin": { advanced: ["svg_icon_subset"] },
@@ -294,10 +294,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert
-      .dom(".form-kit__section-title")
-      .exists({ count: 2 })
-      .hasText(item.tabs.find((t) => t.id === "legal").name);
+    assert.dom(".form-kit__section-title").doesNotExist();
     assert.dom(".row.setting").exists({ count: 2 });
   });
 
