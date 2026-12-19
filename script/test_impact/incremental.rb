@@ -1,0 +1,140 @@
+# frozen_string_literal: true
+
+require "tmpdir"
+require_relative "map"
+
+module TestImpact
+  # Shadow only. Never write a mixed recording to the CI map cache.
+  class Incremental
+    def initialize(previous, inventory)
+      @previous = previous
+      job = Job.new("backend/plugins")
+      @inventory = inventory.select { |path| job.runs?(path, []) }.sort
+    end
+
+    def checkout_plan(branch:, image:)
+      return fallback("missing baseline") unless @previous
+      @previous.check_environment!(branch:, image:)
+      commit = @previous.commit
+      return fallback("missing recording commit") unless commit&.match?(/\A[0-9a-f]{40}\z/)
+
+      # Include changes between the recording and the PR base. These ranges
+      # are already in the previous map's coordinates, even in a shallow clone.
+      diff = git("diff", "--no-renames", "--no-color", "-U0", commit, "HEAD")
+      changes = Diff.parse(diff)
+      paths = git("diff", "--no-renames", "--name-only", "-z", commit, "HEAD").split("\0")
+      unless paths == changes.map { |c| c.old_path || c.new_path }
+        return fallback("incomplete diff")
+      end
+      plan(changes, source: ->(path) { git("show", "#{commit}:#{path}") })
+    rescue RuntimeError, SystemCallError => e
+      fallback(e.message)
+    end
+
+    def plan(changes, source:)
+      selection = @previous.select(changes, source:)
+      return fallback("outside the map: #{selection.unmapped.first}") if selection.unmapped.any?
+
+      # Even a hunk outside a method can shift every later range in its file.
+      callers = @previous.specs_covering(changes.filter_map(&:old_path))
+      reuse = (@inventory & @previous.specs) - selection.specs - callers
+      return fallback("no reusable recordings") if reuse.empty?
+      { mode: "incremental", refresh: @inventory - reuse, reuse: reuse.sort }
+    end
+
+    def rerecord(plan)
+      paths = plan.fetch(:refresh)
+      raise "no incremental plan" unless plan[:mode] == "incremental"
+      return Map.build([]) if paths.empty?
+
+      Dir.mktmpdir do |dir|
+        env = {
+          "TEST_IMPACT_RECORD" => "1",
+          "TEST_IMPACT_RECORD_DIR" => dir,
+          "LOAD_PLUGINS" => "1",
+        }
+        system(env, "bin/rspec", *paths, out: $stderr, exception: true)
+        recordings = Dir["#{dir}/recording-*.jsonl.gz"]
+        raise "no subset recording" if recordings.empty?
+        Map.build(recordings)
+      end
+    end
+
+    # In CI take the refreshed rows from the full run. A separate subset
+    # recording can also be compared, to detect order or isolation effects.
+    def compare(plan, full, refreshed: full)
+      actual = full.backend_coverage(@inventory)
+      candidate = @previous.backend_coverage(plan.fetch(:reuse))
+      candidate.merge!(refreshed.backend_coverage(plan.fetch(:refresh)))
+      missing = actual.keys - candidate.keys
+      unrecorded = full.runnable_files(@inventory - actual.keys)
+      extra = candidate.keys - actual.keys
+      drift = {}
+      (actual.keys & candidate.keys).each do |spec|
+        added = actual[spec] - candidate[spec]
+        removed = candidate[spec] - actual[spec]
+        next if added.empty? && removed.empty?
+        drift[spec] = { missing: counts(added), stale: counts(removed) }
+      end
+      plan.merge(
+        comparison: refreshed.equal?(full) ? "simulation" : "independent",
+        unrecorded:,
+        previous: @previous.commit,
+        current: full.commit,
+        missing:,
+        extra:,
+        drift:,
+        reused_seconds: full.seconds(plan[:reuse]).round(2),
+      )
+    end
+
+    private
+
+    def fallback(reason)
+      { mode: "full", reason:, refresh: @inventory, reuse: [] }
+    end
+
+    def git(*args)
+      result = IO.popen(["git", *args], &:read)
+      raise "git #{args.first} failed" unless $?.success?
+      result
+    end
+
+    def counts(edges)
+      edges.map(&:first).tally
+    end
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  previous_path, full_path, option = ARGV
+  if !(1..3).cover?(ARGV.size) || (option && option != "--rerun") || full_path == "--rerun"
+    abort "usage: incremental.rb PREVIOUS [FULL [--rerun]]"
+  end
+  inventory = TestImpact::Job.new("backend/plugins").test_files
+  environment = { branch: ENV["TEST_IMPACT_BRANCH"], image: ENV["TEST_IMPACT_IMAGE"] }
+  previous = TestImpact::Map.load(previous_path) if File.file?(previous_path)
+  trial = TestImpact::Incremental.new(previous, inventory)
+  result = trial.checkout_plan(**environment)
+  if full_path && result[:mode] == "incremental"
+    full = TestImpact::Map.load(full_path)
+    full.check_environment!(**environment)
+    head = IO.popen(%w[git rev-parse HEAD], &:read).strip
+    raise "cannot resolve HEAD" unless $?.success?
+    raise "wrong recording commit" unless full.commit == head
+    subset = option == "--rerun" ? trial.rerecord(result) : full
+    result = trial.compare(result, full, refreshed: subset)
+  end
+  puts JSON.pretty_generate(result)
+  if (summary = ENV["GITHUB_STEP_SUMMARY"])
+    File.open(summary, "a") do |io|
+      io.puts "Plugin recording plan would refresh #{result[:refresh].size} files and reuse #{result[:reuse].size}."
+      if result[:drift]
+        io.puts "Coverage #{result[:comparison]} found #{result[:drift].size} files with changed dependencies, #{result[:missing].size} missing and #{result[:extra].size} extra."
+        if result[:unrecorded].any?
+          io.puts "The full run lacked recordings for #{result[:unrecorded].size} expected files."
+        end
+      end
+    end
+  end
+end

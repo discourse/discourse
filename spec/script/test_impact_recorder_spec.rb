@@ -37,10 +37,17 @@ RSpec.describe TestImpact::Recorder do
         recorder.record("second_spec.rb")
         recorder.finish
       RUBY
-      output, status = Open3.capture2e(RbConfig.ruby, "-e", script, chdir: dir)
+      output, status =
+        Open3.capture2e(
+          { "TEST_IMPACT_RECORD_DIR" => "#{dir}/subset" },
+          RbConfig.ruby,
+          "-e",
+          script,
+          chdir: dir,
+        )
       expect(status).to be_success, output
 
-      recording = Dir["#{dir}/tmp/test_impact/*.jsonl.gz"].fetch(0)
+      recording = Dir["#{dir}/subset/*.jsonl.gz"].fetch(0)
       first, second, summary =
         Zlib::GzipReader.open(recording) { |io| io.map { |line| JSON.parse(line) } }
       expect(first["files"]["example.rb"]).to eq([[2, 2]])

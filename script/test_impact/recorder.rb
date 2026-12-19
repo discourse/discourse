@@ -324,7 +324,7 @@ module TestImpact
     def out
       @out ||=
         begin
-          dir = File.join(ROOT, "tmp", "test_impact")
+          dir = ENV.fetch("TEST_IMPACT_RECORD_DIR") { File.join(ROOT, "tmp", "test_impact") }
           FileUtils.mkdir_p(dir)
           name = "recording-#{ENV["TEST_ENV_NUMBER"] || "0"}-#{Process.pid}.jsonl.gz"
           IO.popen(%w[gzip -c], "w", out: File.join(dir, name))

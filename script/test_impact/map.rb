@@ -161,6 +161,31 @@ module TestImpact
       @specs
     end
 
+    def specs_covering(paths)
+      ids = Set.new
+      paths.each { |path| @files.dig(path, "ranges")&.each { |_, _, callers| ids.merge(callers) } }
+      ids.map { |id| @specs.fetch(id) }
+    end
+
+    # A recording can assign different numeric IDs to the same specs.
+    def backend_coverage(paths)
+      rows = (@specs & paths).to_h { |path| [path, []] }
+      by_id = @specs.map { |path| rows[path] }
+      @files.each do |path, file|
+        file["ranges"].each do |first, last, ids|
+          edge = ["files", path, first, last]
+          ids.each { |id| by_id.fetch(id)&.push(edge) }
+        end
+      end
+      @indexes.each do |kind, index|
+        index.each do |name, ids|
+          edge = [kind, name]
+          ids.each { |id| by_id.fetch(id)&.push(edge) }
+        end
+      end
+      rows
+    end
+
     def runnable_files(paths, root: ".")
       empty = @data["empty_specs"] || {}
       paths.reject do |path|
@@ -686,8 +711,6 @@ module TestImpact
       end
       ["list", "#{count} of the job's files", files]
     end
-
-    private
 
     def runs?(path, bundled)
       plugin = path[%r{\Aplugins/([^/]+)/}, 1]

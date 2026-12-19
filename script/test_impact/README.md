@@ -238,3 +238,43 @@ passing jobs, missing reports and inconclusive results out of recall estimates.
 A file match cannot establish that the failure reproduces in isolation.
 Count independent changes, keeping deliberate regressions separate from
 ordinary pull requests.
+
+### Incremental plugin recording
+
+With both labels, a successful plugin backend job also simulates an
+incremental recording. Every such run rebuilds the authoritative map in
+full. The candidate exists only in memory. The
+`test-impact-incremental-backend-plugins` artifact contains the plan and
+comparison, and is never an input to selection.
+
+The plan considers all committed changes from the previous map through
+HEAD, including changes already on the PR base. It refreshes selected and
+unseen specs, plus every spec covering a changed file because edits can
+shift ranges below a hunk. Deleted specs drop out of the inventory. A
+missing baseline, incompatible branch or image, unavailable commit or
+unmapped change requires a full recording.
+
+For a local comparison, use a clean checkout with the same official plugins
+and test environment. Set `TEST_IMPACT_BRANCH` and `TEST_IMPACT_IMAGE` as
+for `ci_select`. Use the previous combined map and the full plugin backend
+map built at HEAD with those same environment values.
+
+```sh
+ruby script/test_impact/incremental.rb previous.gz
+ruby script/test_impact/incremental.rb previous.gz full.gz
+ruby script/test_impact/incremental.rb previous.gz full.gz --rerun
+```
+
+The first command prints the plan. The second uses refreshed rows from
+the full run, so it checks only the reuse decision. The third runs the
+refresh list separately with `bin/rspec` in the configured test environment
+and records to a temporary directory. It can expose dependencies that vary
+with test order or lazy loading. Set `SPEC_OPTS` to repeat a particular seed.
+
+Compare `missing` and `extra` spec paths and `drift` counts by dependency
+kind. Missing dependencies were seen only in the full run. Stale dependencies
+were seen only in the candidate. Treat any `unrecorded` files as gaps in
+the full baseline. The comparison covers per-spec Ruby ranges and lookup
+indexes. It does not validate global boot metadata, external plugin
+revisions or browser coverage. `reused_seconds` sums recorded group times
+across workers and cannot predict wall-clock savings.

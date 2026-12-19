@@ -583,6 +583,23 @@ jobs:
           # Only the run's Test impact map job reads them.
           retention-days: 3
 
+      - name: Compare incremental plugin coverage
+        id: incremental-plugins
+        if: success() && matrix.build_type == 'backend' && matrix.target == 'plugins' && env.TEST_IMPACT_RECORD == '1' && env.TEST_IMPACT_SHADOW == '1'
+        continue-on-error: true
+        run: |
+          ruby script/test_impact/incremental.rb tmp/test-impact-map.json.gz tmp/test_impact/map.json.gz > tmp/test-impact-incremental.json
+
+      - name: Upload incremental plugin comparison
+        if: steps.incremental-plugins.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-impact-incremental-backend-plugins
+          path: tmp/test-impact-incremental.json
+          overwrite: true
+          retention-days: 30
+
   deprecation-report:
     name: JS deprecation report
     if: ${{ !cancelled() && inputs.js_deprecation_report && needs.build.result != 'skipped' }}
