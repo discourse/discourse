@@ -9,6 +9,7 @@ import AdminFormRow from "discourse/admin/components/admin-form-row";
 import ApiKeyIpFields from "discourse/admin/components/api-key-ip-fields";
 import ApiKeyIpSummary from "discourse/admin/components/api-key-ip-summary";
 import ApiKeyUrlsModal from "discourse/admin/components/modal/api-key-urls";
+import adminPageRouteName from "discourse/admin/helpers/admin-page-route-name";
 import {
   adminPageRoute,
   transitionToAdminPage,
@@ -227,7 +228,10 @@ export default class AdminConfigAreasApiKeysShow extends Component {
 
       <AdminFormRow @label="admin.api.user">
         {{#if @apiKey.user}}
-          <LinkTo @model={{@apiKey.user}} @route="adminUser">
+          <LinkTo
+            @model={{@apiKey.user}}
+            @route={{adminPageRouteName "adminUser"}}
+          >
             {{dAvatar @apiKey.user imageSize="small"}}
             {{@apiKey.user.username}}
           </LinkTo>

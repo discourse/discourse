@@ -4,6 +4,7 @@ import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import EmailLogsList from "discourse/admin/components/email-logs-list";
 import IncomingEmailModal from "discourse/admin/components/modal/incoming-email";
+import adminPageRouteName from "discourse/admin/helpers/admin-page-route-name";
 import IncomingEmail from "discourse/admin/models/incoming-email";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";
@@ -70,7 +71,10 @@ export default class EmailLogsBounced extends Component {
           <td>
             {{#if emailLog.user}}
               <span class="email-logs-user">
-                <LinkTo @model={{emailLog.user}} @route="adminUser">
+                <LinkTo
+                  @model={{emailLog.user}}
+                  @route={{adminPageRouteName "adminUser"}}
+                >
                   {{dAvatar emailLog.user imageSize="tiny"}}
                   {{emailLog.user.username}}
                 </LinkTo>

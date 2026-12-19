@@ -1,4 +1,5 @@
 import { LinkTo } from "@ember/routing";
+import adminPageRouteName from "discourse/admin/helpers/admin-page-route-name";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import { i18n } from "discourse-i18n";
 
@@ -17,7 +18,10 @@ const IpLookupAccountsTable = <template>
       {{#each @accounts as |account|}}
         <tr>
           <td class="user">
-            <LinkTo @model={{account}} @route="adminUser">
+            <LinkTo
+              @model={{account}}
+              @route={{adminPageRouteName "adminUser"}}
+            >
               {{dAvatar account imageSize="tiny"}}
               <span>{{account.username}}</span>
             </LinkTo>

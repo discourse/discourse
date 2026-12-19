@@ -1,6 +1,7 @@
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import BotRoleKeyAuditLink from "discourse/admin/components/bot-role-key-audit-link";
+import adminPageRouteName from "discourse/admin/helpers/admin-page-route-name";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -29,7 +30,7 @@ const LogFilter = <template>
 
 const LogUser = <template>
   <div class="d-table__value-wrapper" ...attributes>
-    <LinkTo @model={{@user}} @route="adminUser">
+    <LinkTo @model={{@user}} @route={{adminPageRouteName "adminUser"}}>
       {{#let
         (i18n "admin.user.show_admin_profile_for_user" username=@user.username)
         as |label|

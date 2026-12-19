@@ -13,7 +13,7 @@ import { test } from "qunit";
 import sinon from "sinon";
 import { setPrefix } from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
-import pretender from "discourse/tests/helpers/create-pretender";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance, currentUser } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
@@ -923,6 +923,29 @@ acceptance("Admin - New bot, new navigation on", function (needs) {
     await click(".admin-bot-form__cancel");
 
     assert.strictEqual(currentURL(), BOTS_TAB_URL);
+  });
+
+  test("a created bot opens its page under the Users tab", async function (assert) {
+    pretender.get("/admin/users/bots/username_suggestion.json", () =>
+      response({ username: "release_helper" })
+    );
+    pretender.post("/admin/users/bots.json", () =>
+      response(201, { user: { id: -200, username: "release_helper" } })
+    );
+    pretender.get("/admin/users/-200.json", () =>
+      response({ id: -200, username: "release_helper", active: true })
+    );
+
+    await visit(BOT_NEW_URL);
+    const form = formKit(FORM);
+    await form.field("name").fillIn("Release helper");
+    await form.field("username").fillIn("release_helper");
+    await form.submit();
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/members/users/all-users/-200/release_helper"
+    );
   });
 
   test("today's URL opens the page under the Users tab", async function (assert) {

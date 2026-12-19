@@ -1,5 +1,6 @@
 import { LinkTo } from "@ember/routing";
 import EmailLogsList from "discourse/admin/components/email-logs-list";
+import adminPageRouteName from "discourse/admin/helpers/admin-page-route-name";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 
@@ -41,7 +42,10 @@ const EmailLogsSkipped = <template>
         <td>
           {{#if emailLog.user}}
             <span class="email-logs-user">
-              <LinkTo @model={{emailLog.user}} @route="adminUser">
+              <LinkTo
+                @model={{emailLog.user}}
+                @route={{adminPageRouteName "adminUser"}}
+              >
                 {{dAvatar emailLog.user imageSize="tiny"}}
                 {{emailLog.user.username}}
               </LinkTo>

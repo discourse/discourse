@@ -3,6 +3,7 @@ import { get } from "@ember/helper";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
+import adminPageRouteName from "discourse/admin/helpers/admin-page-route-name";
 import {
   adminPageRoute,
   transitionToAdminPage,
@@ -133,7 +134,10 @@ export default class ApiKeyItem extends Component {
       <td class="d-table__cell --detail key-user">
         <div class="d-table__mobile-label">{{i18n "admin.api.user"}}</div>
         {{#if @apiKey.user}}
-          <LinkTo @model={{@apiKey.user}} @route="adminUser">
+          <LinkTo
+            @model={{@apiKey.user}}
+            @route={{adminPageRouteName "adminUser"}}
+          >
             {{dAvatar @apiKey.user imageSize="small"}}
           </LinkTo>
         {{else}}
@@ -170,7 +174,10 @@ export default class ApiKeyItem extends Component {
       <td class="d-table__cell --detail key-created">
         <div class="d-table__mobile-label">{{i18n "admin.api.created"}}</div>
         <div class="d-table__value-wrapper">
-          <LinkTo @model={{@apiKey.createdBy}} @route="adminUser">
+          <LinkTo
+            @model={{@apiKey.createdBy}}
+            @route={{adminPageRouteName "adminUser"}}
+          >
             {{dAvatar @apiKey.createdBy imageSize="small"}}
           </LinkTo>
           {{dFormatDate @apiKey.created_at}}
