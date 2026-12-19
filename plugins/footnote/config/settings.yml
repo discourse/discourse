@@ -3,6 +3,7 @@ plugins:
     default: true
     client: true
     admin_tab: composer/formatting
+    admin_level: common
   display_footnotes_inline:
     default: true
     client: true

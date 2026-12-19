@@ -3,6 +3,7 @@ plugins:
     default: true
     client: true
     admin_tab: composer/formatting
+    admin_level: common
   lazy_youtube_enabled:
     default: true
     client: true

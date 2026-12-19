@@ -13,6 +13,7 @@ plugins:
     client: true
     area: "localization"
     admin_tab: composer/formatting
+    admin_level: common
   discourse_local_dates_default_formats:
     default: "LLL|LTS|LL|LLLL"
     client: true

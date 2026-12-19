@@ -3,6 +3,7 @@ discourse_math:
     default: false
     client: true
     admin_tab: composer/formatting
+    admin_level: common
   discourse_math_provider:
     default: "mathjax"
     client: true

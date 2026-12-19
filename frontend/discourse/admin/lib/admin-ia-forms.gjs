@@ -453,6 +453,20 @@ const ADMIN_IA_FORMS = {
       "chat_allow_archiving_channels",
     ])
   ),
+  "composer/formatting": simpleForm(
+    group("text_formatting", [
+      "details_enabled",
+      "spoiler_enabled",
+      "enable_markdown_footnotes",
+      "checklist_enabled",
+    ]),
+    group("rich_content", [
+      "discourse_math_enabled",
+      "discourse_graphviz_enabled",
+      "discourse_local_dates_enabled",
+      "lazy_videos_enabled",
+    ])
+  ),
   "composer/polls": simpleForm(
     group("who_can_use", ["poll_create_allowed_groups"]),
     group("polls", [

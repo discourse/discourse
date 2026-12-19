@@ -3,3 +3,4 @@ plugins:
     default: false
     client: true
     admin_tab: composer/formatting
+    admin_level: common
