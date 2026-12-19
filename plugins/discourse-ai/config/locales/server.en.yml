@@ -477,6 +477,8 @@ en:
         list_group_posts: "List group posts"
         get_category: "Get category settings"
         get_current_user: "Get current user"
+        list_bookmarks: "List bookmarks"
+        list_notifications: "List notifications"
         get_user: "Get user"
         get_user_summary: "Get user summary"
         list_user_posts: "List user posts"
@@ -1243,6 +1245,8 @@ en:
         discourse_list_group_members: "List group members"
         discourse_list_group_membership_requests: "List group membership requests"
         discourse_list_group_posts: "List group posts"
+        discourse_bookmark_list: "List bookmarks"
+        discourse_notification_list: "List notifications"
         mark_as_solved: "Mark as solved"
         search: "Search"
         tags: "List tags"
@@ -1355,6 +1359,8 @@ en:
         discourse_list_group_members: "List the members of a group"
         discourse_list_group_membership_requests: "List the pending requests to join a group you manage"
         discourse_list_group_posts: "List recent posts by a group's members"
+        discourse_bookmark_list: "List your own bookmarks"
+        discourse_notification_list: "List your own notifications"
         mark_as_solved: "Mark or unmark a post as the accepted solution"
         search: "Search all public topics on the forum"
         tags: "List all tags on the forum"
@@ -1458,6 +1464,8 @@ en:
         discourse_list_group_members: "Listed the members of %{name}"
         discourse_list_group_membership_requests: "Listed the requests to join %{name}"
         discourse_list_group_posts: "Listed posts by members of %{name}"
+        discourse_bookmark_list: "Listed your bookmarks"
+        discourse_notification_list: "Listed your notifications"
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
         read_post: "Reading post: <a href='%{url}'>%{title}</a>"
@@ -1818,6 +1826,12 @@ en:
       get_current_user:
         errors:
           not_allowed: "There is no signed-in person to identify."
+      list_bookmarks:
+        errors:
+          private_conversation_required: "Bookmarks can only be listed in a private conversation with the assistant."
+      list_notifications:
+        errors:
+          private_conversation_required: "Notifications can only be listed in a private conversation with the assistant."
       list_reports:
         errors:
           not_allowed: "Only staff can list the site's reports."
