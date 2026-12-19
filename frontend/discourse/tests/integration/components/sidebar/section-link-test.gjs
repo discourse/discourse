@@ -12,6 +12,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import Section from "discourse/components/sidebar/section";
 import SectionLink from "discourse/components/sidebar/section-link";
+import { setPrefix } from "discourse/lib/get-url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 
 module("Integration | Component | Sidebar | SectionLink", function (hooks) {
@@ -20,6 +21,23 @@ module("Integration | Component | Sidebar | SectionLink", function (hooks) {
   function setTouch(owner, value) {
     sinon.stub(owner.lookup("service:capabilities"), "touch").get(() => value);
   }
+
+  test("uses the given href as is on a subfolder install", async function (assert) {
+    setPrefix("/forum");
+    sinon
+      .stub(this.owner.lookup("service:router"), "recognize")
+      .returns({ name: "topic.fromParams" });
+
+    await render(
+      <template>
+        <SectionLink @href="/t/tools/dashboard" @linkName="dashboard" />
+      </template>
+    );
+
+    assert
+      .dom("[data-link-name='dashboard']")
+      .hasAttribute("href", "/t/tools/dashboard");
+  });
 
   test("default class attribute for link", async function (assert) {
     const template = <template>

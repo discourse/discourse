@@ -2,7 +2,10 @@ import Component from "@glimmer/component";
 import { cached } from "@glimmer/tracking";
 import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
-import { findActiveLink } from "discourse/lib/sidebar/active-link";
+import {
+  findActiveLink,
+  isCurrentURL,
+} from "discourse/lib/sidebar/active-link";
 import CommonCommunitySection from "discourse/lib/sidebar/common/community-section/section";
 import Section from "discourse/lib/sidebar/section";
 import AdminCommunitySection from "discourse/lib/sidebar/user/community-section/admin-section";
@@ -64,9 +67,9 @@ export default class SidebarCustomSection extends Component {
   }
 
   get exactUrlMatch() {
-    return this.section.links.find((link) => {
-      return this.router.currentURL === link.value;
-    });
+    return this.section.links.find((link) =>
+      isCurrentURL(link.value, this.router)
+    );
   }
 
   <template>
@@ -93,7 +96,7 @@ export default class SidebarCustomSection extends Component {
           @content={{dReplaceEmoji link.text}}
           @currentWhen={{link.currentWhen}}
           @exactUrlMatch={{this.exactUrlMatch}}
-          @href={{or link.value link.href}}
+          @href={{link.href}}
           @linkName={{link.name}}
           @model={{link.model}}
           @models={{link.models}}

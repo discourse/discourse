@@ -85,7 +85,7 @@ export default class SectionLink extends Component {
       classNames.push(this.args.linkClass);
     }
 
-    if (this.args.href && this.args.href === this.args.exactUrlMatch?.value) {
+    if (this.args.href && this.args.href === this.args.exactUrlMatch?.href) {
       classNames.push("exact-url-match");
     }
 
