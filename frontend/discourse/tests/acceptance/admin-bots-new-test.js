@@ -238,7 +238,11 @@ acceptance("Admin - New bot", function (needs) {
       );
     assert
       .dom(".back-button")
-      .hasAttribute("href", "/admin/users/list/bots", "back returns to Bots");
+      .hasAttribute(
+        "href",
+        "/admin/features/members/users/all-users?list=bots",
+        "back returns to Bots"
+      );
     assert.deepEqual(
       formKit(FORM).field("trust_level").options(),
       ["0", "1", "2", "3", "4"],
@@ -623,6 +627,7 @@ acceptance("Admin - New bot", function (needs) {
   });
 
   ["", "/forum"].forEach((prefix) => {
+    // parity: users.bots.new.back-keeps-search
     test(`creation clears stale search, sorting and account-type state (prefix: "${prefix}")`, async function (assert) {
       setPrefix(prefix);
       // The router service cannot configure the test location’s root URL.
@@ -636,8 +641,8 @@ acceptance("Admin - New bot", function (needs) {
         .dom(".back-button")
         .hasAttribute(
           "href",
-          `${prefix}/admin/users/list/bots`,
-          "router-generated links include the subfolder"
+          `${prefix}/admin/features/members/users/all-users?list=bots&username=old_bot`,
+          "router-generated links include the subfolder and keep the search"
         );
       const form = formKit(FORM);
       await form.field("username").fillIn("visible_bot");
