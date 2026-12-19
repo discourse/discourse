@@ -1,7 +1,10 @@
+import { waitForPromise } from "@ember/test-waiters";
+import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import { ajax } from "discourse/lib/ajax";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import {
   buildAdminNavIndex,
+  formatAdminAllSettingsItem,
   formatAdminReportItem,
   formatAdminSettingItem,
   formatAdminThemeOrComponentItem,
@@ -61,15 +64,44 @@ async function loadAdminSearchData(userId, sessionCache) {
   return data;
 }
 
-function getAsyncCatalog(data, context) {
-  const cached = context?.sessionCache?.get("adminAsyncCatalog");
-  if (cached?.data === data) {
-    return cached;
+function newNavigation(context) {
+  return Boolean(
+    context?.siteSettings?.admin_new_navigation && context.currentUser?.staff
+  );
+}
+
+function featureIndex(context) {
+  return context?.sessionCache?.get("adminFeatureIndex");
+}
+
+function formatSettings(settings, context) {
+  if (newNavigation(context)) {
+    const settingTitles = featureIndex(context)?.settingTitles;
+    return settings.map((setting) =>
+      formatAdminAllSettingsItem(setting, settingTitles)
+    );
   }
 
   const { settingPageMap, pluginsMap } = buildAdminNavIndex(context);
+  return settings.map((setting) =>
+    formatAdminSettingItem(setting, {
+      router: context.router,
+      pluginsMap,
+      settingPageMap,
+    })
+  );
+}
+
+function getAsyncCatalog(data, context) {
+  const index = featureIndex(context);
+  const cached = context?.sessionCache?.get("adminAsyncCatalog");
+  if (cached?.data === data && cached.index === index) {
+    return cached;
+  }
+
   const catalog = {
     data,
+    index,
     reports: (data?.reports || []).map(formatAdminReportItem),
     themesAndComponents: (data?.themes_and_components || []).map(
       formatAdminThemeOrComponentItem
@@ -77,13 +109,7 @@ function getAsyncCatalog(data, context) {
     upcomingChanges: (data?.upcoming_changes || []).map(
       formatAdminUpcomingChangeItem
     ),
-    settings: (data?.settings || []).map((setting) =>
-      formatAdminSettingItem(setting, {
-        router: context.router,
-        pluginsMap,
-        settingPageMap,
-      })
-    ),
+    settings: formatSettings(data?.settings || [], context),
   };
 
   context?.sessionCache?.set("adminAsyncCatalog", catalog);
@@ -158,6 +184,50 @@ export const cachedAdminCatalogProvider = {
   },
 };
 
+// New admin navigation: the features and their tabs, in the navigation's words.
+// The registry lives in the admin bundle, so it's loaded on demand.
+export function preloadAdminFeatureIndex(context) {
+  if (!newNavigation(context) || featureIndex(context)) {
+    return Promise.resolve(null);
+  }
+
+  return waitForPromise(
+    Promise.all([
+      import("discourse/admin/lib/admin-ia-actions"),
+      loadAdminFeatureData(),
+    ])
+      .then(([{ featureSearchIndex }]) => {
+        const index = featureSearchIndex(context.currentUser, context.router);
+        context.sessionCache?.set("adminFeatureIndex", index);
+        return index;
+      })
+      .catch(() => null)
+  );
+}
+
+// Feature pages first; today's pages stay listed (as in the sidebar) unless a
+// feature tab already opens them.
+function adminPages(context) {
+  const todaysPages = buildAdminNavIndex(context).pages;
+  const index = featureIndex(context);
+  if (!index) {
+    return todaysPages;
+  }
+
+  const cached = context.sessionCache?.get("adminFeaturePages");
+  if (cached?.index === index) {
+    return cached.pages;
+  }
+
+  const featureUrls = new Set(index.pages.map((page) => page.url));
+  const pages = [
+    ...index.pages,
+    ...todaysPages.filter((page) => !featureUrls.has(page.url)),
+  ];
+  context.sessionCache?.set("adminFeaturePages", { index, pages });
+  return pages;
+}
+
 export const adminNavProvider = {
   id: "core-admin-nav",
   modes: ["default", "admin"],
@@ -168,7 +238,7 @@ export const adminNavProvider = {
       return [];
     }
 
-    return buildAdminNavIndex(context).pages;
+    return adminPages(context);
   },
 };
 
@@ -204,5 +274,34 @@ export const adminProvider = {
     }
 
     return queryAdminCatalog(data, query, context);
+  },
+};
+
+// New admin navigation: "Turn on/off …" and "Search all settings for …".
+export const adminFeatureActionsProvider = {
+  id: "core-admin-feature-actions",
+  modes: ["default", "admin", "commands"],
+  priority: 20,
+
+  async getItems(query, context) {
+    const term = query?.trim().replace(/^>\s*/, "") || "";
+    if (
+      !newNavigation(context) ||
+      !context.currentUser.admin ||
+      term.length < 2
+    ) {
+      return [];
+    }
+
+    return waitForPromise(
+      Promise.all([
+        import("discourse/admin/lib/admin-ia-actions"),
+        loadAdminFeatureData(),
+      ]).then(async ([{ actionItems }]) => {
+        const toggles = context.owner.lookup("service:admin-feature-toggles");
+        await toggles.load();
+        return actionItems(term, toggles);
+      })
+    );
   },
 };

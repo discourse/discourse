@@ -8008,6 +8008,10 @@ en:
           title: "All features"
           filter_placeholder: "Filter features or tabs"
           no_results: "No features match."
+        actions:
+          turn_on: "Turn on %{name}"
+          turn_off: "Turn off %{name}"
+          search_all_settings: 'Search all settings for "%{term}"'
         card:
           new: "New"
           ai: "AI"

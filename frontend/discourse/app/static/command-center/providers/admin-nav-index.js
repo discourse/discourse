@@ -625,6 +625,45 @@ export function formatAdminSettingItem(
   };
 }
 
+// New admin navigation: a setting is named by its feature tab (or its plugin or
+// category when it has none) and opens in All settings.
+export function formatAdminAllSettingsItem(setting, settingTitles) {
+  const home =
+    settingTitles?.get(setting.setting) ||
+    (setting.plugin
+      ? i18n("admin.plugins.title")
+      : setting.category &&
+        lookupTranslation(
+          `admin.site_settings.categories.${setting.category}`
+        ));
+  const settingName = setting.humanized_name || setting.setting;
+  const description = stripHtml(setting.description);
+
+  return {
+    id: `admin:setting:${setting.setting}`,
+    label: home ? `${home} › ${settingName}` : settingName,
+    subtitle: description || i18n("command_center.subtitles.admin_setting"),
+    icon: "gear",
+    url: appendQueryParam(
+      getURL("/admin/all-settings"),
+      "filter",
+      setting.setting
+    ),
+    group: "admin_settings",
+    modes: ["default", "admin"],
+    keywords: [
+      setting.setting,
+      setting.setting?.replaceAll("_", " "),
+      setting.humanized_name,
+      home,
+      description,
+      ...(setting.keywords || []),
+      "setting",
+      "site setting",
+    ].filter(Boolean),
+  };
+}
+
 export function formatAdminThemeOrComponentItem(themeOrComponent) {
   const isComponent = Boolean(themeOrComponent.component);
   const typeLabel = i18n(

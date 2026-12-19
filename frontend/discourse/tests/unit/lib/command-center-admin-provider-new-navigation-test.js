@@ -1,0 +1,200 @@
+import { setupTest } from "ember-qunit";
+import { module, test } from "qunit";
+import { resetAdminFeatures } from "discourse/lib/admin-ia-plugin-features";
+import PreloadStore from "discourse/lib/preload-store";
+import {
+  addAdminSidebarSectionLink,
+  clearAdditionalAdminSidebarSectionLinks,
+} from "discourse/lib/sidebar/admin-sidebar";
+import {
+  buildContext,
+  getAsyncItems,
+  getSyncItems,
+  preloadProviders,
+} from "discourse/static/command-center/engine";
+import { resetAdminProviderCache } from "discourse/static/command-center/providers/admin-provider";
+import adminSearchFixtures from "discourse/tests/fixtures/admin-search-fixtures";
+import { tabSettings } from "discourse/tests/helpers/admin-ia-helpers";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import {
+  logIn,
+  updateCurrentUser,
+} from "discourse/tests/helpers/qunit-helpers";
+
+module(
+  "Unit | Lib | command-center-admin-provider | new navigation",
+  function (hooks) {
+    setupTest(hooks);
+
+    let registryRequests;
+
+    hooks.beforeEach(function () {
+      registryRequests = 0;
+      pretender.get("/admin/features/registry.json", () => {
+        registryRequests++;
+        return response({
+          adminFeatures: { features: [], tabs: [], redirects: [] },
+          adminTabSettings: tabSettings(),
+        });
+      });
+      pretender.get("/admin/search/all.json", () =>
+        response({
+          ...adminSearchFixtures["/admin/search/all.json"],
+          settings: [
+            ...adminSearchFixtures["/admin/search/all.json"].settings,
+            { setting: "logo", humanized_name: "Logo", category: "branding" },
+          ],
+        })
+      );
+      pretender.get("/admin/config/site_settings.json", () =>
+        response({
+          site_settings: [{ setting: "enable_gifs", type: "bool", value: "f" }],
+        })
+      );
+      pretender.get("/u/search/users", () =>
+        response({ users: [], groups: [] })
+      );
+      PreloadStore.remove("adminFeatures");
+      PreloadStore.remove("adminTabSettings");
+      resetAdminProviderCache();
+      logIn(this.owner);
+      updateCurrentUser({ id: 1, admin: true, moderator: false });
+      this.siteSettings = this.owner.lookup("service:site-settings");
+    });
+
+    hooks.afterEach(function () {
+      PreloadStore.remove("adminFeatures");
+      PreloadStore.remove("adminTabSettings");
+      resetAdminFeatures();
+      resetAdminProviderCache();
+      clearAdditionalAdminSidebarSectionLinks();
+    });
+
+    async function search(owner, query) {
+      const context = buildContext(owner);
+      await preloadProviders(context);
+      return [
+        ...getSyncItems({ query, scope: "admin", context }),
+        ...(await getAsyncItems({ query, scope: "admin", context })),
+      ];
+    }
+
+    const find = (items, id) => items.find((item) => item.id === id);
+
+    test("off: no registry, today's pages and setting pages", async function (assert) {
+      this.siteSettings.admin_new_navigation = false;
+
+      const backups = await search(this.owner, "backups");
+      const title = find(
+        await search(this.owner, "title"),
+        "admin:setting:title"
+      );
+
+      assert.strictEqual(registryRequests, 0, "doesn't load the registry");
+      assert.true(
+        backups.some((item) => item.id === "admin:page:admin_backups")
+      );
+      assert.false(
+        backups.some((item) => item.id.startsWith("admin:feature:"))
+      );
+      assert.strictEqual(title.url, "/admin/config/about?filter=title");
+      assert.false(
+        (await search(this.owner, "gifs")).some((item) =>
+          /^admin-(feature-toggle|all-settings):/.test(item.id)
+        ),
+        "no feature actions"
+      );
+    });
+
+    test("on: lists features and tabs next to today's other pages", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+      addAdminSidebarSectionLink("plugins", {
+        name: "custom",
+        href: "/admin/custom",
+        text: "Custom page",
+      });
+
+      const backups = await search(this.owner, "backups");
+
+      assert.strictEqual(registryRequests, 1, "loads the registry once");
+      assert.strictEqual(
+        find(backups, "admin:feature:advanced/backups")?.url,
+        "/admin/features/advanced/backups"
+      );
+      assert.strictEqual(
+        find(backups, "admin:page:admin_backups"),
+        undefined,
+        "drops today's page a feature tab opens"
+      );
+      assert.true(
+        (await search(this.owner, "custom page")).some(
+          (item) => item.url === "/admin/custom"
+        ),
+        "keeps today's pages no feature opens"
+      );
+      assert.strictEqual(
+        find(await search(this.owner, "history"), "admin:feature:history")?.url,
+        "/admin/history"
+      );
+      assert.strictEqual(
+        find(
+          await search(this.owner, "all settings"),
+          "admin:feature:all_settings"
+        )?.url,
+        "/admin/all-settings"
+      );
+    });
+
+    test("on: settings open in All settings, named by their tab", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+
+      const logo = find(await search(this.owner, "logo"), "admin:setting:logo");
+      const title = find(
+        await search(this.owner, "title"),
+        "admin:setting:title"
+      );
+
+      assert.strictEqual(logo.url, "/admin/all-settings?filter=logo");
+      assert.strictEqual(logo.label, "Branding › Logo › Logo");
+      assert.strictEqual(title.url, "/admin/all-settings?filter=title");
+    });
+
+    test("on: offers to turn features on and to search all settings", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+
+      const items = await search(this.owner, "gifs");
+
+      assert.strictEqual(
+        find(items, "admin-feature-toggle:enable_gifs")?.label,
+        "Turn on Emoji & reactions › GIFs"
+      );
+      assert.strictEqual(
+        find(items, "admin-all-settings:gifs")?.url,
+        "/admin/all-settings?filter=gifs"
+      );
+    });
+
+    test("on: moderators get their features and no admin actions", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+      updateCurrentUser({ id: 2, admin: false, moderator: true });
+
+      const watched = await search(this.owner, "watched");
+
+      assert.true(
+        watched.some(
+          (item) => item.id === "admin:feature:moderation/watched-words"
+        )
+      );
+      assert.false(
+        (await search(this.owner, "backups")).some(
+          (item) => item.id === "admin:feature:advanced/backups"
+        )
+      );
+      assert.false(
+        (await search(this.owner, "gifs")).some((item) =>
+          /^admin-(feature-toggle|all-settings):/.test(item.id)
+        )
+      );
+    });
+  }
+);
