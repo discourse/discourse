@@ -2,6 +2,7 @@ import AdminFeatureCategories from "discourse/admin/components/admin-feature-cat
 import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
 import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
 import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
+import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
 import AdminReports from "discourse/admin/components/admin-reports";
 
 const Overview = <template>
@@ -22,6 +23,10 @@ const ADMIN_IA_FORMS = {
   },
   "plugins/settings": { component: AdminFeaturePlugins, embedsPage: true },
   "reports/reports": { component: AdminReports, embedsPage: true },
+  "user-fields/user-fields": {
+    component: AdminFeatureUserFields,
+    embedsPage: true,
+  },
 };
 
 /**

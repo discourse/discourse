@@ -16,6 +16,10 @@ module("Unit | Lib | admin-detail-routes", function () {
       adminPageRoute("adminCustomizeFormTemplates.index", [], siteSettings),
       { route: "adminCustomizeFormTemplates.index", models: [] }
     );
+    assert.deepEqual(
+      adminPageRoute("adminUserFields.edit", [3], siteSettings),
+      { route: "adminUserFields.edit", models: [3] }
+    );
   });
 
   test("links to the pages under the feature tab while it's on", function (assert) {
@@ -44,6 +48,21 @@ module("Unit | Lib | admin-detail-routes", function () {
         models: ["community", "composer", "form-templates"],
       },
       "the list is the feature tab"
+    );
+    assert.deepEqual(
+      adminPageRoute("adminUserFields.edit", [3], siteSettings),
+      { route: "adminUserFieldEdit", models: [3] }
+    );
+    assert.deepEqual(adminPageRoute("adminUserFields.new", [], siteSettings), {
+      route: "adminUserFieldNew",
+      models: [],
+    });
+    assert.deepEqual(
+      adminPageRoute("adminUserFields.index", [], siteSettings),
+      {
+        route: "adminFeatures.item.tab",
+        models: ["members", "user-fields", "user-fields"],
+      }
     );
     assert.deepEqual(
       adminPageRoute("adminBadges.show", [1], siteSettings),

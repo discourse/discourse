@@ -4,6 +4,7 @@ import { service } from "@ember/service";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import AdminUserFieldItemReorderable from "discourse/admin/components/admin-user-field-item-reorderable";
 import UserField from "discourse/admin/models/user-field";
+import { adminPageRoute } from "discourse/lib/admin-detail-routes";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import DReorderableList from "discourse/ui-kit/d-reorderable-list";
@@ -20,11 +21,16 @@ export default class AdminConfigAreasUserFieldsList extends Component {
   @service dialog;
   @service toasts;
   @service adminUserFields;
+  @service siteSettings;
 
   /** @type {any} */
   fieldTypes = UserField.fieldTypes();
 
   fieldLabel = (field) => field.name;
+
+  get newRoute() {
+    return adminPageRoute("adminUserFields.new", [], this.siteSettings).route;
+  }
 
   get fields() {
     return this.adminUserFields.userFields;
@@ -126,7 +132,7 @@ export default class AdminConfigAreasUserFieldsList extends Component {
         <AdminConfigAreaEmptyList
           @ctaClass="admin-user_fields__add-emoji"
           @ctaLabel="admin.user_fields.add"
-          @ctaRoute="adminUserFields.new"
+          @ctaRoute={{this.newRoute}}
           @emptyLabel="admin.user_fields.no_user_fields"
         />
       {{/if}}

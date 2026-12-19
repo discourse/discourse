@@ -6,6 +6,10 @@ import { trustHTML } from "@ember/template";
 import { USER_FIELD_FLAGS } from "discourse/admin/lib/constants";
 import UserField from "discourse/admin/models/user-field";
 import DMenu from "discourse/float-kit/components/d-menu";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/lib/admin-detail-routes";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import { i18n } from "discourse-i18n";
@@ -15,6 +19,11 @@ import { i18n } from "discourse-i18n";
 export default class AdminUserFieldItem extends Component {
   @service adminUserFields;
   @service router;
+  @service siteSettings;
+
+  get editRoute() {
+    return adminPageRoute("adminUserFields.edit", [], this.siteSettings).route;
+  }
 
   get fieldName() {
     return UserField.fieldTypeById(this.fieldType)?.name;
@@ -63,7 +72,12 @@ export default class AdminUserFieldItem extends Component {
 
   @action
   edit() {
-    this.router.transitionTo("adminUserFields.edit", this.args.userField);
+    transitionToAdminPage(
+      this.router,
+      this.siteSettings,
+      "adminUserFields.edit",
+      this.args.userField
+    );
   }
 
   <template>
@@ -72,7 +86,7 @@ export default class AdminUserFieldItem extends Component {
         <LinkTo
           class="d-table__overview-link"
           @model={{@userField}}
-          @route="adminUserFields.edit"
+          @route={{this.editRoute}}
         >
           <div class="d-table__overview-name admin-user_field-item__name">
             {{@userField.name}}

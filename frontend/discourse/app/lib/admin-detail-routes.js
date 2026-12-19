@@ -15,6 +15,12 @@ const FEATURE_ROUTES = {
   "adminCustomizeFormTemplates.translations": {
     route: "adminFormTemplateTranslations",
   },
+  "adminUserFields.index": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["members", "user-fields", "user-fields"],
+  },
+  "adminUserFields.new": { route: "adminUserFieldNew" },
+  "adminUserFields.edit": { route: "adminUserFieldEdit" },
 };
 
 /**

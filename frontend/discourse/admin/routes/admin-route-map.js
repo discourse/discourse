@@ -511,6 +511,14 @@ export default function () {
       path: "/features/community/composer/form-templates/:id/translations",
       resetNamespace: true,
     });
+    this.route("adminUserFieldNew", {
+      path: "/features/members/user-fields/user-fields/new",
+      resetNamespace: true,
+    });
+    this.route("adminUserFieldEdit", {
+      path: "/features/members/user-fields/user-fields/:id/edit",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {
