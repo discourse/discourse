@@ -393,6 +393,19 @@ acceptance("Admin - features, new navigation on, moderator", function (needs) {
     assert.strictEqual(currentURL(), "/admin/features");
   });
 
+  test("an Overview the server doesn't open to moderators isn't loaded", async function (assert) {
+    let requested = false;
+    pretender.get("/admin/feature-summaries/:id", () => {
+      requested = true;
+      return response({});
+    });
+
+    await visit("/admin/features/advanced/problem-checks/overview");
+
+    assert.dom(".admin-feature-overview").doesNotExist();
+    assert.false(requested);
+  });
+
   test("today's pages lead with the trail through Moderation", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
 
@@ -403,3 +416,37 @@ acceptance("Admin - features, new navigation on, moderator", function (needs) {
     ]);
   });
 });
+
+acceptance(
+  "Admin - features, new navigation on, moderator with an Overview",
+  function (needs) {
+    needs.user({ admin: false, moderator: true });
+    needs.settings({ admin_new_navigation: true });
+    needs.pretender((server, helper) => {
+      server.get("/admin/features/registry.json", () =>
+        helper.response({
+          adminFeatures: {
+            features: [],
+            tabs: [],
+            redirects: [],
+            moderatorOverviews: ["problem-checks"],
+          },
+          adminTabSettings: {},
+        })
+      );
+      server.get("/admin/feature-summaries/problem-checks.json", () =>
+        helper.response({ status: { state: "on", label: "All clear" } })
+      );
+    });
+
+    test("sees the Overview the server opens to moderators", async function (assert) {
+      await visit("/admin/features/advanced/problem-checks/overview");
+
+      assert.strictEqual(
+        currentURL(),
+        "/admin/features/advanced/problem-checks/overview"
+      );
+      assert.dom(".admin-feature-overview__status").hasText("All clear");
+    });
+  }
+);
