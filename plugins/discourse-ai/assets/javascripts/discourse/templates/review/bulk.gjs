@@ -33,12 +33,6 @@ export default <template>
       />
     </AiReviewScanSummary>
   </AiReviewBulk>
-  {{#if @model.total_capped}}
-    <p class="ai-review-bulk-capped">{{i18n
-        "discourse_ai.review_bulk.eligible_capped"
-        limit=@model.check_limit
-      }}</p>
-  {{/if}}
   {{#if (gt @model.pages 1)}}
     <nav
       aria-label={{i18n "discourse_ai.review_scan.pagination.label"}}

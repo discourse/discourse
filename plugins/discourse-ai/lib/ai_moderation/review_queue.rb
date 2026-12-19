@@ -4,8 +4,6 @@ module DiscourseAi
   module AiModeration
     module ReviewQueue
       ACTION_BATCH_SIZE = 250
-      # bounds the per-request availability checks on large queues
-      CHECK_LIMIT = 500
       OUTCOMES = %w[not_spam spam other uncertain waiting].freeze
       REASONS = %w[
         fast_typer
@@ -89,30 +87,11 @@ module DiscourseAi
         Topic.preload_category_topic_status(topics)
       end
 
-      # Returns true when candidates beyond `check_limit` were left unchecked.
-      def self.each_action_batch(items, check_limit: nil, **batch_options)
-        relation = with_suggested_action(items)
-        relation = relation.limit(check_limit + 1) if check_limit
-        checked = 0
-        more = false
-        relation.find_in_batches(batch_size: ACTION_BATCH_SIZE, **batch_options) do |batch|
-          if check_limit && checked + batch.size > check_limit
-            more = true
-            batch = batch.first(check_limit - checked)
-          end
-          checked += batch.size
-          next if batch.empty?
+      def self.unavailable_items(items, guardian)
+        return enum_for(__method__, items, guardian) unless block_given?
 
+        with_suggested_action(items).find_in_batches(batch_size: ACTION_BATCH_SIZE) do |batch|
           preload_action_topics(batch)
-          yield batch
-        end
-        more
-      end
-
-      def self.unavailable_items(items, guardian, check_limit: nil)
-        return enum_for(__method__, items, guardian, check_limit:) unless block_given?
-
-        each_action_batch(items, check_limit:) do |batch|
           batch.each do |item|
             yield item if ReviewableSuggestionPolicy.new(item, guardian).unavailable?
           end
@@ -128,19 +107,17 @@ module DiscourseAi
         ready = 0
         delayed = 0
         retry_at = nil
-        capped =
-          unavailable_items(items, guardian, check_limit: CHECK_LIMIT) do |item|
-            if (expires_at = deferred[item.id])
-              delayed += 1
-              retry_at = expires_at if !retry_at || expires_at < retry_at
-            else
-              ready += 1
-            end
+        unavailable_items(items, guardian) do |item|
+          if (expires_at = deferred[item.id])
+            delayed += 1
+            retry_at = expires_at if !retry_at || expires_at < retry_at
+          else
+            ready += 1
           end
+        end
         {
           rescanning_unavailable: false,
           unavailable: ready,
-          unavailable_capped: capped,
           unavailable_deferred: delayed,
           unavailable_retry_after: retry_at && [retry_at.to_i - Time.now.to_i, 1].max,
         }
@@ -151,24 +128,23 @@ module DiscourseAi
         # page while counting eligible suggestions in the same order as Reviewable.list_for.
         rows = []
         total = 0
-        capped =
-          each_action_batch(
-            items,
-            check_limit: CHECK_LIMIT,
-            cursor: %i[score created_at id],
-            order: %i[desc desc asc],
-          ) do |batch|
-            claims = ReviewableClaimedTopic.claimed_hash(batch.filter_map(&:topic_id))
-            batch.each do |item|
-              policy = ReviewableSuggestionPolicy.new(item, guardian)
-              next if !policy.action || modal_actions.include?(policy.action.server_action)
-              next if policy.bulk_blocked_reason(claims)
+        with_suggested_action(items).find_in_batches(
+          batch_size: ACTION_BATCH_SIZE,
+          cursor: %i[score created_at id],
+          order: %i[desc desc asc],
+        ) do |batch|
+          preload_action_topics(batch)
+          claims = ReviewableClaimedTopic.claimed_hash(batch.filter_map(&:topic_id))
+          batch.each do |item|
+            policy = ReviewableSuggestionPolicy.new(item, guardian)
+            next if !policy.action || modal_actions.include?(policy.action.server_action)
+            next if policy.bulk_blocked_reason(claims)
 
-              rows << item if total >= offset && rows.size < limit
-              total += 1
-            end
+            rows << item if total >= offset && rows.size < limit
+            total += 1
           end
-        [rows, total, capped]
+        end
+        [rows, total]
       end
 
       def self.counts(user, score_type = nil)

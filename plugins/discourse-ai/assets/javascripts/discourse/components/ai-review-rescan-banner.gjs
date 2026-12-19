@@ -11,7 +11,6 @@ import { i18n } from "discourse-i18n";
 export default class AiReviewRescanBanner extends Component {
   @service dialog;
 
-  @tracked capped = false;
   @tracked count = 0;
   @tracked deferred = 0;
   @tracked running = false;
@@ -43,7 +42,6 @@ export default class AiReviewRescanBanner extends Component {
 
       const wasRunning = this.running;
       this.running = summary.rescanning_unavailable;
-      this.capped = Boolean(summary.unavailable_capped);
       this.count = summary.unavailable ?? 0;
       this.deferred = summary.unavailable_deferred ?? 0;
       if (this.running) {
@@ -64,17 +62,10 @@ export default class AiReviewRescanBanner extends Component {
     };
   });
 
-  get titleKey() {
-    return this.capped
-      ? "discourse_ai.review_bulk.rescan.title_capped"
-      : "discourse_ai.review_bulk.rescan.title";
-  }
-
   @action
   async confirmRescan() {
-    const key = this.capped ? "confirm_capped" : "confirm";
     const confirmed = await this.dialog.confirm({
-      message: i18n(`discourse_ai.review_bulk.rescan.${key}`, {
+      message: i18n("discourse_ai.review_bulk.rescan.confirm", {
         count: this.count,
       }),
       confirmButtonLabel: "discourse_ai.review_bulk.rescan.action",
@@ -105,7 +96,10 @@ export default class AiReviewRescanBanner extends Component {
             {{#if this.running}}
               {{i18n "discourse_ai.review_bulk.rescan.running"}}
             {{else if this.count}}
-              <strong>{{i18n this.titleKey count=this.count}}</strong>
+              <strong>{{i18n
+                  "discourse_ai.review_bulk.rescan.title"
+                  count=this.count
+                }}</strong>
               {{#unless this.deferred}}
                 <div>{{i18n
                     "discourse_ai.review_bulk.rescan.description"
