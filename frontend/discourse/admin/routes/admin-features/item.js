@@ -45,8 +45,8 @@ export default class AdminFeaturesItemRoute extends DiscourseRoute {
     return this.currentModel?.item?.name;
   }
 
-  // A feature that moved section (L1) keeps its old URLs: same tab, same
-  // query string. One that became a tab (U0) follows the redirect map.
+  // A feature that moved section keeps its old URLs: same tab, same
+  // query string. One that became a tab follows the redirect map.
   #redirectToHome(params, transition) {
     const from = `/admin/features/${params.section_id}/${params.item_id}`;
     const url = transition.intent?.url;

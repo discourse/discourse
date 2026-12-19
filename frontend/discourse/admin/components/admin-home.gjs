@@ -127,7 +127,7 @@ export default class AdminHome extends Component {
     }
   }
 
-  // Updates owns the version (OV3); Home shows whether it's up to date.
+  // Updates owns the version; Home shows whether it's up to date.
   async loadVersion() {
     try {
       this.versionCheck = new VersionCheck(

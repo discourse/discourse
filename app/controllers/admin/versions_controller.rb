@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class Admin::VersionsController < Admin::StaffController
-  # Spike (OV3): Updates shows when Discourse was last updated with it.
+  # Spike: Updates shows when Discourse was last updated with it.
   def show
     render json:
              DiscourseUpdates.check_version.as_json.merge(

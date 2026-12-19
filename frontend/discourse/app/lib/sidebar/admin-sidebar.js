@@ -38,7 +38,7 @@ const SECTION_HEADER_ACTIONS = {
 };
 
 // What's new and Upcoming changes have no sidebar link: staff see them on
-// Home (L1).
+// Home.
 const UPDATES_LINKS = ["admin_ia_home"];
 
 // For testing.

@@ -1,5 +1,5 @@
 // Spike: today's admin routes → the feature tab that owns them, for the
-// admin navigation. A tab's detail pages (`details`, U1) have URLs under the
+// admin navigation. A tab's detail pages (`details`) have URLs under the
 // tab's; their breadcrumbs lead with the feature (AdminFeatureBreadcrumbs).
 import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";

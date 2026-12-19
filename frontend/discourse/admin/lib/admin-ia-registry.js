@@ -178,7 +178,7 @@ export function findAdminIaSection(id, user = { admin: true }) {
   return visibleAdminIaSections(user).find((section) => section.id === id);
 }
 
-// A section's page: a group's page shows its cards (L4), any other section
+// A section's page: a group's page shows its cards, any other section
 // its features.
 export function findAdminIaPage(id, user = { admin: true }) {
   const sections = visibleAdminIaSections(user);

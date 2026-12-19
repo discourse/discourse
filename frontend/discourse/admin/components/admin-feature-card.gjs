@@ -35,7 +35,7 @@ function showTabs(tabs) {
 export default class AdminFeatureCard extends Component {
   @service router;
 
-  // A section's card (L4) lists its features; a feature's card, its tabs.
+  // A section's card lists its features; a feature's card, its tabs.
   tabHref = (tab) => {
     const { item, sectionId } = this.args;
     if (item.sectionCard) {

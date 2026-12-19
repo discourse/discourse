@@ -163,7 +163,7 @@ const MAIN_ADMIN_URLS = [
   "/admin/badges/award/new",
 ];
 
-// Today's detail pages (U1) → the route that opens them under their feature
+// Today's detail pages → the route that opens them under their feature
 // tab's URL.
 const DETAIL_PAGES = {
   "/admin/users/2/sam": "adminUser.index",

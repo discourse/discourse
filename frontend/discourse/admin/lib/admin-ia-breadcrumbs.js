@@ -9,7 +9,7 @@ const crumb = (section) => ({
   path: `/admin/features/${section.id}`,
 });
 
-// Admins' trail follows the levels (L4): group, then the section when it's a
+// Admins' trail follows the levels: group, then the section when it's a
 // card on the group's page, then the feature. Moderators reach features that
 // live elsewhere through Moderation, their only section, so their trail goes
 // through it instead; a group's own page ends with that group.
