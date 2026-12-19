@@ -22,9 +22,7 @@ export default class AdminFeatureBadges extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner
-      @condition={{if this.adminBadges.badges false true}}
-    >
+    <DConditionalLoadingSpinner @condition={{not this.adminBadges.badges}}>
       <DPageSubheader @titleLabel={{i18n "admin.config.badges.title"}}>
         <:actions as |actions|>
           <actions.Default

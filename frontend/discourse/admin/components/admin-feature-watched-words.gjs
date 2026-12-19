@@ -54,7 +54,7 @@ export default class AdminFeatureWatchedWords extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{if this.loaded false true}}>
+    <DConditionalLoadingSpinner @condition={{not this.loaded}}>
       <div class="admin-controls">
         <div class="controls">
           <div class="inline-form">

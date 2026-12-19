@@ -31,7 +31,7 @@ export default class AdminFeatureColorPalettes extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{if this.loaded false true}}>
+    <DConditionalLoadingSpinner @condition={{not this.loaded}}>
       <ColorPalettes @palettes={{this.palettes}} />
     </DConditionalLoadingSpinner>
   </template>

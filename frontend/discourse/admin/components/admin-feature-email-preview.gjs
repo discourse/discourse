@@ -55,7 +55,7 @@ export default class AdminFeatureEmailPreview extends Component {
   }
 
   <template>
-    <DConditionalLoadingSpinner @condition={{if this.loaded false true}}>
+    <DConditionalLoadingSpinner @condition={{not this.loaded}}>
       <AdminEmailPreview @state={{this.state}} />
     </DConditionalLoadingSpinner>
   </template>
