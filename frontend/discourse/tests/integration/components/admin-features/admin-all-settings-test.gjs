@@ -40,20 +40,27 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     );
   });
 
-  test("shows only feature headings until one is opened", async function (assert) {
+  test("shows only group headings until one is opened, Legacy last", async function (assert) {
     await render(<template><AdminAllSettings /></template>);
 
-    assert.dom(".admin-all-settings__section").exists({ count: 2 });
+    assert.dom(".admin-all-settings__section").exists({ count: 1 });
     assert.dom(".admin-all-settings__group").exists({ count: 2 });
+    assert
+      .dom(".admin-all-settings__group:last-child")
+      .hasAttribute("data-group", "legacy");
+    assert
+      .dom(`${toggle("legacy")} .admin-all-settings__group-count`)
+      .hasText(
+        i18n("admin.new_navigation.all_settings.setting_count", { count: 2 })
+      );
     assert.dom(".row.setting").doesNotExist();
     assert.dom(toggle("branding")).hasAria("expanded", "false");
-    assert.dom(".admin-all-settings__hidden").exists("counts hidden legacy");
 
     await click(toggle("branding"));
 
     assert.dom(toggle("branding")).hasAria("expanded", "true");
     assert.dom(`${group("branding")} [data-setting='logo']`).exists();
-    assert.dom(`${group("discussion")} .row.setting`).doesNotExist();
+    assert.dom(`${group("legacy")} .row.setting`).doesNotExist();
 
     await click(toggle("branding"));
     assert.dom(".row.setting").doesNotExist();
@@ -66,8 +73,8 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
     assert
-      .dom(`${group("discussion")} [data-setting='title_prettify']`)
-      .exists("finds unchanged legacy settings too");
+      .dom(`${group("legacy")} [data-setting='title_prettify']`)
+      .exists("finds legacy settings in Legacy");
 
     await fillIn(".admin-site-settings-filter-controls__input", "nothing");
 
@@ -87,9 +94,28 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     await fillIn(".admin-site-settings-filter-controls__input", "pr");
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
+    assert.dom(`${group("legacy")} [data-setting='title_prettify']`).exists();
+  });
+
+  test("reports the filter, so the page keeps it in the URL", async function (assert) {
+    let reported;
+    const onChangeFilter = (filter) => (reported = filter);
+    await render(
+      <template>
+        <AdminAllSettings
+          @initialFilter="logo"
+          @onChangeFilter={{onChangeFilter}}
+        />
+      </template>
+    );
+
     assert
-      .dom(`${group("discussion")} [data-setting='title_prettify']`)
-      .exists();
+      .dom(".admin-site-settings-filter-controls__input")
+      .hasValue("logo", "restores the filter from the URL");
+    assert.dom(`${group("branding")} [data-setting='logo']`).exists();
+
+    await fillIn(".admin-site-settings-filter-controls__input", "prettify");
+    assert.strictEqual(reported, "prettify");
   });
 
   test("expands and collapses all matches", async function (assert) {
@@ -122,7 +148,7 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
       .includesText("Branding", "BackButton, named after the feature");
   });
 
-  test("a feature's settings sit under its tabs, then Advanced, then Legacy", async function (assert) {
+  test("a feature's settings sit under its tabs, then Advanced; legacy ones in Legacy", async function (assert) {
     PreloadStore.store("adminTabSettings", {
       "about-your-site/community": { common: ["title"] },
       "about-your-site/legal": { common: ["tos_url"] },
@@ -146,7 +172,7 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
 
     await render(<template><AdminAllSettings /></template>);
 
-    assert.dom(".admin-all-settings__group").exists({ count: 1 });
+    assert.dom(".admin-all-settings__group").exists({ count: 2 });
     await click(toggle("about-your-site"));
 
     assert.deepEqual(subheadings(), [
@@ -161,10 +187,11 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
 
     await fillIn(".admin-site-settings-filter-controls__input", "about");
 
+    assert.dom(".admin-all-settings__group").exists({ count: 1 });
     assert.deepEqual(
       subheadings(),
-      [i18n("admin.new_navigation.all_settings.legacy")],
-      "a search shows legacy settings under their own subheading"
+      ["About your site"],
+      "Legacy names the feature a setting belongs to"
     );
   });
 });

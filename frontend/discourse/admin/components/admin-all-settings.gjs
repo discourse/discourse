@@ -25,10 +25,11 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 // Spike: every site setting, grouped by the feature it lives in, under the
-// feature page's tabs as subheadings (then Legacy). Without a filter only the
-// feature headings render, and a feature's settings render when it's opened;
-// a filter (two characters or more) shows the features with a match, open.
-// Unchanged legacy settings only show up in a search.
+// feature page's tabs as subheadings, with legacy settings in one final
+// Legacy group. Without a filter only the group headings render, and a
+// group's settings render when it's opened; a filter (two characters or
+// more) shows the groups with a match, open. The filter is kept in the URL
+// (`@onChangeFilter`), so a filtered view can be shared.
 const MIN_FILTER_LENGTH = 2;
 const FILTER_DEBOUNCE_MS = 250;
 
@@ -53,6 +54,7 @@ export default class AdminAllSettings extends Component {
         this.filter = filter ?? "";
         this.onlyOverridden = !!onlyOverridden;
         this.collapsed = new Set();
+        this.args.onChangeFilter?.(this.filter);
       },
       FILTER_DEBOUNCE_MS
     );
@@ -105,15 +107,8 @@ export default class AdminAllSettings extends Component {
     return settingHomes();
   }
 
-  get grouped() {
-    return groupAllSettings(this.settings, {
-      includeLegacy: this.isFiltering,
-      names: this.tab?.names,
-    });
-  }
-
   get groups() {
-    let groups = this.grouped.groups;
+    let groups = groupAllSettings(this.settings, { names: this.tab?.names });
     if (this.isFiltering) {
       const byKey = new Map(groups.map((group) => [group.nameKey, group]));
       groups = new SiteSettingFilter(groups)
@@ -251,15 +246,6 @@ export default class AdminAllSettings extends Component {
               />
             {{/unless}}
           {{/each}}
-
-          {{#if (and this.grouped.hiddenLegacy (not this.isFiltering))}}
-            <p class="admin-all-settings__hidden">
-              {{i18n
-                "admin.new_navigation.all_settings.hidden_legacy"
-                count=this.grouped.hiddenLegacy
-              }}
-            </p>
-          {{/if}}
         </section>
       </DConditionalLoadingSpinner>
       <AdminSiteSettingsChangesBanner />

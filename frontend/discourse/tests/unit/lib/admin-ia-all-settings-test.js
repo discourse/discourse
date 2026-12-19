@@ -13,8 +13,8 @@ const setting = (name, value = "", def = "") => ({
   value,
   default: def,
 });
-const titles = (result) =>
-  result.groups.map((g) => [g.name, g.siteSettings.map((s) => s.setting)]);
+const titles = (groups) =>
+  groups.map((g) => [g.name, g.siteSettings.map((s) => s.setting)]);
 const subheadings = (siteSettings) =>
   settingSubheadings(siteSettings).map((s) => [
     s.name,
@@ -33,33 +33,28 @@ const settings = [
 module("Unit | Lib | admin IA all settings", function (hooks) {
   setupTabSettings(hooks);
 
-  test("groups settings by their feature, in IA order, homeless last", function (assert) {
-    assert.deepEqual(titles(groupAllSettings(settings)), [
+  test("groups settings by their feature, in IA order, homeless then Legacy last", function (assert) {
+    const groups = groupAllSettings(settings);
+
+    assert.deepEqual(titles(groups), [
       ["Branding", ["logo_small", "logo", "digest_logo"]],
-      ["Discussion", ["allow_uppercase_posts"]],
       [
         i18n("admin.new_navigation.all_settings.no_other_home"),
         ["not_in_the_ia"],
       ],
+      [
+        i18n("admin.new_navigation.all_settings.legacy"),
+        ["title_prettify", "allow_uppercase_posts"],
+      ],
     ]);
     assert.deepEqual(
-      groupAllSettings(settings).groups.map((g) => g.section),
-      ["Appearance", "Spaces", null]
+      groups.map((g) => g.section),
+      ["Appearance", null, null]
     );
+    assert.strictEqual(groups.at(-1).nameKey, "legacy");
   });
 
-  test("leaves unchanged legacy settings out unless asked for", function (assert) {
-    assert.strictEqual(groupAllSettings(settings).hiddenLegacy, 1);
-
-    const result = groupAllSettings(settings, { includeLegacy: true });
-    assert.strictEqual(result.hiddenLegacy, 0);
-    assert.deepEqual(titles(result)[1], [
-      "Discussion",
-      ["title_prettify", "allow_uppercase_posts"],
-    ]);
-  });
-
-  test("shows a feature's tabs as subheadings, then Advanced, then Legacy", function (assert) {
+  test("shows a feature's tabs as subheadings, then Advanced; its legacy settings go to Legacy", function (assert) {
     PreloadStore.store("adminTabSettings", {
       "about-your-site/community": { common: ["title"] },
       "about-your-site/legal": { common: ["tos_url"] },
@@ -77,40 +72,47 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
       "title",
     ].map((name) => setting(name));
 
-    const { groups } = groupAllSettings(about, { includeLegacy: true });
+    const groups = groupAllSettings(about);
     assert.deepEqual(
       groups.map((g) => g.name),
-      ["About your site"],
-      "one section for the feature"
+      ["About your site", i18n("admin.new_navigation.all_settings.legacy")],
+      "one section for the feature, then Legacy"
     );
     assert.deepEqual(subheadings(groups[0].siteSettings), [
       ["Community", ["title"]],
       ["Legal", ["tos_url"]],
       ["Site admin", ["global_notice"]],
       ["Advanced", ["svg_icon_subset"]],
-      [i18n("admin.new_navigation.all_settings.legacy"), ["old_about"]],
     ]);
-    assert.deepEqual(
-      subheadings(about.slice(1)).map(([name]) => name),
-      ["Community", "Legal", "Site admin", "Advanced"],
-      "no Legacy subheading without legacy settings"
-    );
+    assert.deepEqual(subheadings(groups[1].siteSettings), [
+      ["About your site", ["old_about"]],
+    ]);
   });
 
-  test("a feature with one tab has no subheading but Legacy", function (assert) {
+  test("a feature with one tab has no subheading; Legacy names its features", function (assert) {
     PreloadStore.store("adminTabSettings", {
       "rate-limits/settings": {
         common: ["unique_posts_mins"],
         legacy: ["old_rate_limit"],
       },
+      "branding/logo": { legacy: ["old_logo"] },
     });
+    const [rateLimits, legacy] = groupAllSettings(
+      ["old_rate_limit", "unique_posts_mins", "old_logo"].map((name) =>
+        setting(name)
+      )
+    );
 
+    assert.deepEqual(subheadings(rateLimits.siteSettings), [
+      [null, ["unique_posts_mins"]],
+    ]);
     assert.deepEqual(
-      subheadings([setting("old_rate_limit"), setting("unique_posts_mins")]),
+      subheadings(legacy.siteSettings),
       [
-        [null, ["unique_posts_mins"]],
-        [i18n("admin.new_navigation.all_settings.legacy"), ["old_rate_limit"]],
-      ]
+        ["Branding", ["old_logo"]],
+        ["Rate limits", ["old_rate_limit"]],
+      ],
+      "in IA order"
     );
   });
 
@@ -123,7 +125,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
       ["Branding", ["logo_small", "logo", "digest_logo"]],
     ]);
     assert.strictEqual(
-      groupAllSettings(settings, { names: tab.names }).groups[0].nameKey,
+      groupAllSettings(settings, { names: tab.names })[0].nameKey,
       "branding",
       "keyed by the feature"
     );

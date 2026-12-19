@@ -6,6 +6,8 @@ import { i18n } from "discourse-i18n";
 export default class AdminAllSettingsRoute extends AdminNewNavigationRoute {
   @service siteSettingChangeTracker;
 
+  queryParams = { filter: { replace: true } };
+
   titleToken() {
     return i18n("admin.new_navigation.all_settings.title");
   }

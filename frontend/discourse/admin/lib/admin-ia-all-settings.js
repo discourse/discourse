@@ -5,7 +5,14 @@ import {
 import { i18n } from "discourse-i18n";
 
 // Spike: All settings, grouped by the feature each setting lives in, with
-// the feature page's tabs as subheadings.
+// the feature page's tabs as subheadings. Legacy settings sit in one final
+// Legacy group, under the features they belong to.
+
+export const LEGACY_GROUP = "legacy";
+
+// Settings without a feature come after the features, Legacy last.
+const NO_HOME_ORDER = Number.MAX_SAFE_INTEGER - 1;
+const LEGACY_ORDER = Number.MAX_SAFE_INTEGER;
 
 export function settingHomes() {
   const homes = new Map();
@@ -30,13 +37,11 @@ export function settingHomes() {
               order: homes.size,
               feature: item.id,
               featureLabel: item.name,
-              subheading: legacy ? "legacy" : tab.id,
-              subheadingLabel: legacy
-                ? i18n("admin.new_navigation.all_settings.legacy")
-                : tab.name,
-              subheadingOrder: legacy ? tabs.length : tabIndex,
-              // A feature page with tabs shows them as subheadings; legacy
-              // settings always get theirs.
+              // In the Legacy group, the feature is the subheading.
+              subheading: legacy ? item.id : tab.id,
+              subheadingLabel: legacy ? item.name : tab.name,
+              subheadingOrder: legacy ? homes.size : tabIndex,
+              // A feature page with tabs shows them as subheadings.
               showSubheading: legacy || tabs.length > 1,
             });
           }
@@ -46,9 +51,6 @@ export function settingHomes() {
   }
   return homes;
 }
-
-const isOverridden = (setting) =>
-  String(setting.value ?? "") !== String(setting.default ?? "");
 
 // A tab's settings (all levels), title and place, from an `item/tab` key;
 // an `item` key is the whole feature (from its Advanced tab).
@@ -76,47 +78,43 @@ export function tabFilter(key) {
   }
 }
 
-// Groups settings by their feature, in IA order, homeless last. Unchanged
-// legacy settings are left out (and counted) unless `includeLegacy`, as when
-// searching. `names` limits the result to those settings (e.g. one tab's).
-export function groupAllSettings(
-  settings,
-  { includeLegacy = false, names = null } = {}
-) {
+// Groups settings by their feature, in IA order, then homeless ones, then
+// Legacy. `names` limits the result to those settings (e.g. one tab's).
+export function groupAllSettings(settings, { names = null } = {}) {
   const groups = new Map();
   const homes = settingHomes();
-  let hiddenLegacy = 0;
 
   for (const setting of settings) {
     if (names && !names.has(setting.setting)) {
       continue;
     }
     const home = homes.get(setting.setting) ?? NO_HOME();
-    if (home.level === "legacy" && !includeLegacy && !isOverridden(setting)) {
-      hiddenLegacy++;
-      continue;
+    const group =
+      home.level === "legacy"
+        ? {
+            nameKey: LEGACY_GROUP,
+            name: i18n("admin.new_navigation.all_settings.legacy"),
+            section: null,
+            order: LEGACY_ORDER,
+          }
+        : {
+            nameKey: home.feature,
+            name: home.featureLabel,
+            section: home.section,
+            order: home.order,
+          };
+    if (!groups.has(group.nameKey)) {
+      groups.set(group.nameKey, { ...group, siteSettings: [] });
     }
-    if (!groups.has(home.feature)) {
-      groups.set(home.feature, {
-        nameKey: home.feature,
-        name: home.featureLabel,
-        section: home.section,
-        order: home.order,
-        siteSettings: [],
-      });
-    }
-    groups.get(home.feature).siteSettings.push(setting);
+    groups.get(group.nameKey).siteSettings.push(setting);
   }
 
-  return {
-    groups: [...groups.values()].sort((a, b) => a.order - b.order),
-    hiddenLegacy,
-  };
+  return [...groups.values()].sort((a, b) => a.order - b.order);
 }
 
-// A feature group's settings under its subheadings: the feature page's tabs
-// in order, then Legacy. Settings keep their order (e.g. match strength)
-// within a subheading.
+// A group's settings under its subheadings: the feature page's tabs in
+// order, or in the Legacy group the features. Settings keep their order
+// (e.g. match strength) within a subheading.
 export function settingSubheadings(siteSettings, homes = settingHomes()) {
   const subheadings = new Map();
   for (const setting of siteSettings) {
@@ -139,7 +137,7 @@ const NO_HOME = () => ({
   level: "advanced",
   label: i18n("admin.new_navigation.all_settings.no_other_home"),
   section: null,
-  order: Infinity,
+  order: NO_HOME_ORDER,
   feature: "no-other-home",
   featureLabel: i18n("admin.new_navigation.all_settings.no_other_home"),
   subheading: "no-other-home",

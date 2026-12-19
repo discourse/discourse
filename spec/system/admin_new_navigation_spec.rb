@@ -227,6 +227,7 @@ describe "Admin new navigation" do
     visit "/admin/all-settings"
 
     expect(page).to have_css(".admin-all-settings__section", text: "Appearance")
+    expect(page).to have_css(".admin-all-settings__group:last-child[data-group='legacy']")
     expect(page).to have_no_css(".admin-all-settings [data-setting='logo']")
 
     find("[data-group='branding'] .admin-all-settings__group-toggle").click
@@ -237,6 +238,11 @@ describe "Admin new navigation" do
       "[data-group='branding'] [data-subheading='logo'] ~ [data-setting='logo_small']",
     )
     expect(page).to have_no_css("[data-group='branding'] [data-setting='digest_logo']")
+    expect(page).to have_current_path("/admin/all-settings?filter=logo_small")
+
+    visit "/admin/all-settings?filter=logo_small"
+    expect(page).to have_field(with: "logo_small")
+    expect(page).to have_css("[data-group='branding'] [data-setting='logo_small']")
   end
 
   it "reviews flagged posts without leaving the admin" do
