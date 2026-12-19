@@ -428,6 +428,7 @@ RSpec.describe Admin::SiteSettingsController do
         expect(SiteSetting.title).to eq("hello")
       end
 
+      # parity: settings-save.bulk.updates
       it "bulk updates settings" do
         put "/admin/site_settings/bulk_update.json",
             params: {
