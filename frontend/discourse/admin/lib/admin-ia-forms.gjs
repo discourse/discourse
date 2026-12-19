@@ -8,6 +8,7 @@ import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-
 import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
 import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
 import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
+import AdminFeatureSiteTexts from "discourse/admin/components/admin-feature-site-texts";
 import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
 import AdminReports from "discourse/admin/components/admin-reports";
@@ -42,6 +43,19 @@ const ADMIN_IA_FORMS = {
   "tracking-and-seo/permalinks": {
     component: AdminFeaturePermalinks,
     embedsPage: true,
+  },
+  "localization/site-texts": {
+    component: AdminFeatureSiteTexts,
+    embedsPage: true,
+    queryParams: [
+      "locale",
+      "onlySelectedLocale",
+      "outdated",
+      "overridden",
+      "q",
+      "theme_id",
+      "untranslated",
+    ],
   },
   "moderation/flags": { component: AdminFeatureFlags, embedsPage: true },
   "plugins/settings": { component: AdminFeaturePlugins, embedsPage: true },

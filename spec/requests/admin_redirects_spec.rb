@@ -86,6 +86,8 @@ RSpec.describe "Old admin URLs" do
           "/admin/config/emoji" => "/admin/features/community/emoji-and-reactions/emoji",
           "/admin/email/templates" => "/admin/features/site/email-settings/templates",
           "/admin/config/mcp" => "/admin/features/developers/mcp-server/overview",
+          "/admin/customize/site_texts?q=Test&locale=en" =>
+            "/admin/features/site/localization/site-texts?q=Test&locale=en",
         }.each do |path, target|
           get path
           expect(response.status).to eq(301), path
@@ -110,6 +112,8 @@ RSpec.describe "Old admin URLs" do
             "/admin/features/community/emoji-and-reactions/emoji/import",
           "/admin/email/templates/user_notifications.signup" =>
             "/admin/features/site/email-settings/templates/user_notifications.signup",
+          "/admin/customize/site_texts/js.topic.title?locale=en" =>
+            "/admin/features/site/localization/site-texts/js.topic.title?locale=en",
         }.each do |path, target|
           get path
           expect(response.status).to eq(301), path
@@ -135,6 +139,7 @@ RSpec.describe "Old admin URLs" do
           "/admin/groups",
           # Detail pages under tabs are not served yet.
           "/admin/users/#{admin.id}/#{admin.username}",
+          # The Color palettes tab opens today's list.
           "/admin/config/colors/1",
           # The MCP server's Access tab opens today's page.
           "/admin/config/mcp/access/new",

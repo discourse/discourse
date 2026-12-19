@@ -162,6 +162,14 @@ module("Unit | Lib | admin-detail-routes", function () {
       "the palettes list stays today's page"
     );
     assert.deepEqual(
+      adminPageRoute("adminSiteText.edit", ["site.test"], siteSettings),
+      { route: "adminSiteTextEdit", models: ["site.test"] }
+    );
+    assert.deepEqual(adminPageRoute("adminSiteText.index", [], siteSettings), {
+      route: "adminFeatures.item.tab",
+      models: ["site", "localization", "site-texts"],
+    });
+    assert.deepEqual(
       adminPageRoute("adminLogs.staffActionLogs", [], siteSettings),
       { route: "adminLogs.staffActionLogs", models: [] },
       "a page without one under a tab keeps today's route"

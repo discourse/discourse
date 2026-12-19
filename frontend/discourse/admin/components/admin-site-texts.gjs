@@ -7,6 +7,7 @@ import AdminPageBreadcrumbs from "discourse/admin/components/admin-page-breadcru
 import ReseedModal from "discourse/admin/components/modal/reseed";
 import SiteTextSummary from "discourse/admin/components/site-text-summary";
 import SiteTextThemeSelector from "discourse/admin/components/site-text-theme-selector";
+import { adminPageRoute } from "discourse/lib/admin-detail-routes";
 import discourseDebounce from "discourse/lib/debounce";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
@@ -15,12 +16,14 @@ import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import DPageHeader from "discourse/ui-kit/d-page-header";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
 const isOn = (value) => [true, "true"].includes(value);
 
 // The filters live in the caller's query params (`@queryParams`, keyed by URL
-// name) and change through `@onChangeQueryParams`.
+// name) and change through `@onChangeQueryParams`. `@embedded` (a feature
+// tab, which has its own header): Reseed as a subheader action.
 export default class AdminSiteTexts extends Component {
   @service modal;
   @service router;
@@ -124,7 +127,12 @@ export default class AdminSiteTexts extends Component {
 
   @action
   edit(siteText) {
-    this.router.transitionTo("adminSiteText.edit", siteText.get("id"), {
+    const { route, models } = adminPageRoute(
+      "adminSiteText.edit",
+      [siteText.get("id")],
+      this.siteSettings
+    );
+    this.router.transitionTo(route, ...models, {
       queryParams: {
         locale: this.resolvedLocale,
         theme_id: this.themeId,
@@ -238,26 +246,39 @@ export default class AdminSiteTexts extends Component {
   }
 
   <template>
-    <DPageHeader
-      @descriptionLabel={{i18n "admin.config.site_texts.header_description"}}
-      @hideTabs={{true}}
-      @titleLabel={{i18n "admin.config.site_texts.title"}}
-    >
-      <:breadcrumbs>
-        <AdminPageBreadcrumbs
-          @label={{i18n "admin.config.site_texts.title"}}
-          @path="/admin/customize/site_texts"
-        />
-      </:breadcrumbs>
-      <:actions as |actions|>
-        <actions.Default
-          @action={{this.showReseedModal}}
-          @icon="arrows-rotate"
-          @label="admin.reseed.action.label"
-          @title="admin.reseed.action.title"
-        />
-      </:actions>
-    </DPageHeader>
+    {{#if @embedded}}
+      <DPageSubheader>
+        <:actions as |actions|>
+          <actions.Default
+            @action={{this.showReseedModal}}
+            @icon="arrows-rotate"
+            @label="admin.reseed.action.label"
+            @title="admin.reseed.action.title"
+          />
+        </:actions>
+      </DPageSubheader>
+    {{else}}
+      <DPageHeader
+        @descriptionLabel={{i18n "admin.config.site_texts.header_description"}}
+        @hideTabs={{true}}
+        @titleLabel={{i18n "admin.config.site_texts.title"}}
+      >
+        <:breadcrumbs>
+          <AdminPageBreadcrumbs
+            @label={{i18n "admin.config.site_texts.title"}}
+            @path="/admin/customize/site_texts"
+          />
+        </:breadcrumbs>
+        <:actions as |actions|>
+          <actions.Default
+            @action={{this.showReseedModal}}
+            @icon="arrows-rotate"
+            @label="admin.reseed.action.label"
+            @title="admin.reseed.action.title"
+          />
+        </:actions>
+      </DPageHeader>
+    {{/if}}
 
     <div class="search-area">
       <DFilterControls

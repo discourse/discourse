@@ -579,6 +579,10 @@ export default function () {
       path: "/features/appearance/branding/color-palettes/:palette_id",
       resetNamespace: true,
     });
+    this.route("adminSiteTextEdit", {
+      path: "/features/site/localization/site-texts/:id",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {

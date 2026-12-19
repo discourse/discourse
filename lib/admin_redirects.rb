@@ -120,6 +120,15 @@ module AdminRedirects
     "discussion/categories" => %w[type],
     "email-settings/templates" => [],
     "emoji-and-reactions/emoji" => [],
+    "localization/site-texts" => %w[
+      locale
+      onlySelectedLocale
+      outdated
+      overridden
+      q
+      theme_id
+      untranslated
+    ],
     "mcp-server/overview" => [],
     "moderation/flags" => [],
     "plugins/settings" => [],
@@ -153,6 +162,7 @@ module AdminRedirects
     /admin/features/community/emoji-and-reactions/emoji/import
     /admin/features/site/email-settings/templates/:id
     /admin/features/appearance/branding/color-palettes/:palette_id
+    /admin/features/site/localization/site-texts/:id
   ].freeze
 
   # Tabs that exist only while a setting is on, as in the app's registry.

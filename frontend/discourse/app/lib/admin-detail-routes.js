@@ -76,6 +76,11 @@ const FEATURE_ROUTES = {
   },
   "adminEmailTemplates.edit": { route: "adminEmailTemplateEdit" },
   "adminConfig.colorPalettes.show": { route: "adminColorPalette" },
+  "adminSiteText.index": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["site", "localization", "site-texts"],
+  },
+  "adminSiteText.edit": { route: "adminSiteTextEdit" },
 };
 
 /**

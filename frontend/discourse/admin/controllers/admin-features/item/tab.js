@@ -12,8 +12,15 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked created_by_id = null;
   @tracked created_from = null;
   @tracked created_through = null;
+  @tracked locale = null;
+  @tracked onlySelectedLocale = null;
   @tracked order = null;
+  @tracked outdated = null;
+  @tracked overridden = null;
+  @tracked q = null;
+  @tracked theme_id = null;
   @tracked type = null;
+  @tracked untranslated = null;
   @tracked username = null;
   @tracked uses_default = null;
 
@@ -22,8 +29,15 @@ export default class AdminFeaturesItemTabController extends Controller {
     "created_by_id",
     "created_from",
     "created_through",
+    "locale",
+    "onlySelectedLocale",
     "order",
+    "outdated",
+    "overridden",
+    "q",
+    "theme_id",
     "type",
+    "untranslated",
     "username",
     "uses_default",
   ];
