@@ -68,6 +68,34 @@ export function featuresSection({ router, moderator = false }) {
   };
 }
 
+/**
+ * Today's root section while /admin is Home: its first link names Home, and
+ * the dashboard it used to open follows it.
+ */
+export function homeRootSection(root) {
+  return {
+    ...root,
+    links: root.links.flatMap((link) => {
+      if (link.name !== "admin_home") {
+        return [link];
+      }
+      // eslint-disable-next-line no-unused-vars
+      const { description, ...home } = link;
+      return [
+        { ...home, label: "admin.new_navigation.home.title" },
+        {
+          name: "admin_dashboard",
+          route: "adminDashboard",
+          label: "admin.config.dashboard.title",
+          description: "admin.config.dashboard.header_description",
+          icon: "gauge-high",
+          moderator: true,
+        },
+      ];
+    }),
+  };
+}
+
 const REVIEW_URL = "/admin/features/moderation/review";
 const withoutQuery = (url) => url.split(/[?#]/)[0].replace(/\/queue$/, "");
 

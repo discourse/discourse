@@ -9,6 +9,7 @@ import PreloadStore from "discourse/lib/preload-store";
 import {
   favoritesSection,
   featuresSection,
+  homeRootSection,
 } from "discourse/lib/sidebar/admin-new-navigation";
 import BaseCustomSidebarPanel from "discourse/lib/sidebar/base-custom-sidebar-panel";
 import BaseCustomSidebarSection from "discourse/lib/sidebar/base-custom-sidebar-section";
@@ -549,6 +550,7 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
       loadAdminFeatureData().catch(() => {});
       adminFeaturesFavorites.load();
       const afterRoot = navMap.findIndex((section) => section.name === "root");
+      navMap[afterRoot] = homeRootSection(navMap[afterRoot]);
       navMap.splice(
         afterRoot + 1,
         0,
