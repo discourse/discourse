@@ -201,8 +201,6 @@ module DiscourseAi
         DiscourseAi::Agents::BotContext.new(
           user: translation_user,
           skip_show_thinking: true,
-          # a forced tool would add a second request to every chunk of every locale
-          skip_forced_tools: true,
           feature_name: "translation",
           messages:,
           topic: @topic,
