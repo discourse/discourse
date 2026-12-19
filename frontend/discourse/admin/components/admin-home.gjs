@@ -15,6 +15,7 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
+import DPageHeader from "discourse/ui-kit/d-page-header";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -158,7 +159,11 @@ export default class AdminHome extends Component {
 
   <template>
     <div class="admin-home">
-      <h1 class="admin-home__greeting">{{this.greeting}}</h1>
+      <DPageHeader
+        class="admin-home__greeting"
+        @hideTabs={{true}}
+        @titleLabel={{this.greeting}}
+      />
       <DButton
         class="admin-home__search"
         @action={{this.openSearch}}

@@ -258,9 +258,9 @@
   max-width: 60em;
   margin: var(--space-8) auto;
 
-  &__greeting {
+  &__greeting .d-page-header__title-row {
+    justify-content: center;
     margin: 0;
-    text-align: center;
   }
 
   &__search {
