@@ -20,6 +20,7 @@ acceptance("Admin - Watched Words", function (needs) {
 
   // parity: watched-words.list.hidden-by-default
   // parity: watched-words.list.filter
+  // parity: watched-words.list.filter.clear
   // parity: watched-words.list.show-words
   // parity: watched-words.empty-action-list
   test("list words in groups", async function (assert) {
@@ -44,8 +45,11 @@ acceptance("Admin - Watched Words", function (needs) {
         "When filtering, show words even if checkbox is unchecked."
       );
 
-    await fillIn(".admin-controls .controls input[type=text]", "");
+    await click(".admin-controls .controls .btn:not(.menu-toggle)");
 
+    assert
+      .dom(".admin-controls .controls input[type=text]")
+      .hasValue("", "Clear empties the filter");
     assert
       .dom(".watched-words-list .watched-word")
       .doesNotExist("Clearing the filter hides words again.");
