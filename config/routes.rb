@@ -170,6 +170,14 @@ Discourse::Application.routes.draw do
       get "menu" => "admin#index"
       get "schema/:setting_name" => "admin#index"
       get "features/registry" => "feature_pages#registry"
+      constraints ->(request) { request.format.html? } do
+        get "features" => "feature_pages#index"
+        get "features/:section_id" => "feature_pages#index"
+        get "features/:section_id/:item_id" => "feature_pages#index"
+        get "features/:section_id/:item_id/:tab_id" => "feature_pages#index"
+        get "features/:section_id/:item_id/:tab_id/*detail" => "feature_pages#index",
+            :format => false
+      end
 
       get "plugins" => "plugins#index"
       get "plugins/:plugin_id" => "plugins#show"
