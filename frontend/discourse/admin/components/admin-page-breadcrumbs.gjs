@@ -12,7 +12,8 @@ import { i18n } from "discourse-i18n";
  * is on, the trail of the feature that owns the page comes between them,
  * without the feature's own crumb when the page has its name. A page with
  * child routes names its `@route` and gets the trail of the one feature that
- * owns them all, as its crumbs stay while the children change.
+ * owns them all, as its crumbs stay while the children change; without a
+ * `@label` its children name the page.
  */
 export default class AdminPageBreadcrumbs extends Component {
   @service currentUser;
@@ -44,6 +45,8 @@ export default class AdminPageBreadcrumbs extends Component {
     {{#each this.trail as |crumb|}}
       <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
     {{/each}}
-    <DBreadcrumbsItem @label={{@label}} @path={{@path}} />
+    {{#if @label}}
+      <DBreadcrumbsItem @label={{@label}} @path={{@path}} />
+    {{/if}}
   </template>
 }

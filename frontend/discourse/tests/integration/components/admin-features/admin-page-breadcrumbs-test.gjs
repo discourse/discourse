@@ -63,4 +63,28 @@ module("Integration | Component | AdminPageBreadcrumbs", function (hooks) {
       "a page with the feature's name doesn't repeat it"
     );
   });
+
+  test("a page with child routes gets the trail of the feature owning them", async function (assert) {
+    this.siteSettings.admin_new_navigation = false;
+
+    await render(
+      <template>
+        <DBreadcrumbsContainer />
+        <AdminPageBreadcrumbs @route="adminConfig.customize" />
+      </template>
+    );
+
+    assert.deepEqual(labels(), ["Admin"], "off: as before");
+
+    this.siteSettings.admin_new_navigation = true;
+
+    await render(
+      <template>
+        <DBreadcrumbsContainer />
+        <AdminPageBreadcrumbs @route="adminConfig.customize" />
+      </template>
+    );
+
+    assert.deepEqual(labels(), ["Admin", "Appearance", "Themes & components"]);
+  });
 });
