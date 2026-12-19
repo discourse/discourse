@@ -7,9 +7,6 @@ tabs:
   after: oauth2
   tab:
     id: openid-connect
-    route: adminConfig.login.plugin-tab
-    route_models:
-    - oidc
     toggle_setting: openid_connect_enabled
 redirects:
 - from: /admin/features/login-and-security/login-providers/openid-connect
