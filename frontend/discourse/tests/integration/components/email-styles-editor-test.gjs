@@ -121,7 +121,7 @@ module("Integration | Component | EmailStylesEditor", function (hooks) {
       )
       .hasAttribute(
         "href",
-        "/admin/customize/themes/42",
+        "/admin/features/appearance/themes-and-components/themes/42",
         "links to the theme page for local and Git editing guidance"
       );
 

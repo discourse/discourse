@@ -53,16 +53,6 @@ export default function () {
         this.route("colors");
         this.route("colors-show", { path: "/colors/:scheme_id" });
         this.route(
-          "adminCustomizeThemes",
-          { path: "/:type", resetNamespace: true },
-          function () {
-            this.route("show", { path: "/:theme_id" }, function () {
-              this.route("schema", { path: "schema/:setting_name" });
-            });
-            this.route("edit", { path: "/:theme_id/:target/:field_name/edit" });
-          }
-        );
-        this.route(
           "adminSiteText",
           { path: "/site_texts", resetNamespace: true },
           function () {
@@ -205,6 +195,22 @@ export default function () {
       path: "/features/developers/mcp-server/oauth-clients/:id/edit",
       resetNamespace: true,
     });
+    // A theme's pages sit under the Themes tab. The tab's own URL belongs to
+    // the feature, so the list route this parent needs is out of the way.
+    this.route(
+      "adminCustomizeThemes",
+      {
+        path: "/features/appearance/themes-and-components/:type",
+        resetNamespace: true,
+      },
+      function () {
+        this.route("index", { path: "/list" });
+        this.route("show", { path: "/:theme_id" }, function () {
+          this.route("schema", { path: "schema/:setting_name" });
+        });
+        this.route("edit", { path: "/:theme_id/:target/:field_name/edit" });
+      }
+    );
     this.route("adminEmbeddingHostNew", {
       path: "/features/developers/embed-on-your-site/hosts/new",
       resetNamespace: true,

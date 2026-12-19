@@ -70,13 +70,15 @@ describe "Admin Customize Themes" do
       theme.set_field(target: "common", name: "head_tag", value: "console.log('test')", type_id: 0)
       theme.save!
 
-      visit("/admin/customize/themes/#{theme.id}/common/head_tag/edit")
+      visit(
+        "/admin/features/appearance/themes-and-components/themes/#{theme.id}/common/head_tag/edit",
+      )
 
       expect(code_editor).to have_value_including("console.log('test')")
     end
 
     it "can edit the js field" do
-      visit("/admin/customize/themes/#{theme.id}/common/js/edit")
+      visit("/admin/features/appearance/themes-and-components/themes/#{theme.id}/common/js/edit")
 
       expect(code_editor).to have_value_including("// Your code here")
       code_editor.set_input("console.log('test')\n")
@@ -91,7 +93,7 @@ describe "Admin Customize Themes" do
         .theme_fields
         .find_by(target_id: Theme.targets[:extra_js])
         .update!(value: "console.log('second test')")
-      visit("/admin/customize/themes/#{theme.id}/common/js/edit")
+      visit("/admin/features/appearance/themes-and-components/themes/#{theme.id}/common/js/edit")
 
       expect(code_editor).to have_value_including("console.log('second test')")
     end
@@ -273,7 +275,7 @@ describe "Admin Customize Themes" do
     fab!(:component) { Fabricate(:theme, component: true, name: "Cool component 493") }
 
     it "links back to components and lets the admin select all themes" do
-      visit("/admin/customize/themes/#{component.id}")
+      visit("/admin/features/appearance/themes-and-components/themes/#{component.id}")
       expect(theme_page).to have_back_button_to_components_page
 
       expect(page.find(".relative-theme-selector .formatted-selection").text).to eq(
@@ -292,19 +294,23 @@ describe "Admin Customize Themes" do
         theme_page.visit(component)
         theme_page.click_edit_code
         expect(page).to have_current_path(
-          "/admin/customize/themes/#{component.id}/common/scss/edit",
+          "/admin/features/appearance/themes-and-components/themes/#{component.id}/common/scss/edit",
         )
         expect(dialog).to be_closed
 
         page.go_back
-        expect(page).to have_current_path("/admin/customize/themes/#{component.id}")
+        expect(page).to have_current_path(
+          "/admin/features/appearance/themes-and-components/themes/#{component.id}",
+        )
         expect(theme_page).to have_back_button_to_components_page
 
         theme_page.click_back_to_components
         expect(dialog).to have_content(unassigned_warning)
 
         dialog.click_no
-        expect(page).to have_current_path("/admin/customize/themes/#{component.id}")
+        expect(page).to have_current_path(
+          "/admin/features/appearance/themes-and-components/themes/#{component.id}",
+        )
         expect(page).to have_css(".parent-themes-setting .select-kit-header:focus")
 
         theme_page.click_back_to_components
@@ -327,7 +333,9 @@ describe "Admin Customize Themes" do
         expect(dialog).to be_closed
 
         page.go_back
-        expect(page).to have_current_path("/admin/customize/themes/#{component.id}")
+        expect(page).to have_current_path(
+          "/admin/features/appearance/themes-and-components/themes/#{component.id}",
+        )
         expect(theme_page).to have_back_button_to_components_page
 
         theme_page.parent_themes_selector.expand
@@ -372,7 +380,9 @@ describe "Admin Customize Themes" do
           expect(dialog).to have_content(unsaved_warning)
 
           dialog.click_no
-          expect(page).to have_current_path("/admin/customize/themes/#{component.id}")
+          expect(page).to have_current_path(
+            "/admin/features/appearance/themes-and-components/themes/#{component.id}",
+          )
           expect(theme_page).to have_setting_value("greeting", "howdy")
 
           theme_page.click_back_to_components

@@ -176,7 +176,7 @@ export function formatAdminThemeOrComponentItem(themeOrComponent) {
     subtitle: description ? `${typeLabel} · ${description}` : typeLabel,
     icon: isComponent ? "puzzle-piece" : "paintbrush",
     url: getURL(
-      `/admin/customize/${isComponent ? "components" : "themes"}/${themeOrComponent.id}`
+      `/admin/features/appearance/themes-and-components/themes/${themeOrComponent.id}`
     ),
     group: "admin",
     modes: ["default", "admin"],

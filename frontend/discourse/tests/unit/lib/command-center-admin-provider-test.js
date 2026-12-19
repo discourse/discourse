@@ -305,14 +305,20 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
       (item) => item.id === "admin:theme:10"
     );
     assert.strictEqual(theme?.icon, "paintbrush");
-    assert.strictEqual(theme?.url, "/admin/customize/themes/10");
+    assert.strictEqual(
+      theme?.url,
+      "/admin/features/appearance/themes-and-components/themes/10"
+    );
     assert.strictEqual(theme?.subtitle, "Theme · Modern theme.");
 
     const component = (
       await getAsyncItems({ query: "clickable", context })
     ).find((item) => item.id === "admin:component:59");
     assert.strictEqual(component?.icon, "puzzle-piece");
-    assert.strictEqual(component?.url, "/admin/customize/components/59");
+    assert.strictEqual(
+      component?.url,
+      "/admin/features/appearance/themes-and-components/themes/59"
+    );
 
     const upcoming = (
       await getAsyncItems({ query: "upload debug", context })

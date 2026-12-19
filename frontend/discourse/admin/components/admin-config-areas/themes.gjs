@@ -73,7 +73,9 @@ export default class AdminConfigAreasThemes extends Component {
       duration: "short",
     });
 
-    DiscourseURL.routeTo(`/admin/customize/themes/${theme.id}`);
+    DiscourseURL.routeTo(
+      `/admin/features/appearance/themes-and-components/themes/${theme.id}`
+    );
   }
 
   @action

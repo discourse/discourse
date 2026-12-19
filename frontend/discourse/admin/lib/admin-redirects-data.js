@@ -629,6 +629,30 @@ export default [
     from: "/admin/customize/components",
     to: "/admin/features/appearance/themes-and-components/components",
   },
+  {
+    from: "/admin/customize/themes/:theme_id",
+    to: "/admin/features/appearance/themes-and-components/themes/:theme_id",
+  },
+  {
+    from: "/admin/customize/themes/:theme_id/schema/:setting_name",
+    to: "/admin/features/appearance/themes-and-components/themes/:theme_id/schema/:setting_name",
+  },
+  {
+    from: "/admin/customize/themes/:theme_id/:target/:field_name/edit",
+    to: "/admin/features/appearance/themes-and-components/themes/:theme_id/:target/:field_name/edit",
+  },
+  {
+    from: "/admin/customize/components/:theme_id",
+    to: "/admin/features/appearance/themes-and-components/themes/:theme_id",
+  },
+  {
+    from: "/admin/customize/components/:theme_id/schema/:setting_name",
+    to: "/admin/features/appearance/themes-and-components/themes/:theme_id/schema/:setting_name",
+  },
+  {
+    from: "/admin/customize/components/:theme_id/:target/:field_name/edit",
+    to: "/admin/features/appearance/themes-and-components/themes/:theme_id/:target/:field_name/edit",
+  },
   { from: "/admin/features/your-site", to: "/admin/features/site" },
   {
     from: "/admin/features/your-site/about-your-site",
