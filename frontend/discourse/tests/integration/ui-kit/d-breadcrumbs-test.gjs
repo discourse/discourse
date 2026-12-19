@@ -64,6 +64,27 @@ module("Integration | ui-kit | DBreadcrumbs", function (hooks) {
       .hasAttribute("aria-current", "page");
   });
 
+  test("items after the last one that ends the trail are skipped", async function (assert) {
+    await render(
+      <template>
+        <DBreadcrumbsContainer />
+        <DBreadcrumbsItem @endsTrail={{true}} @label="Admin" @path="/admin" />
+        <DBreadcrumbsItem
+          @endsTrail={{true}}
+          @label="AI"
+          @path="/admin/features/ai"
+        />
+        <DBreadcrumbsItem @label="Models" @path="/admin/plugins/ai/models" />
+      </template>
+    );
+
+    assert.dom(".d-breadcrumbs__item").exists({ count: 2 });
+    assert
+      .dom(".d-breadcrumbs__item:last-child")
+      .hasText("AI")
+      .hasAttribute("aria-current", "page");
+  });
+
   test("separator is rendered on every item except the last", async function (assert) {
     await render(
       <template>

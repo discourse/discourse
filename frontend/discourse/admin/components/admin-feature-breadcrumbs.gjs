@@ -47,7 +47,9 @@ export function currentFeatureTrail({ currentUser, router }) {
  * Spike: on today's admin pages a feature leads to (a user, a theme, a page a
  * tab opens), the feature's trail comes first in the breadcrumbs. It renders
  * before the page, so its crumbs register first; the container skips the
- * page's own "Admin" and any crumb that repeats a label.
+ * page's own "Admin" and any crumb that repeats a label. On the tab's own
+ * page the trail ends with the feature, as on core tabs: the page's own
+ * crumbs after it are skipped.
  */
 export default class AdminFeatureBreadcrumbs extends Component {
   @service currentUser;
@@ -65,7 +67,11 @@ export default class AdminFeatureBreadcrumbs extends Component {
       {{#if trail}}
         <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
         {{#each trail.crumbs as |crumb|}}
-          <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
+          <DBreadcrumbsItem
+            @endsTrail={{trail.ownPage}}
+            @label={{crumb.label}}
+            @path={{crumb.path}}
+          />
         {{/each}}
       {{/if}}
     {{/each}}

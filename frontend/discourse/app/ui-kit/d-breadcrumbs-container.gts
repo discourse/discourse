@@ -28,17 +28,20 @@ export default class DBreadcrumbsContainer extends Component<DBreadcrumbsContain
 
   /**
    * The registered items, skipping any whose label repeats an earlier one, so
-   * a trail added ahead of a page's own items doesn't show a crumb twice.
+   * a trail added ahead of a page's own items doesn't show a crumb twice, and
+   * any after the last item that ends the trail.
    */
   get items() {
     const labels = new Set<string>();
-    return [...this.breadcrumbs.items].filter((item) => {
+    const items = [...this.breadcrumbs.items].filter((item) => {
       if (labels.has(item.args.label)) {
         return false;
       }
       labels.add(item.args.label);
       return true;
     });
+    const end = items.map((item) => !!item.args.endsTrail).lastIndexOf(true);
+    return end === -1 ? items : items.slice(0, end + 1);
   }
 
   get lastItemIndex() {

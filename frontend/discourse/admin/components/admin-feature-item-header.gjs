@@ -28,7 +28,11 @@ const AdminFeatureItemHeader = <template>
     <:breadcrumbs>
       <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
       {{#each @breadcrumbs as |crumb|}}
-        <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
+        <DBreadcrumbsItem
+          @endsTrail={{@endsTrail}}
+          @label={{crumb.label}}
+          @path={{crumb.path}}
+        />
       {{/each}}
     </:breadcrumbs>
     <:title>
