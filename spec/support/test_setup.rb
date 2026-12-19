@@ -31,7 +31,7 @@ module TestSetup
 
     if SiteSetting.default_theme_id != previous_default_theme_id
       Theme.expire_site_cache!
-    elsif SiteSetting.force_hostname != previous_hostname
+    elsif type == :system || SiteSetting.force_hostname != previous_hostname
       Theme.clear_cache!
     end
 
