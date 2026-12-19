@@ -9,6 +9,7 @@ RSpec.describe Admin::FeaturePagesController do
 
     let(:pages) do
       %w[
+        /admin/all-settings
         /admin/features
         /admin/features/members
         /admin/features/members/users

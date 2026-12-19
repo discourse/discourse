@@ -177,6 +177,7 @@ Discourse::Application.routes.draw do
       get "schema/:setting_name" => "admin#index"
       get "features/registry" => "feature_pages#registry"
       constraints ->(request) { request.format.html? } do
+        get "all-settings" => "feature_pages#index"
         get "features" => "feature_pages#index"
         get "features/:section_id" => "feature_pages#index"
         get "features/:section_id/:item_id" => "feature_pages#index"
