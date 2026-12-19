@@ -16,6 +16,59 @@ RSpec.describe "AI feature Overviews" do
   context "when the new admin navigation is on" do
     before { SiteSetting.admin_new_navigation = true }
 
+    describe "LLMs & usage" do
+      it "is off until AI is on, then needs an LLM" do
+        SiteSetting.discourse_ai_enabled = false
+        LlmModel.delete_all
+
+        expect(summary("llms-and-usage")["status"]).to eq(
+          "state" => "off",
+          "label" => I18n.t("admin_feature_summaries.llms_and_usage.status.off"),
+        )
+        expect(summary("llms-and-usage")["checklist"].pluck("complete")).to eq([false, false])
+
+        SiteSetting.discourse_ai_enabled = true
+
+        expect(summary("llms-and-usage")["status"]["state"]).to eq("needs_setup")
+        expect(summary("llms-and-usage")["checklist"].pluck("complete")).to eq([false, true])
+      end
+
+      it "counts the LLMs and the last 30 days of requests and tokens" do
+        Fabricate(:llm_model)
+        SiteSetting.discourse_ai_enabled = true
+        Fabricate(:ai_api_audit_log, request_tokens: 10, response_tokens: 5, created_at: 1.day.ago)
+        Fabricate(
+          :ai_api_audit_log,
+          request_tokens: 7,
+          response_tokens: nil,
+          created_at: 2.days.ago,
+        )
+        Fabricate(
+          :ai_api_audit_log,
+          request_tokens: 99,
+          response_tokens: 1,
+          created_at: 40.days.ago,
+        )
+
+        body = summary("llms-and-usage")
+        items = body.dig("numbers", 0, "items")
+        tab_url = DiscourseAi::AdminSummaries::LlmsAndUsage::TAB_URL
+
+        expect(body["status"]["state"]).to eq("on")
+        expect(body["checklist"].pluck("complete")).to eq([true, true])
+        expect(items.pluck("value")).to eq([LlmModel.count, 2, 22])
+        expect(items.pluck("url")).to eq(%W[#{tab_url}/models #{tab_url}/logs #{tab_url}/usage])
+        expect(body["checklist"].pluck("url")).to eq(%W[#{tab_url}/models #{tab_url}/settings])
+      end
+
+      it "is for admins only" do
+        expect(summary("llms-and-usage", moderator)).to eq(404)
+        expect(summary("llms-and-usage", user)).to eq(404)
+        expect(summary("llms-and-usage", nil)).to eq(404)
+        expect(AdminFeatureSummaries.moderator_features).not_to include("llms-and-usage")
+      end
+    end
+
     describe "Spam" do
       it "asks for a model, then counts what AI spam detection caught" do
         expect(summary("spam")["status"]["state"]).to eq("needs_setup")
@@ -87,6 +140,12 @@ RSpec.describe "AI feature Overviews" do
 
     it "has no Spam summary" do
       [admin, moderator, user, nil].each { |viewer| expect(summary("spam", viewer)).to eq(404) }
+    end
+
+    it "has no LLMs & usage summary" do
+      [admin, moderator, user, nil].each do |viewer|
+        expect(summary("llms-and-usage", viewer)).to eq(404)
+      end
     end
   end
 end
