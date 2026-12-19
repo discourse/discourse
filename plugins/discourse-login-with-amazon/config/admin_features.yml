@@ -8,3 +8,6 @@ tabs:
   tab:
     id: amazon
     toggle_setting: enable_login_with_amazon
+redirects:
+- from: /admin/features/login-and-security/login-providers/amazon
+  to: /admin/features/login-and-authentication/social-login/amazon

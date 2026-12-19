@@ -17,3 +17,10 @@ features:
     - discourse-gamification
     plugin: discourse-gamification
   - id: settings
+redirects:
+- from: /admin/features/recognition/gamification
+  to: /admin/features/members/gamification
+- from: /admin/features/recognition/gamification/leaderboards
+  to: /admin/features/members/gamification/leaderboards
+- from: /admin/features/recognition/gamification/settings
+  to: /admin/features/members/gamification/settings

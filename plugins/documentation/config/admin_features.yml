@@ -11,3 +11,8 @@ features:
     plugin: discourse-doc-categories
   tabs:
   - id: settings
+redirects:
+- from: /admin/features/organize-and-publish/documentation
+  to: /admin/features/spaces/documentation
+- from: /admin/features/organize-and-publish/documentation/settings
+  to: /admin/features/spaces/documentation/settings

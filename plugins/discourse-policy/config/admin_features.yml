@@ -12,3 +12,8 @@ features:
     toggle_setting: policy_enabled
   tabs:
   - id: settings
+redirects:
+- from: /admin/features/organize-and-publish/policies
+  to: /admin/features/spaces/policies
+- from: /admin/features/organize-and-publish/policies/settings
+  to: /admin/features/spaces/policies/settings

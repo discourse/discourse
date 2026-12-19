@@ -169,6 +169,12 @@ Discourse::Application.routes.draw do
     delete "admin/impersonate" => "admin/impersonate#destroy",
            :constraints => ImpersonatorConstraint.new
 
+    # Old admin URLs (docs, bookmarks) open their pages' new homes.
+    get "/admin/*path",
+        to: AdminRedirects,
+        format: false,
+        constraints: AdminRedirects::Constraint.new
+
     namespace :admin, constraints: StaffConstraint.new do
       get "" => "admin#index"
       get "search" => "search#index"

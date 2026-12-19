@@ -12,3 +12,8 @@ features:
     plugin: boards
   tabs:
   - id: boards
+redirects:
+- from: /admin/features/collaborate/boards
+  to: /admin/features/spaces/boards
+- from: /admin/features/collaborate/boards/boards
+  to: /admin/features/spaces/boards/boards

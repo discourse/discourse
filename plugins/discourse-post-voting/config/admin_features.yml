@@ -12,3 +12,8 @@ features:
     toggle_setting: post_voting_enabled
   tabs:
   - id: settings
+redirects:
+- from: /admin/features/organize-and-publish/post-voting
+  to: /admin/features/spaces/post-voting
+- from: /admin/features/organize-and-publish/post-voting/settings
+  to: /admin/features/spaces/post-voting/settings

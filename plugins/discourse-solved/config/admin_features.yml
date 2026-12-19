@@ -12,3 +12,8 @@ features:
     toggle_setting: solved_enabled
   tabs:
   - id: settings
+redirects:
+- from: /admin/features/organize-and-publish/solved
+  to: /admin/features/spaces/solved
+- from: /admin/features/organize-and-publish/solved/settings
+  to: /admin/features/spaces/solved/settings

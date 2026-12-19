@@ -135,13 +135,15 @@ class ApplicationLayoutPreloader
   end
 
   # Features plugins add to the new admin navigation, for its registry, each
-  # naming the plugin that declares it unless it names one itself.
+  # naming the plugin that declares it unless it names one itself, and the
+  # old admin URLs they redirect (AdminRedirects, keys as declared).
   def admin_features
     plugins = Discourse.plugins_sorted_by_name(enabled_only: false)
     {
       features: plugins.flat_map { declared_admin_features(_1, :features, :item) },
       tabs: plugins.flat_map { declared_admin_features(_1, :tabs, :tab) },
     }.deep_transform_keys { _1.to_s.camelize(:lower) }
+      .merge("redirects" => AdminRedirects.plugin_entries(plugins))
   end
 
   def declared_admin_features(plugin, kind, key)

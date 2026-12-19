@@ -21,3 +21,12 @@ features:
     - blog
     plugin: blog
   - id: settings
+redirects:
+- from: /admin/features/organize-and-publish/blog
+  to: /admin/features/spaces/blog
+- from: /admin/features/organize-and-publish/blog/blogs
+  to: /admin/features/spaces/blog/blogs
+- from: /admin/features/organize-and-publish/blog/themes
+  to: /admin/features/spaces/blog/themes
+- from: /admin/features/organize-and-publish/blog/settings
+  to: /admin/features/spaces/blog/settings

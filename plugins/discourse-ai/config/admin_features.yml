@@ -199,3 +199,16 @@ tabs:
   tab:
     id: ai-search
     ai: true
+redirects:
+- from: /admin/features/member-experience/localization/ai-translation
+  to: /admin/features/site/localization/ai-translation
+- from: /admin/features/member-experience/search/ai-search
+  to: /admin/features/site/search/ai-search
+- from: /admin/features/moderation/posts-triage
+  to: /admin/features/ai/posts-triage
+- from: /admin/features/moderation/posts-triage/settings
+  to: /admin/features/ai/posts-triage/settings
+- from: /admin/features/moderation/review-queue-suggestions
+  to: /admin/features/ai/review-queue-suggestions
+- from: /admin/features/moderation/review-queue-suggestions/settings
+  to: /admin/features/ai/review-queue-suggestions/settings

@@ -11,3 +11,6 @@ tabs:
     route_models:
     - oidc
     toggle_setting: openid_connect_enabled
+redirects:
+- from: /admin/features/login-and-security/login-providers/openid-connect
+  to: /admin/features/login-and-authentication/single-sign-on/openid-connect

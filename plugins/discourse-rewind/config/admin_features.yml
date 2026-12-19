@@ -14,3 +14,8 @@ features:
   tabs:
   - id: settings
     href: /admin/plugins/discourse-rewind
+redirects:
+- from: /admin/features/recognition/rewind
+  to: /admin/features/community/rewind
+- from: /admin/features/recognition/rewind/settings
+  to: /admin/features/community/rewind/settings

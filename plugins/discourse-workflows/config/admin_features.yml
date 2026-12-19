@@ -42,3 +42,20 @@ features:
     - discourse-workflows
     plugin: discourse-workflows
   - id: settings
+redirects:
+- from: /admin/features/collaborate/workflows
+  to: /admin/features/community/workflows
+- from: /admin/features/collaborate/workflows/workflows
+  to: /admin/features/community/workflows/workflows
+- from: /admin/features/collaborate/workflows/executions
+  to: /admin/features/community/workflows/executions
+- from: /admin/features/collaborate/workflows/variables
+  to: /admin/features/community/workflows/variables
+- from: /admin/features/collaborate/workflows/credentials
+  to: /admin/features/community/workflows/credentials
+- from: /admin/features/collaborate/workflows/data-tables
+  to: /admin/features/community/workflows/data-tables
+- from: /admin/features/collaborate/workflows/templates
+  to: /admin/features/community/workflows/templates
+- from: /admin/features/collaborate/workflows/settings
+  to: /admin/features/community/workflows/settings

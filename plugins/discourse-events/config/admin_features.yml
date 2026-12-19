@@ -17,3 +17,10 @@ features:
     route_models:
     - discourse-events
     plugin: discourse-events
+redirects:
+- from: /admin/features/talk-together/events
+  to: /admin/features/spaces/events
+- from: /admin/features/talk-together/events/settings
+  to: /admin/features/spaces/events/settings
+- from: /admin/features/talk-together/events/holidays
+  to: /admin/features/spaces/events/holidays

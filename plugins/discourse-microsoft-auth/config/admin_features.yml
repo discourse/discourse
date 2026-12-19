@@ -8,3 +8,6 @@ tabs:
   tab:
     id: microsoft
     toggle_setting: microsoft_auth_enabled
+redirects:
+- from: /admin/features/login-and-security/login-providers/microsoft
+  to: /admin/features/login-and-authentication/social-login/microsoft

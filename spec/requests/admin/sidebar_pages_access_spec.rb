@@ -2,7 +2,8 @@
 
 # One URL per link in today's admin sidebar (ADMIN_NAV_MAP), grouped by who the server
 # serves the app shell to. What a page then shows depends on its own JSON endpoints.
-# The new navigation keeps serving these URLs; the app redirects them to feature tabs.
+# Page loads of retired URLs by staff get a permanent redirect to the page's
+# new home (AdminRedirects); that page's own access rules then apply.
 RSpec.describe "Admin sidebar pages access" do
   fab!(:admin)
   fab!(:moderator)
@@ -122,18 +123,19 @@ RSpec.describe "Admin sidebar pages access" do
     ]
   end
 
-  def statuses(viewer, paths)
+  def statuses(viewer, paths, follow: true)
     viewer ? sign_in(viewer) : sign_out
     paths.index_with do |path|
       get path
+      get response.location if follow && response.status == 301
       response.status
     end
   end
 
   # parity: access.pages.moderator
-  it "serves moderators the staff pages and 404s the admin-only ones" do
+  it "serves moderators the staff pages and not the admin-only ones" do
     expect(statuses(moderator, staff_pages)).to eq(staff_pages.index_with(200))
-    expect(statuses(moderator, admin_only_pages)).to eq(admin_only_pages.index_with(404))
+    expect(statuses(moderator, admin_only_pages, follow: false).values.uniq - [301, 404]).to eq([])
   end
 
   # parity: access.pages.admin

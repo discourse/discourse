@@ -105,13 +105,14 @@ RSpec.describe ApplicationLayoutPreloader do
           { section: "talk-together", item: { id: "chat", toggle_setting: "chat_enabled" } },
         ],
         tabs: [{ section: "writing", item: "composer", tab: { id: "polls" } }],
+        redirects: [{ from: "/admin/plugins/sample/old", to: "/admin/features/ai/sample" }],
       )
       Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
     end
 
     def admin_features = JSON.parse(preloader.preloaded_data["adminFeatures"])
 
-    it "preloads what plugins declare, camelCased, naming the plugin, for staff" do
+    it "preloads what plugins declare, camelCased (redirects as declared), naming the plugin, for staff" do
       expect(admin_features).to eq(
         "features" => [
           {
@@ -131,6 +132,13 @@ RSpec.describe ApplicationLayoutPreloader do
               "plugin" => "sample-plugin",
               "id" => "polls",
             },
+          },
+        ],
+        "redirects" => [
+          {
+            "from" => "/admin/plugins/sample/old",
+            "to" => "/admin/features/ai/sample",
+            "plugin" => "sample-plugin",
           },
         ],
       )

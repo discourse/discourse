@@ -12,3 +12,8 @@ features:
     toggle_setting: assign_enabled
   tabs:
   - id: settings
+redirects:
+- from: /admin/features/collaborate/assign
+  to: /admin/features/community/assign
+- from: /admin/features/collaborate/assign/settings
+  to: /admin/features/community/assign/settings

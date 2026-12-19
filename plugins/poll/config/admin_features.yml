@@ -8,3 +8,6 @@ tabs:
   tab:
     id: polls
     toggle_setting: poll_enabled
+redirects:
+- from: /admin/features/writing/composer/polls
+  to: /admin/features/community/composer/polls
