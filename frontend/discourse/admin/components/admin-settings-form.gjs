@@ -17,6 +17,8 @@ import SettingDefinitionField from "discourse/components/setting-definition-fiel
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
+import { i18n } from "discourse-i18n";
 
 // Short values keep a compact control; their label and help text still use
 // the card's width. Numbers get room for a unit ("days").
@@ -62,6 +64,8 @@ function toWire(setting, value) {
  * A simple form for site settings: the settings in titled cards. Edits go
  * through the same change tracker as every settings list, so the "Save N
  * changes" banner, confirmations, backfill prompts and the leave guard apply.
+ * Dependent settings follow their parents as you edit: a `hidden` one shows
+ * once its parents allow it, any other says when it won't apply.
  *
  * @param {string[]} names - the settings to show, in order
  * @param {{ heading: string, settings: string[] }[]} [groups] - cards by
@@ -73,6 +77,35 @@ export default class AdminSettingsForm extends Component {
 
   @tracked settings = null;
   formApi = null;
+
+  // Read on render, so dependents follow their parents' unsaved values.
+  isShown = (setting) =>
+    setting.depends_behavior !== "hidden" ||
+    this.adminSiteSettingStore.dependenciesSatisfied(setting);
+
+  dependencyNotice = (setting) => {
+    if (
+      !setting.depends_on?.length ||
+      setting.depends_behavior === "hidden" ||
+      this.adminSiteSettingStore.dependenciesSatisfied(setting)
+    ) {
+      return;
+    }
+    const values = Object.keys(setting.depends_on_values ?? {}).length > 0;
+    return i18n(
+      values
+        ? "admin.site_settings.depends_on_values_notice"
+        : "admin.site_settings.depends_on_notice",
+      {
+        count: setting.depends_on.length,
+        dependencyLinks: setting.depends_on
+          .map(
+            (name, index) => setting.depends_on_humanized_names?.[index] ?? name
+          )
+          .join(", "),
+      }
+    );
+  };
 
   constructor() {
     super(...arguments);
@@ -174,20 +207,30 @@ export default class AdminSettingsForm extends Component {
           >
             <:content>
               {{#each card.settings as |setting|}}
-                <SettingDefinitionField
-                  @definition={{setting.definition}}
-                  @form={{form}}
-                  @format={{formatFor setting}}
-                  @labelFormat={{labelFormatFor setting}}
-                  @name={{fieldName setting}}
-                  @showOptional={{false}}
-                >
-                  {{#if setting.validationMessage}}
-                    <SettingValidationMessage
-                      @message={{setting.validationMessage}}
-                    />
-                  {{/if}}
-                </SettingDefinitionField>
+                {{#if (this.isShown setting)}}
+                  <SettingDefinitionField
+                    @definition={{setting.definition}}
+                    @form={{form}}
+                    @format={{formatFor setting}}
+                    @labelFormat={{labelFormatFor setting}}
+                    @name={{fieldName setting}}
+                    @showOptional={{false}}
+                  >
+                    {{#let (this.dependencyNotice setting) as |notice|}}
+                      {{#if notice}}
+                        <p class="admin-settings-form__depends-on">
+                          {{dIcon "link"}}
+                          {{notice}}
+                        </p>
+                      {{/if}}
+                    {{/let}}
+                    {{#if setting.validationMessage}}
+                      <SettingValidationMessage
+                        @message={{setting.validationMessage}}
+                      />
+                    {{/if}}
+                  </SettingDefinitionField>
+                {{/if}}
               {{/each}}
             </:content>
           </AdminConfigAreaCard>

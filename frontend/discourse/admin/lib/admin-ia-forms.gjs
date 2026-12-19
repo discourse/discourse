@@ -168,6 +168,19 @@ const ADMIN_IA_FORMS = {
     ]),
     group("mobile_footer", ["mobile_footer_navigation_tabs"])
   ),
+  "localization/languages": simpleForm(
+    group("member_languages", [
+      "allowed_user_locales",
+      "set_locale_from_accept_language_header",
+      "support_mixed_text_direction",
+    ]),
+    group("translated_content", [
+      "content_localization_enabled",
+      "content_localization_supported_locales",
+      "content_localization_language_switcher",
+    ]),
+    group("usernames", ["unicode_usernames"])
+  ),
   "mcp-server/settings": simpleForm(
     group("access", [
       "mcp_oauth_dynamic_client_registration",

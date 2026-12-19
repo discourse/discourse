@@ -98,4 +98,54 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
     assert.dom(".dialog-body").includesText("too many");
     assert.dom("input[name='max_likes_per_day']").hasValue("80");
   });
+
+  test("dependent settings follow their parents' unsaved values", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({
+        site_settings: [
+          {
+            setting: "content_localization_enabled",
+            type: "bool",
+            value: "false",
+          },
+          {
+            setting: "content_localization_supported_locales",
+            type: "string",
+            value: "",
+            depends_on: ["content_localization_enabled"],
+            depends_on_humanized_names: ["Content localization enabled"],
+            depends_behavior: "hidden",
+          },
+          {
+            setting: "content_localization_language_switcher",
+            type: "string",
+            value: "",
+            depends_on: ["content_localization_enabled"],
+            depends_on_humanized_names: ["Content localization enabled"],
+          },
+        ].map((setting) => ({ ...setting, humanized_name: setting.setting })),
+      })
+    );
+    const names = [
+      "content_localization_enabled",
+      "content_localization_supported_locales",
+      "content_localization_language_switcher",
+    ];
+
+    await render(<template><AdminSettingsForm @names={{names}} /></template>);
+
+    assert
+      .dom("[data-name='content_localization_supported_locales']")
+      .doesNotExist("hidden until its parent is on");
+    assert
+      .dom(
+        "[data-name='content_localization_language_switcher'] .admin-settings-form__depends-on"
+      )
+      .includesText("Content localization enabled");
+
+    await click("[data-name='content_localization_enabled'] input");
+
+    assert.dom("[data-name='content_localization_supported_locales']").exists();
+    assert.dom(".admin-settings-form__depends-on").doesNotExist();
+  });
 });
