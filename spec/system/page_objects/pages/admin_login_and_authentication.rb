@@ -21,7 +21,10 @@ module PageObjects
       def click_tab(tab)
         feature, tab_id = TABS.fetch(tab)
         page.visit("#{SECTION}/#{feature}") if !page.current_path.include?("/#{feature}")
-        find(".admin-feature-item__tab[data-tab-id='#{tab_id}'] a").click
+        # A feature that is one page has no tabs: it opens on that page.
+        find(".d-page-header")
+        tab_link = ".admin-feature-item__tab[data-tab-id='#{tab_id}'] a"
+        find(tab_link).click if has_css?(tab_link, wait: 0)
         expect_page_to_be_active(tab)
         self
       end
