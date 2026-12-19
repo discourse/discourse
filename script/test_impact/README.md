@@ -71,6 +71,12 @@ recordings. The combined map unions those records so dependencies from
 separately checked out plugins survive the final build. The scan looks for
 plugin paths, literal `requires_plugin` calls, Ruby namespace references and
 reads of a plugin's enable setting. Backend changes follow the whole graph.
+Each consumer contributes its own suite and recorded browser callers.
+For other backend specs the map includes whole-file readers and callers
+that executed a reference to the provider. Non-Ruby references use the
+entire file because recorded line numbers may differ from the source.
+Maps built with older plugin recordings keep all callers of each consumer.
+
 Browser changes follow transitive plugin module imports and stylesheet
 references. Each importing plugin contributes its own browser tests and
 recorded callers of the importing files. A reference inside a test selects

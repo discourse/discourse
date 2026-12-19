@@ -16,6 +16,7 @@ module TestImpact
       end
 
       consumers = Hash.new { |hash, name| hash[name] = Set.new }
+      backend = Hash.new { |hash, name| hash[name] = Set.new }
       browser = Hash.new { |hash, name| hash[name] = Set.new }
       plugins.each do |path|
         directory = File.dirname(path)
@@ -25,13 +26,18 @@ module TestImpact
         Dir.glob(pattern, base: root) do |file|
           next if file.include?("/vendor/") || file.include?("/node_modules/")
           source = File.read(File.join(root, file))
-          references = source.scan(%r{(?:plugins/|requires_plugin\s+["'])([\w-]+)}).flatten
-          source.scan(/\b(\w+)(?=::)|\b(?:SiteSetting|siteSettings)\.(\w+)/) do |namespace, setting|
-            provider = providers[namespace || setting]
-            references << provider if provider
+          references = Set.new
+          source.scan(
+            %r{(?:plugins/|requires_plugin\s+["'])([\w-]+)|\b(\w+)(?=::)|\b(?:SiteSetting|siteSettings)\.(\w+)},
+          ) do |plugin, namespace, setting|
+            provider = plugin || providers[namespace || setting]
+            next if !provider || provider == name
+            references << provider
+            # Only Ruby coverage uses the same line numbers as the source.
+            line = file.end_with?(".rb") ? Regexp.last_match.pre_match.count("\n") + 1 : 0
+            backend[provider] << [file, line]
           end
-          references.uniq.each do |provider|
-            next if provider == name
+          references.each do |provider|
             consumers[provider] << name
             if !file.end_with?(".rb") || file.include?("/spec/system/")
               # A setting or an endpoint can affect its caller without
@@ -46,6 +52,7 @@ module TestImpact
       end
       {
         "plugin_consumers" => consumers.transform_values { |names| names.to_a.sort },
+        "backend_references" => backend.transform_values { |files| files.to_a.sort },
         "browser_references" => browser.transform_values { |files| files.to_a.sort },
       }
     end

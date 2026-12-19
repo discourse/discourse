@@ -57,6 +57,7 @@ module TestImpact
       boot = Hash.new { |h, path| h[path] = Set.new }
       gems = Hash.new { |h, kind| h[kind] = Set.new }
       consumers = Hash.new { |hash, name| hash[name] = Set.new }
+      backend_references = Hash.new { |hash, name| hash[name] = Set.new }
       browser_references = Hash.new { |hash, name| hash[name] = Set.new }
       seconds = Hash.new(0.0)
       indexes = INDEXES.to_h { |kind| [kind, Hash.new { |h, name| h[name] = Set.new }] }
@@ -67,6 +68,13 @@ module TestImpact
             entry = JSON.parse(line)
             if entry["plugin_consumers"]
               entry["plugin_consumers"].each { |name, list| consumers[name].merge(list) }
+              if backend_references && entry["backend_references"]
+                entry["backend_references"].each do |name, paths|
+                  backend_references[name].merge(paths)
+                end
+              else
+                backend_references = nil
+              end
               if browser_references && entry["browser_references"]
                 entry["browser_references"].each do |name, paths|
                   browser_references[name].merge(paths)
@@ -107,6 +115,7 @@ module TestImpact
         "branch" => branch,
         "image" => image,
         "plugin_consumers" => consumers.transform_values { |names| names.to_a.sort },
+        "backend_references" => backend_references&.transform_values { |paths| paths.to_a.sort },
         "browser_references" => browser_references&.transform_values { |paths| paths.to_a.sort },
         "specs" => specs,
         "empty_specs" => empty_specs.except(*specs),
@@ -125,6 +134,10 @@ module TestImpact
     def initialize(data)
       @data = data
       @specs = data["specs"]
+      @backend_references =
+        (data["backend_references"] || {}).transform_values do |paths|
+          paths.group_by { |path, _| path[PLUGIN, 1] }
+        end
       @browser_references = data["browser_references"]
       @consumers = data["plugin_consumers"] || {}
       @files = data["files"]
@@ -234,6 +247,7 @@ module TestImpact
       translate: ->(_path, hunks) { hunks }
     )
       ids = Set.new
+      expanded = Set.new
       specs = Set.new
       unmapped = []
       untested = []
@@ -261,12 +275,11 @@ module TestImpact
           next if NOT_RUN.match?(name)
           next unless (plugin = name[PLUGIN, 1])
           browser = STYLE.match?(name) || JS_SOURCE.match?(name)
+          next unless expanded.add?([plugin, browser])
           if browser && @browser_references
             add_browser_consumers(plugin, ids, specs)
           else
-            dependent_plugins(plugin).each do |consumer|
-              ids.merge(plugin_tests(consumer, browser:))
-            end
+            add_plugin_consumers(plugin, ids, browser:)
           end
         end
 
@@ -460,13 +473,40 @@ module TestImpact
         end
     end
 
-    def dependent_plugins(plugin)
+    def add_plugin_consumers(plugin, ids, browser:)
       seen = Set[plugin]
       pending = [plugin]
       while (name = pending.pop)
-        @consumers.fetch(name, []).each { |consumer| pending << consumer if seen.add?(consumer) }
+        @consumers
+          .fetch(name, [])
+          .each do |consumer|
+            next if consumer == plugin
+            first_visit = seen.add?(consumer)
+            pending << consumer if first_visit
+            references = @backend_references.dig(name, consumer)
+            if browser || !references
+              ids.merge(plugin_tests(consumer, browser:))
+              next
+            end
+
+            # Keep the consumer's own suite and browser coverage. Another
+            # backend spec running unrelated code in the same plugin need
+            # not depend on this integration.
+            if first_visit
+              @owned_tests ||= @specs.each_index.group_by { |id| @specs[id][PLUGIN, 1] }
+              ids.merge(@owned_tests.fetch(consumer, []))
+              ids.merge(plugin_tests(consumer, browser: true))
+            end
+            references.each do |path, line|
+              ids.merge(@indexes["reads"][path] || [])
+              @files
+                .dig(path, "ranges")
+                &.each do |first, last, callers|
+                  ids.merge(callers) if line.zero? || line.between?(first, last)
+                end
+            end
+          end
       end
-      seen.delete(plugin)
     end
 
     # Include foreign specs that executed the plugin even if they never named it.
@@ -484,7 +524,8 @@ module TestImpact
         end
       ids = @plugin_tests[plugin]
       return ids unless browser
-      ids.select do |id|
+      @browser_tests ||= {}
+      @browser_tests[plugin] ||= ids.select do |id|
         QUNIT_TEST.match?(@specs[id]) || @specs[id].match?(%r{(?:\A|/)spec/system/})
       end
     end
