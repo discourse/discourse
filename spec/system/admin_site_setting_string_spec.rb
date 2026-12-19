@@ -7,6 +7,7 @@ describe "Admin site setting string" do
 
   before { sign_in(admin) }
 
+  # parity: all-settings.string.saves-string-setting-ok-button
   it "saves a string setting with the ok button and with the Enter key" do
     settings_page.visit("site_description")
     settings_page.fill_setting("site_description", "A place to talk")
@@ -24,6 +25,7 @@ describe "Admin site setting string" do
     expect(settings_page).to have_overridden_setting("company_name", value: "Acme")
   end
 
+  # parity: all-settings.string.masks-secret-setting-until-reveals
   it "masks a secret setting until the admin reveals it" do
     settings_page.visit("github_client_secret")
     settings_page.fill_setting("github_client_secret", "s3cr3t")

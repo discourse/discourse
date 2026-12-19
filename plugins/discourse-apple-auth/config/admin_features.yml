@@ -1,0 +1,9 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+tabs:
+- section: login-and-authentication
+  item: social-login
+  before: discord
+  tab:
+    id: apple
+    toggle_setting: sign_in_with_apple_enabled

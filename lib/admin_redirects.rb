@@ -1,0 +1,172 @@
+# frozen_string_literal: true
+
+# Old admin URLs and where their pages live now, kept for a long time: docs,
+# bookmarks and customers' own guides link to them. Core lists its URLs in
+# config/admin_redirects.yml, each plugin in the `redirects` of its
+# config/admin_features.yml.
+#
+# An entry has `from` (a path; a `:name` segment matches any one segment),
+# `to` (a path, optionally with a query string; `:name` is replaced by the
+# matched segment) and `note` (why the target is only a next-best match).
+# The visited query string carries over and wins over `to`'s. `filter_words`
+# names query params that become words of the target's `filter` instead
+# (`dependsOn: "depends_on:"` turns `?dependsOn=x` into `filter=depends_on:x`).
+module AdminRedirects
+  CORE_FILE = Rails.root.join("config/admin_redirects.yml")
+
+  # Every entry, core first.
+  def self.entries
+    @entries ||= core_entries + plugin_entries
+  end
+
+  # Plugins' entries, each naming its plugin.
+  def self.plugin_entries(plugins = Discourse.plugins_sorted_by_name(enabled_only: false))
+    plugins.flat_map do |plugin|
+      (plugin.admin_features[:redirects] || []).map do |entry|
+        entry.deep_transform_keys(&:to_s).merge("plugin" => plugin.name)
+      end
+    end
+  end
+
+  def self.core_entries
+    YAML.safe_load_file(CORE_FILE)["redirects"] || []
+  end
+
+  def self.reset!
+    @entries = @exact = @patterns = nil
+  end
+
+  # The URL an old admin path (and its query string) now opens, if any.
+  def self.target_for(path, query_string = nil)
+    entry, params = entry_for(path)
+    build(entry, params, query_string) if entry
+  end
+
+  def self.entry_for(path)
+    path = normalize(path)
+    return exact[path], {} if exact[path]
+    match_pattern(path.split("/"))
+  end
+
+  def self.normalize(path)
+    path = path.to_s
+    path.length > 1 ? path.delete_suffix("/") : path
+  end
+
+  def self.exact
+    @exact ||=
+      entries
+        .reject { _1["from"].include?(":") }
+        .each_with_object({}) { |entry, exact| exact[normalize(entry["from"])] ||= entry }
+  end
+
+  def self.patterns
+    @patterns ||=
+      entries
+        .select { _1["from"].include?(":") }
+        .map { { entry: _1, segments: normalize(_1["from"]).split("/") } }
+  end
+
+  def self.match_pattern(segments)
+    patterns.each do |pattern|
+      params = match(pattern[:segments], segments)
+      return pattern[:entry], params if params
+    end
+    nil
+  end
+
+  def self.match(pattern, segments)
+    return if pattern.length != segments.length
+    pairs = pattern.zip(segments)
+    literal, named = pairs.partition { |expected, _| !expected.start_with?(":") }
+    return if literal.any? { |expected, actual| expected != actual }
+    return if named.any? { |_, actual| actual.blank? }
+    named.to_h { |expected, actual| [expected.delete_prefix(":"), actual] }
+  end
+
+  def self.build(entry, params, query_string)
+    path, target_query = entry["to"].split("?", 2)
+    path = path.split("/").map { |segment| substitute(segment, params) }.join("/")
+    query = Rack::Utils.parse_query(target_query).transform_values { substitute(_1, params) }
+    visited = Rack::Utils.parse_query(query_string)
+
+    words =
+      (entry["filter_words"] || {}).filter_map do |param, prefix|
+        value = visited.delete(param.to_s)
+        "#{prefix}#{value}" if value.present?
+      end
+    query.merge!(visited)
+    query["filter"] = [*words, visited["filter"]].compact.join(" ") if words.any?
+
+    query = query.reject { |_, value| value.blank? }
+    query.empty? ? path : "#{path}?#{Rack::Utils.build_query(query)}"
+  end
+
+  def self.substitute(value, params)
+    params.reduce(value) { |result, (name, actual)| result.gsub(":#{name}", actual) }
+  end
+
+  ALL_SETTINGS = "/admin/all-settings"
+
+  # The new page an old URL now opens, only while that page is the old page's
+  # home: a feature tab that lists its settings in place, or All settings for
+  # the site settings pages. Other feature tabs open today's page, which a
+  # redirect would bounce straight back to; detail pages under tabs are not
+  # served yet, and no tab reads the query a target adds (`?type=`, `?list=`)
+  # yet. The admin search page waits for its own replacement.
+  def self.page_target_for(path, query_string = nil)
+    entry, params = entry_for(path)
+    return if !entry
+    target = build(entry, params, query_string)
+    target_path = target.split("?", 2).first
+    if target_path == ALL_SETTINGS
+      target if entry["from"].start_with?("/admin/site_settings")
+    elsif !entry["to"].include?("?") && renders_in_place?(target_path)
+      target
+    end
+  end
+
+  def self.renders_in_place?(path)
+    item_id, tab_id = path.match(%r{\A/admin/features/[^/]+/([^/]+)/([^/]+)\z})&.captures
+    return false if !tab_id
+    key = "#{item_id}/#{tab_id}"
+    SiteSetting.admin_tab_settings.key?(key) && !settings_page_tabs.include?(key)
+  end
+
+  # Plugin tabs whose own page edits their settings, so they open it instead.
+  def self.settings_page_tabs
+    Discourse
+      .plugins_sorted_by_name(enabled_only: false)
+      .flat_map do |plugin|
+        features = plugin.admin_features
+        tabs =
+          (features[:tabs] || []).map { [_1[:item], _1[:tab]] } +
+            (features[:features] || []).flat_map do |feature|
+              (feature[:tabs] || []).map { [feature.dig(:item, :id), _1] }
+            end
+        tabs.filter_map { |item_id, tab| "#{item_id}/#{tab[:id]}" if tab&.dig(:settings_page) }
+      end
+  end
+
+  # Routes: with the new admin navigation on for them, admins loading an old
+  # URL's page get a permanent redirect to its new home before the app boots.
+  # JSON and XHR requests are left alone, and so is everyone else: moderators
+  # are not served every old page the map lists.
+  class Constraint
+    def matches?(request)
+      (request.get? || request.head?) && !request.xhr? && request.format.html? &&
+        AdminRedirects.page_target_for(request.path_info).present? &&
+        AdminConstraint.new.matches?(request) &&
+        UpcomingChanges.enabled_for_user?(
+          :admin_new_navigation,
+          CurrentUser.lookup_from_env(request.env),
+        )
+    end
+  end
+
+  def self.call(env)
+    request = ActionDispatch::Request.new(env)
+    target = page_target_for(request.path_info, request.query_string)
+    [301, { "Location" => "#{Discourse.base_path}#{target}", "Cache-Control" => "no-cache" }, []]
+  end
+end

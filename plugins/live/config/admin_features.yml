@@ -1,0 +1,31 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+features:
+- section: spaces
+  after: chat
+  item:
+    id: live
+    icon: video
+    current_href: /admin/plugins/live
+    is_new: true
+    plugin: live
+    toggle_setting: live_enabled
+  tabs:
+  - id: overview
+    overview: true
+  - id: live-rooms
+    route: adminPlugins.show.live-rooms
+    route_models:
+    - live
+    plugin: live
+  - id: recordings
+    route: adminPlugins.show.live-recordings
+    route_models:
+    - live
+    plugin: live
+  - id: reports
+    route: adminPlugins.show.live-dashboard
+    route_models:
+    - live
+    plugin: live
+  - id: settings

@@ -150,6 +150,7 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
     );
   });
 
+  // parity: logs.error-logs.link
   test("indexes admin sidebar screens and config tabs while keeping root screens first", function (assert) {
     this.owner.lookup("service:site").set("category_types", [
       { id: "discussion", name: "Discussion" },

@@ -1,0 +1,13 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+features:
+- section: community
+  before: composer
+  item:
+    id: assign
+    icon: user-tag
+    current_href: /admin/plugins/discourse-assign
+    plugin: discourse-assign
+    toggle_setting: assign_enabled
+  tabs:
+  - id: settings

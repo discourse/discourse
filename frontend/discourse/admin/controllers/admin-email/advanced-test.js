@@ -1,40 +1,8 @@
 import Controller from "@ember/controller";
-import { action } from "@ember/object";
-import { ajax } from "discourse/lib/ajax";
-import { popupAjaxError } from "discourse/lib/ajax-error";
+import EmailAdvancedTestState from "discourse/admin/lib/email-advanced-test-state";
 
+// The controller outlives the page, so the pasted email and its result are
+// still there when the admin comes back.
 export default class AdminEmailAdvancedTestController extends Controller {
-  /** @type {string | null} */
-  email = null;
-
-  /** @type {string | null} */
-  text = null;
-
-  /** @type {string | null} */
-  elided = null;
-
-  /** @type {1 | 2 | null} */
-  format = null;
-
-  /** @type {boolean | null} */
-  loading = null;
-
-  @action
-  run() {
-    this.set("loading", true);
-
-    ajax("/admin/email/advanced-test", {
-      type: "POST",
-      data: { email: this.email },
-    })
-      .then((data) => {
-        this.setProperties({
-          text: data.text,
-          elided: data.elided,
-          format: data.format,
-        });
-      })
-      .catch(popupAjaxError)
-      .finally(() => this.set("loading", false));
-  }
+  state = new EmailAdvancedTestState();
 }

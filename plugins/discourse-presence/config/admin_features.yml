@@ -1,0 +1,12 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+features:
+- section: community
+  after: uploads-and-previews
+  item:
+    id: presence
+    icon: signal
+    current_href: /admin/all-settings?filter=presence
+    plugin: discourse-presence
+  tabs:
+  - id: settings

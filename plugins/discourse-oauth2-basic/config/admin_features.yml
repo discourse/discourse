@@ -1,0 +1,15 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+tabs:
+- section: login-and-authentication
+  item: single-sign-on
+  after: discourseconnect
+  tab:
+    id: oauth2
+    route: adminConfig.login.plugin-tab
+    route_models:
+    - oauth2
+    toggle_setting: oauth2_enabled
+redirects:
+- from: /admin/config/login-and-authentication/oauth2
+  to: /admin/features/login-and-authentication/single-sign-on/oauth2

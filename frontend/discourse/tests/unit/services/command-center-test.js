@@ -84,6 +84,32 @@ module("Unit | Service | command-center", function (hooks) {
       .removeKeys((key) => key.includes("command-center-recents"));
   });
 
+  test("enabled follows the setting for a signed-in user", function (assert) {
+    const commandCenter = this.owner.lookup("service:command-center");
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.login_required = true;
+
+    siteSettings.enable_command_center = false;
+    assert.false(commandCenter.enabled, "off when the setting is off");
+
+    siteSettings.enable_command_center = true;
+    assert.true(commandCenter.enabled, "on when the setting is on");
+  });
+
+  test("enabled is off for anonymous users on a login_required site", function (assert) {
+    this.owner.unregister("service:current-user");
+    this.owner.register("service:current-user", null, { instantiate: false });
+    const commandCenter = this.owner.lookup("service:command-center");
+    const siteSettings = this.owner.lookup("service:site-settings");
+    siteSettings.enable_command_center = true;
+
+    siteSettings.login_required = true;
+    assert.false(commandCenter.enabled, "off on a login_required site");
+
+    siteSettings.login_required = false;
+    assert.true(commandCenter.enabled, "on otherwise");
+  });
+
   test("lazily loads runtime bundle and allows anonymous open unless login_required is enabled", async function (assert) {
     const commandCenter = this.owner.lookup("service:command-center");
     const runtime = await commandCenter.loadRuntime();

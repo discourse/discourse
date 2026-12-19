@@ -1,0 +1,9 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+tabs:
+- section: community
+  item: composer
+  after: polls
+  tab:
+    id: templates
+    toggle_setting: discourse_templates_enabled

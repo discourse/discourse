@@ -51,6 +51,7 @@ acceptance("New Group - Authenticated", function (needs) {
     });
   });
 
+  // parity: groups.create.form-validation
   test("Creating a new group", async function (assert) {
     await visit("/g");
     await click(".groups-header-new");
@@ -115,6 +116,7 @@ acceptance("New Group - Authenticated", function (needs) {
       .hasText(i18n("groups.notifications.watching.title"));
   });
 
+  // parity: groups.create.form
   test("Creating a group adds it to site groups", async function (assert) {
     const initialGroupCount = Site.current().groups.length;
 

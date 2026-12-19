@@ -1,6 +1,6 @@
 import Controller from "@ember/controller";
 import { service } from "@ember/service";
-import { DEFAULT_PERIOD } from "discourse/admin/controllers/admin-search-logs/index";
+import { DEFAULT_PERIOD } from "discourse/admin/lib/search-logs";
 import { i18n } from "discourse-i18n";
 
 export default class AdminSearchLogsTermController extends Controller {

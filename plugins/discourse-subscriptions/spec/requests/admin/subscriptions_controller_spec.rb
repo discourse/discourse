@@ -43,6 +43,7 @@ RSpec.describe DiscourseSubscriptions::Admin::SubscriptionsController do
     describe "index" do
       before { SiteSetting.discourse_subscriptions_public_key = "public-key" }
 
+      # parity: plugin-subscriptions.subscriptions.list.json
       it "gets the subscriptions and products" do
         ::Stripe::Subscription
           .expects(:list)
@@ -58,6 +59,7 @@ RSpec.describe DiscourseSubscriptions::Admin::SubscriptionsController do
         expect(subscriptions).to eq("sub_12345")
       end
 
+      # parity: plugin-subscriptions.subscriptions.list.paginate
       it "handles starting at a different point in the set" do
         ::Stripe::Subscription
           .expects(:list)
@@ -79,6 +81,7 @@ RSpec.describe DiscourseSubscriptions::Admin::SubscriptionsController do
 
       before { group.add(user) }
 
+      # parity: plugin-subscriptions.subscriptions.cancel.json
       it "deletes a customer" do
         ::Stripe::Subscription
           .expects(:cancel)
@@ -91,6 +94,7 @@ RSpec.describe DiscourseSubscriptions::Admin::SubscriptionsController do
         }
       end
 
+      # parity: plugin-subscriptions.subscriptions.cancel.removes-group
       it "removes the user from the group" do
         ::Stripe::Subscription
           .expects(:cancel)
@@ -143,6 +147,7 @@ RSpec.describe DiscourseSubscriptions::Admin::SubscriptionsController do
         delete "/s/admin/subscriptions/sub_12345.json", params: { refund: "false" }
       end
 
+      # parity: plugin-subscriptions.subscriptions.cancel.refund
       it "refunds if params[:refund] present" do
         ::Stripe::Subscription
           .expects(:cancel)

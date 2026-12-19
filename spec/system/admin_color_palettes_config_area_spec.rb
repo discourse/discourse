@@ -73,6 +73,7 @@ describe "Admin Color Palettes Config Area Page" do
 
   before { sign_in(admin) }
 
+  # parity: color-palettes.create
   it "can create new color palettes" do
     config_area.visit
 
@@ -83,6 +84,7 @@ describe "Admin Color Palettes Config Area Page" do
     expect(page).to have_current_path(%r{/admin/config/colors/\d+})
   end
 
+  # parity: color-palettes.create.from-custom
   it "can create new color palette from custom palette" do
     config_area.visit
 
@@ -98,6 +100,7 @@ describe "Admin Color Palettes Config Area Page" do
   end
 
   describe "filtering" do
+    # parity: color-palettes.list.filter
     it "shows filters, finds palettes by text and reports an empty search" do
       config_area.visit
 
@@ -117,6 +120,7 @@ describe "Admin Color Palettes Config Area Page" do
       expect(page).to have_css("button", text: I18n.t("js.filter_controls.reset"))
     end
 
+    # parity: color-palettes.list.type-filter
     it "can filter by type" do
       config_area.visit
 
@@ -130,6 +134,7 @@ describe "Admin Color Palettes Config Area Page" do
   end
 
   describe "color palette list items" do
+    # parity: color-palettes.list.user-selectable
     it "shows palette details and lets an admin make a palette user selectable" do
       config_area.visit
 
@@ -159,6 +164,7 @@ describe "Admin Color Palettes Config Area Page" do
       end
     end
 
+    # parity: color-palettes.list.theme-default
     it "can set as light and dark default for theme" do
       config_area.visit
 
@@ -191,6 +197,7 @@ describe "Admin Color Palettes Config Area Page" do
   end
 
   describe "live preview functionality" do
+    # parity: color-palettes.list.live-preview-toast
     it "does not show toast when live preview is available" do
       admin.user_option.update!(
         theme_ids: [Theme.find_default.id],
@@ -209,6 +216,7 @@ describe "Admin Color Palettes Config Area Page" do
       expect(page).to have_no_css(".fk-d-default-toast.-success")
     end
 
+    # parity: color-palettes.list.live-preview-toast
     it "shows toast when admin cannot see live preview" do
       custom_scheme = Fabricate(:color_scheme, name: "Custom Scheme", user_selectable: true)
       admin.user_option.update!(
@@ -257,6 +265,7 @@ describe "Admin Color Palettes Config Area Page" do
       )
     end
 
+    # parity: color-palettes.list.sort
     it "sorts schemes in order: selectable, custom, current default theme, alphabetical for horizon theme" do
       SiteSetting.default_theme_id = Theme.horizon_theme.id
       config_area.visit
@@ -282,6 +291,7 @@ describe "Admin Color Palettes Config Area Page" do
       )
     end
 
+    # parity: color-palettes.list.sort
     it "sorts schemes in order: selectable, custom, current default theme, alphabetical for foundation theme" do
       SiteSetting.default_theme_id = Theme.foundation_theme.id
       config_area.visit

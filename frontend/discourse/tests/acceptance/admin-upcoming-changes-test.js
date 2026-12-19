@@ -66,6 +66,7 @@ acceptance("Admin - Upcoming Changes - URL filters", function (needs) {
     );
   });
 
+  // parity: upcoming-changes.filters-updated-state-after-toggle
   test("filters by the updated state after a toggle", async function (assert) {
     await visit("/admin/config/upcoming-changes");
     await click(
@@ -78,6 +79,7 @@ acceptance("Admin - Upcoming Changes - URL filters", function (needs) {
       .doesNotExist();
   });
 
+  // parity: upcoming-changes.preserves-legacy-changenamesfilter-parameter
   test("preserves the legacy changeNamesFilter parameter", async function (assert) {
     await visit(
       "/admin/config/upcoming-changes?changeNamesFilter=alpha_composer,beta_sidebar"
@@ -95,6 +97,7 @@ acceptance("Admin - Upcoming Changes - URL filters", function (needs) {
     );
   });
 
+  // parity: upcoming-changes.re-seeds-filters-same-route
   test("re-seeds filters on a same-route transition", async function (assert) {
     await visit(
       "/admin/config/upcoming-changes?changeNamesFilter=alpha_composer"
@@ -108,6 +111,7 @@ acceptance("Admin - Upcoming Changes - URL filters", function (needs) {
       .exists();
   });
 
+  // parity: upcoming-changes.reset-removes-every-owned-parameter
   test("reset removes every owned parameter", async function (assert) {
     await visit(
       "/admin/config/upcoming-changes?changeNamesFilter=beta&status=beta&type=feature&impactRole=all_members&enabled=enabled"
@@ -170,6 +174,7 @@ acceptance("Admin - Upcoming Changes - Site settings", function (needs) {
     });
   });
 
+  // parity: upcoming-changes.refreshes-dependent-site-settings-after
   test("refreshes dependent site settings after toggling a rollout", async function (assert) {
     const settingsPath = "/admin/site_settings";
     const upcomingChangesPath = "/admin/config/upcoming-changes";
@@ -246,6 +251,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
     );
   }
 
+  // parity: upcoming-changes.sorts-most-recent-status-change
   test("sorts by most recent status change by default", async function (assert) {
     await visit("/admin/config/upcoming-changes");
 
@@ -258,6 +264,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
     ]);
   });
 
+  // parity: upcoming-changes.sorts-status-name-keeping-choice
   test("sorts by status and name, keeping the choice in the URL", async function (assert) {
     await visit("/admin/config/upcoming-changes");
 
@@ -288,6 +295,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
     assert.strictEqual(currentURL(), "/admin/config/upcoming-changes");
   });
 
+  // parity: upcoming-changes.keeps-sort-filters-reset
   test("keeps the sort when filters are reset", async function (assert) {
     await visit("/admin/config/upcoming-changes?sort=status&status=beta");
 
@@ -302,6 +310,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
     assert.strictEqual(rowOrder()[0], "stable_middle");
   });
 
+  // parity: upcoming-changes.keeps-filters-url-sort-changes
   test("keeps filters from the URL when the sort changes", async function (assert) {
     await visit("/admin/config/upcoming-changes?status=beta");
 
@@ -315,6 +324,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
     assert.deepEqual(rowOrder(), ["beta_old"]);
   });
 
+  // parity: upcoming-changes.keeps-selected-filters-sort-changes
   test("keeps selected filters when the sort changes", async function (assert) {
     await visit("/admin/config/upcoming-changes");
     await fillIn(".d-filter-controls__dropdown--status", "beta");
@@ -329,6 +339,7 @@ acceptance("Admin - Upcoming Changes - Sorting", function (needs) {
     assert.deepEqual(rowOrder(), ["beta_old"]);
   });
 
+  // parity: upcoming-changes.keeps-sort-filter-changes
   test("keeps the sort when a filter changes", async function (assert) {
     await visit("/admin/config/upcoming-changes?sort=name");
 

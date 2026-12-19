@@ -1,0 +1,13 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+features:
+- section: spaces
+  after: boards
+  item:
+    id: topic-voting
+    icon: check-to-slot
+    current_href: /admin/plugins/discourse-topic-voting
+    plugin: discourse-topic-voting
+    toggle_setting: topic_voting_enabled
+  tabs:
+  - id: settings

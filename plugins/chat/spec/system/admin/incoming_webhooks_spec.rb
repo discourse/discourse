@@ -13,6 +13,7 @@ describe "Admin Chat Incoming Webhooks" do
     sign_in(current_user)
   end
 
+  # parity: plugin-chat.incoming-webhooks.filters-channels-title-creates-webhook
   it "filters channels by title and creates a webhook for the selected channel" do
     # The chooser only shows the filter when it has at least ten options.
     other_channel = Fabricate(:chat_channel, chatable: chat_channel_1.chatable)
@@ -49,6 +50,7 @@ describe "Admin Chat Incoming Webhooks" do
     fab!(:webhook_1, :incoming_chat_webhook)
     fab!(:webhook_2, :incoming_chat_webhook)
 
+    # parity: plugin-chat.incoming-webhooks.lists-existing-webhooks-saves-edits
     it "lists existing webhooks and saves edits to a webhook" do
       admin_incoming_webhooks_page.visit
       expect(page).to have_content(webhook_1.name)
@@ -68,6 +70,7 @@ describe "Admin Chat Incoming Webhooks" do
       expect(page).to have_content("Wow so cool")
     end
 
+    # parity: plugin-chat.incoming-webhooks.delete-existing-incoming-webhook
     it "can delete an existing incoming webhook" do
       admin_incoming_webhooks_page.visit
       admin_incoming_webhooks_page

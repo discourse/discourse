@@ -1,6 +1,16 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            zendesk:
+              name: Zendesk
+              description: Turn topics into support tickets and keep them in sync.
+          tabs:
+            zendesk:
+              settings:
+                name: Settings
       site_settings:
         categories:
           discourse_zendesk: "Discourse Zendesk"

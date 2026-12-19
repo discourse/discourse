@@ -7,6 +7,8 @@ import { i18n } from "discourse-i18n";
 acceptance("Admin - API keys index", function (needs) {
   needs.user({ admin: true });
 
+  // parity: api-keys.list.default-filter-in-url
+  // parity: api-keys.sort-in-url
   test("a deep-linked site default filter survives pagination and sorting until cleared", async function (assert) {
     let query;
     pretender.get("/admin/api/keys", ({ queryParams }) => {
@@ -68,6 +70,7 @@ acceptance("Admin - API keys index", function (needs) {
       .includesText("Custom IP key", "shows unfiltered results");
   });
 
+  // parity: api-keys.revoke.reloads-filtered
   test("revoking a key reloads the first page of the site default filter", async function (assert) {
     const key = { scope_mode: "global", truncated_key: "abcd" };
     let keys = [

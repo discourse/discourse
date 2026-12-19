@@ -13,6 +13,8 @@ describe "Admin Customize Emoji Page" do
     sign_in(current_user)
   end
 
+  # parity: emoji.happy-path
+  # parity: emoji.delete
   it "lists custom emojis and lets the admin delete one" do
     emojis_page.visit_page
     expect(emojis_page).to have_emoji_listed("joffrey_facepalm")
@@ -22,6 +24,7 @@ describe "Admin Customize Emoji Page" do
     expect(emojis_page).to have_no_emoji_listed("joffrey_facepalm")
   end
 
+  # parity: emoji.settings.page
   it "can see emoji site settings" do
     emojis_page.visit_page
     emojis_page.click_tab("settings")

@@ -36,13 +36,19 @@ blog:
     default: "3"
     disallowed_groups: "0"
     refresh: true
+    admin_tab: blog/settings
+    admin_level: common
   blog_editor_groups:
     type: group_list
     default: "3"
     disallowed_groups: "0"
     refresh: true
+    admin_tab: blog/settings
+    admin_level: common
   blog_publisher_groups:
     type: group_list
     default: "3"
     disallowed_groups: "0"
     refresh: true
+    admin_tab: blog/settings
+    admin_level: common

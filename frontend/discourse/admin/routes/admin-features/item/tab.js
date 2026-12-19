@@ -1,0 +1,59 @@
+import { action } from "@ember/object";
+import { service } from "@ember/service";
+import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
+import { tabSettings } from "discourse/admin/lib/admin-ia-registry";
+import DiscourseRoute from "discourse/routes/discourse";
+
+export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
+  @service router;
+  @service siteSettingChangeTracker;
+
+  model(params) {
+    const { section, item } = this.modelFor("adminFeatures.item") ?? {};
+    const tab = item?.tabs.find((t) => t.id === params.tab_id);
+    if (!tab) {
+      return null;
+    }
+
+    return {
+      key: `${item.id}/${tab.id}`,
+      section,
+      item,
+      tab,
+      settings: tabSettings(item, tab),
+    };
+  }
+
+  // A single-tab feature is one page, named by the feature.
+  titleToken() {
+    const { item, tab } = this.currentModel ?? {};
+    return item?.tabs.length > 1 ? tab.name : null;
+  }
+
+  // Leaving a tab with unsaved settings asks first.
+  @action
+  async willTransition(transition) {
+    if (this.siteSettingChangeTracker.hasUnsavedChanges) {
+      transition.abort();
+      if (this.siteSettingChangeTracker.isSaving) {
+        return;
+      }
+
+      await this.siteSettingChangeTracker.confirmTransition();
+
+      transition.retry();
+    }
+  }
+
+  // A tab whose page is elsewhere (a link to its URL) opens it.
+  afterModel(model) {
+    if (!model) {
+      this.router.replaceWith("adminFeatures.item.index");
+    } else if (opensElsewhere(model.item, model.tab) && model.tab.route) {
+      this.router.replaceWith(
+        model.tab.route,
+        ...(model.tab.routeModels ?? [])
+      );
+    }
+  }
+}

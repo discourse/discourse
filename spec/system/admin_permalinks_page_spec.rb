@@ -9,6 +9,7 @@ describe "Admin Permalinks Page" do
 
   before { sign_in(admin) }
 
+  # parity: permalinks.happy-path
   it "allows admin to create, edit, and destroy permalink" do
     admin_permalinks_page.visit
     expect(admin_permalinks_page).to have_no_filter
@@ -37,6 +38,7 @@ describe "Admin Permalinks Page" do
     expect(admin_permalinks_page).to have_no_permalinks
   end
 
+  # parity: permalinks.settings.page
   it "allows admin to go to permalink settings page" do
     admin_permalinks_page.visit
     admin_permalinks_page.click_tab("settings")

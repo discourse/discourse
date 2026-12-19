@@ -18,10 +18,11 @@ export default class AdminReportsShowRoute extends DiscourseRoute {
       return;
     }
 
+    const from = transition.from?.name;
     this.backLink =
-      transition.from?.name === "admin.dashboard"
+      from === "admin.dashboard" || from === "adminDashboard"
         ? {
-            route: "admin.dashboard",
+            route: from,
             query: transition.from.queryParams,
             label: "admin.reports.back_to_dashboard",
           }

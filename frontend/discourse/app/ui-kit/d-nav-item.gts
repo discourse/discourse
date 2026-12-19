@@ -31,7 +31,7 @@ interface DNavItemSignature {
 
     /**
      * Whether the item is active: a boolean, or a space-separated list of the route
-     * names it is active for.
+     * names it is active for. A `@path` item is active only when this is `true`.
      */
     currentWhen?: boolean | string;
 
@@ -59,7 +59,7 @@ export default class DNavItem extends Component<DNavItemSignature> {
 
   get active() {
     if (!this.args.route) {
-      return;
+      return this.args.currentWhen === true;
     }
 
     const { currentRoute } = this.router;
@@ -137,7 +137,11 @@ export default class DNavItem extends Component<DNavItemSignature> {
           @route={{@route}}
         >{{this.contents}}</LinkTo>
       {{else}}
-        <a data-auto-route="true" href={{getURL @path}}>{{this.contents}}</a>
+        <a
+          class={{if this.active "active"}}
+          data-auto-route="true"
+          href={{getURL @path}}
+        >{{this.contents}}</a>
       {{/if}}
     </li>
   </template>

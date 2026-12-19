@@ -1,0 +1,15 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+tabs:
+- section: login-and-authentication
+  item: single-sign-on
+  after: oauth2
+  tab:
+    id: openid-connect
+    route: adminConfig.login.plugin-tab
+    route_models:
+    - oidc
+    toggle_setting: openid_connect_enabled
+redirects:
+- from: /admin/config/login-and-authentication/oidc
+  to: /admin/features/login-and-authentication/single-sign-on/openid-connect

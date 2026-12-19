@@ -1,0 +1,12 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+features:
+- section: spaces
+  after: blog
+  item:
+    id: documentation
+    icon: book
+    current_href: /admin/plugins/discourse-doc-categories
+    plugin: discourse-doc-categories
+  tabs:
+  - id: settings

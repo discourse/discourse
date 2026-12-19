@@ -79,10 +79,12 @@ export default class AdminFilteredSiteSettings extends Component {
 
   <template>
     <PluginOutlet @name="admin-config-area-filtered-site-settings">
-      <AdminSiteSettingsFilterControls
-        @initialFilter={{@initialFilter}}
-        @onChangeFilter={{this.filterChanged}}
-      />
+      {{#unless @hideFilter}}
+        <AdminSiteSettingsFilterControls
+          @initialFilter={{@initialFilter}}
+          @onChangeFilter={{this.filterChanged}}
+        />
+      {{/unless}}
 
       <DConditionalLoadingSpinner @condition={{this.loading}}>
         <section class="admin-filtered-site-settings form-horizontal settings">

@@ -393,6 +393,7 @@ RSpec.describe DiscourseAi::Admin::AiSpamController do
         expect(json["stats"]).to be_present
       end
 
+      # parity: plugin-ai.spam.stats.api
       it "return proper settings when spam detection is enabled" do
         SiteSetting.ai_spam_detection_enabled = true
 

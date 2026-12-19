@@ -1,4 +1,4 @@
-import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
+import AdminPageBreadcrumbs from "discourse/admin/components/admin-page-breadcrumbs";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
@@ -9,10 +9,10 @@ export default <template>
     @titleLabel={{i18n "admin.config.content.title"}}
   >
     <:breadcrumbs>
-      <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-      <DBreadcrumbsItem
+      <AdminPageBreadcrumbs
         @label={{i18n "admin.config.content.title"}}
         @path="/admin/config/content"
+        @route="adminConfig.content"
       />
     </:breadcrumbs>
     <:tabs>

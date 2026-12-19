@@ -475,6 +475,27 @@ export default function () {
     );
 
     this.route("adminMenu", { path: "/menu", resetNamespace: true });
+    this.route("adminAllSettings", {
+      path: "/all-settings",
+      resetNamespace: true,
+    });
+    this.route("adminHistory", { path: "/history", resetNamespace: true });
+    this.route("adminRecentChanges", {
+      path: "/recent-changes",
+      resetNamespace: true,
+    });
+    this.route("adminDashboard", { path: "/dashboard", resetNamespace: true });
+
+    this.route(
+      "adminFeatures",
+      { path: "/features", resetNamespace: true },
+      function () {
+        this.route("section", { path: "/:section_id" });
+        this.route("item", { path: "/:section_id/:item_id" }, function () {
+          this.route("tab", { path: "/:tab_id" });
+        });
+      }
+    );
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {

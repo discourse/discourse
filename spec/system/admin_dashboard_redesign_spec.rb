@@ -9,6 +9,7 @@ describe "Admin Dashboard Redesign" do
 
   before { sign_in(current_user) }
 
+  # parity: dashboard.user-use-preset-range-select
   it "allows a user to use a preset range or select a custom range",
      time: Time.utc(2026, 5, 26, 12, 0, 0) do
     dashboard.visit
@@ -36,6 +37,7 @@ describe "Admin Dashboard Redesign" do
     expect(dashboard).to have_active_period("last_6_months")
   end
 
+  # parity: dashboard.return-dashboard-after-viewing-report
   it "lets admins return to the dashboard after viewing a report" do
     admin_report.visit_default_dashboard_report
 

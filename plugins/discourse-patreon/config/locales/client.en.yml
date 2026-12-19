@@ -1,6 +1,18 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            patreon:
+              name: Patreon
+              description: Sync patrons into groups so supporters get access.
+          tabs:
+            patreon:
+              filters:
+                name: Filters
+              settings:
+                name: Settings
       site_settings:
         categories:
           discourse_patreon: "Discourse Patreon"

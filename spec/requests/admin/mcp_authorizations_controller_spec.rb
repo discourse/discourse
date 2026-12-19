@@ -12,6 +12,7 @@ describe Admin::McpAuthorizationsController do
   end
 
   describe "#index" do
+    # parity: mcp.authorizations.list.json
     it "returns the effective authorization status" do
       McpGroupScope.create!(group: group, scope: "mcp:profile:read")
       client = create_client(client_id: "admin-authorizations-spec-client")

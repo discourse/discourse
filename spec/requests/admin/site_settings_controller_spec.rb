@@ -175,6 +175,7 @@ RSpec.describe Admin::SiteSettingsController do
         expect(response.status).to eq(404)
       end
 
+      # parity: user-defaults.backfill.user-count
       it "returns the affected user count for a default-category change" do
         category_id = Fabricate(:category).id
 
@@ -532,6 +533,7 @@ RSpec.describe Admin::SiteSettingsController do
         fab!(:user1, :user)
         fab!(:user2, :user)
 
+        # parity: user-defaults.backfill.update-existing
         it "updates every existing user option" do
           SiteSetting.default_email_in_reply_to = true
 
@@ -548,6 +550,7 @@ RSpec.describe Admin::SiteSettingsController do
           expect(user2.user_option.email_in_reply_to).to eq(false)
         end
 
+        # parity: user-defaults.backfill.skip-existing
         it "does not update existing user options" do
           expect {
             put "/admin/site_settings/default_email_in_reply_to.json",

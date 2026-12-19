@@ -10,6 +10,7 @@ acceptance("Admin - Site Texts", function (needs) {
     default_locale: "en",
   });
 
+  // parity: site-texts.search.key
   test("search for a key", async function (assert) {
     await visit("/admin/customize/site_texts");
 
@@ -41,6 +42,7 @@ acceptance("Admin - Site Texts", function (needs) {
     );
   });
 
+  // parity: site-texts.edit-revert
   test("edit and revert a site text by key", async function (assert) {
     await visit("/admin/customize/site_texts/site.test?locale=en");
 
@@ -66,6 +68,7 @@ acceptance("Admin - Site Texts", function (needs) {
     assert.dom(".revert-site-text").doesNotExist();
   });
 
+  // parity: site-texts.edit.preview
   test("keeps preview tabs above the text and Edit beside it", async function (assert) {
     pretender.get("/admin/customize/site_texts", () =>
       response({
@@ -127,6 +130,7 @@ acceptance("Admin - Site Texts", function (needs) {
     );
   });
 
+  // parity: site-texts.edit.save-disabled
   test("save button disabled state", async function (assert) {
     await visit("/admin/customize/site_texts");
 
@@ -177,6 +181,7 @@ acceptance("Admin - Site Texts - baseline", function (needs) {
     });
   });
 
+  // parity: site-texts.edit.theme-placeholders
   test("theme locale-file runtime arguments do not show invalid placeholder warnings", async function (assert) {
     const id = "js.theme_translations.7.greeting";
     pretender.get(`/admin/customize/site_texts/${id}`, () =>
@@ -199,6 +204,7 @@ acceptance("Admin - Site Texts - baseline", function (needs) {
     assert.dom(".save-changes").isEnabled();
   });
 
+  // parity: site-texts.edit.outdated-dismiss
   test("acknowledging an unknown baseline preserves the customized text", async function (assert) {
     pretender.get("/admin/customize/site_texts/sample.legacy", () =>
       response({
@@ -224,6 +230,7 @@ acceptance("Admin - Site Texts - baseline", function (needs) {
     assert.dom(".site-text-value").hasValue("Custom text");
   });
 
+  // parity: site-texts.edit.revert-invalid
   test("reverting invalid text clears its warning and restores the default preview", async function (assert) {
     const siteText = {
       id: "sample.invalid",
@@ -266,6 +273,7 @@ acceptance("Admin - Site Texts - baseline", function (needs) {
       .hasValue("Original text", "the editor uses the default");
   });
 
+  // parity: site-texts.filter.reset-hidden
   test("can reset an active filter hidden for the selected language", async function (assert) {
     await visit("/admin/customize/site_texts?q=sample&untranslated=true");
     assert
@@ -284,6 +292,7 @@ acceptance("Admin - Site Texts - baseline", function (needs) {
       .hasValue("sample", "reset preserves search");
   });
 
+  // parity: site-texts.filter.combined
   test("shows distinct statuses and preserves combined filters when resetting", async function (assert) {
     await visit("/admin/customize/site_texts?q=sample");
     assert

@@ -1,6 +1,13 @@
 import { click, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+
+function breadcrumbLabels() {
+  return [...document.querySelectorAll(".d-breadcrumbs__item")].map((item) =>
+    item.textContent.trim()
+  );
+}
 
 acceptance("Admin - Plugins", function (needs) {
   needs.user();
@@ -73,6 +80,8 @@ acceptance("Admin - Plugins", function (needs) {
     );
   });
 
+  // parity: plugins.list
+  // parity: plugins.toggle
   test("shows plugin list and can toggle state", async function (assert) {
     await visit("/admin/plugins");
 
@@ -108,6 +117,7 @@ acceptance("Admin - Plugins", function (needs) {
       .hasAria("checked", "false", "displays the plugin as enabled");
   });
 
+  // parity: plugins.show.settings.horizontal
   test("renders horizontal FormKit rows for a plugin that opts in", async function (assert) {
     await visit("/admin/plugins/horizontal-test-plugin/settings");
 
@@ -116,11 +126,95 @@ acceptance("Admin - Plugins", function (needs) {
       .exists("renders the setting in a horizontal FormKit row");
   });
 
+  // parity: plugins.show.settings
+  test("a plugin's settings page has the plugin's breadcrumbs", async function (assert) {
+    await visit("/admin/plugins/some-test-plugin/settings");
+
+    assert.deepEqual(breadcrumbLabels(), [
+      "Admin",
+      "Plugins",
+      "Some test plugin",
+      "Settings",
+    ]);
+  });
+
   test("renders the standard layout for a plugin using the default", async function (assert) {
     await visit("/admin/plugins/some-test-plugin/settings");
 
     assert
       .dom('[data-setting="test_plugin_text"] .setting-label')
       .exists("renders the setting in the standard layout");
+  });
+});
+
+acceptance("Admin - Plugins - new navigation", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ admin_new_navigation: true });
+
+  needs.hooks.beforeEach(() =>
+    addAdminFeature({
+      section: "spaces",
+      after: "discussion",
+      item: {
+        id: "chat",
+        name: "Chat",
+        icon: "comment",
+        plugin: "chat",
+        toggleSetting: "chat_enabled",
+      },
+      tabs: [{ id: "settings", name: "Settings", settings: ["chat_enabled"] }],
+    })
+  );
+
+  needs.pretender((server, helper) => {
+    server.get("/admin/features/registry.json", () =>
+      helper.response({
+        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminTabSettings: {},
+      })
+    );
+    server.get("/admin/plugins/chat.json", () =>
+      helper.response({
+        id: "chat",
+        name: "chat",
+        humanized_name: "Chat",
+        has_settings: true,
+      })
+    );
+    server.get("/admin/config/site_settings.json", () =>
+      helper.response({
+        site_settings: [
+          {
+            setting: "chat_enabled",
+            description: "Enable chat",
+            type: "bool",
+            value: "true",
+            default: "true",
+            category: "plugins",
+          },
+        ],
+      })
+    );
+  });
+
+  test("a plugin's settings open in its feature, without a filter", async function (assert) {
+    await visit("/admin/plugins/chat/settings");
+
+    assert.dom(".admin-feature-item[data-feature-id='chat']").exists();
+    assert.dom(".admin-feature-item .d-page-header__title").hasText("Chat");
+    assert.dom('[data-setting="chat_enabled"]').exists();
+    assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
+  });
+
+  test("a plugin page in a feature has the feature's breadcrumbs once", async function (assert) {
+    await visit("/admin/plugins/chat/settings");
+
+    assert.deepEqual(breadcrumbLabels(), [
+      "Admin",
+      "Community",
+      "Spaces",
+      "Chat",
+      "Settings",
+    ]);
   });
 });

@@ -30,6 +30,7 @@ describe "Admin Onboarding Banner" do
   end
 
   describe "banner visibility" do
+    # parity: onboarding-banner.show
     it "shows all three steps to the admin and lets them dismiss the banner early" do
       visit("/")
       expect(banner).to be_visible
@@ -58,6 +59,7 @@ describe "Admin Onboarding Banner" do
       )
     end
 
+    # parity: onboarding-banner.create-category
     it "only completes the step after the admin saves a new category" do
       visit("/")
       expect(banner.step_not_completed?("create_category")).to eq(true)
@@ -79,6 +81,7 @@ describe "Admin Onboarding Banner" do
       expect(banner.step_completed?("create_category")).to eq(true)
     end
 
+    # parity: onboarding-banner.create-category
     it "stays open when an existing category is edited" do
       category_page.visit_general(general_category)
       category_form.field("name").fill_in("General chat")
@@ -92,6 +95,7 @@ describe "Admin Onboarding Banner" do
   end
 
   describe "invite step" do
+    # parity: onboarding-banner.invite
     it "completes the invite step for an invite created from the invites page" do
       Fabricate(:invite, invited_by: admin, email: "existing@example.com") # avoid the empty state
 
@@ -115,6 +119,7 @@ describe "Admin Onboarding Banner" do
       )
     end
 
+    # parity: onboarding-banner.select-theme
     it "docks to the bottom edge on a narrow viewport, leaving the preview visible" do
       admin.update!(uploaded_avatar: Fabricate(:image_upload, width: 100, height: 100))
       visit("/")
@@ -134,6 +139,7 @@ describe "Admin Onboarding Banner" do
       expect(dimensions[:panel_top]).to be > dimensions[:viewport_height] * 0.25
     end
 
+    # parity: onboarding-banner.select-theme
     it "keeps a custom default theme rendered until another theme is chosen" do
       custom_theme = Fabricate(:theme)
       custom_theme.set_default!
@@ -153,6 +159,7 @@ describe "Admin Onboarding Banner" do
       expect(design_wizard_panel).to have_selected_theme(Theme.horizon_theme)
     end
 
+    # parity: onboarding-banner.select-theme
     it "leaves canceled theme and invite steps incomplete and completes the invite step on save" do
       visit("/")
       expect(banner.step_not_completed?("select_theme")).to eq(true)
@@ -191,6 +198,7 @@ describe "Admin Onboarding Banner" do
       expect(banner.step_completed?("invite_collaborators")).to eq(true)
     end
 
+    # parity: onboarding-banner.select-theme.palettes
     it "saves a light only site" do
       dark_only_palette
       visit("/")
@@ -218,6 +226,7 @@ describe "Admin Onboarding Banner" do
       expect(theme.dark_color_scheme_id).to be_nil
     end
 
+    # parity: onboarding-banner.select-theme.palettes
     it "saves the dark palette for both modes on a dark only site" do
       visit("/")
       banner.click_step_action("select_theme")
@@ -235,6 +244,7 @@ describe "Admin Onboarding Banner" do
       expect(theme.dark_color_scheme.base_scheme_id).to eq(dracula_id)
     end
 
+    # parity: onboarding-banner.select-theme.palettes
     it "saves both palettes of the pair picked for light and dark" do
       dark_only_palette
       visit("/")
@@ -258,6 +268,7 @@ describe "Admin Onboarding Banner" do
       )
     end
 
+    # parity: onboarding-banner.select-theme.palettes
     it "offers palettes admins created only in the mode their colors suit" do
       night =
         ColorScheme.create_from_base(
@@ -287,6 +298,7 @@ describe "Admin Onboarding Banner" do
       expect(Theme.find_default.dark_color_scheme_id).to eq(night.id)
     end
 
+    # parity: onboarding-banner.select-theme.palettes
     it "keeps palettes members can switch between" do
       horizon = Theme.horizon_theme
       horizon.set_default!
@@ -302,6 +314,7 @@ describe "Admin Onboarding Banner" do
       expect(ColorScheme.where(theme_id: horizon.id).pluck(:user_selectable)).to all(eq(true))
     end
 
+    # parity: onboarding-banner.select-theme
     it "previews and applies the design choices and marks step complete" do
       SiteSetting.desktop_category_page_style = "categories_and_latest_topics"
       visit("/")
@@ -346,6 +359,7 @@ describe "Admin Onboarding Banner" do
     end
   end
 
+  # parity: onboarding-banner.checklist-only
   it "only shows the checklist, even when agents can use the setup guide" do
     SiteSetting.mcp_server_enabled = true
     McpPrimitive.create!(kind: "tool", identifier: "discourse_get_setup_guide", enabled: true)
@@ -369,6 +383,7 @@ describe "Admin Onboarding Banner" do
       )
     end
 
+    # parity: onboarding-banner.external-completion
     it "ticks a step the admin's AI agent completes while the banner is open" do
       visit("/")
       expect(banner.step_not_completed?("create_category")).to eq(true)
@@ -379,6 +394,7 @@ describe "Admin Onboarding Banner" do
       expect(banner.step_not_completed?("invite_collaborators")).to eq(true)
     end
 
+    # parity: onboarding-banner.external-completion
     it "finishes onboarding when the agent completes the last step" do
       log_steps("select_theme", "invite_collaborators")
       visit("/")
@@ -396,6 +412,7 @@ describe "Admin Onboarding Banner" do
       end
     end
 
+    # parity: onboarding-banner.external-completion
     it "finishes onboarding on the next visit when every step was done elsewhere" do
       log_steps("select_theme", "create_category", "invite_collaborators")
 
@@ -407,6 +424,7 @@ describe "Admin Onboarding Banner" do
   end
 
   describe "completing all steps" do
+    # parity: onboarding-banner.complete
     it "disables onboarding when select theme is completed last" do
       visit("/")
 
@@ -457,6 +475,7 @@ describe "Admin Onboarding Banner" do
   describe "when user is not an admin" do
     fab!(:regular_user, :user)
 
+    # parity: onboarding-banner.access.admin-only
     it "does not show the banner" do
       sign_in(regular_user)
       visit("/")
@@ -468,6 +487,7 @@ describe "Admin Onboarding Banner" do
   describe "when setting is disabled" do
     before { SiteSetting.enable_site_owner_onboarding = false }
 
+    # parity: onboarding-banner.setting-disabled
     it "does not show the banner" do
       visit("/")
 

@@ -1,0 +1,13 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+features:
+- section: spaces
+  after: documentation
+  item:
+    id: solved
+    icon: square-check
+    current_href: /admin/plugins/discourse-solved
+    plugin: discourse-solved
+    toggle_setting: solved_enabled
+  tabs:
+  - id: settings

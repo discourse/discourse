@@ -8,6 +8,7 @@ describe "Admin site setting category" do
 
   before { sign_in(admin) }
 
+  # parity: all-settings.category.saves-picked-category-names-back
   it "saves the picked category and names it back" do
     settings_page.visit("shared_drafts_category")
 

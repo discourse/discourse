@@ -12,6 +12,8 @@ RSpec.describe "Rss Polling - admin" do
     sign_in(current_user)
   end
 
+  # parity: plugin-rss-polling.feeds.new
+  # parity: plugin-rss-polling.feeds.test
   it "tests a feed and saves the configuration" do
     stub_request(:get, url).to_return(status: 200, body: file_from_fixtures("feed.rss", "feed"))
 
@@ -60,6 +62,7 @@ RSpec.describe "Rss Polling - admin" do
     )
   end
 
+  # parity: plugin-rss-polling.feeds.test.error
   it "keeps Test feed enabled and surfaces the server error for a blank URL" do
     visit("/admin/plugins/discourse-rss-polling/feeds")
 
@@ -73,6 +76,7 @@ RSpec.describe "Rss Polling - admin" do
     expect(page).to have_content(I18n.t("js.admin.rss_polling.test.errors.blank_feed_url"))
   end
 
+  # parity: plugin-rss-polling.feeds.toggle
   it "can disable and re-enable a feed without deleting it" do
     feed = Fabricate(:rss_feed, user: current_user)
 
@@ -96,6 +100,23 @@ RSpec.describe "Rss Polling - admin" do
     try_until_success { expect(feed.reload.enabled).to eq(true) }
   end
 
+  # parity: plugin-rss-polling.feeds.list
+  # parity: plugin-rss-polling.feeds.delete
+  it "lists feeds and deletes one after confirmation" do
+    feed = Fabricate(:rss_feed, url: "https://example.com/feed.xml", user: current_user)
+
+    visit("/admin/plugins/discourse-rss-polling/feeds")
+    expect(page).to have_css(".rss-polling-feed__url", text: "example.com/feed.xml")
+
+    find(".rss-polling-feed__delete").click
+    PageObjects::Components::Dialog.new.click_danger
+
+    expect(page).to have_no_css(".rss-polling-feed")
+    expect(DiscourseRssPolling::RssFeed.exists?(feed.id)).to eq(false)
+  end
+
+  # parity: plugin-rss-polling.feeds.edit
+  # parity: plugin-rss-polling.feeds.history
   it "shows the feed settings and its poll history on one page" do
     feed = Fabricate(:rss_feed, user: current_user)
     DiscourseRssPolling::PollAttempt.record!(
@@ -118,6 +139,7 @@ RSpec.describe "Rss Polling - admin" do
     expect(page).to have_content("1 imported")
   end
 
+  # parity: plugin-rss-polling.feeds.poll.unsaved-edits
   it "disables Poll now while the feed has unsaved edits" do
     feed = Fabricate(:rss_feed, user: current_user, category_filter: "old")
 
@@ -150,10 +172,18 @@ RSpec.describe "Rss Polling - admin" do
     try_until_success { expect(feed.reload.enabled).to eq(true) }
   end
 
+  # parity: plugin-rss-polling.feeds.edit.missing
   it "redirects to the feeds list when editing a feed that no longer exists" do
     visit("/admin/plugins/discourse-rss-polling/feeds/0/edit")
 
     expect(page).to have_current_path("/admin/plugins/discourse-rss-polling/feeds")
     expect(page).to have_css(".rss-polling-feeds__add")
+  end
+
+  # parity: plugin-rss-polling.settings
+  it "lists the plugin's site settings on its Settings tab" do
+    visit("/admin/plugins/discourse-rss-polling/settings")
+
+    expect(PageObjects::Pages::AdminSiteSettings.new).to have_setting("rss_polling_enabled")
   end
 end

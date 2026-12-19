@@ -46,6 +46,7 @@ acceptance("Live | Admin rooms", function (needs) {
     });
   });
 
+  // parity: plugin-live.rooms.new
   test("room name links to the edit page after creating a room", async function (assert) {
     await visit("/admin/plugins/live/live-rooms");
     await click(".live-admin__create-btn");

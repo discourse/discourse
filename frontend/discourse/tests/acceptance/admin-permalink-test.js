@@ -34,6 +34,7 @@ acceptance("Admin - Permalinks", function (needs) {
     });
   });
 
+  // parity: permalinks.search
   test("search permalinks with result", async function (assert) {
     await visit("/admin/config/permalinks");
     await fillIn(".d-filter-controls__input", "feature");
@@ -43,6 +44,7 @@ acceptance("Admin - Permalinks", function (needs) {
       .exists("permalink is found after search");
   });
 
+  // parity: permalinks.search.empty
   test("search permalinks without results", async function (assert) {
     await visit("/admin/config/permalinks");
     await fillIn(".d-filter-controls__input", "garboogle");

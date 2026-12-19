@@ -36,6 +36,7 @@ RSpec.describe AuthProviderCredentialsValidator do
       end
 
       describe "when value is true" do
+        # parity: login.social.needs-credentials
         it "is not valid" do
           expect(validator.valid_value?("t")).to eq(false)
 
@@ -55,6 +56,7 @@ RSpec.describe AuthProviderCredentialsValidator do
         SiteSetting.twitter_consumer_secret = ""
       end
 
+      # parity: login.social.needs-credentials.names-missing
       it "is not valid, and should only name the missing credential" do
         expect(validator.valid_value?("t")).to eq(false)
 
@@ -111,6 +113,29 @@ RSpec.describe AuthProviderCredentialsValidator do
       end
 
       expect(SiteSetting.enable_twitter_logins).to eq(false)
+    end
+
+    # parity: login.providers.needs-credentials
+    it "is refused for every login provider but Discourse ID until its credentials are set" do
+      authenticators =
+        Discourse.authenticators.select do
+          it.enable_setting && it.required_settings.present? &&
+            it.enable_setting.to_sym != :enable_discourse_id
+        end
+      expect(authenticators.map { it.enable_setting.to_sym }).to include(
+        :enable_google_oauth2_logins,
+        :enable_github_logins,
+      )
+
+      authenticators.each do |authenticator|
+        authenticator.required_settings.each { SiteSetting.set(it, "") }
+
+        expect { SiteSetting.set(authenticator.enable_setting, true) }.to raise_error(
+          Discourse::InvalidHTMLParameters,
+        ),
+        authenticator.enable_setting.to_s
+        expect(SiteSetting.get(authenticator.enable_setting)).to eq(false)
+      end
     end
 
     it "is allowed when the setting is being turned off" do

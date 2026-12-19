@@ -1261,6 +1261,53 @@ en:
       > If you need help or have a suggestion, feel free to ask in %{feedback_category} or [contact the admins](%{base_path}/about).
 
   admin_quick_start_title: "Admin Guide: Getting Started"
+  admin_favorite_pages:
+    too_many: "You can star up to %{count} admin pages."
+  admin_feature_summaries:
+    mcp_server:
+      status:
+        available: "Available"
+      endpoint: "Server endpoint"
+      protocol: "Protocol version"
+      server_version: "Server version"
+      catalog: "Exposed primitives"
+      tools: "Tools"
+      resources: "Resources"
+      prompts: "Prompts"
+      schema_size: "Estimated schema size"
+      schema_size_value: "%{bytes} bytes"
+      usage: "Current usage"
+      approved_oauth_clients: "Approved OAuth clients"
+      authorizations: "Authorizations"
+      tokens: "Active tokens"
+      errors: "Errors in the last 24 hours"
+    backups:
+      status:
+        "off": "Backups are turned off"
+        running: "A backup or restore is running"
+        automatic:
+          one: "Automatic backups every day"
+          other: "Automatic backups every %{count} days"
+        manual: "Manual backups only"
+        storage_error: "Couldn't read the backups: %{message}"
+      location: "Stored in"
+      locations:
+        local: "Local storage"
+        s3: "Amazon S3"
+      storage: "Storage"
+      count: "Backups"
+      used: "Space used"
+      free: "Free space"
+      settings: "Backup settings"
+    problem_checks:
+      status:
+        clear: "All clear"
+        problems:
+          one: "%{count} problem needs attention"
+          other: "%{count} problems need attention"
+      problems: "Problems"
+      high: "High priority"
+      low: "Low priority"
 
   topic_view_stats:
     invalid_date: "Date is in an invalid format, use YYYY-MM-DD"
@@ -3360,6 +3407,7 @@ en:
     review_queue_consistent_answers: 'Use “Approve” and “Deny” for signups, queued posts, and reviews of published posts. Flags and review history show whether a problem was found.'
     enable_composer_toolbar_customization: "Let members choose which buttons appear in their composer toolbar, from their interface preferences."
     prioritize_recently_used_tags: "When adding tags while creating or editing a topic, show the tags the member has recently used on their own topics at the top of the list, before the most popular tags of the forum."
+    admin_new_navigation: "Try a new admin navigation: a pinned section plus a flat Features section, with All features and per-section pages of feature tiles."
     experimental_impersonation_time_limit_minutes: "How long before an impersonation session is automatically ended."
     page_loading_indicator: "Configure the loading indicator which appears during page navigations within Discourse. 'Spinner' is a full page indicator. 'Slider' shows a narrow bar at the top of the screen."
     enable_user_menu_mentions_tab: "Add a Mentions tab to the user menu that shows direct @username mentions separately from replies and group mentions."

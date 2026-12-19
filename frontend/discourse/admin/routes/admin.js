@@ -1,22 +1,90 @@
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import AdminSearchModal from "discourse/admin/components/modal/admin-search";
+import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
+import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
+import {
+  adminPageRedirectTarget,
+  transitionUrl,
+} from "discourse/admin/lib/admin-page-redirects";
+import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import DiscourseRoute from "discourse/routes/discourse";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
 
 export default class AdminRoute extends DiscourseRoute {
+  @service adminFeaturesFavorites;
+  @service adminFeaturesHistory;
   @service adminSidebarStateManager;
+  @service currentUser;
   @service keyboardShortcuts;
   @service modal;
+  @service router;
+  @service siteSettings;
 
   @tracked initialSidebarState;
+
+  #watchingRoutes = false;
+
+  // An old admin URL whose page now lives on a feature tab opens the tab, for
+  // admins: moderators may not be served every old page the map lists.
+  #followRedirect = (transition) => {
+    const name = transition.to?.name;
+    if (
+      !this.currentUser?.admin ||
+      transition.isAborted ||
+      !name?.startsWith("admin") ||
+      name.startsWith("adminFeatures")
+    ) {
+      return;
+    }
+    const url = transitionUrl(this.router, transition);
+    const target = url && adminPageRedirectTarget(url, this.currentUser);
+    if (target) {
+      this.router.transitionTo(target);
+    }
+  };
+
+  // The History page lists the others, so it isn't one of them.
+  #recordVisit = () => {
+    if (this.router.currentRouteName === "adminHistory") {
+      return;
+    }
+    const page = pageForRoute(this.router.currentRoute);
+    if (page && !this.isDestroying) {
+      this.adminFeaturesHistory.record({
+        ...page,
+        url: this.router.currentURL,
+      });
+    }
+  };
+
+  get #newNavigation() {
+    return this.siteSettings.admin_new_navigation && this.currentUser?.staff;
+  }
 
   titleToken() {
     return i18n("admin_title");
   }
 
+  // Before the child routes' models, which read the new navigation's registry.
+  beforeModel(transition) {
+    if (this.#newNavigation) {
+      setAdminIaRouter(this.router);
+      return loadAdminFeatureData().then(() =>
+        this.#followRedirect(transition)
+      );
+    }
+  }
+
   activate() {
+    if (this.#newNavigation) {
+      this.adminFeaturesFavorites.load();
+      this.#watchingRoutes = true;
+      this.router.on("routeWillChange", this.#followRedirect);
+      this.router.on("routeDidChange", this.#recordVisit);
+    }
+
     this.keyboardShortcuts.addShortcut(
       `${PLATFORM_KEY_MODIFIER}+/`,
       (event) => this.showAdminSearchModal(event),
@@ -35,6 +103,12 @@ export default class AdminRoute extends DiscourseRoute {
   }
 
   deactivate(transition) {
+    if (this.#watchingRoutes) {
+      this.#watchingRoutes = false;
+      this.router.off("routeWillChange", this.#followRedirect);
+      this.router.off("routeDidChange", this.#recordVisit);
+    }
+
     this.controllerFor("application").set("showTop", true);
 
     this.keyboardShortcuts.unbind({

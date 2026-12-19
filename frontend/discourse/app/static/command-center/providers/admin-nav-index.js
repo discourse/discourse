@@ -491,6 +491,37 @@ export function buildAdminNavIndex(context) {
   return result;
 }
 
+// Pages for links outside today's nav map, e.g. the new navigation's Other
+// section.
+export function formatAdminLinkPages(links, context, sectionLabel) {
+  return links.flatMap((link) => {
+    const url = resolveLinkUrl(link, context.router, link.fallbackRouteModels);
+    const label = resolveLabel(link);
+    if (!url || !label) {
+      return [];
+    }
+
+    const description = resolveDescription(link.description);
+    return {
+      id: `admin:page:${link.name || url}`,
+      label,
+      subtitle: description || i18n("command_center.subtitles.admin_page"),
+      icon: link.icon || "wrench",
+      url,
+      group: "admin",
+      modes: ["default", "admin"],
+      keywords: [
+        ...resolveLinkKeywords(link.keywords),
+        label,
+        sectionLabel,
+        url,
+        description,
+        "admin",
+      ].filter(Boolean),
+    };
+  });
+}
+
 export function formatAdminReportItem(report) {
   const description = stripHtml(report.description);
 
@@ -617,6 +648,45 @@ export function formatAdminSettingItem(
       setting.setting?.replaceAll("_", " "),
       setting.humanized_name,
       rootLabel,
+      description,
+      ...(setting.keywords || []),
+      "setting",
+      "site setting",
+    ].filter(Boolean),
+  };
+}
+
+// New admin navigation: a setting is named by its feature tab (or its plugin or
+// category when it has none) and opens in All settings.
+export function formatAdminAllSettingsItem(setting, settingTitles) {
+  const home =
+    settingTitles?.get(setting.setting) ||
+    (setting.plugin
+      ? i18n("admin.plugins.title")
+      : setting.category &&
+        lookupTranslation(
+          `admin.site_settings.categories.${setting.category}`
+        ));
+  const settingName = setting.humanized_name || setting.setting;
+  const description = stripHtml(setting.description);
+
+  return {
+    id: `admin:setting:${setting.setting}`,
+    label: home ? `${home} › ${settingName}` : settingName,
+    subtitle: description || i18n("command_center.subtitles.admin_setting"),
+    icon: "gear",
+    url: appendQueryParam(
+      getURL("/admin/all-settings"),
+      "filter",
+      setting.setting
+    ),
+    group: "admin_settings",
+    modes: ["default", "admin"],
+    keywords: [
+      setting.setting,
+      setting.setting?.replaceAll("_", " "),
+      setting.humanized_name,
+      home,
       description,
       ...(setting.keywords || []),
       "setting",

@@ -11,8 +11,4 @@ export default class AdminSiteTextIndexRoute extends Route {
     untranslated: { replace: true },
     locale: { replace: true },
   };
-
-  setupController(controller) {
-    controller.resetSearch();
-  }
 }

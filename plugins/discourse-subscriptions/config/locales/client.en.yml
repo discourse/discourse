@@ -1,6 +1,22 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            subscriptions:
+              name: Subscriptions
+              description: Sell memberships that add people to groups, powered by Stripe.
+          tabs:
+            subscriptions:
+              products:
+                name: Products
+              coupons:
+                name: Coupons
+              subscriptions:
+                name: Subscriptions
+              settings:
+                name: Settings
       site_settings:
         categories:
           discourse_subscriptions: "Discourse Subscriptions"

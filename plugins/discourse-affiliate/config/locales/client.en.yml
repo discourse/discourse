@@ -1,6 +1,16 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            affiliate:
+              name: Affiliate
+              description: Add your affiliate codes to links to stores like Amazon.
+          tabs:
+            affiliate:
+              settings:
+                name: Settings
       site_settings:
         categories:
           discourse_affiliate: "Discourse Affiliate"

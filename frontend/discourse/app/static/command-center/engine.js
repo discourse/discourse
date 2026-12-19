@@ -12,9 +12,11 @@ import {
 } from "discourse/static/command-center/fuzzy-match";
 import { actionsProvider } from "discourse/static/command-center/providers/actions-provider";
 import {
+  adminFeatureActionsProvider,
   adminNavProvider,
   adminProvider,
   cachedAdminCatalogProvider,
+  preloadAdminFeatureIndex,
   preloadAdminSearchData,
 } from "discourse/static/command-center/providers/admin-provider";
 import { navigationProvider } from "discourse/static/command-center/providers/navigation-provider";
@@ -96,11 +98,9 @@ const SCOPE_FALLBACK_GROUPS = {
   admin: new Set(["admin", "reports", "admin_settings"]),
 };
 
-const CORE_SYNC_PROVIDERS = new Set([
-  navigationProvider,
-  actionsProvider,
-  adminNavProvider,
-]);
+// adminNavProvider isn't cached here: its pages change once the new admin
+// navigation's feature index loads.
+const CORE_SYNC_PROVIDERS = new Set([navigationProvider, actionsProvider]);
 // Cache autodiscovered navigation/action snapshots for the lifetime of a modal open.
 const coreSyncCache = new WeakMap();
 
@@ -515,7 +515,10 @@ export function preloadProviders(context) {
     return Promise.resolve([]);
   }
 
-  const tasks = [preloadAdminSearchData(context)];
+  const tasks = [
+    preloadAdminSearchData(context),
+    preloadAdminFeatureIndex(context),
+  ];
 
   for (const provider of getExternalProviders()) {
     try {
@@ -830,6 +833,9 @@ export async function getAsyncItems({
   };
   const activeMode = effectiveScope || "default";
   const providers = [
+    ...(effectiveContext.siteSettings?.admin_new_navigation
+      ? [adminFeatureActionsProvider]
+      : []),
     adminProvider,
     entitySearchProvider,
     fullTextSearchProvider,

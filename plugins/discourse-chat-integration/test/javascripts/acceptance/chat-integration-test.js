@@ -99,6 +99,7 @@ acceptance("Chat Integration", function (needs) {
     });
   });
 
+  // parity: plugin-chat-integration.rules-load-successfully
   test("Rules load successfully", async function (assert) {
     await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
 
@@ -113,6 +114,7 @@ acceptance("Chat Integration", function (needs) {
       .hasText(/All posts and replies/, "rule displayed");
   });
 
+  // parity: plugin-chat-integration.create-channel-works
   test("Create channel works", async function (assert) {
     await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
     await click("#create-channel");
@@ -126,6 +128,7 @@ acceptance("Chat Integration", function (needs) {
     assert.dom(".inline-channel-form").doesNotExist("form closes on save");
   });
 
+  // parity: plugin-chat-integration.edit-channel-works
   test("Edit channel works", async function (assert) {
     await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
 
@@ -144,6 +147,7 @@ acceptance("Chat Integration", function (needs) {
       .doesNotExist("form closes on save");
   });
 
+  // parity: plugin-chat-integration.create-rule-works
   test("Create rule works", async function (assert) {
     await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
 
@@ -163,6 +167,7 @@ acceptance("Chat Integration", function (needs) {
       .doesNotExist("modal closes on save");
   });
 
+  // parity: plugin-chat-integration.edit-rule-works
   test("Edit rule works", async function (assert) {
     await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
 
@@ -182,6 +187,7 @@ acceptance("Chat Integration", function (needs) {
       .doesNotExist("modal closes on save");
   });
 
+  // parity: plugin-chat-integration.delete-channel-works
   test("Delete channel works", async function (assert) {
     await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
 
@@ -195,6 +201,7 @@ acceptance("Chat Integration", function (needs) {
     assert.dom("div.dialog-content").doesNotExist("dialog has closed");
   });
 
+  // parity: plugin-chat-integration.delete-rule-works
   test("Delete rule works", async function (assert) {
     await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
 
@@ -202,6 +209,7 @@ acceptance("Chat Integration", function (needs) {
     await click(".delete");
   });
 
+  // parity: plugin-chat-integration.test-channel-works
   test("Test channel works", async function (assert) {
     await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
 

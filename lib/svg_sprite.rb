@@ -26,6 +26,7 @@ module SvgSprite
         arrow-rotate-right
         arrow-up
         arrow-up-from-bracket
+        arrow-up-wide-short
         arrows-rotate
         asterisk
         at
@@ -39,6 +40,7 @@ module SvgSprite
         bell
         bell-slash
         bold
+        bolt
         book
         book-open-reader
         bookmark
@@ -53,8 +55,10 @@ module SvgSprite
         caret-up
         certificate
         chart-bar
+        chart-line
         chart-pie
         check
+        check-to-slot
         chevron-down
         chevron-left
         chevron-right
@@ -76,10 +80,13 @@ module SvgSprite
         cloud-arrow-up
         code
         code-branch
+        coins
         comment
+        comment-dots
         comments
         compress
         copy
+        credit-card
         crosshairs
         cube
         cubes
@@ -141,6 +148,7 @@ module SvgSprite
         fab-microsoft
         fab-markdown
         fab-opera
+        fab-patreon
         fab-qq
         fab-safari
         fab-threads
@@ -150,6 +158,9 @@ module SvgSprite
         fab-x-twitter
         fab-wikipedia-w
         fab-windows
+        face-grin-beam
+        face-grin-hearts
+        face-smile-beam
         far-bell
         far-bell-slash
         far-bookmark
@@ -183,7 +194,10 @@ module SvgSprite
         far-thumbs-up
         far-trash-can
         file
+        file-image
+        file-invoice
         file-lines
+        file-signature
         filter
         filter-circle-xmark
         flag
@@ -194,8 +208,10 @@ module SvgSprite
         forward
         forward-fast
         forward-step
+        gauge-high
         gavel
         gear
+        gears
         gif
         gift
         globe
@@ -204,7 +220,9 @@ module SvgSprite
         hand-point-right
         handshake-angle
         hashtag
+        headset
         heart
+        heart-pulse
         hourglass-start
         house
         id-card
@@ -217,6 +235,8 @@ module SvgSprite
         language
         layer-group
         left-right
+        life-ring
+        lightbulb
         link
         link-slash
         list
@@ -228,17 +248,20 @@ module SvgSprite
         magnifying-glass
         magnifying-glass-minus
         magnifying-glass-plus
+        microchip
         microphone-slash
         minus
         mobile-screen-button
         moon
         nested-thread
+        newspaper
         paintbrush
         palette
         paper-plane
         paragraph
         pause
         pen
+        pen-to-square
         pencil
         play
         plug
@@ -248,6 +271,7 @@ module SvgSprite
         question
         quote-left
         quote-right
+        rectangle-ad
         reply
         right-from-bracket
         right-left
@@ -255,6 +279,7 @@ module SvgSprite
         robot
         rocket
         rotate
+        rss
         screwdriver-wrench
         scroll
         share
@@ -286,6 +311,7 @@ module SvgSprite
         toggle-on
         trash-can
         triangle-exclamation
+        trophy
         truck-medical
         unlock
         unlock-keyhole
@@ -300,10 +326,12 @@ module SvgSprite
         user-plus
         user-secret
         user-shield
+        user-tag
         user-xmark
         users
         video
         wand-magic
+        wand-magic-sparkles
         wrench
         xmark
       ],

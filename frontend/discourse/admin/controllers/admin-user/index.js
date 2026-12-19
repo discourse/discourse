@@ -6,6 +6,7 @@ import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
 import AdminUserUpcomingChanges from "discourse/admin/components/admin-user-upcoming-changes";
 import AdminUser from "discourse/admin/models/admin-user";
+import adminUserPath from "discourse/lib/admin-user-path";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import CanCheckEmailsHelper from "discourse/lib/can-check-emails-helper";
@@ -432,7 +433,7 @@ export default class AdminUserIndexController extends Controller {
           if (data.success) {
             if (data.username) {
               document.location = getURL(
-                `/admin/users/${user.get("id")}/${data.username}`
+                adminUserPath(user.get("id"), data.username)
               );
             } else {
               document.location = getURL("/admin/users/list/active");

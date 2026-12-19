@@ -10,6 +10,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 module("Integration | Component | AdminPluginConfigArea", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: plugins.show.nav
   test("it renders the nav items along the top", async function (assert) {
     registerAdminPluginConfigNav("discourse-test-plugin", [
       {
@@ -47,6 +48,7 @@ const PLUGIN_ID = "discourse-test-plugin";
 module("Integration | Component | AdminPluginConfigPage", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: plugins.show.nav.settings-only-hidden
   test("hides the tab nav when the plugin only has a settings tab", async function (assert) {
     const plugin = new AdminPlugin({
       id: PLUGIN_ID,
@@ -67,6 +69,7 @@ module("Integration | Component | AdminPluginConfigPage", function (hooks) {
     assert.dom(".d-nav-submenu").doesNotExist();
   });
 
+  // parity: plugins.show.nav.multiple-tabs
   test("shows the tab nav when the plugin has more than one tab", async function (assert) {
     registerAdminPluginConfigNav(PLUGIN_ID, [
       {

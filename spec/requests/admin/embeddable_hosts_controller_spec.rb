@@ -10,6 +10,7 @@ RSpec.describe Admin::EmbeddableHostsController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: embedding.hosts.create.log
       it "logs embeddable host create" do
         post "/admin/embeddable_hosts.json", params: { embeddable_host: { host: "test.com" } }
 
@@ -22,6 +23,7 @@ RSpec.describe Admin::EmbeddableHostsController do
         ).to eq(true)
       end
 
+      # parity: embedding.hosts.invalid-path
       it "rejects invalid path allowlists" do
         post "/admin/embeddable_hosts.json",
              params: {
@@ -102,6 +104,7 @@ RSpec.describe Admin::EmbeddableHostsController do
     end
 
     shared_examples "embeddable host creation not allowed" do
+      # parity: embedding.hosts.access.admin-only
       it "prevents embeddable host creation with a 404 response" do
         post "/admin/embeddable_hosts.json", params: { embeddable_host: { host: "test.com" } }
 

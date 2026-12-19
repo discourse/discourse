@@ -8,6 +8,7 @@ RSpec.describe Admin::ScreenedUrlsController do
 
   describe "#index" do
     shared_examples "screened urls accessible" do
+      # parity: logs.screened-urls.access.staff
       it "returns screened urls" do
         get "/admin/logs/screened_urls.json"
 
@@ -32,6 +33,7 @@ RSpec.describe Admin::ScreenedUrlsController do
     context "when logged in as a non-staff user" do
       before { sign_in(user) }
 
+      # parity: logs.screened-urls.access.non-staff
       it "denies access with a 404 response" do
         get "/admin/logs/screened_urls.json"
 

@@ -2,8 +2,12 @@ plugins:
   presence_enabled:
     default: true
     client: true
+    admin_tab: presence/settings
+    admin_level: common
   presence_max_users_shown:
     default: 5
     client: true
     min: 1
     max: 50
+    admin_tab: presence/settings
+    admin_level: common

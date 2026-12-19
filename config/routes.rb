@@ -164,11 +164,39 @@ Discourse::Application.routes.draw do
     delete "admin/impersonate" => "admin/impersonate#destroy",
            :constraints => ImpersonatorConstraint.new
 
+    # Old admin URLs (docs, bookmarks) open their pages' new homes.
+    get "/admin/*path",
+        to: AdminRedirects,
+        format: false,
+        constraints: AdminRedirects::Constraint.new
+
     namespace :admin, constraints: StaffConstraint.new do
       get "" => "admin#index"
       get "search" => "search#index"
       get "menu" => "admin#index"
       get "schema/:setting_name" => "admin#index"
+      get "features/registry" => "feature_pages#registry"
+      get "features/setup" => "feature_pages#setup", :constraints => AdminConstraint.new
+      get "features/explore" => "feature_pages#explore"
+      get "feature-summaries/:feature_id" => "feature_summaries#show"
+      get "features/history" => "feature_pages#history"
+      post "features/history" => "feature_pages#record_visit"
+      delete "features/history" => "feature_pages#clear_history"
+      get "features/favorites" => "feature_pages#favorites"
+      post "features/favorites" => "feature_pages#add_favorite"
+      put "features/favorites" => "feature_pages#reorder_favorites"
+      delete "features/favorites" => "feature_pages#remove_favorite"
+      constraints ->(request) { request.format.html? } do
+        get "all-settings" => "feature_pages#index"
+        get "history" => "feature_pages#index"
+        get "recent-changes" => "feature_pages#index"
+        get "features" => "feature_pages#index"
+        get "features/:section_id" => "feature_pages#index"
+        get "features/:section_id/:item_id" => "feature_pages#index"
+        get "features/:section_id/:item_id/:tab_id" => "feature_pages#index"
+        get "features/:section_id/:item_id/:tab_id/*detail" => "feature_pages#index",
+            :format => false
+      end
 
       get "plugins" => "plugins#index"
       get "plugins/:plugin_id" => "plugins#show"
