@@ -208,8 +208,12 @@
   align-items: center;
   gap: 0.5em;
 
-  &__state {
+  &__state,
+  &__setup {
     font-size: var(--font-down-1);
+  }
+
+  &__state {
     color: var(--primary-high);
   }
 }

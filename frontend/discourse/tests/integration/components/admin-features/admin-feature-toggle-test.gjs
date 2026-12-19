@@ -4,6 +4,7 @@ import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle"
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { i18n } from "discourse-i18n";
 
 const boolSetting = (setting, value) => ({ setting, value, type: "bool" });
 
@@ -43,6 +44,39 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
 
     await click(".d-toggle-switch__checkbox");
     assert.verifySteps(["chat_enabled=true"], "turns on without asking");
+  });
+
+  test("needs setup while the setting can't be turned on yet", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({ site_settings: [boolSetting("oauth2_enabled", false)] })
+    );
+    pretender.get("/admin/features/setup.json", ({ queryParams }) => {
+      assert.deepEqual(
+        [queryParams["settings[]"] ?? queryParams.settings].flat(),
+        ["oauth2_enabled"]
+      );
+      return response({
+        needs_setup: { oauth2_enabled: "Set the client ID first." },
+      });
+    });
+
+    await render(
+      <template>
+        <AdminFeatureToggle
+          @name="OAuth2"
+          @setting="oauth2_enabled"
+          @setupUrl="/admin/setup-here"
+        />
+      </template>
+    );
+
+    assert.dom(".d-toggle-switch__checkbox").isDisabled();
+    assert.dom(".admin-feature-toggle__state").doesNotExist();
+    assert
+      .dom(".admin-feature-toggle__setup")
+      .hasText(i18n("admin.new_navigation.toggle.needs_setup"))
+      .hasAttribute("href", "/admin/setup-here")
+      .hasAttribute("title", "Set the client ID first.");
   });
 
   test("reverts when the update fails", async function (assert) {
