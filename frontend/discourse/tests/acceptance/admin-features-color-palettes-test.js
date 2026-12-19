@@ -12,12 +12,17 @@ const PALETTE = {
   colors: [{ name: "primary", hex: "222222", default_hex: "222222" }],
 };
 
+const COPY_ID = 3;
+
 function colorPalettes(needs) {
   needs.pretender((server, helper) => {
     server.get("/admin/config/colors", () =>
       helper.response({ palettes: [PALETTE], extras: {} })
     );
     server.get("/admin/config/colors/:id", () => helper.response(PALETTE));
+    server.post("/admin/color_schemes.json", () =>
+      helper.response({ ...PALETTE, id: COPY_ID, name: "Copy of palette" })
+    );
     server.get("/permalink-check.json", () =>
       helper.response({
         found: false,
@@ -76,6 +81,14 @@ acceptance(
       assert.strictEqual(currentURL(), "/admin/config/colors");
     });
 
+    test("a duplicated palette opens at today's URL", async function (assert) {
+      await visit(`/admin/config/colors/${PALETTE.id}`);
+      await click(".duplicate-palette");
+
+      assert.strictEqual(currentURL(), `/admin/config/colors/${COPY_ID}`);
+      assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+    });
+
     test("the page under the feature tab is not found", async function (assert) {
       await visit(`${TAB_URL}/${PALETTE.id}`);
 
@@ -126,6 +139,22 @@ acceptance("Admin - Color palettes feature, list in the tab", function (needs) {
     await click(".admin-config-color-palettes__back a");
 
     assert.strictEqual(currentURL(), TAB_URL, "back is the tab");
+  });
+
+  test("a palette duplicated from the tab opens under the tab", async function (assert) {
+    await visit(TAB_URL);
+    await click(".color-palette__details h3 a");
+    await click(".duplicate-palette");
+
+    assert.strictEqual(currentURL(), `${TAB_URL}/${COPY_ID}`);
+    assert.deepEqual(
+      crumbs(),
+      ["Admin", "Appearance", "Branding", "Color palettes"],
+      "the feature's trail leads to the tab"
+    );
+    assert
+      .dom(".d-breadcrumbs")
+      .exists({ count: 1 }, "a single breadcrumb trail");
   });
 
   test("today's URLs open the tab and the page under it", async function (assert) {
