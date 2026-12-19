@@ -10,6 +10,10 @@ import AdminSectionLandingItem from "discourse/admin/components/admin-section-la
 import AdminSectionLandingWrapper from "discourse/admin/components/admin-section-landing-wrapper";
 import DashboardDateRange from "discourse/admin/components/dashboard/date-range";
 import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/admin/lib/admin-detail-routes";
+import {
   calculatePresetStartDate,
   PERIOD_CUSTOM,
   PERIOD_LAST_7_DAYS,
@@ -89,6 +93,7 @@ export default class AdminMcp extends Component {
   @service dialog;
   @service router;
   @service site;
+  @service siteSettings;
   @service toasts;
 
   @tracked primitiveFilter = "";
@@ -190,6 +195,34 @@ export default class AdminMcp extends Component {
 
   get model() {
     return this.args.model || {};
+  }
+
+  get accessRoute() {
+    return this.#pageRoute("adminConfig.mcp.access");
+  }
+
+  get accessNewRoute() {
+    return this.#pageRoute("adminConfig.mcp.access.new").route;
+  }
+
+  get accessEditRoute() {
+    return this.#pageRoute("adminConfig.mcp.access.edit").route;
+  }
+
+  get clientsRoute() {
+    return this.#pageRoute("adminConfig.mcp.clients");
+  }
+
+  get clientNewRoute() {
+    return this.#pageRoute("adminConfig.mcp.clients.new").route;
+  }
+
+  get clientRoute() {
+    return this.#pageRoute("adminConfig.mcp.clients.show").route;
+  }
+
+  get clientEditRoute() {
+    return this.#pageRoute("adminConfig.mcp.clients.edit").route;
   }
 
   get groupOptions() {
@@ -632,7 +665,7 @@ export default class AdminMcp extends Component {
         duration: "short",
         data: { message: i18n("admin.config.mcp.access.saved") },
       });
-      this.router.transitionTo("adminConfig.mcp.access");
+      this.#transitionTo("adminConfig.mcp.access");
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -738,10 +771,7 @@ export default class AdminMcp extends Component {
         duration: "short",
         data: { message: i18n("admin.config.mcp.clients.created") },
       });
-      this.router.transitionTo(
-        "adminConfig.mcp.clients.show",
-        result.client.id
-      );
+      this.#transitionTo("adminConfig.mcp.clients.show", result.client.id);
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -751,7 +781,7 @@ export default class AdminMcp extends Component {
 
   @action
   cancelClientEdit() {
-    this.router.transitionTo("adminConfig.mcp.clients.show", this.client.id);
+    this.#transitionTo("adminConfig.mcp.clients.show", this.client.id);
   }
 
   @action
@@ -781,7 +811,7 @@ export default class AdminMcp extends Component {
         });
       }
       this.#clientFormApi.commit();
-      this.router.transitionTo("adminConfig.mcp.clients.show", this.client.id);
+      this.#transitionTo("adminConfig.mcp.clients.show", this.client.id);
       this.toasts.success({
         duration: "short",
         data: { message: i18n("admin.config.mcp.clients.updated") },
@@ -1050,6 +1080,19 @@ export default class AdminMcp extends Component {
     return data;
   }
 
+  #pageRoute(routeName, ...models) {
+    return adminPageRoute(routeName, models, this.siteSettings);
+  }
+
+  #transitionTo(routeName, ...models) {
+    return transitionToAdminPage(
+      this.router,
+      this.siteSettings,
+      routeName,
+      ...models
+    );
+  }
+
   async #setPrimitiveBlocked(primitive, blocked) {
     this.updatingPrimitiveId = primitive.id;
     try {
@@ -1192,7 +1235,7 @@ export default class AdminMcp extends Component {
           <:actions as |actions|>
             <actions.Primary
               @label="admin.config.mcp.access.add"
-              @route="adminConfig.mcp.access.new"
+              @route={{this.accessNewRoute}}
             />
           </:actions>
         </DPageSubheader>
@@ -1244,7 +1287,7 @@ export default class AdminMcp extends Component {
                     class="btn-small admin-mcp__edit-access-rule"
                     @icon="pencil"
                     @label="admin.config.mcp.access.edit"
-                    @route="adminConfig.mcp.access.edit"
+                    @route={{this.accessEditRoute}}
                     @routeModels={{array rule.group_id}}
                   />
                 </td>
@@ -1267,7 +1310,8 @@ export default class AdminMcp extends Component {
     {{else if (or (eq @section "access-new") (eq @section "access-edit"))}}
       <BackButton
         @label="admin.config.mcp.access.back"
-        @route="adminConfig.mcp.access"
+        @models={{this.accessRoute.models}}
+        @route={{this.accessRoute.route}}
       />
       <AdminConfigAreaCard
         class="admin-mcp__form-card"
@@ -1618,7 +1662,7 @@ export default class AdminMcp extends Component {
         <:actions as |actions|>
           <actions.Primary
             @label="admin.config.mcp.clients.add"
-            @route="adminConfig.mcp.clients.new"
+            @route={{this.clientNewRoute}}
           />
         </:actions>
       </DPageSubheader>
@@ -1669,7 +1713,7 @@ export default class AdminMcp extends Component {
                   <td class="d-table__cell --overview"><LinkTo
                       class="d-table__overview-link"
                       @model={{client.id}}
-                      @route="adminConfig.mcp.clients.show"
+                      @route={{this.clientRoute}}
                     ><span
                         class="d-table__overview-name"
                       >{{client.name}}</span><small
@@ -1728,7 +1772,7 @@ export default class AdminMcp extends Component {
       {{else}}
         <AdminConfigAreaEmptyList
           @ctaLabel="admin.config.mcp.clients.add"
-          @ctaRoute="adminConfig.mcp.clients.new"
+          @ctaRoute={{this.clientNewRoute}}
           @emptyLabel="admin.config.mcp.clients.empty"
         />
       {{/if}}
@@ -1797,7 +1841,8 @@ export default class AdminMcp extends Component {
       {{else}}
         <BackButton
           @label="admin.config.mcp.clients.back"
-          @route="adminConfig.mcp.clients"
+          @models={{this.clientsRoute.models}}
+          @route={{this.clientsRoute.route}}
         />
         <section class="admin-mcp__client-presets">
           <h2>{{i18n "admin.config.mcp.clients.preset_title"}}</h2>
@@ -1828,10 +1873,7 @@ export default class AdminMcp extends Component {
         </section>
       {{/if}}
     {{else if (eq @section "client-edit")}}
-      <BackButton
-        @model={{this.client.id}}
-        @route="adminConfig.mcp.clients.show"
-      />
+      <BackButton @model={{this.client.id}} @route={{this.clientRoute}} />
       <AdminConfigAreaCard @heading="admin.config.mcp.clients.edit">
         <:content>
           <p>{{i18n this.clientManagementDescription}}</p>
@@ -1877,7 +1919,8 @@ export default class AdminMcp extends Component {
     {{else if (eq @section "client-detail")}}
       <BackButton
         @label="admin.config.mcp.clients.back"
-        @route="adminConfig.mcp.clients"
+        @models={{this.clientsRoute.models}}
+        @route={{this.clientsRoute.route}}
       />
       <DPageSubheader
         @descriptionLabel={{i18n "admin.config.mcp.clients.detail_description"}}
@@ -1887,7 +1930,7 @@ export default class AdminMcp extends Component {
           <actions.Default
             class="admin-mcp__edit-client"
             @label="admin.config.mcp.clients.edit"
-            @route="adminConfig.mcp.clients.edit"
+            @route={{this.clientEditRoute}}
             @routeModels={{array this.client.id}}
           />
           <actions.Default

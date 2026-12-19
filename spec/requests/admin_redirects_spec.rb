@@ -89,6 +89,8 @@ RSpec.describe "Old admin URLs" do
           "/admin/config/emoji" => "/admin/features/community/emoji-and-reactions/emoji",
           "/admin/email/templates" => "/admin/features/site/email-settings/templates",
           "/admin/config/mcp" => "/admin/features/developers/mcp-server/overview",
+          "/admin/config/mcp/access" => "/admin/features/developers/mcp-server/access",
+          "/admin/config/mcp/clients" => "/admin/features/developers/mcp-server/oauth-clients",
           "/admin/customize/site_texts?q=Test&locale=en" =>
             "/admin/features/site/localization/site-texts?q=Test&locale=en",
           "/admin/config/colors" => "/admin/features/appearance/branding/color-palettes",
@@ -130,6 +132,14 @@ RSpec.describe "Old admin URLs" do
           "/admin/users/5/sam" => "/admin/features/members/users/all-users/5/sam",
           "/admin/users/5/sam/tl3_requirements" =>
             "/admin/features/members/users/all-users/5/sam/tl3_requirements",
+          "/admin/config/mcp/access/new" => "/admin/features/developers/mcp-server/access/new",
+          "/admin/config/mcp/access/7/edit" =>
+            "/admin/features/developers/mcp-server/access/7/edit",
+          "/admin/config/mcp/clients/new" =>
+            "/admin/features/developers/mcp-server/oauth-clients/new",
+          "/admin/config/mcp/clients/8" => "/admin/features/developers/mcp-server/oauth-clients/8",
+          "/admin/config/mcp/clients/8/edit" =>
+            "/admin/features/developers/mcp-server/oauth-clients/8/edit",
         }.each do |path, target|
           get path
           expect(response.status).to eq(301), path
@@ -155,8 +165,8 @@ RSpec.describe "Old admin URLs" do
           "/admin/groups",
           # Detail pages under tabs are not served yet.
           "/admin/users/#{admin.id}/#{admin.username}/badges",
-          # The MCP server's Access tab opens today's page.
-          "/admin/config/mcp/access/new",
+          # The MCP server's Capabilities tab opens today's page.
+          "/admin/config/mcp/capabilities",
         ].each do |path|
           expect(AdminRedirects.target_for(path)).to be_present
           get path
@@ -219,6 +229,8 @@ RSpec.describe "Old admin URLs" do
         /admin/api/keys
         /admin/api/keys/new
         /admin/config/mcp
+        /admin/config/mcp/access/new
+        /admin/config/mcp/clients/8
       ].each do |path|
         get path
         expect(response.status).to eq(200), path

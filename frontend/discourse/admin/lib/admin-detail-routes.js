@@ -93,6 +93,27 @@ const FEATURE_ROUTES = {
   adminUser: { route: "adminUserPage" },
   "adminUser.index": { route: "adminUserPage" },
   "adminUser.tl3Requirements": { route: "adminUserTl3Requirements" },
+  "adminConfig.mcp.access": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["developers", "mcp-server", "access"],
+  },
+  "adminConfig.mcp.access.index": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["developers", "mcp-server", "access"],
+  },
+  "adminConfig.mcp.access.new": { route: "adminMcpAccessNew" },
+  "adminConfig.mcp.access.edit": { route: "adminMcpAccessEdit" },
+  "adminConfig.mcp.clients": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["developers", "mcp-server", "oauth-clients"],
+  },
+  "adminConfig.mcp.clients.index": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["developers", "mcp-server", "oauth-clients"],
+  },
+  "adminConfig.mcp.clients.new": { route: "adminMcpClientNew" },
+  "adminConfig.mcp.clients.show": { route: "adminMcpClient" },
+  "adminConfig.mcp.clients.edit": { route: "adminMcpClientEdit" },
 };
 
 /**

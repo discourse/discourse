@@ -130,6 +130,8 @@ module AdminRedirects
       theme_id
       untranslated
     ],
+    "mcp-server/access" => [],
+    "mcp-server/oauth-clients" => [],
     "mcp-server/overview" => [],
     "moderation/flags" => [],
     "plugins/settings" => [],
@@ -168,6 +170,11 @@ module AdminRedirects
     /admin/features/members/users/all-users/bots/new
     /admin/features/members/users/all-users/:user_id/:username
     /admin/features/members/users/all-users/:user_id/:username/tl3_requirements
+    /admin/features/developers/mcp-server/access/new
+    /admin/features/developers/mcp-server/access/:group_id/edit
+    /admin/features/developers/mcp-server/oauth-clients/new
+    /admin/features/developers/mcp-server/oauth-clients/:id
+    /admin/features/developers/mcp-server/oauth-clients/:id/edit
   ].freeze
 
   # Tabs that exist only while a setting is on, as in the app's registry.

@@ -41,11 +41,26 @@ const OLD_DETAIL_URLS = {
   "/admin/config/emoji/import": ["adminEmojis.import", "adminEmojiImport"],
   "/admin/config/flags/new": ["adminConfig.flags.new", "adminFlagNew"],
   "/admin/config/flags/5": ["adminConfig.flags.edit", "adminFlag"],
-  "/admin/config/mcp/access/new": ["adminConfig.mcp.access.new", null],
-  "/admin/config/mcp/access/41/edit": ["adminConfig.mcp.access.edit", null],
-  "/admin/config/mcp/clients/new": ["adminConfig.mcp.clients.new", null],
-  "/admin/config/mcp/clients/8": ["adminConfig.mcp.clients.show", null],
-  "/admin/config/mcp/clients/8/edit": ["adminConfig.mcp.clients.edit", null],
+  "/admin/config/mcp/access/new": [
+    "adminConfig.mcp.access.new",
+    "adminMcpAccessNew",
+  ],
+  "/admin/config/mcp/access/41/edit": [
+    "adminConfig.mcp.access.edit",
+    "adminMcpAccessEdit",
+  ],
+  "/admin/config/mcp/clients/new": [
+    "adminConfig.mcp.clients.new",
+    "adminMcpClientNew",
+  ],
+  "/admin/config/mcp/clients/8": [
+    "adminConfig.mcp.clients.show",
+    "adminMcpClient",
+  ],
+  "/admin/config/mcp/clients/8/edit": [
+    "adminConfig.mcp.clients.edit",
+    "adminMcpClientEdit",
+  ],
   "/admin/config/permalinks/new": ["adminPermalinks.new", "adminPermalinkNew"],
   "/admin/config/permalinks/6": ["adminPermalinks.edit", "adminPermalink"],
   "/admin/config/user-fields/new": ["adminUserFields.new", "adminUserFieldNew"],
@@ -157,6 +172,10 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         "/admin/features/community/emoji-and-reactions/emoji",
       "/admin/email/templates": "/admin/features/site/email-settings/templates",
       "/admin/config/mcp": "/admin/features/developers/mcp-server/overview",
+      "/admin/config/mcp/access":
+        "/admin/features/developers/mcp-server/access",
+      "/admin/config/mcp/clients":
+        "/admin/features/developers/mcp-server/oauth-clients",
       "/admin/config/colors":
         "/admin/features/appearance/branding/color-palettes",
     };

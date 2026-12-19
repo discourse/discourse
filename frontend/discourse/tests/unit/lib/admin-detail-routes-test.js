@@ -36,6 +36,14 @@ module("Unit | Lib | admin-detail-routes", function () {
       route: "adminUser",
       models: [2],
     });
+    assert.deepEqual(
+      adminPageRoute("adminConfig.mcp.clients.show", [8], siteSettings),
+      { route: "adminConfig.mcp.clients.show", models: [8] }
+    );
+    assert.deepEqual(
+      adminPageRoute("adminConfig.mcp.access", [], siteSettings),
+      { route: "adminConfig.mcp.access", models: [] }
+    );
   });
 
   test("links to the pages under the feature tab while it's on", function (assert) {
@@ -206,6 +214,40 @@ module("Unit | Lib | admin-detail-routes", function () {
       adminPageRoute("adminUsersList.show", ["bots"], siteSettings),
       { route: "adminUsersList.show", models: ["bots"] },
       "today's list is left to the redirect, which keeps its list"
+    );
+    assert.deepEqual(
+      adminPageRoute("adminConfig.mcp.access", [], siteSettings),
+      {
+        route: "adminFeatures.item.tab",
+        models: ["developers", "mcp-server", "access"],
+      }
+    );
+    assert.deepEqual(
+      adminPageRoute("adminConfig.mcp.access.new", [], siteSettings),
+      { route: "adminMcpAccessNew", models: [] }
+    );
+    assert.deepEqual(
+      adminPageRoute("adminConfig.mcp.access.edit", [42], siteSettings),
+      { route: "adminMcpAccessEdit", models: [42] }
+    );
+    assert.deepEqual(
+      adminPageRoute("adminConfig.mcp.clients", [], siteSettings),
+      {
+        route: "adminFeatures.item.tab",
+        models: ["developers", "mcp-server", "oauth-clients"],
+      }
+    );
+    assert.deepEqual(
+      adminPageRoute("adminConfig.mcp.clients.new", [], siteSettings),
+      { route: "adminMcpClientNew", models: [] }
+    );
+    assert.deepEqual(
+      adminPageRoute("adminConfig.mcp.clients.show", [8], siteSettings),
+      { route: "adminMcpClient", models: [8] }
+    );
+    assert.deepEqual(
+      adminPageRoute("adminConfig.mcp.clients.edit", [8], siteSettings),
+      { route: "adminMcpClientEdit", models: [8] }
     );
     assert.deepEqual(
       adminPageRoute("adminLogs.staffActionLogs", [], siteSettings),

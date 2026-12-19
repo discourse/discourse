@@ -595,6 +595,26 @@ export default function () {
       path: "/features/members/users/all-users/:user_id/:username/tl3_requirements",
       resetNamespace: true,
     });
+    this.route("adminMcpAccessNew", {
+      path: "/features/developers/mcp-server/access/new",
+      resetNamespace: true,
+    });
+    this.route("adminMcpAccessEdit", {
+      path: "/features/developers/mcp-server/access/:group_id/edit",
+      resetNamespace: true,
+    });
+    this.route("adminMcpClientNew", {
+      path: "/features/developers/mcp-server/oauth-clients/new",
+      resetNamespace: true,
+    });
+    this.route("adminMcpClient", {
+      path: "/features/developers/mcp-server/oauth-clients/:id",
+      resetNamespace: true,
+    });
+    this.route("adminMcpClientEdit", {
+      path: "/features/developers/mcp-server/oauth-clients/:id/edit",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {

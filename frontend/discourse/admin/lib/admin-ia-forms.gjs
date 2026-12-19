@@ -6,6 +6,7 @@ import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature
 import AdminFeatureEmoji from "discourse/admin/components/admin-feature-emoji";
 import AdminFeatureFlags from "discourse/admin/components/admin-feature-flags";
 import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
+import AdminFeatureMcp from "discourse/admin/components/admin-feature-mcp";
 import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
 import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
 import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
@@ -63,6 +64,8 @@ const ADMIN_IA_FORMS = {
       "untranslated",
     ],
   },
+  "mcp-server/access": { component: AdminFeatureMcp, embedsPage: true },
+  "mcp-server/oauth-clients": { component: AdminFeatureMcp, embedsPage: true },
   "moderation/flags": { component: AdminFeatureFlags, embedsPage: true },
   "plugins/settings": { component: AdminFeaturePlugins, embedsPage: true },
   "reports/reports": { component: AdminReports, embedsPage: true },
