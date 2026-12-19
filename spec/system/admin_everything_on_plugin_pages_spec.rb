@@ -78,6 +78,16 @@ RSpec.describe "Plugin admin pages with everything on" do
     end
   end
 
+  # parity: everything-on.plugin-pages.description
+  it "keeps a tab's own plugin page description" do
+    visit("/admin/plugins/chat/hooks")
+    expect(page).to have_no_css(".admin-feature-tab__page-embed .d-page-subheader__title")
+    expect(page).to have_css(".d-page-subheader__description", text: "/hooks/:key")
+
+    visit("/admin/plugins/discourse-ai/ai-tools")
+    expect(page).to have_css(".d-page-subheader__description a", text: "Learn more")
+  end
+
   # parity: everything-on.plugin-pages.shared-tab
   it "names a plugin whose settings sit in a shared tab" do
     visit("/admin/plugins/footnote/settings")

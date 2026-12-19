@@ -160,8 +160,7 @@
   // The feature's header and tabs already name and describe an embedded
   // page: keep only its actions.
   &__page-embed .d-page-subheader {
-    &__title,
-    &__description {
+    &__title {
       display: none;
     }
 
@@ -172,6 +171,11 @@
         display: none;
       }
     }
+  }
+
+  // A plugin page a tab opens keeps its own description (see AdminFeatureShell)
+  &__page-embed:not(.--own-page) .d-page-subheader__description {
+    display: none;
   }
 
   &__placeholder {
