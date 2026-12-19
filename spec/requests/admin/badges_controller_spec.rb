@@ -21,10 +21,13 @@ RSpec.describe Admin::BadgesController do
         get "/admin/badges"
         expect(response).to redirect_permanently_to("/admin/features/members/badges/badges")
 
-        %w[/admin/badges/new /admin/badges/award/new].each do |path|
-          get path
-          expect(response.status).to eq(200), path
-        end
+        get "/admin/badges/award/new"
+        expect(response).to redirect_permanently_to(
+          "/admin/features/members/badges/badges/new/award",
+        )
+
+        get "/admin/features/members/badges/badges/new/award"
+        expect(response.status).to eq(200)
       end
     end
 
@@ -32,7 +35,7 @@ RSpec.describe Admin::BadgesController do
     it "hides the badges pages from moderators with a 404 response" do
       sign_in(moderator)
 
-      get "/admin/badges/new"
+      get "/admin/badges.json"
       expect(response.status).to eq(404)
     end
 

@@ -6,11 +6,15 @@ RSpec.describe Admin::UsersController do
   fab!(:user)
 
   describe "#new_bot" do
-    it "serves a directly loaded HTML form for admins" do
+    it "serves a directly loaded HTML form for admins under the Users tab" do
       sign_in(admin)
 
       get "/admin/users/bots/new"
+      expect(response).to redirect_permanently_to(
+        "/admin/features/members/users/all-users/bots/new",
+      )
 
+      get "/admin/features/members/users/all-users/bots/new"
       expect(response.status).to eq(200)
       expect(response.media_type).to eq("text/html")
     end
@@ -71,7 +75,7 @@ RSpec.describe Admin::UsersController do
     it "rejects moderators" do
       sign_in(moderator)
 
-      get "/admin/users/bots/new"
+      get "/admin/users/bots/new.json"
 
       expect(response.status).to be_in([403, 404])
     end
