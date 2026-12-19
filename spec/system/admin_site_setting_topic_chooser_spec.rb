@@ -10,6 +10,7 @@ describe "Admin Site Setting Topic Selector Component" do
 
   before { sign_in(admin) }
 
+  # parity: all-settings.topic-chooser.configure-setting-topic
   it "can configure the setting with a topic" do
     settings_page.visit
     settings_page.type_in_search("moderator guide topic")
@@ -30,6 +31,7 @@ describe "Admin Site Setting Topic Selector Component" do
     expect(settings_page).to have_overridden_topic_setting("moderator_guide_topic", value: topic.id)
   end
 
+  # parity: all-settings.topic-chooser.load-topics-title-loading-component
   it "can load a topics title when loading the component" do
     SiteSetting.moderator_guide_topic = topic.id
 

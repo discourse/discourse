@@ -8,6 +8,7 @@ describe "AI Tool Management" do
     sign_in(admin)
   end
 
+  # parity: plugin-ai.tools.new
   it "saves and tests a new AI tool from a preset" do
     visit "/admin/plugins/discourse-ai/ai-tools"
     find(".ai-tool-list-editor__new-button").click

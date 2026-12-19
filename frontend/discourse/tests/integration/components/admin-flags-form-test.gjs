@@ -25,6 +25,7 @@ module("Integration | Component | AdminFlagsForm", function (hooks) {
     sinon.stub(this.owner.lookup("service:router"), "transitionTo");
   });
 
+  // parity: flags.create.joins-post-action-types
   test("a created flag joins the site's flag types as a post action type", async function (assert) {
     pretender.post("/admin/config/flags", () =>
       response(200, {

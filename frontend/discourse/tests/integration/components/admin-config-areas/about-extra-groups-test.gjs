@@ -37,6 +37,7 @@ module(
       });
     });
 
+    // parity: about.extra-groups.empty-setting-holds-saves-no
     test("an empty setting holds and saves no groups", async function (assert) {
       const extraGroups = extraGroupsSettings("");
       const noop = () => {};
@@ -65,6 +66,7 @@ module(
       );
     });
 
+    // parity: about.extra-groups.group-picked-empty-setting-saved
     test("a group picked from an empty setting is saved alone", async function (assert) {
       const extraGroups = extraGroupsSettings("");
       const noop = () => {};
@@ -90,6 +92,7 @@ module(
       );
     });
 
+    // parity: about.extra-groups.saved-groups-kept
     test("saved groups are kept", async function (assert) {
       const extraGroups = extraGroupsSettings("10|11");
       const noop = () => {};

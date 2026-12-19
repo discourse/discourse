@@ -22,6 +22,7 @@ describe "Admin Dashboard Redesign | Search section" do
     sign_in(current_user)
   end
 
+  # parity: dashboard.search.staff-review-search-health-inspect
   it "lets staff review search health, inspect tooltips, and drill into terms",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     Fabricate.times(
@@ -178,6 +179,7 @@ describe "Admin Dashboard Redesign | Search section" do
     expect(page).to have_current_path("/search?q=discobot")
   end
 
+  # parity: dashboard.search.alerts-staff-no-result-rate
   it "alerts staff when the no-result rate crosses the threshold",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     Fabricate.times(5, :search_log, term: "ghost", user: user, created_at: "2026-05-10 10:00")
@@ -208,6 +210,7 @@ describe "Admin Dashboard Redesign | Search section" do
     expect(search).to have_alert_no_result_rate_kpi("58%")
   end
 
+  # parity: dashboard.search.stays-members-only-drills-member
   it "stays members-only and drills into member searches while crawler detection is disabled",
      time: Time.zone.local(2026, 5, 14, 12, 0, 0) do
     SiteSetting.improved_crawler_detection = false
@@ -236,6 +239,7 @@ describe "Admin Dashboard Redesign | Search section" do
     )
   end
 
+  # parity: dashboard.search.staff-graceful-empty-state-no
   it "shows staff a graceful empty state when no searches were logged" do
     dashboard.visit
     search = dashboard.search
@@ -251,6 +255,7 @@ describe "Admin Dashboard Redesign | Search section" do
     expect(search).to have_content_gaps_empty_state("No content gaps in this period.")
   end
 
+  # parity: dashboard.search.tells-staff-search-logging-disabled
   it "tells staff when search logging is disabled instead of showing zeros" do
     SiteSetting.log_search_queries = false
 
@@ -264,6 +269,7 @@ describe "Admin Dashboard Redesign | Search section" do
     expect(search).to have_no_kpis
   end
 
+  # parity: dashboard.search.asks-moderators-contact-search-logging
   it "asks moderators to contact an admin when search logging is disabled" do
     SiteSetting.log_search_queries = false
     sign_in(moderator)
@@ -276,6 +282,7 @@ describe "Admin Dashboard Redesign | Search section" do
     )
   end
 
+  # parity: dashboard.search.staff-search-activity-selected-custom
   it "shows staff search activity for a selected custom date range" do
     Fabricate(:clicked_search_log, term: "ruby", user: user, created_at: "2026-05-02 10:00")
     Fabricate.times(2, :search_log, term: "ruby", user: user, created_at: "2026-05-02 11:00")

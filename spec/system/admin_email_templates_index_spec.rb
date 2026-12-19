@@ -7,6 +7,8 @@ describe "Admin Email Templates Page" do
 
   before { sign_in(admin) }
 
+  # parity: email.templates.list
+  # parity: email.templates.edit-link
   it "navigates to the email template edit page when clicking the Edit button" do
     email_templates_page.visit
 
@@ -15,6 +17,7 @@ describe "Admin Email Templates Page" do
     expect(page).to have_current_path("/admin/email/templates/user_notifications.account_exists")
   end
 
+  # parity: email.templates.edit-link
   it "navigates to the email template edit page when clicking the template name" do
     email_templates_page.visit
 
@@ -24,6 +27,7 @@ describe "Admin Email Templates Page" do
   end
 
   describe "filter controls" do
+    # parity: email.templates.filter
     it "finds the same template by name and by ID" do
       email_templates_page.visit
 
@@ -47,6 +51,7 @@ describe "Admin Email Templates Page" do
       ).to eq("Account already exists")
     end
 
+    # parity: email.templates.filter-overridden
     it "can filter templates to only show overridden ones" do
       TranslationOverride.upsert!(
         I18n.locale,

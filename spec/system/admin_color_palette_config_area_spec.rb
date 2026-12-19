@@ -17,6 +17,7 @@ describe "Admin Color Palette Config Area Page" do
     Stylesheet::Manager.cache.clear
   end
 
+  # parity: color-palettes.edit
   it "lets an admin edit the palette name, user selectable field, and colors" do
     config_area.visit(color_scheme.id)
 
@@ -61,6 +62,7 @@ describe "Admin Color Palette Config Area Page" do
     expect(color_scheme.colors.find_by(name: "primary").hex).to eq("abcdef")
   end
 
+  # parity: color-palettes.edit.quick-save-name
   it "allows quick-saving just the name without affecting other changes" do
     config_area.visit(color_scheme.id)
 
@@ -89,6 +91,7 @@ describe "Admin Color Palette Config Area Page" do
     expect(color_scheme.reload.user_selectable).to eq(true)
   end
 
+  # parity: color-palettes.edit.paste-hex
   it "supports pasting color codes with and without leading #" do
     config_area.visit(color_scheme.id)
 
@@ -103,6 +106,7 @@ describe "Admin Color Palette Config Area Page" do
     expect(config_area.color_palette_editor.input_for_color("primary").value).to eq("#777777")
   end
 
+  # parity: color-palettes.edit.revert-color
   it "allows reverting colors to their default values" do
     color_scheme.update!(base_scheme_id: ColorScheme::NAMES_TO_ID_MAP["Dark"])
     color_scheme.colors.create!(name: "primary", hex: "aaaaaa")
@@ -125,6 +129,7 @@ describe "Admin Color Palette Config Area Page" do
     expect(config_area.color_palette_editor).to have_no_revert_button_for_color("primary")
   end
 
+  # parity: color-palettes.duplicate
   it "allows duplicating the color palette" do
     max_id = ColorScheme.maximum(:id)
     color_scheme.update!(user_selectable: true)
@@ -146,6 +151,7 @@ describe "Admin Color Palette Config Area Page" do
     expect(config_area.user_selectable_field.value).to eq(false)
   end
 
+  # parity: color-palettes.delete
   it "allows deleting a color palette" do
     config_area.visit(color_scheme.id)
 
@@ -158,6 +164,7 @@ describe "Admin Color Palette Config Area Page" do
     expect(ColorScheme.exists?(color_scheme.id)).to eq(false)
   end
 
+  # parity: color-palettes.edit.live-preview
   it "applies the changes live when editing the currently active palette" do
     color_scheme.update!(user_selectable: true)
     admin.user_option.update!(color_scheme_id: color_scheme.id)
@@ -179,6 +186,7 @@ describe "Admin Color Palette Config Area Page" do
     expect(find("html")).to match_style("background-color" => "rgb(170, 51, 159)")
   end
 
+  # parity: color-palettes.edit.live-preview
   it "doesn't apply changes when editing a palette that's not currently active" do
     config_area.visit(color_scheme.id)
     config_area.color_palette_editor.input_for_color("secondary").fill_in(with: "#aa339f")
@@ -193,6 +201,7 @@ describe "Admin Color Palette Config Area Page" do
     expect(page).to have_no_css("link[href=\"#{href}\"]", visible: false)
   end
 
+  # parity: color-palettes.copy-to-clipboard
   it "can be copied to clipboard" do
     cdp.allow_clipboard
 
@@ -208,6 +217,7 @@ describe "Admin Color Palette Config Area Page" do
     end
   end
 
+  # parity: color-palettes.edit.theme-default
   it "can toggle light and dark palette as default on default theme" do
     Theme.find_default.update!(color_scheme: color_scheme)
 

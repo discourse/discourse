@@ -7,6 +7,7 @@ import CreateCouponForm from "discourse/plugins/discourse-subscriptions/discours
 module("Integration | Component | CreateCouponForm", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: plugin-subscriptions.coupons.create-form
   test("creates a coupon from the entered values", async function (assert) {
     let created;
     const create = (params) => (created = params);

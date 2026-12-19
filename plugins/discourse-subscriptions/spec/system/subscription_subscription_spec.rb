@@ -61,6 +61,7 @@ describe "Subscription products" do
     )
   end
 
+  # parity: plugin-subscriptions.subscriptions.list
   it "shows active and canceled subscriptions for admins" do
     sign_in(admin)
 

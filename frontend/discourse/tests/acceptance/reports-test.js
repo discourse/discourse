@@ -3,10 +3,12 @@ import { test } from "qunit";
 import reportsBulkFixtures from "discourse/tests/fixtures/reports-bulk";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 
 acceptance("Reports", function (needs) {
   needs.user();
 
+  // parity: reports.list.show
   test("Visit reports page", async function (assert) {
     await visit("/admin/reports");
 
@@ -27,10 +29,32 @@ acceptance("Reports", function (needs) {
       .hasHtml("List of my activities");
   });
 
+  // parity: reports.show.export-csv
   test("Visit report page", async function (assert) {
     await visit("/admin/reports/admin_logins");
 
     assert.dom(".export-csv-btn").exists();
+  });
+
+  // parity: reports.show.back-to-all-reports
+  test("goes back to all reports when opened directly", async function (assert) {
+    await visit("/admin/reports/admin_logins");
+
+    assert
+      .dom(".back-button")
+      .hasAttribute("href", "/admin/reports")
+      .includesText(i18n("admin.reports.back"));
+  });
+
+  // parity: reports.back-to-dashboard
+  test("goes back to the dashboard when opened from it", async function (assert) {
+    await visit("/admin");
+    await visit("/admin/reports/admin_logins");
+
+    assert
+      .dom(".back-button")
+      .hasAttribute("href", "/admin")
+      .includesText(i18n("admin.reports.back_to_dashboard"));
   });
 });
 
@@ -53,6 +77,7 @@ acceptance("Reports | Moderator related items", function (needs) {
     });
   });
 
+  // parity: reports.show.moderator-aggregates-only
   test("moderators request only report aggregates", async function (assert) {
     await visit("/admin/reports/signups");
 
@@ -97,6 +122,7 @@ acceptance("Reports | Plugin groups sorted by display name", function (needs) {
     });
   });
 
+  // parity: reports.list.plugin-groups-sorted
   test("plugin report groups are sorted alphabetically by display name", async function (assert) {
     await visit("/admin/reports");
 
@@ -139,6 +165,7 @@ acceptance("Reports | Filter query params", function (needs) {
     });
   });
 
+  // parity: reports.list.filter-in-url
   test("typing in the filter box reflects the search in the URL", async function (assert) {
     await visit("/admin/reports");
 
@@ -167,6 +194,7 @@ acceptance("Reports | Filter query params", function (needs) {
     assert.dom(".admin-section-landing-item__content").exists({ count: 3 });
   });
 
+  // parity: reports.list.group-filter-in-url
   test("selecting a group reflects it in the URL", async function (assert) {
     await visit("/admin/reports");
 
@@ -190,6 +218,7 @@ acceptance("Reports | Filter query params", function (needs) {
     assert.dom(".admin-reports-group").exists({ count: 3 });
   });
 
+  // parity: reports.list.group-filter-in-url
   test("pre-selects the group from the URL", async function (assert) {
     await visit("/admin/reports?group=content");
 
@@ -230,6 +259,7 @@ acceptance("Reports | Filter query params", function (needs) {
     assert.dom(".admin-section-landing-item__content").exists({ count: 3 });
   });
 
+  // parity: reports.list.filter-reset
   test("reset button clears both params from the URL", async function (assert) {
     await visit("/admin/reports");
 
@@ -270,6 +300,7 @@ acceptance("Reports: filters", function (needs) {
     ],
   });
 
+  // parity: reports.show.group-filter-from-url
   test("sets the group filter from the query params", async function (assert) {
     await visit(
       '/admin/reports/signups_with_groups?end_date=2018-07-16&filters=%7B"group"%3A88%7D&start_date=2018-06-16'

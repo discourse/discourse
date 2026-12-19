@@ -1,0 +1,134 @@
+import { click, fillIn, visit } from "@ember/test-helpers";
+import { test } from "qunit";
+import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
+
+acceptance("Admin - Logs - Screened", function (needs) {
+  let ipFilter, exportedEntities;
+
+  needs.user({ admin: true, can_see_emails: true, can_see_ip: true });
+  needs.hooks.beforeEach(() => {
+    ipFilter = null;
+    exportedEntities = [];
+  });
+  needs.pretender((server, helper) => {
+    server.get("/admin/logs/screened_emails.json", () =>
+      helper.response([
+        {
+          id: 1,
+          email: "spammer@example.com",
+          action: "block",
+          match_count: 3,
+          last_match_at: null,
+          created_at: "2026-01-01T00:00:00Z",
+          ip_address: "10.0.0.1",
+        },
+      ])
+    );
+    server.get("/admin/logs/screened_ip_addresses.json", (request) => {
+      ipFilter = request.queryParams.filter;
+      return helper.response([
+        {
+          id: 2,
+          ip_address: "10.0.0.2",
+          action_name: "block",
+          match_count: 1,
+          last_match_at: null,
+          created_at: "2026-01-01T00:00:00Z",
+        },
+      ]);
+    });
+    server.post("/export_csv/export_entity.json", (request) => {
+      exportedEntities.push(
+        new URLSearchParams(request.requestBody).get("entity")
+      );
+      return helper.response({ success: true });
+    });
+    server.get("/admin/logs/screened_urls.json", () =>
+      helper.response([
+        {
+          domain: "spam.example.com",
+          action: "do_nothing",
+          match_count: 5,
+          last_match_at: null,
+          created_at: "2026-01-01T00:00:00Z",
+        },
+      ])
+    );
+  });
+
+  // parity: logs.screened-emails.list
+  // parity: logs.screened-emails.allow
+  test("lists screened emails with an Allow action", async function (assert) {
+    await visit("/admin/logs/screened_emails");
+
+    assert
+      .dom(".screened-emails .admin-list-item .email")
+      .hasText("spammer@example.com");
+    assert
+      .dom(".screened-emails .admin-list-item td.action")
+      .hasText(i18n("admin.logs.screened_actions.block"));
+    assert
+      .dom(".screened-emails .admin-list-item .ip_address")
+      .hasText("10.0.0.1");
+    assert.dom(".screened-email-export").exists();
+    // Allow reloads the page, so it's only checked for presence here.
+    assert
+      .dom(".screened-emails .admin-list-item .btn")
+      .hasText(i18n("admin.logs.screened_emails.actions.allow"));
+  });
+
+  // parity: logs.screened-ips.list
+  // parity: logs.screened-ips.filter
+  test("lists screened IP addresses and filters them", async function (assert) {
+    await visit("/admin/logs/screened_ip_addresses");
+
+    assert
+      .dom(".screened-ip-addresses .admin-list-item .ip_address")
+      .includesText("10.0.0.2");
+    assert.dom(".screened-ip-address-form").exists();
+
+    await fillIn(".ip-address-input", "10.0");
+
+    assert.strictEqual(ipFilter, "10.0");
+  });
+
+  // parity: logs.screened-urls.list
+  test("lists screened URLs grouped by domain", async function (assert) {
+    await visit("/admin/logs/screened_urls");
+
+    assert
+      .dom(".screened-urls .admin-list-item .domain")
+      .hasText("spam.example.com");
+    assert
+      .dom(".screened-urls .admin-list-item .match_count")
+      .includesText("5");
+  });
+
+  // parity: logs.screened-emails.export
+  // parity: logs.screened-ips.export
+  // parity: logs.screened-urls.export
+  test("each screened list exports its entity as CSV", async function (assert) {
+    for (const [path, entity] of [
+      ["screened_emails", "screened_email"],
+      ["screened_ip_addresses", "screened_ip"],
+      ["screened_urls", "screened_url"],
+    ]) {
+      await visit(`/admin/logs/${path}`);
+      await click(
+        `.btn[title="${i18n(`admin.export_csv.button_title.${entity}`)}"]`
+      );
+
+      assert
+        .dom(".dialog-body")
+        .hasText(i18n("admin.export_csv.success"), `${entity} export starts`);
+      await click(".dialog-footer .btn-primary");
+    }
+
+    assert.deepEqual(exportedEntities, [
+      "screened_email",
+      "screened_ip",
+      "screened_url",
+    ]);
+  });
+});

@@ -180,6 +180,7 @@ module("Integration | Component | AiModelsList", function (hooks) {
       );
   });
 
+  // parity: plugin-ai.models.list.filter
   test("lists every model type and filters by type", async function (assert) {
     this.llms = {
       content: [
@@ -325,6 +326,7 @@ module("Integration | Component | AiModelsList", function (hooks) {
     );
   });
 
+  // parity: plugin-ai.models.list.empty
   test("offers model creation when every list is empty and workflows are disabled", async function (assert) {
     this.siteSettings.enable_discourse_workflows = false;
     const empty = { content: [], resultSetMeta: { presets: [] } };

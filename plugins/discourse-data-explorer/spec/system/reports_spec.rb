@@ -27,6 +27,7 @@ RSpec.describe "Reports" do
 
   before { SiteSetting.data_explorer_enabled = true }
 
+  # parity: plugin-data-explorer.reports.user-switch-between-reports
   it "allows user to switch between reports" do
     sign_in(user)
     visit("/g/group/reports/#{query_2.id}")
@@ -43,6 +44,7 @@ RSpec.describe "Reports" do
     expect(page).to have_css(".query-results .result-header")
   end
 
+  # parity: plugin-data-explorer.reports.user-run-report-json-column
   it "allows user to run a report with a JSON column and open a fullscreen code viewer" do
     Fabricate(:reviewable_queued_post)
     sql = <<~SQL

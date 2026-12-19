@@ -266,6 +266,7 @@ acceptance("Admin - User Index", function (needs) {
     deleteData = null;
   });
 
+  // parity: users.show.bot.identified
   test("identifies bot accounts on the user details page", async function (assert) {
     await visit("/admin/users/-1234/helper_bot");
     assert
@@ -290,6 +291,7 @@ acceptance("Admin - User Index", function (needs) {
       );
   });
 
+  // parity: users.show.bot.sources
   test("shows links and plain labels for a bot's sources", async function (assert) {
     await visit("/admin/users/-1234/helper_bot");
 
@@ -308,6 +310,7 @@ acceptance("Admin - User Index", function (needs) {
       .exists({ count: 1 }, "only linked sources have anchors");
   });
 
+  // parity: users.show.edit-username
   test("can edit username", async function (assert) {
     await visit("/admin/users/2/sam");
 
@@ -326,6 +329,7 @@ acceptance("Admin - User Index", function (needs) {
     assert.dom(".display-row.username .value").hasText("new-sam");
   });
 
+  // parity: users.show.post-edits.count
   test("shows the number of post edits", async function (assert) {
     await visit("/admin/users/1/eviltrout");
 
@@ -336,6 +340,7 @@ acceptance("Admin - User Index", function (needs) {
       .exists("View edits button exists");
   });
 
+  // parity: users.show.post-edits.report-link
   test("a link to view post edits report exists", async function (assert) {
     await visit("/admin/users/1/eviltrout");
 
@@ -350,6 +355,7 @@ acceptance("Admin - User Index", function (needs) {
     );
   });
 
+  // parity: users.show.post-edits.hidden-when-zero
   test("hides the 'view Edits' button if the count is zero", async function (assert) {
     await visit("/admin/users/2/sam");
 
@@ -358,6 +364,7 @@ acceptance("Admin - User Index", function (needs) {
       .doesNotExist("View Edits button not present");
   });
 
+  // parity: users.show.groups.unsaved-cleared
   test("will clear unsaved groups when switching user", async function (assert) {
     await visit("/admin/users/2/sam");
 
@@ -385,6 +392,7 @@ acceptance("Admin - User Index", function (needs) {
       .doesNotExist("group should not be set");
   });
 
+  // parity: users.show.grant-admin.confirm
   test("grant admin - shows the confirmation dialog", async function (assert) {
     await visit("/admin/users/3/user1");
     await click(".grant-admin");
@@ -394,6 +402,7 @@ acceptance("Admin - User Index", function (needs) {
     await click(".dialog-footer .btn-primary");
   });
 
+  // parity: users.show.grant-admin.confirm-html
   test("grant admin - optionally allows HTML to be shown in the confirmation dialog", async function (assert) {
     await visit("/admin/users/6/user6");
     await click(".grant-admin");
@@ -404,6 +413,7 @@ acceptance("Admin - User Index", function (needs) {
       .exists("HTML is rendered in the dialog");
   });
 
+  // parity: users.show.grant-admin.2fa-redirect
   test("grant admin - redirects to the 2fa page", async function (assert) {
     await visit("/admin/users/4/user2");
     await click(".grant-admin");
@@ -414,6 +424,7 @@ acceptance("Admin - User Index", function (needs) {
     );
   });
 
+  // parity: users.show.disable-2fa
   test("disable 2fa - shows the confirmation dialog", async function (assert) {
     await visit("/admin/users/7/jimmy");
     await click(".disable-second-factor");
@@ -425,6 +436,7 @@ acceptance("Admin - User Index", function (needs) {
     await click(".dialog-footer .btn-primary");
   });
 
+  // parity: users.show.delete
   test("delete user - delete without blocking works as expected", async function (assert) {
     await visit("/admin/users/5/user5");
 
@@ -443,6 +455,7 @@ acceptance("Admin - User Index", function (needs) {
     assert.false(deleteAndBlock, "user does not get blocked");
   });
 
+  // parity: users.show.delete.block
   test("delete user - delete and block works as expected", async function (assert) {
     await visit("/admin/users/5/user5");
 
@@ -457,6 +470,7 @@ acceptance("Admin - User Index", function (needs) {
     assert.true(deleteAndBlock, "user does get blocked");
   });
 
+  // parity: users.show.delete.block-email-only
   test("delete user - delete and block email only blocks the email, not the IP", async function (assert) {
     await visit("/admin/users/5/user5");
 
@@ -477,6 +491,7 @@ acceptance("Admin - User Index", function (needs) {
     );
   });
 
+  // parity: users.show.delete.explanation
   test("delete explanation - shows admin-specific message when admin cannot be deleted", async function (assert) {
     await visit("/admin/users/8/admin_user");
 
@@ -488,6 +503,7 @@ acceptance("Admin - User Index", function (needs) {
       );
   });
 
+  // parity: users.show.delete.explanation
   test("delete explanation - shows post-based message when moderators cannot be deleted", async function (assert) {
     await visit("/admin/users/10/moderator_user");
 
@@ -506,6 +522,7 @@ acceptance("Admin - User Index", function (needs) {
       );
   });
 
+  // parity: users.show.delete.explanation
   test("delete explanation - shows post-based message when regular user cannot be deleted", async function (assert) {
     await visit("/admin/users/9/regular_user");
 
@@ -517,6 +534,7 @@ acceptance("Admin - User Index", function (needs) {
     );
   });
 
+  // parity: users.show.delete.explanation
   test("delete explanation - not shown when user can be deleted", async function (assert) {
     await visit("/admin/users/5/user5");
 
@@ -527,6 +545,7 @@ acceptance("Admin - User Index", function (needs) {
       );
   });
 
+  // parity: users.show.delete-posts.explanation
   test("delete all posts explanation - shows admin-specific message when admin's posts cannot be deleted", async function (assert) {
     await visit("/admin/users/11/admin_with_posts");
 
@@ -538,6 +557,7 @@ acceptance("Admin - User Index", function (needs) {
       );
   });
 
+  // parity: users.show.delete-posts.explanation
   test("delete all posts explanation - moderators get post-based message, not admin message", async function (assert) {
     await visit("/admin/users/12/moderator_with_posts");
 
@@ -549,6 +569,7 @@ acceptance("Admin - User Index", function (needs) {
       );
   });
 
+  // parity: users.show.merge
   test("merge user - the chosen target user is carried to the confirmation", async function (assert) {
     await visit("/admin/users/13/merge_source");
     await click(".btn-user-merge");
@@ -614,6 +635,7 @@ acceptance("Admin - Bot interactivity", function (needs) {
     });
   });
 
+  // parity: users.show.bot.interactivity
   test("admins can enable and disable interactivity with a 204 response", async function (assert) {
     await visit("/admin/users/-1234/helper_bot");
     assert
@@ -641,6 +663,7 @@ acceptance("Admin - Bot interactivity", function (needs) {
     );
   });
 
+  // parity: users.show.bot.interactivity.editable
   test("zero-id bots are editable but system and human users are not", async function (assert) {
     await visit("/admin/users/0/helper_bot");
     assert
@@ -658,6 +681,7 @@ acceptance("Admin - Bot interactivity", function (needs) {
     }
   });
 
+  // parity: users.show.bot.interactivity.error
   test("failed updates retain the previous state and display an error", async function (assert) {
     failUpdate = true;
     await visit("/admin/users/-1234/helper_bot");
@@ -675,6 +699,7 @@ acceptance("Admin - Bot interactivity - moderator", function (needs) {
   needs.user({ admin: false, moderator: true });
   needs.pretender(botInteractivityFixtures);
 
+  // parity: users.show.bot.interactivity.moderator
   test("moderators cannot toggle bot interactivity", async function (assert) {
     await visit("/admin/users/-1234/helper_bot");
     assert

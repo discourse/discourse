@@ -12,6 +12,7 @@ RSpec.describe "Discourse Workflows - Versions" do
 
   before { sign_in(admin) }
 
+  # parity: plugin-workflows.versions.lists-versions-author-reverts-draft
   it "lists versions with their author and reverts the draft to an older version" do
     first_version = workflow.workflow_versions.order(:version_number).first
 

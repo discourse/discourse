@@ -83,6 +83,7 @@ module("Integration | Component | ColorPaletteEditor", function (hooks) {
     );
   });
 
+  // parity: color-palettes.edit.colors
   test("modifying colors", async function (assert) {
     const colors = [
       {
@@ -213,6 +214,7 @@ module("Integration | Component | ColorPaletteEditor", function (hooks) {
     );
   });
 
+  // parity: color-palettes.edit.hex-validation
   test("validates hex color input", async function (assert) {
     const colors = [
       {

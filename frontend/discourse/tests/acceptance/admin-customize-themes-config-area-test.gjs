@@ -12,6 +12,7 @@ acceptance("Admin - Config areas - Themes", function (needs) {
     });
   });
 
+  // parity: themes.list.plugin-outlets
   test("admin-themes-grid-additional-cards plugin outlet", async function (assert) {
     withPluginApi((api) => {
       api.renderInOutlet(
@@ -35,6 +36,7 @@ acceptance("Admin - Config areas - Themes", function (needs) {
       );
   });
 
+  // parity: themes.list.plugin-outlets
   test("admin-config-area-themes-new-button plugin outlet", async function (assert) {
     withPluginApi((api) => {
       api.renderInOutlet(

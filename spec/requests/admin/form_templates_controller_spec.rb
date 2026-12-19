@@ -9,6 +9,7 @@ RSpec.describe Admin::FormTemplatesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: form-templates.list.json
       it "allows an administrator to create a form template" do
         get "/admin/customize/form-templates.json"
         expect(response.status).to eq(200)
@@ -21,6 +22,7 @@ RSpec.describe Admin::FormTemplatesController do
     context "when logged in as a non-admin user" do
       before { sign_in(user) }
 
+      # parity: form-templates.access.admin-only
       it "forbids a non-administrator from creating a form template" do
         get "/admin/customize/form-templates.json"
 
@@ -34,6 +36,7 @@ RSpec.describe Admin::FormTemplatesController do
         SiteSetting.enable_form_templates = false
       end
 
+      # parity: form-templates.disabled
       it "rejects an invalid form template" do
         get "/admin/customize/form-templates.json"
 
@@ -77,6 +80,7 @@ RSpec.describe Admin::FormTemplatesController do
         expect(response.parsed_body["form_template"]["output_template"]).to eq(output)
       end
 
+      # parity: form-templates.create
       it "creates a form template" do
         expect {
           post "/admin/customize/form-templates.json",
@@ -94,6 +98,7 @@ RSpec.describe Admin::FormTemplatesController do
     context "when logged in as a non-admin user" do
       before { sign_in(user) }
 
+      # parity: form-templates.create.access
       it "prevents creation with a 404 response" do
         expect do
           post "/admin/customize/form-templates.json",
@@ -129,6 +134,7 @@ RSpec.describe Admin::FormTemplatesController do
         expect(form_template.reload.output_template).to eq("")
       end
 
+      # parity: form-templates.update
       it "updates a form template" do
         put "/admin/customize/form-templates/#{form_template.id}.json",
             params: {
@@ -197,6 +203,7 @@ RSpec.describe Admin::FormTemplatesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: form-templates.destroy
       it "deletes a form template" do
         expect {
           delete "/admin/customize/form-templates/#{form_template.id}.json"
@@ -249,6 +256,7 @@ RSpec.describe Admin::FormTemplatesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: form-templates.preview.json
       it "processes a valid template" do
         get "/admin/customize/form-templates/preview.json",
             params: {

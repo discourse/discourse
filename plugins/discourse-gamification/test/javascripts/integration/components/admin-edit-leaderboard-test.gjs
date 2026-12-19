@@ -18,6 +18,7 @@ module(
       sinon.restore();
     });
 
+    // parity: plugin-gamification.leaderboards.form.loads-selected-scorable-categories-asynchronously
     test("loads selected scorable categories asynchronously", async function (assert) {
       const category = Category.findById(1001);
 
@@ -51,6 +52,7 @@ module(
       assert.true(asyncFindByIdsStub.calledWith([1001]));
     });
 
+    // parity: plugin-gamification.leaderboards.form.preserves-default-period-saving-another
     test("preserves the default period when saving another field", async function (assert) {
       this.leaderboard = GamificationLeaderboard.create({
         id: 1,

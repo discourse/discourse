@@ -11,6 +11,7 @@ const PLUGIN_ID = "discourse-test-plugin";
 module("Integration | Component | AdminPluginConfigPage", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: plugins.page.nav.settings-only-hidden
   test("hides the tab nav when the plugin only has a settings tab", async function (assert) {
     const plugin = new AdminPlugin({
       id: PLUGIN_ID,
@@ -31,6 +32,7 @@ module("Integration | Component | AdminPluginConfigPage", function (hooks) {
     assert.dom(".d-nav-submenu").doesNotExist();
   });
 
+  // parity: plugins.page.nav.multiple-tabs
   test("shows the tab nav when the plugin has more than one tab", async function (assert) {
     registerAdminPluginConfigNav(PLUGIN_ID, [
       {
@@ -61,6 +63,7 @@ module("Integration | Component | AdminPluginConfigPage", function (hooks) {
     assert.dom(".admin-plugin-config-page__top-nav-item").exists({ count: 2 });
   });
 
+  // parity: plugins.page.tabs-for-plugin
   test("renders tabs for @plugin when the nav manager has moved on to another plugin", async function (assert) {
     registerAdminPluginConfigNav("discourse-other-plugin", [
       {
@@ -94,6 +97,7 @@ module("Integration | Component | AdminPluginConfigPage", function (hooks) {
     assert.dom(".d-nav-submenu").doesNotExist();
   });
 
+  // parity: plugins.page.tabs-link-plugin
   test("links tabs to @plugin explicitly", async function (assert) {
     registerAdminPluginConfigNav(PLUGIN_ID, [
       {

@@ -24,12 +24,36 @@ RSpec.describe Admin::Config::ColorPalettesController do
     Fabricate(:color_scheme, user_selectable: true, theme_id: Theme.find_default.id)
   end
 
+  describe "access" do
+    fab!(:moderator)
+
+    # parity: color-palettes.access.admin-only
+    it "denies the palettes list to moderators and users" do
+      sign_in(moderator)
+      get "/admin/config/colors.json"
+      expect(response.status).to eq(403)
+
+      sign_in(Fabricate(:user))
+      get "/admin/config/colors.json"
+      expect(response.status).to eq(404)
+    end
+
+    # parity: color-palettes.edit.show
+    it "returns a single palette" do
+      get "/admin/config/colors/#{palette_1.id}.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["name"]).to eq("A palette")
+    end
+  end
+
   describe "#index" do
     before do
       ColorScheme.where(theme_id: Theme.horizon_theme.id).destroy_all
       ColorScheme.where(via_wizard: true).destroy_all
     end
 
+    # parity: color-palettes.list.sort
     it "sorts non-base palettes in a certain way" do
       get "/admin/config/colors.json"
 
@@ -48,6 +72,7 @@ RSpec.describe Admin::Config::ColorPalettesController do
       )
     end
 
+    # parity: color-palettes.list.sort
     it "includes base palettes at the start" do
       get "/admin/config/colors.json"
 
@@ -58,6 +83,7 @@ RSpec.describe Admin::Config::ColorPalettesController do
       expect(response.parsed_body["palettes"].first).to eq(base_palettes.first)
     end
 
+    # parity: color-palettes.list.extras
     it "includes default theme in extras" do
       get "/admin/config/colors.json"
 

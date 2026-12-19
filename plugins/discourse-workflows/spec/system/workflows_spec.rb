@@ -11,6 +11,7 @@ RSpec.describe "Discourse Workflows" do
     sign_in(admin)
   end
 
+  # parity: plugin-workflows.workflows.creates-workflow-switches-between-modifying
   it "creates a workflow and switches between modifying and replacing topic tags" do
     topic = Fabricate(:topic)
     tag = Fabricate(:tag)
@@ -43,6 +44,7 @@ RSpec.describe "Discourse Workflows" do
     expect(workflows_page).to have_workflow("My workflow")
   end
 
+  # parity: plugin-workflows.workflows.keeps-operation-expression-tag-picker
   it "keeps the operation expression and tag picker for existing topic tag nodes" do
     node_id = "topic-tags"
     topic = Fabricate(:topic)
@@ -71,6 +73,7 @@ RSpec.describe "Discourse Workflows" do
     expect(editor_page).to have_legacy_topic_tag_fields
   end
 
+  # parity: plugin-workflows.workflows.upgrades-deprecated-node-latest-version
   it "upgrades a deprecated node to its latest version" do
     node_id = "post-edited"
     workflow =
@@ -97,6 +100,7 @@ RSpec.describe "Discourse Workflows" do
     expect(workflow.reload.nodes.first["typeVersion"]).to eq("2.0")
   end
 
+  # parity: plugin-workflows.workflows.creates-workflow-condition-node
   it "creates a workflow with condition node" do
     editor_page.visit_new
     editor_page.click_empty_state_add_node
@@ -108,6 +112,7 @@ RSpec.describe "Discourse Workflows" do
     expect(workflows_page).to have_workflow("My workflow")
   end
 
+  # parity: plugin-workflows.workflows.scope-post-trigger-specific-topics
   it "lets an admin scope a post trigger to specific topics" do
     topic = Fabricate(:post).topic
     workflow =
@@ -133,6 +138,7 @@ RSpec.describe "Discourse Workflows" do
     expect(editor_page).to have_topic_filter(topic)
   end
 
+  # parity: plugin-workflows.workflows.add-fixed-event-triggers-while
   it "lets an admin add fixed event triggers while keeping existing status filters editable" do
     category = Fabricate(:category)
     node_id = "existing-status"
@@ -181,6 +187,7 @@ RSpec.describe "Discourse Workflows" do
     expect(editor_page).to have_fixed_reviewable_filter("Reviewable queued post")
   end
 
+  # parity: plugin-workflows.workflows.renders-failed-run-warning-icon
   it "renders the failed-run warning icon based on the most recent execution" do
     failed_workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
     recovered_workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
@@ -208,6 +215,7 @@ RSpec.describe "Discourse Workflows" do
     expect(workflows_page).to have_no_failed_workflow(recovered_workflow)
   end
 
+  # parity: plugin-workflows.workflows.opens-user-card-creator
   it "opens a user card from the creator" do
     creator = Fabricate(:user)
     workflow = Fabricate(:discourse_workflows_workflow, created_by: creator)
@@ -219,6 +227,7 @@ RSpec.describe "Discourse Workflows" do
     expect(user_card).to be_showing_user(creator.username)
   end
 
+  # parity: plugin-workflows.workflows.opens-workflow-edit-button
   it "opens a workflow from the edit button" do
     workflow = Fabricate(:discourse_workflows_workflow, created_by: admin)
 
@@ -228,6 +237,7 @@ RSpec.describe "Discourse Workflows" do
     expect(page).to have_current_path("/admin/plugins/discourse-workflows/workflows/#{workflow.id}")
   end
 
+  # parity: plugin-workflows.workflows.deletes-workflow-row-menu
   it "deletes a workflow from the row menu" do
     workflow = Fabricate(:discourse_workflows_workflow, name: "Doomed", created_by: admin)
     Fabricate(:discourse_workflows_workflow, name: "Survivor", created_by: admin)
@@ -260,6 +270,7 @@ RSpec.describe "Discourse Workflows" do
       )
     end
 
+    # parity: plugin-workflows.workflows.filters-list-tag-row-chip
     it "filters the list by tag from a row chip and from the tag filter" do
       workflows_page.visit_index
 
@@ -279,6 +290,7 @@ RSpec.describe "Discourse Workflows" do
       expect(workflows_page).to have_no_workflow("Ops workflow")
     end
 
+    # parity: plugin-workflows.workflows.adds-tag-editor-header-even
     it "adds a tag from the editor header even when core tagging is disabled" do
       SiteSetting.tagging_enabled = false
 
@@ -362,6 +374,7 @@ RSpec.describe "Discourse Workflows" do
       count
     end
 
+    # parity: plugin-workflows.workflows.not-save-workflow-nothing-changed
     it "does not save the workflow when nothing changed" do
       updates =
         count_workflow_updates do
@@ -381,6 +394,7 @@ RSpec.describe "Discourse Workflows" do
       expect(updates).to eq(0)
     end
 
+    # parity: plugin-workflows.workflows.reopen-same-configured-node-after
     it "lets an admin reopen the same configured node after a refresh" do
       editor_page.visit_node(workflow, node_id)
 
@@ -396,6 +410,7 @@ RSpec.describe "Discourse Workflows" do
       expect(editor_page).to have_node_configurator(name: "Refreshable manual trigger")
     end
 
+    # parity: plugin-workflows.workflows.returns-workflow-linked-node-missing
     it "returns an admin to the workflow when a linked node is missing or unavailable" do
       editor_page.visit_node(workflow, "missing-node")
 

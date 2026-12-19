@@ -7,6 +7,7 @@ describe "Admin site setting enum" do
 
   before { sign_in(admin) }
 
+  # parity: all-settings.enum.saves-string-valued-enum-keeps
   it "saves a string-valued enum and keeps the preview in sync" do
     settings_page.visit("tag_style")
     settings_page.select_enum_value("tag_style", "box")
@@ -19,6 +20,7 @@ describe "Admin site setting enum" do
     expect(settings_page.enum_setting("tag_style").value).to eq("box")
   end
 
+  # parity: all-settings.enum.round-trips-integer-valued-enum
   it "round-trips an integer-valued enum" do
     settings_page.visit("hide_post_sensitivity")
     settings_page.select_enum_value("hide_post_sensitivity", "0")

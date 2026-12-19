@@ -16,6 +16,7 @@ acceptance("Admin - What's New", function (needs) {
     });
   });
 
+  // parity: whats-new.feed-error-loading-fails
   test("it shows a feed error when loading fails", async function (assert) {
     await visit("/admin/whats-new");
 
@@ -52,6 +53,7 @@ acceptance("Admin - What's New - anchors and scroll", function (needs) {
     });
   });
 
+  // parity: whats-new.each-item-has-id-anchor
   test("each item has an id anchor", async function (assert) {
     await visit("/admin/whats-new");
 
@@ -63,6 +65,7 @@ acceptance("Admin - What's New - anchors and scroll", function (needs) {
       .exists("upcoming change items are anchored by their setting name");
   });
 
+  // parity: whats-new.scrolls-targeted-upcoming-change
   test("scrolls to the targeted upcoming change", async function (assert) {
     const scrollIntoView = sinon.stub(HTMLElement.prototype, "scrollIntoView");
 

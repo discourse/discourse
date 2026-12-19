@@ -12,6 +12,7 @@ describe "Admin chat homepage channel setting" do
     sign_in(admin)
   end
 
+  # parity: plugin-chat.settings.homepage-channel
   it "reveals the channel picker only once the homepage is set to chat" do
     settings_page.visit("default_homepage")
 

@@ -17,6 +17,7 @@ RSpec.describe Admin::EmailStylesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: email.appearance.show
       it "returns default values" do
         get "/admin/customize/email_style.json"
         expect(response.status).to eq(200)
@@ -26,6 +27,7 @@ RSpec.describe Admin::EmailStylesController do
         expect(json["css"]).to eq(default_css)
       end
 
+      # parity: email.appearance.show
       it "returns customized values" do
         SiteSetting.email_custom_template = "For you: %{email_content}"
         SiteSetting.email_custom_css = ".user-name { font-size: 24px; }"
@@ -39,6 +41,7 @@ RSpec.describe Admin::EmailStylesController do
     end
 
     shared_examples "email styles inaccessible" do
+      # parity: email.appearance.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/customize/email_style.json"
 
@@ -68,6 +71,7 @@ RSpec.describe Admin::EmailStylesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: email.appearance.save
       it "changes the settings" do
         SiteSetting.email_custom_css = ".user-name { font-size: 24px; }"
         put "/admin/customize/email_style.json", params: { email_style: valid_params }
@@ -76,6 +80,7 @@ RSpec.describe Admin::EmailStylesController do
         expect(SiteSetting.email_custom_css).to eq(valid_params[:css])
       end
 
+      # parity: email.appearance.save.errors
       it "reports errors" do
         put "/admin/customize/email_style.json",
             params: {
@@ -90,6 +95,7 @@ RSpec.describe Admin::EmailStylesController do
     end
 
     shared_examples "email style update not allowed" do
+      # parity: email.appearance.access.admin-only
       it "denies access with a 404 response" do
         put "/admin/customize/email_style.json", params: { email_style: valid_params }
 

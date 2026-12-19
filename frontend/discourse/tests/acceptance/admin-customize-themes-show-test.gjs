@@ -175,6 +175,7 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
     });
   });
 
+  // parity: themes.show.plugin-outlets
   test("admin-customize-theme-included-components-setting plugin outlet", async function (assert) {
     withPluginApi((api) => {
       api.renderInOutlet(
@@ -203,6 +204,7 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       );
   });
 
+  // parity: themes.show.plugin-outlets
   test("admin-customize-theme-translation-selector plugin outlet exposes the theme", async function (assert) {
     withPluginApi((api) => {
       api.renderInOutlet(
@@ -224,6 +226,7 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       );
   });
 
+  // parity: themes.show.email-preview-advanced
   test("controls email theme editing, preview link, and advanced state", async function (assert) {
     await visit("/admin/customize/themes/43/email/header/edit");
     assert.strictEqual(
@@ -317,6 +320,7 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       .exists("the email tab remains visible");
   });
 
+  // parity: themes.show.pinned-ref
   test("shows the compatibility-pinned ref for the pending update", async function (assert) {
     await visit("/admin/customize/themes/42");
 
@@ -389,6 +393,7 @@ acceptance(
 
     needs.hooks.beforeEach(() => (savedThemes = []));
 
+    // parity: themes.show.color-palettes
     test("saves the selected light color palette", async function (assert) {
       await visit("/admin/customize/themes/7");
 
@@ -417,6 +422,7 @@ acceptance(
       );
     });
 
+    // parity: themes.show.color-palettes
     test("saves the selected dark color palette", async function (assert) {
       await visit("/admin/customize/themes/7");
 
@@ -587,6 +593,7 @@ acceptance(
       );
     });
 
+    // parity: themes.translations.state
     test("keeps an unsaved translation when returning from the object editor", async function (assert) {
       await visit("/admin/customize/themes/7");
       await fillIn(".theme-translation textarea", "Unsaved greeting");
@@ -597,6 +604,7 @@ acceptance(
       assert.dom(".theme-translation .setting-controls .btn-success").exists();
     });
 
+    // parity: themes.translations.state
     test("a delayed response cannot populate another theme after navigation", async function (assert) {
       holdTranslations = true;
       const firstVisit = visit("/admin/customize/themes/7");
@@ -611,6 +619,7 @@ acceptance(
         .hasValue("Other theme greeting");
     });
 
+    // parity: themes.translations.state
     test("returning to a theme keeps its selected locale and translation text in sync", async function (assert) {
       await visit("/admin/customize/themes/8");
       const selector = selectKit(".translation-selector");
@@ -634,6 +643,7 @@ acceptance(
       assert.dom(".theme-translation textarea").hasValue("Bonjour");
     });
 
+    // parity: themes.translations.state
     test("theme-card navigation preserves French text with the selected French locale", async function (assert) {
       await visit("/admin/customize/themes/8");
       const selector = selectKit(".translation-selector");
@@ -657,6 +667,7 @@ acceptance(
       assert.dom(".theme-translation textarea").hasValue("Bonjour");
     });
 
+    // parity: themes.translations.state
     test("theme-card navigation preserves English text when the collection locale is French", async function (assert) {
       collectionLocale = "fr";
       await visit("/admin/customize/themes/8");
@@ -685,6 +696,7 @@ acceptance(
         .hasValue("Other theme greeting");
     });
 
+    // parity: themes.translations.state
     test("refreshes translations when returning without a draft", async function (assert) {
       await visit("/admin/customize/themes/7");
       await click('[data-setting="cards"] .setting-value-edit-button');

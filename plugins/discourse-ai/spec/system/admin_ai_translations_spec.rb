@@ -68,6 +68,7 @@ describe "Admin AI translations" do
       translations_page.visit
     end
 
+    # parity: plugin-ai.translations.progress
     it "shows translation progress and links to core language settings" do
       expect(translations_page).to have_translations_page
       expect(page).to have_content(I18n.t("js.discourse_ai.translations.title"))
@@ -143,6 +144,7 @@ describe "Admin AI translations" do
     end
   end
 
+  # parity: plugin-ai.translations.languages
   it "saves languages without enabling generation or reader visibility" do
     SiteSetting.discourse_ai_enabled = true
     SiteSetting.ai_translation_enabled = false
@@ -167,6 +169,7 @@ describe "Admin AI translations" do
     expect(translations_page).to have_no_toggle_disabled
   end
 
+  # parity: plugin-ai.translations.categories
   it "saves category scope, selected categories, and backfill in the same form" do
     category = Fabricate(:category)
     SiteSetting.discourse_ai_enabled = true
@@ -190,6 +193,7 @@ describe "Admin AI translations" do
     expect(form.field("ai_translation_backfill_hourly_rate")).to have_value("75")
   end
 
+  # parity: plugin-ai.translations.generation
   it "controls generation independently from readers" do
     SiteSetting.discourse_ai_enabled = true
     SiteSetting.ai_translation_enabled = false

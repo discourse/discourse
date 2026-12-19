@@ -7,6 +7,7 @@ RSpec.describe DiscourseWorkflows::DataTablesController do
   before { sign_in(admin) }
 
   shared_examples "requires admin" do |method, path_proc, params_proc = nil|
+    # parity: plugin-workflows.access.anon
     it "returns 404 when not logged in" do
       reset!
       public_send(
@@ -17,6 +18,7 @@ RSpec.describe DiscourseWorkflows::DataTablesController do
       expect(response).to have_http_status(:not_found)
     end
 
+    # parity: plugin-workflows.data-tables.access.non-staff
     it "returns 404 when not admin" do
       sign_in(user)
       public_send(
@@ -35,6 +37,7 @@ RSpec.describe DiscourseWorkflows::DataTablesController do
                      :get,
                      -> { "/admin/plugins/discourse-workflows/data-tables.json" }
 
+    # parity: plugin-workflows.data-tables.list.json
     it "lists data tables with their row counts" do
       empty_data_table = Fabricate(:discourse_workflows_data_table)
       2.times { insert_data_table_row(data_table) }
@@ -112,6 +115,7 @@ RSpec.describe DiscourseWorkflows::DataTablesController do
                      -> { "/admin/plugins/discourse-workflows/data-tables.json" },
                      -> { { name: "t" } }
 
+    # parity: plugin-workflows.data-tables.create.json
     it "creates a data table" do
       post "/admin/plugins/discourse-workflows/data-tables.json",
            params: {
@@ -145,6 +149,7 @@ RSpec.describe DiscourseWorkflows::DataTablesController do
                      -> { "/admin/plugins/discourse-workflows/data-tables/#{data_table.id}.json" },
                      -> { { name: "t" } }
 
+    # parity: plugin-workflows.data-tables.update.json
     it "updates a data table" do
       put "/admin/plugins/discourse-workflows/data-tables/#{data_table.id}.json",
           params: {
@@ -167,6 +172,7 @@ RSpec.describe DiscourseWorkflows::DataTablesController do
                      :delete,
                      -> { "/admin/plugins/discourse-workflows/data-tables/#{data_table.id}.json" }
 
+    # parity: plugin-workflows.data-tables.delete.json
     it "deletes a data table" do
       delete "/admin/plugins/discourse-workflows/data-tables/#{data_table.id}.json"
       expect(response).to have_http_status(:no_content)

@@ -65,6 +65,7 @@ describe "Admin Customize Themes Config Area Page" do
       )
     end
 
+    # parity: themes.components.toggle
     it "can enable/disable components" do
       config_area.visit
 
@@ -81,6 +82,7 @@ describe "Admin Customize Themes Config Area Page" do
       expect(disabled_component.reload.enabled).to eq(true)
     end
 
+    # parity: themes.components.filter
     it "lets the admin filter by name and status, and recover from an empty search" do
       config_area.visit
 
@@ -122,6 +124,7 @@ describe "Admin Customize Themes Config Area Page" do
       expect(config_area).to have_exact_components(remote_component_with_update.id)
     end
 
+    # parity: themes.components.edit-link
     it "navigates to the component page when clicking the Edit button" do
       config_area.visit
 
@@ -129,6 +132,7 @@ describe "Admin Customize Themes Config Area Page" do
       expect(page).to have_current_path("/admin/customize/themes/#{enabled_component.id}")
     end
 
+    # parity: themes.components.metadata
     it "displays various metadata for components" do
       disabled_component.update!(parent_themes: [parent_theme])
       remote_component.update!(parent_themes: [parent_theme, parent_theme_2])
@@ -167,6 +171,7 @@ describe "Admin Customize Themes Config Area Page" do
       )
     end
 
+    # parity: themes.components.actions
     it "shows actions that make sense for each component" do
       config_area.visit
 
@@ -217,6 +222,7 @@ describe "Admin Customize Themes Config Area Page" do
       config_area.component(remote_component_with_update.id).more_actions_menu.collapse
     end
 
+    # parity: themes.components.delete
     it "can delete a component" do
       config_area.visit
 
@@ -253,6 +259,7 @@ describe "Admin Customize Themes Config Area Page" do
 
       around(:each) { |group| MockGitImporter.with_mock { group.run } }
 
+      # parity: themes.components.check-updates
       it 'shows an "Update to latest" button if there is a new update' do
         config_area.visit
         config_area.component(remote_component.id).more_actions_menu.expand
@@ -271,6 +278,7 @@ describe "Admin Customize Themes Config Area Page" do
         expect(config_area.component(remote_component.id)).to be_pending_update
       end
 
+      # parity: themes.components.check-updates
       it 'keeps the "Check for updates" button if there is no new update' do
         config_area.visit
         config_area.component(remote_component.id).more_actions_menu.expand
@@ -309,6 +317,7 @@ describe "Admin Customize Themes Config Area Page" do
 
       around(:each) { |group| MockGitImporter.with_mock { group.run } }
 
+      # parity: themes.components.update
       it 'shows the "Check for updates" button after updating' do
         config_area.visit
 
@@ -328,6 +337,7 @@ describe "Admin Customize Themes Config Area Page" do
       end
     end
 
+    # parity: themes.components.load-more
     it "loads more components when scrolling to the bottom" do
       stub_const(Admin::Config::CustomizeController, "PAGE_SIZE", 3) do
         resize_window(height: 400) do
@@ -348,6 +358,7 @@ describe "Admin Customize Themes Config Area Page" do
     end
   end
 
+  # parity: themes.components.empty
   it "doesn't display filters when there are no components installed" do
     config_area.visit
 
@@ -357,6 +368,7 @@ describe "Admin Customize Themes Config Area Page" do
     expect(config_area).to have_no_name_filter_input
   end
 
+  # parity: themes.components.create
   it "lets an admin create a component and warns before leaving it unassigned" do
     config_area.visit.click_install_button.create_new_theme(
       name: "some new component",

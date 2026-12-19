@@ -7,6 +7,7 @@ RSpec.describe Admin::StaffActionLogsController do
 
   describe "#index" do
     shared_examples "staff action logs accessible" do
+      # parity: logs.staff-actions.access.staff
       it "returns logs" do
         topic = Fabricate(:topic)
         StaffActionLogger.new(Discourse.system_user).log_topic_delete_recover(topic, "delete_topic")
@@ -179,6 +180,7 @@ RSpec.describe Admin::StaffActionLogsController do
         expect(response.parsed_body["staff_action_logs"][0]["new_value"]).to eq("value 1")
       end
 
+      # parity: logs.staff-actions.admin-only-actions
       it "sees admin-only actions" do
         StaffActionLogger.new(admin).log_site_setting_change("title", "old", "new")
 
@@ -250,6 +252,7 @@ RSpec.describe Admin::StaffActionLogsController do
 
       include_examples "staff action logs accessible"
 
+      # parity: logs.staff-actions.moderator-ip-masked
       it "masks the matched IP in same-IP deletion contexts without IP viewing permission" do
         SiteSetting.moderators_view_ips = false
         matched_ip = "42.42.42.42"
@@ -533,6 +536,7 @@ RSpec.describe Admin::StaffActionLogsController do
     context "when logged in as a non-staff user" do
       before { sign_in(user) }
 
+      # parity: logs.staff-actions.access.non-staff
       it "denies access with a 404 response" do
         get "/admin/logs/staff_action_logs.json",
             params: {

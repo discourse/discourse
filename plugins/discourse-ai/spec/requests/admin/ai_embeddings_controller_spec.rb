@@ -226,6 +226,7 @@ RSpec.describe DiscourseAi::Admin::AiEmbeddingsController do
       }.to change(EmbeddingDefinition, :count).by(-1)
     end
 
+    # parity: plugin-ai.embeddings.delete
     it "logs the deletion with StaffActionLogger" do
       embedding_id = embedding_definition.id
       display_name = embedding_definition.display_name

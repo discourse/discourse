@@ -6,6 +6,7 @@ RSpec.describe Chat::ChatController do
     fab!(:moderator)
     fab!(:admin)
 
+    # parity: plugin-chat.export.json
     it "enqueues the export job and logs into staff actions" do
       sign_in(admin)
 
@@ -23,18 +24,21 @@ RSpec.describe Chat::ChatController do
       expect(staff_log_entry.subject).to eq("chat_message")
     end
 
+    # parity: plugin-chat.export.access.non-staff
     it "regular users don't have access" do
       sign_in(user)
       post "/chat/admin/export/messages"
       expect(response.status).to eq(403)
     end
 
+    # parity: plugin-chat.export.access.moderator
     it "moderators don't have access" do
       sign_in(moderator)
       post "/chat/admin/export/messages"
       expect(response.status).to eq(403)
     end
 
+    # parity: plugin-chat.export.access.moderator-csv-endpoint
     it "moderators can't export chat messages via the general csv export endpoint" do
       sign_in(moderator)
       post "/export_csv/export_entity.json", params: { entity: "chat_message" }

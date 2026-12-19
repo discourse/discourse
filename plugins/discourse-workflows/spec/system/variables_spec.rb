@@ -7,6 +7,7 @@ RSpec.describe "Discourse Workflows - Variables" do
 
   before { sign_in(admin) }
 
+  # parity: plugin-workflows.variables.existing-variables
   it "shows existing variables" do
     Fabricate(
       :discourse_workflows_variable,
@@ -21,6 +22,7 @@ RSpec.describe "Discourse Workflows - Variables" do
     expect(variables_page).to have_variable_creator(admin.username)
   end
 
+  # parity: plugin-workflows.variables.creates-new-variable
   it "creates a new variable" do
     variables_page.visit_index
     variables_page.click_add_variable

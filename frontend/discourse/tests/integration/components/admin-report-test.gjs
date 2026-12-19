@@ -105,6 +105,7 @@ module("Integration | Component | AdminReport", function (hooks) {
     assert.dom(".totals-sample-table").doesNotExist("hides totals");
   });
 
+  // parity: reports.show.mode-chart-table
   test("switch modes", async function (assert) {
     let requestParams;
 
@@ -177,6 +178,7 @@ module("Integration | Component | AdminReport", function (hooks) {
       .hasText("12", "retains the report value");
   });
 
+  // parity: reports.show.error.timeout
   test("timeout", async function (assert) {
     await render(
       <template><AdminReport @dataSourceName="signups_timeout" /></template>
@@ -185,12 +187,14 @@ module("Integration | Component | AdminReport", function (hooks) {
     assert.dom(".alert-error.timeout").exists("displays a timeout error");
   });
 
+  // parity: reports.show.no-data
   test("no data", async function (assert) {
     await render(<template><AdminReport @dataSourceName="posts" /></template>);
 
     assert.dom(".no-data").exists("displays a no data alert");
   });
 
+  // parity: reports.show.error.exception
   test("exception", async function (assert) {
     await render(
       <template><AdminReport @dataSourceName="signups_exception" /></template>
@@ -199,6 +203,7 @@ module("Integration | Component | AdminReport", function (hooks) {
     assert.dom(".alert-error.exception").exists("displays an error");
   });
 
+  // parity: reports.show.error.rate-limited
   test("rate limited", async function (assert) {
     pretender.get("/admin/reports/bulk", () =>
       response(429, {
@@ -231,6 +236,7 @@ module("Integration | Component | AdminReport", function (hooks) {
       .exists("displays the post edits report");
   });
 
+  // parity: reports.show.error.not-found
   test("not found", async function (assert) {
     await render(
       <template><AdminReport @dataSourceName="not_found" /></template>
@@ -240,6 +246,7 @@ module("Integration | Component | AdminReport", function (hooks) {
   });
 
   module("grouping date range updates", function () {
+    // parity: reports.show.grouping-date-range
     test("changing grouping to weekly updates date range to 3 months", async function (assert) {
       const refreshArgs = [];
       const refreshCallback = (options) => {
