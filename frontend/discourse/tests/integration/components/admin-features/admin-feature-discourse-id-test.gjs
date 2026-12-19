@@ -19,7 +19,7 @@ module("Integration | Component | AdminFeatureDiscourseId", function (hooks) {
     await render(<template><AdminFeatureDiscourseId /></template>);
     await waitFor(".discourse-id-admin");
 
-    assert.dom(".discourse-id-stats__value").exists({ count: 3 }).hasText("42");
+    assert.dom(".d-stat-tile__value").exists({ count: 3 }).hasText("42");
     assert.dom(".d-toggle-switch__checkbox").hasAria("checked", "true");
   });
 });
