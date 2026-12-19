@@ -3,7 +3,11 @@
 module JsonApiKit
   class Operation
     class Delete < Resource
+      def document = nil
+
       def query_input = Request::Input::Empty
+
+      def success_statuses = %w[204]
 
       private
 

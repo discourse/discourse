@@ -3,7 +3,7 @@
 module JsonApiKit
   class Operation
     class Linkage < Relationship
-      def query_input = relationship.linkage_document.input_class
+      def document = relationship.linkage_document
     end
   end
 end

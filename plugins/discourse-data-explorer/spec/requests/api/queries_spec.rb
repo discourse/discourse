@@ -146,6 +146,17 @@ RSpec.describe "JSON:API queries", type: :request do
       end
     end
 
+    context "when description is explicitly null" do
+      let(:attributes) { super().merge("description" => nil) }
+
+      it "creates the query with a null description", :aggregate_failures do
+        create_query
+
+        expect(response).to have_http_status(:created)
+        expect(query.description).to be_nil
+      end
+    end
+
     context "when the name is blank" do
       let(:attributes) { super().merge("name" => " ") }
 
@@ -170,7 +181,8 @@ RSpec.describe "JSON:API queries", type: :request do
       end
     end
 
-    context "when the plugin is disabled" do
+    # PluginDisabled is currently handled by ApplicationController as a legacy 404 JSON error.
+    context "when the plugin is disabled", open_api: false do
       before { SiteSetting.data_explorer_enabled = false }
 
       it "refuses creation", :aggregate_failures do
@@ -536,10 +548,11 @@ RSpec.describe "JSON:API queries", type: :request do
       end
 
       context "when the results span multiple pages" do
-        let(:query_parameters) { super().merge(page: { size: 1 }) }
+        let(:query_parameters) { super().merge(page: { size: 1, itemCursors: true }) }
 
         it "preserves every tag in the next page request", :aggregate_failures do
           expect(query_ids).to eq([newest.id])
+          expect(parsed_body.dig("data", 0, "meta", "page", "cursor")).to be_present
 
           get(parsed_body.fetch("links").fetch("next"), headers:)
 
@@ -787,6 +800,12 @@ RSpec.describe "JSON:API queries", type: :request do
 
           expect(JSON.parse(response.body).fetch("data")).to be_nil
         end
+
+        it "returns null at the relationship link" do
+          get(parsed_body.dig("data", "relationships", "cachedResult", "links", "self"), headers:)
+
+          expect(JSON.parse(response.body).fetch("data")).to be_nil
+        end
       end
 
       context "when the execution parameters contain malformed JSON" do
@@ -811,6 +830,37 @@ RSpec.describe "JSON:API queries", type: :request do
         it "returns empty cached-result linkage" do
           expect(parsed_body.dig("data", "relationships", "cachedResult")).to include("data" => nil)
         end
+      end
+
+      context "when the cached result contains a SQL null cell" do
+        let!(:query) do
+          Fabricate(:query, sql: "SELECT 10 AS value, NULL AS empty_cell", user: admin)
+        end
+        let(:execution_params) { {} }
+        let(:query_parameters) { { include: "cachedResult" } }
+
+        before do
+          DiscourseDataExplorer::QueryRunner.run(query, {}, current_user: admin)
+          get(path, headers:, params: query_parameters)
+        end
+
+        it "returns null in the cached result rows" do
+          expect(cached_result.dig("attributes", "rows")).to eq([[10, nil]])
+        end
+      end
+    end
+
+    context "when nullable attributes are nil" do
+      let(:query) { Fabricate(:query, description: nil, last_run_at: nil, user: admin) }
+      let(:path) { "/api/data-explorer/queries/#{query.id}" }
+
+      before { get(path, headers:) }
+
+      it "returns null for the nullable attributes" do
+        expect(parsed_body.dig("data", "attributes")).to include(
+          "description" => nil,
+          "lastRunAt" => nil,
+        )
       end
     end
 

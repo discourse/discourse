@@ -8,13 +8,7 @@ module JsonApiKit
         include Including
         include Filtering
 
-        private
-
-        def check_filter_name(path)
-          return super unless path.local?
-          return if errors.of_kind?(:filter, :unknown_parameter)
-          errors.add(:filter, :unknown_parameter, message: "unknown parameter")
-        end
+        def self.local_filters? = false
       end
     end
   end
