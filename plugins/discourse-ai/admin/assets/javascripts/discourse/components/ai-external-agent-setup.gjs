@@ -6,6 +6,7 @@ import BotRoleActions from "discourse/admin/components/bot-role-actions";
 import BotRoleDetails from "discourse/admin/components/bot-role-details";
 import BotRoleKeyAuditLink from "discourse/admin/components/bot-role-key-audit-link";
 import GeneratedApiKey from "discourse/admin/components/generated-api-key";
+import adminPageRouteName from "discourse/admin/helpers/admin-page-route-name";
 import {
   BOT_ROLES,
   botRoleText,
@@ -127,7 +128,7 @@ export default class AiExternalAgentSetup extends Component {
               {{#if @agent.user}}
                 <LinkTo
                   @models={{array @agent.user.id @agent.user.username}}
-                  @route="adminUser"
+                  @route={{adminPageRouteName "adminUser"}}
                 >@{{formatUsername @agent.user.username}}</LinkTo>
               {{/if}}
               {{#if this.setup.bot_available}}

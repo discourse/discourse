@@ -5,6 +5,7 @@ import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { later } from "@ember/runloop";
 import { service } from "@ember/service";
+import adminPageRouteName from "discourse/admin/helpers/admin-page-route-name";
 import AdminUser from "discourse/admin/models/admin-user";
 import Form from "discourse/components/form";
 import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
@@ -696,7 +697,10 @@ export default class AiLlmEditorForm extends Component {
             >
               {{dBoundAvatarTemplate @model.user.avatar_template "small"}}
             </a>
-            <LinkTo @model={{this.adminUser}} @route="adminUser">
+            <LinkTo
+              @model={{this.adminUser}}
+              @route={{adminPageRouteName "adminUser"}}
+            >
               {{@model.user.username}}
             </LinkTo>
           </form.Container>

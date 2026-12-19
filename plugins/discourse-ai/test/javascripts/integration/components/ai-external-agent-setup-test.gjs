@@ -300,3 +300,57 @@ module("Integration | Component | AiExternalAgentSetup", function (hooks) {
       );
   });
 });
+
+module(
+  "Integration | Component | AiExternalAgentSetup | bot account link",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    hooks.beforeEach(function () {
+      this.owner.setupRouter();
+    });
+
+    function accountLink() {
+      return [...document.querySelectorAll(".ai-external-agent-setup a")].find(
+        (link) => link.textContent.trim() === "@helpful_bot"
+      );
+    }
+
+    test("opens today's user page", async function (assert) {
+      const agent = agentWithSetup({});
+      await render(
+        <template>
+          <AiExternalAgentSetup
+            @agent={{agent}}
+            @feature={{FEATURE}}
+            @groups={{GROUPS}}
+          />
+        </template>
+      );
+
+      assert.strictEqual(
+        accountLink().getAttribute("href"),
+        "/admin/users/-1201/helpful_bot"
+      );
+    });
+
+    test("with the new admin navigation, opens the user's page under All users", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+      const agent = agentWithSetup({});
+      await render(
+        <template>
+          <AiExternalAgentSetup
+            @agent={{agent}}
+            @feature={{FEATURE}}
+            @groups={{GROUPS}}
+          />
+        </template>
+      );
+
+      assert.strictEqual(
+        accountLink().getAttribute("href"),
+        "/admin/features/members/users/all-users/-1201/helpful_bot"
+      );
+    });
+  }
+);
