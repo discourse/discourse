@@ -1,6 +1,7 @@
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
 import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
 import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
+import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
 import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
 import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
 import AdminReports from "discourse/admin/components/admin-reports";
@@ -19,6 +20,10 @@ const ADMIN_IA_FORMS = {
   },
   "composer/form-templates": {
     component: AdminFeatureFormTemplates,
+    embedsPage: true,
+  },
+  "tracking-and-seo/permalinks": {
+    component: AdminFeaturePermalinks,
     embedsPage: true,
   },
   "plugins/settings": { component: AdminFeaturePlugins, embedsPage: true },

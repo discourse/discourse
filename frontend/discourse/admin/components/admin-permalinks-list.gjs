@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import Permalink from "discourse/admin/models/permalink";
 import DMenu from "discourse/float-kit/components/d-menu";
+import { adminPageRoute } from "discourse/lib/admin-detail-routes";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
@@ -23,13 +24,14 @@ const PermalinkEmptyList = <template>
   <AdminConfigAreaEmptyList
     @ctaClass="admin-permalinks__add-permalink"
     @ctaLabel="admin.permalink.add"
-    @ctaRoute="adminPermalinks.new"
+    @ctaRoute={{@ctaRoute}}
     @emptyLabel="admin.permalink.no_permalinks"
   />
 </template>;
 
 export default class AdminPermalinksList extends Component {
   @service dialog;
+  @service siteSettings;
   @service store;
   @service toasts;
 
@@ -40,6 +42,14 @@ export default class AdminPermalinksList extends Component {
   @autoTrackedArray permalinks = this.args.permalinks;
 
   hasPermalinks = this.args.permalinks.length > 0;
+
+  get newRoute() {
+    return this.#route("adminPermalinks.new");
+  }
+
+  get editRoute() {
+    return this.#route("adminPermalinks.edit");
+  }
 
   get showEmptyList() {
     return !this.loading && !this.filter && this.permalinks.length === 0;
@@ -94,6 +104,10 @@ export default class AdminPermalinksList extends Component {
     }
   }
 
+  #route(name) {
+    return adminPageRoute(name, [], this.siteSettings).route;
+  }
+
   <template>
     {{#if this.hasPermalinks}}
       <DFilterControls
@@ -108,7 +122,7 @@ export default class AdminPermalinksList extends Component {
           <DConditionalLoadingSpinner @condition={{this.loading}} />
 
           {{#if this.showEmptyList}}
-            <PermalinkEmptyList />
+            <PermalinkEmptyList @ctaRoute={{this.newRoute}} />
           {{/if}}
         </:aboveContent>
 
@@ -176,7 +190,7 @@ export default class AdminPermalinksList extends Component {
                           <DButton
                             class="btn-default btn-small admin-permalink-item__edit"
                             @label="admin.config_areas.permalinks.edit"
-                            @route="adminPermalinks.edit"
+                            @route={{this.editRoute}}
                             @routeModels={{pl}}
                           />
 
@@ -210,7 +224,7 @@ export default class AdminPermalinksList extends Component {
         </:content>
       </DFilterControls>
     {{else}}
-      <PermalinkEmptyList />
+      <PermalinkEmptyList @ctaRoute={{this.newRoute}} />
     {{/if}}
   </template>
 }

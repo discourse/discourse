@@ -21,6 +21,16 @@ const FEATURE_ROUTES = {
   },
   "adminUserFields.new": { route: "adminUserFieldNew" },
   "adminUserFields.edit": { route: "adminUserFieldEdit" },
+  adminPermalinks: {
+    route: FEATURE_TAB_ROUTE,
+    models: ["site", "tracking-and-seo", "permalinks"],
+  },
+  "adminPermalinks.index": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["site", "tracking-and-seo", "permalinks"],
+  },
+  "adminPermalinks.new": { route: "adminPermalinkNew" },
+  "adminPermalinks.edit": { route: "adminPermalink" },
 };
 
 /**

@@ -519,6 +519,14 @@ export default function () {
       path: "/features/members/user-fields/user-fields/:id/edit",
       resetNamespace: true,
     });
+    this.route("adminPermalinkNew", {
+      path: "/features/site/tracking-and-seo/permalinks/new",
+      resetNamespace: true,
+    });
+    this.route("adminPermalink", {
+      path: "/features/site/tracking-and-seo/permalinks/:permalink_id",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {

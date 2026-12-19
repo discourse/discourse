@@ -20,6 +20,10 @@ module("Unit | Lib | admin-detail-routes", function () {
       adminPageRoute("adminUserFields.edit", [3], siteSettings),
       { route: "adminUserFields.edit", models: [3] }
     );
+    assert.deepEqual(adminPageRoute("adminPermalinks", [], siteSettings), {
+      route: "adminPermalinks",
+      models: [],
+    });
   });
 
   test("links to the pages under the feature tab while it's on", function (assert) {
@@ -64,6 +68,18 @@ module("Unit | Lib | admin-detail-routes", function () {
         models: ["members", "user-fields", "user-fields"],
       }
     );
+    assert.deepEqual(
+      adminPageRoute("adminPermalinks.edit", [38], siteSettings),
+      { route: "adminPermalink", models: [38] }
+    );
+    assert.deepEqual(adminPageRoute("adminPermalinks.new", [], siteSettings), {
+      route: "adminPermalinkNew",
+      models: [],
+    });
+    assert.deepEqual(adminPageRoute("adminPermalinks", [], siteSettings), {
+      route: "adminFeatures.item.tab",
+      models: ["site", "tracking-and-seo", "permalinks"],
+    });
     assert.deepEqual(
       adminPageRoute("adminBadges.show", [1], siteSettings),
       { route: "adminBadges.show", models: [1] },

@@ -7,6 +7,10 @@ import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-ca
 import Permalink from "discourse/admin/models/permalink";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/lib/admin-detail-routes";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";
 import { i18n } from "discourse-i18n";
@@ -22,7 +26,12 @@ const TYPE_TO_FIELD_MAP = {
 
 export default class AdminFlagsForm extends Component {
   @service router;
+  @service siteSettings;
   @service store;
+
+  get listRoute() {
+    return adminPageRoute("adminPermalinks", [], this.siteSettings);
+  }
 
   get isUpdate() {
     return this.args.permalink;
@@ -85,7 +94,7 @@ export default class AdminFlagsForm extends Component {
         permalink_type_value: this.valueForPermalinkType(data),
       });
       this.args.onCreated?.(Permalink.create(result.payload));
-      this.router.transitionTo("adminPermalinks");
+      this.#toList();
     } catch (error) {
       popupAjaxError(error);
     }
@@ -104,7 +113,7 @@ export default class AdminFlagsForm extends Component {
         }
       );
       this.args.onUpdated?.(Permalink.create(result.payload));
-      this.router.transitionTo("adminPermalinks");
+      this.#toList();
     } catch (error) {
       popupAjaxError(error);
     }
@@ -114,8 +123,16 @@ export default class AdminFlagsForm extends Component {
     return data[TYPE_TO_FIELD_MAP[data.permalinkType]];
   }
 
+  #toList() {
+    transitionToAdminPage(this.router, this.siteSettings, "adminPermalinks");
+  }
+
   <template>
-    <BackButton @label="admin.permalink.back" @route="adminPermalinks" />
+    <BackButton
+      @label="admin.permalink.back"
+      @models={{this.listRoute.models}}
+      @route={{this.listRoute.route}}
+    />
     <div class="admin-config-area">
       <div class="admin-config-area__primary-content admin-permalink-form">
         <AdminConfigAreaCard @heading={{this.header}}>
