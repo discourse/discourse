@@ -657,7 +657,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
   },
 ];
 
-// The groups the sidebar's Features section links to (L1, L4). A group's id is
+// The groups the sidebar's Features section links to. A group's id is
 // its own section's; its page of cards shows that section's features and each
 // `card` section as one card (`after` a feature), minus the hidden features.
 export const ADMIN_IA_NAV_GROUPS = [
