@@ -18,7 +18,7 @@ const HEALTHY = {
       heading: "Usage",
       items: [
         { label: "Backups", value: 3, url: "/admin/backups" },
-        { label: "Size", value: 2048, formatted: "2 KB" },
+        { label: "Size", value: 2048, formatted: "2 KB", tooltip: "On disk" },
       ],
     },
   ],
@@ -55,6 +55,9 @@ module("Integration | Component | AdminFeatureOverview", function (hooks) {
       .dom(".admin-feature-overview__numbers a.d-stat-tile__value")
       .hasAttribute("href", "/admin/backups");
     assert.dom(".admin-feature-overview__numbers").includesText("2 KB");
+    assert
+      .dom(".admin-feature-overview__numbers .d-stat-tile__tooltip")
+      .exists({ count: 1 });
     assert
       .dom(".admin-feature-overview__setup")
       .doesNotExist("nothing left to set up");

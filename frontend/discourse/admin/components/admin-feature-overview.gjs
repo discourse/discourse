@@ -154,6 +154,7 @@ export default class AdminFeatureOverview extends Component {
                       <tiles.Tile
                         @formattedValue={{number.formatted}}
                         @label={{number.label}}
+                        @tooltip={{number.tooltip}}
                         @url={{number.url}}
                         @value={{number.value}}
                       />

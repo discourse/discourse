@@ -51,6 +51,29 @@ RSpec.describe "AI feature Overviews" do
       expect(summary("spam")["status"]["state"]).to eq("on")
       expect(summary("spam")["checklist"].pluck("complete")).to eq([true, true])
     end
+
+    # parity: plugin-ai.spam.stats
+    # parity: plugin-ai.spam.stats.review-links
+    it "links what the scanner caught to the review queue once it has scanned something" do
+      stats = { scanned_count: 40, spam_detected: 6, false_positives: 2, false_negatives: 1 }
+      DiscourseAi::AiModeration::SpamReport.stubs(:generate).returns(stub(**stats))
+      DiscourseAi::AiModeration::SpamScanner.stubs(:flagging_user).returns(
+        Fabricate.build(:user, username: "spam_bot"),
+      )
+
+      items = summary("spam").dig("numbers", 0, "items")
+
+      expect(items.pluck("value")).to eq([40, 6, 2, 1])
+      expect(items.pluck("url")).to match(
+        [
+          DiscourseAi::AdminSummaries::Spam::TAB_URL,
+          include("flagged_by=spam_bot&status=all"),
+          include("flagged_by=spam_bot&status=rejected"),
+          include("ai_spam_false_negative"),
+        ],
+      )
+      expect(items.pluck("tooltip").compact.size).to eq(2)
+    end
   end
 
   it "is off until AI is on and has an LLM" do

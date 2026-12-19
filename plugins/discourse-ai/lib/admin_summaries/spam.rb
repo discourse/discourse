@@ -6,6 +6,7 @@ module DiscourseAi
     # the last 7 days.
     class Spam < ::AdminFeatureSummaries::Base
       TAB_URL = "/admin/features/moderation/spam/ai-spam-detection"
+      TOOLTIPS = %i[false_positives false_negatives].freeze
 
       def as_json(*)
         settings = AiModerationSetting.spam
@@ -14,15 +15,7 @@ module DiscourseAi
 
         {
           status: status(has_model),
-          numbers: [
-            {
-              heading: t("spam.last_7_days"),
-              items:
-                %i[scanned_count spam_detected false_positives false_negatives].map do |name|
-                  { label: t("spam.#{name}"), value: stats.public_send(name).to_i, url: TAB_URL }
-                end,
-            },
-          ],
+          numbers: [{ heading: t("spam.last_7_days"), items: numbers(stats) }],
           checklist: [
             { label: t("spam.steps.choose_model"), complete: has_model, url: TAB_URL },
             {
@@ -35,6 +28,33 @@ module DiscourseAi
       end
 
       private
+
+      # The counts link to the review queue filtered for the scanner's flags
+      # once it has flagged something.
+      def numbers(stats)
+        flagger =
+          stats.scanned_count.to_i > 0 &&
+            DiscourseAi::AiModeration::SpamScanner.flagging_user&.username
+        urls = flagger ? review_urls(flagger) : {}
+
+        %i[scanned_count spam_detected false_positives false_negatives].map do |name|
+          {
+            label: t("spam.#{name}"),
+            value: stats.public_send(name).to_i,
+            url: urls.fetch(name, TAB_URL),
+            tooltip: (t("spam.tooltips.#{name}") if TOOLTIPS.include?(name)),
+          }.compact
+        end
+      end
+
+      def review_urls(flagger)
+        {
+          spam_detected: "/review?flagged_by=#{flagger}&status=all&sort_order=created_at",
+          false_positives: "/review?flagged_by=#{flagger}&status=rejected&sort_order=created_at",
+          false_negatives:
+            "/review?status=approved&sort_order=created_at&additional_filters=#{{ ai_spam_false_negative: true }.to_json}&order=created&score_type=#{ReviewableScore.types[:spam]}",
+        }
+      end
 
       def status(has_model)
         if SiteSetting.ai_spam_detection_enabled
