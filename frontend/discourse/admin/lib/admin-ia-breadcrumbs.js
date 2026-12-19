@@ -1,8 +1,8 @@
 // The breadcrumb trail of a feature in the new admin navigation.
+import { adminIaGroupOf } from "discourse/admin/lib/admin-ia-groups";
+import { localizeAdminIaSection } from "discourse/admin/lib/admin-ia-i18n";
+import { MODERATION_SECTION } from "discourse/admin/lib/admin-ia-moderation";
 import { findAdminIaSection } from "discourse/admin/lib/admin-ia-registry";
-import { adminIaGroupOf } from "discourse/lib/admin-ia-groups";
-import { localizeAdminIaSection } from "discourse/lib/admin-ia-i18n";
-import { MODERATION_SECTION } from "discourse/lib/admin-ia-moderation";
 
 const crumb = (section) => ({
   label: section.name,

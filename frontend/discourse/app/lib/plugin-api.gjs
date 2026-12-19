@@ -46,9 +46,9 @@ import { addUsernameSelectorDecorator } from "discourse/helpers/decorate-usernam
 import { registerReviewableStatusName } from "discourse/helpers/reviewable-status";
 import { addBeforeAuthCompleteCallback } from "discourse/instance-initializers/auth-complete";
 import {
-  addAdminFeature,
-  addAdminFeatureTab,
-} from "discourse/lib/admin-ia-plugin-features";
+  registerAdminFeature,
+  registerAdminFeatureTab,
+} from "discourse/lib/admin-feature-registrations";
 import { registerAdminPluginConfigNav } from "discourse/lib/admin-plugin-config-nav";
 import { registerPluginHeaderActionComponent } from "discourse/lib/admin-plugin-header-actions";
 import { registerReportModeComponent } from "discourse/lib/admin-report-additional-modes";
@@ -2990,7 +2990,7 @@ class _PluginApi {
    * legacy }`) or a `route` (with `routeModels`, `covers`) or `href`.
    */
   addAdminFeature(feature) {
-    addAdminFeature(feature);
+    registerAdminFeature(feature);
   }
 
   /**
@@ -3015,7 +3015,7 @@ class _PluginApi {
    * @param {Object} feature.tab
    */
   addAdminFeatureTab(feature) {
-    addAdminFeatureTab(feature);
+    registerAdminFeatureTab(feature);
   }
 
   /**

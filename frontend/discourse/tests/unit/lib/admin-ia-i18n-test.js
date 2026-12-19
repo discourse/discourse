@@ -1,15 +1,15 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
-import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import {
   localizeAdminIaItem,
   localizeAdminIaSection,
-} from "discourse/lib/admin-ia-i18n";
+} from "discourse/admin/lib/admin-ia-i18n";
 import {
   addAdminFeature,
   resetAdminFeatures,
-} from "discourse/lib/admin-ia-plugin-features";
+} from "discourse/admin/lib/admin-ia-plugin-features";
+import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 
 module("Unit | Lib | admin IA i18n", function (hooks) {
   setupTest(hooks);

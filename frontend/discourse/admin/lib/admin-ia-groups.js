@@ -3,11 +3,11 @@
 // section's: its page shows that section's features, and each `card` section
 // (Moderation, Spaces…) as one card that opens its own page of cards.
 
-import { placeAfter } from "discourse/lib/admin-ia-plugin-features";
+import { placeAfter } from "discourse/admin/lib/admin-ia-plugin-features";
 import {
   ADMIN_IA_HIDDEN_ITEMS,
   ADMIN_IA_NAV_GROUPS,
-} from "discourse/lib/admin-ia-sections";
+} from "discourse/admin/lib/admin-ia-sections";
 
 export function adminIaGroups() {
   return ADMIN_IA_NAV_GROUPS;

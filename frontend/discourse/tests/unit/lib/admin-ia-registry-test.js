@@ -1,5 +1,15 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import { canOpenAdminPage } from "discourse/admin/lib/admin-ia-moderation";
+import {
+  addAdminFeature,
+  addAdminFeatureTab,
+  adminIaNavSections,
+  pluginToggleSetting,
+  pluginToggleSettings,
+  resetAdminFeatures,
+  unplacedFeatureLinks,
+} from "discourse/admin/lib/admin-ia-plugin-features";
 import {
   findAdminIaItem,
   findAdminIaPage,
@@ -12,16 +22,6 @@ import {
   resetAdminIaRouter,
   setAdminIaRouter,
 } from "discourse/admin/lib/admin-ia-routes";
-import { canOpenAdminPage } from "discourse/lib/admin-ia-moderation";
-import {
-  addAdminFeature,
-  addAdminFeatureTab,
-  adminIaNavSections,
-  pluginToggleSetting,
-  pluginToggleSettings,
-  resetAdminFeatures,
-  unplacedFeatureLinks,
-} from "discourse/lib/admin-ia-plugin-features";
 import PreloadStore from "discourse/lib/preload-store";
 
 const navSection = (id) => adminIaNavSections().find((s) => s.id === id);

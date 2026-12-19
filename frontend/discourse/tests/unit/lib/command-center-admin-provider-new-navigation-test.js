@@ -3,7 +3,7 @@ import { module, test } from "qunit";
 import {
   addAdminFeature,
   resetAdminFeatures,
-} from "discourse/lib/admin-ia-plugin-features";
+} from "discourse/admin/lib/admin-ia-plugin-features";
 import PreloadStore from "discourse/lib/preload-store";
 import {
   addAdminSidebarSectionLink,

@@ -4,7 +4,7 @@ import {
   loadAdminFeatureData,
   pluginFeatureItems,
   resetAdminFeatures,
-} from "discourse/lib/admin-ia-plugin-features";
+} from "discourse/admin/lib/admin-ia-plugin-features";
 import PreloadStore from "discourse/lib/preload-store";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 

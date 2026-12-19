@@ -1,18 +1,11 @@
-import { cached } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { warn } from "@ember/debug";
-import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
+import { waitForPromise } from "@ember/test-waiters";
 import { configNavForPlugin } from "discourse/lib/admin-plugin-config-nav";
 import { adminRouteValid } from "discourse/lib/admin-utilities";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import getURL from "discourse/lib/get-url";
 import PreloadStore from "discourse/lib/preload-store";
-import {
-  favoritesSection,
-  featuresSection,
-  otherSection,
-  pinnedRootSection,
-  pluginRootLinks,
-} from "discourse/lib/sidebar/admin-new-navigation";
 import BaseCustomSidebarPanel from "discourse/lib/sidebar/base-custom-sidebar-panel";
 import BaseCustomSidebarSection from "discourse/lib/sidebar/base-custom-sidebar-section";
 import BaseCustomSidebarSectionLink from "discourse/lib/sidebar/base-custom-sidebar-section-link";
@@ -26,6 +19,33 @@ import {
 import I18n, { i18n } from "discourse-i18n";
 
 let additionalAdminSidebarSectionLinks = {};
+
+// The new admin navigation lives in the admin bundle, so visitors never
+// download it; the sidebar recomputes once it has loaded.
+class NewNavigation {
+  @tracked module;
+}
+const newNavigation = new NewNavigation();
+let loadingNewNavigation;
+
+/**
+ * Loads the new admin navigation's sidebar sections (once).
+ *
+ * @returns {Promise<void>}
+ */
+export function loadAdminNewNavigation() {
+  loadingNewNavigation ??= waitForPromise(
+    import("discourse/admin/lib/sidebar/admin-new-navigation").then(
+      (module) => {
+        newNavigation.module = module;
+      }
+    )
+  ).catch((error) => {
+    loadingNewNavigation = undefined;
+    throw error;
+  });
+  return loadingNewNavigation;
+}
 
 // Section headers can only render links, so anything that is an action rather
 // than a destination is resolved here by the id the nav map declares.
@@ -550,20 +570,15 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
 
     const navMap = this.adminNavManager.filteredNavMap.slice();
     if (siteSettings.admin_new_navigation && currentUser?.staff) {
-      // Plugin features; the section recomputes when they land.
-      loadAdminFeatureData().catch(() => {});
-      adminFeaturesFavorites.load();
-      const moderator = !currentUser.admin;
-      const afterRoot = navMap.findIndex((section) => section.name === "root");
-      const extraLinks = pluginRootLinks(navMap[afterRoot]);
-      navMap[afterRoot] = pinnedRootSection(navMap[afterRoot], { moderator });
-      navMap.splice(
-        afterRoot + 1,
-        0,
-        favoritesSection(adminFeaturesFavorites),
-        featuresSection({ router, moderator }),
-        ...[otherSection({ extraLinks, moderator })].filter(Boolean)
-      );
+      if (newNavigation.module) {
+        newNavigation.module.addNewNavigationSections(navMap, {
+          adminFeaturesFavorites,
+          currentUser,
+          router,
+        });
+      } else {
+        loadAdminNewNavigation().catch(() => {});
+      }
     }
 
     return navMap.map((section) => {

@@ -2,12 +2,13 @@ import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import AdminSearchModal from "discourse/admin/components/modal/admin-search";
 import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
+import { loadAdminFeatureData } from "discourse/admin/lib/admin-ia-plugin-features";
 import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
 import {
   adminPageRedirectTarget,
   transitionUrl,
 } from "discourse/admin/lib/admin-page-redirects";
-import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
+import { loadAdminNewNavigation } from "discourse/lib/sidebar/admin-sidebar";
 import DiscourseRoute from "discourse/routes/discourse";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
@@ -72,9 +73,10 @@ export default class AdminRoute extends DiscourseRoute {
   beforeModel(transition) {
     if (this.#newNavigation) {
       setAdminIaRouter(this.router);
-      return loadAdminFeatureData().then(() =>
-        this.#followRedirect(transition)
-      );
+      return Promise.all([
+        loadAdminFeatureData(),
+        loadAdminNewNavigation(),
+      ]).then(() => this.#followRedirect(transition));
     }
   }
 

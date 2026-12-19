@@ -2,7 +2,7 @@
 // use. Features moderators can use that live in another section (core or
 // plugin) show up there as shortcuts to their home.
 
-import { adminIaNavSections } from "discourse/lib/admin-ia-plugin-features";
+import { adminIaNavSections } from "discourse/admin/lib/admin-ia-plugin-features";
 
 export const MODERATION_SECTION = "moderation";
 

@@ -1,27 +1,27 @@
 // The admin IA registry, including features plugins added with
 // `api.addAdminFeature`.
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
-import { tabRouteLoaded } from "discourse/admin/lib/admin-ia-routes";
 import {
   adminIaGroupCards,
   adminIaGroups,
-} from "discourse/lib/admin-ia-groups";
+} from "discourse/admin/lib/admin-ia-groups";
 import {
   localizeAdminIaItem,
   localizeAdminIaSection,
-} from "discourse/lib/admin-ia-i18n";
+} from "discourse/admin/lib/admin-ia-i18n";
 import {
   MODERATION_SECTION,
   moderatorShortcuts,
-} from "discourse/lib/admin-ia-moderation";
+} from "discourse/admin/lib/admin-ia-moderation";
 import {
   moderatorOverview,
   placeAfter,
   pluginFeatures,
   pluginFeatureTabs,
   settingLevels,
-} from "discourse/lib/admin-ia-plugin-features";
-import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/lib/admin-ia-sections";
+} from "discourse/admin/lib/admin-ia-plugin-features";
+import { tabRouteLoaded } from "discourse/admin/lib/admin-ia-routes";
+import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/admin/lib/admin-ia-sections";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import PreloadStore from "discourse/lib/preload-store";
 

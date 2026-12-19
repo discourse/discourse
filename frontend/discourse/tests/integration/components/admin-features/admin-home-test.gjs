@@ -2,12 +2,12 @@ import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
-import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import {
   addAdminFeature,
   addAdminFeatureTab,
   resetAdminFeatures,
-} from "discourse/lib/admin-ia-plugin-features";
+} from "discourse/admin/lib/admin-ia-plugin-features";
+import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";

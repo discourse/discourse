@@ -5,7 +5,7 @@
 import {
   pluginToggleSetting,
   pluginToggleSettings,
-} from "discourse/lib/admin-ia-plugin-features";
+} from "discourse/admin/lib/admin-ia-plugin-features";
 
 export const ADMIN_IA_TOGGLES = {
   "emoji-and-reactions/emoji": "enable_emoji",

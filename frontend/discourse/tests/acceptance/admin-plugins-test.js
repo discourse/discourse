@@ -1,6 +1,6 @@
 import { click, visit } from "@ember/test-helpers";
 import { test } from "qunit";
-import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
+import { addAdminFeature } from "discourse/admin/lib/admin-ia-plugin-features";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 function breadcrumbLabels() {

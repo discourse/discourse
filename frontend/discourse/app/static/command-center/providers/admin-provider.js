@@ -1,7 +1,5 @@
 import { waitForPromise } from "@ember/test-waiters";
-import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import { ajax } from "discourse/lib/ajax";
-import { otherSection } from "discourse/lib/sidebar/admin-new-navigation";
 import { getAdditionalAdminSidebarSectionLinks } from "discourse/lib/sidebar/admin-sidebar";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import {
@@ -17,6 +15,15 @@ import { i18n } from "discourse-i18n";
 
 let pendingAdminRequest = null;
 let pendingAdminUserId = null;
+// The new navigation's sidebar sections, loaded with the feature index.
+let adminNewNavigation = null;
+
+// The new navigation lives in the admin bundle, so it's loaded on demand.
+function loadAdminFeatureData() {
+  return import("discourse/admin/lib/admin-ia-plugin-features").then(
+    (features) => features.loadAdminFeatureData()
+  );
+}
 
 export function resetAdminProviderCache() {
   pendingAdminRequest = null;
@@ -202,9 +209,11 @@ export function preloadAdminFeatureIndex(context) {
   return waitForPromise(
     Promise.all([
       import("discourse/admin/lib/admin-ia-actions"),
+      import("discourse/admin/lib/sidebar/admin-new-navigation"),
       loadAdminFeatureData(),
     ])
-      .then(([{ featureSearchIndex }]) => {
+      .then(([{ featureSearchIndex }, navigation]) => {
+        adminNewNavigation = navigation;
         const index = featureSearchIndex(context.currentUser, context.router);
         context.sessionCache?.set("adminFeatureIndex", index);
         return index;
@@ -233,7 +242,7 @@ function otherPages(context) {
   const extraLinks = (
     getAdditionalAdminSidebarSectionLinks().root ?? []
   ).filter((link) => !moderator || link.moderator);
-  const section = otherSection({ extraLinks, moderator });
+  const section = adminNewNavigation?.otherSection({ extraLinks, moderator });
   return section
     ? formatAdminLinkPages(section.links, context, section.text)
     : [];

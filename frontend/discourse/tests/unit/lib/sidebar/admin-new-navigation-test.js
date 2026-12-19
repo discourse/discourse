@@ -2,8 +2,7 @@ import { module, test } from "qunit";
 import {
   addAdminFeature,
   addAdminFeatureTab,
-} from "discourse/lib/admin-ia-plugin-features";
-import { ADMIN_NAV_MAP } from "discourse/lib/sidebar/admin-nav-map";
+} from "discourse/admin/lib/admin-ia-plugin-features";
 import {
   activeItemId,
   activeSectionId,
@@ -11,7 +10,8 @@ import {
   otherSection,
   pinnedRootSection,
   pluginRootLinks,
-} from "discourse/lib/sidebar/admin-new-navigation";
+} from "discourse/admin/lib/sidebar/admin-new-navigation";
+import { ADMIN_NAV_MAP } from "discourse/lib/sidebar/admin-nav-map";
 
 const route = (name, params = {}, parent = null) => ({ name, params, parent });
 

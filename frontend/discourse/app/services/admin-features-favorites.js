@@ -1,6 +1,5 @@
 import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
-import { canOpenAdminPage } from "discourse/lib/admin-ia-moderation";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 
@@ -17,7 +16,7 @@ export default class AdminFeaturesFavorites extends Service {
 
   load() {
     this.#loading ??= ajax(URL)
-      .then((result) => (this.pages = this.#openable(result.pages)))
+      .then(async (result) => (this.pages = await this.#openable(result.pages)))
       .catch((error) => {
         this.#loading = null;
         popupAjaxError(error);
@@ -58,7 +57,10 @@ export default class AdminFeaturesFavorites extends Service {
     });
   }
 
-  #openable(pages) {
+  // the admin bundle keeps which pages moderators can open
+  async #openable(pages) {
+    const { canOpenAdminPage } =
+      await import("discourse/admin/lib/admin-ia-moderation");
     return pages.filter((page) => canOpenAdminPage(page.url, this.currentUser));
   }
 
@@ -66,7 +68,7 @@ export default class AdminFeaturesFavorites extends Service {
     const previous = this.pages;
     this.pages = pages;
     try {
-      this.pages = this.#openable((await ajax(URL, options)).pages);
+      this.pages = await this.#openable((await ajax(URL, options)).pages);
     } catch (error) {
       this.pages = previous;
       popupAjaxError(error);

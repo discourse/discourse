@@ -1,6 +1,5 @@
 import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
-import { canOpenAdminPage } from "discourse/lib/admin-ia-moderation";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 
@@ -17,9 +16,13 @@ export default class AdminFeaturesHistory extends Service {
   #loading;
 
   load() {
-    this.#loading ??= ajax(URL)
+    this.#loading ??= Promise.all([
+      ajax(URL),
+      // the admin bundle keeps which pages moderators can open
+      import("discourse/admin/lib/admin-ia-moderation"),
+    ])
       .then(
-        (result) =>
+        ([result, { canOpenAdminPage }]) =>
           (this.visits = result.visits
             .filter((visit) => canOpenAdminPage(visit.url, this.currentUser))
             .map((visit) => ({ ...visit, at: Date.parse(visit.at) })))

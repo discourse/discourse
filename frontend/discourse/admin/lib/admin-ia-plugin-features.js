@@ -1,16 +1,22 @@
 // Features plugins add to the admin IA, in config/admin_features.yml or with
-// `api.addAdminFeature`. Lives in the app bundle so the sidebar can place them.
+// `api.addAdminFeature`. The API keeps its registrations in the app bundle.
 import { tracked } from "@glimmer/tracking";
 import {
   localizeAdminIaItem,
   localizeAdminIaSection,
-} from "discourse/lib/admin-ia-i18n";
-import { ADMIN_IA_NAV_SECTIONS } from "discourse/lib/admin-ia-sections";
+} from "discourse/admin/lib/admin-ia-i18n";
+import { ADMIN_IA_NAV_SECTIONS } from "discourse/admin/lib/admin-ia-sections";
+import {
+  adminFeatureRegistrations,
+  registerAdminFeature,
+  registerAdminFeatureTab,
+  resetAdminFeatureRegistrations,
+} from "discourse/lib/admin-feature-registrations";
 import { ajax } from "discourse/lib/ajax";
 import PreloadStore from "discourse/lib/preload-store";
 
-let added = { features: [], tabs: [] };
 let preloaded;
+let added;
 let loading;
 
 // Bumped when the staff feature data arrives, so what reads it recomputes.
@@ -39,6 +45,7 @@ export function loadAdminFeatureData() {
         }
       }
       preloaded = undefined;
+      added = undefined;
       featureData.version++;
     })
     .finally(() => (loading = undefined));
@@ -89,6 +96,8 @@ const featureTab = ({ section, item, after, before, tab }) => ({
   tab: pluginTab(item, tab),
 });
 
+const count = ({ features, tabs }) => features.length + tabs.length;
+
 // Features plugins declare in config/admin_features.yml (loaded for staff,
 // enabled or not) and those added with the JS API.
 function registered() {
@@ -103,6 +112,18 @@ function registered() {
       moderatorOverviews: data?.moderatorOverviews ?? [],
     };
   }
+  const registrations = adminFeatureRegistrations();
+  if (
+    added?.registrations !== registrations ||
+    added.count !== count(registrations)
+  ) {
+    added = {
+      registrations,
+      count: count(registrations),
+      features: registrations.features.map(feature),
+      tabs: registrations.tabs.map(featureTab),
+    };
+  }
   return {
     features: [...preloaded.features, ...added.features],
     tabs: [...preloaded.tabs, ...added.tabs],
@@ -111,16 +132,17 @@ function registered() {
 }
 
 export function addAdminFeature(options) {
-  added.features.push(feature(options));
+  registerAdminFeature(options);
 }
 
 // A tab a plugin adds to an existing item, e.g. "Polls" on Writing › Composer.
 export function addAdminFeatureTab(options) {
-  added.tabs.push(featureTab(options));
+  registerAdminFeatureTab(options);
 }
 
 export function resetAdminFeatures() {
-  added = { features: [], tabs: [] };
+  resetAdminFeatureRegistrations();
+  added = undefined;
   preloaded = undefined;
   loading = undefined;
 }

@@ -1,7 +1,7 @@
 import { click, fillIn, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
-import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
+import { addAdminFeature } from "discourse/admin/lib/admin-ia-plugin-features";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import PreloadStore from "discourse/lib/preload-store";

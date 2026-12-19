@@ -4,7 +4,7 @@ import AdminFeatureGrid from "discourse/admin/components/admin-feature-grid";
 import {
   MODERATION_SECTION,
   moderationGroups,
-} from "discourse/lib/admin-ia-moderation";
+} from "discourse/admin/lib/admin-ia-moderation";
 import { i18n } from "discourse-i18n";
 
 // A section page's features. Admins see Moderation split into what

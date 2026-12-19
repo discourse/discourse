@@ -1,16 +1,17 @@
 // The admin sidebar's entry to the new admin navigation's pages.
-import FavoritesEmptyState from "discourse/components/sidebar/admin/favorites-empty-state";
-import { adminIaGroups } from "discourse/lib/admin-ia-groups";
-import { localizeAdminIaItem } from "discourse/lib/admin-ia-i18n";
+import { adminIaGroups } from "discourse/admin/lib/admin-ia-groups";
+import { localizeAdminIaItem } from "discourse/admin/lib/admin-ia-i18n";
 import {
   MODERATION_SECTION,
   moderatorShortcuts,
-} from "discourse/lib/admin-ia-moderation";
+} from "discourse/admin/lib/admin-ia-moderation";
 import {
   adminIaNavSections,
+  loadAdminFeatureData,
   unplacedFeatureLinks,
-} from "discourse/lib/admin-ia-plugin-features";
-import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/lib/admin-ia-sections";
+} from "discourse/admin/lib/admin-ia-plugin-features";
+import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/admin/lib/admin-ia-sections";
+import FavoritesEmptyState from "discourse/components/sidebar/admin/favorites-empty-state";
 import { ADMIN_NAV_MAP } from "discourse/lib/sidebar/admin-nav-map";
 import { i18n } from "discourse-i18n";
 
@@ -365,4 +366,34 @@ export function favoritesSection(favorites) {
       },
     })),
   };
+}
+
+/**
+ * Puts the new navigation's sections into the admin sidebar's `navMap`: the
+ * pinned root, then Favorites, Features and Other.
+ *
+ * @param {Array} navMap - The sidebar's sections, changed in place.
+ * @param {Object} options
+ * @param {Object} options.adminFeaturesFavorites - The favorites service.
+ * @param {Object} options.currentUser
+ * @param {Object} options.router
+ */
+export function addNewNavigationSections(
+  navMap,
+  { adminFeaturesFavorites, currentUser, router }
+) {
+  // Plugin features; the section recomputes when they land.
+  loadAdminFeatureData().catch(() => {});
+  adminFeaturesFavorites.load();
+  const moderator = !currentUser.admin;
+  const afterRoot = navMap.findIndex((section) => section.name === "root");
+  const extraLinks = pluginRootLinks(navMap[afterRoot]);
+  navMap[afterRoot] = pinnedRootSection(navMap[afterRoot], { moderator });
+  navMap.splice(
+    afterRoot + 1,
+    0,
+    favoritesSection(adminFeaturesFavorites),
+    featuresSection({ router, moderator }),
+    ...[otherSection({ extraLinks, moderator })].filter(Boolean)
+  );
 }

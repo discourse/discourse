@@ -4,7 +4,7 @@ import AdminRecentChanges from "discourse/admin/components/admin-recent-changes"
 import {
   addAdminFeature,
   resetAdminFeatures,
-} from "discourse/lib/admin-ia-plugin-features";
+} from "discourse/admin/lib/admin-ia-plugin-features";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
