@@ -305,6 +305,7 @@ class QunitRunner
     if @qunit_path
       env["THEME_TEST_PAGES"] = build_theme_test_pages(query)
       args += %w[pnpm testem ci -f testem.js]
+      args += %w[--port 0] if @standalone_mode
       args += ["--parallel", parallel.to_s] if parallel
     else
       args = %w[pnpm ember exam]

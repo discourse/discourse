@@ -256,6 +256,13 @@ describe "bin/qunit" do
     expect(result.launched_server).to eq(true)
   end
 
+  it "lets Testem choose a free port for standalone theme tests" do
+    result = run("--standalone", "--qunit-path", "/theme-qunit")
+
+    expect(result.status).to eq(0)
+    expect(result.args).to include("--port", "0")
+  end
+
   it "enables the browser watchdog with default settings" do
     result = run
 
