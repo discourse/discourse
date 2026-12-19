@@ -90,4 +90,48 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".admin-feature-tab__advanced").doesNotExist();
     assert.dom(".admin-feature-tab__legacy").doesNotExist();
   });
+
+  test("an Overview tab shows the feature's summary instead of today's page", async function (assert) {
+    pretender.get("/admin/feature-summaries/mcp-server.json", () =>
+      response({ status: { state: "on", label: "On" } })
+    );
+    const item = { id: "mcp-server" };
+    const tab = {
+      id: "overview",
+      name: "Overview",
+      overview: true,
+      route: "adminConfig.mcp.index",
+    };
+    const settings = {};
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-feature-overview__status").hasText("On");
+    assert.dom(".admin-feature-tab__page").doesNotExist();
+  });
+
+  test("a tab without an Overview loads no summary", async function (assert) {
+    let requested = false;
+    pretender.get("/admin/feature-summaries/:id", () => {
+      requested = true;
+      return response({});
+    });
+    const item = { id: "backups" };
+    const tab = { id: "backups", name: "Backups", route: "admin.backups" };
+    const settings = {};
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-feature-overview").doesNotExist();
+    assert.dom(".admin-feature-tab__page").exists();
+    assert.false(requested);
+  });
 });

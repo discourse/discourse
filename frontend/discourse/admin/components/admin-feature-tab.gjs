@@ -1,16 +1,26 @@
 import Component from "@glimmer/component";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
+import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import { i18n } from "discourse-i18n";
 
-// One tab of a feature page: the tab's common settings as a simple form, a
-// button to today's page for what isn't a setting (lists, editors, logs), and
-// a link to all of the tab's settings in All settings.
+// One tab of a feature page: what the tab renders of its own (an Overview) or
+// a button to today's page for what isn't a setting (lists, editors, logs),
+// the tab's common settings as a simple form, and a link to all of the tab's
+// settings in All settings.
 export default class AdminFeatureTab extends Component {
+  get form() {
+    return adminIaForm(this.args.item, this.args.tab);
+  }
+
+  get embeddedPage() {
+    return this.form?.embedsPage ? this.form.component : null;
+  }
+
   get key() {
     return `${this.args.item?.id}/${this.args.tab.id}`;
   }
@@ -88,6 +98,10 @@ export default class AdminFeatureTab extends Component {
           @identifier="admin-feature-stub"
           @title={{i18n "admin.new_navigation.tab.coming_soon"}}
         />
+      {{else if this.embeddedPage}}
+        <div class="admin-feature-tab__page-embed">
+          <this.embeddedPage @item={{@item}} @tab={{@tab}} />
+        </div>
       {{else if this.hasPage}}
         <DButton
           class="btn-default admin-feature-tab__page"

@@ -2,6 +2,7 @@ import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -38,11 +39,20 @@ function featureData(needs) {
 
 acceptance("Admin - features, new navigation off", function (needs) {
   const permalinkPaths = [];
+  const summaryRequests = [];
 
   needs.user({ admin: true });
-  needs.hooks.beforeEach(() => (permalinkPaths.length = 0));
+  needs.hooks.beforeEach(() => {
+    permalinkPaths.length = 0;
+    summaryRequests.length = 0;
+  });
   needs.pretender((server, helper) => {
     colorPalettes(server, helper);
+    server.get("/admin/problem_checks.json", () => helper.response([]));
+    server.get("/admin/feature-summaries/:id", (request) => {
+      summaryRequests.push(request.url);
+      return helper.response({});
+    });
     server.get("/permalink-check.json", (request) => {
       permalinkPaths.push(request.queryParams.path);
 
@@ -106,6 +116,19 @@ acceptance("Admin - features, new navigation off", function (needs) {
     await visit("/admin/features/moved");
 
     assert.strictEqual(currentURL(), "/faq");
+  });
+
+  test("no page loads a feature's Overview", async function (assert) {
+    await visit("/admin/problem-checks");
+
+    assert.dom(".admin-problem-checks").exists("today's page");
+    assert.dom(".admin-feature-overview").doesNotExist();
+
+    await visit("/admin/features/advanced/problem-checks/overview");
+
+    assert.dom(".page-not-found").exists();
+    assert.dom(".admin-feature-overview").doesNotExist();
+    assert.deepEqual(summaryRequests, [], "no summary is requested");
   });
 });
 
@@ -173,6 +196,57 @@ acceptance("Admin - features, new navigation on", function (needs) {
       "/admin/features/appearance/branding/fonts"
     );
     assert.true(document.title.startsWith("Fonts - Branding - "));
+  });
+
+  test("a feature with an Overview opens on it", async function (assert) {
+    pretender.get("/admin/feature-summaries/problem-checks.json", () =>
+      response({
+        status: { state: "error", label: "2 problems need attention" },
+        numbers: [
+          {
+            heading: "Problems",
+            items: [
+              {
+                label: "High priority",
+                value: 2,
+                url: "/admin/features/advanced/problem-checks/problems",
+              },
+            ],
+          },
+        ],
+      })
+    );
+
+    await visit("/admin/features/advanced/problem-checks");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/advanced/problem-checks/overview"
+    );
+    assert
+      .dom(".admin-feature-tab[data-tab-id='overview'] .admin-feature-overview")
+      .exists();
+    assert
+      .dom(".admin-feature-overview__status .d-pill")
+      .hasText("2 problems need attention");
+    assert
+      .dom(".admin-feature-overview__numbers a.d-stat-tile__value")
+      .hasAttribute("href", "/admin/features/advanced/problem-checks/problems");
+  });
+
+  test("an Overview tab with a page of its own shows the Overview", async function (assert) {
+    pretender.get("/admin/feature-summaries/mcp-server.json", () =>
+      response({ facts: [{ label: "Endpoint", value: "https://x/mcp" }] })
+    );
+
+    await visit("/admin/features/developers/mcp-server");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/developers/mcp-server/overview"
+    );
+    assert.dom(".admin-feature-overview__fact").includesText("https://x/mcp");
+    assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 
   test("a feature's breadcrumbs name its section", async function (assert) {
