@@ -332,7 +332,7 @@ acceptance("Admin Sidebar - Features, new navigation on", function (needs) {
   needs.settings({ admin_new_navigation: true });
   featureRegistry(needs);
 
-  test("the Features section follows the top links and opens each group", async function (assert) {
+  test("the Features section follows Favorites and opens each group", async function (assert) {
     await visit("/admin");
 
     const names = [...document.querySelectorAll(".sidebar-section")].map(
@@ -340,7 +340,7 @@ acceptance("Admin Sidebar - Features, new navigation on", function (needs) {
     );
     assert.strictEqual(
       names.indexOf("admin-features"),
-      names.indexOf("admin-root") + 1
+      names.indexOf("admin-favorites") + 1
     );
     assert
       .dom(`${FEATURES_SECTION} .sidebar-section-header`)

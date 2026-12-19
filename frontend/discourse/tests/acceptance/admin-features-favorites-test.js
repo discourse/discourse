@@ -37,6 +37,8 @@ function favoritesServer(needs, { pages = [] } = {}) {
   return requests;
 }
 
+const FAVORITES = ".sidebar-section[data-section-name='admin-favorites']";
+
 acceptance("Admin - favorites, new navigation off", function (needs) {
   needs.user({ admin: true });
   const requests = favoritesServer(needs);
@@ -46,6 +48,7 @@ acceptance("Admin - favorites, new navigation off", function (needs) {
     await visit("/admin/users/list/active");
 
     assert.dom(".admin-feature-favorite").doesNotExist();
+    assert.dom(FAVORITES).doesNotExist();
     assert.deepEqual(requests, []);
   });
 });
@@ -89,6 +92,50 @@ acceptance("Admin - favorites, new navigation on", function (needs) {
   });
 });
 
+acceptance("Admin Sidebar - Favorites, new navigation on", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ admin_new_navigation: true });
+  favoritesServer(needs);
+
+  test("sits between the top links and Features", async function (assert) {
+    await visit("/admin");
+
+    const names = [...document.querySelectorAll(".sidebar-section")].map(
+      (section) => section.dataset.sectionName
+    );
+    assert.deepEqual(
+      names.slice(names.indexOf("admin-root"), names.indexOf("admin-root") + 3),
+      ["admin-root", "admin-favorites", "admin-features"]
+    );
+    assert.dom(`${FAVORITES} .sidebar-section-header`).hasText("Favorites");
+  });
+
+  test("lists starred pages, which can be removed again", async function (assert) {
+    await visit("/admin/features/appearance/branding/fonts");
+    assert.dom(".admin-favorites-empty-state").exists();
+
+    await click(".admin-feature-favorite");
+
+    assert.dom(".admin-favorites-empty-state").doesNotExist();
+    assert
+      .dom(`${FAVORITES} .sidebar-section-link`)
+      .hasText("Branding › Fonts")
+      .hasAttribute("href", "/admin/features/appearance/branding/fonts");
+
+    await click(`${FAVORITES} .sidebar-section-hover-button`);
+
+    assert.dom(`${FAVORITES} .sidebar-section-link`).doesNotExist();
+    assert.dom(".admin-feature-favorite").doesNotHaveClass("--active");
+  });
+
+  test("its header action adds the page you're on", async function (assert) {
+    await visit("/admin/all-settings");
+    await click(`${FAVORITES} .sidebar-section-header-button`);
+
+    assert.dom(`${FAVORITES} .sidebar-section-link`).hasText("All settings");
+  });
+});
+
 acceptance("Admin - favorites, new navigation on, moderator", function (needs) {
   needs.user({ admin: false, moderator: true });
   needs.settings({ admin_new_navigation: true });
@@ -100,5 +147,6 @@ acceptance("Admin - favorites, new navigation on, moderator", function (needs) {
     await visit("/admin/features/members");
 
     assert.dom(".admin-feature-favorite").hasClass("--active");
+    assert.dom(`${FAVORITES} .sidebar-section-link`).hasText("Members");
   });
 });
