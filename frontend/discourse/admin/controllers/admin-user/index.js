@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { isEmpty } from "@ember/utils";
 import AdminUserUpcomingChanges from "discourse/admin/components/admin-user-upcoming-changes";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 import AdminUser from "discourse/admin/models/admin-user";
 import adminUserPath from "discourse/lib/admin-user-path";
 import { ajax } from "discourse/lib/ajax";
@@ -44,6 +45,12 @@ export default class AdminUserIndexController extends Controller {
   /** @type {string | null} */
   ssoLastPayload = null;
   isLoading = false;
+
+  // Another user's page: under the All users tab while the new navigation is
+  // on.
+  get userRoute() {
+    return adminPageRoute("adminUser", [], this.siteSettings).route;
+  }
 
   get apiKeyQueryParams() {
     return {

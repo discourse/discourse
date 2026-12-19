@@ -32,6 +32,10 @@ module("Unit | Lib | admin-detail-routes", function () {
       route: "adminBotsNew",
       models: [],
     });
+    assert.deepEqual(adminPageRoute("adminUser", [2], siteSettings), {
+      route: "adminUser",
+      models: [2],
+    });
   });
 
   test("links to the pages under the feature tab while it's on", function (assert) {
@@ -186,10 +190,18 @@ module("Unit | Lib | admin-detail-routes", function () {
       route: "adminBotNew",
       models: [],
     });
+    assert.deepEqual(adminPageRoute("adminUser", [2], siteSettings), {
+      route: "adminUserPage",
+      models: [2],
+    });
+    assert.deepEqual(adminPageRoute("adminUser.index", [2], siteSettings), {
+      route: "adminUserPage",
+      models: [2],
+    });
     assert.deepEqual(
       adminPageRoute("adminUsersList.show", ["bots"], siteSettings),
       { route: "adminUsersList.show", models: ["bots"] },
-      "the Users tab opens today's list"
+      "today's list is left to the redirect, which keeps its list"
     );
     assert.deepEqual(
       adminPageRoute("adminLogs.staffActionLogs", [], siteSettings),

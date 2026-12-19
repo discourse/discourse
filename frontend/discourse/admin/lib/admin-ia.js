@@ -433,7 +433,12 @@ export const ADMIN_IA_SECTIONS = [
             route: "adminUsersList.show",
             routeModels: ["active"],
             covers: ["adminUsers", "adminUsersList.show"],
-            details: ["adminUser", "adminBotsNew", "adminBotNew"],
+            details: [
+              "adminUser",
+              "adminUserPage",
+              "adminBotsNew",
+              "adminBotNew",
+            ],
             moderator: true,
           },
           {

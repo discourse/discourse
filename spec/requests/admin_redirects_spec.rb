@@ -127,6 +127,7 @@ RSpec.describe "Old admin URLs" do
           "/admin/config/colors/1" => "/admin/features/appearance/branding/color-palettes/1",
           "/admin/customize/colors/1" => "/admin/features/appearance/branding/color-palettes/1",
           "/admin/users/bots/new" => "/admin/features/members/users/all-users/bots/new",
+          "/admin/users/5/sam" => "/admin/features/members/users/all-users/5/sam",
         }.each do |path, target|
           get path
           expect(response.status).to eq(301), path
@@ -151,7 +152,7 @@ RSpec.describe "Old admin URLs" do
           # The Groups tab opens today's groups page.
           "/admin/groups",
           # Detail pages under tabs are not served yet.
-          "/admin/users/#{admin.id}/#{admin.username}",
+          "/admin/users/#{admin.id}/#{admin.username}/badges",
           # The MCP server's Access tab opens today's page.
           "/admin/config/mcp/access/new",
         ].each do |path|

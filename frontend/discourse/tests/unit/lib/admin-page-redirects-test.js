@@ -15,7 +15,7 @@ import PreloadStore from "discourse/lib/preload-store";
 // redirects there (by default, while the page is served).
 const OLD_DETAIL_URLS = {
   "/admin/users/bots/new": ["adminBotsNew", "adminBotNew"],
-  "/admin/users/2/sam": ["adminUser.index", null],
+  "/admin/users/2/sam": ["adminUser.index", "adminUserPage"],
   "/admin/users/2/sam/badges": ["adminUser.badges", null],
   "/admin/users/2/sam/tl3_requirements": ["adminUser.tl3Requirements", null],
   "/admin/api/keys/new": ["adminApiKeys.new", "adminApiKeyNew"],

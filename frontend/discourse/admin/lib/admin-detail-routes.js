@@ -90,6 +90,8 @@ const FEATURE_ROUTES = {
   },
   "adminSiteText.edit": { route: "adminSiteTextEdit" },
   adminBotsNew: { route: "adminBotNew" },
+  adminUser: { route: "adminUserPage" },
+  "adminUser.index": { route: "adminUserPage" },
 };
 
 /**

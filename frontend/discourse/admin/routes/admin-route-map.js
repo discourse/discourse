@@ -587,6 +587,10 @@ export default function () {
       path: "/features/members/users/all-users/bots/new",
       resetNamespace: true,
     });
+    this.route("adminUserPage", {
+      path: "/features/members/users/all-users/:user_id/:username",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {

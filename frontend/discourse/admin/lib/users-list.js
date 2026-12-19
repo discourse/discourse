@@ -5,6 +5,7 @@ import { trackedArray } from "@ember/reactive/collections";
 import { service } from "@ember/service";
 import BulkUserDeleteConfirmation from "discourse/admin/components/bulk-user-delete-confirmation";
 import BulkUserSuspendConfirmation from "discourse/admin/components/bulk-user-suspend-confirmation";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 import { USER_ACCOUNT_TYPES } from "discourse/admin/lib/user-account-types";
 import AdminUser from "discourse/admin/models/admin-user";
 import CanCheckEmailsHelper from "discourse/lib/can-check-emails-helper";
@@ -78,6 +79,11 @@ export default class UsersList {
 
   get users() {
     return this.#results.flat();
+  }
+
+  // A user's page: under the All users tab while the new navigation is on.
+  get userRoute() {
+    return adminPageRoute("adminUser", [], this.siteSettings).route;
   }
 
   get title() {

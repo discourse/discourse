@@ -139,3 +139,121 @@ acceptance(
     });
   }
 );
+
+const USER_URL = `${TAB_URL}/1/eviltrout`;
+
+function crumbs() {
+  return [
+    ...document.querySelectorAll(
+      ".admin-detail-page__breadcrumbs .d-breadcrumbs__item"
+    ),
+  ].map((item) => item.textContent.trim());
+}
+
+function userPages(needs) {
+  needs.pretender((server, helper) => {
+    server.get("/admin/users/list/active.json", () =>
+      helper.response([{ id: 1, username: "eviltrout" }])
+    );
+    server.get("/permalink-check.json", () =>
+      helper.response({
+        found: false,
+        html: "<div class='page-not-found'>not found</div>",
+      })
+    );
+    server.get("/admin/features/registry.json", () =>
+      helper.response({
+        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminTabSettings: {},
+      })
+    );
+    server.get("/admin/config/site_settings.json", () =>
+      helper.response({ site_settings: [] })
+    );
+  });
+}
+
+acceptance("Admin - User page, new navigation off", function (needs) {
+  needs.user({ admin: true });
+  userPages(needs);
+
+  test("today's user page stays, and the page under the tab is not found", async function (assert) {
+    await visit("/admin/users/1/eviltrout");
+
+    assert.strictEqual(currentURL(), "/admin/users/1/eviltrout");
+    assert.dom(".display-row.username .value").hasText("eviltrout");
+    assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+
+    await visit(USER_URL);
+
+    assert.dom(".page-not-found").exists();
+    assert.dom(".admin-user__details").doesNotExist();
+  });
+
+  test("the users list links to today's user page", async function (assert) {
+    await visit("/admin/users/list/active");
+    await click(".users-list .admin-users-list__username");
+
+    assert.strictEqual(currentURL(), "/admin/users/1/eviltrout");
+  });
+});
+
+acceptance("Admin - User page, new navigation on", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ admin_new_navigation: true });
+  userPages(needs);
+
+  test("a user in the tab's list opens their page under the tab", async function (assert) {
+    await visit(TAB_URL);
+
+    assert
+      .dom(".users-list .admin-users-list__username")
+      .hasAttribute("href", USER_URL, "the link names the page");
+
+    await click(".users-list .admin-users-list__username");
+
+    assert.strictEqual(currentURL(), USER_URL);
+    assert.dom(".admin-user-page .admin-user__details").exists();
+    assert.dom(".display-row.username .value").hasText("eviltrout");
+    assert.deepEqual(
+      crumbs(),
+      ["Admin", "Members", "Users", "All users"],
+      "the feature's trail leads to the tab"
+    );
+    assert
+      .dom(".d-breadcrumbs")
+      .exists({ count: 1 }, "a single breadcrumb trail");
+  });
+
+  test("today's user URL opens the page under the tab; its badges stay", async function (assert) {
+    await visit("/admin/users/1/eviltrout");
+
+    assert.strictEqual(currentURL(), USER_URL);
+    assert.dom(".admin-user-page .admin-user__details").exists();
+
+    await visit("/admin/users/1/eviltrout/badges");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/users/1/eviltrout/badges",
+      "the badges page isn't served under the tab yet"
+    );
+  });
+});
+
+acceptance("Admin - User page, new navigation on, moderator", function (needs) {
+  needs.user({ admin: false, moderator: true });
+  needs.settings({ admin_new_navigation: true });
+  userPages(needs);
+
+  test("today's URL stays, and the page under the tab opens", async function (assert) {
+    await visit("/admin/users/1/eviltrout");
+
+    assert.strictEqual(currentURL(), "/admin/users/1/eviltrout");
+
+    await visit(USER_URL);
+
+    assert.strictEqual(currentURL(), USER_URL);
+    assert.dom(".admin-user-page .admin-user__details").exists();
+  });
+});

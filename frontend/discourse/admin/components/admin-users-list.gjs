@@ -392,7 +392,7 @@ const AdminUsersList = <template>
                     class="admin-users-list__username"
                     title={{user.username}}
                     @model={{user}}
-                    @route="adminUser"
+                    @route={{@state.userRoute}}
                   >
                     {{user.username}}
                   </LinkTo>
