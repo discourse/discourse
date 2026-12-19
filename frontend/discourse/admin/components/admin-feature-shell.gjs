@@ -2,6 +2,8 @@ import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import { currentFeatureTrail } from "discourse/admin/components/admin-feature-breadcrumbs";
 import AdminFeatureItemHeader from "discourse/admin/components/admin-feature-item-header";
+import DBreadcrumbsContainer from "discourse/ui-kit/d-breadcrumbs-container";
+import { HEADLESS_ACTIONS } from "discourse/ui-kit/d-page-header";
 
 /**
  * Spike: today's page a feature tab opens (a plugin page, a report) renders
@@ -20,6 +22,16 @@ export default class AdminFeatureShell extends Component {
     });
   }
 
+  // A new/edit page under a tab is headless (DPageHeader), so it shows the
+  // feature's breadcrumbs on their own, as AdminDetailPage does for core.
+  get showDetailCrumbs() {
+    if (!this.feature || this.feature.ownPage) {
+      return false;
+    }
+    const segments = this.router.currentRouteName?.split(".") ?? [];
+    return HEADLESS_ACTIONS.some((action) => segments.includes(action));
+  }
+
   <template>
     {{#if this.feature}}
       <div class="admin-feature-item" data-feature-id={{this.feature.item.id}}>
@@ -31,6 +43,11 @@ export default class AdminFeatureShell extends Component {
           @section={{this.feature.section}}
           @shouldDisplay={{if this.feature.ownPage true}}
         />
+        {{#if this.showDetailCrumbs}}
+          <div class="admin-detail-page__breadcrumbs">
+            <DBreadcrumbsContainer />
+          </div>
+        {{/if}}
         {{yield true}}
       </div>
     {{else}}

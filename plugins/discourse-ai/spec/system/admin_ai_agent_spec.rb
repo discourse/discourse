@@ -31,6 +31,14 @@ RSpec.describe "Admin AI agent configuration" do
     expect(form).to have_no_field_with_name("tools")
   end
 
+  it "shows the feature's breadcrumbs on an agent's page" do
+    agent_editor_page.visit_edit(Fabricate(:ai_agent))
+
+    expect(all(".admin-detail-page__breadcrumbs .d-breadcrumbs__item").map(&:text)).to eq(
+      %w[Admin AI Bot Agents],
+    )
+  end
+
   it "lets admins require uploaded document search on every reply" do
     agent = Fabricate(:ai_agent)
     agent_editor_page.visit_edit(agent)
