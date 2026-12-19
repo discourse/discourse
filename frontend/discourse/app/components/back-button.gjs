@@ -5,7 +5,7 @@ import { i18n } from "discourse-i18n";
 export default <template>
   <LinkTo
     class="btn btn-transparent back-button"
-    @models={{if @model (array @model) (array)}}
+    @models={{or @models (if @model (array @model) (array))}}
     @query={{or @query (hash)}}
     @route={{@route}}
   >
