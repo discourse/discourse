@@ -8,6 +8,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    // parity: plugin-solved.dashboard.topic-outcomes.links-each-row-topic-list
     test("links each row to the topic list using the query it was given", async function (assert) {
       const outcomes = { resolved: 4, in_progress: 2, unanswered: 1 };
       const queries = {
@@ -69,6 +70,7 @@ module(
         .hasText("4", "still shows the count next to the link");
     });
 
+    // parity: plugin-solved.dashboard.topic-outcomes.keeps-bar-graphic-hidden-assistive
     test("keeps the bar graphic hidden from assistive tech while the label and count stay exposed", async function (assert) {
       const outcomes = { resolved: 1, in_progress: 0, unanswered: 0 };
 
@@ -97,6 +99,7 @@ module(
         .exists({ count: 3 }, "each row renders a focusable label link");
     });
 
+    // parity: plugin-solved.dashboard.topic-outcomes.falls-back-empty-query-none
     test("falls back to an empty query when none is provided for a row", async function (assert) {
       const outcomes = { resolved: 1, in_progress: 0, unanswered: 0 };
 

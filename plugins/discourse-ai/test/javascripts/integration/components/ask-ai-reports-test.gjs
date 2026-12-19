@@ -24,6 +24,7 @@ module("Integration | Component | AskAiReports", function (hooks) {
     );
   });
 
+  // parity: plugin-ai.ask-ai-reports.links-separately-dashboard-period-selected
   test("links separately to the dashboard period and the selected report", async function (assert) {
     pretender.get(endpoint, () =>
       response({
@@ -108,6 +109,7 @@ module("Integration | Component | AskAiReports", function (hooks) {
       );
   });
 
+  // parity: plugin-ai.ask-ai-reports.links-max-asks-report-generation
   test("links to max asks when report generation fails", async function (assert) {
     pretender.get(endpoint, () =>
       response({
@@ -149,6 +151,7 @@ module("Integration | Component | AskAiReports", function (hooks) {
       .hasAttribute("target", "_blank");
   });
 
+  // parity: plugin-ai.ask-ai-reports.retries-report-detail-failure-without
   test("retries a report detail failure without reloading the history", async function (assert) {
     let historyRequests = 0;
     let detailRequests = 0;
@@ -206,6 +209,7 @@ module("Integration | Component | AskAiReports", function (hooks) {
     assert.strictEqual(detailRequests, 2);
   });
 
+  // parity: plugin-ai.ask-ai-reports.first-report-empty-state
   test("shows the first-report empty state", async function (assert) {
     await render(
       <template>
@@ -236,6 +240,7 @@ module("Integration | Component | AskAiReports", function (hooks) {
       .isNotDisabled("can generate the first report");
   });
 
+  // parity: plugin-ai.ask-ai-reports.requests-selected-period-recipient-pending
   test("requests the selected period and recipient and shows its pending state", async function (assert) {
     pretender.post(endpoint, (request) => {
       const params = new URLSearchParams(request.requestBody);
@@ -326,6 +331,7 @@ module("Integration | Component | AskAiReports", function (hooks) {
       .isDisabled("prevents another request while pending");
   });
 
+  // parity: plugin-ai.ask-ai-reports.stored-subjects-pm-previous-period
   test("shows stored subjects and the PM for a previous period", async function (assert) {
     pretender.get(`${endpoint}/1`, () =>
       response({

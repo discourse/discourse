@@ -35,6 +35,7 @@ RSpec.describe "Admin category management support tab" do
     sign_in(admin)
   end
 
+  # parity: plugin-solved.category-type.see-only-support-categories
   it "lets admins see only support categories" do
     category_management_page.visit_support
 
