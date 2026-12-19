@@ -1,3 +1,4 @@
+import AdminWhatsNewVersion from "discourse/admin/components/admin-whats-new-version";
 import DashboardNewFeatures from "discourse/admin/components/dashboard-new-features";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
@@ -27,6 +28,9 @@ export default <template>
 
   <div class="admin-container admin-config-page__main-area">
     <div class="admin-config-area">
+      {{#if @controller.showsVersion}}
+        <AdminWhatsNewVersion />
+      {{/if}}
       <DashboardNewFeatures
         @onCheckForFeatures={{@controller.bindCheckFeatures}}
         @scrollTo={{@controller.scrollTo}}

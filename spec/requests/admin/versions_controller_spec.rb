@@ -29,6 +29,15 @@ RSpec.describe Admin::VersionsController do
         expect(response.status).to eq(200)
         expect(json["installed_version"]).to eq(Discourse::VERSION::STRING)
       end
+
+      it "says when Discourse was last updated" do
+        Discourse.stubs(:last_commit_date).returns(Time.zone.parse("2026-12-01T10:00:00Z"))
+
+        get "/admin/version_check.json"
+        expect(Time.zone.parse(response.parsed_body["discourse_updated_at"])).to eq_time(
+          Time.zone.parse("2026-12-01T10:00:00Z"),
+        )
+      end
     end
 
     context "when logged in as admin" do

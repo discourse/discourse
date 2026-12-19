@@ -8959,6 +8959,7 @@ en:
             uploads_size: "%{size} uploads"
             latest_backup: "Latest backup %{date}"
             manage_backups: "Manage backups"
+            version_in_updates: "See the version and updates in Updates"
             discourse_updated: "Discourse updated"
         reports_section:
           header_action: "Manage"

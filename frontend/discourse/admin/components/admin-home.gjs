@@ -6,7 +6,10 @@ import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-ca
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import { historyPages } from "discourse/admin/components/admin-history";
 import { explorePages } from "discourse/admin/lib/admin-ia-explore";
-import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import {
+  adminIaFeaturePath,
+  visibleAdminIaSections,
+} from "discourse/admin/lib/admin-ia-registry";
 import { loadSettingChanges } from "discourse/admin/lib/admin-setting-changes";
 import { versionStatus } from "discourse/admin/lib/version-status";
 import VersionCheck from "discourse/admin/models/version-check";
@@ -51,10 +54,8 @@ export function exploreSuggestions(user, visitedUrls, limit = 3) {
 
 // Null for registry items without tabs this staff member can use.
 function featureUrl(user, itemId) {
-  const section = visibleAdminIaSections(user).find((s) =>
-    s.items.some((item) => item.id === itemId && !item.shortcut)
-  );
-  return section ? getURL(`/admin/features/${section.id}/${itemId}`) : null;
+  const path = adminIaFeaturePath(itemId, user);
+  return path ? getURL(path) : null;
 }
 
 const releasedAt = (feature) => feature.released_at || feature.created_at;
