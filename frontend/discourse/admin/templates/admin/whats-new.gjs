@@ -1,6 +1,6 @@
+import AdminPageBreadcrumbs from "discourse/admin/components/admin-page-breadcrumbs";
 import AdminWhatsNewVersion from "discourse/admin/components/admin-whats-new-version";
 import DashboardNewFeatures from "discourse/admin/components/dashboard-new-features";
-import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
 
@@ -12,8 +12,7 @@ export default <template>
     @titleLabel={{i18n "admin.config.whats_new.title"}}
   >
     <:breadcrumbs>
-      <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-      <DBreadcrumbsItem
+      <AdminPageBreadcrumbs
         @label={{i18n "admin.config.whats_new.title"}}
         @path="/admin/whats-new"
       />
