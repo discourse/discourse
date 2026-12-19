@@ -1,5 +1,6 @@
 import { click, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - Plugins", function (needs) {
@@ -126,5 +127,65 @@ acceptance("Admin - Plugins", function (needs) {
     assert
       .dom('[data-setting="test_plugin_text"] .setting-label')
       .exists("renders the setting in the standard layout");
+  });
+});
+
+acceptance("Admin - Plugins - new navigation", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ admin_new_navigation: true });
+
+  needs.hooks.beforeEach(() =>
+    addAdminFeature({
+      section: "spaces",
+      after: "discussion",
+      item: {
+        id: "chat",
+        name: "Chat",
+        icon: "comment",
+        plugin: "chat",
+        toggleSetting: "chat_enabled",
+      },
+      tabs: [{ id: "settings", name: "Settings", settings: ["chat_enabled"] }],
+    })
+  );
+
+  needs.pretender((server, helper) => {
+    server.get("/admin/features/registry.json", () =>
+      helper.response({
+        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminTabSettings: {},
+      })
+    );
+    server.get("/admin/plugins/chat.json", () =>
+      helper.response({
+        id: "chat",
+        name: "chat",
+        humanized_name: "Chat",
+        has_settings: true,
+      })
+    );
+    server.get("/admin/config/site_settings.json", () =>
+      helper.response({
+        site_settings: [
+          {
+            setting: "chat_enabled",
+            description: "Enable chat",
+            type: "bool",
+            value: "true",
+            default: "true",
+            category: "plugins",
+          },
+        ],
+      })
+    );
+  });
+
+  test("a plugin's settings open in its feature, without a filter", async function (assert) {
+    await visit("/admin/plugins/chat/settings");
+
+    assert.dom(".admin-feature-item[data-feature-id='chat']").exists();
+    assert.dom(".admin-feature-item .d-page-header__title").hasText("Chat");
+    assert.dom('[data-setting="chat_enabled"]').exists();
+    assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
   });
 });

@@ -1,7 +1,5 @@
 import { service } from "@ember/service";
-import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
 import { RouteException } from "discourse/controllers/exception";
-import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import DiscourseRoute from "discourse/routes/discourse";
 
 // Pages of the new admin navigation. Not found while the admin_new_navigation
@@ -25,9 +23,6 @@ export default class AdminNewNavigationRoute extends DiscourseRoute {
     }
     if (!this.allowed) {
       this.router.replaceWith("admin.dashboard");
-      return;
     }
-    setAdminIaRouter(this.router);
-    return loadAdminFeatureData();
   }
 }

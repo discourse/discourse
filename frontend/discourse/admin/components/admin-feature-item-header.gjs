@@ -6,6 +6,7 @@ import {
   leavesAdmin,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
+import { featureTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
@@ -29,10 +30,18 @@ function singlePage(tabs) {
   return (tabs ?? []).length < 2;
 }
 
+function tabUrl(section, item, tab) {
+  return featureTabUrl({ section, item, tab });
+}
+
+// Outside the feature's own route (`@section` given: the header frames a page
+// a tab opens), in-place tabs link by URL; a route link would merge in that
+// page's query params; `@activeTabId` marks the tab owning the framed page.
 const AdminFeatureItemHeader = <template>
   <DPageHeader
     @descriptionLabel={{@item.description}}
     @hideTabs={{singlePage @item.tabs}}
+    @shouldDisplay={{@shouldDisplay}}
     @titleLabel={{@item.name}}
   >
     <:breadcrumbs>
@@ -41,7 +50,10 @@ const AdminFeatureItemHeader = <template>
         <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
       {{/each}}
     </:breadcrumbs>
-    <:actions>
+    <:actions as |actions|>
+      {{#if @headerActionComponent}}
+        <@headerActionComponent @actions={{actions}} />
+      {{/if}}
       <AdminFeatureModeratorBadge @item={{@item}} />
       <AdminFeatureToggle
         @name={{@item.name}}
@@ -54,9 +66,18 @@ const AdminFeatureItemHeader = <template>
           <DNavItem
             class="admin-feature-item__tab --elsewhere"
             data-tab-id={{tab.id}}
+            @currentWhen={{eq tab.id @activeTabId}}
             @i18nLabel={{tab.name}}
             @icon={{if (leavesAdmin tab) "arrow-right"}}
             @path={{elsewhereHref tab}}
+          />
+        {{else if @section}}
+          <DNavItem
+            class="admin-feature-item__tab"
+            data-tab-id={{tab.id}}
+            @currentWhen={{eq tab.id @activeTabId}}
+            @i18nLabel={{tab.name}}
+            @path={{tabUrl @section @item tab}}
           />
         {{else}}
           <DNavItem
