@@ -17,6 +17,14 @@ const change = {
 module("Integration | Component | AdminRecentChanges", function (hooks) {
   setupRenderingTest(hooks);
 
+  hooks.beforeEach(function () {
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({
+        site_settings: [{ setting: "title", humanized_name: "Title" }],
+      })
+    );
+  });
+
   test("lists setting changes and reverts one to its previous value", async function (assert) {
     let reverted;
     pretender.get("/admin/logs/staff_action_logs.json", ({ queryParams }) => {
@@ -30,7 +38,10 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
 
     await render(<template><AdminRecentChanges /></template>);
 
-    assert.dom("[data-change-id='7']").includesText("title");
+    assert
+      .dom("[data-change-id='7'] .--overview")
+      .hasAttribute("title", "title");
+    assert.dom("[data-change-id='7'] .--overview").includesText("Title");
     assert.dom("[data-change-id='7'] del").hasText("Old");
     assert.dom("[data-change-id='7'] ins").hasText("New");
 

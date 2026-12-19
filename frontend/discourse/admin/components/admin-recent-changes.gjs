@@ -91,7 +91,14 @@ export default class AdminRecentChanges extends Component {
           <tbody class="d-table__body">
             {{#each this.changes as |change|}}
               <tr class="d-table__row" data-change-id={{change.id}}>
-                <td class="d-table__cell --overview">{{change.subject}}</td>
+                <td class="d-table__cell --overview" title={{change.subject}}>
+                  {{change.settingName}}
+                  {{#if change.settingPlace}}
+                    <div
+                      class="admin-recent-changes__place"
+                    >{{change.settingPlace}}</div>
+                  {{/if}}
+                </td>
                 <td class="d-table__cell --detail admin-recent-changes__values">
                   <del>{{change.previous_value}}</del>
                   →

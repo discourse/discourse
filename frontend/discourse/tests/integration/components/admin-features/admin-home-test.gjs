@@ -84,13 +84,28 @@ module("Integration | Component | AdminHome", function (hooks) {
       });
     });
 
+    pretender.get("/admin/config/site_settings.json", ({ queryParams }) =>
+      response({
+        site_settings: [
+          queryParams["filter_names[]"] ?? queryParams.filter_names,
+        ]
+          .flat()
+          .map((setting) => ({ setting, humanized_name: "Site title" })),
+      })
+    );
+
     await render(<template><AdminHome /></template>);
 
     assert
       .dom(".admin-home__recent-changes [data-change-id='7']")
-      .includesText("title")
+      .includesText("Site title")
       .includesText("New title")
       .includesText("sam");
+    assert
+      .dom(
+        ".admin-home__recent-changes [data-change-id='7'] .admin-home__list-title"
+      )
+      .hasAttribute("title", "title", "keeps the key at hand");
     assert
       .dom(".admin-home__recent-changes .admin-home__view-all")
       .hasAttribute("href", "/admin/recent-changes");

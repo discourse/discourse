@@ -158,13 +158,17 @@ export default class AdminHome extends Component {
             <ul class="admin-home__list">
               {{#each this.changes as |change|}}
                 <li class="admin-home__list-item" data-change-id={{change.id}}>
-                  <span class="admin-home__list-title">
-                    {{change.subject}}
+                  <span class="admin-home__list-title" title={{change.subject}}>
+                    {{change.settingName}}
                     <ins
                       class="admin-home__change-value"
                     >{{change.new_value}}</ins>
                   </span>
                   <span class="admin-home__list-meta">
+                    {{#if change.settingPlace}}
+                      {{change.settingPlace}}
+                      ·
+                    {{/if}}
                     {{change.acting_user.username}}
                     {{dFormatDate change.created_at leaveAgo="true"}}
                   </span>

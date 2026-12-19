@@ -381,6 +381,11 @@
     max-width: 24em;
   }
 
+  &__place {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
   &__values {
     del {
       color: var(--danger);
