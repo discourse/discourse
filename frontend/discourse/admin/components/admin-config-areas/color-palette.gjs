@@ -5,6 +5,7 @@ import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import ColorPaletteEditor from "discourse/admin/components/color-palette-editor";
+import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
@@ -251,10 +252,11 @@ export default class AdminConfigAreasColorPalette extends Component {
   <template>
     <div class="admin-config-area__primary-content">
       <div class="admin-config-color-palettes__back">
-        <LinkTo @route="adminConfig.colorPalettes">
-          {{dIcon "angle-left"}}
-          {{i18n "admin.customize.colors.back_to_colors"}}
-        </LinkTo>
+        <BackButton
+          @label="admin.customize.colors.back_to_colors"
+          @models={{array "appearance" "branding" "color-palettes"}}
+          @route="adminFeatures.item.tab"
+        />
       </div>
       <Form
         data-palette-id={{@colorPalette.id}}

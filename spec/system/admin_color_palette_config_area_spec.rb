@@ -17,8 +17,14 @@ describe "Admin Color Palette Config Area Page" do
     Stylesheet::Manager.cache.clear
   end
 
+  # parity: color-palettes.edit
+  # parity: color-palettes.edit.back
   it "lets an admin edit the palette name, user selectable field, and colors" do
     config_area.visit(color_scheme.id)
+    expect(page).to have_link(
+      I18n.t("admin_js.admin.customize.colors.back_to_colors"),
+      href: "/admin/features/appearance/branding/color-palettes",
+    )
 
     config_area.edit_name_button.click
     config_area.name_field.fill_in("Changed name 2.0")

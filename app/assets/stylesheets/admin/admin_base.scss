@@ -1038,6 +1038,12 @@ section.details {
 }
 
 .tl3-requirements {
+  &__links {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+  }
+
   .d-icon-check {
     color: var(--success);
   }

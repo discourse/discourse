@@ -57,6 +57,17 @@ acceptance("Admin - Email Templates - URL filters", function (needs) {
       .hasAttribute("target", "_blank", "keeps the template editor open");
   });
 
+  // parity: email.templates.edit.back
+  test("the template editor links back to the templates tab", async function (assert) {
+    await visit("/admin/email/templates/user_notifications.admin_login");
+    await click(".back-to-email-templates .back-button");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/site/email-settings/templates"
+    );
+  });
+
   test("seeds and updates the URL filters", async function (assert) {
     await visit("/admin/email/templates?filter=login&overridden=true");
 

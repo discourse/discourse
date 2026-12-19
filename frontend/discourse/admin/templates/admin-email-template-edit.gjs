@@ -3,12 +3,12 @@ import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { LinkTo } from "@ember/routing";
 import AdminDetailPage from "discourse/admin/components/admin-detail-page";
 import AdminInterpolationKeys from "discourse/admin/components/admin-interpolation-keys";
+import BackButton from "discourse/components/back-button";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import { USER_OPTION_COMPOSITION_MODES } from "discourse/lib/constants";
 import DButton from "discourse/ui-kit/d-button";
 import DEditor from "discourse/ui-kit/d-editor";
 import DSaveControls from "discourse/ui-kit/d-save-controls";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default <template>
@@ -16,10 +16,11 @@ export default <template>
     <PluginOutlet @name="admin-email-templates-edit">
       <div class="email-template">
         <div class="back-to-email-templates">
-          <LinkTo @route="adminEmailTemplates">
-            {{dIcon "angle-left"}}
-            {{i18n "admin.customize.email_templates.back"}}
-          </LinkTo>
+          <BackButton
+            @label="admin.customize.email_templates.back"
+            @models={{array "site" "email-settings" "templates"}}
+            @route="adminFeatures.item.tab"
+          />
         </div>
         <label>{{i18n "admin.customize.email_templates.subject"}}</label>
         {{#if @controller.hasMultipleSubjects}}

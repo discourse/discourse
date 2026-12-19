@@ -1,24 +1,23 @@
 import { LinkTo } from "@ember/routing";
 import checkIcon from "discourse/admin/helpers/check-icon";
+import BackButton from "discourse/components/back-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default <template>
-  <div class="admin-controls">
-    <nav>
-      <ul class="nav nav-pills">
-        <li><LinkTo @model={{@controller.model}} @route="adminUser">{{dIcon
-              "angle-left"
-            }}
-            &nbsp;{{@controller.model.username}}</LinkTo></li>
-        <li><LinkTo @model="member" @route="adminUsersList.show">{{i18n
-              "admin.user.trust_level_2_users"
-            }}</LinkTo></li>
-      </ul>
-    </nav>
-  </div>
-
   <div class="admin-container tl3-requirements">
+    <div class="tl3-requirements__links">
+      <BackButton
+        @model={{@controller.model}}
+        @route="adminUser"
+        @translatedLabel={{@controller.model.username}}
+      />
+      <LinkTo
+        class="tl3-requirements__members"
+        @model="member"
+        @route="adminUsersList.show"
+      >{{i18n "admin.user.trust_level_2_users"}}</LinkTo>
+    </div>
     <h2>{{@controller.model.username}}
       -
       {{i18n "admin.user.tl3_requirements.title"}}</h2>

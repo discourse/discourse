@@ -1,5 +1,6 @@
 import { Input } from "@ember/component";
 import { LinkTo } from "@ember/routing";
+import BackButton from "discourse/components/back-button";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import UserBadge from "discourse/components/user-badge";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -8,20 +9,14 @@ import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dAvatar from "discourse/ui-kit/helpers/d-avatar";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default <template>
-  <div class="admin-controls">
-    <nav>
-      <ul class="nav nav-pills">
-        <li><LinkTo @model={{@controller.user}} @route="adminUser">{{dIcon
-              "angle-left"
-            }}
-            &nbsp;{{@controller.user.username}}</LinkTo></li>
-      </ul>
-    </nav>
-  </div>
+  <BackButton
+    @model={{@controller.user}}
+    @route="adminUser"
+    @translatedLabel={{@controller.user.username}}
+  />
 
   <DConditionalLoadingSpinner @condition={{@controller.loading}}>
     <div class="admin-container user-badges">

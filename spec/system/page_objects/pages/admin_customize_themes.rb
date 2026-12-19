@@ -168,7 +168,7 @@ module PageObjects
 
       def has_back_button_to_themes_page?
         has_css?(
-          '.back-to-themes-and-components a[href="/admin/config/customize/themes"]',
+          '.back-to-themes-and-components a[href="/admin/features/appearance/themes-and-components/themes"]',
           text: I18n.t("admin_js.admin.config_areas.themes_and_components.themes.back"),
         )
       end
@@ -179,13 +179,15 @@ module PageObjects
 
       def has_back_button_to_components_page?
         has_css?(
-          '.back-to-themes-and-components a[href="/admin/config/customize/components"]',
+          '.back-to-themes-and-components a[href="/admin/features/appearance/themes-and-components/components"]',
           text: I18n.t("admin_js.admin.config_areas.themes_and_components.components.back"),
         )
       end
 
       def click_back_to_components
-        find('.back-to-themes-and-components a[href="/admin/config/customize/components"]').click
+        find(
+          '.back-to-themes-and-components a[href="/admin/features/appearance/themes-and-components/components"]',
+        ).click
       end
 
       def fill_in_setting(setting_name, value)
