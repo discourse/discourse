@@ -97,6 +97,26 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
     assert.dom(".admin-feature-card__link").hasAttribute("href", "/logs");
   });
 
+  test("the AI badge marks AI features outside the AI page", async function (assert) {
+    const item = {
+      id: "posts-triage",
+      name: "Posts triage",
+      icon: "filter",
+      ai: true,
+      tabs: [{ id: "settings", name: "Settings", hasSettings: true }],
+    };
+
+    await render(
+      <template><AdminFeatureCard @item={{item}} @sectionId="ai" /></template>
+    );
+    assert.dom(".admin-feature-card__badge.--ai").doesNotExist();
+
+    await render(
+      <template><AdminFeatureCard @item={{item}} @sectionId="site" /></template>
+    );
+    assert.dom(".admin-feature-card__badge.--ai").exists();
+  });
+
   test("shortcuts point at their canonical item", async function (assert) {
     const item = {
       id: "translation",

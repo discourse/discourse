@@ -241,6 +241,18 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
   });
 
+  test("a shortcut to a feature its section's page leaves out names no section", function (assert) {
+    const livesIn = Object.fromEntries(
+      findAdminIaSection("moderation")
+        .items.filter((item) => item.shortcut)
+        .map((item) => [item.id, item.canonicalSectionName])
+    );
+
+    assert.strictEqual(livesIn.users, "Members");
+    assert.strictEqual(livesIn.updates, undefined, "Home covers Updates");
+    assert.strictEqual(livesIn.dashboard, undefined, "Dashboard is pinned");
+  });
+
   test("moderators reach their features through Moderation", function (assert) {
     const moderator = { admin: false, moderator: true };
     const [moderation] = listedAdminIaSections(moderator);

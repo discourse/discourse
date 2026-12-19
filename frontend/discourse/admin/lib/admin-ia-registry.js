@@ -20,6 +20,7 @@ import {
   pluginFeatureTabs,
   settingLevels,
 } from "discourse/lib/admin-ia-plugin-features";
+import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/lib/admin-ia-sections";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import PreloadStore from "discourse/lib/preload-store";
 
@@ -67,7 +68,11 @@ function withModeratorShortcuts(sections) {
     shortcut: true,
     canonicalItem: item.id,
     canonicalSection: section.id,
-    canonicalSectionName: section.name,
+    // Hidden features (Dashboard is pinned, Home covers Updates) aren't on
+    // their section's page, so the card doesn't send you looking there.
+    canonicalSectionName: ADMIN_IA_HIDDEN_ITEMS.includes(item.id)
+      ? undefined
+      : section.name,
   }));
 
   return sections.map((section) =>

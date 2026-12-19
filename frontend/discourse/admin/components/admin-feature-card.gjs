@@ -21,6 +21,11 @@ function hiddenTabCount(tabs) {
   return Math.max((tabs ?? []).length - MAX_TABS, 0);
 }
 
+// On the AI page every card is AI; the badge marks AI features elsewhere.
+function aiBadge(item, sectionId) {
+  return item.ai && sectionId !== "ai";
+}
+
 function showTabs(tabs) {
   return tabs?.length > 1;
 }
@@ -91,7 +96,7 @@ export default class AdminFeatureCard extends Component {
               "admin.new_navigation.card.new"
             }}</span>
         {{/if}}
-        {{#if @item.ai}}
+        {{#if (aiBadge @item @sectionId)}}
           <span class="admin-feature-card__badge --ai">{{i18n
               "admin.new_navigation.card.ai"
             }}</span>
@@ -109,10 +114,12 @@ export default class AdminFeatureCard extends Component {
         <p class="admin-feature-card__description">{{@item.description}}</p>
       {{/if}}
       {{#if @item.shortcut}}
-        <p class="admin-feature-card__lives-in">{{i18n
-            "admin.new_navigation.card.lives_in"
-            section=@item.canonicalSectionName
-          }}</p>
+        {{#if @item.canonicalSectionName}}
+          <p class="admin-feature-card__lives-in">{{i18n
+              "admin.new_navigation.card.lives_in"
+              section=@item.canonicalSectionName
+            }}</p>
+        {{/if}}
       {{else if (showTabs this.tabs)}}
         <ul class="admin-feature-card__tabs">
           {{#each (visibleTabs this.tabs) as |tab|}}

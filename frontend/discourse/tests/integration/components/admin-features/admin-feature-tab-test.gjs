@@ -56,6 +56,21 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
   });
 
+  test("leaves out the setting the feature's switch edits", async function (assert) {
+    const item = { id: "badges" };
+    const tab = { id: "settings", name: "Settings", hasSettings: true };
+    const settings = { common: ["enable_badges", "max_favorite_badges"] };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom("[data-setting='enable_badges']").doesNotExist();
+    assert.dom("[data-setting='max_favorite_badges']").exists();
+  });
+
   test("a stub tab says it's coming soon", async function (assert) {
     const item = { id: "invites", icon: "paper-plane", description: "Invite" };
     const tab = { id: "invites", name: "Invites", stub: true };
@@ -211,7 +226,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       hasSettings: true,
       route: "adminEmojis",
     };
-    const settings = { common: ["enable_emoji"] };
+    const settings = { common: ["emoji_set"] };
     pretender.get("/admin/config/emoji.json", () =>
       response([{ name: "party_parrot", url: "/images/avatar.png" }])
     );
@@ -223,7 +238,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     );
 
     assert.dom(".admin-feature-tab__page-embed").includesText("party_parrot");
-    assert.dom("[data-setting='enable_emoji']").exists();
+    assert.dom("[data-setting='emoji_set']").exists();
     assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 });
