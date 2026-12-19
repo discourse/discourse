@@ -23,6 +23,7 @@
 # ran; script/test_impact/resolve_js maps them to source files through the
 # build's source maps.
 require "coverage"
+require "digest"
 require "fileutils"
 require "json"
 require "open3"
@@ -280,7 +281,8 @@ module TestImpact
     end
 
     def finish
-      return if !@out
+      empty_specs = empty_spec_digests
+      return if !@out && empty_specs.empty?
       methods = @methods.transform_values { |m| m[:ranges].to_a.sort }
       js_functions = @js_functions.transform_values { |ranges| ranges.to_a.sort }
       native = Gem.loaded_specs.values.select { |spec| spec.extensions.any? }.map(&:name)
@@ -289,15 +291,32 @@ module TestImpact
         boot: @boot_gems.to_a.sort,
         native: (native & @gems_loaded.to_a).sort,
       }
-      @out.puts(JSON.generate(methods:, js_functions:, boot: @boot || {}, gems:))
+      out.puts(JSON.generate(methods:, js_functions:, boot: @boot || {}, gems:, empty_specs:))
       @out.close
       raise "test impact: gzip failed (#{$?})" unless $?.success?
     end
 
     private
 
-    # Opened on the first spec file, so a process that runs none (turbo_rspec's
-    # parent loads rails_helper too) leaves no recording.
+    # Only specs actually loaded by RSpec can be classified as empty. A
+    # runnable example without a coverage record must still be selected.
+    def empty_spec_digests
+      pending = @loaded.keys.grep(/_spec\.rb\z/).to_set
+      return {} if pending.empty?
+      RSpec.world.all_example_groups.each do |group|
+        next if group.filtered_examples.empty?
+        pending.delete(group.metadata[:file_path].delete_prefix("./"))
+        group.filtered_examples.each do |example|
+          pending.delete(example.metadata[:rerun_file_path].to_s.delete_prefix("./"))
+        end
+      end
+      pending.each_with_object({}) do |path, digests|
+        file = File.join(ROOT, path)
+        digests[path] = Digest::SHA256.file(file).hexdigest if File.file?(file)
+      end
+    end
+
+    # The turbo_rspec parent loads rails_helper too, but records no specs.
     def out
       @out ||=
         begin

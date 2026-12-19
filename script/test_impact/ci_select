@@ -51,7 +51,7 @@ mode, reason, files =
       job.run(
         map.select(changes, source:, translate:, css_source:),
         recorded: map.specs,
-        available: job.test_files,
+        available: map.runnable_files(job.test_files),
         bundled: bundled.map { File.basename(_1) },
         exists: File.method(:exist?),
       )

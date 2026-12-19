@@ -117,7 +117,7 @@ export async function startTests() {
 
   await awaitVisualReadiness();
 
-  await setupTestImpact(QUnit);
+  await setupTestImpact(QUnit, testingCore ? availableModules : undefined);
 
   startEmberExam({
     setupTestContainer: false,

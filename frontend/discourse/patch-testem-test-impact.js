@@ -180,12 +180,13 @@ class Recording {
 
   // Ends the module that ran, starts the next one, and lets the page go on
   // even when taking coverage failed.
-  async #nextModule({ module, stack }) {
+  async #nextModule({ module, stack, spec }) {
     try {
       if (!this.#failed) {
         await this.#take();
         this.#segment = {
           module,
+          spec,
           location: firstFrame(stack),
           started: performance.now(),
         };
@@ -231,9 +232,10 @@ class Recording {
     }
 
     // What ran before the first module is the test page booting.
-    if (this.#segment?.location) {
+    if (this.#segment?.spec || this.#segment?.location) {
       this.#entries.push({
-        spec_location: this.#segment.location,
+        spec: this.#segment.spec,
+        spec_location: this.#segment.spec ? undefined : this.#segment.location,
         module: this.#segment.module,
         seconds: (performance.now() - this.#segment.started) / 1000,
         js: ran,

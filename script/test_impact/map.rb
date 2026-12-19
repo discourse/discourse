@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "digest"
 require "json"
 require "zlib"
 
@@ -16,7 +17,7 @@ module TestImpact
     SETTINGS_FILE = %r{\A(?:config/site_settings\.yml|plugins/[^/]+/config/settings\.yml)\z}
     LOCALE_FILE = %r{\A(?:plugins/[^/]+/)?config/locales/server\.([A-Za-z_]+)\.yml\z}
     QUNIT_TEST =
-      %r{\A(?:frontend/[^/]+/tests|plugins/[^/]+/test|(?:tmp/)?themes/[^/]+/test)/.*-test\.g?[jt]s\z}
+      %r{\A(?:frontend/[^/]+/tests(?!/helpers/)|plugins/[^/]+/test|(?:tmp/)?themes/[^/]+/test)/.*-test\.g?[jt]s\z}
     # Dependency changes can change any code path.
     DEPENDENCIES =
       %r{\A(?:Gemfile(?:\.lock)?|pnpm-lock\.yaml|pnpm-workspace\.yaml|(?:.+/)?package\.json)\z}
@@ -49,6 +50,7 @@ module TestImpact
     def self.build(recording_paths, commit: nil, branch: nil, image: nil)
       specs = []
       spec_ids = {}
+      empty_specs = {}
       css = Hash.new { |h, path| h[path] = Hash.new { |lines, line| lines[line] = Set.new } }
       ranges = Hash.new { |h, path| h[path] = Hash.new { |r, range| r[range] = Set.new } }
       methods = Hash.new { |h, path| h[path] = Set.new }
@@ -75,6 +77,7 @@ module TestImpact
               next
             end
             if entry["methods"]
+              empty_specs.merge!(entry["empty_specs"] || {})
               entry["methods"].each { |file, list| methods[file].merge(list) }
               Hash(entry["boot"]).each { |file, list| boot[file].merge(list) }
               Hash(entry["gems"]).each { |kind, names| gems[kind].merge(names) }
@@ -106,6 +109,7 @@ module TestImpact
         "plugin_consumers" => consumers.transform_values { |names| names.to_a.sort },
         "browser_references" => browser_references&.transform_values { |paths| paths.to_a.sort },
         "specs" => specs,
+        "empty_specs" => empty_specs.except(*specs),
         "seconds" => specs.each_index.map { |id| seconds[id].round(2) },
         "files" => files,
         "css" => css.transform_values { |lines| lines.transform_values { |ids| ids.to_a.sort } },
@@ -155,6 +159,14 @@ module TestImpact
     # The spec and test files the map recorded.
     def specs
       @specs
+    end
+
+    def runnable_files(paths, root: ".")
+      empty = @data["empty_specs"] || {}
+      paths.reject do |path|
+        digest = empty[path]
+        digest && Digest::SHA256.file(File.join(root, path)).hexdigest == digest
+      end
     end
 
     # Recorded run time of the given spec files (all of them by default), in
@@ -637,7 +649,9 @@ module TestImpact
           @build_type == "frontend" ? "plugins/*/test" : "plugins/*/spec"
         end
       pattern = @build_type == "frontend" ? "*-test.{js,gjs,ts,gts}" : "*_spec.rb"
-      Dir.glob("#{directory}/**/#{pattern}", base: root)
+      files = Dir.glob("#{directory}/**/#{pattern}", base: root)
+      # The core build excludes tests/helpers from its test module wrappers.
+      @build_type == "frontend" ? files.grep(Map::QUNIT_TEST) : files
     end
 
     # ["full" | "none" | "list", reason, files]. `recorded` is every spec and
