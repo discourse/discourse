@@ -143,6 +143,8 @@ RSpec.describe "Old admin URLs" do
           "/admin/groups",
           # Detail pages under tabs are not served yet.
           "/admin/users/#{admin.id}/#{admin.username}",
+          # The Users tab opens today's list, so its new bot page isn't home yet.
+          "/admin/users/bots/new",
           # The MCP server's Access tab opens today's page.
           "/admin/config/mcp/access/new",
         ].each do |path|

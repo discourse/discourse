@@ -10,10 +10,12 @@ import {
 import PreloadStore from "discourse/lib/preload-store";
 
 // The map's old detail URLs, with sample values for their segments → today's
-// route for the URL, and the route of its page under the feature tab, or null
-// while that page isn't served under the tab.
+// route for the URL, the route of its page under the feature tab, or null
+// while that page isn't served under the tab, and whether the old URL
+// redirects there (by default, while the page is served).
 const OLD_DETAIL_URLS = {
-  "/admin/users/bots/new": ["adminBotsNew", null],
+  // The Users tab opens today's list, so the old URL stays on today's page.
+  "/admin/users/bots/new": ["adminBotsNew", "adminBotNew", false],
   "/admin/users/2/sam": ["adminUser.index", null],
   "/admin/users/2/sam/badges": ["adminUser.badges", null],
   "/admin/users/2/sam/tl3_requirements": ["adminUser.tl3Requirements", null],
@@ -209,9 +211,10 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
       "every detail entry of the map has a sample URL here"
     );
 
-    for (const [url, [todaysRoute, pageRoute]] of Object.entries(
-      OLD_DETAIL_URLS
-    )) {
+    for (const [
+      url,
+      [todaysRoute, pageRoute, redirects = Boolean(pageRoute)],
+    ] of Object.entries(OLD_DETAIL_URLS)) {
       const target = adminRedirectTarget(url);
       assert.true(UNDER_A_TAB.test(target), `${url} → ${target}`);
       assert.strictEqual(
@@ -223,7 +226,7 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
       // A page not served yet falls through to the app's not-found route,
       // and the old URL stays on today's page.
       const targetRoute = pageRoute ?? "unknown";
-      const redirect = pageRoute ? target : null;
+      const redirect = redirects ? target : null;
       assert.strictEqual(
         router.recognize(target)?.name,
         targetRoute,

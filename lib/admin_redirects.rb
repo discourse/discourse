@@ -164,6 +164,7 @@ module AdminRedirects
     /admin/features/site/email-settings/templates/:id
     /admin/features/appearance/branding/color-palettes/:palette_id
     /admin/features/site/localization/site-texts/:id
+    /admin/features/members/users/all-users/bots/new
   ].freeze
 
   # Tabs that exist only while a setting is on, as in the app's registry.

@@ -583,6 +583,10 @@ export default function () {
       path: "/features/site/localization/site-texts/:id",
       resetNamespace: true,
     });
+    this.route("adminBotNew", {
+      path: "/features/members/users/all-users/bots/new",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {

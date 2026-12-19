@@ -28,6 +28,10 @@ module("Unit | Lib | admin-detail-routes", function () {
       route: "adminBadges.show",
       models: [2],
     });
+    assert.deepEqual(adminPageRoute("adminBotsNew", [], siteSettings), {
+      route: "adminBotsNew",
+      models: [],
+    });
   });
 
   test("links to the pages under the feature tab while it's on", function (assert) {
@@ -178,6 +182,15 @@ module("Unit | Lib | admin-detail-routes", function () {
       route: "adminFeatures.item.tab",
       models: ["site", "localization", "site-texts"],
     });
+    assert.deepEqual(adminPageRoute("adminBotsNew", [], siteSettings), {
+      route: "adminBotNew",
+      models: [],
+    });
+    assert.deepEqual(
+      adminPageRoute("adminUsersList.show", ["bots"], siteSettings),
+      { route: "adminUsersList.show", models: ["bots"] },
+      "the Users tab opens today's list"
+    );
     assert.deepEqual(
       adminPageRoute("adminLogs.staffActionLogs", [], siteSettings),
       { route: "adminLogs.staffActionLogs", models: [] },

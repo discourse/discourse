@@ -266,6 +266,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminBadgeAward",
       "adminBadges",
       "adminBadges.settings",
+      "adminBotNew",
       "adminBotsNew",
       "adminConfig.groupPermissions.settings",
       "adminGroups",
@@ -284,6 +285,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
         id: "users",
         icon: "users",
         routes: [
+          "adminBotNew",
           "adminBotsNew",
           "adminUser",
           "adminUsers",

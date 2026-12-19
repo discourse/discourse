@@ -792,3 +792,119 @@ acceptance("Admin - New bot - moderator", function (needs) {
     );
   });
 });
+
+const BOT_NEW_URL = "/admin/features/members/users/all-users/bots/new";
+
+function newBotUnderUsersTab(needs) {
+  needs.pretender((server, helper) => {
+    server.get("/admin/users/bots/new.json", () =>
+      helper.response({ default_trust_level: 2, name_required: false })
+    );
+    server.get("/admin/api/keys/scopes.json", () =>
+      helper.response({ scopes: {} })
+    );
+    server.get("/admin/users/list/bots.json", () => helper.response([]));
+    server.get("/permalink-check.json", () =>
+      helper.response({
+        found: false,
+        html: "<div class='page-not-found'>not found</div>",
+      })
+    );
+    server.get("/admin/features/registry.json", () =>
+      helper.response({
+        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminTabSettings: {},
+      })
+    );
+    server.get("/admin/config/site_settings.json", () =>
+      helper.response({ site_settings: [] })
+    );
+  });
+}
+
+function crumbs() {
+  return [
+    ...document.querySelectorAll(
+      ".admin-detail-page__breadcrumbs .d-breadcrumbs__item"
+    ),
+  ].map((item) => item.textContent.trim());
+}
+
+acceptance("Admin - New bot, new navigation off", function (needs) {
+  needs.user({ admin: true });
+  newBotUnderUsersTab(needs);
+
+  test("the page under the Users tab is not found", async function (assert) {
+    await visit(BOT_NEW_URL);
+
+    assert.dom(".page-not-found").exists();
+    assert.dom(FORM).doesNotExist();
+  });
+});
+
+acceptance("Admin - New bot, new navigation on", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ admin_new_navigation: true });
+  newBotUnderUsersTab(needs);
+
+  test("New bot opens the page under the Users tab, and back is Bots", async function (assert) {
+    await visit("/admin/users/list/bots");
+    await click(NEW_BOT_BUTTON);
+
+    assert.strictEqual(currentURL(), BOT_NEW_URL);
+    assert.dom(FORM).exists();
+    assert.deepEqual(
+      crumbs(),
+      ["Admin", "Members", "Users", "All users"],
+      "the feature's trail leads to the tab"
+    );
+    assert
+      .dom(".d-breadcrumbs")
+      .exists({ count: 1 }, "a single breadcrumb trail");
+    assert
+      .dom(".back-button")
+      .hasAttribute("href", "/admin/users/list/bots", "back links to Bots");
+
+    await click(".back-button");
+
+    assert.strictEqual(currentURL(), "/admin/users/list/bots");
+  });
+
+  test("the bot flows menu opens the page under the Users tab", async function (assert) {
+    withPluginApi((api) => {
+      api.registerValueTransformer("admin-new-bot-options", ({ value }) => [
+        ...value,
+        {
+          id: "other",
+          icon: "key",
+          label: "admin.api.new_key",
+          description: "admin.users.bots.help",
+          route: "adminApiKeys.new",
+        },
+      ]);
+    });
+    const dropdown = selectKit(NEW_BOT_BUTTON);
+
+    await visit("/admin/users/list/bots");
+    await dropdown.expand();
+    await dropdown.selectRowByValue("bot");
+
+    assert.strictEqual(currentURL(), BOT_NEW_URL);
+    assert.dom(FORM).exists();
+  });
+
+  test("cancel returns to Bots", async function (assert) {
+    await visit(BOT_NEW_URL);
+    await click(".admin-bot-form__cancel");
+
+    assert.strictEqual(currentURL(), "/admin/users/list/bots");
+  });
+
+  test("today's URL still opens today's page", async function (assert) {
+    await visit("/admin/users/bots/new");
+
+    assert.strictEqual(currentURL(), "/admin/users/bots/new");
+    assert.dom(FORM).exists();
+    assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+  });
+});

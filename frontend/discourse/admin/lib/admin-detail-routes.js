@@ -89,6 +89,7 @@ const FEATURE_ROUTES = {
     models: ["site", "localization", "site-texts"],
   },
   "adminSiteText.edit": { route: "adminSiteTextEdit" },
+  adminBotsNew: { route: "adminBotNew" },
 };
 
 /**
