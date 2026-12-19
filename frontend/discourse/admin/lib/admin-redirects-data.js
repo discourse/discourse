@@ -564,6 +564,10 @@ export default [
     to: "/admin/features/analytics/reports/settings",
   },
   {
+    from: "/admin/reports/:type",
+    to: "/admin/features/analytics/reports/reports/:type",
+  },
+  {
     from: "/admin/users",
     to: "/admin/features/members/users/all-users",
   },

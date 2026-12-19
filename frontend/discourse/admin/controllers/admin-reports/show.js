@@ -53,8 +53,8 @@ export default class AdminReportsShowController extends Controller {
     return options;
   }
 
-  setBackLink({ route, query, label }) {
-    this.backLink = { route, query, label };
+  setBackLink({ route, models, query, label }) {
+    this.backLink = { route, models, query, label };
   }
 
   resetBackLink() {

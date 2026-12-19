@@ -87,7 +87,7 @@ export default class AdminReportsShowRoute extends DiscourseRoute {
       params.type === "site_traffic" &&
       this.siteSettings.use_legacy_pageviews
     ) {
-      this.router.transitionTo("adminReports.show", "consolidated_page_views", {
+      this.router.transitionTo(this.routeName, "consolidated_page_views", {
         queryParams: {
           ...params,
           type: "consolidated_page_views",
@@ -111,6 +111,6 @@ export default class AdminReportsShowRoute extends DiscourseRoute {
         : null,
     };
 
-    this.router.transitionTo("adminReports.show", { queryParams });
+    this.router.transitionTo(this.routeName, { queryParams });
   }
 }

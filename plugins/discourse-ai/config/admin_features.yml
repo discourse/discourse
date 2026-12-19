@@ -301,3 +301,8 @@ tabs:
     - search
     settings_page: true
     plugin: discourse-ai
+# The sentiment report's home is its own feature, not the Reports tab, so its
+# old URL keeps today's page.
+redirects:
+- from: /admin/reports/sentiment_analysis
+  to: /admin/features/analytics/sentiment-analysis/report

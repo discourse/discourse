@@ -5,6 +5,7 @@ import routeAction from "discourse/helpers/route-action";
 export default <template>
   <BackButton
     @label={{@controller.backLink.label}}
+    @models={{@controller.backLink.models}}
     @query={{@controller.backLink.query}}
     @route={{@controller.backLink.route}}
   />

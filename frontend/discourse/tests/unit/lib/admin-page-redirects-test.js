@@ -90,6 +90,7 @@ const OLD_DETAIL_URLS = {
     "adminEmailTemplates.edit",
     "adminEmailTemplateEdit",
   ],
+  "/admin/reports/signups": ["adminReports.show", "adminReport"],
 };
 
 const UNDER_A_TAB = /^\/admin\/features\/[^/]+\/[^/]+\/[^/]+\/.+$/;
@@ -308,6 +309,33 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
     assert.strictEqual(
       adminPageRedirectTarget("/admin/customize/site_texts/js.foo", admin),
       null
+    );
+  });
+
+  test("a plugin's entry for one report beats the reports pattern", function (assert) {
+    this.owner.setupRouter();
+    const router = this.owner.lookup("service:router");
+    PreloadStore.store("adminFeatures", {
+      redirects: [
+        {
+          from: "/admin/reports/sentiment_analysis",
+          to: "/admin/features/analytics/sentiment-analysis/report",
+        },
+      ],
+    });
+    resetAdminRedirects();
+
+    assert.strictEqual(
+      adminPageRedirectTarget(
+        "/admin/reports/sentiment_analysis",
+        admin,
+        router
+      ),
+      null
+    );
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/reports/signups", admin, router),
+      "/admin/features/analytics/reports/reports/signups"
     );
   });
 

@@ -67,6 +67,9 @@ RSpec.describe "Old admin URLs" do
 
         get "/admin/api/keys/settings"
         expect(response.status).to eq(404)
+
+        get "/admin/reports/signups"
+        expect(response.status).to eq(200)
       end
 
       it "redirects a category type's list to the Categories tab filtered to it" do
@@ -145,11 +148,28 @@ RSpec.describe "Old admin URLs" do
           "/admin/config/mcp/clients/8" => "/admin/features/developers/mcp-server/oauth-clients/8",
           "/admin/config/mcp/clients/8/edit" =>
             "/admin/features/developers/mcp-server/oauth-clients/8/edit",
+          "/admin/reports/signups?start_date=2026-01-01" =>
+            "/admin/features/analytics/reports/reports/signups?start_date=2026-01-01",
         }.each do |path, target|
           get path
           expect(response.status).to eq(301), path
           expect(response.location).to eq(target)
         end
+      end
+
+      it "keeps a report whose own feature's tab opens today's page" do
+        stub_plugin_redirects(
+          {
+            from: "/admin/reports/sentiment_analysis",
+            to: "/admin/features/analytics/sentiment-analysis/report",
+          },
+        )
+
+        get "/admin/reports/sentiment_analysis"
+        expect(response.status).not_to eq(301)
+
+        get "/admin/reports/signups"
+        expect_redirect_to("/admin/features/analytics/reports/reports/signups")
       end
 
       it "keeps the form templates pages while their tab is hidden" do
@@ -233,6 +253,7 @@ RSpec.describe "Old admin URLs" do
         /admin/config/mcp/access/new
         /admin/config/mcp/clients/8
         /admin/config/mcp/activity
+        /admin/reports/signups
       ].each do |path|
         get path
         expect(response.status).to eq(200), path

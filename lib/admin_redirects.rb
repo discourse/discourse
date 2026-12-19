@@ -179,6 +179,7 @@ module AdminRedirects
     /admin/features/developers/mcp-server/oauth-clients/new
     /admin/features/developers/mcp-server/oauth-clients/:id
     /admin/features/developers/mcp-server/oauth-clients/:id/edit
+    /admin/features/analytics/reports/reports/:type
   ].freeze
 
   # Tabs that exist only while a setting is on, as in the app's registry.

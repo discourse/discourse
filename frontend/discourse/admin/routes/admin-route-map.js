@@ -619,6 +619,10 @@ export default function () {
       path: "/features/developers/mcp-server/oauth-clients/:id/edit",
       resetNamespace: true,
     });
+    this.route("adminReport", {
+      path: "/features/analytics/reports/reports/:type",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {
