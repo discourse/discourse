@@ -251,6 +251,21 @@ RSpec.describe AdminRedirects do
     end
   end
 
+  describe "TAB_SETTINGS" do
+    it "match the app's tabs that exist only while a setting is on" do
+      registry = File.read(Rails.root.join("frontend/discourse/admin/lib/admin-ia-registry.js"))
+      block = registry[/^const TAB_SETTINGS = \{\n(.*?)^\};/m, 1]
+      app = block.to_s.scan(%r{"([\w-]+/[\w-]+)": "(\w+)"}).to_h
+
+      expect(app).not_to be_empty
+      expect(described_class::TAB_SETTINGS.transform_values(&:to_s)).to eq(app)
+    end
+
+    it "name settings the app can read" do
+      expect(SiteSetting.client_settings).to include(*described_class::TAB_SETTINGS.values)
+    end
+  end
+
   describe ".plugin_entries" do
     it "reads the redirects in a plugin's admin_features.yml" do
       path = Rails.root.join("plugins/discourse-oauth2-basic/plugin.rb").to_s
