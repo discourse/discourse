@@ -7,8 +7,8 @@ features:
   item:
     id: documentation
     icon: book
-    current_href: /admin/plugins/discourse-doc-categories
-    plugin: discourse-doc-categories
+    current_href: /admin/plugins/documentation
+    plugin: documentation
   tabs:
   - id: settings
 redirects:

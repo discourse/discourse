@@ -369,6 +369,16 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "formatting",
             hasSettings: true,
+            plugins: [
+              "checklist",
+              "discourse-details",
+              "discourse-graphviz",
+              "discourse-lazy-videos",
+              "discourse-local-dates",
+              "discourse-math",
+              "footnote",
+              "spoiler-alert",
+            ],
           },
           {
             id: "form-templates",

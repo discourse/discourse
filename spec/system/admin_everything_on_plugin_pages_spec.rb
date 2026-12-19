@@ -11,7 +11,8 @@ RSpec.describe "Plugin admin pages with everything on" do
   end
 
   # parity: everything-on.plugin-pages.render
-  it "opens every plugin page on its first tab, under a feature's breadcrumbs" do
+  it "opens every plugin page on its first tab, inside a feature" do
+    unframed = []
     landings =
       Discourse
         .visible_plugins
@@ -20,9 +21,17 @@ RSpec.describe "Plugin admin pages with everything on" do
           visit("/admin/plugins/#{location}")
           expect(page).to have_current_path(%r{\A/admin/plugins/#{location}/})
           expect(page).to have_css(".d-page-header__title")
-          expect(page).to have_css(".d-breadcrumbs__item:nth-child(3)")
+          if page.has_css?(".admin-feature-item", wait: 0)
+            expect(page).to have_no_css(".d-breadcrumbs__item:last-child", text: /\ASettings\z/)
+          else
+            expect(page).to have_css(".d-breadcrumbs__item:nth-child(3)")
+            unframed << location
+          end
           [location, page.current_path.delete_prefix("/admin/plugins/#{location}/")]
         end
+
+    # Out of the navigation (Lindsey, PM 420271 post 87).
+    expect(unframed).to contain_exactly("discourse-cakeday", "discourse-narrative-bot")
 
     expect(landings).to eq(
       landings

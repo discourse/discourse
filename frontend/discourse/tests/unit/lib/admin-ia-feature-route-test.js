@@ -168,7 +168,10 @@ module("Unit | Lib | admin IA feature route", function () {
           { id: "spam", plugin: "ai", tabs: [{ id: "settings" }] },
           {
             id: "composer",
-            tabs: [{ id: "editor" }, { id: "polls", plugin: "poll" }],
+            tabs: [
+              { id: "editor", plugins: ["footnote"] },
+              { id: "polls", plugin: "poll" },
+            ],
           },
         ],
       },
@@ -180,6 +183,11 @@ module("Unit | Lib | admin IA feature route", function () {
 
     assert.strictEqual(found("ai"), "models/list", "most features' section");
     assert.strictEqual(found("poll"), "composer/polls", "a tab it adds");
+    assert.strictEqual(
+      found("footnote"),
+      "composer/editor",
+      "the tab holding its settings"
+    );
     assert.strictEqual(
       featureTabForRoute(settings("other"), sections),
       undefined

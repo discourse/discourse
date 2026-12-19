@@ -63,6 +63,8 @@ export function featureTabUrl({ section, item, tab }) {
 // A plugin's own settings page (/admin/plugins/<id>/settings) no tab opens
 // belongs to the plugin's feature: its Settings tab, or its first. A plugin
 // with several features gets the first in the section holding most of them.
+// A plugin without a feature belongs to the tab holding its settings
+// (`plugins`, e.g. Footnote on Composer › Formatting).
 function pluginSettingsTab(route, sections) {
   const plugin = route.parent?.params?.plugin_id;
   if (route.name !== "adminPlugins.show.settings" || !plugin) {
@@ -77,6 +79,13 @@ function pluginSettingsTab(route, sections) {
       return tab ? [{ section, item, tab, route }] : [];
     })
   );
+  if (!candidates.length) {
+    return eachTab(
+      sections,
+      (section, item, tab) =>
+        tab.plugins?.includes(plugin) && { section, item, tab, route }
+    );
+  }
   const count = (section) =>
     candidates.filter((c) => c.section === section).length;
   return candidates.toSorted((a, b) => count(b.section) - count(a.section))[0];
