@@ -454,6 +454,18 @@ export default [
     to: "/admin/features/community/composer/form-templates",
   },
   {
+    from: "/admin/customize/form-templates/new",
+    to: "/admin/features/community/composer/form-templates/new",
+  },
+  {
+    from: "/admin/customize/form-templates/:id",
+    to: "/admin/features/community/composer/form-templates/:id",
+  },
+  {
+    from: "/admin/customize/form-templates/:id/translations",
+    to: "/admin/features/community/composer/form-templates/:id/translations",
+  },
+  {
     from: "/admin/customize/robots",
     to: "/admin/features/site/tracking-and-seo/robots-txt",
   },

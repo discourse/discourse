@@ -100,6 +100,8 @@ export default function () {
           "adminCustomizeFormTemplates",
           { path: "/form-templates", resetNamespace: true },
           function () {
+            this.route("index", { path: "/" });
+            // Today's URLs, which the themes route would otherwise take.
             this.route("new");
             this.route("edit", { path: "/:id" });
             this.route("translations", { path: "/:id/translations" });
@@ -252,6 +254,18 @@ export default function () {
     });
     this.route("adminEmojiImport", {
       path: "/features/community/emoji-and-reactions/emoji/import",
+      resetNamespace: true,
+    });
+    this.route("adminFormTemplateNew", {
+      path: "/features/community/composer/form-templates/new",
+      resetNamespace: true,
+    });
+    this.route("adminFormTemplateEdit", {
+      path: "/features/community/composer/form-templates/:id",
+      resetNamespace: true,
+    });
+    this.route("adminFormTemplateTranslations", {
+      path: "/features/community/composer/form-templates/:id/translations",
       resetNamespace: true,
     });
     this.route(

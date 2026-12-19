@@ -38,7 +38,9 @@ describe "Admin Customize Form Templates" do
         form_template_page.visit
         form_template_page.click_view_form_template
         form_template_page.find(".d-modal__footer .btn-primary").click
-        expect(page).to have_current_path("/admin/customize/form-templates/#{form_template.id}")
+        expect(page).to have_current_path(
+          "/admin/features/community/composer/form-templates/#{form_template.id}",
+        )
       end
 
       it "deletes the form template from the delete button" do

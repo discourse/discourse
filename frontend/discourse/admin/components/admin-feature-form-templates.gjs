@@ -35,7 +35,7 @@ export default class AdminFeatureFormTemplates extends Component {
         <actions.Primary
           @icon="plus"
           @label="admin.form_templates.new_template"
-          @route="adminCustomizeFormTemplates.new"
+          @route="adminFormTemplateNew"
         />
       </:actions>
     </DPageSubheader>

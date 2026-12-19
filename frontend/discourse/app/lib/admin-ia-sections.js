@@ -212,6 +212,9 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminEmojiNew",
       "adminEmojis",
       "adminEmojis.settings",
+      "adminFormTemplateEdit",
+      "adminFormTemplateNew",
+      "adminFormTemplateTranslations",
     ],
     plugins: [
       "checklist",
@@ -230,7 +233,12 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "composer",
         icon: "pen-to-square",
-        routes: ["adminCustomizeFormTemplates"],
+        routes: [
+          "adminCustomizeFormTemplates",
+          "adminFormTemplateEdit",
+          "adminFormTemplateNew",
+          "adminFormTemplateTranslations",
+        ],
       },
       {
         id: "emoji-and-reactions",

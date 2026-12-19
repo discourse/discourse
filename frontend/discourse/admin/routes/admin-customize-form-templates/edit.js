@@ -1,8 +1,3 @@
-import FormTemplate from "discourse/admin/models/form-template";
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminCustomizeFormTemplatesEdit extends DiscourseRoute {
-  model(params) {
-    return FormTemplate.findById(params.id);
-  }
-}
+export default class AdminCustomizeFormTemplatesEditRoute extends FeatureTabRedirectRoute {}
