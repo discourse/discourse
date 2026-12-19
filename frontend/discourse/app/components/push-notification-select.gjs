@@ -63,8 +63,9 @@ export default class PushNotificationSelect extends Component {
     }
 
     if (value === "none") {
-      await this.desktopNotifications.disable();
-      await this.persistLevel("none");
+      if (await this.desktopNotifications.disable()) {
+        await this.persistLevel("none");
+      }
       return;
     }
 

@@ -6,6 +6,20 @@ class PushSubscription < ActiveRecord::Base
 
   # Bulk token deletions skip callbacks and can leave orphaned subscriptions.
   scope :with_unexpired_login, -> { where(user_auth_token_id: UserAuthToken.unexpired.select(:id)) }
+  scope :newest_registration_first, -> { order(updated_at: :desc, id: :desc) }
+
+  # jsonb rejects \u0000, which legacy rows can still hold
+  scope :with_endpoint,
+        ->(endpoint) do
+          where(
+            "CASE WHEN strpos(data, '\\u0000') = 0 THEN data::jsonb ->> 'endpoint' END = ?",
+            endpoint,
+          )
+        end
+
+  def self.validate_endpoint!(endpoint)
+    raise Discourse::InvalidParameters.new(:endpoint) if !endpoint.is_a?(String) || endpoint.blank?
+  end
 
   def parsed_data
     JSON.parse(data)

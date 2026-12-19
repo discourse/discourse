@@ -8,6 +8,7 @@ class PushNotificationPusher
   MAX_UNTRUSTED_SUBSCRIPTIONS_PER_USER = 2
   MAX_UNTRUSTED_ERRORS = 2
   SUBSCRIBE_RATE_LIMIT_PER_HOUR = 10
+  REGISTRATION_REFRESH_INTERVAL = 1.day
 
   def self.push_icon_exists?(notification_icon_name)
     @push_icon_exists ||= {}
@@ -116,30 +117,54 @@ class PushNotificationPusher
   end
 
   def self.subscriptions(user)
-    user.push_subscriptions.with_unexpired_login.order(id: :desc).limit(MAX_SUBSCRIPTIONS_PER_USER)
+    user.push_subscriptions.with_unexpired_login.newest_registration_first.limit(
+      MAX_SUBSCRIPTIONS_PER_USER,
+    )
   end
 
   def self.clear_subscriptions(user)
     user.push_subscriptions.clear
   end
 
-  def self.subscribe(user, push_params, send_confirmation, user_auth_token_id:)
-    return if revoked_endpoint?(push_params[:endpoint])
+  # With `known_endpoint`, only registers if the user still has it, so a browser can't
+  # bring back one that expired or was turned off.
+  def self.subscribe(user, push_params, send_confirmation, user_auth_token_id:, known_endpoint: nil)
+    endpoint = push_params[:endpoint]
+    PushSubscription.validate_endpoint!(endpoint)
+    return false if revoked_endpoint?(endpoint)
 
     data = push_params.to_json
-    matching = user.push_subscriptions.where(data: data).order(id: :desc).to_a
-    if subscription = matching.shift
-      if subscription.user_auth_token_id != user_auth_token_id
-        subscription.update!(user_auth_token_id:)
-      end
-      PushSubscription.where(id: matching.map(&:id)).delete_all if matching.present?
-      return
+    raise Discourse::InvalidParameters.new(:subscription) if data.include?("\\u0000")
+
+    subscriptions = user.push_subscriptions
+    if known_endpoint
+      PushSubscription.validate_endpoint!(known_endpoint)
+      known = subscriptions.with_endpoint(known_endpoint)
+      return false if !known.exists?
+      known.delete_all if known_endpoint != endpoint
+    end
+
+    existing = subscriptions.with_endpoint(endpoint).order(id: :desc).first
+
+    # A login belongs to one browser, which only ever holds one subscription.
+    subscriptions
+      .where(user_auth_token_id:)
+      .or(subscriptions.with_endpoint(endpoint))
+      .where.not(id: existing&.id)
+      .delete_all
+
+    if existing
+      existing.assign_attributes(data:, user_auth_token_id:)
+      existing.updated_at = Time.zone.now if existing.updated_at < REGISTRATION_REFRESH_INTERVAL.ago
+      existing.save!
+      return true
     end
 
     RateLimiter.new(user, "push-subscribe", SUBSCRIBE_RATE_LIMIT_PER_HOUR, 1.hour).performed!
-    subscription = user.push_subscriptions.create!(data: data, user_auth_token_id:)
+    subscription = user.push_subscriptions.create!(data:, user_auth_token_id:)
     prune_subscriptions(user)
     DB.after_commit { confirm_subscription(user, subscription.id) } if send_confirmation == "true"
+    true
   end
 
   def self.confirm_subscription(user, subscription_id)
@@ -178,24 +203,22 @@ class PushNotificationPusher
     total_kept = 0
 
     stale_ids =
-      subscriptions
-        .order(id: :desc)
-        .filter_map do |subscription|
-          if !trusted?(subscription)
-            next subscription.id if untrusted_kept >= MAX_UNTRUSTED_SUBSCRIPTIONS_PER_USER
-            untrusted_kept += 1
-          end
-
-          next subscription.id if total_kept >= MAX_SUBSCRIPTIONS_PER_USER
-          total_kept += 1
-          nil
+      subscriptions.newest_registration_first.filter_map do |subscription|
+        if !trusted?(subscription)
+          next subscription.id if untrusted_kept >= MAX_UNTRUSTED_SUBSCRIPTIONS_PER_USER
+          untrusted_kept += 1
         end
+
+        next subscription.id if total_kept >= MAX_SUBSCRIPTIONS_PER_USER
+        total_kept += 1
+        nil
+      end
 
     PushSubscription.where(id: stale_ids).delete_all if stale_ids.present?
   end
 
   def self.unsubscribe(user, subscription)
-    PushSubscription.where(user: user, data: subscription.to_json).delete_all
+    user.push_subscriptions.with_endpoint(subscription[:endpoint]).delete_all
   end
 
   def self.get_badge
@@ -237,7 +260,8 @@ class PushNotificationPusher
         subscription.error_count >= MAX_UNTRUSTED_ERRORS
       end
 
-    expired ? subscription.destroy! : subscription.save!
+    # Delivery failures must not advance the registration timestamp used for pruning.
+    expired ? subscription.destroy! : subscription.save!(touch: false)
   end
 
   def self.monotonic_now
@@ -272,7 +296,7 @@ class PushNotificationPusher
         },
         total_timeout: DELIVERY_DEADLINE_SECONDS,
       )
-    rescue WebPush::ExpiredSubscription
+    rescue WebPush::ExpiredSubscription, WebPush::InvalidSubscription
       subscription.destroy!
     rescue WebPush::ResponseError => e
       if e.response.message == "MismatchSenderId"

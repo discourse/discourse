@@ -170,6 +170,20 @@ RSpec.describe PushNotificationPusher do
       expect(PushSubscription.where(id: sub.id).exists?).to eq(false)
     end
 
+    it "deletes a subscription the push service no longer knows" do
+      subscription = create_subscription
+      WebPush.stubs(:payload_send).raises(
+        WebPush::InvalidSubscription.new(
+          Struct.new(:body, :message).new("", "Not Found"),
+          "localhost",
+        ),
+      )
+
+      execute_push
+
+      expect(PushSubscription.exists?(subscription.id)).to eq(false)
+    end
+
     it "deletes stored subscriptions with revoked endpoints without contacting them" do
       Jobs.run_immediately!
       subscription =
@@ -449,19 +463,65 @@ RSpec.describe PushNotificationPusher do
     end
 
     describe ".subscribe" do
-      def subscribe(endpoint, send_confirmation: "false")
+      def subscribe(endpoint, send_confirmation: "false", login_id: user_auth_token_id)
         PushNotificationPusher.subscribe(
           user,
           { endpoint: endpoint, keys: { p256dh: "p256dh", auth: "auth" } },
           send_confirmation,
-          user_auth_token_id:,
+          user_auth_token_id: login_id,
         )
+      end
+
+      def new_login_id
+        UserAuthToken.generate!(user_id: user.id).id
+      end
+
+      it "keeps a device that still re-registers when another reaches the subscription cap" do
+        freeze_time
+        devices =
+          Fabricate.times(
+            PushNotificationPusher::MAX_SUBSCRIPTIONS_PER_USER,
+            :bound_push_subscription,
+            user:,
+          )
+        active = devices.first
+        freeze_time 2.days.from_now
+        PushNotificationPusher.subscribe(
+          user,
+          active.parsed_data.deep_symbolize_keys,
+          "false",
+          user_auth_token_id: active.user_auth_token_id,
+        )
+
+        subscribe("https://fcm.googleapis.com/fcm/send/new-device")
+
+        expect(user.push_subscriptions).to include(active)
+        expect(user.push_subscriptions).not_to include(devices.second)
+      end
+
+      it "does not give a failed delivery priority over a newer registration" do
+        freeze_time
+        oldest = create_untrusted_subscription("https://push.example.org/old")
+        newer = create_untrusted_subscription("https://push.example.org/newer")
+        newer.update!(user_auth_token_id: new_login_id)
+        freeze_time 1.minute.from_now
+        WebPush.stubs(:payload_send).raises(Net::ReadTimeout.new)
+        PushNotificationPusher.push_untrusted(user, { title: "test" }, subscription_id: oldest.id)
+        expect(oldest.reload.error_count).to eq(1)
+
+        freeze_time 1.minute.from_now
+        endpoint = "https://push.example.org/newest"
+        subscribe(endpoint, login_id: new_login_id)
+
+        expect(
+          user.push_subscriptions.map { |row| row.parsed_data["endpoint"] },
+        ).to contain_exactly(newer.parsed_data["endpoint"], endpoint)
       end
 
       it "keeps the newest ten subscriptions with at most two on untrusted hosts" do
         trusted = Array.new(10) { |index| "https://fcm.googleapis.com/fcm/send/#{index}" }
         untrusted = Array.new(3) { |index| "https://push.attacker.test/#{index}" }
-        (trusted + untrusted).each { |endpoint| subscribe(endpoint) }
+        (trusted + untrusted).each { |endpoint| subscribe(endpoint, login_id: new_login_id) }
 
         endpoints =
           user.push_subscriptions.map { |subscription| subscription.parsed_data["endpoint"] }
@@ -542,14 +602,18 @@ RSpec.describe PushNotificationPusher do
       end
 
       it "ignores revoked endpoints on the .invalid TLD" do
-        subscribe("https://permanently-removed.invalid/fcm/send/abc", send_confirmation: "true")
+        expect(
+          subscribe("https://permanently-removed.invalid/fcm/send/abc", send_confirmation: "true"),
+        ).to eq(false)
 
         expect(user.push_subscriptions).to be_empty
       end
 
       it "treats subdomains of configured trusted hosts as trusted" do
         SiteSetting.push_notification_trusted_hosts = "push.example.com"
-        3.times { |index| subscribe("https://eu.push.example.com/#{index}") }
+        3.times do |index|
+          subscribe("https://eu.push.example.com/#{index}", login_id: new_login_id)
+        end
 
         expect(user.push_subscriptions.count).to eq(3)
       end
@@ -562,6 +626,39 @@ RSpec.describe PushNotificationPusher do
           .once
 
         subscribe("https://push.attacker.test/1", send_confirmation: "true")
+      end
+
+      it "does not count re-registering an existing endpoint against the rate limit" do
+        RateLimiter.enable
+        subscribe("https://fcm.googleapis.com/fcm/send/boot")
+
+        (PushNotificationPusher::SUBSCRIBE_RATE_LIMIT_PER_HOUR + 1).times do
+          subscribe("https://fcm.googleapis.com/fcm/send/boot")
+        end
+
+        expect(user.push_subscriptions.count).to eq(1)
+      end
+
+      it "keeps error tracking when the owner re-registers the same endpoint" do
+        subscribe("https://fcm.googleapis.com/fcm/send/token")
+        user.push_subscriptions.sole.update!(error_count: 2, first_error_at: 3.days.ago)
+
+        subscribe("https://fcm.googleapis.com/fcm/send/token")
+
+        expect(user.push_subscriptions.sole.error_count).to eq(2)
+      end
+
+      it "registers alongside a legacy subscription that cannot be cast to jsonb" do
+        legacy =
+          PushSubscription.create!(
+            user:,
+            data: { endpoint: "https://push.example/a\u0000b" }.to_json,
+          )
+
+        subscribe("https://fcm.googleapis.com/fcm/send/token")
+
+        expect(user.push_subscriptions.count).to eq(2)
+        expect(user.push_subscriptions).to include(legacy)
       end
     end
 
