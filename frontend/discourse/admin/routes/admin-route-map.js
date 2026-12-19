@@ -185,24 +185,29 @@ export default function () {
       }
     );
 
+    // U1: detail pages live under their feature tab's URL; today's URLs are
+    // in the redirect map.
     this.route("adminBotsNew", {
-      path: "/users/bots/new",
+      path: "/features/members/users/all-users/bots/new",
       resetNamespace: true,
     });
+    this.route(
+      "adminUser",
+      {
+        path: "/features/members/users/all-users/:user_id/:username",
+        resetNamespace: true,
+      },
+      function () {
+        this.route("badges");
+        this.route("tl3Requirements", { path: "/tl3_requirements" });
+      }
+    );
 
     this.route(
       "adminUsers",
       { path: "/users", resetNamespace: true },
       function () {
         this.route("settings");
-        this.route(
-          "adminUser",
-          { path: "/:user_id/:username", resetNamespace: true },
-          function () {
-            this.route("badges");
-            this.route("tl3Requirements", { path: "/tl3_requirements" });
-          }
-        );
 
         this.route(
           "adminUsersList",
@@ -497,6 +502,11 @@ export default function () {
     );
 
     this.route("adminMenu", { path: "/menu", resetNamespace: true });
+
+    this.route("adminRetired", {
+      path: "/*retired_path",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {

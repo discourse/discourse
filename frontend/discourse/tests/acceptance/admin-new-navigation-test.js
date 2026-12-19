@@ -105,10 +105,14 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
   });
 
-  test("a user's page keeps its URL and leads with the feature's breadcrumbs", async function (assert) {
+  test("a user's page lives under the Users tab and leads with the feature's breadcrumbs", async function (assert) {
     await visit("/admin/users/1/eviltrout");
 
-    assert.strictEqual(currentURL(), "/admin/users/1/eviltrout");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/members/users/all-users/1/eviltrout",
+      "today's URL redirects"
+    );
     assert
       .dom(".sidebar-section-link[data-link-name='admin_ia_section_members']")
       .hasClass("active");
@@ -122,6 +126,19 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert
       .dom(".d-breadcrumbs__item:nth-child(3) a")
       .hasAttribute("href", "/admin/features/members/users");
+
+    assert
+      .dom(
+        "a[href='/admin/features/members/users/all-users/1/eviltrout/badges']"
+      )
+      .exists("links to its pages go under the tab too");
+  });
+
+  test("an admin URL no page answers is not found", async function (assert) {
+    await visit("/admin/no-such-page");
+
+    assert.strictEqual(currentURL(), "/admin/no-such-page");
+    assert.dom(".admin-feature-item").doesNotExist();
   });
 
   test("a badge on the Badges tab opens its form in place", async function (assert) {

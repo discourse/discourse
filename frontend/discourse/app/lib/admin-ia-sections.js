@@ -246,9 +246,11 @@ export const ADMIN_IA_NAV_SECTIONS = [
     routes: [
       "adminBadges",
       "adminBadges.settings",
+      "adminBotsNew",
       "adminConfig.groupPermissions.settings",
       "adminGroups",
       "adminGroups.settings",
+      "adminUser",
       "adminUserFields",
       "adminUsers",
       "adminUsers.settings",
@@ -259,7 +261,13 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "users",
         icon: "users",
-        routes: ["adminUsers", "adminUsers.settings", "adminUsersList.show"],
+        routes: [
+          "adminBotsNew",
+          "adminUser",
+          "adminUsers",
+          "adminUsers.settings",
+          "adminUsersList.show",
+        ],
         moderator: true,
       },
       {

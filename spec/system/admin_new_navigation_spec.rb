@@ -52,7 +52,9 @@ describe "Admin new navigation" do
     visit "#{users_tab}?list=new"
     find(".directory-table__row[data-user-id='#{user.id}'] .admin-users-list__username").click
 
-    expect(page).to have_current_path("/admin/users/#{user.id}/#{user.username}")
+    expect(page).to have_current_path(
+      "/admin/features/members/users/all-users/#{user.id}/#{user.username}",
+    )
     expect(page).to have_css(".display-row.username")
     expect(page).to have_css("#{section_link("members")}.active")
     expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/members']")

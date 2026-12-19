@@ -195,6 +195,8 @@ Discourse::Application.routes.draw do
       get "features/:section_id" => "staff#index", :constraints => staff_html
       get "features/:section_id/:item_id" => "staff#index", :constraints => staff_html
       get "features/:section_id/:item_id/:tab_id" => "staff#index", :constraints => staff_html
+      get "features/:section_id/:item_id/:tab_id/*detail" => "staff#index",
+          :constraints => staff_html
       get "schema/:setting_name" => "admin#index"
 
       get "plugins" => "plugins#index"

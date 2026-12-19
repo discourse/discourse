@@ -34,6 +34,18 @@ RSpec.describe "Old admin URLs" do
       )
     end
 
+    it "redirects a detail page under its feature tab, which the app serves" do
+      get "/admin/users/#{admin.id}/#{admin.username}/badges"
+
+      expect(response).to redirect_permanently_to(
+        "/admin/features/members/users/all-users/#{admin.id}/#{admin.username}/badges",
+      )
+
+      get "/admin/features/members/users/all-users/#{admin.id}/#{admin.username}/badges"
+
+      expect(response.status).to eq(200)
+    end
+
     it "redirects moderators too: the new page decides what they see" do
       sign_in(moderator)
       get "/admin/logs/staff_action_logs"

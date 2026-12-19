@@ -37,8 +37,9 @@ export function currentFeatureTrail({ currentUser, router }) {
     tab: found.tab,
     // The tab's own page, not a detail page under it.
     ownPage:
-      found.route === route ||
-      (route.name.endsWith(".index") && found.route === route.parent),
+      !found.detail &&
+      (found.route === route ||
+        (route.name.endsWith(".index") && found.route === route.parent)),
   };
 }
 

@@ -1,6 +1,6 @@
 // Spike: today's admin routes → the feature tab that owns them, for the
-// admin navigation. Detail pages keep today's routes
-// and URLs; their breadcrumbs lead with the feature (AdminFeatureBreadcrumbs).
+// admin navigation. A tab's detail pages (`details`, U1) have URLs under the
+// tab's; their breadcrumbs lead with the feature (AdminFeatureBreadcrumbs).
 import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 
@@ -36,7 +36,7 @@ function allParams(route) {
 // A tab with route models (a report, a watched words action, a plugin's
 // page) owns only the page for those models.
 function owns(tab, route) {
-  if (tab.covers?.includes(route.name)) {
+  if (tab.covers?.includes(route.name) || isDetail(tab, route)) {
     return true;
   }
   return (
@@ -44,6 +44,10 @@ function owns(tab, route) {
     (!tab.routeModels ||
       tab.routeModels.join("/") === allParams(route).join("/"))
   );
+}
+
+function isDetail(tab, route) {
+  return !!tab.details?.includes(route.name);
 }
 
 export function featureTabUrl({ section, item, tab }) {
@@ -77,7 +81,14 @@ export function featureTabForRoute(routeInfo, sections = adminIaSections()) {
   for (const route of routeInfos(routeInfo)) {
     const found = eachTab(
       sections,
-      (section, item, tab) => owns(tab, route) && { section, item, tab, route }
+      (section, item, tab) =>
+        owns(tab, route) && {
+          section,
+          item,
+          tab,
+          route,
+          detail: isDetail(tab, route),
+        }
     );
     if (found) {
       return found;

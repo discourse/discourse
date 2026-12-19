@@ -156,7 +156,19 @@ const MAIN_ADMIN_URLS = [
   "/admin/customize/components",
   "/admin/config/login-and-authentication/github",
   "/admin/reports/signups",
+  "/admin/users/2/sam",
+  "/admin/users/2/sam/badges",
+  "/admin/users/2/sam/tl3_requirements",
 ];
+
+// Today's detail pages (U1) → the route that opens them under their feature
+// tab's URL.
+const DETAIL_PAGES = {
+  "/admin/users/2/sam": "adminUser.index",
+  "/admin/users/2/sam/badges": "adminUser.badges",
+  "/admin/users/2/sam/tl3_requirements": "adminUser.tl3Requirements",
+  "/admin/users/bots/new": "adminBotsNew",
+};
 
 // A feature URL names a section, item and tab of the registry as declared
 // (some features only show where they're available, e.g. Manage account);
@@ -251,10 +263,37 @@ module("Unit | Lib | admin-redirects", function (hooks) {
     for (const url of MAIN_ADMIN_URLS) {
       const name = router.recognize(url)?.name;
       const redirects =
-        this.owner.lookup(`route:${name}`) instanceof FeatureTabRedirectRoute &&
-        !STAYS_UNLESS_LISTED.includes(name);
+        name === "adminRetired" ||
+        (this.owner.lookup(`route:${name}`) instanceof
+          FeatureTabRedirectRoute &&
+          !STAYS_UNLESS_LISTED.includes(name));
       const covered = redirects ? Boolean(adminRedirectTarget(url)) : true;
       assert.true(covered, url);
+    }
+  });
+
+  test("a detail page opens under its feature tab's URL", function (assert) {
+    this.owner.setupRouter();
+    const router = this.owner.lookup("service:router");
+    const tabUrls = ADMIN_IA_SECTIONS.flatMap((section) =>
+      section.items.flatMap((item) =>
+        (item.tabs ?? []).flatMap((tab) =>
+          (tab.details ?? []).map((route) => ({
+            route,
+            url: `/admin/features/${section.id}/${item.id}/${tab.id}/`,
+          }))
+        )
+      )
+    );
+
+    for (const [url, route] of Object.entries(DETAIL_PAGES)) {
+      const target = adminRedirectTarget(url);
+      const owner = tabUrls.find(
+        (t) => route === t.route || route.startsWith(`${t.route}.`)
+      );
+
+      assert.strictEqual(router.recognize(target)?.name, route, url);
+      assert.true(target.startsWith(owner?.url), `${target} is under its tab`);
     }
   });
 });

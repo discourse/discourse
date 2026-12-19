@@ -31,6 +31,22 @@ export default [
     from: "/admin/users/list/:filter",
     to: "/admin/features/members/users/all-users?list=:filter",
   },
+  {
+    from: "/admin/users/bots/new",
+    to: "/admin/features/members/users/all-users/bots/new",
+  },
+  {
+    from: "/admin/users/:user_id/:username",
+    to: "/admin/features/members/users/all-users/:user_id/:username",
+  },
+  {
+    from: "/admin/users/:user_id/:username/badges",
+    to: "/admin/features/members/users/all-users/:user_id/:username/badges",
+  },
+  {
+    from: "/admin/users/:user_id/:username/tl3_requirements",
+    to: "/admin/features/members/users/all-users/:user_id/:username/tl3_requirements",
+  },
   { from: "/admin/search", to: "/admin/all-settings" },
   {
     from: "/admin/features/login-and-security/login-and-authentication",

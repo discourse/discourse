@@ -7,7 +7,7 @@ RSpec.describe "Grant a bot staff access" do
   fab!(:bot)
 
   let(:bot_page) { PageObjects::Pages::AdminBotRoles.new }
-  let(:bot_path) { "/admin/users/#{bot.id}/#{bot.username}" }
+  let(:bot_path) { "/admin/features/members/users/all-users/#{bot.id}/#{bot.username}" }
 
   it "returns to the bot page after verifying two-factor authentication" do
     factor = Fabricate(:user_second_factor_totp, user: admin)

@@ -34,7 +34,7 @@ module("Integration | Component | AdminFeatureItemHeader", function (hooks) {
 
     assert
       .dom(".admin-feature-item__tab[data-tab-id='sam'] a")
-      .hasAttribute("href", "/admin/users/1/sam");
+      .hasAttribute("href", "/admin/features/members/users/all-users/1/sam");
     assert
       .dom(".admin-feature-item__tab[data-tab-id='sam']")
       .hasClass("active", "the shell marks the page it shows");
