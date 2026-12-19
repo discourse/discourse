@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { untrack } from "@glimmer/validator";
 import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { debounce } from "@ember/runloop";
@@ -37,10 +38,13 @@ export default class AdminFeatureReviewQueue extends Component {
 
   queue = ReviewQueue.create(getOwner(this).ownerInjection(), {
     onRefresh: () => {
-      this.args.onChangeQueryParams?.(this.#params);
+      this.args.onChangeQueryParams?.(this.#urlParams);
       this.load();
     },
   });
+
+  // Read before the constructor seeds the filters, without tracking them.
+  #defaults = untrack(() => this.queue.getProperties(this.queue.queryParams));
 
   constructor() {
     super(...arguments);
@@ -62,6 +66,17 @@ export default class AdminFeatureReviewQueue extends Component {
 
   get #params() {
     return this.queue.getProperties(this.queue.queryParams);
+  }
+
+  // Defaults stay out of the URL, as with a route's query params.
+  get #urlParams() {
+    const params = this.#params;
+    for (const [name, value] of Object.entries(params)) {
+      if (value === this.#defaults[name]) {
+        params[name] = null;
+      }
+    }
+    return params;
   }
 
   get #channel() {

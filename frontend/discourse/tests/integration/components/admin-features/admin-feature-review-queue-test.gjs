@@ -29,13 +29,16 @@ module("Integration | Component | AdminFeatureReviewQueue", function (hooks) {
       requestedStatus = request.queryParams.status;
       return response({
         reviewables: [],
-        meta: { status: requestedStatus },
+        meta: {
+          status: requestedStatus,
+          priority: request.queryParams.priority,
+        },
         __rest_serializer: "1",
       });
     });
     const queryParams = { status: "reviewed" };
     const changes = [];
-    const onChange = (params) => changes.push(params.status);
+    const onChange = (params) => changes.push(params);
     const status = selectKit(".reviewable-filter:first-of-type .select-kit");
 
     await render(
@@ -53,7 +56,9 @@ module("Integration | Component | AdminFeatureReviewQueue", function (hooks) {
     await status.selectRowByValue("deleted");
     await click(".reviewable-filters-actions .refresh");
 
-    assert.deepEqual(changes, ["deleted"]);
+    assert.strictEqual(changes.length, 1);
+    assert.strictEqual(changes[0].status, "deleted");
+    assert.strictEqual(changes[0].priority, null, "defaults stay out");
     assert.strictEqual(requestedStatus, "deleted");
   });
 });
