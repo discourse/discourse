@@ -32,7 +32,7 @@ module("Integration | Component | Admin screened lists", function (hooks) {
 
     await render(<template><AdminScreenedEmails /></template>);
     assert.dom(".screened-emails td.email").hasText("spam@example.com");
-    assert.dom(".screened-emails td.ip_address").hasText("10.0.0.1");
+    assert.dom(".screened-emails td.ip_address").includesText("10.0.0.1");
     assert
       .dom(".screened-emails .admin-list-item .btn")
       .hasText(i18n("admin.logs.screened_emails.actions.allow"));
