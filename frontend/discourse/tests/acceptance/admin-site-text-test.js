@@ -2,6 +2,7 @@ import { click, currentURL, fillIn, find, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 acceptance("Admin - Site Texts", function (needs) {
   needs.user();
@@ -39,6 +40,19 @@ acceptance("Admin - Site Texts", function (needs) {
     assert.strictEqual(
       currentURL(),
       "/admin/customize/site_texts?outdated=true&q=Test"
+    );
+  });
+
+  // parity: site-texts.edit.breadcrumbs
+  test("the editor shows one breadcrumb trail", async function (assert) {
+    await visit("/admin/customize/site_texts/site.test?locale=en");
+
+    assert.dom(".d-breadcrumbs").exists({ count: 1 });
+    assert.deepEqual(
+      [...document.querySelectorAll(".d-breadcrumbs__item")].map((item) =>
+        item.textContent.trim()
+      ),
+      [i18n("admin_title"), i18n("admin.config.site_texts.title")]
     );
   });
 
