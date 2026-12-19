@@ -131,6 +131,9 @@ module AdminRedirects
       untranslated
     ],
     "mcp-server/access" => [],
+    "mcp-server/activity" => [],
+    "mcp-server/authorizations" => [],
+    "mcp-server/capabilities" => [],
     "mcp-server/oauth-clients" => [],
     "mcp-server/overview" => [],
     "moderation/flags" => [],

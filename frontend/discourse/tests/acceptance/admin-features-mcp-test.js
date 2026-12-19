@@ -48,6 +48,48 @@ function mcpPretender(server, helper) {
   server.get("/admin/mcp/clients/8.json", () =>
     helper.response({ client: CLIENT })
   );
+  server.get("/admin/mcp/capabilities.json", () =>
+    helper.response({ primitives: [] })
+  );
+  server.get("/admin/mcp/authorizations.json", () =>
+    helper.response({
+      authorizations: [
+        {
+          id: 17,
+          username: "sam",
+          client_name: "Registered client",
+          client_id: "registered-client",
+          scopes: ["mcp:profile:read"],
+          status: "active",
+          last_used_at: null,
+        },
+      ],
+      meta: {},
+    })
+  );
+  server.get("/admin/mcp/activity.json", () =>
+    helper.response({
+      activity: [
+        {
+          id: 3,
+          created_at: "2026-09-22T10:00:00Z",
+          method: "tools/call",
+          tool: "discourse_topic_list",
+          username: "sam",
+          outcome: "success",
+          duration_ms: 25,
+          request_id: "request-current",
+        },
+      ],
+      metrics: {
+        tool_calls: 1,
+        failed_tool_calls: 0,
+        rate_limits: 0,
+        p95_latency_ms: 25,
+      },
+      meta: {},
+    })
+  );
 }
 
 function crumbs() {
@@ -81,6 +123,22 @@ acceptance("Admin - MCP server pages, new navigation off", function (needs) {
 
     await click(".admin-mcp__edit-client");
     assert.strictEqual(currentURL(), "/admin/config/mcp/clients/8/edit");
+  });
+
+  test("today's capabilities, authorizations and activity pages stay", async function (assert) {
+    await visit("/admin/config/mcp/capabilities");
+    assert.strictEqual(currentURL(), "/admin/config/mcp/capabilities");
+    assert.dom(".admin-mcp__primitives-section").exists();
+
+    await visit("/admin/config/mcp/authorizations");
+    assert.strictEqual(currentURL(), "/admin/config/mcp/authorizations");
+    assert.dom(".admin-mcp__authorizations-table").includesText("sam");
+
+    await visit("/admin/config/mcp/activity");
+    assert.strictEqual(currentURL(), "/admin/config/mcp/activity");
+    assert
+      .dom(".admin-mcp__activity-table")
+      .includesText("discourse_topic_list");
   });
 
   test("the pages under the tabs are not found", async function (assert) {
@@ -142,6 +200,24 @@ acceptance("Admin - MCP server pages, new navigation on", function (needs) {
     assert.strictEqual(currentURL(), `${TAB}/oauth-clients`, "back is the tab");
   });
 
+  test("the Capabilities, Authorizations and Activity tabs show today's pages in place", async function (assert) {
+    await visit(`${TAB}/capabilities`);
+    assert.strictEqual(currentURL(), `${TAB}/capabilities`);
+    assert.dom(".admin-mcp .admin-mcp__primitives-section").exists();
+
+    await visit(`${TAB}/authorizations`);
+    assert.strictEqual(currentURL(), `${TAB}/authorizations`);
+    assert
+      .dom(".admin-mcp .admin-mcp__authorizations-table")
+      .includesText("sam");
+
+    await visit(`${TAB}/activity`);
+    assert.strictEqual(currentURL(), `${TAB}/activity`);
+    assert
+      .dom(".admin-mcp .admin-mcp__activity-table")
+      .includesText("discourse_topic_list");
+  });
+
   test("new client opens under the tab", async function (assert) {
     await visit(`${TAB}/oauth-clients`);
     await click(".admin-mcp .d-page-subheader .btn-primary");
@@ -161,5 +237,14 @@ acceptance("Admin - MCP server pages, new navigation on", function (needs) {
 
     await visit("/admin/config/mcp/clients/8/edit");
     assert.strictEqual(currentURL(), `${TAB}/oauth-clients/8/edit`);
+
+    await visit("/admin/config/mcp/capabilities");
+    assert.strictEqual(currentURL(), `${TAB}/capabilities`);
+
+    await visit("/admin/config/mcp/authorizations");
+    assert.strictEqual(currentURL(), `${TAB}/authorizations`);
+
+    await visit("/admin/config/mcp/activity");
+    assert.strictEqual(currentURL(), `${TAB}/activity`);
   });
 });

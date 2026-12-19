@@ -7,13 +7,19 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 
 // Each tab loads what today's route loads and renders today's MCP section.
 const PAGES = {
+  capabilities: { section: "primitives", url: "/admin/mcp/capabilities.json" },
   access: { section: "access", url: "/admin/mcp/access.json" },
   "oauth-clients": { section: "clients", url: "/admin/mcp/clients.json" },
+  authorizations: {
+    section: "authorizations",
+    url: "/admin/mcp/authorizations.json",
+  },
+  activity: { section: "activity", url: "/admin/mcp/activity.json" },
 };
 
 /**
- * Today's MCP server lists (/admin/config/mcp/access, …/clients) in the MCP
- * server feature's tabs.
+ * Today's MCP server pages (/admin/config/mcp/capabilities, …/access,
+ * …/clients, …/authorizations, …/activity) in the MCP server feature's tabs.
  */
 export default class AdminFeatureMcp extends Component {
   @tracked model = null;

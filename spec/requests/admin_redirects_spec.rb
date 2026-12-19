@@ -91,6 +91,10 @@ RSpec.describe "Old admin URLs" do
           "/admin/config/mcp" => "/admin/features/developers/mcp-server/overview",
           "/admin/config/mcp/access" => "/admin/features/developers/mcp-server/access",
           "/admin/config/mcp/clients" => "/admin/features/developers/mcp-server/oauth-clients",
+          "/admin/config/mcp/capabilities" => "/admin/features/developers/mcp-server/capabilities",
+          "/admin/config/mcp/authorizations" =>
+            "/admin/features/developers/mcp-server/authorizations",
+          "/admin/config/mcp/activity" => "/admin/features/developers/mcp-server/activity",
           "/admin/customize/site_texts?q=Test&locale=en" =>
             "/admin/features/site/localization/site-texts?q=Test&locale=en",
           "/admin/config/colors" => "/admin/features/appearance/branding/color-palettes",
@@ -164,8 +168,6 @@ RSpec.describe "Old admin URLs" do
           "/admin/customize/watched_words/action/block",
           # The Groups tab opens today's groups page.
           "/admin/groups",
-          # The MCP server's Capabilities tab opens today's page.
-          "/admin/config/mcp/capabilities",
         ].each do |path|
           expect(AdminRedirects.target_for(path)).to be_present
           get path
@@ -230,6 +232,7 @@ RSpec.describe "Old admin URLs" do
         /admin/config/mcp
         /admin/config/mcp/access/new
         /admin/config/mcp/clients/8
+        /admin/config/mcp/activity
       ].each do |path|
         get path
         expect(response.status).to eq(200), path

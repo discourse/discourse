@@ -176,6 +176,12 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         "/admin/features/developers/mcp-server/access",
       "/admin/config/mcp/clients":
         "/admin/features/developers/mcp-server/oauth-clients",
+      "/admin/config/mcp/capabilities":
+        "/admin/features/developers/mcp-server/capabilities",
+      "/admin/config/mcp/authorizations":
+        "/admin/features/developers/mcp-server/authorizations",
+      "/admin/config/mcp/activity":
+        "/admin/features/developers/mcp-server/activity",
       "/admin/config/colors":
         "/admin/features/appearance/branding/color-palettes",
     };
