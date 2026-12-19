@@ -300,6 +300,7 @@ describe "Viewing reviewable item" do
     end
   end
 
+  # parity: review.queue.actions.approve
   it "lets staff approve an already-published post" do
     SiteSetting.review_queue_consistent_answers = true
     reviewable = ReviewablePost.queue_for_review(Fabricate(:post))
