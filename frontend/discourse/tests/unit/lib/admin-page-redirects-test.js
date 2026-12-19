@@ -1,8 +1,79 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import { adminPageRedirectTarget } from "discourse/admin/lib/admin-page-redirects";
-import { resetAdminRedirects } from "discourse/admin/lib/admin-redirects";
+import {
+  adminRedirectEntries,
+  adminRedirectEntry,
+  adminRedirectTarget,
+  resetAdminRedirects,
+} from "discourse/admin/lib/admin-redirects";
 import PreloadStore from "discourse/lib/preload-store";
+
+// The map's old detail URLs, with sample values for their segments → today's
+// route for the URL, and the route of its page under the feature tab, or null
+// while that page isn't served under the tab.
+const OLD_DETAIL_URLS = {
+  "/admin/users/bots/new": ["adminBotsNew", null],
+  "/admin/users/2/sam": ["adminUser.index", null],
+  "/admin/users/2/sam/badges": ["adminUser.badges", null],
+  "/admin/users/2/sam/tl3_requirements": ["adminUser.tl3Requirements", null],
+  "/admin/api/keys/new": ["adminApiKeys.new", "adminApiKeyNew"],
+  "/admin/api/keys/12": ["adminApiKeys.show", "adminApiKey"],
+  "/admin/api/web_hooks/new": ["adminWebHooks.new", "adminWebHookNew"],
+  "/admin/api/web_hooks/3": ["adminWebHooks.show", "adminWebHook"],
+  "/admin/api/web_hooks/3/edit": ["adminWebHooks.edit", "adminWebHookEdit"],
+  "/admin/badges/award/7": ["adminBadges.award", "adminBadgeAward"],
+  "/admin/badges/7": ["adminBadges.show", "adminBadge"],
+  "/admin/badges/new": ["adminBadges.show", "adminBadge"],
+  "/admin/config/colors/4": [
+    "adminConfig.colorPalettes.show",
+    "adminColorPalette",
+  ],
+  "/admin/customize/colors/4": [
+    "adminCustomize.colors-show",
+    "adminColorPalette",
+  ],
+  "/admin/config/emoji/new": ["adminEmojis.new", "adminEmojiNew"],
+  "/admin/config/emoji/import": ["adminEmojis.import", "adminEmojiImport"],
+  "/admin/config/flags/new": ["adminConfig.flags.new", "adminFlagNew"],
+  "/admin/config/flags/5": ["adminConfig.flags.edit", "adminFlag"],
+  "/admin/config/mcp/access/new": ["adminConfig.mcp.access.new", null],
+  "/admin/config/mcp/access/41/edit": ["adminConfig.mcp.access.edit", null],
+  "/admin/config/mcp/clients/new": ["adminConfig.mcp.clients.new", null],
+  "/admin/config/mcp/clients/8": ["adminConfig.mcp.clients.show", null],
+  "/admin/config/mcp/clients/8/edit": ["adminConfig.mcp.clients.edit", null],
+  "/admin/config/permalinks/new": ["adminPermalinks.new", "adminPermalinkNew"],
+  "/admin/config/permalinks/6": ["adminPermalinks.edit", "adminPermalink"],
+  "/admin/config/user-fields/new": ["adminUserFields.new", "adminUserFieldNew"],
+  "/admin/config/user-fields/9/edit": [
+    "adminUserFields.edit",
+    "adminUserFieldEdit",
+  ],
+  "/admin/customize/form-templates/new": [
+    "adminCustomizeFormTemplates.new",
+    "adminFormTemplateNew",
+  ],
+  "/admin/customize/form-templates/3": [
+    "adminCustomizeFormTemplates.edit",
+    "adminFormTemplateEdit",
+  ],
+  "/admin/customize/form-templates/3/translations": [
+    "adminCustomizeFormTemplates.translations",
+    "adminFormTemplateTranslations",
+  ],
+  // Site text keys have dots; `/admin/customize/:type/:theme_id` must not
+  // take them (spike a242f08a293).
+  "/admin/customize/site_texts/js.topic.title": [
+    "adminSiteText.edit",
+    "adminSiteTextEdit",
+  ],
+  "/admin/email/templates/user_notifications.mailing_list": [
+    "adminEmailTemplates.edit",
+    "adminEmailTemplateEdit",
+  ],
+};
+
+const UNDER_A_TAB = /^\/admin\/features\/[^/]+\/[^/]+\/[^/]+\/.+$/;
 
 module("Unit | Lib | admin-page-redirects", function (hooks) {
   setupTest(hooks);
@@ -119,6 +190,51 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
       null,
       "without a router"
     );
+  });
+
+  test("every old detail URL is recognized as today's page, and its target as the page under the tab", function (assert) {
+    this.owner.setupRouter();
+    const router = this.owner.lookup("service:router");
+    this.owner.lookup("service:site-settings").enable_form_templates = true;
+
+    const detailEntries = adminRedirectEntries().filter(({ to }) =>
+      UNDER_A_TAB.test(to.split("?")[0])
+    );
+    const covered = Object.keys(OLD_DETAIL_URLS).map(
+      (url) => adminRedirectEntry(url)?.from
+    );
+    assert.deepEqual(
+      detailEntries.map(({ from }) => from).filter((f) => !covered.includes(f)),
+      [],
+      "every detail entry of the map has a sample URL here"
+    );
+
+    for (const [url, [todaysRoute, pageRoute]] of Object.entries(
+      OLD_DETAIL_URLS
+    )) {
+      const target = adminRedirectTarget(url);
+      assert.true(UNDER_A_TAB.test(target), `${url} → ${target}`);
+      assert.strictEqual(
+        router.recognize(url)?.name,
+        todaysRoute,
+        `${url} opens today's page`
+      );
+
+      // A page not served yet falls through to the app's not-found route,
+      // and the old URL stays on today's page.
+      const targetRoute = pageRoute ?? "unknown";
+      const redirect = pageRoute ? target : null;
+      assert.strictEqual(
+        router.recognize(target)?.name,
+        targetRoute,
+        `${target} is its page under the tab`
+      );
+      assert.strictEqual(
+        adminPageRedirectTarget(url, admin, router),
+        redirect,
+        `${url} redirects while its page is served`
+      );
+    }
   });
 
   test("leaves the form templates page while its tab is hidden", function (assert) {
