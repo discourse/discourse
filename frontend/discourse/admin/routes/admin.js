@@ -13,6 +13,7 @@ import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
 
 export default class AdminRoute extends DiscourseRoute {
+  @service adminFeaturesFavorites;
   @service adminFeaturesHistory;
   @service adminSidebarStateManager;
   @service currentUser;
@@ -74,6 +75,7 @@ export default class AdminRoute extends DiscourseRoute {
 
   activate() {
     if (this.#newNavigation) {
+      this.adminFeaturesFavorites.load();
       this.#watchingRoutes = true;
       this.router.on("routeWillChange", this.#followRedirect);
       this.router.on("routeDidChange", this.#recordVisit);
