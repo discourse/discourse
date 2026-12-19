@@ -68,6 +68,13 @@ acceptance("Admin - features, new navigation off", function (needs) {
       "Admin",
       i18n("admin.config.color_palettes.title"),
     ]);
+
+    await visit("/admin/customize/watched_words/action/block");
+
+    assert.deepEqual(breadcrumbLabels(), [
+      "Admin",
+      i18n("admin.config.watched_words.title"),
+    ]);
   });
 
   test("a feature page URL is handled like any unknown admin URL", async function (assert) {
@@ -210,6 +217,30 @@ acceptance("Admin - features, new navigation on", function (needs) {
     ]);
   });
 
+  test("today's page with child routes leads with their feature's trail", async function (assert) {
+    await visit("/admin/customize/watched_words/action/block");
+
+    assert.deepEqual(breadcrumbLabels(), [
+      "Admin",
+      "Community",
+      "Moderation",
+      i18n("admin.config.watched_words.title"),
+    ]);
+
+    await visit("/admin/customize/watched_words/action/censor");
+
+    assert.deepEqual(
+      breadcrumbLabels(),
+      [
+        "Admin",
+        "Community",
+        "Moderation",
+        i18n("admin.config.watched_words.title"),
+      ],
+      "the trail stays once while the child route changes"
+    );
+  });
+
   test("core tabs open loaded routes", async function (assert) {
     await visit("/admin/features");
     const router = this.owner.lookup("service:router");
@@ -286,5 +317,15 @@ acceptance("Admin - features, new navigation on, moderator", function (needs) {
     await visit("/admin/features/appearance/branding");
 
     assert.strictEqual(currentURL(), "/admin/features");
+  });
+
+  test("today's pages lead with the trail through Moderation", async function (assert) {
+    await visit("/admin/customize/watched_words/action/block");
+
+    assert.deepEqual(breadcrumbLabels(), [
+      "Admin",
+      "Moderation",
+      i18n("admin.config.watched_words.title"),
+    ]);
   });
 });
