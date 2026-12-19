@@ -106,7 +106,10 @@ export default class AdminBadgesAward extends Component {
   }
 
   <template>
-    <AdminBadgesList @badges={{this.badges}} />
+    <AdminBadgesList
+      @badges={{this.badges}}
+      @selectedRoute="adminBadges.award"
+    />
     <section class="current-badge content-body">
       <h2>{{i18n "admin.badges.mass_award.title"}}</h2>
       <p>{{i18n "admin.badges.mass_award.description"}}</p>
