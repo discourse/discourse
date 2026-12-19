@@ -77,9 +77,7 @@ module Jobs
 
       post = target_post(reviewable)
       evidence = decision_inputs(reviewable, post)
-      guardian = (admin || Discourse.system_user).guardian
-      actions =
-        Policy.missing_target?(reviewable, post) ? {} : available_actions(reviewable, guardian)
+      actions = Policy.missing_target?(reviewable, post) ? {} : available_actions(reviewable)
       mode = Policy.evaluation_mode_for(reviewable, actions)
       attrs = decide(reviewable, model, mode, actions, post)
 
@@ -89,7 +87,7 @@ module Jobs
         next unless decision_inputs(current, target_post(current)) == evidence
         next unless current.ai_reviewable_suggestion&.id == existing&.id
         proposed = attrs.values_at(:action_name, :negative_action_name).compact
-        next if proposed.any? && (proposed - available_actions(current, guardian).keys).any?
+        next if proposed.any? && (proposed - available_actions(current).keys).any?
 
         existing&.delete
         AiReviewableSuggestion.create!(
@@ -141,11 +139,11 @@ module Jobs
       attrs.merge(custom_instructions_used: custom.present?)
     end
 
-    def available_actions(reviewable, guardian)
-      actions = reviewable.actions_for(guardian).to_a.index_by(&:action_name)
-      # Only the system account can normally ignore a hidden flag without restoring the post.
-      if reviewable.is_a?(ReviewableFlaggedPost) && reviewable.post&.hidden? &&
-           !reviewable.post.trashed?
+    def available_actions(reviewable)
+      actions = reviewable.actions_for(Discourse.system_user.guardian).to_a.index_by(&:action_name)
+      # moderators cannot take system-only actions
+      if reviewable.is_a?(ReviewableFlaggedPost) && reviewable.post &&
+           reviewable.ignore_restricted_to_system?
         actions.delete("post-ignore_and_do_nothing")
       end
       actions

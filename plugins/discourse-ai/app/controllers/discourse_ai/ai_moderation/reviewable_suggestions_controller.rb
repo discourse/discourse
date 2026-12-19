@@ -31,7 +31,7 @@ module DiscourseAi
           ).order(:id)
         offset = (page - 1) * PER_PAGE
         if eligible_only
-          items, total =
+          items, total, total_capped =
             ReviewQueue.eligible_page(
               items,
               guardian,
@@ -52,6 +52,8 @@ module DiscourseAi
         render json: {
                  suggestions:,
                  total:,
+                 total_capped: !!total_capped,
+                 check_limit: ReviewQueue::CHECK_LIMIT,
                  summary:,
                  page:,
                  pages: [1, total.fdiv(PER_PAGE).ceil].max,

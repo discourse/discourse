@@ -371,16 +371,23 @@ en:
           title:
             one: "%{count} suggestion needs updating"
             other: "%{count} suggestions need updating"
+          title_capped:
+            one: "At least %{count} suggestion needs updating"
+            other: "At least %{count} suggestions need updating"
           description: "Some actions are no longer available. Re-scan all affected items."
           action: "Re-scan"
           confirm:
             one: "Re-scan %{count} item with an unavailable action? This may use AI credits. No moderation actions will be applied."
             other: "Re-scan %{count} items with unavailable actions across the entire queue? This may use AI credits. No moderation actions will be applied."
+          confirm_capped:
+            one: "Re-scan at least %{count} item with an unavailable action across the entire queue? This may use AI credits. No moderation actions will be applied."
+            other: "Re-scan at least %{count} items with unavailable actions across the entire queue? This may use AI credits. No moderation actions will be applied."
           running: "Re-scanning suggestions with unavailable actions…"
           deferred:
             one: "AI couldn’t update %{count} suggestion. You can retry it after a 10-minute delay."
             other: "AI couldn’t update %{count} suggestions. You can retry them after a 10-minute delay."
         eligible_only: "Eligible only"
+        eligible_capped: "Only the top %{limit} suggestions in the queue were checked. Handle these items to see more."
         select_all: "Select eligible on this page"
         select_item: "Select review item %{id}"
         open_item: "Open review item %{id}"

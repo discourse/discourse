@@ -164,6 +164,21 @@ RSpec.describe DiscourseAi::AiModeration::ReviewableSuggestionsController do
       end
     end
 
+    it "stops checking eligibility at the limit and reports that more items remain" do
+      SiteSetting.ai_reviewable_action_decision_model = decision_model.id.to_s
+      sign_in(admin)
+      [30, 20, 10].each { |score| suggest("approve_post", target: queued_post(score:)) }
+      suggest("obsolete", target: queued_post(score: 5))
+
+      stub_const(DiscourseAi::AiModeration::ReviewQueue, :CHECK_LIMIT, 2) do
+        get "/review/bulk.json", params: { eligible_only: true }
+        expect(response.parsed_body).to include("total" => 2, "total_capped" => true)
+
+        get "/review/bulk/summary.json", params: { include_unavailable: true }
+        expect(response.parsed_body).to include("unavailable" => 0, "unavailable_capped" => true)
+      end
+    end
+
     it "excludes a legacy suggestion the system can perform but the admin cannot" do
       flagged_post.update!(hidden: true)
       suggest("post-ignore_and_do_nothing")
