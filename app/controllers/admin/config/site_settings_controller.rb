@@ -23,7 +23,9 @@ class Admin::Config::SiteSettingsController < Admin::AdminController
         filter_area: params[:filter_area],
         filter_plugin: params[:plugin],
         filter_categories: Array.wrap(params[:categories]),
-        include_locale_setting: params[:filter_area] == "localization",
+        include_locale_setting:
+          params[:filter_area] == "localization" ||
+            Array.wrap(params[:filter_names]).include?("default_locale"),
         include_hidden: true,
         filter_allowed_hidden: ADMIN_CONFIG_AREA_ALLOWLISTED_HIDDEN_SETTINGS,
         include_secret_values: !api_key_authenticated?,
