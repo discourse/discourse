@@ -577,7 +577,7 @@ importers:
         version: 1.8.2(patch_hash=df4aa714a0182a00c6f1955754fbca31b6c4080410011c3dcdad4ab356ba9534)
       prosemirror-codemark:
         specifier: ^0.4.2
-        version: 0.4.2(prosemirror-inputrules@1.7.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.5)
+        version: 0.4.2(prosemirror-inputrules@1.7.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3)
       prosemirror-commands:
         specifier: ^1.7.2
         version: 1.7.2
@@ -589,10 +589,10 @@ importers:
         version: 1.4.1
       prosemirror-highlightjs:
         specifier: ^0.9.1
-        version: 0.9.1(highlight.js@11.12.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.5)
+        version: 0.9.1(highlight.js@11.12.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3)
       prosemirror-history:
-        specifier: ^1.5.2
-        version: 1.5.2
+        specifier: ^1.5.3
+        version: 1.5.3
       prosemirror-inputrules:
         specifier: ^1.7.0
         version: 1.7.0
@@ -600,8 +600,8 @@ importers:
         specifier: ^1.2.3
         version: 1.2.3
       prosemirror-markdown:
-        specifier: ^1.13.9
-        version: 1.13.9
+        specifier: ^1.14.1
+        version: 1.14.1
       prosemirror-model:
         specifier: ^1.25.13
         version: 1.25.13
@@ -612,11 +612,11 @@ importers:
         specifier: ^1.4.4
         version: 1.4.4
       prosemirror-transform:
-        specifier: ^1.12.7
-        version: 1.12.7
+        specifier: ^1.12.8
+        version: 1.12.8
       prosemirror-view:
-        specifier: ^1.42.5
-        version: 1.42.5
+        specifier: ^1.44.3
+        version: 1.44.3
       rete:
         specifier: ^2.0.6
         version: 2.0.6
@@ -3397,6 +3397,11 @@ packages:
 
   ajv-formats@2.1.1:
     resolution: {integrity: sha512-Wx0Kx52hxE7C18hkMEggYlEifqWZtYaRgouJor+WMdPnQyEK13vgEWyVNup7SoeeoLMsr4kf5h6dOW11I15MUA==}
+    peerDependencies:
+      ajv: ^8.0.0
+    peerDependenciesMeta:
+      ajv:
+        optional: true
 
   ajv-keywords@3.5.2:
     resolution: {integrity: sha512-5p6WTN0DdTGVQk6VjcEju19IgaHudalcfabD7yhDGeA6bcQnmL+CpveLJq/3hvfwd1aof6L386Ougkx6RfyMIQ==}
@@ -5209,6 +5214,7 @@ packages:
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@7.2.3:
     resolution: {integrity: sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==}
@@ -6921,8 +6927,8 @@ packages:
       prosemirror-state: ^1.4.1
       prosemirror-view: ^1.26.5
 
-  prosemirror-history@1.5.2:
-    resolution: {integrity: sha512-/VCI9OUPT69PzzoKmLJ6xLTkMCXmpt/M6/tOlctR5DjSAinniYgjkw6Ao/Obmq/f5mG5csTQi6a9AWhwFVLSNA==}
+  prosemirror-history@1.5.3:
+    resolution: {integrity: sha512-eVxyydMxDLDud1kfuLjv6TgNeu0gsjoSSZC88gRlZezUblmfhOjPPBI2Xe26619EwlO/0vdeeyio7DQTXj8GrA==}
 
   prosemirror-inputrules@1.7.0:
     resolution: {integrity: sha512-8osbijqTD9BtFWbtWbrJ47zvwwiC4/+Y993VzCKRYjPw3jK+CixvRlFu7UgT6mExqPnu12WOh+IF9l6921vqhA==}
@@ -6930,8 +6936,8 @@ packages:
   prosemirror-keymap@1.2.3:
     resolution: {integrity: sha512-4HucRlpiLd1IPQQXNqeo81BGtkY8Ai5smHhKW9jjPKRc2wQIxksg7Hl1tTI2IfT2B/LgX6bfYvXxEpJl7aKYKw==}
 
-  prosemirror-markdown@1.13.9:
-    resolution: {integrity: sha512-qAI3I9YdtjWHjTCBErc08ivr24KSrUjcTh5dYncCxFM+JS02kT0iHeWYjO35xeTPwt5t8rhFrelewXhXz16WZQ==}
+  prosemirror-markdown@1.14.1:
+    resolution: {integrity: sha512-E0Ig/cA9T+lvnWYubl+JibzHsHumE3k3lrod8I1fE3sz5Mm7vKwN5A2xl9F/Maj9Oeqzod4lj7J/8oRRt/I+yQ==}
 
   prosemirror-model@1.25.13:
     resolution: {integrity: sha512-MlDMWGjYXaYOeCiO17jcybntCOzPnN+97U0809ke2QsgPtxW3n5/sD6ZKyJONUgMw1iP93ohZTjeKjnRJ7L6kQ==}
@@ -6942,11 +6948,11 @@ packages:
   prosemirror-state@1.4.4:
     resolution: {integrity: sha512-6jiYHH2CIGbCfnxdHbXZ12gySFY/fz/ulZE333G6bPqIZ4F+TXo9ifiR86nAHpWnfoNjOb3o5ESi7J8Uz1jXHw==}
 
-  prosemirror-transform@1.12.7:
-    resolution: {integrity: sha512-/e87cbxcM5WJOJrL1IrM9gJqO3EK8LdQoPvs+r4ss1lRO5t5QeqkU0SlmDvcitCSDUbm8s/MxbBB6ds4pY6Xlg==}
+  prosemirror-transform@1.12.8:
+    resolution: {integrity: sha512-OmqKxAqqZzJlkTqxV3VSd/6puAHDEpM3brVPGWDj5O4Ji+VTA+zFIN93nVfyzCY9aRppUj/ZI74pZqzSHa2XEg==}
 
-  prosemirror-view@1.42.5:
-    resolution: {integrity: sha512-7qcRaCWM48NC4utNQnx5Obvvs48/jMHXXvOXHH6WlBojmiK15eyxoHYlv5aJARHJHiFccSuWZ7ULW2SPrFAS/g==}
+  prosemirror-view@1.44.3:
+    resolution: {integrity: sha512-LwbCCaUUVoIPMIcux3uan/52h4OK02wRzFBEBw4odpgcMgKDfnF/UZKdx56FztMCEfiN+gzLTYvYoacCutQrhw==}
 
   proxy-addr@2.0.8:
     resolution: {integrity: sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ==}
@@ -15278,59 +15284,58 @@ snapshots:
 
   promise.hash.helper@1.0.8: {}
 
-  prosemirror-codemark@0.4.2(prosemirror-inputrules@1.7.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.5):
+  prosemirror-codemark@0.4.2(prosemirror-inputrules@1.7.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3):
     dependencies:
       prosemirror-inputrules: 1.7.0
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
-      prosemirror-view: 1.42.5
+      prosemirror-view: 1.44.3
 
   prosemirror-commands@1.7.2:
     dependencies:
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
-      prosemirror-transform: 1.12.7
+      prosemirror-transform: 1.12.8
 
   prosemirror-dropcursor@1.8.4:
     dependencies:
       prosemirror-state: 1.4.4
-      prosemirror-transform: 1.12.7
-      prosemirror-view: 1.42.5
+      prosemirror-transform: 1.12.8
+      prosemirror-view: 1.44.3
 
   prosemirror-gapcursor@1.4.1:
     dependencies:
       prosemirror-keymap: 1.2.3
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
-      prosemirror-view: 1.42.5
+      prosemirror-view: 1.44.3
 
-  prosemirror-highlightjs@0.9.1(highlight.js@11.12.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.5):
+  prosemirror-highlightjs@0.9.1(highlight.js@11.12.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.3):
     dependencies:
       highlight.js: 11.12.0
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
-      prosemirror-view: 1.42.5
+      prosemirror-view: 1.44.3
 
-  prosemirror-history@1.5.2:
+  prosemirror-history@1.5.3:
     dependencies:
       prosemirror-state: 1.4.4
-      prosemirror-transform: 1.12.7
-      prosemirror-view: 1.42.5
+      prosemirror-transform: 1.12.8
+      prosemirror-view: 1.44.3
       rope-sequence: 1.3.4
 
   prosemirror-inputrules@1.7.0:
     dependencies:
       prosemirror-state: 1.4.4
-      prosemirror-transform: 1.12.7
+      prosemirror-transform: 1.12.8
 
   prosemirror-keymap@1.2.3:
     dependencies:
       prosemirror-state: 1.4.4
       w3c-keyname: 2.2.8
 
-  prosemirror-markdown@1.13.9:
+  prosemirror-markdown@1.14.1:
     dependencies:
-      '@types/markdown-it': 14.2.0
       markdown-it: 15.0.3
       prosemirror-model: 1.25.13
 
@@ -15342,23 +15347,23 @@ snapshots:
     dependencies:
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
-      prosemirror-transform: 1.12.7
+      prosemirror-transform: 1.12.8
 
   prosemirror-state@1.4.4:
     dependencies:
       prosemirror-model: 1.25.13
-      prosemirror-transform: 1.12.7
-      prosemirror-view: 1.42.5
+      prosemirror-transform: 1.12.8
+      prosemirror-view: 1.44.3
 
-  prosemirror-transform@1.12.7:
+  prosemirror-transform@1.12.8:
     dependencies:
       prosemirror-model: 1.25.13
 
-  prosemirror-view@1.42.5:
+  prosemirror-view@1.44.3:
     dependencies:
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
-      prosemirror-transform: 1.12.7
+      prosemirror-transform: 1.12.8
 
   proxy-addr@2.0.8:
     dependencies:
