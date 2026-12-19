@@ -36,6 +36,9 @@ function settingsData(needs) {
         adminTabSettings: tabSettings(),
       })
     );
+    server.get("/admin/config/site_settings.json", () =>
+      helper.response({ site_settings: [setting("logo")] })
+    );
     server.get("/admin/site_settings.json", () =>
       helper.response({
         site_settings: [
@@ -100,8 +103,11 @@ acceptance("Admin - All settings, new navigation on", function (needs) {
       .exists();
   });
 
-  test("filtered to a tab, it sits under that feature", async function (assert) {
-    await visit("/admin/all-settings?tab=branding/logo");
+  test("a tab's link opens it filtered to that tab, under its feature", async function (assert) {
+    await visit("/admin/features/appearance/branding/logo");
+    await click(".admin-feature-tab__advanced");
+
+    assert.strictEqual(currentURL(), "/admin/all-settings?tab=branding%2Flogo");
 
     assert.deepEqual(breadcrumbLabels(), [
       "Admin",

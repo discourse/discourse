@@ -8014,6 +8014,12 @@ en:
         tab:
           manage: "Manage %{name}"
           coming_soon: "Coming soon"
+          advanced:
+            one: "See its %{count} setting in All settings"
+            other: "See all %{count} settings in All settings"
+          legacy_hidden:
+            one: "%{count} legacy setting is hidden. Search All settings to find it."
+            other: "%{count} legacy settings are hidden. Search All settings to find them."
         toggle:
           label: "Turn %{name} on or off"
           state_on: "On"

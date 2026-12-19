@@ -1,0 +1,73 @@
+import { render } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { i18n } from "discourse-i18n";
+
+const requestedNames = (query) =>
+  [query["filter_names[]"] ?? query.filter_names].flat();
+
+const setting = (name) => ({
+  setting: name,
+  description: `${name} description`,
+  default: "",
+  value: "",
+  type: "string",
+  category: "required",
+});
+
+module("Integration | Component | AdminFeatureTab", function (hooks) {
+  setupRenderingTest(hooks);
+
+  hooks.beforeEach(function () {
+    pretender.get("/admin/config/site_settings.json", ({ queryParams }) =>
+      response({ site_settings: requestedNames(queryParams).map(setting) })
+    );
+  });
+
+  test("shows common settings and links to the rest in All settings", async function (assert) {
+    const item = { id: "interface-and-layout" };
+    const tab = { id: "settings", name: "Settings", hasSettings: true };
+    const settings = {
+      common: ["logo"],
+      advanced: ["logo_small"],
+      legacy: ["old_logo"],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom("[data-setting='logo']").exists();
+    assert.dom("[data-setting='logo_small']").doesNotExist();
+    assert
+      .dom(".admin-feature-tab__advanced")
+      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 2 }))
+      .hasAttribute(
+        "href",
+        "/admin/all-settings?tab=interface-and-layout%2Fsettings"
+      );
+    assert
+      .dom(".admin-feature-tab__legacy")
+      .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
+  });
+
+  test("has no link to All settings when the tab shows them all", async function (assert) {
+    const item = { id: "branding" };
+    const tab = { id: "logo", name: "Logo", hasSettings: true };
+    const settings = { common: ["logo"] };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom("[data-setting='logo']").exists();
+    assert.dom(".admin-feature-tab__advanced").doesNotExist();
+    assert.dom(".admin-feature-tab__legacy").doesNotExist();
+  });
+});
