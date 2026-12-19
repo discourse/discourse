@@ -18,6 +18,7 @@ import AdminFeatureProblemChecks from "discourse/admin/components/admin-feature-
 import AdminFeatureProblems from "discourse/admin/components/admin-feature-problems";
 import AdminFeatureRobotsTxt from "discourse/admin/components/admin-feature-robots-txt";
 import AdminFeatureSiteTexts from "discourse/admin/components/admin-feature-site-texts";
+import AdminFeatureUpcomingChanges from "discourse/admin/components/admin-feature-upcoming-changes";
 import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
@@ -144,6 +145,18 @@ const ADMIN_IA_FORMS = {
   "tracking-and-seo/robots-txt": {
     component: AdminFeatureRobotsTxt,
     embedsPage: true,
+  },
+  "updates/upcoming-changes": {
+    component: AdminFeatureUpcomingChanges,
+    embedsPage: true,
+    queryParams: [
+      "changeNamesFilter",
+      "enabled",
+      "impactRole",
+      "sort",
+      "status",
+      "type",
+    ],
   },
   "updates/what-s-new": {
     component: AdminFeatureWhatsNew,

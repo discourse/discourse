@@ -215,6 +215,8 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
       "/admin/whats-new?scrollTo=enable_new_editor":
         "/admin/features/site/updates/what-s-new?scrollTo=enable_new_editor",
       "/admin/problem-checks": "/admin/features/advanced/problem-checks/checks",
+      "/admin/config/upcoming-changes?changeNamesFilter=enable_new_editor":
+        "/admin/features/site/updates/upcoming-changes?changeNamesFilter=enable_new_editor",
     };
 
     Object.entries(lists).forEach(([url, target]) =>

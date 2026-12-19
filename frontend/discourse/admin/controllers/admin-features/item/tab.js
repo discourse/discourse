@@ -11,10 +11,13 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked account_type = null;
   @tracked activation = null;
   @tracked asc = null;
+  @tracked changeNamesFilter = null;
   @tracked created_by_id = null;
   @tracked created_from = null;
   @tracked created_through = null;
+  @tracked enabled = null;
   @tracked filter = null;
+  @tracked impactRole = null;
   @tracked list = null;
   @tracked locale = null;
   @tracked onlySelectedLocale = null;
@@ -23,6 +26,7 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked overridden = null;
   @tracked q = null;
   @tracked scrollTo = null;
+  @tracked sort = null;
   @tracked status = null;
   @tracked theme_id = null;
   @tracked type = null;
@@ -34,10 +38,13 @@ export default class AdminFeaturesItemTabController extends Controller {
     "account_type",
     "activation",
     "asc",
+    "changeNamesFilter",
     "created_by_id",
     "created_from",
     "created_through",
+    "enabled",
     "filter",
+    "impactRole",
     "list",
     "locale",
     "onlySelectedLocale",
@@ -46,6 +53,7 @@ export default class AdminFeaturesItemTabController extends Controller {
     "overridden",
     "q",
     "scrollTo",
+    "sort",
     "status",
     "theme_id",
     "type",

@@ -129,6 +129,8 @@ RSpec.describe "Old admin URLs" do
           "/admin/customize/robots" => "/admin/features/site/tracking-and-seo/robots-txt",
           "/admin/whats-new?scrollTo=enable_new_editor" =>
             "/admin/features/site/updates/what-s-new?scrollTo=enable_new_editor",
+          "/admin/config/upcoming-changes?changeNamesFilter=enable_new_editor" =>
+            "/admin/features/site/updates/upcoming-changes?changeNamesFilter=enable_new_editor",
           "/admin/problem-checks" => "/admin/features/advanced/problem-checks/checks",
           "/admin/customize/colors" => "/admin/features/appearance/branding/color-palettes",
           "/admin/users" => "/admin/features/members/users/all-users",
@@ -295,6 +297,7 @@ RSpec.describe "Old admin URLs" do
         /admin/customize/robots
         /admin/whats-new
         /admin/problem-checks
+        /admin/config/upcoming-changes
       ].each do |path|
         get path
         expect(response.status).to eq(200), path
