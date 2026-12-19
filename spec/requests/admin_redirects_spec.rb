@@ -120,6 +120,12 @@ RSpec.describe "Old admin URLs" do
           "/admin/customize/site_texts?q=Test&locale=en" =>
             "/admin/features/site/localization/site-texts?q=Test&locale=en",
           "/admin/config/colors" => "/admin/features/appearance/branding/color-palettes",
+          "/admin/config/customize/components?filter=air" =>
+            "/admin/features/appearance/themes-and-components/components?filter=air",
+          "/admin/customize/components" =>
+            "/admin/features/appearance/themes-and-components/components",
+          "/admin/config/customize/theme-site-settings" =>
+            "/admin/features/appearance/themes-and-components/theme-site-settings",
           "/admin/customize/colors" => "/admin/features/appearance/branding/color-palettes",
           "/admin/users" => "/admin/features/members/users/all-users",
           "/admin/users/list/active" => "/admin/features/members/users/all-users",
@@ -280,6 +286,8 @@ RSpec.describe "Old admin URLs" do
         /admin/email-logs/bounced
         /admin/email/advanced-test
         /admin/email/server-settings
+        /admin/config/customize/components
+        /admin/config/customize/theme-site-settings
       ].each do |path|
         get path
         expect(response.status).to eq(200), path

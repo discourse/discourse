@@ -1,3 +1,4 @@
+import Components from "discourse/admin/components/admin-config-areas/components";
 import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
 import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
@@ -26,6 +27,7 @@ import EmailLogsReceived from "discourse/admin/components/email-logs/received";
 import EmailLogsRejected from "discourse/admin/components/email-logs/rejected";
 import EmailLogsSent from "discourse/admin/components/email-logs/sent";
 import EmailLogsSkipped from "discourse/admin/components/email-logs/skipped";
+import ThemeSiteSettings from "discourse/admin/components/theme-site-settings";
 
 const Overview = <template>
   <AdminFeatureOverview @feature={{@item.id}} />
@@ -118,6 +120,15 @@ const ADMIN_IA_FORMS = {
   "moderation/flags": { component: AdminFeatureFlags, embedsPage: true },
   "plugins/settings": { component: AdminFeaturePlugins, embedsPage: true },
   "reports/reports": { component: AdminReports, embedsPage: true },
+  "themes-and-components/components": {
+    component: Components,
+    embedsPage: true,
+    queryParams: ["filter", "status"],
+  },
+  "themes-and-components/theme-site-settings": {
+    component: ThemeSiteSettings,
+    embedsPage: true,
+  },
   "users/all-users": {
     component: AdminFeatureUsers,
     embedsPage: true,

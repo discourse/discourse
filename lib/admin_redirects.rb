@@ -150,6 +150,8 @@ module AdminRedirects
     "plugins/settings" => [],
     "problem-checks/overview" => [],
     "reports/reports" => [],
+    "themes-and-components/components" => %w[filter status],
+    "themes-and-components/theme-site-settings" => [],
     "tracking-and-seo/permalinks" => [],
     "user-fields/user-fields" => [],
     "users/all-users" => %w[account_type activation asc filter list order username],

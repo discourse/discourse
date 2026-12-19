@@ -204,6 +204,12 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         "/admin/features/site/email-settings/server",
       "/admin/config/colors":
         "/admin/features/appearance/branding/color-palettes",
+      "/admin/config/customize/components":
+        "/admin/features/appearance/themes-and-components/components",
+      "/admin/customize/components":
+        "/admin/features/appearance/themes-and-components/components",
+      "/admin/config/customize/theme-site-settings":
+        "/admin/features/appearance/themes-and-components/theme-site-settings",
     };
 
     Object.entries(lists).forEach(([url, target]) =>
