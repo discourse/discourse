@@ -148,11 +148,21 @@ When the second list isn't empty, the selection is incomplete.
 Every push to main runs everything and records, and uploads the map. Pull
 requests run a selection, unless labeled `test-impact-full` (or
 `test-impact-record`); pushes to release branches run everything.
-Each job of `.github/workflows/tests.yml` downloads the newest
-`test-impact-map` artifact recorded on main, or failing that on the branch the
-pull request merges into or its own, from runs of this repository, and
-`script/test_impact/ci_select` decides what it runs of the pull request's
-changes against the branch it merges into:
+CI resolves the test image digest once and pins all matrix jobs to it. If
+resolution fails, the jobs use the release tag, run in full and publish no map.
+Only a map recorded on the PR's target branch in this repository can be used.
+A missing or changed digest, missing branch metadata or unreachable recording
+commit forces a full run. Older maps need to be rebuilt. To record a map for
+a branch, dispatch Tests on that branch with `test_impact_record` enabled.
+A labeled PR recording belongs to the PR's head branch.
+
+After the official plugin and theme checkouts, each job adds test files that
+exist in its checkout but are absent from the recording. This includes files
+that were present but produced no coverage. They can keep a job active even
+on a small change. The usual path limits apply to the combined list.
+
+`script/test_impact/ci_select` reads `TEST_IMPACT_BRANCH` and
+`TEST_IMPACT_IMAGE` (a `sha256:` digest) and returns one of three modes.
 
 - `full`: the job's whole suite, when anything changed is outside the map or
   there's no map;
@@ -161,8 +171,8 @@ changes against the branch it merges into:
 
 Theme tests, in `themes/` and the official themes cloned into `tmp/themes/`,
 are selected like the rest; theme QUnit runs the selected tests' themes whole
-(`TEST_IMPACT_THEMES`). A job the map records no tests for runs whole. The
-job's setup still runs when it selects none.
+(`TEST_IMPACT_THEMES`). A job the map records no tests for runs whole. Empty
+jobs skip browser setup and worker databases where possible.
 
 The map has the line numbers of the commit it was recorded at, which
 `build_map` notes. A pull request's base is usually a few commits past it, so

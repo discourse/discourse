@@ -11,6 +11,16 @@ on:
       - beta
       - stable
       - release/*
+  workflow_dispatch:
+    inputs:
+      test_impact_record:
+        description: "Record a test impact map for this branch"
+        default: false
+        type: boolean
+      js_deprecation_report:
+        description: "Publish a combined JavaScript deprecation report"
+        default: false
+        type: boolean
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,7 +33,23 @@ env:
   PUBLISH_JS_DEPRECATION_REPORT: ${{ inputs.js_deprecation_report && '1' || '' }}
 
 jobs:
+  test-image:
+    runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.resolve.outputs.digest }}
+    steps:
+      - name: Resolve the test image once for the entire matrix
+        id: resolve
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          manifest=$(docker buildx imagetools inspect discourse/discourse_test:release)
+          digest=$(awk '$1 == "Digest:" {print $2; exit}' <<< "$manifest")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: test-image
     if: github.event_name == 'pull_request' || github.repository != 'discourse/discourse-private-mirror'
     name: ${{ (matrix.target == 'core-plugins' && 'plugins (core)') || (matrix.target == 'official-plugins' && 'plugins (official)') || (matrix.target == 'chat' && 'plugins (chat)') || matrix.target }} ${{ matrix.build_type }}
     runs-on: >-
@@ -35,7 +61,7 @@ jobs:
         )
         || 'ubuntu-latest'
       }}
-    container: discourse/discourse_test:release
+    container: ${{ needs.test-image.outputs.digest && format('discourse/discourse_test@{0}', needs.test-image.outputs.digest) || 'discourse/discourse_test:release' }}
     permissions:
       contents: read
       # To download the test impact map from the run that built it.
@@ -51,7 +77,7 @@ jobs:
     # Recording for test impact (script/test_impact) can take half again as long.
     timeout-minutes: >-
       ${{
-        (contains(github.event.pull_request.labels.*.name, 'test-impact-record') || github.event_name == 'push' && github.ref == 'refs/heads/main') && 40
+        (inputs.test_impact_record || contains(github.event.pull_request.labels.*.name, 'test-impact-record') || github.event_name == 'push' && github.ref == 'refs/heads/main') && 40
         || matrix.build_type == 'system' && (matrix.target == 'core-plugins' || matrix.target == 'official-plugins' || matrix.target == 'core')
         && 30
         || 20
@@ -80,7 +106,9 @@ jobs:
       LOAD_PLUGINS: ${{ (matrix.target == 'core' || matrix.core_shard) && '0' || '1' }}
       QUNIT_REUSE_BUILD: 1
       DEPRECATION_REPORT_GROUP: ${{ matrix.build_type }}-${{ matrix.target }}
-      TEST_IMPACT_RECORD: ${{ (contains(github.event.pull_request.labels.*.name, 'test-impact-record') || github.event_name == 'push' && github.ref == 'refs/heads/main') && '1' || '' }}
+      TEST_IMPACT_BRANCH: ${{ github.base_ref }}
+      TEST_IMPACT_IMAGE: ${{ needs.test-image.outputs.digest }}
+      TEST_IMPACT_RECORD: ${{ (inputs.test_impact_record || contains(github.event.pull_request.labels.*.name, 'test-impact-record') || github.event_name == 'push' && github.ref == 'refs/heads/main') && '1' || '' }}
       TEST_IMPACT_SHADOW: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
       TEST_IMPACT_CSS_SELECT: ${{ contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
       TEST_IMPACT_CSS: ${{ contains(github.event.pull_request.labels.*.name, 'test-impact-record') && contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
@@ -161,34 +189,28 @@ jobs:
           git config --global user.email "ci@ci.invalid"
           git config --global user.name "Discourse CI"
 
-      # The newest map recorded on main, or failing that on the branch the pull
-      # request merges into or its own, from runs of this repository: forks can
-      # upload one too.
       - name: Find the newest test impact map
         if: (env.TEST_IMPACT_SELECT == '1' || env.TEST_IMPACT_SHADOW == '1')
-        continue-on-error: ${{ env.TEST_IMPACT_SHADOW == '1' }}
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
-          HEAD_REF: ${{ github.head_ref }}
         run: |
           run_id=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts?name=test-impact-map&per_page=100" |
             ruby -rjson -e '
-              maps = JSON.parse($stdin.read)["artifacts"].select do |artifact|
+              map = JSON.parse($stdin.read)["artifacts"].find do |artifact|
                 run = artifact["workflow_run"]
-                !artifact["expired"] && run["head_repository_id"] == run["repository_id"]
+                !artifact["expired"] && run["head_repository_id"] == run["repository_id"] &&
+                  run["head_branch"] == ENV.fetch("BASE_REF")
               end
-              map = %W[main #{ENV["BASE_REF"]} #{ENV["HEAD_REF"]}].lazy.filter_map do |branch|
-                maps.find { |artifact| artifact.dig("workflow_run", "head_branch") == branch }
-              end.first
               puts map&.dig("workflow_run", "id")
             ')
           echo "TEST_IMPACT_MAP_RUN=$run_id" >> $GITHUB_ENV
 
       - uses: actions/download-artifact@v8
         if: (env.TEST_IMPACT_SELECT == '1' || env.TEST_IMPACT_SHADOW == '1') && env.TEST_IMPACT_MAP_RUN != ''
-        continue-on-error: ${{ env.TEST_IMPACT_SHADOW == '1' }}
+        continue-on-error: true
         with:
           name: test-impact-map
           path: tmp
@@ -651,13 +673,11 @@ jobs:
           path: tmp/js-deprecation-report.json
           overwrite: true
 
-  # Merges the jobs' test impact recordings into the map that runs labeled
-  # test-impact-select restore.
   test-impact-map:
     name: Test impact map
-    if: ${{ !cancelled() && (contains(github.event.pull_request.labels.*.name, 'test-impact-record') || github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    if: ${{ needs.test-image.outputs.digest != '' && (inputs.test_impact_record || contains(github.event.pull_request.labels.*.name, 'test-impact-record') || github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
-    needs: build
+    needs: [test-image, build]
     permissions:
       actions: read
       contents: read
@@ -673,6 +693,9 @@ jobs:
 
       # Each job names its recordings by process, so names repeat across jobs.
       - name: Build the map
+        env:
+          TEST_IMPACT_BRANCH: ${{ github.head_ref || github.ref_name }}
+          TEST_IMPACT_IMAGE: ${{ needs.test-image.outputs.digest }}
         run: |
           mkdir -p tmp/test_impact
           for dir in tmp/test-impact-recordings/*; do

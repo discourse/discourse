@@ -1,11 +1,47 @@
 # frozen_string_literal: true
 
+require "fileutils"
 require "tmpdir"
 
 require_relative "../../script/test_impact/map"
 require_relative "../../script/test_impact/plugin_dependencies"
 
 RSpec.describe TestImpact::Map do
+  describe "#check_environment!" do
+    let(:image) { "sha256:#{"a" * 64}" }
+    let(:recording) { described_class.build([], branch: "release/2026.11", image:) }
+
+    it "accepts a matching branch and pinned image after a map round trip" do
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "map.gz")
+        recording.dump(path)
+        map = described_class.load(path)
+        expect { map.check_environment!(branch: "release/2026.11", image:) }.not_to raise_error
+      end
+    end
+
+    it "rejects recordings from other branches" do
+      expect { recording.check_environment!(branch: "main", image:) }.to raise_error(
+        RuntimeError,
+        /branch/,
+      )
+    end
+
+    it "rejects missing, mutable or changed image identifiers" do
+      [nil, "release", "sha256:#{"b" * 64}"].each do |digest|
+        expect {
+          recording.check_environment!(branch: "release/2026.11", image: digest)
+        }.to raise_error(RuntimeError, /digest/)
+      end
+    end
+
+    it "rejects legacy maps even when the runner also lacks metadata" do
+      expect {
+        described_class.build([]).check_environment!(branch: nil, image: nil)
+      }.to raise_error(RuntimeError, /branch/)
+    end
+  end
+
   let(:site_settings) { <<~YAML }
     posting:
       max_post_length:
@@ -759,14 +795,58 @@ RSpec.describe TestImpact::Job do
     ]
   end
 
-  def run(name, specs: self.specs, unmapped: [], recorded: self.specs)
+  def run(name, specs: self.specs, unmapped: [], recorded: self.specs, available: [])
     selection = TestImpact::Map::Selection.new(specs:, unmapped:, untested: [])
     described_class.new(name).run(
       selection,
       recorded:,
+      available:,
       bundled: %w[chat poll],
       exists: ->(path) { path != "spec/deleted_spec.rb" },
     )
+  end
+
+  it "includes unseen tests in their own jobs after external checkouts" do
+    new_files = {
+      "backend/core" => "spec/models/new_spec.rb",
+      "backend/plugins" => "plugins/external/spec/model_spec.rb",
+      "frontend/core" => "frontend/discourse/tests/unit/new-test.gts",
+      "frontend/plugins" => "plugins/new/test/javascripts/new-test.ts",
+      "frontend/themes" => "tmp/themes/new/test/unit/new-test.gjs",
+      "system/themes" => "themes/new/spec/system/new_spec.rb",
+      "system/official-plugins" => "plugins/external/spec/system/new_spec.rb",
+      "system/chat" => "plugins/chat/spec/system/new_spec.rb",
+      "system/core-plugins" => "plugins/poll/spec/system/new_spec.rb",
+      "system/core" => "spec/system/new_spec.rb",
+    }
+    Dir.mktmpdir do |root|
+      (new_files.values + specs).each do |file|
+        path = File.join(root, file)
+        FileUtils.mkdir_p(File.dirname(path))
+        FileUtils.touch(path)
+      end
+      new_files.each do |name, file|
+        available = described_class.new(name).test_files(root)
+        expect(run(name, specs: [], available:).last).to eq([file]), name
+      end
+    end
+  end
+
+  it "deduplicates changed files and ignores removed files" do
+    added = "spec/new_spec.rb"
+    expect(
+      run(
+        "backend/core",
+        specs: [added],
+        available: [added, "spec/deleted_spec.rb"],
+        recorded: specs.take(1),
+      ).last,
+    ).to eq([added])
+  end
+
+  it "applies the filter budget after adding unseen files" do
+    available = 200.times.map { |index| "frontend/discourse/tests/unit/component-#{index}-test.js" }
+    expect(run("frontend/core", specs: [], available:).first).to eq("full")
   end
 
   it "gives each job the selected files it runs" do
