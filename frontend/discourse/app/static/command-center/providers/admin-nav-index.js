@@ -491,6 +491,37 @@ export function buildAdminNavIndex(context) {
   return result;
 }
 
+// Pages for links outside today's nav map, e.g. the new navigation's Other
+// section.
+export function formatAdminLinkPages(links, context, sectionLabel) {
+  return links.flatMap((link) => {
+    const url = resolveLinkUrl(link, context.router, link.fallbackRouteModels);
+    const label = resolveLabel(link);
+    if (!url || !label) {
+      return [];
+    }
+
+    const description = resolveDescription(link.description);
+    return {
+      id: `admin:page:${link.name || url}`,
+      label,
+      subtitle: description || i18n("command_center.subtitles.admin_page"),
+      icon: link.icon || "wrench",
+      url,
+      group: "admin",
+      modes: ["default", "admin"],
+      keywords: [
+        ...resolveLinkKeywords(link.keywords),
+        label,
+        sectionLabel,
+        url,
+        description,
+        "admin",
+      ].filter(Boolean),
+    };
+  });
+}
+
 export function formatAdminReportItem(report) {
   const description = stripHtml(report.description);
 

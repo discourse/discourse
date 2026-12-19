@@ -1,6 +1,9 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import { resetAdminFeatures } from "discourse/lib/admin-ia-plugin-features";
+import {
+  addAdminFeature,
+  resetAdminFeatures,
+} from "discourse/lib/admin-ia-plugin-features";
 import PreloadStore from "discourse/lib/preload-store";
 import {
   addAdminSidebarSectionLink,
@@ -150,6 +153,71 @@ module(
           "admin:feature:recent_changes"
         )?.url,
         "/admin/recent-changes"
+      );
+    });
+
+    function addOtherPages() {
+      addAdminFeature({
+        section: "nowhere",
+        item: { id: "mine", name: "Unplaced thing", icon: "plug" },
+        tabs: [{ id: "page", href: "/admin/plugins/mine" }],
+      });
+      addAdminSidebarSectionLink("root", {
+        name: "rooted",
+        href: "/admin/rooted",
+        text: "Rooted thing",
+        moderator: true,
+      });
+    }
+
+    const urls = (items, url) => items.filter((item) => item.url === url);
+
+    test("on: lists the sidebar's Other pages once", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+      addOtherPages();
+
+      const unplaced = await search(this.owner, "unplaced thing");
+      const rooted = await search(this.owner, "rooted thing");
+
+      assert.strictEqual(
+        find(unplaced, "admin:page:admin_ia_feature_mine")?.url,
+        "/admin/plugins/mine",
+        "a plugin feature whose section doesn't exist"
+      );
+      assert.strictEqual(
+        urls(rooted, "/admin/rooted").length,
+        1,
+        "a link a plugin adds to the root, once"
+      );
+    });
+
+    test("on: moderators' Other pages are the plugin links only", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+      updateCurrentUser({ id: 2, admin: false, moderator: true });
+      addOtherPages();
+
+      assert.deepEqual(
+        urls(await search(this.owner, "unplaced thing"), "/admin/plugins/mine"),
+        []
+      );
+      assert.strictEqual(
+        urls(await search(this.owner, "rooted thing"), "/admin/rooted").length,
+        1
+      );
+    });
+
+    test("off: no Other pages", async function (assert) {
+      this.siteSettings.admin_new_navigation = false;
+      addOtherPages();
+
+      assert.deepEqual(
+        urls(await search(this.owner, "unplaced thing"), "/admin/plugins/mine"),
+        []
+      );
+      assert.strictEqual(
+        urls(await search(this.owner, "rooted thing"), "/admin/rooted").length,
+        1,
+        "today's page"
       );
     });
 

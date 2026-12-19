@@ -1,10 +1,13 @@
 import { waitForPromise } from "@ember/test-waiters";
 import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import { ajax } from "discourse/lib/ajax";
+import { otherSection } from "discourse/lib/sidebar/admin-new-navigation";
+import { getAdditionalAdminSidebarSectionLinks } from "discourse/lib/sidebar/admin-sidebar";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import {
   buildAdminNavIndex,
   formatAdminAllSettingsItem,
+  formatAdminLinkPages,
   formatAdminReportItem,
   formatAdminSettingItem,
   formatAdminThemeOrComponentItem,
@@ -219,8 +222,21 @@ function withHome(pages) {
   );
 }
 
-// Feature pages first; today's pages stay listed (as in the sidebar) unless a
-// feature tab already opens them.
+// The sidebar's Other section: plugin features no section takes (admins) and
+// the links plugins add to the root.
+function otherPages(context) {
+  const moderator = !context.currentUser.admin;
+  const extraLinks = (
+    getAdditionalAdminSidebarSectionLinks().root ?? []
+  ).filter((link) => !moderator || link.moderator);
+  const section = otherSection({ extraLinks, moderator });
+  return section
+    ? formatAdminLinkPages(section.links, context, section.text)
+    : [];
+}
+
+// Feature pages and Other first; today's pages stay listed (as in the sidebar)
+// unless one of those already opens them.
 function adminPages(context) {
   const todaysPages = buildAdminNavIndex(context).pages;
   if (!newNavigation(context)) {
@@ -236,10 +252,11 @@ function adminPages(context) {
     return cached.pages;
   }
 
-  const featureUrls = new Set(index.pages.map((page) => page.url));
+  const listed = [...index.pages, ...otherPages(context)];
+  const listedUrls = new Set(listed.map((page) => page.url));
   const pages = [
-    ...index.pages,
-    ...withHome(todaysPages).filter((page) => !featureUrls.has(page.url)),
+    ...listed,
+    ...withHome(todaysPages).filter((page) => !listedUrls.has(page.url)),
   ];
   context.sessionCache?.set("adminFeaturePages", { index, pages });
   return pages;
