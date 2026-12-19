@@ -87,6 +87,95 @@ RSpec.describe Admin::FeatureSummariesController do
     end
   end
 
+  describe "MCP server" do
+    before { SiteSetting.admin_new_navigation = true }
+
+    def clients_count = summary(admin, "mcp-server").dig("numbers", 1, "items", 0, "value")
+
+    def client_step
+      summary(admin, "mcp-server")["checklist"].find do
+        _1["label"] == I18n.t("mcp.admin.client_registered")
+      end
+    end
+
+    it "shows the endpoint, numbers and setup steps linking to their tabs" do
+      SiteSetting.mcp_server_enabled = false
+
+      body = summary(admin, "mcp-server")
+
+      expect(body).not_to have_key("status")
+      expect(body["facts"].first).to include("value" => DiscourseMcp.resource_url, "copy" => true)
+      expect(body["numbers"].map { _1["items"].size }).to eq([4, 4])
+      expect(body["checklist"].pluck("label", "complete", "url")).to contain_exactly(
+        [I18n.t("mcp.admin.site_enabled"), false, "/admin/features/developers/mcp-server/settings"],
+        [
+          I18n.t("mcp.admin.primitives_enabled"),
+          false,
+          "/admin/features/developers/mcp-server/capabilities",
+        ],
+        [
+          I18n.t("mcp.admin.client_registered"),
+          false,
+          "/admin/features/developers/mcp-server/oauth-clients",
+        ],
+      )
+      expect(clients_count).to eq(0)
+    end
+
+    it "says the server is available when it is on" do
+      SiteSetting.mcp_server_enabled = true
+
+      expect(summary(admin, "mcp-server")["status"]).to eq(
+        "state" => "on",
+        "label" => I18n.t("admin_feature_summaries.mcp_server.status.available"),
+      )
+    end
+
+    it "counts dynamically registered clients only after authorization or admin management" do
+      register = ->(name) do
+        registration =
+          DiscourseMcp::OAuth::ClientRegistration.register!(
+            "client_name" => name,
+            "redirect_uris" => ["https://agent.example.com/callback"],
+          )
+        McpOauthClient.find_by!(client_id: registration[:client_id])
+      end
+      register.("Abandoned")
+
+      expect(clients_count).to eq(0)
+      expect(client_step["complete"]).to eq(false)
+
+      McpOauthAuthorization.create!(
+        user: admin,
+        client: register.("Authorized"),
+        resource: DiscourseMcp.resource_url,
+        consented_at: Time.zone.now,
+        status: "active",
+      )
+      register.("Managed").update_registration!(name: "Admin managed")
+
+      expect(clients_count).to eq(2)
+      expect(client_step["complete"]).to eq(true)
+
+      SiteSetting.mcp_oauth_dynamic_client_registration = false
+
+      expect(clients_count).to eq(0)
+    end
+
+    it "is for admins only" do
+      expect(summary(moderator, "mcp-server")).to eq(404)
+      expect(AdminFeatureSummaries.moderator_features).not_to include("mcp-server")
+    end
+
+    it "is not found for anyone when the new admin navigation is off" do
+      SiteSetting.admin_new_navigation = false
+
+      [admin, moderator, user, nil].each do |viewer|
+        expect(summary(viewer, "mcp-server")).to eq(404)
+      end
+    end
+  end
+
   describe "Backups" do
     before { SiteSetting.admin_new_navigation = true }
 
