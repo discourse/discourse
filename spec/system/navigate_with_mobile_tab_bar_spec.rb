@@ -32,9 +32,9 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_current_path("/admin/menu")
     expect(tab_bar).to have_active_tab("admin")
 
-    find("#{admin_page} .sidebar-section-link", text: "Reports").click
+    find("#{admin_page} .sidebar-section-link", text: "Appearance").click
 
-    expect(page).to have_current_path(%r{\A/admin/features/analytics/reports})
+    expect(page).to have_current_path("/admin/features/appearance")
 
     tab_bar.click_tab("main")
 
@@ -42,7 +42,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
 
     tab_bar.click_tab("admin")
 
-    expect(page).to have_current_path(%r{\A/admin/features/analytics/reports})
+    expect(page).to have_current_path("/admin/features/appearance")
 
     tab_bar.click_tab("admin")
 
