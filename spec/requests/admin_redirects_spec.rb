@@ -136,6 +136,8 @@ RSpec.describe "Old admin URLs" do
           "/admin/problem-checks" => "/admin/features/advanced/problem-checks/checks",
           "/admin/config/login-and-authentication/discourse-id" =>
             "/admin/features/login-and-authentication/discourse-id/settings",
+          "/admin/groups?filter=disc&type=automatic" =>
+            "/admin/features/members/groups/all-groups?filter=disc&type=automatic",
           "/admin/customize/colors" => "/admin/features/appearance/branding/color-palettes",
           "/admin/users" => "/admin/features/members/users/all-users",
           "/admin/users/list/active" => "/admin/features/members/users/all-users",
@@ -221,8 +223,6 @@ RSpec.describe "Old admin URLs" do
         [
           # The watched words tab opens today's page.
           "/admin/customize/watched_words/action/block",
-          # The Groups tab opens today's groups page.
-          "/admin/groups",
         ].each do |path|
           expect(AdminRedirects.target_for(path)).to be_present
           get path
@@ -302,6 +302,7 @@ RSpec.describe "Old admin URLs" do
         /admin/whats-new
         /admin/problem-checks
         /admin/config/login-and-authentication/discourse-id
+        /admin/groups
         /admin/config/upcoming-changes
         /admin/logs/search_logs
       ].each do |path|

@@ -217,6 +217,8 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
       "/admin/problem-checks": "/admin/features/advanced/problem-checks/checks",
       "/admin/config/login-and-authentication/discourse-id":
         "/admin/features/login-and-authentication/discourse-id/settings",
+      "/admin/groups?filter=disc&type=automatic":
+        "/admin/features/members/groups/all-groups?filter=disc&type=automatic",
       "/admin/logs/search_logs?period=weekly&searchType=header":
         "/admin/features/moderation/logs-and-screening/search-logs?period=weekly&searchType=header",
       "/admin/config/upcoming-changes?changeNamesFilter=enable_new_editor":
@@ -334,8 +336,6 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
   });
 
   test("leaves other old URLs to today's routes", function (assert) {
-    // The tab opens today's page.
-    assert.strictEqual(adminPageRedirectTarget("/admin/groups", admin), null);
     // A detail page under a tab.
     assert.strictEqual(
       adminPageRedirectTarget("/admin/users/1/sam", admin),

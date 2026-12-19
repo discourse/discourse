@@ -129,6 +129,7 @@ module AdminRedirects
     "email-settings/server" => [],
     "email-settings/templates" => [],
     "emoji-and-reactions/emoji" => [],
+    "groups/all-groups" => %w[asc filter order type username],
     "localization/site-texts" => %w[
       locale
       onlySelectedLocale

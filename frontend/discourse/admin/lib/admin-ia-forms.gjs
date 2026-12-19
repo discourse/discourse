@@ -11,6 +11,7 @@ import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature
 import AdminFeatureEmoji from "discourse/admin/components/admin-feature-emoji";
 import AdminFeatureFlags from "discourse/admin/components/admin-feature-flags";
 import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
+import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
 import AdminFeatureMcp from "discourse/admin/components/admin-feature-mcp";
 import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
 import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
@@ -131,6 +132,11 @@ const ADMIN_IA_FORMS = {
   "mcp-server/authorizations": {
     component: AdminFeatureMcp,
     embedsPage: true,
+  },
+  "groups/all-groups": {
+    component: AdminFeatureGroups,
+    embedsPage: true,
+    queryParams: ["asc", "filter", "order", "type", "username"],
   },
   "mcp-server/activity": { component: AdminFeatureMcp, embedsPage: true },
   "moderation/flags": { component: AdminFeatureFlags, embedsPage: true },

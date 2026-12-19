@@ -118,7 +118,9 @@ RSpec.describe AdminRedirects do
         "/admin/features/appearance/branding/fonts",
       )
       expect(described_class.page_target_for("/admin/old/nothing")).to be_nil
-      expect(described_class.page_target_for("/admin/groups")).to be_nil
+      expect(
+        described_class.page_target_for("/admin/customize/watched_words/action/block"),
+      ).to be_nil
       expect(described_class.page_target_for("/admin/old-typed")).to be_nil
     end
 
@@ -128,6 +130,9 @@ RSpec.describe AdminRedirects do
       )
       expect(described_class.page_target_for("/admin/old-mcp")).to eq(
         "/admin/features/developers/mcp-server/overview",
+      )
+      expect(described_class.page_target_for("/admin/groups", "filter=x")).to eq(
+        "/admin/features/members/groups/all-groups?filter=x",
       )
     end
 
