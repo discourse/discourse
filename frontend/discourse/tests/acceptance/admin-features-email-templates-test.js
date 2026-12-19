@@ -119,11 +119,14 @@ acceptance(
       );
     });
 
-    test("today's URL still opens today's page", async function (assert) {
+    test("today's URL opens the page under the tab", async function (assert) {
       await visit(`/admin/email/templates/${TEMPLATE_ID}`);
 
-      assert.strictEqual(currentURL(), `/admin/email/templates/${TEMPLATE_ID}`);
-      assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+      assert.strictEqual(
+        currentURL(),
+        `/admin/features/site/email-settings/templates/${TEMPLATE_ID}`
+      );
+      assert.dom(".admin-detail-page__breadcrumbs").exists();
       assert.dom(".email-template__subject").exists();
     });
   }

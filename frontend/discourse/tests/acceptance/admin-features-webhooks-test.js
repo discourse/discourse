@@ -160,11 +160,14 @@ acceptance(
       );
     });
 
-    test("today's URLs still open today's pages", async function (assert) {
+    test("today's URLs open the pages under the tab", async function (assert) {
       await visit("/admin/api/web_hooks/1");
 
-      assert.strictEqual(currentURL(), "/admin/api/web_hooks/1");
-      assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+      assert.strictEqual(
+        currentURL(),
+        "/admin/features/developers/webhooks/settings/1"
+      );
+      assert.dom(".admin-detail-page__breadcrumbs").exists();
       assert.dom(".admin-webhooks__summary").exists();
     });
   }

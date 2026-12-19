@@ -166,10 +166,14 @@ acceptance(
       assert.dom(".new-form-template .form-templates__form").exists();
     });
 
-    test("today's URLs still open today's pages", async function (assert) {
+    test("today's URLs open the pages under the tab", async function (assert) {
       await visit("/admin/customize/form-templates/1");
 
-      assert.strictEqual(currentURL(), "/admin/customize/form-templates/1");
+      assert.strictEqual(
+        currentURL(),
+        "/admin/features/community/composer/form-templates/1"
+      );
+      assert.dom(".admin-detail-page__breadcrumbs").exists();
       assert.dom(".edit-form-template .form-templates__form").exists();
     });
   }

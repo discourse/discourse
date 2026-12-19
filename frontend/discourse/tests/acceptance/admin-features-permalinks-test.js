@@ -145,11 +145,14 @@ acceptance(
       assert.dom(".admin-permalink-form").exists();
     });
 
-    test("today's URLs still open today's pages", async function (assert) {
+    test("today's URLs open the pages under the tab", async function (assert) {
       await visit("/admin/config/permalinks/38");
 
-      assert.strictEqual(currentURL(), "/admin/config/permalinks/38");
-      assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+      assert.strictEqual(
+        currentURL(),
+        "/admin/features/site/tracking-and-seo/permalinks/38"
+      );
+      assert.dom(".admin-detail-page__breadcrumbs").exists();
       assert.dom(".admin-permalink-form").exists();
     });
   }

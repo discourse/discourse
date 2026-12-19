@@ -5,21 +5,23 @@ import {
   adminRedirectEntry,
   adminRedirectTarget,
 } from "discourse/admin/lib/admin-redirects";
-import { withoutPrefix } from "discourse/lib/get-url";
+import getURL, { withoutPrefix } from "discourse/lib/get-url";
 
-const TAB_PATH = /^\/admin\/features\/([^/]+)\/([^/]+)\/([^/]+)$/;
+const TAB_PATH = /^\/admin\/features\/([^/]+)\/([^/]+)\/([^/]+)(\/.+)?$/;
 const ALL_SETTINGS = "/admin/all-settings";
 
 // Where an old admin URL opens while the new navigation is on, as
 // AdminRedirects.page_target_for has it on the server: the feature tab the
-// map names, only while that tab shows its settings or a page in place, or
-// All settings for the site settings pages. Other tabs open today's page
-// (following them would bounce back), detail pages under tabs have no route
-// yet, a target whose query the tab doesn't read would lose the old page's
-// filter, and the admin search page waits for its own replacement. An old URL
-// another route captures (a dynamic segment) is left to that route the same
-// way: only a registered tab that shows in place is followed.
-export function adminPageRedirectTarget(url, user) {
+// map names, only while that tab shows its settings or a page in place, one
+// of that tab's detail pages the router serves, or All settings for the site
+// settings pages. Other tabs open today's page (following them would bounce
+// back), other detail pages under tabs have no route yet, a target whose
+// query the tab doesn't read would lose the old page's filter, and the admin
+// search page waits for its own replacement. An old URL another route
+// captures (a dynamic segment) is left to that route the same way: only a
+// registered tab that shows in place is followed. Without a `router`, detail
+// pages are left alone.
+export function adminPageRedirectTarget(url, user, router) {
   const entry = adminRedirectEntry(url.split("?")[0]);
   if (!entry) {
     return null;
@@ -29,7 +31,7 @@ export function adminPageRedirectTarget(url, user) {
   if (targetPath === ALL_SETTINGS) {
     return entry.from.startsWith("/admin/site_settings") ? target : null;
   }
-  const [, sectionId, itemId, tabId] = targetPath.match(TAB_PATH) ?? [];
+  const [, sectionId, itemId, tabId, detail] = targetPath.match(TAB_PATH) ?? [];
   if (!tabId) {
     return null;
   }
@@ -38,9 +40,17 @@ export function adminPageRedirectTarget(url, user) {
   if (!tab || !showsInPlace(item, tab)) {
     return null;
   }
+  if (detail && !servesDetail(router, tab, targetPath)) {
+    return null;
+  }
   const read = adminIaForm(item, tab)?.queryParams ?? [];
   const added = new URLSearchParams(entry.to.split("?")[1] ?? "").keys();
   return [...added].every((name) => read.includes(name)) ? target : null;
+}
+
+function servesDetail(router, tab, path) {
+  const routeName = router?.recognize(getURL(path))?.name;
+  return Boolean(routeName) && (tab.details ?? []).includes(routeName);
 }
 
 // The URL a transition opens: as visited, or built from a named transition's

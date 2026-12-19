@@ -90,11 +90,14 @@ acceptance(
       );
     });
 
-    test("today's URLs still open today's pages", async function (assert) {
+    test("today's URLs open the pages under the tab", async function (assert) {
       await visit("/admin/config/flags/new");
 
-      assert.strictEqual(currentURL(), "/admin/config/flags/new");
-      assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+      assert.strictEqual(
+        currentURL(),
+        "/admin/features/moderation/moderation/flags/new"
+      );
+      assert.dom(".admin-detail-page__breadcrumbs").exists();
       assert.dom(".admin-flag-form").exists();
     });
   }

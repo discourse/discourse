@@ -82,6 +82,19 @@ RSpec.describe AdminRedirects do
         { "from" => "/admin/groups", "to" => "/admin/features/members/groups/all-groups" },
         { "from" => "/admin/old-mcp", "to" => "/admin/features/developers/mcp-server/overview" },
         {
+          "from" => "/admin/old-mcp/:id",
+          "to" => "/admin/features/developers/mcp-server/overview/:id",
+        },
+        { "from" => "/admin/badges/:id", "to" => "/admin/features/members/badges/badges/:id" },
+        {
+          "from" => "/admin/old-forms/:id",
+          "to" => "/admin/features/community/composer/form-templates/:id",
+        },
+        {
+          "from" => "/admin/old-flows-list/:id",
+          "to" => "/admin/features/community/workflows/workflows/:id",
+        },
+        {
           "from" => "/admin/old-forms",
           "to" => "/admin/features/community/composer/form-templates",
         },
@@ -116,6 +129,20 @@ RSpec.describe AdminRedirects do
       expect(described_class.page_target_for("/admin/old-mcp")).to eq(
         "/admin/features/developers/mcp-server/overview",
       )
+    end
+
+    it "has targets for the detail pages served under such tabs" do
+      expect(described_class.page_target_for("/admin/badges/5")).to eq(
+        "/admin/features/members/badges/badges/5",
+      )
+      expect(described_class.page_target_for("/admin/old-forms/3")).to eq(
+        "/admin/features/community/composer/form-templates/3",
+      )
+      expect(described_class.page_target_for("/admin/old-mcp/3")).to be_nil
+      expect(described_class.page_target_for("/admin/old-flows-list/3")).to be_nil
+
+      SiteSetting.enable_form_templates = false
+      expect(described_class.page_target_for("/admin/old-forms/3")).to be_nil
     end
 
     it "has none for a tab hidden by its setting" do
@@ -174,6 +201,16 @@ RSpec.describe AdminRedirects do
       allow(Discourse).to receive(:plugins_sorted_by_name).and_return([plugin])
 
       expect(described_class.settings_page_tabs).to include("ai-helper/settings")
+    end
+  end
+
+  describe "DETAIL_PAGES" do
+    it "match the detail pages the app serves under feature tabs" do
+      map = File.read(Rails.root.join("frontend/discourse/admin/routes/admin-route-map.js"))
+
+      expect(described_class::DETAIL_PAGES).to match_array(
+        map.scan(%r{path: "(/features/[^"]+)"}).flatten.map { "/admin#{_1}" },
+      )
     end
   end
 

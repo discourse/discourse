@@ -93,11 +93,37 @@ RSpec.describe "Old admin URLs" do
         end
       end
 
-      it "keeps the form templates page while its tab is hidden" do
+      it "redirects today's detail pages to their pages under the tabs" do
+        {
+          "/admin/badges/5" => "/admin/features/members/badges/badges/5",
+          "/admin/badges/award/5" => "/admin/features/members/badges/badges/5/award",
+          "/admin/api/keys/new" => "/admin/features/developers/api-keys/api-keys/new",
+          "/admin/api/keys/3" => "/admin/features/developers/api-keys/api-keys/3",
+          "/admin/api/web_hooks/3/edit" => "/admin/features/developers/webhooks/settings/3/edit",
+          "/admin/config/flags/3" => "/admin/features/moderation/moderation/flags/3",
+          "/admin/config/permalinks/new" => "/admin/features/site/tracking-and-seo/permalinks/new",
+          "/admin/config/user-fields/4/edit" =>
+            "/admin/features/members/user-fields/user-fields/4/edit",
+          "/admin/customize/form-templates/3/translations" =>
+            "/admin/features/community/composer/form-templates/3/translations",
+          "/admin/config/emoji/import" =>
+            "/admin/features/community/emoji-and-reactions/emoji/import",
+          "/admin/email/templates/user_notifications.signup" =>
+            "/admin/features/site/email-settings/templates/user_notifications.signup",
+        }.each do |path, target|
+          get path
+          expect(response.status).to eq(301), path
+          expect(response.location).to eq(target)
+        end
+      end
+
+      it "keeps the form templates pages while their tab is hidden" do
         SiteSetting.enable_form_templates = false
 
         get "/admin/customize/form-templates"
+        expect(response.status).to eq(200)
 
+        get "/admin/customize/form-templates/new"
         expect(response.status).to eq(200)
       end
 
@@ -109,6 +135,9 @@ RSpec.describe "Old admin URLs" do
           "/admin/groups",
           # Detail pages under tabs are not served yet.
           "/admin/users/#{admin.id}/#{admin.username}",
+          "/admin/config/colors/1",
+          # The MCP server's Access tab opens today's page.
+          "/admin/config/mcp/access/new",
         ].each do |path|
           expect(AdminRedirects.target_for(path)).to be_present
           get path
@@ -164,7 +193,14 @@ RSpec.describe "Old admin URLs" do
       get "/admin/config/category-management/support"
       expect(response.status).to eq(200)
 
-      %w[/admin/reports /admin/badges /admin/api/keys /admin/config/mcp].each do |path|
+      %w[
+        /admin/reports
+        /admin/badges
+        /admin/badges/5
+        /admin/api/keys
+        /admin/api/keys/new
+        /admin/config/mcp
+      ].each do |path|
         get path
         expect(response.status).to eq(200), path
       end

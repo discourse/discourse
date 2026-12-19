@@ -39,7 +39,8 @@ export default class AdminRoute extends DiscourseRoute {
       return;
     }
     const url = transitionUrl(this.router, transition);
-    const target = url && adminPageRedirectTarget(url, this.currentUser);
+    const target =
+      url && adminPageRedirectTarget(url, this.currentUser, this.router);
     if (target) {
       this.router.transitionTo(target);
     }

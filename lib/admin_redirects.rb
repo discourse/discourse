@@ -130,16 +130,41 @@ module AdminRedirects
     "webhooks/settings" => [],
   }.freeze
 
+  # The detail pages (new, edit) the app serves under feature tabs, as its
+  # admin route map has them; a spec checks they match.
+  DETAIL_PAGES = %w[
+    /admin/features/community/composer/form-templates/new
+    /admin/features/community/composer/form-templates/:id
+    /admin/features/community/composer/form-templates/:id/translations
+    /admin/features/members/user-fields/user-fields/new
+    /admin/features/members/user-fields/user-fields/:id/edit
+    /admin/features/site/tracking-and-seo/permalinks/new
+    /admin/features/site/tracking-and-seo/permalinks/:permalink_id
+    /admin/features/moderation/moderation/flags/new
+    /admin/features/moderation/moderation/flags/:flag_id
+    /admin/features/members/badges/badges/:badge_id
+    /admin/features/members/badges/badges/:badge_id/award
+    /admin/features/developers/api-keys/api-keys/new
+    /admin/features/developers/api-keys/api-keys/:api_key_id
+    /admin/features/developers/webhooks/settings/new
+    /admin/features/developers/webhooks/settings/:web_hook_id
+    /admin/features/developers/webhooks/settings/:web_hook_id/edit
+    /admin/features/community/emoji-and-reactions/emoji/new
+    /admin/features/community/emoji-and-reactions/emoji/import
+    /admin/features/site/email-settings/templates/:id
+  ].freeze
+
   # Tabs that exist only while a setting is on, as in the app's registry.
   TAB_SETTINGS = { "composer/form-templates" => :enable_form_templates }.freeze
 
   # The new page an old URL now opens, only while that page is the old page's
-  # home: a feature tab that shows its settings or a page in place, or All
-  # settings for the site settings pages. Other feature tabs open today's
-  # page, which a redirect would bounce straight back to; detail pages under
-  # tabs are not served yet, and a target whose query the tab doesn't read
-  # (`?list=`) would lose the old page's filter. The admin search page waits
-  # for its own replacement.
+  # home: a feature tab that shows its settings or a page in place, a detail
+  # page the app serves under such a tab, or All settings for the site
+  # settings pages. Other feature tabs open today's page, which a redirect
+  # would bounce straight back to; other detail pages under tabs are not
+  # served yet, and a target whose query the tab doesn't read (`?list=`)
+  # would lose the old page's filter. The admin search page waits for its own
+  # replacement.
   def self.page_target_for(path, query_string = nil)
     entry, params = entry_for(path)
     return if !entry
@@ -158,16 +183,27 @@ module AdminRedirects
   end
 
   def self.renders_in_place?(path)
-    key = tab_key(path)
+    return false if tab_path(path) != path && !detail_page?(path)
+    key = tab_key(tab_path(path))
     return false if !key
     return false if TAB_SETTINGS[key] && !SiteSetting.public_send(TAB_SETTINGS[key])
     return true if PAGE_TABS.key?(key) || plugin_overview_tabs.include?(key)
     SiteSetting.admin_tab_settings.key?(key) && !settings_page_tabs.include?(key)
   end
 
+  def self.detail_page?(path)
+    segments = path.split("/")
+    DETAIL_PAGES.any? { match(_1.split("/"), segments) }
+  end
+
   def self.reads_query?(path, to)
     added = Rack::Utils.parse_query(to.split("?", 2).second).keys
-    (added - PAGE_TABS.fetch(tab_key(path), [])).empty?
+    (added - PAGE_TABS.fetch(tab_key(tab_path(path)), [])).empty?
+  end
+
+  # The feature tab a page lives under: the page's path to its tab segment.
+  def self.tab_path(path)
+    path.split("/").first(6).join("/")
   end
 
   # Plugin tabs whose own page edits their settings, so they open it instead.

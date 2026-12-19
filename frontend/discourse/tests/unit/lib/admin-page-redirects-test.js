@@ -85,6 +85,34 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
     );
   });
 
+  test("follows the map to a detail page the router serves under the tab", function (assert) {
+    const routes = {
+      "/admin/features/members/badges/badges/5": "adminBadge",
+      "/admin/features/developers/api-keys/api-keys/new": "adminApiKeyNew",
+      "/admin/features/appearance/branding/color-palettes/1": "unknown",
+    };
+    const router = { recognize: (url) => ({ name: routes[url] }) };
+
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/badges/5", admin, router),
+      "/admin/features/members/badges/badges/5"
+    );
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/api/keys/new", admin, router),
+      "/admin/features/developers/api-keys/api-keys/new"
+    );
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/config/colors/1", admin, router),
+      null,
+      "a detail page not served yet"
+    );
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/badges/5", admin),
+      null,
+      "without a router"
+    );
+  });
+
   test("leaves the form templates page while its tab is hidden", function (assert) {
     this.owner.lookup("service:site-settings").enable_form_templates = false;
 

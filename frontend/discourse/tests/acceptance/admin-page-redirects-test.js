@@ -52,6 +52,17 @@ acceptance("Admin - old page URLs, new navigation on", function (needs) {
     assert.strictEqual(currentURL(), "/admin/features/members/badges/badges");
   });
 
+  test("an old detail URL opens its page under the tab", async function (assert) {
+    await visit("/admin/badges/2");
+
+    assert.strictEqual(currentURL(), "/admin/features/members/badges/badges/2");
+
+    await visit("/admin/config/logo");
+    await transitionTo("adminBadges.show", 2);
+
+    assert.strictEqual(currentURL(), "/admin/features/members/badges/badges/2");
+  });
+
   test("an in-app transition to an old page follows the map", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
     await transitionTo("adminConfig.fonts");
@@ -118,5 +129,9 @@ acceptance("Admin - old page URLs, new navigation off", function (needs) {
 
     assert.strictEqual(currentURL(), "/admin/badges");
     assert.dom(".admin-feature-tab").doesNotExist();
+
+    await visit("/admin/badges/2");
+
+    assert.strictEqual(currentURL(), "/admin/badges/2");
   });
 });

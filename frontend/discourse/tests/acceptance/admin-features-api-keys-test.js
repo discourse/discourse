@@ -143,11 +143,14 @@ acceptance(
       assert.dom(".admin-api_keys__filter").doesNotExist();
     });
 
-    test("today's URLs still open today's pages", async function (assert) {
+    test("today's URLs open the pages under the tab", async function (assert) {
       await visit("/admin/api/keys/3");
 
-      assert.strictEqual(currentURL(), "/admin/api/keys/3");
-      assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+      assert.strictEqual(
+        currentURL(),
+        "/admin/features/developers/api-keys/api-keys/3"
+      );
+      assert.dom(".admin-detail-page__breadcrumbs").exists();
       assert.dom(".api-key-show").exists();
     });
   }

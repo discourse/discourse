@@ -144,11 +144,14 @@ acceptance(
       assert.dom(".user-field .user-field-name").exists();
     });
 
-    test("today's URLs still open today's pages", async function (assert) {
+    test("today's URLs open the pages under the tab", async function (assert) {
       await visit("/admin/config/user-fields/1/edit");
 
-      assert.strictEqual(currentURL(), "/admin/config/user-fields/1/edit");
-      assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+      assert.strictEqual(
+        currentURL(),
+        "/admin/features/members/user-fields/user-fields/1/edit"
+      );
+      assert.dom(".admin-detail-page__breadcrumbs").exists();
       assert.dom(".user-field .user-field-name").exists();
     });
   }

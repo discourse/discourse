@@ -135,11 +135,14 @@ acceptance(
       );
     });
 
-    test("today's URLs still open today's pages", async function (assert) {
+    test("today's URLs open the pages under the tab", async function (assert) {
       await visit("/admin/config/emoji/new");
 
-      assert.strictEqual(currentURL(), "/admin/config/emoji/new");
-      assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+      assert.strictEqual(
+        currentURL(),
+        "/admin/features/community/emoji-and-reactions/emoji/new"
+      );
+      assert.dom(".admin-detail-page__breadcrumbs").exists();
       assert.dom(".admin-emoji-form").exists();
     });
   }
