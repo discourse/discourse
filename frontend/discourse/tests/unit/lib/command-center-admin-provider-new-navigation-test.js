@@ -20,6 +20,7 @@ import {
   logIn,
   updateCurrentUser,
 } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 module(
   "Unit | Lib | command-center-admin-provider | new navigation",
@@ -142,6 +143,38 @@ module(
           "admin:feature:all_settings"
         )?.url,
         "/admin/all-settings"
+      );
+    });
+
+    test("on: /admin is Home, and the dashboard is its feature", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+
+      const home = find(
+        await search(this.owner, "home"),
+        "admin:page:admin_home"
+      );
+      const dashboard = find(
+        await search(this.owner, "dashboard"),
+        "admin:feature:analytics/dashboard"
+      );
+
+      assert.strictEqual(home?.url, "/admin");
+      assert.strictEqual(home?.label, i18n("admin.new_navigation.home.title"));
+      assert.strictEqual(dashboard?.url, "/admin/features/analytics/dashboard");
+    });
+
+    test("off: /admin is the dashboard", async function (assert) {
+      this.siteSettings.admin_new_navigation = false;
+
+      const dashboard = find(
+        await search(this.owner, "dashboard"),
+        "admin:page:admin_home"
+      );
+
+      assert.strictEqual(dashboard?.url, "/admin");
+      assert.strictEqual(
+        dashboard?.label,
+        i18n("admin.config.dashboard.title")
       );
     });
 
