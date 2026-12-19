@@ -10,15 +10,22 @@ import I18n, { i18n } from "discourse-i18n";
 
 const PREFIX = "admin.dashboard.sections.system";
 
+function featureUrl(itemId, fallback) {
+  const section = adminIaSections().find((s) =>
+    s.items.some((item) => item.id === itemId && !item.shortcut)
+  );
+  return getUrl(section ? `/admin/features/${section.id}/${itemId}` : fallback);
+}
+
 export default class DashboardSystem extends Component {
   // Updates owns the version and What's new (OV3, PM 420271 post 116).
   get updatesUrl() {
-    const section = adminIaSections().find((s) =>
-      s.items.some((item) => item.id === "updates" && !item.shortcut)
-    );
-    return getUrl(
-      section ? `/admin/features/${section.id}/updates` : "/admin/whats-new"
-    );
+    return featureUrl("updates", "/admin/whats-new");
+  }
+
+  // Backups' Overview owns the details of the backup store (OV-2).
+  get backupsUrl() {
+    return featureUrl("backups", "/admin/backups");
   }
 
   get backups() {
@@ -199,7 +206,7 @@ export default class DashboardSystem extends Component {
                       }}</span>
                   </div>
                 {{/if}}
-                <a class="db-system__link" href={{getUrl "/admin/backups"}}>
+                <a class="db-system__link" href={{this.backupsUrl}}>
                   {{i18n "admin.dashboard.sections.system.manage_backups"}}
                 </a>
               </div>

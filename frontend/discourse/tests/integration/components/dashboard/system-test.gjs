@@ -37,6 +37,13 @@ module("Integration | Component | Dashboard | System", function (hooks) {
     assert
       .dom(".db-system__block.--storage .db-bar-fill")
       .hasAttribute("style", /width:\s*100(?:\.0)?%/, "fills the storage bar");
+    assert
+      .dom(".db-system__block.--storage .db-system__link")
+      .hasAttribute(
+        "href",
+        "/admin/features/advanced/backups",
+        "Backups' Overview has the details"
+      );
   });
 
   // parity: dashboard.system.whats-new-link
