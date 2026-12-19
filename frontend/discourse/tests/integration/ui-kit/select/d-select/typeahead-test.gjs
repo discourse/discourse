@@ -1129,7 +1129,10 @@ module(
       assert
         .dom(".kt")
         .hasAttribute("role", "button")
-        .hasAria("haspopup", "dialog", "it opens a dialog")
+        .doesNotHaveAria(
+          "haspopup",
+          "it names no pop-up type, so its expanded state is reported"
+        )
         .hasAria("expanded", "false")
         .hasAria("label", "Fruit, Banana")
         .hasAttribute("tabindex", "0", "it is a tab stop");

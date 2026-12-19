@@ -204,10 +204,9 @@ module(
       assert
         .dom(".d-select__trigger")
         .hasAttribute("role", "button", "the trigger is a disclosure button")
-        .hasAttribute(
+        .doesNotHaveAttribute(
           "aria-haspopup",
-          "dialog",
-          "haspopup names the popup container, which is a dialog holding the filter and the list"
+          "the trigger names no pop-up type, so its expanded state is reported"
         )
         .hasAttribute("tabindex", "0", "the trigger is focusable")
         .hasAttribute("aria-expanded", "false");
@@ -367,7 +366,7 @@ module(
       }
     });
 
-    // A panel with its own query input is the dialog its trigger's `aria-haspopup` promises.
+    // The trigger names no pop-up type, so the dialog role is what names the popup as it opens.
     test("a panel with a query input keeps its dialog role", async function (assert) {
       await render(<template><Host @variant="button" /></template>);
       await click(".d-select__trigger");
@@ -375,11 +374,7 @@ module(
       assert.dom("[role='listbox']").exists("the list is open");
       assert
         .dom(".d-select__content")
-        .hasAttribute(
-          "role",
-          "dialog",
-          "a searchable panel stays a dialog, matching aria-haspopup"
-        );
+        .hasAttribute("role", "dialog", "a searchable panel stays a dialog");
     });
   }
 );
