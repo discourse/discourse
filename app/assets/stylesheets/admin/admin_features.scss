@@ -94,32 +94,6 @@
     flex: 1;
   }
 
-  &__badge {
-    font-size: var(--font-down-2);
-    padding: 0.1em 0.5em;
-    border-radius: 1em;
-    background: var(--success-low);
-    color: var(--success);
-
-    &.--ai {
-      background: var(--tertiary-low);
-      color: var(--tertiary);
-    }
-
-    &.--soon {
-      background: var(--primary-very-low);
-      color: var(--primary-medium);
-    }
-
-    &.--moderator {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.25em;
-      background: var(--primary-very-low);
-      color: var(--primary-high);
-    }
-  }
-
   &__shortcut {
     color: var(--primary-medium);
   }

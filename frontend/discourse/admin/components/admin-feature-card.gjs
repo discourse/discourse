@@ -9,6 +9,7 @@ import {
 } from "discourse/admin/lib/admin-ia-destination";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import getURL from "discourse/lib/get-url";
+import DPill from "discourse/ui-kit/d-pill";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
@@ -104,19 +105,25 @@ export default class AdminFeatureCard extends Component {
           >{{@item.name}}</a>
         </h3>
         {{#if this.comingSoon}}
-          <span class="admin-feature-card__badge --soon">{{i18n
-              "admin.new_navigation.tab.coming_soon"
-            }}</span>
+          <DPill
+            class="admin-feature-card__badge --soon"
+            @label={{i18n "admin.new_navigation.tab.coming_soon"}}
+            @type="neutral"
+          />
         {{/if}}
         {{#if @item.isNew}}
-          <span class="admin-feature-card__badge">{{i18n
-              "admin.new_navigation.card.new"
-            }}</span>
+          <DPill
+            class="admin-feature-card__badge"
+            @label={{i18n "admin.new_navigation.card.new"}}
+            @type="success"
+          />
         {{/if}}
         {{#if (aiBadge @item @sectionId)}}
-          <span class="admin-feature-card__badge --ai">{{i18n
-              "admin.new_navigation.card.ai"
-            }}</span>
+          <DPill
+            class="admin-feature-card__badge --ai"
+            @label={{i18n "admin.new_navigation.card.ai"}}
+            @type="info"
+          />
         {{/if}}
         {{#unless @hideModeratorBadge}}
           <AdminFeatureModeratorBadge @item={{@item}} />
