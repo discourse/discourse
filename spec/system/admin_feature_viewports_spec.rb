@@ -32,9 +32,15 @@ RSpec.describe "Admin feature pages at three viewports" do
       "/admin/features/developers/mcp-server/access" => ".admin-mcp__access-row",
       "/admin/features/advanced/problem-checks/checks" => ".admin-problem-checks__items tbody tr",
       "/admin/all-settings" => ".admin-all-settings__group",
+      "/admin/features/site/about-your-site/general" =>
+        ".admin-config-area-about__general-settings-section",
     }.tap do |pages|
       # Core CI runs without plugins.
-      pages["/admin/plugins/discourse-ai/ai-llms"] = ".admin-feature-item" if defined?(DiscourseAi)
+      if defined?(DiscourseAi)
+        pages["/admin/plugins/discourse-ai/ai-llms"] = ".admin-feature-item"
+        pages["/admin/plugins/discourse-ai/ai-usage"] = ".ai-usage"
+      end
+      pages["/admin/plugins/chat/hooks"] = ".admin-feature-item" if defined?(Chat)
     end
   end
 
@@ -44,9 +50,18 @@ RSpec.describe "Admin feature pages at three viewports" do
       paths.filter_map do |path, selector|
         visit(path)
         expect(page).to have_css(selector)
-        path if page.evaluate_script(<<~JS)
-          document.documentElement.scrollWidth > document.documentElement.clientWidth
+        widest = page.evaluate_script(<<~JS)
+          (() => {
+            const limit = document.documentElement.clientWidth;
+            if (document.documentElement.scrollWidth <= limit) return null;
+            const leaves = [...document.querySelectorAll("body *")].filter(
+              (el) => !el.children.length && el.getBoundingClientRect().right > limit
+            );
+            const el = leaves[0];
+            return el ? `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}` : "?";
+          })()
         JS
+        "#{path} (#{widest})" if widest
       end
     end
   end

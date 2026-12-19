@@ -111,6 +111,11 @@
 }
 
 .admin-config-area-about {
+  // The cards share one form, whose items otherwise size to their content.
+  &__form > .admin-config-area-card {
+    align-self: stretch;
+  }
+
   &__locale-form {
     margin: 0;
     width: 100%;
