@@ -86,18 +86,17 @@ RSpec.describe Admin::AdminController do
     end
 
     it "serves feature pages to all staff, leaving what moderators can use to the app" do
-      %w[/admin/features /admin/features/members/users /admin/dashboard].each do |path|
+      %w[/admin/features /admin/features/members/users].each do |path|
         expect(status_for(admin, path)).to eq(200), path
         expect(status_for(moderator, path)).to eq(200), path
       end
     end
 
-    it "serves the app at /admin/dashboard while dashboard.json stays JSON" do
+    it "redirects /admin/dashboard to the dashboard feature while dashboard.json stays JSON" do
       sign_in(admin)
 
       get "/admin/dashboard"
-      expect(response.status).to eq(200)
-      expect(response.media_type).to eq("text/html")
+      expect(response).to redirect_permanently_to("/admin/features/analytics/dashboard/highlights")
 
       get "/admin/dashboard.json"
       expect(response.parsed_body).to be_a(Hash)

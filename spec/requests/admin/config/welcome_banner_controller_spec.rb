@@ -7,12 +7,18 @@ RSpec.describe Admin::Config::WelcomeBannerController do
 
   describe "#index" do
     # parity: welcome-banner.access.staff-shell
-    it "serves the welcome banner page shell to staff but not to users" do
-      { admin => 200, moderator => 200, user => 404 }.each do |viewer, status|
-        sign_in(viewer)
+    it "redirects staff from the old welcome banner page and hides it from users" do
+      [admin, moderator].each do |staff|
+        sign_in(staff)
         get "/admin/config/welcome-banner"
-        expect(response.status).to eq(status), viewer.username
+        expect(response).to redirect_permanently_to(
+          "/admin/features/appearance/welcome-banner/settings",
+        )
       end
+
+      sign_in(user)
+      get "/admin/config/welcome-banner"
+      expect(response.status).to eq(404)
     end
   end
 

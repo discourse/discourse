@@ -13,8 +13,13 @@ RSpec.describe "Admin advanced settings pages" do
     end
   end
 
-  def expect_admin_settings_page(path, filter)
-    expect_statuses(path, admin => 200, moderator => 200, user => 404)
+  def expect_admin_settings_page(path, target, filter)
+    [admin, moderator].each do |staff|
+      sign_in(staff)
+      get path
+      expect(response).to redirect_permanently_to(target)
+    end
+    expect_statuses(path, user => 404)
     expect_statuses(
       "/admin/config/site_settings.json?#{filter.to_query}",
       admin => 200,
@@ -23,32 +28,56 @@ RSpec.describe "Admin advanced settings pages" do
   end
 
   # parity: developer.access.admin-only
-  it "serves the developer settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/developer", categories: "developer")
+  it "redirects staff from the developer settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/developer",
+      "/admin/features/developers/developer/settings",
+      categories: "developer",
+    )
   end
 
   # parity: rate-limits.access.admin-only
-  it "serves the rate limit settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/rate-limits", categories: "rate_limits")
+  it "redirects staff from the rate limit settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/rate-limits",
+      "/admin/features/developers/rate-limits/settings",
+      categories: "rate_limits",
+    )
   end
 
   # parity: onebox.access.admin-only
-  it "serves the onebox settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/onebox", categories: "onebox")
+  it "redirects staff from the onebox settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/onebox",
+      "/admin/features/community/uploads-and-previews/onebox",
+      categories: "onebox",
+    )
   end
 
   # parity: files.access.admin-only
-  it "serves the files settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/files", categories: "files")
+  it "redirects staff from the files settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/files",
+      "/admin/features/community/uploads-and-previews/files",
+      categories: "files",
+    )
   end
 
   # parity: search-settings.access.admin-only
-  it "serves the search settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/search", categories: "search")
+  it "redirects staff from the search settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/search",
+      "/admin/features/site/search/settings",
+      categories: "search",
+    )
   end
 
   # parity: experimental.access.admin-only
-  it "serves the experimental settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/experimental", filter_area: "experimental")
+  it "redirects staff from the experimental settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/experimental",
+      "/admin/features/site/updates/experimental",
+      filter_area: "experimental",
+    )
   end
 end

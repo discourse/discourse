@@ -13,8 +13,17 @@ RSpec.describe "Admin community and security settings pages" do
     end
   end
 
-  def expect_admin_settings_page(path, filter)
-    expect_statuses(path, admin => 200, moderator => 200, user => 404)
+  def expect_staff_redirect(path, target)
+    [admin, moderator].each do |staff|
+      sign_in(staff)
+      get path
+      expect(response).to redirect_permanently_to(target)
+    end
+    expect_statuses(path, user => 404)
+  end
+
+  def expect_admin_settings_page(path, target, filter)
+    expect_staff_redirect(path, target)
     expect_statuses(
       "/admin/config/site_settings.json?#{filter.to_query}",
       admin => 200,
@@ -23,67 +32,109 @@ RSpec.describe "Admin community and security settings pages" do
   end
 
   # parity: user-defaults.access.admin-only
-  it "serves the user defaults settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/user-defaults", filter_area: "user_defaults")
+  it "redirects staff from the user defaults settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/user-defaults",
+      "/admin/features/site/user-defaults/settings",
+      filter_area: "user_defaults",
+    )
   end
 
   # parity: trust-levels.access.admin-only
-  it "serves the trust levels settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/trust-levels", filter_area: "trust_levels")
+  it "redirects staff from the trust levels settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/trust-levels",
+      "/admin/features/moderation/trust-levels/settings",
+      filter_area: "trust_levels",
+    )
   end
 
   # parity: group-permissions.access.admin-only
-  it "serves the group permissions settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/group-permissions", filter_area: "group_permissions")
+  it "redirects staff from the group permissions settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/group-permissions",
+      "/admin/features/members/groups/group-permissions",
+      filter_area: "group_permissions",
+    )
   end
 
   # parity: notifications.access.admin-only
-  it "serves the notifications settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/notifications", filter_area: "notifications")
+  it "redirects staff from the notifications settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/notifications",
+      "/admin/features/site/notifications/settings",
+      filter_area: "notifications",
+    )
   end
 
   # parity: localization.access.admin-only
-  it "serves the localization settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/localization", filter_area: "localization")
+  it "redirects staff from the localization settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/localization",
+      "/admin/features/site/localization/languages",
+      filter_area: "localization",
+    )
   end
 
   # parity: analytics.access.admin-only
-  it "serves the analytics settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/analytics-and-seo", filter_area: "analytics")
+  it "redirects staff from the analytics settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/analytics-and-seo",
+      "/admin/features/site/tracking-and-seo/analytics",
+      filter_area: "analytics",
+    )
   end
 
   # parity: site-admin.access.admin-only
-  it "serves the site admin settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/site-admin", filter_area: "site_admin")
+  it "redirects staff from the site admin settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/site-admin",
+      "/admin/features/site/about-your-site/site-admin",
+      filter_area: "site_admin",
+    )
   end
 
   # parity: legal.access.admin-only
-  it "serves the legal settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/legal", filter_area: "legal")
+  it "redirects staff from the legal settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/legal",
+      "/admin/features/site/about-your-site/legal",
+      filter_area: "legal",
+    )
   end
 
   # parity: content.access.admin-only
-  it "serves the content settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/content", filter_area: "categories_and_tags")
+  it "redirects staff from the content settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/content",
+      "/admin/features/spaces/discussion/categories",
+      filter_area: "categories_and_tags",
+    )
   end
 
   # parity: security.access.admin-only
-  it "serves the security settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/security", categories: "security")
+  it "redirects staff from the security settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/security",
+      "/admin/features/site/security/settings",
+      categories: "security",
+    )
   end
 
   # parity: spam.access.admin-only
-  it "serves the spam settings page to staff but lists its settings to admins only" do
-    expect_admin_settings_page("/admin/config/spam", categories: "spam")
+  it "redirects staff from the spam settings page but lists its settings to admins only" do
+    expect_admin_settings_page(
+      "/admin/config/spam",
+      "/admin/features/moderation/spam/settings",
+      categories: "spam",
+    )
   end
 
   # parity: category-management.access.admin-only
-  it "serves category management to staff but lists its categories to admins only" do
-    expect_statuses(
+  it "redirects staff from category management but lists its categories to admins only" do
+    expect_staff_redirect(
       "/admin/config/category-management",
-      admin => 200,
-      moderator => 200,
-      user => 404,
+      "/admin/features/spaces/discussion/categories",
     )
     expect_statuses(
       "/admin/config/category-management/categories.json",

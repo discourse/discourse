@@ -5,30 +5,35 @@ RSpec.describe "Admin login and authentication pages" do
   fab!(:moderator)
   fab!(:user)
 
-  let(:paths) do
-    %w[
-      /admin/config/login-and-authentication
-      /admin/config/login-and-authentication/authenticators
-      /admin/config/login-and-authentication/discourseconnect
-    ]
+  let(:targets) do
+    {
+      "/admin/config/login-and-authentication" =>
+        "/admin/features/login-and-authentication/sign-up-and-login/settings",
+      "/admin/config/login-and-authentication/authenticators" =>
+        "/admin/features/login-and-authentication/social-login/discord",
+      "/admin/config/login-and-authentication/discourseconnect" =>
+        "/admin/features/login-and-authentication/single-sign-on/discourseconnect",
+    }
   end
 
   def statuses
-    paths.map { |path| get(path) && response.status }
+    targets.keys.map { |path| get(path) && response.status }
   end
 
   # parity: login.access.page-shell
-  it "serves the page shell to staff and hides it from everyone else" do
+  it "redirects staff from the old pages and hides them from everyone else" do
     expect(statuses).to eq([404, 404, 404])
 
     sign_in(user)
     expect(statuses).to eq([404, 404, 404])
 
-    sign_in(moderator)
-    expect(statuses).to eq([200, 200, 200])
-
-    sign_in(admin)
-    expect(statuses).to eq([200, 200, 200])
+    [moderator, admin].each do |staff|
+      sign_in(staff)
+      targets.each do |path, target|
+        get path
+        expect(response).to redirect_permanently_to(target)
+      end
+    end
   end
 
   # parity: login.access.admin-only

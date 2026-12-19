@@ -8,14 +8,14 @@ RSpec.describe Admin::Config::LogoController do
 
   describe "#index" do
     # parity: logo.access.staff-shell
-    it "serves the logo page shell to staff but not to users" do
+    it "redirects staff from the old logo page and hides it from users" do
       sign_in(admin)
       get "/admin/config/logo"
-      expect(response.status).to eq(200)
+      expect(response).to redirect_permanently_to("/admin/features/appearance/branding/logo")
 
       sign_in(moderator)
       get "/admin/config/logo"
-      expect(response.status).to eq(200)
+      expect(response).to redirect_permanently_to("/admin/features/appearance/branding/logo")
 
       sign_in(user)
       get "/admin/config/logo"

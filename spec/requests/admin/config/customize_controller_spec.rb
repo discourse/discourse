@@ -7,12 +7,10 @@ RSpec.describe Admin::Config::CustomizeController do
 
   describe "access" do
     # parity: themes.access.admin-only
-    it "hides the themes and components pages and data from moderators" do
+    it "hides the themes and components data from moderators" do
       sign_in(Fabricate(:moderator))
 
       %w[
-        /admin/customize/themes
-        /admin/customize/components
         /admin/config/customize/themes.json
         /admin/config/customize/components.json
         /admin/config/customize/theme-site-settings.json
@@ -23,14 +21,15 @@ RSpec.describe Admin::Config::CustomizeController do
     end
 
     # parity: themes.access.admin
-    it "opens the themes, components and theme site settings pages for admins" do
-      %w[
-        /admin/customize/themes
-        /admin/customize/components
-        /admin/config/customize/theme-site-settings
-      ].each do |path|
+    it "redirects admins from the old themes, components and theme site settings pages" do
+      {
+        "/admin/customize/themes" => "/admin/features/appearance/themes-and-components/themes",
+        "/admin/customize/components" => "/admin/features/appearance/themes-and-components/themes",
+        "/admin/config/customize/theme-site-settings" =>
+          "/admin/features/appearance/themes-and-components/theme-site-settings",
+      }.each do |path, target|
         get path
-        expect(response.status).to eq(200), path
+        expect(response).to redirect_permanently_to(target)
       end
     end
   end

@@ -17,8 +17,11 @@ RSpec.describe Admin::BadgesController do
       end
 
       # parity: badges.access.admin
-      it "opens the badges pages" do
-        %w[/admin/badges /admin/badges/new /admin/badges/award/new].each do |path|
+      it "opens the badges pages, redirecting the old index" do
+        get "/admin/badges"
+        expect(response).to redirect_permanently_to("/admin/features/members/badges/badges")
+
+        %w[/admin/badges/new /admin/badges/award/new].each do |path|
           get path
           expect(response.status).to eq(200), path
         end
@@ -26,10 +29,10 @@ RSpec.describe Admin::BadgesController do
     end
 
     # parity: badges.access.moderator-404
-    it "hides the badges page from moderators with a 404 response" do
+    it "hides the badges pages from moderators with a 404 response" do
       sign_in(moderator)
 
-      get "/admin/badges"
+      get "/admin/badges/new"
       expect(response.status).to eq(404)
     end
 

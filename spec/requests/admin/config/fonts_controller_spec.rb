@@ -7,14 +7,14 @@ RSpec.describe Admin::Config::FontsController do
 
   describe "#index" do
     # parity: fonts.access.staff-shell
-    it "serves the fonts page shell to staff but not to users" do
+    it "redirects staff from the old fonts page and hides it from users" do
       sign_in(admin)
       get "/admin/config/fonts"
-      expect(response.status).to eq(200)
+      expect(response).to redirect_permanently_to("/admin/features/appearance/branding/fonts")
 
       sign_in(moderator)
       get "/admin/config/fonts"
-      expect(response.status).to eq(200)
+      expect(response).to redirect_permanently_to("/admin/features/appearance/branding/fonts")
 
       sign_in(user)
       get "/admin/config/fonts"

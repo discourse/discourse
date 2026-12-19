@@ -8,22 +8,22 @@ RSpec.describe Admin::GroupsController do
 
   describe "#index" do
     # parity: groups.access.admin
-    it "lets admins open the groups page and its settings" do
+    it "redirects admins from the old groups page and its settings" do
       sign_in(admin)
 
       get "/admin/groups"
-      expect(response.status).to eq(200)
+      expect(response).to redirect_permanently_to("/admin/features/members/groups/all-groups")
 
       get "/admin/groups/settings"
-      expect(response.status).to eq(200)
+      expect(response).to redirect_permanently_to("/admin/features/members/groups/settings")
     end
 
     # parity: groups.access.moderator
-    it "lets moderators open the groups page but not load its settings" do
+    it "redirects moderators from the old groups page but doesn't load its settings" do
       sign_in(moderator)
 
       get "/admin/groups"
-      expect(response.status).to eq(200)
+      expect(response).to redirect_permanently_to("/admin/features/members/groups/all-groups")
 
       get "/admin/config/site_settings.json", params: { categories: "groups" }
       expect(response.status).to eq(403)
