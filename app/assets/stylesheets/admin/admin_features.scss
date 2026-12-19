@@ -680,3 +680,9 @@
     color: var(--danger);
   }
 }
+
+// A feature's moderator pill sits after its title, at body size.
+.d-page-header__title .admin-feature-card__badge.--moderator {
+  font-size: var(--font-down-2-rem);
+  vertical-align: middle;
+}

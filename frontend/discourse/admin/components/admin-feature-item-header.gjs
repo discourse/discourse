@@ -24,7 +24,6 @@ const AdminFeatureItemHeader = <template>
     @descriptionLabel={{@item.description}}
     @hideTabs={{singlePage @item.tabs}}
     @shouldDisplay={{@shouldDisplay}}
-    @titleLabel={{@item.name}}
   >
     <:breadcrumbs>
       <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
@@ -32,11 +31,14 @@ const AdminFeatureItemHeader = <template>
         <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
       {{/each}}
     </:breadcrumbs>
+    <:title>
+      <span class="admin-feature-item__name">{{@item.name}}</span>
+      <AdminFeatureModeratorBadge @item={{@item}} />
+    </:title>
     <:actions as |actions|>
       {{#if @headerActionComponent}}
         <@headerActionComponent @actions={{actions}} />
       {{/if}}
-      <AdminFeatureModeratorBadge @item={{@item}} />
       <AdminFeatureFavorite @actions={{actions}} />
       <AdminFeatureToggle
         @name={{@item.name}}

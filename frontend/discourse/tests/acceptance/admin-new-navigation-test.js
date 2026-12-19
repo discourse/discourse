@@ -414,7 +414,12 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       "/admin/features/analytics/dashboard/highlights"
     );
     assert.dom(".d-page-header").exists({ count: 1 });
-    assert.dom(".d-page-header__title").hasText("Dashboard");
+    assert
+      .dom(".d-page-header__title .admin-feature-item__name")
+      .hasText("Dashboard");
+    assert
+      .dom(".d-page-header__title .admin-feature-card__badge.--moderator")
+      .exists("moderators use it too, said next to the title");
     assert
       .dom(".db-actions .db-date-range__trigger")
       .exists("the date range is the tab's action");
