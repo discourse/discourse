@@ -169,6 +169,7 @@ Discourse::Application.routes.draw do
       get "search" => "search#index"
       get "menu" => "admin#index"
       get "schema/:setting_name" => "admin#index"
+      get "features/registry" => "feature_pages#registry"
 
       get "plugins" => "plugins#index"
       get "plugins/:plugin_id" => "plugins#show"
