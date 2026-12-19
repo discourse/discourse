@@ -18,6 +18,21 @@ RSpec.describe "Admin AI features configuration" do
     sign_in(admin)
   end
 
+  it "opens a feature's editor from the AI page, in the feature's tabs" do
+    visit "/admin/features/ai"
+    find(".admin-feature-card[data-feature-id='summaries'] .admin-feature-card__link").click
+
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/summarization/edit")
+    expect(page).to have_css(".admin-feature-item[data-feature-id='summaries'] .ai-feature-editor")
+    expect(page).to have_css(".sidebar-section-link[data-link-name='admin_ia_section_ai'].active")
+
+    visit "/admin/features/site/search/ai-search"
+
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/search/edit")
+    expect(page).to have_css(".admin-feature-item[data-feature-id='search'] .ai-feature-editor")
+    expect(page).to have_css(".sidebar-section-link[data-link-name='admin_ia_section_site'].active")
+  end
+
   it "lets admins filter modules, see who can use topic summaries, and open summarization settings" do
     all_modules = DiscourseAi::Configuration::Module.all.select(&:visible?)
     configured_count = all_modules.count(&:enabled?)

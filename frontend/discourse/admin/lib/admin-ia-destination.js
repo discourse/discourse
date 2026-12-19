@@ -3,7 +3,12 @@
 // functionality today.
 import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
 
+// `settingsPage`: the tab's page is where its settings are edited (a plugin's
+// own editor), so the tab opens it instead of listing them.
 function rendersInPlace(item, tab) {
+  if (tab.settingsPage) {
+    return false;
+  }
   return tab.hasSettings || Boolean(adminIaForm(item, tab)?.embedsPage);
 }
 

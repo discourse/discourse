@@ -1,5 +1,6 @@
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
 import { tabSettings } from "discourse/admin/lib/admin-ia-registry";
 import DiscourseRoute from "discourse/routes/discourse";
 
@@ -102,9 +103,15 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
     }
   }
 
+  // A tab whose page is elsewhere (a link to its URL, a favorite) opens it.
   afterModel(model) {
     if (!model) {
       this.router.replaceWith("adminFeatures.item.index");
+    } else if (opensElsewhere(model.item, model.tab) && model.tab.route) {
+      this.router.replaceWith(
+        model.tab.route,
+        ...(model.tab.routeModels ?? [])
+      );
     }
   }
 }

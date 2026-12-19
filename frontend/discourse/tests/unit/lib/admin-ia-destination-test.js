@@ -34,4 +34,18 @@ module("Unit | Lib | admin-ia-destination", function () {
     assert.false(opensElsewhere(item, provider));
     assert.true(jumpsOut(item, other));
   });
+
+  test("a tab whose page edits its settings opens that page", function (assert) {
+    const item = { id: "summaries" };
+    const editor = {
+      id: "settings",
+      hasSettings: true,
+      settingsPage: true,
+      route: "adminPlugins.show.discourse-ai-features.edit",
+      routeModels: ["discourse-ai", "summarization"],
+    };
+
+    assert.true(opensElsewhere(item, editor));
+    assert.false(jumpsOut(item, editor), "no Manage button");
+  });
 });
