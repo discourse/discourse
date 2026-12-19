@@ -8179,7 +8179,7 @@ en:
             other: "%{count} settings"
         heat:
           title: "Topic heat thresholds"
-          description: "When view and like counts on topic lists get highlighted. Pick a level to set the thresholds below, or Custom to set them yourself."
+          description: "When view and like counts on topic lists get highlighted. Pick a level to set the topic heat settings in this list, or Custom to set them yourself."
           automatic: "Automatic (adjusts to your traffic)"
           quiet: "Quiet (small or new community)"
           average: "Average (most communities)"
