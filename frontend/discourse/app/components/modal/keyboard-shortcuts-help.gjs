@@ -86,8 +86,8 @@ function buildShortcut(
 }
 
 export default class KeyboardShortcutsHelp extends Component {
+  @service commandCenter;
   @service currentUser;
-  @service siteSettings;
 
   @tracked searchTerm = "";
 
@@ -114,8 +114,7 @@ export default class KeyboardShortcutsHelp extends Component {
           filter_sidebar: buildShortcut("application.filter_sidebar", {
             keys1: [META, "/"],
           }),
-          ...(this.siteSettings.enable_command_center &&
-          (this.currentUser || !this.siteSettings.login_required)
+          ...(this.commandCenter.enabled
             ? {
                 command_center: buildShortcut("application.command_center", {
                   keys1: [META, "k"],
