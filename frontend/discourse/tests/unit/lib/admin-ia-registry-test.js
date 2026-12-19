@@ -1,6 +1,7 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import {
+  advancedTabGroups,
   findAdminIaItem,
   findAdminIaPage,
   findAdminIaSection,
@@ -123,6 +124,25 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       { common: ["a", "b"], legacy: ["old"] },
       "in tab order, legacy kept apart"
     );
+    assert.deepEqual(
+      advancedTabGroups(item, advanced).map((g) => [g.nameKey, g.names]),
+      [
+        ["legal", ["a"]],
+        ["site-admin", ["b"]],
+      ],
+      "headed by the tabs they come from"
+    );
+    assert.strictEqual(advancedTabGroups(item, legal), null);
+  });
+
+  test("an Advanced tab whose settings all come from one tab has no headings", function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "about-your-site/site-admin": { advanced: ["b", "c"] },
+    });
+
+    const item = findAdminIaItem("site", "about-your-site");
+    const advanced = item.tabs.find((t) => t.advanced);
+    assert.strictEqual(advancedTabGroups(item, advanced), null);
   });
 
   test("a plugin feature joins its section", function (assert) {

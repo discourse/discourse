@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { service } from "@ember/service";
+import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import SiteSetting from "discourse/admin/models/site-setting";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
@@ -94,41 +95,47 @@ export default class AdminHeatPresets extends Component {
   }
 
   <template>
-    <section class="admin-heat-presets">
-      {{#if this.data}}
-        <Form @data={{this.data}} as |form data|>
-          <form.Field
-            @description={{i18n "admin.new_navigation.heat.description"}}
-            @format="full"
-            @name="preset"
-            @onSet={{this.choose}}
-            @title={{i18n "admin.new_navigation.heat.title"}}
-            @type="radio-group"
-            as |field|
-          >
-            <field.Control as |radioGroup|>
-              {{#each CHOICES as |choice|}}
-                <radioGroup.Radio @value={{choice}} as |radio|>
-                  <radio.Title>
-                    {{i18n (concat "admin.new_navigation.heat." choice)}}
-                  </radio.Title>
-                  <radio.Description>
-                    {{i18n
-                      (concat "admin.new_navigation.heat." choice "_hint")
-                    }}
-                  </radio.Description>
-                </radioGroup.Radio>
-              {{/each}}
-            </field.Control>
-          </form.Field>
+    <AdminConfigAreaCard
+      class="admin-heat-presets"
+      @heading="admin.new_navigation.heat.title"
+    >
+      <:content>
+        {{#if this.data}}
+          <Form @data={{this.data}} as |form data|>
+            <form.Field
+              @description={{i18n "admin.new_navigation.heat.description"}}
+              @format="full"
+              @name="preset"
+              @onSet={{this.choose}}
+              @showTitle={{false}}
+              @title={{i18n "admin.new_navigation.heat.title"}}
+              @type="radio-group"
+              as |field|
+            >
+              <field.Control as |radioGroup|>
+                {{#each CHOICES as |choice|}}
+                  <radioGroup.Radio @value={{choice}} as |radio|>
+                    <radio.Title>
+                      {{i18n (concat "admin.new_navigation.heat." choice)}}
+                    </radio.Title>
+                    <radio.Description>
+                      {{i18n
+                        (concat "admin.new_navigation.heat." choice "_hint")
+                      }}
+                    </radio.Description>
+                  </radioGroup.Radio>
+                {{/each}}
+              </field.Control>
+            </form.Field>
 
-          {{#if (eq data.preset "custom")}}
-            <a class="admin-heat-presets__custom" href={{this.customHref}}>
-              {{i18n "admin.new_navigation.heat.edit_custom"}}
-            </a>
-          {{/if}}
-        </Form>
-      {{/if}}
-    </section>
+            {{#if (eq data.preset "custom")}}
+              <a class="admin-heat-presets__custom" href={{this.customHref}}>
+                {{i18n "admin.new_navigation.heat.edit_custom"}}
+              </a>
+            {{/if}}
+          </Form>
+        {{/if}}
+      </:content>
+    </AdminConfigAreaCard>
   </template>
 }

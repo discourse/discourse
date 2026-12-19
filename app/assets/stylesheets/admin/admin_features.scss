@@ -663,8 +663,14 @@
 }
 
 // Same readable width as today's config pages (e.g. About).
-.admin-settings-form {
+.admin-settings-form,
+.admin-heat-presets {
   max-width: var(--admin-content-max-width);
+}
+
+// Below Posting's simple form, as wide as its cards.
+.admin-heat-presets {
+  box-sizing: border-box;
 }
 
 .admin-settings-form__depends-on {

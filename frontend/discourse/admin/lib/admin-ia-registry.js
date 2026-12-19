@@ -258,6 +258,29 @@ export function tabSettings(item, tab) {
   return nonEmptyLevels({ common, legacy });
 }
 
+// An Advanced tab's settings under the names of the tabs they come from, in
+// tab order; none when they all come from one tab.
+export function advancedTabGroups(item, tab) {
+  if (!tab.advanced) {
+    return null;
+  }
+  const groups = (item.tabs ?? [])
+    .map((other) => {
+      const levels = ownTabSettings(item, other);
+      const own =
+        other.id === tab.id
+          ? [...(levels.common ?? []), ...(levels.form ?? [])]
+          : [];
+      return {
+        nameKey: other.id,
+        name: other.name,
+        names: [...own, ...(levels.advanced ?? [])],
+      };
+    })
+    .filter((group) => group.names.length);
+  return groups.length > 1 ? groups : null;
+}
+
 const nonEmptyLevels = (levels) =>
   Object.fromEntries(
     Object.entries(levels).filter(([, names]) => names?.length)

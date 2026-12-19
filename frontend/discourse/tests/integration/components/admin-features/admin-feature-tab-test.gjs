@@ -201,10 +201,13 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".admin-feature-tab__legacy").doesNotExist();
   });
 
-  test("shows the tab's purpose-built form", async function (assert) {
+  test("shows the tab's simple form with its purpose-built form below", async function (assert) {
     const item = { id: "discussion" };
     const tab = { id: "posting", name: "Posting", hasSettings: true };
-    const settings = { form: ["topic_views_heat_low"] };
+    const settings = {
+      common: ["min_post_length"],
+      form: ["topic_views_heat_low"],
+    };
 
     await render(
       <template>
@@ -212,6 +215,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
+    assert.dom(".admin-settings-form [data-name='min_post_length']").exists();
     assert.dom(".admin-heat-presets").exists();
   });
 
@@ -273,6 +277,28 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert
       .dom(".admin-feature-tab__legacy")
       .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
+  });
+
+  test("an Advanced tab heads its settings with the tabs they come from", async function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "about-your-site/legal": { common: ["tos_url"], advanced: ["faq_url"] },
+      "about-your-site/site-admin": { advanced: ["svg_icon_subset"] },
+    });
+    const item = findAdminIaItem("site", "about-your-site");
+    const tab = item.tabs.find((t) => t.advanced);
+    const settings = tabSettings(item, tab);
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(".form-kit__section-title")
+      .exists({ count: 2 })
+      .hasText(item.tabs.find((t) => t.id === "legal").name);
+    assert.dom(".row.setting").exists({ count: 2 });
   });
 
   test("embeds today's page above the common settings", async function (assert) {

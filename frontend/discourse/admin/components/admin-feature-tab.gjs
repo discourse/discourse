@@ -3,6 +3,7 @@ import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
+import { advancedTabGroups } from "discourse/admin/lib/admin-ia-registry";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
@@ -11,7 +12,7 @@ import { i18n } from "discourse-i18n";
 // Spike: one tab of a feature page is a form: a purpose-built one, the tab's
 // common settings as a simple form (grouped cards, one Save) where the tab
 // defines its groups, or else as FormKit rows. An Advanced tab lists the
-// feature's other settings as a dense list. Tabs don't link to All settings
+// feature's other settings as a dense list, under the tabs they come from. Tabs don't link to All settings
 // (it's in the sidebar and the command center). Legacy settings are only
 // counted.
 // Functionality that isn't a setting (lists, editors, logs) is today's page,
@@ -50,6 +51,11 @@ export default class AdminFeatureTab extends Component {
     return (this.args.settings.common ?? []).filter(
       (name) => !toggles.includes(name)
     );
+  }
+
+  // An Advanced tab heads its settings with the tabs they come from.
+  get groups() {
+    return advancedTabGroups(this.args.item, this.args.tab);
   }
 
   get legacyCount() {
@@ -113,6 +119,7 @@ export default class AdminFeatureTab extends Component {
         {{else}}
           <AdminAreaSettings
             @formKitRows={{not @tab.advanced}}
+            @groups={{this.groups}}
             @hideFilter={{true}}
             @names={{this.common}}
             @showBreadcrumb={{false}}
