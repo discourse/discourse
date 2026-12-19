@@ -224,6 +224,46 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
     );
   });
 
+  // parity: search.redirect-sections
+  test("settings of pages that redirect elsewhere open in All settings", async function (assert) {
+    const fixture = adminSearchFixtures["/admin/search/all.json"];
+    pretender.get("/admin/search/all.json", () =>
+      response({
+        ...fixture,
+        settings: [
+          ...fixture.settings,
+          {
+            setting: "tag_style",
+            humanized_name: "Tag style",
+            keywords: [],
+            category: "tags",
+            primary_area: "content",
+          },
+        ],
+      })
+    );
+    const context = buildContext(this.owner);
+    await preloadProviders(context);
+
+    const tagStyle = (
+      await getAsyncItems({ query: "tags tag style", scope: "admin", context })
+    ).find((item) => item.id === "admin:setting:tag_style");
+    assert.strictEqual(tagStyle?.url, "/admin/all-settings?filter=tag_style");
+  });
+
+  // parity: search.no-results
+  test("a query nothing matches lists no admin items", async function (assert) {
+    const context = buildContext(this.owner);
+    await preloadProviders(context);
+    const query = "zzznothingmatches";
+
+    const items = [
+      ...getSyncItems({ query, scope: "admin", context }),
+      ...(await getAsyncItems({ query, scope: "admin", context })),
+    ];
+    assert.false(items.some((item) => item.id.startsWith("admin:")));
+  });
+
   test("formats reports, themes, theme components, and upcoming changes", async function (assert) {
     pretender.get("/admin/search/all.json", () =>
       response({
