@@ -106,16 +106,24 @@ module AdminRedirects
     params.reduce(value) { |result, (name, actual)| result.gsub(":#{name}", actual) }
   end
 
+  ALL_SETTINGS = "/admin/all-settings"
+
   # The new page an old URL now opens, only while that page is the old page's
-  # home: a feature tab that lists its settings in place. Other feature tabs
-  # open today's page, which a redirect would bounce straight back to; detail
-  # pages under tabs are not served yet, and no tab reads the query a target
-  # adds (`?type=`, `?list=`) yet.
+  # home: a feature tab that lists its settings in place, or All settings for
+  # the site settings pages. Other feature tabs open today's page, which a
+  # redirect would bounce straight back to; detail pages under tabs are not
+  # served yet, and no tab reads the query a target adds (`?type=`, `?list=`)
+  # yet. The admin search page waits for its own replacement.
   def self.page_target_for(path, query_string = nil)
     entry, params = entry_for(path)
-    return if !entry || entry["to"].include?("?")
+    return if !entry
     target = build(entry, params, query_string)
-    target if renders_in_place?(target.split("?", 2).first)
+    target_path = target.split("?", 2).first
+    if target_path == ALL_SETTINGS
+      target if entry["from"].start_with?("/admin/site_settings")
+    elsif !entry["to"].include?("?") && renders_in_place?(target_path)
+      target
+    end
   end
 
   def self.renders_in_place?(path)

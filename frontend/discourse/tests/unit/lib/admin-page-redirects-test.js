@@ -25,6 +25,22 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
     );
   });
 
+  test("follows the site settings pages to All settings", function (assert) {
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/site_settings?dependsOn=x", admin),
+      "/admin/all-settings?filter=depends_on%3Ax"
+    );
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/site_settings/category/required", admin),
+      "/admin/all-settings?filter=category%3Arequired"
+    );
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/search?filter=x", admin),
+      null,
+      "the admin search page stays"
+    );
+  });
+
   test("leaves other old URLs to today's routes", function (assert) {
     // The tab opens today's page.
     assert.strictEqual(adminPageRedirectTarget("/admin/badges", admin), null);

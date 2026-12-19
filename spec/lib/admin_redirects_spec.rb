@@ -90,6 +90,21 @@ RSpec.describe AdminRedirects do
       expect(described_class.page_target_for("/admin/old-typed")).to be_nil
     end
 
+    it "sends the site settings pages to All settings, with their filter" do
+      allow(described_class).to receive(:entries).and_call_original
+
+      expect(described_class.page_target_for("/admin/site_settings", "dependsOn=x")).to eq(
+        "/admin/all-settings?filter=depends_on%3Ax",
+      )
+      expect(described_class.page_target_for("/admin/site_settings/category/required")).to eq(
+        "/admin/all-settings?filter=category%3Arequired",
+      )
+      expect(
+        described_class.page_target_for("/admin/site_settings/category/all_results", "filter=t"),
+      ).to eq("/admin/all-settings?filter=t")
+      expect(described_class.page_target_for("/admin/search")).to be_nil
+    end
+
     it "has none for a tab whose own page edits its settings" do
       allow(described_class).to receive(:settings_page_tabs).and_return(["branding/fonts"])
 

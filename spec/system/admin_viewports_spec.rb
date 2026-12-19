@@ -8,13 +8,13 @@ RSpec.describe "Admin viewports with everything on" do
 
   fab!(:admin)
 
-  # Path => element that shows the page has rendered.
+  # Path => element that shows the page has rendered. The old site settings URL opens
+  # All settings with the new admin navigation on (AdminRedirects).
   let(:pages) do
     pages = {
       "/admin" => ".db-section.--traffic",
       "/admin/users/list/active" => ".admin-users-list .users-list",
-      "/admin/site_settings/category/all_results" =>
-        ".row.setting[data-setting='google_oauth2_prompt']",
+      "/admin/site_settings/category/all_results" => ".admin-all-settings__group",
       "/admin/config/customize/themes" => ".themes-cards-container",
     }
     if Discourse.plugins_by_name["discourse-ai"]
@@ -40,8 +40,7 @@ RSpec.describe "Admin viewports with everything on" do
     end
   end
 
-  # The dashboard's Traffic link arrows stick out 9px at every size; the unbroken URL in
-  # google_oauth2_prompt's description widens all site settings below desktop width.
+  # The dashboard's Traffic link arrows stick out 9px at every size.
   def expected(overflowing:)
     pages.keys.index_with { |path| { rendered: true, overflows: overflowing.include?(path) } }
   end
@@ -61,9 +60,7 @@ RSpec.describe "Admin viewports with everything on" do
   # parity: everything-on.viewport.themes.phone
   # parity: everything-on.viewport.plugin-page.phone
   it "renders representative pages at phone size (390x844)" do
-    expect(results_at(390, 844)).to eq(
-      expected(overflowing: %w[/admin /admin/site_settings/category/all_results]),
-    )
+    expect(results_at(390, 844)).to eq(expected(overflowing: %w[/admin]))
   end
 
   # parity: everything-on.viewport.dashboard.tablet
@@ -72,9 +69,7 @@ RSpec.describe "Admin viewports with everything on" do
   # parity: everything-on.viewport.themes.tablet
   # parity: everything-on.viewport.plugin-page.tablet
   it "renders representative pages at tablet size (744x1133)" do
-    expect(results_at(744, 1133)).to eq(
-      expected(overflowing: %w[/admin /admin/site_settings/category/all_results]),
-    )
+    expect(results_at(744, 1133)).to eq(expected(overflowing: %w[/admin]))
   end
 
   context "as a moderator" do
