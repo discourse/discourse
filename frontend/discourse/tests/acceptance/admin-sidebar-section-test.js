@@ -519,6 +519,98 @@ acceptance(
   }
 );
 
+const ROOT_SECTION = ".sidebar-section[data-section-name='admin-root']";
+
+const rootLinks = () =>
+  [...document.querySelectorAll(`${ROOT_SECTION} .sidebar-section-link`)].map(
+    (link) => link.dataset.linkName
+  );
+
+acceptance("Admin Sidebar - Root, new navigation off", function (needs) {
+  needs.user({ admin: true, has_unseen_features: true });
+  featureRegistry(needs);
+
+  test("admins get today's root section", async function (assert) {
+    await visit("/admin");
+
+    assert.deepEqual(rootLinks(), [
+      "admin_home",
+      "admin_users",
+      "admin_groups",
+      "admin_all_site_settings",
+      "admin_review",
+      "admin_whats_new",
+      "admin_upcoming_changes",
+    ]);
+    assert
+      .dom(`${ROOT_SECTION} .admin-sidebar-nav-link__dot`)
+      .exists({ count: 1 }, "only What's new has the dot");
+  });
+});
+
+acceptance(
+  "Admin Sidebar - Root, new navigation off, moderator",
+  function (needs) {
+    needs.user({ admin: false, moderator: true });
+    featureRegistry(needs);
+
+    test("moderators get today's root section", async function (assert) {
+      await visit("/admin");
+
+      assert.deepEqual(rootLinks(), [
+        "admin_home",
+        "admin_users",
+        "admin_groups",
+        "admin_review",
+        "admin_whats_new",
+      ]);
+    });
+  }
+);
+
+acceptance("Admin Sidebar - Root, new navigation on", function (needs) {
+  needs.user({ admin: true, has_unseen_features: true });
+  needs.settings({ admin_new_navigation: true });
+  featureRegistry(needs);
+
+  test("admins' root section pins Home and the dashboard", async function (assert) {
+    await visit("/admin");
+
+    assert.deepEqual(rootLinks(), ["admin_home", "admin_dashboard"]);
+    assert
+      .dom(
+        `${ROOT_SECTION} [data-link-name='admin_home'] .admin-sidebar-nav-link__dot`
+      )
+      .exists("Home has the Updates dot");
+  });
+});
+
+acceptance(
+  "Admin Sidebar - Root, new navigation on, moderator",
+  function (needs) {
+    needs.user({ admin: false, moderator: true });
+    needs.settings({ admin_new_navigation: true });
+    featureRegistry(needs);
+
+    test("moderators' root section pins Home, the dashboard, Review and Users", async function (assert) {
+      await visit("/admin");
+
+      assert.deepEqual(rootLinks(), [
+        "admin_home",
+        "admin_dashboard",
+        "admin_review",
+        "admin_users",
+      ]);
+      assert
+        .dom(`.sidebar-section-link[data-link-name='admin_groups']`)
+        .doesNotExist("Groups is only under Features");
+      assert
+        .dom(`${FEATURES_SECTION} [data-link-name='admin_ia_feature_groups']`)
+        .exists();
+    });
+  }
+);
+
 acceptance("Admin Sidebar - Sections - Plugin API", function (needs) {
   needs.user({
     admin: true,
