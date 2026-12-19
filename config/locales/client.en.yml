@@ -7998,6 +7998,7 @@ en:
         sidebar:
           features: "Features"
           favorites: "Favorites"
+          other_pages: "Other"
         favorite:
           add: "Favorite"
           added: "Favorited"
