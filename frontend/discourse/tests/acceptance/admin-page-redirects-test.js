@@ -1,0 +1,102 @@
+import { currentURL, visit } from "@ember/test-helpers";
+import { test } from "qunit";
+import { getOwnerWithFallback } from "discourse/lib/get-owner";
+import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+
+function featureData(needs) {
+  needs.pretender((server, helper) => {
+    server.get("/admin/features/registry.json", () =>
+      helper.response({
+        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminTabSettings: {},
+      })
+    );
+    server.get("/admin/config/site_settings.json", () =>
+      helper.response({ site_settings: [] })
+    );
+  });
+}
+
+async function transitionTo(...args) {
+  const router = getOwnerWithFallback().lookup("service:router");
+  try {
+    await router.transitionTo(...args);
+  } catch {
+    // A redirected transition is aborted.
+  }
+}
+
+acceptance("Admin - old page URLs, new navigation on", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ admin_new_navigation: true });
+  featureData(needs);
+
+  test("an old URL whose page is a feature tab listing its settings opens the tab", async function (assert) {
+    await visit("/admin/config/logo");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/appearance/branding/logo"
+    );
+  });
+
+  test("an in-app transition to an old page follows the map", async function (assert) {
+    await visit("/admin/badges");
+    await transitionTo("adminConfig.fonts");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/appearance/branding/fonts"
+    );
+
+    await transitionTo("/admin/config/interface");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/appearance/interface-and-layout/settings"
+    );
+  });
+
+  test("an old URL whose feature tab opens today's page stays", async function (assert) {
+    await visit("/admin/badges");
+
+    assert.strictEqual(currentURL(), "/admin/badges");
+  });
+
+  test("an old URL the map sends to a tab that reads its query stays", async function (assert) {
+    await visit("/admin/users/list/new");
+
+    assert.strictEqual(currentURL(), "/admin/users/list/new");
+  });
+});
+
+acceptance(
+  "Admin - old page URLs, new navigation on, moderator",
+  function (needs) {
+    needs.user({ admin: false, moderator: true });
+    needs.settings({ admin_new_navigation: true });
+    featureData(needs);
+
+    test("old URLs open today's pages", async function (assert) {
+      await visit("/admin/config/logo");
+
+      assert.strictEqual(currentURL(), "/admin/config/logo");
+    });
+  }
+);
+
+acceptance("Admin - old page URLs, new navigation off", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ admin_new_navigation: false });
+  featureData(needs);
+
+  test("old URLs open today's pages", async function (assert) {
+    await visit("/admin/config/logo");
+
+    assert.strictEqual(currentURL(), "/admin/config/logo");
+
+    await transitionTo("adminConfig.fonts");
+
+    assert.strictEqual(currentURL(), "/admin/config/fonts");
+  });
+});

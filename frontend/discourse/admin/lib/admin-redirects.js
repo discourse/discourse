@@ -104,22 +104,30 @@ function build(entry, params, queryString) {
   return search ? `${target}?${search}` : target;
 }
 
-// The URL an old admin URL (path and query string) now opens, if any.
-export function adminRedirectTarget(url) {
+function findEntry(rawPath) {
   load();
-  const [rawPath, queryString] = url.split("?");
   const path = normalize(rawPath);
-  let entry = exact.get(path);
-  let params = {};
-  if (!entry) {
-    const segments = path.split("/");
-    for (const pattern of patterns) {
-      params = match(pattern.segments, segments);
-      if (params) {
-        entry = pattern.entry;
-        break;
-      }
+  if (exact.has(path)) {
+    return { entry: exact.get(path), params: {} };
+  }
+  const segments = path.split("/");
+  for (const pattern of patterns) {
+    const params = match(pattern.segments, segments);
+    if (params) {
+      return { entry: pattern.entry, params };
     }
   }
+  return {};
+}
+
+// The map entry an old admin path matches, if any.
+export function adminRedirectEntry(path) {
+  return findEntry(path).entry ?? null;
+}
+
+// The URL an old admin URL (path and query string) now opens, if any.
+export function adminRedirectTarget(url) {
+  const [rawPath, queryString] = url.split("?");
+  const { entry, params } = findEntry(rawPath);
   return entry ? build(entry, params, queryString) : null;
 }

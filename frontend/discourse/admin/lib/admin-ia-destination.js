@@ -3,7 +3,7 @@
 
 // `settingsPage`: the tab's page is where its settings are edited (a plugin's
 // own editor), so the tab opens it instead of listing them.
-function rendersInPlace(tab) {
+export function rendersInPlace(tab) {
   return !tab.settingsPage && Boolean(tab.hasSettings);
 }
 
