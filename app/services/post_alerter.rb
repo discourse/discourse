@@ -86,7 +86,7 @@ class PostAlerter
     end
   end
 
-  def self.push_notification(user, payload, keep_excerpt: false)
+  def self.push_notification(user, payload, keep_excerpt: false, skip_wait: false)
     return if user.do_not_disturb?
 
     # This DiscourseEvent needs to be independent of the push_notification_filters for some use cases.
@@ -106,11 +106,20 @@ class PostAlerter
     end
 
     push_window = SiteSetting.push_notification_time_window_mins
-    if push_window > 0 && user.seen_since?(push_window.minutes.ago)
+    if !skip_wait && push_window > 0 && user.seen_since?(push_window.minutes.ago)
       delay = (push_window - (Time.now - user.last_seen_at) / 60)
     end
 
     job_args = { user_id: user.id, payload: payload }
+    # Reading the content cancels the push, so recent activity doesn't need to. Other
+    # content, like reminders about a post already read, still relies on activity.
+    if skip_wait
+      job_args[:bypass_time_window] = true
+    elsif PushNotificationContent.for(user, payload).unread?
+      job_args.merge!(bypass_time_window: true, skip_if_read: true)
+      # last_seen_at can be a minute behind, so what's left of the window may be too short to read
+      delay = [delay, 1].max if delay
+    end
     job_args[:keep_excerpt] = true if keep_excerpt
 
     if delay.present?

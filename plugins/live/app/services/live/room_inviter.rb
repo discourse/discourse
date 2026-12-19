@@ -120,18 +120,19 @@ module Live
         }
       end
 
-      MessageBus.publish("/notification-alert/#{@user.id}", payload, user_ids: [@user.id])
-      PostAlerter.push_notification(@user, payload)
+      notified_at = Time.current.to_i
+      payload[:expires_at] = notified_at + RING_SECONDS if calling
 
-      ring! if calling
+      MessageBus.publish("/notification-alert/#{@user.id}", payload, user_ids: [@user.id])
+      PostAlerter.push_notification(@user, payload, skip_wait: calling)
+
+      ring!(notified_at) if calling
     end
 
     # Real-time ring for open clients. `sent_at` lets a tab that receives the
     # event late (MessageBus backlog after waking) drop rings that have
     # already run out instead of replaying them.
-    def ring!
-      notified_at = Time.current.to_i
-
+    def ring!(notified_at)
       # A callee in do-not-disturb is not rung, but the caller still sees a
       # normal outgoing ring: the call simply goes unanswered, without
       # revealing the do-not-disturb status, and the missed-call notification

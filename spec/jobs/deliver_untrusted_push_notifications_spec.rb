@@ -34,6 +34,19 @@ RSpec.describe Jobs::DeliverUntrustedPushNotifications do
   end
 
   describe "#execute" do
+    it "drops a notification that expired in the queue" do
+      delivered = track_deliveries
+      described_class.add(
+        user_id: user.id,
+        message: message.merge(expires_at: 1.minute.from_now.to_i),
+      )
+      freeze_time(2.minutes.from_now)
+
+      described_class.new.execute({})
+
+      expect(delivered).to be_empty
+    end
+
     it "delivers every queued notification" do
       delivered = track_deliveries
       described_class.add(user_id: user.id, message: message)

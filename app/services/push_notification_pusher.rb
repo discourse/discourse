@@ -39,6 +39,7 @@ class PushNotificationPusher
         url: payload[:post_url]&.delete_prefix(Discourse.base_path),
       }
 
+      message[:expires_at] = payload[:expires_at] if payload[:expires_at]
       message[:actions] = payload[:actions] if payload[:actions].present?
       message[:action_data] = payload[:action_data] if payload[:action_data].present?
 
@@ -245,6 +246,12 @@ class PushNotificationPusher
   end
 
   def self.send_notification(user, subscription, message)
+    options = {}
+    if message[:expires_at]
+      options[:ttl] = message[:expires_at] - Time.current.to_i
+      return if options[:ttl] <= 0
+    end
+
     parsed_data = subscription.parsed_data
 
     endpoint = parsed_data["endpoint"]
@@ -271,6 +278,7 @@ class PushNotificationPusher
           expiration: TOKEN_VALID_FOR_SECONDS,
         },
         total_timeout: DELIVERY_DEADLINE_SECONDS,
+        **options,
       )
     rescue WebPush::ExpiredSubscription
       subscription.destroy!
