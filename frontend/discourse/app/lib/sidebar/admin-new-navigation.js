@@ -11,6 +11,7 @@ import {
   unplacedFeatureLinks,
 } from "discourse/lib/admin-ia-plugin-features";
 import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/lib/admin-ia-sections";
+import { ADMIN_NAV_MAP } from "discourse/lib/sidebar/admin-nav-map";
 import { i18n } from "discourse-i18n";
 
 const hasCards = (sections, id) =>
@@ -173,7 +174,7 @@ export function activeSectionId(routeInfo) {
   }
 }
 
-// Features the root section already links to for moderators.
+// Features moderators' root section pins.
 const MODERATOR_ROOT_ITEMS = ["dashboard", "review", "users"];
 
 /**
@@ -267,31 +268,64 @@ export function otherSection() {
   }
 }
 
+const DASHBOARD_LINK = {
+  name: "admin_dashboard",
+  route: "adminDashboard",
+  label: "admin.config.dashboard.title",
+  description: "admin.config.dashboard.header_description",
+  icon: "gauge-high",
+  moderator: true,
+};
+
+const CORE_ROOT_LINKS = new Set([
+  ...ADMIN_NAV_MAP.find((section) => section.name === "root").links.map(
+    (link) => link.name
+  ),
+  "admin_upcoming_changes",
+]);
+
+// Manage account has no core pages; it's pinned only once a (hosting) plugin
+// gives the feature tabs.
+function accountLink() {
+  const section = adminIaNavSections().find((s) =>
+    s.items.some((item) => item.id === "manage-account")
+  );
+  const item = section?.items.find((i) => i.id === "manage-account");
+  if (item) {
+    return {
+      name: "admin_ia_account",
+      route: "adminFeatures.item",
+      routeModels: [section.id, item.id],
+      text: localizeAdminIaItem(item).name,
+      icon: item.icon,
+    };
+  }
+}
+
 /**
- * Today's root section while /admin is Home: its first link names Home, and
- * the dashboard it used to open follows it.
+ * The root section while /admin is Home: the pinned pages. Home (which takes
+ * the Updates dot from What's new and Upcoming changes) and the dashboard it
+ * used to open, then Account for admins, Review and Users for moderators.
+ * Links plugins add to the root stay after them.
  */
-export function homeRootSection(root) {
+export function pinnedRootSection(root, { moderator = false } = {}) {
+  const todays = (name) => root.links.find((link) => link.name === name);
+  // eslint-disable-next-line no-unused-vars
+  const { description, ...home } = todays("admin_home");
+  const pins = [
+    { ...home, label: "admin.new_navigation.home.title", updatesDot: true },
+    DASHBOARD_LINK,
+    ...(moderator
+      ? [todays("admin_review"), todays("admin_users")]
+      : [accountLink()]),
+  ].filter(Boolean);
+
   return {
     ...root,
-    links: root.links.flatMap((link) => {
-      if (link.name !== "admin_home") {
-        return [link];
-      }
-      // eslint-disable-next-line no-unused-vars
-      const { description, ...home } = link;
-      return [
-        { ...home, label: "admin.new_navigation.home.title" },
-        {
-          name: "admin_dashboard",
-          route: "adminDashboard",
-          label: "admin.config.dashboard.title",
-          description: "admin.config.dashboard.header_description",
-          icon: "gauge-high",
-          moderator: true,
-        },
-      ];
-    }),
+    links: [
+      ...pins,
+      ...root.links.filter((link) => !CORE_ROOT_LINKS.has(link.name)),
+    ],
   };
 }
 

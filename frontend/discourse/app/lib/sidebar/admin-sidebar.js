@@ -9,8 +9,8 @@ import PreloadStore from "discourse/lib/preload-store";
 import {
   favoritesSection,
   featuresSection,
-  homeRootSection,
   otherSection,
+  pinnedRootSection,
 } from "discourse/lib/sidebar/admin-new-navigation";
 import BaseCustomSidebarPanel from "discourse/lib/sidebar/base-custom-sidebar-panel";
 import BaseCustomSidebarSection from "discourse/lib/sidebar/base-custom-sidebar-section";
@@ -188,14 +188,16 @@ class SidebarAdminSectionLink extends BaseCustomSidebarSectionLink {
 
   get #hasUnseenFeatures() {
     return (
-      this.adminSidebarNavLink.name === "admin_whats_new" &&
+      (this.adminSidebarNavLink.name === "admin_whats_new" ||
+        this.adminSidebarNavLink.updatesDot) &&
       this.currentUser.hasUnseenFeatures
     );
   }
 
   get #hasNewUpcomingChanges() {
     return (
-      this.adminSidebarNavLink.name === "admin_upcoming_changes" &&
+      (this.adminSidebarNavLink.name === "admin_upcoming_changes" ||
+        this.adminSidebarNavLink.updatesDot) &&
       this.currentUser.hasNewUpcomingChanges
     );
   }
@@ -551,7 +553,9 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
       loadAdminFeatureData().catch(() => {});
       adminFeaturesFavorites.load();
       const afterRoot = navMap.findIndex((section) => section.name === "root");
-      navMap[afterRoot] = homeRootSection(navMap[afterRoot]);
+      navMap[afterRoot] = pinnedRootSection(navMap[afterRoot], {
+        moderator: !currentUser.admin,
+      });
       navMap.splice(
         afterRoot + 1,
         0,

@@ -3,14 +3,33 @@ import {
   addAdminFeature,
   addAdminFeatureTab,
 } from "discourse/lib/admin-ia-plugin-features";
+import { ADMIN_NAV_MAP } from "discourse/lib/sidebar/admin-nav-map";
 import {
   activeItemId,
   activeSectionId,
   featuresSection,
   otherSection,
+  pinnedRootSection,
 } from "discourse/lib/sidebar/admin-new-navigation";
 
 const route = (name, params = {}, parent = null) => ({ name, params, parent });
+
+// Today's root section as the sidebar gets it, with a link a plugin added.
+function todaysRoot({ moderator = false } = {}) {
+  const root = structuredClone(
+    ADMIN_NAV_MAP.find((section) => section.name === "root")
+  );
+  root.links.push(
+    { name: "admin_upcoming_changes", route: "adminConfig.upcomingChanges" },
+    { name: "plugin_root_link", href: "/admin/plugins/mine", moderator: true }
+  );
+  if (moderator) {
+    root.links = root.links.filter((link) => link.moderator);
+  }
+  return root;
+}
+
+const linkNames = (section) => section.links.map((link) => link.name);
 
 module("Unit | Lib | Sidebar | admin new navigation", function () {
   test("activeSectionId", function (assert) {
@@ -235,5 +254,51 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       otherSection().links.map((l) => [l.name, l.href, l.text]),
       [["admin_ia_feature_mine", "/admin/plugins/mine", "Mine"]]
     );
+  });
+
+  test("admins' root section pins Home and the dashboard", function (assert) {
+    const root = pinnedRootSection(todaysRoot());
+
+    assert.deepEqual(linkNames(root), [
+      "admin_home",
+      "admin_dashboard",
+      "plugin_root_link",
+    ]);
+    assert.true(root.hideSectionHeader, "still today's root section");
+    const [home, dashboard] = root.links;
+    assert.strictEqual(home.label, "admin.new_navigation.home.title");
+    assert.strictEqual(home.description, undefined);
+    assert.true(home.updatesDot, "Home takes the Updates dot");
+    assert.strictEqual(dashboard.route, "adminDashboard");
+  });
+
+  test("admins' root section pins Account once a plugin gives it tabs", function (assert) {
+    addAdminFeatureTab({
+      section: "site",
+      item: "manage-account",
+      tab: { id: "plan", href: "/admin/plugins/hosting" },
+    });
+    const account = pinnedRootSection(todaysRoot()).links[2];
+
+    assert.strictEqual(account.name, "admin_ia_account");
+    assert.strictEqual(account.route, "adminFeatures.item");
+    assert.strictEqual(account.routeModels[1], "manage-account");
+    assert.strictEqual(account.text, "Manage account");
+  });
+
+  test("moderators' root section pins Home, the dashboard, Review and Users", function (assert) {
+    const root = pinnedRootSection(todaysRoot({ moderator: true }), {
+      moderator: true,
+    });
+
+    assert.deepEqual(linkNames(root), [
+      "admin_home",
+      "admin_dashboard",
+      "admin_review",
+      "admin_users",
+      "plugin_root_link",
+    ]);
+    assert.strictEqual(root.links[2].route, "review");
+    assert.strictEqual(root.links[3].route, "adminUsers");
   });
 });
