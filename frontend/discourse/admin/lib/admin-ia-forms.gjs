@@ -26,6 +26,7 @@ import AdminFeatureFlags from "discourse/admin/components/admin-feature-flags";
 import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
 import AdminFeatureGroups from "discourse/admin/components/admin-feature-groups";
 import AdminFeatureMcp from "discourse/admin/components/admin-feature-mcp";
+import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
 import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
 import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
 import AdminFeatureProblemChecks from "discourse/admin/components/admin-feature-problem-checks";
@@ -91,6 +92,11 @@ const backups = (tab) => <template>
 </template>;
 
 const mcp = (tab) => <template><AdminFeatureMcp @tab={{tab}} /></template>;
+
+// Overview tabs (Revision 14, post 116): the feature's summary.
+const overview = (feature) => <template>
+  <AdminFeatureOverview @feature={{feature}} />
+</template>;
 
 const WATCHED_WORD_ACTIONS = [
   "block",
@@ -226,9 +232,12 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureSearchLogs,
     embedsPage: true,
   },
+  "mcp-server/overview": {
+    component: overview("mcp-server"),
+    embedsPage: true,
+  },
   ...Object.fromEntries(
     [
-      "overview",
       "capabilities",
       "access",
       "oauth-clients",

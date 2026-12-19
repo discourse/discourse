@@ -1,24 +1,6 @@
 @use "lib/viewport";
 
 .admin-mcp {
-  &__overview-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    gap: var(--space-4);
-  }
-
-  &__endpoint {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: var(--space-4);
-
-    code {
-      overflow-wrap: anywhere;
-    }
-  }
-
-  &__summary-list,
   &__detail-list {
     display: grid;
     gap: var(--space-2);
@@ -55,36 +37,6 @@
       margin: 0.25rem 0 0;
       font-size: var(--font-up-2);
       font-weight: bold;
-    }
-  }
-
-  &__checklist {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0;
-    padding-inline-start: 0;
-    list-style: none;
-
-    li {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-    }
-
-    .is-complete {
-      color: var(--success);
-    }
-  }
-
-  &__warnings {
-    margin-top: var(--space-4);
-    padding: var(--space-4);
-    border: 1px solid var(--danger);
-    background: var(--danger-low);
-
-    h2 {
-      margin-top: 0;
-      font-size: var(--font-up-1);
     }
   }
 

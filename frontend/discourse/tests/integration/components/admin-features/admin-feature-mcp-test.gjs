@@ -33,23 +33,4 @@ module("Integration | Component | AdminFeatureMcp", function (hooks) {
       .exists({ count: 1 })
       .includesText("Example client");
   });
-
-  test("shows today's overview, with the setup checklist, in the Overview tab", async function (assert) {
-    pretender.get("/admin/mcp/overview.json", () =>
-      response({
-        endpoint: "https://example.com/mcp",
-        catalog: {},
-        metrics: { approved_oauth_clients: 2 },
-        setup_checklist: [{ label: "Enable server", complete: false }],
-        warnings: [],
-      })
-    );
-
-    await render(<template><AdminFeatureMcp @tab="overview" /></template>);
-    await waitFor(".admin-mcp__endpoint");
-
-    assert.dom(".admin-mcp__endpoint code").hasText("https://example.com/mcp");
-    assert.dom(".admin-mcp__usage").includesText("2");
-    assert.dom(".admin-mcp__setup").includesText("Enable server");
-  });
 });

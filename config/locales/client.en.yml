@@ -7296,26 +7296,6 @@ en:
             clients: "OAuth clients"
             authorizations: "Authorizations"
             activity: "Activity"
-          overview:
-            title: "MCP server overview"
-            description: "Review the server status, endpoint, exposed primitives, and setup checklist."
-            endpoint_title: "Server endpoint"
-            protocol: "Protocol version"
-            server_version: "Server version"
-            status: "Status"
-            catalog_title: "Exposed primitives"
-            tools: "Tools"
-            resources: "Resources"
-            prompts: "Prompts"
-            schema_size: "Estimated schema size"
-            schema_size_value: "%{bytes} bytes"
-            activity_title: "Current usage"
-            approved_oauth_clients: "Approved OAuth clients"
-            authorizations: "Authorizations"
-            tokens: "Active tokens"
-            errors: "Recent errors"
-            setup_title: "Setup checklist"
-            warnings_title: "Security warnings"
           access:
             title: "Access"
             description: "Control who can connect to this server and which scopes apply."
@@ -7457,9 +7437,6 @@ en:
             request_id: "Request ID"
             empty: "No activity matches this filter."
           values:
-            server_status:
-              available: "Available"
-              disabled: "Disabled"
             client_trust:
               approved: "Approved"
               pending: "Pending approval"
@@ -7522,8 +7499,6 @@ en:
           confirm_revoke_authorization: "Revoke the authorization for %{name}? Existing access and refresh tokens will stop working."
           saved: "MCP server configuration saved."
           primitives_saved: "MCP primitives saved."
-          copy_endpoint: "Copy server endpoint"
-          endpoint_copied: "MCP server endpoint copied to clipboard."
         experimental:
           title: "Experimental"
           header_description: "Toggle experimental features on or off for your site, most of these can be controlled on a group basis"
@@ -8058,6 +8033,13 @@ en:
           support: "Support"
           support_hosted: "Get help from the Discourse team"
           support_community: "Ask the Discourse community on Meta"
+        overview:
+          load_error: "This overview couldn't load."
+          retry: "Try again"
+          copy: "Copy"
+          copied: "Copied to clipboard."
+          setup: "Setup checklist"
+          activity: "Recent activity"
         actions:
           turn_on: "Turn on %{name}"
           turn_off: "Turn off %{name}"

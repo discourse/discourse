@@ -104,25 +104,22 @@ acceptance("Admin - MCP", function (needs) {
     server.get("/admin/config/site_settings.json", () =>
       helper.response({ site_settings: [] })
     );
-    server.get("/admin/mcp/overview.json", () =>
+    server.get("/admin/feature-summaries/mcp-server.json", () =>
       helper.response({
-        enabled: false,
-        endpoint: "https://forum.example.com/mcp",
-        protocol_version: "2026-07-28",
-        server_version: "test",
-        status: "disabled",
-        catalog: { tools: 0, resources: 0, prompts: 0, schema_bytes: 0 },
-        metrics: {
-          approved_oauth_clients: 0,
-          authorizations: 0,
-          tokens: 0,
-          errors: 0,
-        },
-        setup_checklist: [
+        status: { state: "off", label: "Turned off" },
+        facts: [
+          { label: "Server endpoint", value: "https://forum.example.com/mcp" },
+        ],
+        numbers: [
+          {
+            heading: "Current usage",
+            items: [{ label: "Approved OAuth clients", value: 0 }],
+          },
+        ],
+        checklist: [
           { label: "Enable server", complete: setupComplete },
           { label: "Register client", complete: true },
         ],
-        warnings: [],
       })
     );
     const capabilitiesResponse = () =>
@@ -453,19 +450,10 @@ acceptance("Admin - MCP", function (needs) {
       "the overview tab is entered"
     );
     assert
-      .dom(".admin-mcp .d-page-subheader h2")
-      .hasText(
-        i18n("admin.config.mcp.overview.title"),
-        "the overview content renders"
-      );
+      .dom(".admin-feature-overview__numbers")
+      .includesText("Approved OAuth clients", "the overview renders");
     assert
-      .dom(".admin-mcp__usage")
-      .includesText(
-        i18n("admin.config.mcp.overview.approved_oauth_clients"),
-        "the overview names approved OAuth clients"
-      );
-    assert
-      .dom(".admin-mcp__setup")
+      .dom(".admin-feature-overview__setup")
       .doesNotExist("the completed setup checklist is hidden");
   });
 
@@ -475,7 +463,7 @@ acceptance("Admin - MCP", function (needs) {
     await visit("/admin/config/mcp");
 
     assert
-      .dom(".admin-mcp__setup")
+      .dom(".admin-feature-overview__setup")
       .exists("the incomplete setup checklist is visible");
   });
 

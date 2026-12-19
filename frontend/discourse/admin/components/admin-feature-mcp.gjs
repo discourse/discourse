@@ -6,8 +6,8 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 // Each tab loads what today's route loads, and renders today's MCP section.
+// Overview is the shared Overview tab (AdminFeatureOverview).
 const SECTIONS = {
-  overview: { section: "overview", url: "/admin/mcp/overview.json" },
   capabilities: { section: "primitives", url: "/admin/mcp/capabilities.json" },
   access: { section: "access", url: "/admin/mcp/access.json" },
   "oauth-clients": { section: "clients", url: "/admin/mcp/clients.json" },

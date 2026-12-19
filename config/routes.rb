@@ -185,6 +185,7 @@ Discourse::Application.routes.draw do
       get "features" => "staff#index", :constraints => staff_html
       get "features/explore" => "features#explore"
       get "features/registry" => "feature_pages#registry"
+      get "feature-summaries/:feature_id" => "feature_summaries#show"
       get "features/history" => "feature_pages#history"
       post "features/history" => "feature_pages#record_visit"
       delete "features/history" => "feature_pages#clear_history"
@@ -2096,7 +2097,6 @@ Discourse::Application.routes.draw do
     post "/oauth2/mcp/revoke" => "mcp_oauth_tokens#revoke"
 
     scope "/admin/mcp", constraints: AdminConstraint.new do
-      get "/overview" => "admin/mcp#overview"
       get "/access" => "admin/mcp#access"
       put "/access/:group_id" => "admin/mcp#update_access"
       delete "/access/:group_id" => "admin/mcp#destroy_access"
