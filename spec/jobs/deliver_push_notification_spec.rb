@@ -110,7 +110,7 @@ RSpec.describe Jobs::DeliverPushNotification do
       described_class.new.execute(args)
     end
 
-    it "still drops pushes that can't become read, like a call, if the user stays active" do
+    it "still drops pushes that can't become read, like an invite, if the user stays active" do
       PostAlerter.push_notification(user, payload)
       args = described_class.jobs.last["args"].first.symbolize_keys
       user.update!(last_seen_at: Time.zone.now)

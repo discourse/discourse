@@ -121,7 +121,7 @@ module Live
       end
 
       MessageBus.publish("/notification-alert/#{@user.id}", payload, user_ids: [@user.id])
-      PostAlerter.push_notification(@user, payload)
+      PostAlerter.push_notification(@user, payload, skip_wait: calling)
 
       ring! if calling
     end

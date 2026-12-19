@@ -17,7 +17,7 @@ class PushNotificationContent
     )
   end
 
-  # False for content that has no read state, like a call.
+  # False for content that has no read state, like an invite.
   def unread?
     DiscoursePluginRegistry.apply_modifier(
       :push_notification_content_unread,
