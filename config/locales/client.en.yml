@@ -7989,6 +7989,19 @@ en:
           note: "Moderators get the features under “Moderators can use”, including the ones listed there that live in other sections. They don't see the rest of the admin."
           moderators: "Moderators can use"
           admins: "Admins only"
+        settings_form:
+          groups:
+            credentials: "Credentials"
+            daily_limits: "Daily limits"
+            first_day: "First day"
+            google_analytics: "Google Analytics and Tag Manager"
+            logging: "Logging"
+            restore: "Restore"
+            results: "Results"
+            schedule: "Schedule"
+            storage: "Storage"
+            wait_between_posts: "Time between posts"
+            who_can_search: "Who can search"
         tab:
           manage: "Manage %{name}"
           coming_soon: "Coming soon"

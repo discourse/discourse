@@ -112,7 +112,78 @@ const WATCHED_WORD_ACTIONS = [
 
 const LOGIN_PROVIDER_ROUTE = "adminConfig.login.plugin-tab";
 
+// A simple form: the tab's settings in titled cards with one Save.
+const group = (heading, settings) => ({
+  heading: `admin.new_navigation.settings_form.groups.${heading}`,
+  settings,
+});
+const simpleForm = (...groups) => ({ simpleForm: true, groups });
+const credentials = (...settings) => simpleForm(group("credentials", settings));
+
 const ADMIN_IA_FORMS = {
+  "backups/settings": simpleForm(
+    group("schedule", [
+      "enable_backups",
+      "backup_frequency",
+      "backup_time_of_day",
+      "maximum_backups",
+    ]),
+    group("storage", [
+      "backup_location",
+      "s3_backup_bucket",
+      "backup_with_uploads",
+    ]),
+    group("restore", ["allow_restore"])
+  ),
+  "rate-limits/settings": simpleForm(
+    group("wait_between_posts", [
+      "rate_limit_create_topic",
+      "rate_limit_create_post",
+    ]),
+    group("daily_limits", [
+      "max_topics_per_day",
+      "max_likes_per_day",
+      "max_edits_per_day",
+      "max_invites_per_day",
+    ]),
+    group("first_day", ["max_topics_in_first_day", "max_replies_in_first_day"])
+  ),
+  "search/settings": simpleForm(
+    group("who_can_search", [
+      "allow_anonymous_search",
+      "min_search_term_length",
+    ]),
+    group("results", [
+      "search_experience",
+      "search_default_sort_order",
+      "search_ignore_accents",
+    ]),
+    group("logging", ["log_search_queries"])
+  ),
+  "social-login/discord": credentials("discord_client_id", "discord_secret"),
+  "social-login/facebook": credentials(
+    "facebook_app_id",
+    "facebook_app_secret"
+  ),
+  "social-login/github": credentials(
+    "github_client_id",
+    "github_client_secret"
+  ),
+  "social-login/linkedin": credentials(
+    "linkedin_oidc_client_id",
+    "linkedin_oidc_client_secret"
+  ),
+  "social-login/twitter": credentials(
+    "twitter_consumer_key",
+    "twitter_consumer_secret"
+  ),
+  "tracking-and-seo/analytics": simpleForm(
+    group("google_analytics", [
+      "ga_version",
+      "ga_universal_tracking_code",
+      "gtm_container_id",
+    ])
+  ),
   "about-your-site/general": {
     component: AdminAboutYourSiteForm,
     embedsPage: true,

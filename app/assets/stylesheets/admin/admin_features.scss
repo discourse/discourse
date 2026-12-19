@@ -661,3 +661,8 @@
 .admin-feature-tag-groups__empty {
   grid-area: fullwidth;
 }
+
+// Same readable width as today's config pages (e.g. About).
+.admin-settings-form {
+  max-width: var(--admin-content-max-width);
+}

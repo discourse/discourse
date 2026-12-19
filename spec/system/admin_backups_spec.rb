@@ -4,7 +4,6 @@ describe "Admin Backups Page" do
   fab!(:current_user, :admin)
   let(:backups_page) { PageObjects::Pages::AdminBackups.new }
   let(:dialog) { PageObjects::Components::Dialog.new }
-  let(:settings_page) { PageObjects::Pages::AdminSiteSettings.new }
 
   let(:root_directory) { setup_local_backups }
 
@@ -44,7 +43,16 @@ describe "Admin Backups Page" do
     expect(backups_page).to have_css(backups_page.row_button_selector("restore"))
 
     backups_page.click_tab("settings")
-    expect(settings_page).to have_setting("enable_backups")
+    expect(page).to have_css(".admin-settings-form [data-name='enable_backups']")
+  end
+
+  it "saves the backup settings with one Save" do
+    visit("/admin/features/advanced/backups/settings")
+    find("input[name='maximum_backups']").fill_in(with: "9")
+    find(".admin-settings-form .form-kit__button").click
+
+    expect(page).to have_css(".fk-d-default-toast")
+    expect(SiteSetting.maximum_backups).to eq(9)
   end
 
   it "lets an admin download and delete a backup" do
