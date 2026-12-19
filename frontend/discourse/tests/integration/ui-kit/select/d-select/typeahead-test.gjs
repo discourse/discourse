@@ -501,6 +501,49 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
     );
   });
 
+  // Firefox gives assistive technology each option's states as they were when the option was
+  // rendered, so an option aria-activedescendant reaches later is never focusable there, and a
+  // screen reader says no selected or not selected state while arrowing. Every browser gets the
+  // same markup, so this runs in any of them.
+  test("the options a field drives are focusable from the start without becoming tab stops", async function (assert) {
+    const tabIndexes = () =>
+      findAll("[role='option']").map((option) =>
+        option.getAttribute("tabindex")
+      );
+
+    for (const variant of ["typeahead", "button", "static"]) {
+      await render(<template><Host @variant={{variant}} /></template>);
+      await dSelect().open();
+      assert.deepEqual(
+        tabIndexes(),
+        ["-1", "-1", "-1"],
+        `${variant}: every option is focusable as it renders`
+      );
+
+      await dSelect().press("ArrowDown");
+      assert.deepEqual(
+        tabIndexes(),
+        ["-1", "-1", "-1"],
+        `${variant}: moving the highlight makes no option a tab stop`
+      );
+      assert.strictEqual(
+        document.activeElement.getAttribute("aria-activedescendant"),
+        find("[role='option'].--active").id,
+        `${variant}: focus stays on the field that drives the highlight`
+      );
+
+      const press = new MouseEvent("mousedown", {
+        bubbles: true,
+        cancelable: true,
+      });
+      find("[role='option']").dispatchEvent(press);
+      assert.true(
+        press.defaultPrevented,
+        `${variant}: a press on an option still keeps focus in the field`
+      );
+    }
+  });
+
   test("Enter (without an ArrowDown) and a pointer click select an option and close", async function (assert) {
     for (const [name, pick] of [
       [

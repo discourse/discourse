@@ -106,6 +106,31 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         .doesNotHaveAria("controls", "no reference to a missing listbox");
     });
 
+    test("DSelectList's options are focusable from the start without becoming tab stops", async function (assert) {
+      const held = tracked([]);
+      const load = fruitLoader();
+      await renderList(held, { load });
+
+      const tabIndexes = () =>
+        rows().map((row) => row.getAttribute("tabindex"));
+      assert.true(rows().length > 1, "the list has options");
+      assert.true(
+        tabIndexes().every((tabIndex) => tabIndex === "-1"),
+        "every option is focusable as it renders"
+      );
+
+      await focus(input());
+      await triggerKeyEvent(input(), "keydown", "ArrowDown");
+      assert.true(
+        tabIndexes().every((tabIndex) => tabIndex === "-1"),
+        "moving the highlight makes no option a tab stop"
+      );
+      assert
+        .dom(input())
+        .isFocused("focus stays on the field that drives the highlight")
+        .hasAria("activedescendant", activeRow().id);
+    });
+
     test("DSelectList stays in place when the mobile modal would apply", async function (assert) {
       forceMobile();
       const held = tracked([]);
