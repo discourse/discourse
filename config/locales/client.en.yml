@@ -8027,6 +8027,7 @@ en:
             push_notifications: "Push notifications"
             restore: "Restore"
             results: "Results"
+            retention: "Retention"
             schedule: "Schedule"
             sender: "Sender"
             sending: "Sending"
@@ -8038,6 +8039,7 @@ en:
             usernames_and_names: "Usernames and names"
             wait_between_posts: "Time between posts"
             webhook_events: "Webhook events"
+            who_can_chat: "Who can chat"
             who_can_join: "Who can join"
             who_can_search: "Who can search"
         tab:

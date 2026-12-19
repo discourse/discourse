@@ -268,6 +268,29 @@ const ADMIN_IA_FORMS = {
   "topic-voting/settings": simpleForm(),
   "users/user-notes": simpleForm(),
   "workflows/settings": simpleForm(),
+  "ads/ad-slots": simpleForm(),
+  "assign/settings": simpleForm(),
+  "blog/settings": simpleForm(),
+  "chat/settings": simpleForm(
+    group("who_can_chat", [
+      "enable_public_channels",
+      "chat_allowed_groups",
+      "direct_message_enabled_groups",
+      "chat_allow_uploads",
+    ]),
+    group("retention", [
+      "chat_channel_retention_days",
+      "chat_dm_retention_days",
+      "chat_allow_archiving_channels",
+    ])
+  ),
+  "composer/polls": simpleForm(),
+  "composer/templates": simpleForm(),
+  "emoji-and-reactions/reactions": simpleForm(),
+  "events/settings": simpleForm(),
+  "github/settings": simpleForm(),
+  "live/settings": simpleForm(),
+  "zendesk/settings": simpleForm(),
   "backups/settings": simpleForm(
     group("schedule", [
       "enable_backups",

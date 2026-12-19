@@ -19,10 +19,10 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
 // Short values keep a compact control; their label and help text still use
-// the card's width.
+// the card's width. Numbers get room for a unit ("days").
 const COMPACT = {
-  integer: { format: "small", labelFormat: "max" },
-  float: { format: "small", labelFormat: "max" },
+  integer: { format: "medium", labelFormat: "max" },
+  float: { format: "medium", labelFormat: "max" },
   enum: { format: "large", labelFormat: "max" },
 };
 const FULL = { format: "max" };
