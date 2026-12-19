@@ -13,15 +13,18 @@ RSpec.describe "Live admin navigation" do
 
     tabs = ".admin-feature-item__tab"
     tab_name = ->(id) { I18n.t("admin_js.admin.new_navigation.registry.tabs.live.#{id}.name") }
-    expect(page).to have_css(tabs, count: 5)
+    expect(page).to have_css(tabs, count: 6)
     expect(page).to have_css("#{tabs}.active", count: 1)
     expect(page).to have_css("#{tabs}.active", text: tab_name["settings"])
 
-    %w[overview live_rooms recordings reports settings].each do |id|
-      find("#{tabs} a", text: tab_name[id], exact_text: true).click
+    names = %w[overview live_rooms recordings reports settings].map { |id| tab_name[id] }
+    names << I18n.t("admin_js.admin.new_navigation.tab.advanced_name")
+
+    names.each do |name|
+      find("#{tabs} a", text: name, exact_text: true).click
 
       expect(page).to have_css("#{tabs}.active", count: 1)
-      expect(page).to have_css("#{tabs}.active", text: tab_name[id])
+      expect(page).to have_css("#{tabs}.active", text: name)
     end
   end
 end

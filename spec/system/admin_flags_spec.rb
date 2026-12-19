@@ -124,7 +124,11 @@ describe "Admin Flags Page" do
     admin_flags_page.visit
 
     expect(admin_flags_page).to have_tabs(
-      [I18n.t("admin_js.admin.config_areas.flags.flags_tab"), I18n.t("admin_js.settings")],
+      [
+        I18n.t("admin_js.admin.config_areas.flags.flags_tab"),
+        I18n.t("admin_js.settings"),
+        I18n.t("admin_js.admin.new_navigation.tab.advanced_name"),
+      ],
     )
 
     admin_flags_page.click_tab("settings")
