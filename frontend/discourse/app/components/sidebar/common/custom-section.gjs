@@ -96,7 +96,7 @@ export default class SidebarCustomSection extends Component {
           @content={{dReplaceEmoji link.text}}
           @currentWhen={{link.currentWhen}}
           @exactUrlMatch={{this.exactUrlMatch}}
-          @href={{link.href}}
+          @href={{or link.value link.href}}
           @linkName={{link.name}}
           @model={{link.model}}
           @models={{link.models}}
