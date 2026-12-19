@@ -254,11 +254,12 @@ export function featuresSection({ router, moderator = false }) {
 }
 
 /**
- * The Other section: plugin features whose section doesn't exist, so they stay
- * reachable. Undefined when there are none.
+ * The Other section: plugin features whose section doesn't exist (admins only)
+ * and links plugins add to the root section, so they stay reachable. Undefined
+ * when there are none.
  */
-export function otherSection() {
-  const links = unplacedFeatureLinks();
+export function otherSection({ extraLinks = [], moderator = false } = {}) {
+  const links = [...(moderator ? [] : unplacedFeatureLinks()), ...extraLinks];
   if (links.length) {
     return {
       name: "other",
@@ -306,7 +307,7 @@ function accountLink() {
  * The root section while /admin is Home: the pinned pages. Home (which takes
  * the Updates dot from What's new and Upcoming changes) and the dashboard it
  * used to open, then Account for admins, Review and Users for moderators.
- * Links plugins add to the root stay after them.
+ * Links plugins add to the root go to Other (`pluginRootLinks`).
  */
 export function pinnedRootSection(root, { moderator = false } = {}) {
   const todays = (name) => root.links.find((link) => link.name === name);
@@ -320,13 +321,12 @@ export function pinnedRootSection(root, { moderator = false } = {}) {
       : [accountLink()]),
   ].filter(Boolean);
 
-  return {
-    ...root,
-    links: [
-      ...pins,
-      ...root.links.filter((link) => !CORE_ROOT_LINKS.has(link.name)),
-    ],
-  };
+  return { ...root, links: pins };
+}
+
+/** The links plugins added to today's root section. */
+export function pluginRootLinks(root) {
+  return root.links.filter((link) => !CORE_ROOT_LINKS.has(link.name));
 }
 
 const REVIEW_URL = "/admin/features/moderation/review";

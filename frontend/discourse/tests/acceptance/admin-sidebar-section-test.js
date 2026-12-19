@@ -475,6 +475,44 @@ acceptance(
   }
 );
 
+function pluginRootLink(needs) {
+  needs.hooks.beforeEach(() => {
+    withPluginApi((api) => {
+      api.addAdminSidebarSectionLink("root", {
+        name: "plugin_link",
+        label: "admin.plugins.title",
+        route: "adminPlugins.index",
+        icon: "gear",
+      });
+    });
+  });
+}
+
+const PLUGIN_ROOT_LINK =
+  ".sidebar-section-link[data-link-name='admin_additional_root_plugin_link']";
+
+acceptance(
+  "Admin Sidebar - Other, new navigation on, plugin links",
+  function (needs) {
+    needs.user({ admin: true });
+    needs.settings({ admin_new_navigation: true });
+    featureRegistry(needs);
+    pluginRootLink(needs);
+
+    test("links plugins add to the root section go to Other", async function (assert) {
+      await visit("/admin");
+
+      assert
+        .dom(
+          `.sidebar-section[data-section-name='admin-root'] ${PLUGIN_ROOT_LINK}`
+        )
+        .doesNotExist();
+      await click(`${OTHER} .sidebar-section-header`);
+      assert.dom(`${OTHER} ${PLUGIN_ROOT_LINK}`).exists();
+    });
+  }
+);
+
 acceptance(
   "Admin Sidebar - Features, new navigation on, moderator",
   function (needs) {

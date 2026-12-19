@@ -10,6 +10,7 @@ import {
   featuresSection,
   otherSection,
   pinnedRootSection,
+  pluginRootLinks,
 } from "discourse/lib/sidebar/admin-new-navigation";
 
 const route = (name, params = {}, parent = null) => ({ name, params, parent });
@@ -256,14 +257,40 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     );
   });
 
+  test("Other lists the links plugins add to the root section", function (assert) {
+    const extraLinks = pluginRootLinks(todaysRoot());
+    assert.deepEqual(
+      extraLinks.map((l) => l.name),
+      ["plugin_root_link"],
+      "only the plugin's"
+    );
+
+    addAdminFeature({
+      section: "nowhere",
+      item: { id: "mine", name: "Mine", icon: "plug" },
+      tabs: [{ id: "page", href: "/admin/plugins/mine" }],
+    });
+
+    assert.deepEqual(linkNames(otherSection({ extraLinks })), [
+      "admin_ia_feature_mine",
+      "plugin_root_link",
+    ]);
+    assert.deepEqual(
+      linkNames(otherSection({ extraLinks, moderator: true })),
+      ["plugin_root_link"],
+      "moderators: only plugin links"
+    );
+    assert.strictEqual(
+      otherSection({ moderator: true }),
+      undefined,
+      "moderators without plugin links: none"
+    );
+  });
+
   test("admins' root section pins Home and the dashboard", function (assert) {
     const root = pinnedRootSection(todaysRoot());
 
-    assert.deepEqual(linkNames(root), [
-      "admin_home",
-      "admin_dashboard",
-      "plugin_root_link",
-    ]);
+    assert.deepEqual(linkNames(root), ["admin_home", "admin_dashboard"]);
     assert.true(root.hideSectionHeader, "still today's root section");
     const [home, dashboard] = root.links;
     assert.strictEqual(home.label, "admin.new_navigation.home.title");
@@ -296,7 +323,6 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       "admin_dashboard",
       "admin_review",
       "admin_users",
-      "plugin_root_link",
     ]);
     assert.strictEqual(root.links[2].route, "review");
     assert.strictEqual(root.links[3].route, "adminUsers");
