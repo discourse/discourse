@@ -69,6 +69,88 @@ RSpec.describe "AI feature Overviews" do
       end
     end
 
+    describe "Localization" do
+      let(:tab_url) { DiscourseAi::AdminSummaries::Translations::TAB_URL }
+
+      it "asks for languages, then a model, then reports AI translation as on" do
+        DiscourseAi::Translation.stubs(:has_llm_model?).returns(false)
+        SiteSetting.content_localization_supported_locales = ""
+
+        expect(summary("localization")["status"]).to eq(
+          "state" => "needs_setup",
+          "label" => I18n.t("admin_feature_summaries.translations.status.no_languages"),
+        )
+        expect(summary("localization")["numbers"]).to eq([])
+        expect(summary("localization")["checklist"].pluck("complete")).to eq([false, false, false])
+
+        SiteSetting.content_localization_supported_locales = "fr|de"
+        SiteSetting.ai_translation_enabled = false
+
+        expect(summary("localization")["status"]["state"]).to eq("off")
+        expect(summary("localization")["checklist"].first["complete"]).to eq(true)
+
+        DiscourseAi::Translation.unstub(:has_llm_model?)
+        assign_fake_provider_to(:ai_default_llm_model)
+        SiteSetting.ai_translation_enabled = true
+        DiscourseAi::Translation.stubs(:has_llm_model?).returns(false)
+
+        expect(summary("localization")["status"]).to eq(
+          "state" => "needs_setup",
+          "label" => I18n.t("admin_feature_summaries.translations.status.no_model"),
+        )
+
+        DiscourseAi::Translation.unstub(:has_llm_model?)
+
+        expect(summary("localization")["status"]).to eq(
+          "state" => "on",
+          "label" => I18n.t("admin_feature_summaries.translations.status.on", count: 2),
+        )
+        expect(summary("localization")["checklist"].pluck("complete")).to eq([true, true, true])
+        expect(summary("localization")["checklist"].pluck("url")).to eq(
+          %W[#{tab_url}/languages #{tab_url}/ai-translation #{tab_url}/ai-translation],
+        )
+      end
+
+      it "shows the share of each kind of content translated" do
+        DiscourseAi::Translation.stubs(:enabled?).returns(true)
+        DiscourseAi::Translation::Progress.stubs(:fetch).returns(
+          targets: [
+            { target_type: "post", total_count: 4, translated_count: 3 },
+            { target_type: "tag", total_count: 0, translated_count: 0 },
+          ],
+        )
+
+        numbers = summary("localization")["numbers"]
+
+        expect(numbers.pluck("heading")).to eq(
+          [I18n.t("admin_feature_summaries.translations.translated")],
+        )
+        expect(numbers.dig(0, "items")).to eq(
+          [
+            {
+              "label" => I18n.t("admin_feature_summaries.translations.targets.post"),
+              "value" => 75,
+              "formatted" => "75%",
+              "url" => "#{tab_url}/ai-translation",
+            },
+            {
+              "label" => I18n.t("admin_feature_summaries.translations.targets.tag"),
+              "value" => 100,
+              "formatted" => "100%",
+              "url" => "#{tab_url}/ai-translation",
+            },
+          ],
+        )
+      end
+
+      it "is for admins only" do
+        expect(summary("localization", moderator)).to eq(404)
+        expect(summary("localization", user)).to eq(404)
+        expect(summary("localization", nil)).to eq(404)
+        expect(AdminFeatureSummaries.moderator_features).not_to include("localization")
+      end
+    end
+
     describe "Spam" do
       it "asks for a model, then counts what AI spam detection caught" do
         expect(summary("spam")["status"]["state"]).to eq("needs_setup")
@@ -140,6 +222,12 @@ RSpec.describe "AI feature Overviews" do
 
     it "has no Spam summary" do
       [admin, moderator, user, nil].each { |viewer| expect(summary("spam", viewer)).to eq(404) }
+    end
+
+    it "has no Localization summary" do
+      [admin, moderator, user, nil].each do |viewer|
+        expect(summary("localization", viewer)).to eq(404)
+      end
     end
 
     it "has no LLMs & usage summary" do
