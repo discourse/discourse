@@ -249,6 +249,30 @@ acceptance("Admin - features, new navigation on", function (needs) {
     assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 
+  test("a tab keeps its query params in its URL", async function (assert) {
+    await visit("/admin/features/spaces/discussion/categories?type=support");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/spaces/discussion/categories?type=support"
+    );
+
+    await click(".admin-feature-item__tab[data-tab-id='posting'] a");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/spaces/discussion/posting"
+    );
+
+    await click(".admin-feature-item__tab[data-tab-id='categories'] a");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/spaces/discussion/categories?type=support",
+      "coming back keeps the tab's filter"
+    );
+  });
+
   test("a feature's breadcrumbs name its section", async function (assert) {
     await visit("/admin/features/appearance/branding/fonts");
 

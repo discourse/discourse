@@ -8,6 +8,10 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
   @service router;
   @service siteSettingChangeTracker;
 
+  queryParams = {
+    type: { replace: true },
+  };
+
   model(params) {
     const { section, item } = this.modelFor("adminFeatures.item") ?? {};
     const tab = item?.tabs.find((t) => t.id === params.tab_id);
