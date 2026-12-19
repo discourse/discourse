@@ -7,6 +7,7 @@ import { isSettingValueTrue } from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
 import {
+  findSetting,
   isSettingVisible,
   saveSettings,
 } from "../../../../lib/site-settings-form.js";
@@ -45,14 +46,9 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
   @service toasts;
   @service router;
 
+  @tracked settings = [];
   @tracked reviewOrigin = null;
   @tracked fromFeaturesList = false;
-
-  // From the model, so the settings and the module rendered never disagree
-  // while one editor hands over to another (AUDIT COMP-5).
-  get settings() {
-    return this.model?.feature_settings ?? [];
-  }
 
   get backLink() {
     if (this.reviewOrigin) {
@@ -111,6 +107,11 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
   @action
   onRegisterFormApi(api) {
     this.formApi = api;
+  }
+
+  @action
+  findSetting(settingName) {
+    return findSetting(this.settings, settingName);
   }
 
   @action

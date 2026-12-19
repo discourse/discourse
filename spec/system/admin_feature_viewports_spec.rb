@@ -24,8 +24,10 @@ RSpec.describe "Admin feature pages at three viewports" do
       "/admin/features/developers/mcp-server/access" => ".admin-mcp__access-row",
       "/admin/features/advanced/problem-checks/checks" => ".admin-feature-item",
       "/admin/all-settings" => ".admin-all-settings__group",
-      "/admin/plugins/discourse-ai/ai-llms" => ".admin-feature-item",
-    }
+    }.tap do |pages|
+      # Core CI runs without plugins.
+      pages["/admin/plugins/discourse-ai/ai-llms"] = ".admin-feature-item" if defined?(DiscourseAi)
+    end
   end
 
   def overflowing_pages(width, height, user: admin, paths: pages)

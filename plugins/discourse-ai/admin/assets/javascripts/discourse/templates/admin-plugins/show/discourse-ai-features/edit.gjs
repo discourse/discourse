@@ -22,20 +22,16 @@ export default <template>
   <div class="admin-config-area">
     <div
       class="admin-config-area__primary-content admin-ai-features-edit"
-      data-module-name={{@controller.model.module_name}}
+      data-module-name={{@model.module_name}}
     >
       {{#unless @controller.inFeature}}
         <h2 class="admin-config-area__title">
-          {{i18n
-            (concat
-              "discourse_ai.features." @controller.model.module_name ".name"
-            )
-          }}
+          {{i18n (concat "discourse_ai.features." @model.module_name ".name")}}
         </h2>
       {{/unless}}
       {{! Each module gets its own editor block, which keeps its module while
           it is torn down during a hop to another module (AUDIT COMP-5). }}
-      {{#each (array @controller.model) as |editor|}}
+      {{#each (array @model) as |editor|}}
         {{#if editor.unavailable}}
           <p class="admin-ai-features-edit__unavailable">
             {{i18n "discourse_ai.features.automation_unavailable"}}
