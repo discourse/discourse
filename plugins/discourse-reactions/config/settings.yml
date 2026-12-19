@@ -2,28 +2,40 @@ discourse_reactions:
   discourse_reactions_enabled:
     default: true
     client: true
+    admin_tab: emoji-and-reactions/reactions
+    admin_level: common
   discourse_reactions_like_icon:
     client: true
     type: icon
     default: "heart"
+    admin_tab: emoji-and-reactions/reactions
+    admin_level: common
   discourse_reactions_reaction_for_like:
     client: true
     type: enum
     default: "heart"
     enum: ReactionForLikeSiteSettingEnum
+    admin_tab: emoji-and-reactions/reactions
+    admin_level: common
   discourse_reactions_enabled_reactions:
     type: emoji_list
     default: "+1|laughing|open_mouth|clap|confetti_ball|hugs"
     client: true
     area: "emojis"
+    admin_tab: emoji-and-reactions/reactions
+    admin_level: common
   discourse_reactions_desaturated_reaction_panel:
     default: false
     client: true
+    admin_tab: emoji-and-reactions/reactions
+    admin_level: common
   discourse_reactions_excluded_from_like:
     type: emoji_list
     default: "-1|poop|face_with_symbols_on_mouth|enraged_face|face_vomiting|nauseated_face|angry|kitchen_knife|water_pistol|bomb|clown_face|unamused_face|roll_eyes|confused|smirking_face|disappointed_face|pensive_face|lying_face|weary_face|tired_face|confounded_face|persevering_face|smiling_face_with_horns|angry_face_with_horns|cigarette|person_gesturing_no|prohibited|no_entry|dagger|cross_mark"
     validator: "ReactionsExcludedFromLikeSiteSettingValidator"
     area: "emojis"
+    admin_tab: emoji-and-reactions/reactions
+    admin_level: common
   discourse_reactions_like_sync_enabled:
     default: true
     hidden: true
@@ -31,3 +43,5 @@ discourse_reactions:
     default: false
     client: true
     area: "emojis"
+    admin_tab: emoji-and-reactions/reactions
+    admin_level: common

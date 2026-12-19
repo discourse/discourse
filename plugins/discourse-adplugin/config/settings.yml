@@ -2,59 +2,80 @@ ad_plugin:
   discourse_adplugin_enabled:
     client: true
     default: false
+    admin_tab: ads/ad-slots
+    admin_level: common
   no_ads_for_personal_messages:
     client: true
     default: true
+    admin_tab: ads/ad-slots
+    admin_level: common
   no_ads_for_restricted_categories:
     client: true
     default: false
+    admin_tab: ads/ad-slots
   no_ads_for_groups:
     default: ""
     type: group_list
+    admin_tab: ads/ad-slots
+    admin_level: common
   no_ads_for_categories:
     client: true
     default: ""
     type: category_list
+    admin_tab: ads/ad-slots
+    admin_level: common
   no_ads_for_tags:
     client: true
     default: ""
     type: list
+    admin_tab: ads/ad-slots
   house_ads_after_nth_topic:
     client: true
     default: 20
     min: 1
     max: 10000
+    admin_tab: ads/ad-slots
   house_ads_after_nth_post:
     client: true
     default: 20
     min: 1
     max: 10000
+    admin_tab: ads/ad-slots
   house_ads_after_nth_root:
     client: true
     default: 5
     min: 1
     max: 10000
+    admin_tab: ads/ad-slots
   house_ads_frequency:
     client: true
     default: 100
     min: 0
     max: 100
+    admin_tab: ads/ad-slots
+    admin_level: common
   ads_txt:
     client: false
     default: ""
     textarea: true
+    admin_tab: ads/ad-slots
+    admin_level: common
   ad_plugin_enable_tracking:
     client: true
     default: false
+    admin_tab: ads/ad-slots
   ad_plugin_routes_enabled:
     client: true
     default: false
+    admin_tab: ads/ad-slots
 
 adsense_plugin:
   adsense_publisher_code:
     client: true
     default: ""
     regex: '^[\d]*$'
+    admin_tab: ads/ad-slots
+    admin_level: common
   adsense_through_trust_level:
     client: true
     default: 2
@@ -73,11 +94,14 @@ adsense_plugin:
     allow_any: false
     refresh: true
     validator: "AtLeastOneGroupValidator"
+    admin_tab: ads/ad-slots
   adsense_topic_list_top_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_topic_list_top_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
@@ -101,108 +125,151 @@ adsense_plugin:
       - 300*600 - half page ad
       - 320*100 - large mobile banner
       - 690*250
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_mobile_topic_list_top_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_mobile_topic_list_top_ad_size:
     client: true
     default: "responsive"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_above_site_header_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_above_site_header_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_mobile_above_site_header_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_mobile_above_site_header_ad_size:
     client: true
     default: "responsive"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_topic_above_post_stream_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_topic_above_post_stream_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_mobile_topic_above_post_stream_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_mobile_topic_above_post_stream_ad_size:
     client: true
     default: "responsive"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_topic_above_suggested_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_topic_above_suggested_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_mobile_topic_above_suggested_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_mobile_topic_above_suggested_ad_size:
     client: true
     default: "responsive"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_post_bottom_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_post_bottom_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_mobile_post_bottom_code:
     client: true
     default: ""
     max: 50
     regex: '^[\d]*$'
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_mobile_post_bottom_ad_size:
     client: true
     default: "responsive"
     type: list
     choices: *adsense_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   adsense_nth_post_code:
     client: true
     default: ""
     min: 1
+    admin_tab: ads/ad-slots
+    admin_level: form
 
 dfp_plugin:
   dfp_publisher_id:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: common
   dfp_publisher_id_mobile:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
   dfp_through_trust_level:
     client: true
     default: 2
@@ -221,10 +288,13 @@ dfp_plugin:
     allow_any: false
     refresh: true
     validator: "AtLeastOneGroupValidator"
+    admin_tab: ads/ad-slots
   dfp_topic_list_top_code:
     client: true
     default: ""
     max: 50
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_topic_list_top_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
@@ -264,132 +334,192 @@ dfp_plugin:
       - 216*36
       - 168*42
       - 168*28
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_mobile_topic_list_top_code:
     client: true
     default: ""
     max: 50
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_mobile_topic_list_top_ad_sizes:
     client: true
     default: "320*50 - mobile leaderboard"
     type: list
     choices: *dfp_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_target_topic_list_top_key_code:
     default: ""
     type: value_list
     client: true
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_target_topic_list_top_value_code:
     default: ""
     type: value_list
     client: true
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_above_site_header_code:
     client: true
     default: ""
     max: 50
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_above_site_header_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
     type: list
     choices: *dfp_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_mobile_above_site_header_code:
     client: true
     default: ""
     max: 50
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_mobile_above_site_header_ad_sizes:
     client: true
     default: "320*50 - mobile leaderboard"
     type: list
     choices: *dfp_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_target_above_site_header_key_code:
     default: ""
     type: value_list
     client: true
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_target_above_site_header_value_code:
     default: ""
     type: value_list
     client: true
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_topic_above_post_stream_code:
     client: true
     default: ""
     max: 50
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_topic_above_post_stream_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
     type: list
     choices: *dfp_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_mobile_topic_above_post_stream_code:
     client: true
     default: ""
     max: 50
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_mobile_topic_above_post_stream_ad_sizes:
     client: true
     default: "320*50 - mobile leaderboard"
     type: list
     choices: *dfp_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_target_topic_above_post_stream_key_code:
     default: ""
     type: value_list
     client: true
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_target_topic_above_post_stream_value_code:
     default: ""
     type: value_list
     client: true
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_topic_above_suggested_code:
     client: true
     default: ""
     max: 50
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_topic_above_suggested_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
     type: list
     choices: *dfp_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_mobile_topic_above_suggested_code:
     client: true
     default: ""
     max: 50
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_mobile_topic_above_suggested_ad_sizes:
     client: true
     default: "320*50 - mobile leaderboard"
     type: list
     choices: *dfp_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_target_topic_above_suggested_key_code:
     default: ""
     type: value_list
     client: true
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_target_topic_above_suggested_value_code:
     default: ""
     type: value_list
     client: true
     max: 50
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_nth_post_code:
     client: true
     default: ""
     min: 1
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_post_bottom_code:
     client: true
     default: ""
     max: 50
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_post_bottom_ad_sizes:
     client: true
     default: "728*90 - leaderboard"
     type: list
     choices: *dfp_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_mobile_post_bottom_code:
     client: true
     default: ""
     max: 50
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_mobile_post_bottom_ad_sizes:
     client: true
     default: "320*50 - mobile leaderboard"
     type: list
     choices: *dfp_choices
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_target_post_bottom_key_code:
     default: ""
     type: value_list
     client: true
+    admin_tab: ads/ad-slots
+    admin_level: form
   dfp_target_post_bottom_value_code:
     default: ""
     type: value_list
     client: true
+    admin_tab: ads/ad-slots
+    admin_level: form
 
 amazon_plugin:
   amazon_through_trust_level:
@@ -411,108 +541,174 @@ amazon_plugin:
     allow_any: false
     refresh: true
     validator: "AtLeastOneGroupValidator"
+    admin_tab: ads/ad-slots
   amazon_topic_list_top_src_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_topic_list_top_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_topic_list_top_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_topic_list_top_src_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_topic_list_top_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_topic_list_top_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_above_site_header_src_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_above_site_header_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_above_site_header_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_above_site_header_src_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_above_site_header_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_above_site_header_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_topic_above_post_stream_src_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_topic_above_post_stream_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_topic_above_post_stream_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_topic_above_post_stream_src_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_topic_above_post_stream_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_topic_above_post_stream_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_topic_above_suggested_src_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_topic_above_suggested_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_topic_above_suggested_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_topic_above_suggested_src_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_topic_above_suggested_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_topic_above_suggested_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_post_bottom_src_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_nth_post_code:
     client: true
     default: ""
     min: 1
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_post_bottom_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_post_bottom_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_post_bottom_src_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_post_bottom_ad_width_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   amazon_mobile_post_bottom_ad_height_code:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
 
 carbonads_plugin:
   carbonads_serve_id:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: common
   carbonads_placement:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
   carbonads_through_trust_level:
     client: true
     default: 2
@@ -532,20 +728,28 @@ carbonads_plugin:
     allow_any: false
     refresh: true
     validator: "AtLeastOneGroupValidator"
+    admin_tab: ads/ad-slots
   carbonads_above_site_header_enabled:
     client: true
     default: false
+    admin_tab: ads/ad-slots
+    admin_level: form
   carbonads_topic_list_top_enabled:
     client: true
     default: false
+    admin_tab: ads/ad-slots
+    admin_level: form
   carbonads_above_post_stream_enabled:
     client: true
     default: false
+    admin_tab: ads/ad-slots
+    admin_level: form
 
 adbutler_plugin:
   adbutler_publisher_id:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
   adbutler_through_trust_level:
     client: true
     default: 2
@@ -565,40 +769,64 @@ adbutler_plugin:
     allow_any: false
     refresh: true
     validator: "AtLeastOneGroupValidator"
+    admin_tab: ads/ad-slots
   adbutler_topic_list_top_zone_id:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   adbutler_mobile_topic_list_top_zone_id:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   adbutler_above_site_header_zone_id:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   adbutler_mobile_above_site_header_zone_id:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   adbutler_topic_above_post_stream_zone_id:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   adbutler_mobile_topic_above_post_stream_zone_id:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   adbutler_topic_above_suggested_zone_id:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   adbutler_mobile_topic_above_suggested_zone_id:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   adbutler_post_bottom_zone_id:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   adbutler_mobile_post_bottom_zone_id:
     client: true
     default: ""
+    admin_tab: ads/ad-slots
+    admin_level: form
   adbutler_nth_post:
     client: true
     default: 4
     min: 1
+    admin_tab: ads/ad-slots
+    admin_level: form
   adbutler_adserver_hostname:
     client: true
     default: "servedbyadbutler.com"
+    admin_tab: ads/ad-slots

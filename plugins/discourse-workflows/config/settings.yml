@@ -14,6 +14,8 @@ plugins:
   discourse_workflows_ai_authoring_enabled:
     default: false
     client: true
+    admin_tab: workflows/settings
+    admin_level: common
   discourse_workflows_ai_authoring_max_prompt_length:
     default: 4000
     min: 1

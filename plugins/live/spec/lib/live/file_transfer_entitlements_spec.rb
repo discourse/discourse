@@ -9,7 +9,7 @@ RSpec.describe Live::FileTransferEntitlements do
   it "uses the direct-call group setting shape, empty default and refresh without client group ids" do
     settings = YAML.load_file(File.expand_path("../../../config/settings.yml", __dir__))["plugins"]
     expect(settings["live_file_transfer_allowed_groups"]).to eq(
-      settings["live_direct_calls_allowed_groups"],
+      settings["live_direct_calls_allowed_groups"].except("admin_level"),
     )
     expect(SiteSetting.live_file_transfer_allowed_groups_map).to be_empty
     expect(settings).not_to have_key("live_file_transfer_enabled")
