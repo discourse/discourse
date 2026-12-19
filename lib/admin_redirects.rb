@@ -164,6 +164,14 @@ module AdminRedirects
     "updates/what-s-new" => %w[scrollTo],
     "user-fields/user-fields" => [],
     "users/all-users" => %w[account_type activation asc filter list order username],
+    "watched-words/block" => %w[filter],
+    "watched-words/censor" => %w[filter],
+    "watched-words/flag" => %w[filter],
+    "watched-words/link" => %w[filter],
+    "watched-words/replace" => %w[filter],
+    "watched-words/require-approval" => %w[filter],
+    "watched-words/silence" => %w[filter],
+    "watched-words/tag" => %w[filter],
     "webhooks/settings" => [],
   }.freeze
 

@@ -76,6 +76,9 @@ RSpec.describe "Old admin URLs" do
 
         get "/admin/logs/screened_ip_addresses"
         expect(response.status).to eq(200)
+
+        get "/admin/customize/watched_words/action/block"
+        expect(response.status).to eq(200)
       end
 
       it "redirects a category type's list to the Categories tab filtered to it" do
@@ -138,6 +141,11 @@ RSpec.describe "Old admin URLs" do
             "/admin/features/login-and-authentication/discourse-id/settings",
           "/admin/groups?filter=disc&type=automatic" =>
             "/admin/features/members/groups/all-groups?filter=disc&type=automatic",
+          "/admin/customize/watched_words" => "/admin/features/moderation/watched-words/block",
+          "/admin/customize/watched_words/action/require_approval" =>
+            "/admin/features/moderation/watched-words/require-approval",
+          "/admin/customize/watched_words/action/censor?filter=darn" =>
+            "/admin/features/moderation/watched-words/censor?filter=darn",
           "/admin/customize/colors" => "/admin/features/appearance/branding/color-palettes",
           "/admin/users" => "/admin/features/members/users/all-users",
           "/admin/users/list/active" => "/admin/features/members/users/all-users",
@@ -221,8 +229,8 @@ RSpec.describe "Old admin URLs" do
 
       it "keeps today's page when the target opens it or is not served yet" do
         [
-          # The watched words tab opens today's page.
-          "/admin/customize/watched_words/action/block",
+          # The Themes tab opens today's page.
+          "/admin/customize/themes",
         ].each do |path|
           expect(AdminRedirects.target_for(path)).to be_present
           get path
@@ -303,6 +311,7 @@ RSpec.describe "Old admin URLs" do
         /admin/problem-checks
         /admin/config/login-and-authentication/discourse-id
         /admin/groups
+        /admin/customize/watched_words/action/block
         /admin/config/upcoming-changes
         /admin/logs/search_logs
       ].each do |path|

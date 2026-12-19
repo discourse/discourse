@@ -80,6 +80,14 @@ RSpec.describe AdminRedirects do
           "to" => "/admin/features/spaces/discussion/categories?type=:type",
         },
         { "from" => "/admin/groups", "to" => "/admin/features/members/groups/all-groups" },
+        {
+          "from" => "/admin/customize/watched_words/action/:action_id",
+          "to" => "/admin/features/moderation/watched-words/:action_id",
+        },
+        {
+          "from" => "/admin/customize/themes",
+          "to" => "/admin/features/appearance/themes-and-components/themes",
+        },
         { "from" => "/admin/old-mcp", "to" => "/admin/features/developers/mcp-server/overview" },
         {
           "from" => "/admin/old-mcp/:id",
@@ -118,9 +126,7 @@ RSpec.describe AdminRedirects do
         "/admin/features/appearance/branding/fonts",
       )
       expect(described_class.page_target_for("/admin/old/nothing")).to be_nil
-      expect(
-        described_class.page_target_for("/admin/customize/watched_words/action/block"),
-      ).to be_nil
+      expect(described_class.page_target_for("/admin/customize/themes")).to be_nil
       expect(described_class.page_target_for("/admin/old-typed")).to be_nil
     end
 
@@ -134,6 +140,12 @@ RSpec.describe AdminRedirects do
       expect(described_class.page_target_for("/admin/groups", "filter=x")).to eq(
         "/admin/features/members/groups/all-groups?filter=x",
       )
+      expect(
+        described_class.page_target_for("/admin/customize/watched_words/action/flag", "filter=x"),
+      ).to eq("/admin/features/moderation/watched-words/flag?filter=x")
+      expect(
+        described_class.page_target_for("/admin/customize/watched_words/action/nothing"),
+      ).to be_nil
     end
 
     it "has targets for the detail pages served under such tabs" do

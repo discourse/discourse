@@ -25,6 +25,7 @@ import AdminFeatureTagGroups from "discourse/admin/components/admin-feature-tag-
 import AdminFeatureUpcomingChanges from "discourse/admin/components/admin-feature-upcoming-changes";
 import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
+import AdminFeatureWatchedWords from "discourse/admin/components/admin-feature-watched-words";
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
 import AdminFeatureWhatsNew from "discourse/admin/components/admin-feature-whats-new";
 import AdminReports from "discourse/admin/components/admin-reports";
@@ -198,6 +199,46 @@ const ADMIN_IA_FORMS = {
   "user-fields/user-fields": {
     component: AdminFeatureUserFields,
     embedsPage: true,
+  },
+  "watched-words/block": {
+    component: AdminFeatureWatchedWords,
+    embedsPage: true,
+    queryParams: ["filter"],
+  },
+  "watched-words/censor": {
+    component: AdminFeatureWatchedWords,
+    embedsPage: true,
+    queryParams: ["filter"],
+  },
+  "watched-words/require-approval": {
+    component: AdminFeatureWatchedWords,
+    embedsPage: true,
+    queryParams: ["filter"],
+  },
+  "watched-words/flag": {
+    component: AdminFeatureWatchedWords,
+    embedsPage: true,
+    queryParams: ["filter"],
+  },
+  "watched-words/replace": {
+    component: AdminFeatureWatchedWords,
+    embedsPage: true,
+    queryParams: ["filter"],
+  },
+  "watched-words/link": {
+    component: AdminFeatureWatchedWords,
+    embedsPage: true,
+    queryParams: ["filter"],
+  },
+  "watched-words/tag": {
+    component: AdminFeatureWatchedWords,
+    embedsPage: true,
+    queryParams: ["filter"],
+  },
+  "watched-words/silence": {
+    component: AdminFeatureWatchedWords,
+    embedsPage: true,
+    queryParams: ["filter"],
   },
   "webhooks/settings": { component: AdminFeatureWebhooks, embedsPage: true },
 };
