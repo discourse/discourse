@@ -1,0 +1,48 @@
+# frozen_string_literal: true
+
+# Representative feature pages with everything on, at desktop, phone and tablet sizes
+# (PM 420271 post 104): none may be wider than the window.
+RSpec.describe "Admin feature pages at three viewports" do
+  include_context "with everything on"
+
+  fab!(:admin)
+
+  # Path => element that shows the page has rendered.
+  let(:pages) do
+    {
+      "/admin" => ".admin-home",
+      "/admin/features/members/users/all-users" => ".admin-feature-users__lists",
+      "/admin/features/moderation/moderation/settings" => ".admin-feature-tab .row.setting",
+      "/admin/features/login-and-authentication/social-login/google" =>
+        ".admin-feature-tab .row.setting",
+      "/admin/features/appearance/themes-and-components/themes" => ".admin-feature-item",
+      "/admin/features/analytics/reports/reports/signups" => ".admin-report",
+    }
+  end
+
+  before { sign_in(admin) }
+
+  def overflowing_pages(width, height)
+    resize_window(width:, height:) do
+      pages.filter_map do |path, selector|
+        visit(path)
+        expect(page).to have_css(selector)
+        path if page.evaluate_script(<<~JS)
+          document.documentElement.scrollWidth > document.documentElement.clientWidth
+        JS
+      end
+    end
+  end
+
+  it "fits the window at desktop size (1280x832)" do
+    expect(overflowing_pages(1280, 832)).to eq([])
+  end
+
+  it "fits the window at phone size (390x844)" do
+    expect(overflowing_pages(390, 844)).to eq([])
+  end
+
+  it "fits the window at tablet size (744x1133)" do
+    expect(overflowing_pages(744, 1133)).to eq([])
+  end
+end

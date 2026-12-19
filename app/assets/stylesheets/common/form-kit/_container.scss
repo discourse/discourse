@@ -115,6 +115,8 @@
   }
 
   &-description {
+    overflow-wrap: anywhere;
+
     .--horizontal & {
       grid-area: description;
     }
