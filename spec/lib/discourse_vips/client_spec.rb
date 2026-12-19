@@ -222,5 +222,29 @@ RSpec.describe DiscourseVips::Client do
 
       expect(requests.size).to eq(1)
     end
+
+    it "uses an explicit shared worker socket path when configured" do
+      custom_socket_path = File.join(directory, "custom-socket")
+      described_class.use_shared_worker(socket_path: custom_socket_path)
+
+      server = UNIXServer.new(custom_socket_path)
+      servers << server
+      server_threads << Thread.new do
+        loop do
+          connection = server.accept
+          begin
+            requests << MessagePack.unpack(connection.read)
+            connection.write(MessagePack.pack({ "status" => "ok", "value" => "8.18.0" }))
+          ensure
+            connection.close
+          end
+        end
+      end
+
+      result = described_class.call(["version"], operation: :vips_version, read: [], write: [])
+
+      expect(result).to eq("8.18.0")
+      expect(requests.size).to eq(1)
+    end
   end
 end

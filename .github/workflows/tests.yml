@@ -368,25 +368,26 @@ jobs:
         run: |
           LD_PRELOAD="$RUBY_ALLOCATOR" bin/rake plugin:turbo_spec['*','--format=progress --use-runtime-info']
 
-      - name: Plugins QUnit
-        id: plugins-qunit
-        if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
-        run: bin/rake 'plugin:qunit[*]'
+      - parallel:
+          - name: Plugins QUnit
+            if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
+            run: bin/rake 'plugin:qunit[*]'
 
-      - name: Theme QUnit
-        if: ${{ !cancelled() && (steps.plugins-qunit.outcome == 'success' || steps.plugins-qunit.outcome == 'failure') }}
-        env:
-          LOAD_PLUGINS: "0"
-          RAISE_SEED_ERRORS: "1"
-          RAILS_DB: discourse_theme_test
-          DISCOURSE_DEV_DB: discourse_theme_test
-          DISCOURSE_REDIS_PORT: "6381"
-          QUNIT_PARALLEL: 2
-          DEPRECATION_REPORT_GROUP: frontend-themes
-        run: |
-          createdb "$RAILS_DB"
-          redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
-          bin/rake db:migrate themes:qunit_all_official
+          - name: Theme QUnit
+            if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
+            env:
+              LOAD_PLUGINS: "0"
+              RAISE_SEED_ERRORS: "1"
+              RAILS_DB: discourse_theme_test
+              DISCOURSE_DEV_DB: discourse_theme_test
+              DISCOURSE_REDIS_PORT: "6381"
+              TEST_SERVER_PORT: "4570"
+              QUNIT_PARALLEL: 2
+              DEPRECATION_REPORT_GROUP: frontend-themes
+            run: |
+              createdb "$RAILS_DB"
+              redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
+              bin/rake db:migrate themes:qunit_all_official
 
       - uses: actions/upload-artifact@v7
         if: always() && matrix.build_type == 'frontend' && matrix.target == 'core'

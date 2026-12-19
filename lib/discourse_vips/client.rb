@@ -18,8 +18,9 @@ module DiscourseVips
     @shared_worker = false
     @worker_process_mutex = Mutex.new
 
-    def self.use_shared_worker
+    def self.use_shared_worker(socket_path: nil)
       @shared_worker = true
+      @shared_socket_path = socket_path
       reset_worker_process
     end
 
@@ -31,6 +32,7 @@ module DiscourseVips
       def self.use_private_worker
         reset_worker_process
         @shared_worker = false
+        @shared_socket_path = nil
       end
     end
 
@@ -142,7 +144,7 @@ module DiscourseVips
     private_class_method :remaining_time
 
     def self.worker_socket_path
-      return WorkerProcess.shared_socket_path if @shared_worker
+      return @shared_socket_path || WorkerProcess.shared_socket_path if @shared_worker
 
       worker_process.socket_path
     end

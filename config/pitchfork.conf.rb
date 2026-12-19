@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 discourse_path = File.expand_path(File.expand_path(File.dirname(__FILE__)) + "/../")
+vips_socket_path = "#{discourse_path}/tmp/vips/#{Process.pid}/sock"
 enable_logstash_logger = ENV["ENABLE_LOGSTASH_LOGGER"] == "1"
 stderr_log_path = "#{discourse_path}/log/unicorn.stderr.log"
 
@@ -79,7 +80,7 @@ after_mold_fork do |server, mold|
   end
 
   Discourse.redis.close
-  DiscourseVips::Client.use_shared_worker
+  DiscourseVips::Client.use_shared_worker(socket_path: vips_socket_path)
   Discourse.before_fork
   Process.warmup
 end
@@ -95,7 +96,7 @@ before_service_worker_ready do |server, service_worker|
   sidekiqs = ENV["UNICORN_SIDEKIQS"].to_i
 
   require "demon/discourse_vips"
-  Demon::DiscourseVips.start(logger: server.logger)
+  Demon::DiscourseVips.start(logger: server.logger, socket_path: vips_socket_path)
 
   if sidekiqs > 0
     server.logger.info "starting #{sidekiqs} supervised sidekiqs"
