@@ -53,6 +53,14 @@ export const ADMIN_IA_SECTIONS = [
             covers: ["adminConfig.logo"],
           },
           {
+            id: "mobile",
+            hasSettings: true,
+          },
+          {
+            id: "email-and-social",
+            hasSettings: true,
+          },
+          {
             id: "fonts",
             hasSettings: true,
             route: "adminConfig.fonts",

@@ -93,6 +93,12 @@ const backups = (tab) => <template>
 
 const mcp = (tab) => <template><AdminFeatureMcp @tab={{tab}} /></template>;
 
+const logo = (section) => ({
+  component: <template><AdminLogoForm @section={{section}} /></template>,
+  embedsPage: true,
+  ownsSettings: true,
+});
+
 const aboutYourSite = (cards) => ({
   component: <template><AdminAboutYourSiteForm @cards={{cards}} /></template>,
   embedsPage: true,
@@ -727,11 +733,9 @@ const ADMIN_IA_FORMS = {
   "backups/backups": { component: backups("backups"), embedsPage: true },
   "backups/logs": { component: backups("logs"), embedsPage: true },
   "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
-  "branding/logo": {
-    component: AdminLogoForm,
-    embedsPage: true,
-    ownsSettings: true,
-  },
+  "branding/logo": logo("logo"),
+  "branding/mobile": logo("mobile"),
+  "branding/email-and-social": logo("email-and-social"),
   "branding/fonts": {
     component: AdminFontsForm,
     embedsPage: true,

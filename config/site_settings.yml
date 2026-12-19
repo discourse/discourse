@@ -186,68 +186,74 @@ branding:
     client: true
     type: upload
     admin_tab: branding/logo
-    admin_level: common
+    admin_level: form
   logo_small:
     default: -6
     client: true
     type: upload
     admin_tab: branding/logo
-    admin_level: common
+    admin_level: form
   digest_logo:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: branding/email-and-social
+    admin_level: form
   mobile_logo:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
-    admin_level: common
+    admin_tab: branding/mobile
+    admin_level: form
   logo_dark:
     default: ""
     client: true
     type: upload
     admin_tab: branding/logo
-    admin_level: common
+    admin_level: form
   logo_small_dark:
     default: ""
     client: true
     type: upload
     admin_tab: branding/logo
+    admin_level: form
   mobile_logo_dark:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: branding/mobile
+    admin_level: form
   large_icon:
     default: ""
     client: true
     type: upload
     admin_tab: branding/logo
-    admin_level: common
+    admin_level: form
   manifest_icon:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: branding/mobile
+    admin_level: form
   manifest_screenshots:
     type: list
     list_type: simple
     client: true
     default: ""
-    admin_tab: branding/logo
+    admin_tab: branding/mobile
+    admin_level: form
   favicon:
     default: ""
     client: true
     type: upload
     admin_tab: branding/logo
-    admin_level: common
+    admin_level: form
   apple_touch_icon:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: branding/mobile
+    admin_level: form
   generate_topic_og_image:
     default: false
     client: true
@@ -256,8 +262,8 @@ branding:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
-    admin_level: common
+    admin_tab: branding/email-and-social
+    admin_level: form
   twitter_summary_large_image:
     default: ""
     type: upload
@@ -266,7 +272,8 @@ branding:
     default: ""
     type: upload
     client: true
-    admin_tab: branding/logo
+    admin_tab: branding/email-and-social
+    admin_level: form
 
 basic:
   display_local_time_in_user_card:
