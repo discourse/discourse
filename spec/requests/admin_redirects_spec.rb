@@ -157,7 +157,7 @@ RSpec.describe "Old admin URLs" do
         end
       end
 
-      it "keeps a report whose own feature's tab opens today's page" do
+      it "lets a plugin's entry for one report beat the reports pattern" do
         stub_plugin_redirects(
           {
             from: "/admin/reports/sentiment_analysis",
