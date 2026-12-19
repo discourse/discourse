@@ -2,7 +2,8 @@
 
 module AdminFeatureSummaries
   # Developers › MCP server: the endpoint, what it exposes, who uses it and
-  # what's left to set up.
+  # what's left to set up. No status: the header's switch already says On
+  # or Off, and the checklist says what's missing.
   class McpServer < Base
     TAB_URL = "/admin/features/developers/mcp-server"
 
@@ -13,8 +14,6 @@ module AdminFeatureSummaries
       schema_bytes = exposed.sum { JSON.generate(_1.input_schema).bytesize }
 
       {
-        # Off needs no pill: the header's switch already says so.
-        status: (enabled ? { state: "on", label: t("mcp_server.status.available") } : nil),
         facts: [
           { label: t("mcp_server.endpoint"), value: DiscourseMcp.resource_url, copy: true },
           { label: t("mcp_server.protocol"), value: DiscourseMcp::PROTOCOL_VERSION },

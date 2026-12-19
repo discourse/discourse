@@ -53,10 +53,17 @@ RSpec.describe Admin::FeatureSummariesController do
       summary["checklist"].find { _1["label"] == I18n.t("mcp.admin.client_registered") }
     end
 
+    it "leaves on/off to the header's switch" do
+      SiteSetting.mcp_server_enabled = true
+      expect(summary).not_to have_key("status")
+
+      SiteSetting.mcp_server_enabled = false
+      expect(summary).not_to have_key("status")
+    end
+
     it "shows the endpoint, numbers and setup steps" do
       SiteSetting.mcp_server_enabled = false
 
-      expect(summary).not_to have_key("status")
       expect(summary["facts"].first).to include(
         "value" => DiscourseMcp.resource_url,
         "copy" => true,

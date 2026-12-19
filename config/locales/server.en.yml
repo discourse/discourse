@@ -1266,8 +1266,6 @@ en:
 
   admin_feature_summaries:
     mcp_server:
-      status:
-        available: "Available"
       endpoint: "Server endpoint"
       protocol: "Protocol version"
       server_version: "Server version"
