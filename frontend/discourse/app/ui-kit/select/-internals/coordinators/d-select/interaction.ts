@@ -1,7 +1,8 @@
 import { tracked } from "@glimmer/tracking";
 import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
-import { schedule } from "@ember/runloop";
+import { next as nextRunloop, schedule } from "@ember/runloop";
+import { waitForPromise } from "@ember/test-waiters";
 import type DMenuInstance from "discourse/float-kit/lib/d-menu-instance";
 import type { CapabilitiesService } from "discourse/services/capabilities";
 import type { DRovingFocusApi } from "discourse/ui-kit/modifiers/d-roving-focus";
@@ -96,6 +97,9 @@ export default class DSelectInteraction {
 
   /** The session input; persistent desktop controllers must survive close. */
   #capturedFilter: HTMLElement | null = null;
+
+  /** The session input while its focus waits for a painted frame; see {@link captureFilter}. */
+  #pendingFilterFocus: HTMLElement | null = null;
 
   #engine: SelectEngine;
 
@@ -345,14 +349,46 @@ export default class DSelectInteraction {
   }
 
   /**
-   * Captures the filter input and focuses it synchronously on open (before any async
-   * results arrive — iOS only honors focus requested during the opening gesture).
+   * Captures the filter input and focuses it on open. In Safari's popup the focus waits until
+   * the list has been painted; see the comment in the body. Everywhere else it focuses at once,
+   * and so does Safari in two cases. iOS shows its keyboard only for focus requested during the
+   * opening gesture. The mobile modal focuses its first control as it opens, and a later focus
+   * would find focus moved and give up.
    */
   @action
   captureFilter(element: HTMLElement): void {
     this.#capturedFilter = element;
     this.filterInput = element;
-    element.focus({ preventScroll: true });
+    if (
+      !this.#capabilities.isSafari ||
+      this.#capabilities.isIOS ||
+      this.#presenter.overlayIsModal
+    ) {
+      element.focus({ preventScroll: true });
+      return;
+    }
+    this.#pendingFilterFocus = element;
+    const focusedAtOpen = document.activeElement;
+    // VoiceOver in Safari ignores focus that moves in the same update that renders the list. Its
+    // cursor stays on the trigger, so its users never hear the field or the letters they type.
+    // It does follow focus that moves after the list has been painted. An animation frame runs
+    // just before the next paint, and `next` (a timer) queued from it runs after that paint.
+    // `afterRender` still runs before the paint. `waitForPromise` lets tests settle only once
+    // the focus has moved.
+    waitForPromise(
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => nextRunloop(resolve))
+      )
+    ).then(() => {
+      if (this.#pendingFilterFocus !== element) {
+        return;
+      }
+      this.#pendingFilterFocus = null;
+      // Focus moved meanwhile, by Tab or a click, stays where the user sent it.
+      if (element.isConnected && document.activeElement === focusedAtOpen) {
+        element.focus({ preventScroll: true });
+      }
+    });
   }
 
   /**
@@ -399,6 +435,7 @@ export default class DSelectInteraction {
       this.filterInput = null;
     }
     this.#capturedFilter = null;
+    this.#pendingFilterFocus = null;
     this.#resetQueryOnClose();
     this.#engine.listHidden();
     this.#announcer.releaseSession();
@@ -509,6 +546,16 @@ export default class DSelectInteraction {
       if (sideKey === "toward-row") {
         event.preventDefault();
         this.closeMenu();
+        return;
+      }
+      // A key pressed before the search field took focus is the field's. Tab and Escape keep
+      // their meaning on the trigger.
+      const pendingField = this.#pendingFilterFocus;
+      if (pendingField && event.key !== "Tab" && event.key !== "Escape") {
+        this.#pendingFilterFocus = null;
+        event.preventDefault();
+        pendingField.focus({ preventScroll: true });
+        pendingField.dispatchEvent(new KeyboardEvent(event.type, event));
       }
       return;
     }
