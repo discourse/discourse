@@ -1,6 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import Controller from "@ember/controller";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import {
   activeApiKeyOrder,
   isApiKeySortAscending,
@@ -10,6 +11,8 @@ import normalizeApiKeyFilters from "discourse/admin/lib/normalize-api-key-filter
 import { popupAjaxError } from "discourse/lib/ajax-error";
 
 export default class AdminApiKeysIndexController extends Controller {
+  @service router;
+
   @tracked asc = null;
   @tracked order = null;
 
@@ -48,6 +51,11 @@ export default class AdminApiKeysIndexController extends Controller {
     } catch (error) {
       popupAjaxError(error);
     }
+  }
+
+  @action
+  refreshList() {
+    return this.router.refresh("adminApiKeys.index");
   }
 
   @action

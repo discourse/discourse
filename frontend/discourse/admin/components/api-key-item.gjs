@@ -53,18 +53,12 @@ export default class ApiKeyItem extends Component {
 
   @action
   async revokeKey(key) {
-    const indexRoute = "adminApiKeys.index";
-
     try {
       await key.revoke();
       await this.dMenu.close();
 
-      if (
-        !this.isDestroying &&
-        this.router.currentRouteName === indexRoute &&
-        this.args.filters?.uses_default
-      ) {
-        await this.router.refresh(indexRoute);
+      if (!this.isDestroying && this.args.filters?.uses_default) {
+        await this.args.onRevoked?.();
       }
     } catch (error) {
       if (error?.name !== "TransitionAborted") {
