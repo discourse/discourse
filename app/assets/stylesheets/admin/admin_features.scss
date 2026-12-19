@@ -490,6 +490,11 @@
   margin-bottom: var(--space-4);
 }
 
+// Before the first tag group, the explanation spans the Tags tab.
+.admin-feature-tag-groups__empty {
+  grid-area: fullwidth;
+}
+
 .admin-feature-overview {
   &__error {
     display: flex;
