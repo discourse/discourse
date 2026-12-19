@@ -37,6 +37,8 @@ features:
     current_href: /admin/plugins/discourse-ai/ai-llms
     plugin: discourse-ai
   tabs:
+  - id: overview
+    overview: true
   - id: models
     route: adminPlugins.show.discourse-ai-models
     route_models:

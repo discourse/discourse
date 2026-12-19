@@ -20,6 +20,8 @@ module AdminFeatureSummaries
     "problem-checks" => "AdminFeatureSummaries::ProblemChecks",
   }
 
+  # Plugins register theirs with `register_admin_feature_summary`. A
+  # disabled plugin's feature still has one: it says the feature is off.
   def self.register(feature, class_name)
     plugin_summaries[feature.to_s] = class_name
   end

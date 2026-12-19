@@ -150,6 +150,8 @@ after_initialize do
     include_condition: -> { scope.is_admin? && object.bot? },
   ) { DiscourseAi::AiBot::Sources.for_user_ids([object.id]).fetch(object.id, []) }
 
+  register_admin_feature_summary("llms-and-usage", "DiscourseAi::AdminSummaries::LlmsAndUsage")
+
   register_admin_dashboard_section(
     id: "ask_ai",
     enabled: -> { SiteSetting.ai_ask_ai_enabled },

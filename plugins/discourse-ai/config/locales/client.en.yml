@@ -69,6 +69,8 @@ en:
               features:
                 name: Features
             llms_and_usage:
+              overview:
+                name: Overview
               models:
                 name: Models
               credentials:

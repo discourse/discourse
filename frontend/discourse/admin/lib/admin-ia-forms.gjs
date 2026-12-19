@@ -93,7 +93,8 @@ const backups = (tab) => <template>
 
 const mcp = (tab) => <template><AdminFeatureMcp @tab={{tab}} /></template>;
 
-// Overview tabs (Revision 14, post 116): the feature's summary.
+// Overview tabs (Revision 14, post 116; `overview` in the registry): the
+// feature's summary.
 const overview = (feature) => <template>
   <AdminFeatureOverview @feature={{feature}} />
 </template>;
@@ -282,11 +283,6 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   "reports/reports": { component: AdminReports, embedsPage: true },
-  "problem-checks/overview": {
-    component: overview("problem-checks"),
-    embedsPage: true,
-  },
-  "backups/overview": { component: overview("backups"), embedsPage: true },
   "problem-checks/problems": {
     component: AdminFeatureProblems,
     embedsPage: true,
@@ -336,5 +332,8 @@ function loginProviderForm(tab) {
 }
 
 export function adminIaForm(item, tab) {
+  if (tab.overview) {
+    return { component: overview(item.id), embedsPage: true };
+  }
   return ADMIN_IA_FORMS[`${item?.id}/${tab.id}`] ?? loginProviderForm(tab);
 }

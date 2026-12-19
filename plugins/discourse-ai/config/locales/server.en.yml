@@ -1,4 +1,17 @@
 en:
+  admin_feature_summaries:
+    llms_and_usage:
+      status:
+        "off": "AI is turned off"
+        needs_llm: "Add an LLM to start using AI"
+        "on": "On"
+      last_30_days: "Last 30 days"
+      llms: "LLMs"
+      requests: "Requests"
+      tokens: "Tokens"
+      steps:
+        add_llm: "Add an LLM"
+        enable: "Turn on AI"
   activerecord:
     attributes:
       llm_model:

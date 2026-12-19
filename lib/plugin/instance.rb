@@ -779,6 +779,12 @@ class Plugin::Instance
       end
   end
 
+  # Spike: what the Overview tab of one of this plugin's features shows (see
+  # AdminFeatureSummaries); `class_name` names an AdminFeatureSummaries::Base.
+  def register_admin_feature_summary(feature, class_name)
+    AdminFeatureSummaries.register(feature, class_name)
+  end
+
   def auto_generated_path
     File.dirname(path) << "/auto_generated"
   end

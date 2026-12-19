@@ -56,6 +56,23 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
   });
 
+  test("an Overview tab shows the feature's summary", async function (assert) {
+    pretender.get("/admin/feature-summaries/llms-and-usage.json", () =>
+      response({ status: { state: "on", label: "On" } })
+    );
+    const item = { id: "llms-and-usage" };
+    const tab = { id: "overview", name: "Overview", overview: true };
+    const settings = {};
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-feature-overview__status").hasText("On");
+  });
+
   test("leaves out the setting the feature's switch edits", async function (assert) {
     const item = { id: "badges" };
     const tab = { id: "settings", name: "Settings", hasSettings: true };

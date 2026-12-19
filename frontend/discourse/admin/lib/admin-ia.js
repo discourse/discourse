@@ -813,6 +813,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "overview",
             route: "adminConfig.mcp.index",
+            overview: true,
           },
           {
             id: "capabilities",
@@ -938,7 +939,7 @@ export const ADMIN_IA_SECTIONS = [
         tabs: [
           {
             id: "overview",
-            href: "/admin/backups",
+            overview: true,
           },
           {
             id: "backups",
@@ -990,7 +991,7 @@ export const ADMIN_IA_SECTIONS = [
         tabs: [
           {
             id: "overview",
-            href: "/admin/problem-checks",
+            overview: true,
             moderator: true,
           },
           {
