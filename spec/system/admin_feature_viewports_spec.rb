@@ -17,6 +17,7 @@ RSpec.describe "Admin feature pages at three viewports" do
         ".admin-feature-tab .row.setting",
       "/admin/features/appearance/themes-and-components/themes" => ".admin-feature-item",
       "/admin/features/analytics/reports/reports/signups" => ".admin-report",
+      "/admin/features/appearance/branding/logo" => ".admin-logo-form",
     }
   end
 

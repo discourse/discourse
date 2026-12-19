@@ -142,7 +142,8 @@
   flex-wrap: nowrap;
   gap: var(--space-4);
   flex-direction: column;
-  width: calc(100% - 1em);
+  box-sizing: border-box;
+  width: 100%;
   border: 1px solid var(--content-border-color);
   padding: var(--space-4);
   border-radius: var(--d-border-radius);
