@@ -95,6 +95,8 @@ const TOOL_GROUPS = {
     "GrantBadge",
     "ListUsers",
     "GetCurrentUser",
+    "ListBookmarks",
+    "ListNotifications",
     "GetUser",
     "GetUserSummary",
     "ListUserPosts",
