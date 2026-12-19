@@ -52,6 +52,12 @@ export default class AdminHistory extends Component {
     return historyPages(this.adminFeaturesHistory.visits, this.filter);
   }
 
+  get emptyTitle() {
+    return this.filter.trim() && this.adminFeaturesHistory.visits.length
+      ? i18n("admin.new_navigation.history.no_match")
+      : i18n("admin.new_navigation.history.empty");
+  }
+
   <template>
     <div class="admin-history">
       <div class="admin-history__controls">
@@ -82,7 +88,7 @@ export default class AdminHistory extends Component {
           class="admin-history__empty"
           @icon="clock-rotate-left"
           @identifier="admin-history-empty"
-          @title={{i18n "admin.new_navigation.history.empty"}}
+          @title={{this.emptyTitle}}
         />
       {{/if}}
     </div>

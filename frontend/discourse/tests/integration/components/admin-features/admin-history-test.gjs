@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import AdminHistory from "discourse/admin/components/admin-history";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { i18n } from "discourse-i18n";
 
 module("Integration | Component | AdminHistory", function (hooks) {
   setupRenderingTest(hooks);
@@ -24,8 +25,15 @@ module("Integration | Component | AdminHistory", function (hooks) {
     assert.dom(".admin-feature-tile__title").exists({ count: 1 });
     assert.dom(".admin-feature-tile__title").hasText("Appearance");
 
+    await fillIn(".admin-history__filter", "nothing like it");
+    assert
+      .dom(".admin-history__empty")
+      .includesText(i18n("admin.new_navigation.history.no_match"));
+
     await click(".admin-history__clear");
-    assert.dom(".admin-history__empty").exists();
+    assert
+      .dom(".admin-history__empty")
+      .includesText(i18n("admin.new_navigation.history.empty"));
   });
 
   test("ranks pages by how often they were visited lately, with counts", async function (assert) {
