@@ -23,6 +23,10 @@ const packageNames = [
   "@types/qunit",
   "@types/rsvp",
   "@types/sinon",
+  "@warp-drive/core",
+  "@warp-drive/json-api",
+  "@warp-drive/legacy",
+  "@warp-drive/utilities",
   "discourse-i18n",
   "ember-modifier",
   "ember-qunit",
@@ -30,6 +34,18 @@ const packageNames = [
   "moment",
   "pretender",
 ];
+
+function stripModuleExtension(moduleId) {
+  return moduleId.replace(/(\.d)?\.[cm]?[tj]s$/, "");
+}
+
+function importName(packageName) {
+  return packageName.replace(/^@types\//, "");
+}
+
+const bundledImportNames = packageNames.map((entry) =>
+  importName(typeof entry === "string" ? entry : entry.packageName)
+);
 
 // A module whose default export is a namespace hides that namespace's types
 // from consumers' declaration emit, which then expands them structurally
@@ -118,11 +134,8 @@ function exportDefaultNamespaces(dts) {
       );
     } else {
       function transformPath(relativePath) {
-        // Declarations emitted by newer TypeScript keep explicit extensions on
-        // their relative imports (e.g. `../utils/foo.ts`), while the keys in
-        // `exportedDtsPaths` are extensionless. Strip any `.ts`/`.mts`/`.cts`
-        // (or `.d.ts`) suffix so both forms line up for the lookup below.
-        relativePath = relativePath.replace(/\.(d\.)?[cm]?ts$/, "");
+        // Declaration imports can include extensions, but exported paths do not.
+        relativePath = stripModuleExtension(relativePath);
         const modulePrefix = exportedDtsPaths.get(relativePath);
         if (modulePrefix) {
           let modulePath = relativePath;
@@ -140,7 +153,7 @@ function exportDefaultNamespaces(dts) {
           modulePath = modulePath
             .replace(/^\//, "")
             .replace(/(index)?\.d\.[cm]?ts$/, "");
-          modulePath = [packageName.replace(/@types\//, ""), modulePath]
+          modulePath = [importName(packageName), modulePath]
             .filter(Boolean)
             .join("/");
           return modulePath.replace(/\/index$/, "");
@@ -159,9 +172,17 @@ function exportDefaultNamespaces(dts) {
             return transformPath(
               normalize(`${dirname(currentModuleId)}/${importedModuleId}`)
             );
-          } else {
-            return importedModuleId;
           }
+
+          if (
+            bundledImportNames.some((pkg) =>
+              importedModuleId.startsWith(`${pkg}/`)
+            )
+          ) {
+            return stripModuleExtension(importedModuleId);
+          }
+
+          return importedModuleId;
         },
       });
       writeFileSync(out, exportDefaultNamespaces(readFileSync(out, "utf-8")));

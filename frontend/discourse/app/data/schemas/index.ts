@@ -4,8 +4,7 @@ import { BadgeSchema } from "./badge.ts";
 import { BadgeGroupingSchema } from "./badge-grouping.ts";
 import { BadgeTypeSchema } from "./badge-type.ts";
 import { BookmarkSchema } from "./bookmark.ts";
-import { GroupsSchema } from "./json-api/groups.ts";
-import { UsersSchema } from "./json-api/users.ts";
+import { jsonApiSchemas } from "./json-api/index.ts";
 import { TagSchema } from "./tag.ts";
 import { TagGroupSchema } from "./tag-group.ts";
 import { TagInfoSchema } from "./tag-info.ts";
@@ -20,7 +19,7 @@ export const schemas: LegacyResourceSchema[] = [
   BadgeTypeSchema,
   BadgeGroupingSchema,
   BookmarkSchema,
-  GroupsSchema,
+  ...jsonApiSchemas,
   TagSchema,
   TagGroupSchema,
   TagInfoSchema,
@@ -28,5 +27,4 @@ export const schemas: LegacyResourceSchema[] = [
   TagSettingsSchema,
   TopicDetailsSchema,
   UserBadgeSchema,
-  UsersSchema,
 ];

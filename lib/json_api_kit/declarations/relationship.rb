@@ -7,7 +7,7 @@ module JsonApiKit
 
       attr_reader :name, :resource
 
-      delegate :readable_by?, to: :readable
+      delegate :readable_by?, :always_readable?, to: :readable
 
       def initialize(name, resource:, readable: Readable::ALWAYS, writable: false)
         @name = name.to_s

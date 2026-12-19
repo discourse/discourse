@@ -90,6 +90,16 @@ RSpec.describe JsonApiKit::Declarations::Attribute do
     end
   end
 
+  describe "#always_readable?" do
+    it { is_expected.to be_always_readable }
+
+    context "when declared with a readable rule" do
+      subject(:attribute) { described_class.new(:title, :string, readable: :is_admin?.to_proc) }
+
+      it { is_expected.not_to be_always_readable }
+    end
+  end
+
   describe "#name" do
     subject(:name) { attribute.name }
 
