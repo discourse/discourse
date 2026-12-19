@@ -19,6 +19,11 @@ import AdminReports from "discourse/admin/components/admin-reports";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
 import AdminScreenedUrls from "discourse/admin/components/admin-screened-urls";
+import EmailLogsBounced from "discourse/admin/components/email-logs/bounced";
+import EmailLogsReceived from "discourse/admin/components/email-logs/received";
+import EmailLogsRejected from "discourse/admin/components/email-logs/rejected";
+import EmailLogsSent from "discourse/admin/components/email-logs/sent";
+import EmailLogsSkipped from "discourse/admin/components/email-logs/skipped";
 
 const Overview = <template>
   <AdminFeatureOverview @feature={{@item.id}} />
@@ -46,6 +51,11 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
     queryParams: ["type"],
   },
+  "email-logs/sent": { component: EmailLogsSent, embedsPage: true },
+  "email-logs/skipped": { component: EmailLogsSkipped, embedsPage: true },
+  "email-logs/bounced": { component: EmailLogsBounced, embedsPage: true },
+  "email-logs/received": { component: EmailLogsReceived, embedsPage: true },
+  "email-logs/rejected": { component: EmailLogsRejected, embedsPage: true },
   "email-settings/templates": {
     component: AdminFeatureEmailTemplates,
     embedsPage: true,

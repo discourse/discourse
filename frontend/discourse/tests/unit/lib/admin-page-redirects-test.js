@@ -189,6 +189,15 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         "/admin/features/moderation/logs-and-screening/screened-emails",
       "/admin/logs/screened_ip_addresses":
         "/admin/features/moderation/logs-and-screening/screened-ips",
+      "/admin/email-logs": "/admin/features/advanced/email-logs/sent",
+      "/admin/email-logs/skipped":
+        "/admin/features/advanced/email-logs/skipped",
+      "/admin/email-logs/bounced":
+        "/admin/features/advanced/email-logs/bounced",
+      "/admin/email-logs/received":
+        "/admin/features/advanced/email-logs/received",
+      "/admin/email-logs/rejected":
+        "/admin/features/advanced/email-logs/rejected",
       "/admin/config/colors":
         "/admin/features/appearance/branding/color-palettes",
     };

@@ -110,6 +110,11 @@ RSpec.describe "Old admin URLs" do
             "/admin/features/moderation/logs-and-screening/screened-emails",
           "/admin/logs/screened_ip_addresses" =>
             "/admin/features/moderation/logs-and-screening/screened-ips",
+          "/admin/email-logs" => "/admin/features/advanced/email-logs/sent",
+          "/admin/email-logs/skipped" => "/admin/features/advanced/email-logs/skipped",
+          "/admin/email-logs/bounced" => "/admin/features/advanced/email-logs/bounced",
+          "/admin/email-logs/received" => "/admin/features/advanced/email-logs/received",
+          "/admin/email-logs/rejected" => "/admin/features/advanced/email-logs/rejected",
           "/admin/customize/site_texts?q=Test&locale=en" =>
             "/admin/features/site/localization/site-texts?q=Test&locale=en",
           "/admin/config/colors" => "/admin/features/appearance/branding/color-palettes",
@@ -269,6 +274,8 @@ RSpec.describe "Old admin URLs" do
         /admin/logs/screened_urls
         /admin/logs/screened_emails
         /admin/logs/screened_ip_addresses
+        /admin/email-logs
+        /admin/email-logs/bounced
       ].each do |path|
         get path
         expect(response.status).to eq(200), path
