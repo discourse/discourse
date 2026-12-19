@@ -6,6 +6,7 @@ import { i18n } from "discourse-i18n";
 acceptance("Admin - Badges - Mass Award", function (needs) {
   needs.user();
 
+  // parity: badges.award.grant-existing
   test("when the badge can be granted multiple times", async function (assert) {
     await visit("/admin/badges/award/new");
     await click(
@@ -19,6 +20,7 @@ acceptance("Admin - Badges - Mass Award", function (needs) {
       );
   });
 
+  // parity: badges.award.grant-existing
   test("when the badge can not be granted multiple times", async function (assert) {
     await visit("/admin/badges/award/new");
     await click('.admin-badge-list-item span[data-badge-name="Only icon"]');

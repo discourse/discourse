@@ -24,6 +24,7 @@ module("Integration | Component | DfpCategorySettingForm", function (hooks) {
     };
   });
 
+  // parity: plugin-adplugin.dfp.form.uses-standard-form-primary-save
   test("uses the standard admin form and primary save action", async function (assert) {
     await render(
       <template><DfpCategorySettingForm @model={{this.model}} /></template>
@@ -39,6 +40,7 @@ module("Integration | Component | DfpCategorySettingForm", function (hooks) {
       .hasText("Save", "the button has a specific label");
   });
 
+  // parity: plugin-adplugin.dfp.form.saves-edited-values-navigates-back
   test("saves edited values and navigates back to the list", async function (assert) {
     pretender.put(
       "/admin/plugins/pluginad/dfp_category_settings/1",
@@ -74,6 +76,7 @@ module("Integration | Component | DfpCategorySettingForm", function (hooks) {
     );
   });
 
+  // parity: plugin-adplugin.dfp.form.keeps-edits-stays-form-save
   test("keeps the edits and stays on the form when the save fails", async function (assert) {
     pretender.put("/admin/plugins/pluginad/dfp_category_settings/1", () =>
       response(422, { errors: ["Category has already been taken"] })

@@ -179,4 +179,82 @@ describe Admin::Config::AboutController do
       expect(response.status).to eq(404)
     end
   end
+
+  describe "#update" do
+    context "when logged in as an admin" do
+      before { sign_in(admin) }
+
+      # parity: about.save.general
+      it "saves the general section and cooks the extended description" do
+        put "/admin/config/about.json",
+            params: {
+              general_settings: {
+                name: "New title",
+                summary: "New summary",
+                extended_description: "**bold**",
+                community_title: "Short",
+              },
+            }
+
+        expect(response.status).to eq(200)
+        expect(SiteSetting.title).to eq("New title")
+        expect(SiteSetting.site_description).to eq("New summary")
+        expect(SiteSetting.extended_site_description).to eq("**bold**")
+        expect(SiteSetting.extended_site_description_cooked).to include("<strong>bold</strong>")
+        expect(SiteSetting.short_site_description).to eq("Short")
+      end
+
+      # parity: about.save.contact-and-organization
+      it "saves the contact and organization sections" do
+        put "/admin/config/about.json",
+            params: {
+              contact_information: {
+                community_owner: "Owner",
+                contact_email: "owner@example.com",
+                contact_url: "https://example.com/contact",
+                contact_username: admin.username,
+              },
+              your_organization: {
+                company_name: "ACME",
+                company_url: "https://acme.example.com",
+              },
+            }
+
+        expect(response.status).to eq(200)
+        expect(SiteSetting.community_owner).to eq("Owner")
+        expect(SiteSetting.contact_email).to eq("owner@example.com")
+        expect(SiteSetting.site_contact_username).to eq(admin.username)
+        expect(SiteSetting.company_name).to eq("ACME")
+      end
+
+      # parity: about.save.invalid
+      # Today an invalid value fails inside SiteSetting::Update's `try` block;
+      # the controller handles no generic failure, so the response is an empty
+      # 204 and nothing from the request is saved.
+      it "answers an invalid value with an empty 204 and saves nothing" do
+        put "/admin/config/about.json",
+            params: {
+              contact_information: {
+                community_owner: "Owner",
+                contact_email: "not an email",
+              },
+            }
+
+        expect(response.status).to eq(204)
+        expect(response.body).to be_empty
+        expect(SiteSetting.community_owner).to eq("")
+        expect(SiteSetting.contact_email).to eq("")
+      end
+    end
+
+    # parity: about.save.access
+    it "returns 404 for a moderator" do
+      sign_in(moderator)
+
+      put "/admin/config/about.json", params: { general_settings: { name: "x" } }
+
+      expect(response.status).to eq(404)
+      expect(SiteSetting.title).not_to eq("x")
+    end
+  end
 end

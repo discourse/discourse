@@ -10,6 +10,7 @@ describe "Admin User Page" do
 
   before { sign_in(current_user) }
 
+  # parity: users.show.bot-api-keys
   it "shows a bot's active key count and a link to manage its keys" do
     bot = Fabricate(:bot, interactive_bot: true)
     Fabricate(:api_key, user: bot)
@@ -42,6 +43,7 @@ describe "Admin User Page" do
     end
   end
 
+  # parity: users.show.trust-level
   it "updates the trust level and lock state without reloading the page" do
     user = Fabricate(:user, trust_level: TrustLevel[2])
     admin_user_page.visit(user)
@@ -65,6 +67,7 @@ describe "Admin User Page" do
     fab!(:admin)
     fab!(:moderator)
 
+    # parity: users.show.staff-no-penalties
     it "doesn't display the suspend or silence buttons for staff accounts" do
       admin_user_page.visit(admin)
 
@@ -81,6 +84,7 @@ describe "Admin User Page" do
   context "when approving a user with a previously rejected reviewable" do
     before { SiteSetting.must_approve_users = true }
 
+    # parity: users.show.approve
     it "approves the user from the admin profile page" do
       stuck_user = Fabricate(:user, active: true, approved: false)
       Fabricate(:reviewable_user, target: stuck_user, status: Reviewable.statuses[:rejected])
@@ -98,6 +102,7 @@ describe "Admin User Page" do
     fab!(:another_mod) { Fabricate(:moderator, ip_address: user.ip_address) }
     fab!(:another_admin) { Fabricate(:admin, ip_address: user.ip_address) }
 
+    # parity: users.show.happy-path
     it "shows the username, moderation buttons, and same-IP accounts before granting moderation" do
       admin_user_page.visit(user)
 
@@ -157,6 +162,7 @@ describe "Admin User Page" do
         admin_user_page.open_upcoming_changes_modal
       end
 
+      # parity: users.show.upcoming-changes
       it "shows the upcoming change enabled or disabled for everyone with the matching reason" do
         SiteSetting.enable_upload_debug_mode = true
         admin_user_page.visit(user)
@@ -265,6 +271,7 @@ describe "Admin User Page" do
     describe "the suspend user modal" do
       before { admin_user_page.visit(user) }
 
+      # parity: users.show.suspend
       it "suspends the user along with a selected similar user and unsuspends the user" do
         admin_user_page.click_suspend_button
 
@@ -286,6 +293,7 @@ describe "Admin User Page" do
         expect(page).not_to have_css(".suspension-info")
       end
 
+      # parity: users.show.suspend.already-suspended
       it "displays error when used is already suspended" do
         admin_user_page.click_suspend_button
         suspend_user_modal.fill_in_suspend_reason("spamming")
@@ -306,6 +314,7 @@ describe "Admin User Page" do
     describe "the silence user modal" do
       before { admin_user_page.visit(user) }
 
+      # parity: users.show.silence
       it "silences and unsilences the user after showing the shared-IP matches" do
         admin_user_page.click_silence_button
 
@@ -331,6 +340,7 @@ describe "Admin User Page" do
     fab!(:user)
     fab!(:group)
 
+    # parity: users.show.groups
     it "saves, displays and removes the added group" do
       admin_user_page.visit(user)
 
@@ -367,6 +377,7 @@ describe "Admin User Page" do
     context "when visiting a regular user's page" do
       fab!(:user)
 
+      # parity: users.show.moderator.trust-level
       it "enables the trust level dropdown only when moderators_change_trust_levels is enabled" do
         SiteSetting.moderators_change_trust_levels = true
         admin_user_page.visit(user)
@@ -384,6 +395,7 @@ describe "Admin User Page" do
   context "when navigating to a user's page from the list" do
     fab!(:user) { Fabricate(:user, refresh_auto_groups: true) }
 
+    # parity: users.show.groups-from-list
     it "displays the groups correctly" do
       admin_users_page.visit
 
@@ -408,6 +420,7 @@ describe "Admin User Page" do
 
       # Relates to
       # meta.discourse.org/t/-/387508
+      # parity: users.show.action-logs
       it "refreshes the filter when navigating thought the action logs button" do
         admin_users_page.visit
         admin_users_page.user_row(user_a.id).username.click

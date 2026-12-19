@@ -436,6 +436,7 @@ acceptance("Admin - MCP", function (needs) {
     });
   });
 
+  // parity: mcp.settings.navigate-away
   test("can navigate away from the settings tab", async function (assert) {
     await visit("/admin/config/mcp/settings");
 
@@ -469,6 +470,7 @@ acceptance("Admin - MCP", function (needs) {
       .doesNotExist("the completed setup checklist is hidden");
   });
 
+  // parity: mcp.index.setup-checklist
   test("shows the setup checklist while setup is incomplete", async function (assert) {
     setupComplete = false;
 
@@ -479,6 +481,29 @@ acceptance("Admin - MCP", function (needs) {
       .exists("the incomplete setup checklist is visible");
   });
 
+  // parity: mcp.index.overview.facts
+  // parity: mcp.index.overview.status
+  test("the overview shows the endpoint, status, catalog and activity", async function (assert) {
+    await visit("/admin/config/mcp");
+
+    assert
+      .dom(".admin-mcp__endpoint code")
+      .hasText("https://forum.example.com/mcp");
+    assert
+      .dom(".admin-mcp__endpoint .btn")
+      .exists("the endpoint can be copied");
+    assert
+      .dom(".admin-mcp__endpoint-card .admin-mcp__summary-list")
+      .includesText("2026-07-28")
+      .includesText(i18n("admin.config.mcp.values.server_status.disabled"));
+    assert
+      .dom(".admin-mcp__overview-grid")
+      .includesText(i18n("admin.config.mcp.overview.tools"))
+      .includesText(i18n("admin.config.mcp.overview.schema_size"))
+      .includesText(i18n("admin.config.mcp.overview.errors"));
+  });
+
+  // parity: mcp.clients.edit
   test("corrects a registered OAuth client", async function (assert) {
     const redirectUris = [
       ...editableClient.redirect_uris,
@@ -549,6 +574,7 @@ acceptance("Admin - MCP", function (needs) {
     );
   });
 
+  // parity: mcp.clients.edit.name-only
   test("a name-only edit preserves redirects refreshed while the editor is open", async function (assert) {
     editableClient.registration_type = "cimd";
     editableClient.admin_managed = false;
@@ -578,6 +604,7 @@ acceptance("Admin - MCP", function (needs) {
       );
   });
 
+  // parity: mcp.clients.edit.rejected
   test("a rejected client edit still warns before discarding changes", async function (assert) {
     await visit("/admin/config/mcp/clients/8/edit");
     const clientForm = form(".admin-mcp__edit-client-form");
@@ -599,6 +626,7 @@ acceptance("Admin - MCP", function (needs) {
     );
   });
 
+  // parity: mcp.clients.edit.direct
   test("loads the OAuth client editor directly", async function (assert) {
     await visit("/admin/config/mcp/clients/8/edit");
     assert
@@ -615,6 +643,7 @@ acceptance("Admin - MCP", function (needs) {
       .hasValue(editableClient.name, "the current name is loaded");
   });
 
+  // parity: mcp.clients.create
   test("creates an OAuth client with commas in redirect URIs", async function (assert) {
     const redirectUris = [
       "https://client.example.com/callback/one,two",
@@ -640,6 +669,7 @@ acceptance("Admin - MCP", function (needs) {
       .exists({ count: 2 }, "both redirects are displayed");
   });
 
+  // parity: mcp.clients.metadata-edit
   test("metadata clients can open the editor and save redirect URIs", async function (assert) {
     const redirectUri = "https://client.example.com/new";
     editableClient.registration_type = "cimd";
@@ -656,6 +686,7 @@ acceptance("Admin - MCP", function (needs) {
       .includesText("https://client.example.com/new");
   });
 
+  // parity: mcp.clients.dcr-copy
   test("displays dynamic registration copy for unmanaged DCR clients", async function (assert) {
     editableClient.registration_type = "dcr";
     editableClient.admin_managed = false;
@@ -679,6 +710,7 @@ acceptance("Admin - MCP", function (needs) {
       );
   });
 
+  // parity: mcp.clients.prefill
   test("prefills known OAuth client applications", async function (assert) {
     await visit("/admin/config/mcp/clients/new");
 
@@ -782,6 +814,7 @@ acceptance("Admin - MCP", function (needs) {
       .hasValue("", "a custom client ID starts empty");
   });
 
+  // parity: mcp.access.add-group
   test("adds group access on a dedicated page", async function (assert) {
     await visit("/admin/config/mcp/access");
     await click(".admin-mcp__access-section .btn-primary");
@@ -805,6 +838,7 @@ acceptance("Admin - MCP", function (needs) {
       .hasText("mcp:profile:read", "the initial scope is selected");
   });
 
+  // parity: mcp.access.edit-scopes
   test("edits the eligible scopes for one group", async function (assert) {
     await visit("/admin/config/mcp/access");
 
@@ -884,6 +918,7 @@ acceptance("Admin - MCP", function (needs) {
     );
   });
 
+  // parity: mcp.access.list
   test("shows access as one row per group", async function (assert) {
     await visit("/admin/config/mcp/access");
 
@@ -940,6 +975,7 @@ acceptance("Admin - MCP", function (needs) {
       .exists("deletable groups keep the separate delete column");
   });
 
+  // parity: mcp.authorizations.list
   test("labels user grants as authorizations", async function (assert) {
     await visit("/admin/config/mcp/authorizations");
 
@@ -972,6 +1008,7 @@ acceptance("Admin - MCP", function (needs) {
       );
   });
 
+  // parity: mcp.clients.actions
   test("shows client actions in the expected order and refreshes metadata", async function (assert) {
     await visit("/admin/config/mcp/clients");
 
@@ -1024,6 +1061,8 @@ acceptance("Admin - MCP", function (needs) {
       .hasText(refreshedClientName, "the refreshed metadata updates the row");
   });
 
+  // parity: mcp.clients.filter
+  // parity: mcp.authorizations.filter
   test("filters clients and authorizations on the server", async function (assert) {
     await visit("/admin/config/mcp/clients");
     await fillIn(".admin-mcp__table-filter input", "older");
@@ -1055,6 +1094,8 @@ acceptance("Admin - MCP", function (needs) {
       .includesText("Former assistant", "the matching authorization is shown");
   });
 
+  // parity: mcp.clients.load-more
+  // parity: mcp.authorizations.load-more
   test("loads older clients and authorizations", async function (assert) {
     enableLoadMoreObserver();
     const observations = stubIntersectionObserver();
@@ -1088,6 +1129,7 @@ acceptance("Admin - MCP", function (needs) {
     }
   });
 
+  // parity: mcp.activity.list
   test("labels audited calls as tool calls", async function (assert) {
     await visit("/admin/config/mcp/activity");
 
@@ -1123,6 +1165,7 @@ acceptance("Admin - MCP", function (needs) {
       );
   });
 
+  // parity: mcp.activity.empty-latency
   test("shows an empty latency value when there are no samples", async function (assert) {
     activityMetrics.p95_latency_ms = null;
 
@@ -1136,6 +1179,7 @@ acceptance("Admin - MCP", function (needs) {
       );
   });
 
+  // parity: mcp.activity.no-metrics
   test("hides metrics when there is no activity", async function (assert) {
     activityRecords = [];
 
@@ -1152,6 +1196,7 @@ acceptance("Admin - MCP", function (needs) {
       );
   });
 
+  // parity: mcp.activity.filter
   test("filters on the server and automatically loads the next filtered page", async function (assert) {
     enableLoadMoreObserver();
     const observations = stubIntersectionObserver();
@@ -1236,6 +1281,7 @@ acceptance("Admin - MCP", function (needs) {
     }
   });
 
+  // parity: mcp.activity.date-range
   test("filters activity with a custom date range", async function (assert) {
     await visit("/admin/config/mcp/activity");
     await click(".db-date-range__trigger");
@@ -1264,6 +1310,7 @@ acceptance("Admin - MCP", function (needs) {
       );
   });
 
+  // parity: mcp.capabilities.block
   test("blocks and unblocks a primitive immediately", async function (assert) {
     const primitiveSelector =
       '.admin-mcp__primitive[data-primitive-id="tool:discourse_search"]';
@@ -1331,6 +1378,7 @@ acceptance("Admin - MCP", function (needs) {
     );
   });
 
+  // parity: mcp.capabilities.grouped
   test("groups primitives by scope, provider, and type", async function (assert) {
     await visit("/admin/config/mcp/capabilities");
 
@@ -1452,6 +1500,7 @@ acceptance("Admin - MCP", function (needs) {
       .includesText("Chat channel", "the replacement match is visible");
   });
 
+  // parity: mcp.capabilities.unsaved-save
   test("floats the save action while primitive changes are unsaved", async function (assert) {
     await visit("/admin/config/mcp/capabilities");
 
@@ -1501,6 +1550,7 @@ acceptance("Admin - MCP", function (needs) {
       .doesNotExist("restoring the newly saved value clears the change");
   });
 
+  // parity: mcp.capabilities.unsaved-cleared
   test("clears a primitive change when its saved value is restored", async function (assert) {
     await visit("/admin/config/mcp/capabilities");
 

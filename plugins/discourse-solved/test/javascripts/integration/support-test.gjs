@@ -40,6 +40,7 @@ const endDate = new Date("2026-04-30");
 module("Integration | Component | Dashboard | Support", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: plugin-solved.dashboard.support.ui.renders-positive-resolution-rate-delta
   test("renders a positive resolution-rate delta", async function (assert) {
     const data = buildData();
 
@@ -58,6 +59,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
       .hasText("+3%");
   });
 
+  // parity: plugin-solved.dashboard.support.ui.renders-negative-resolution-rate-delta
   test("renders a negative resolution-rate delta", async function (assert) {
     const data = buildData({
       kpis: {
@@ -82,6 +84,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
       .hasText("-9%");
   });
 
+  // parity: plugin-solved.dashboard.support.ui.renders-stable-tag-metrics-did
   test("renders a stable tag for metrics that did not change", async function (assert) {
     const data = buildData({
       kpis: {
@@ -105,6 +108,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
     assert.dom(".db-section__metrics .db-delta").doesNotExist();
   });
 
+  // parity: plugin-solved.dashboard.support.ui.no-delta-stable-tag-previous
   test("shows no delta or stable tag when the previous period has no data", async function (assert) {
     const data = buildData({
       kpis: {
@@ -128,6 +132,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
     assert.dom(".db-section__metrics .db-pill").doesNotExist();
   });
 
+  // parity: plugin-solved.dashboard.support.ui.declining-support-resolution-drops-first
   test("shows declining support when resolution drops and first reply slows", async function (assert) {
     const data = {
       category_options: [],
@@ -175,6 +180,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
     );
   });
 
+  // parity: plugin-solved.dashboard.support.ui.placeholder-average-first-reply-unknown
   test("shows a placeholder when the average first reply is unknown", async function (assert) {
     const data = buildData({
       kpis: {
@@ -198,6 +204,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
     assert.dom(".db-section__metrics").includesText("—");
   });
 
+  // parity: plugin-solved.dashboard.support.ui.category-filter-only-more-than
   test("shows the category filter only when more than one support category exists", async function (assert) {
     const single = buildData({
       category_options: [{ id: 1, name: "Support" }],
@@ -236,6 +243,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
     assert.dom(".multiple-categories-selector").exists();
   });
 
+  // parity: plugin-solved.dashboard.support.ui.prefills-selector-persisted-category-selection
   test("prefills the selector with the persisted category selection", async function (assert) {
     const data = buildData({
       category_options: [
@@ -261,6 +269,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
     );
   });
 
+  // parity: plugin-solved.dashboard.support.ui.links-topic-outcomes-rows-filtered
   test("links Topic outcomes rows to the filtered topic list, scoped to the date range and without a category restriction when solved is allowed on all topics", async function (assert) {
     this.siteSettings.allow_solved_on_all_topics = true;
 
@@ -307,6 +316,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
       );
   });
 
+  // parity: plugin-solved.dashboard.support.ui.restricts-topic-outcomes-links-every
   test("restricts Topic outcomes links to every support category when none is selected and solved is not allowed on all topics", async function (assert) {
     this.siteSettings.allow_solved_on_all_topics = false;
 
@@ -337,6 +347,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
       );
   });
 
+  // parity: plugin-solved.dashboard.support.ui.restricts-topic-outcomes-links-selected
   test("restricts Topic outcomes links to the selected category when one is applied", async function (assert) {
     this.siteSettings.allow_solved_on_all_topics = false;
 
@@ -367,6 +378,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
       );
   });
 
+  // parity: plugin-solved.dashboard.support.ui.exposes-topic-outcomes-rows-focusable
   test("exposes Topic outcomes rows as focusable links, keeping the bar graphic hidden from assistive tech", async function (assert) {
     const data = buildData();
 
@@ -414,6 +426,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
       );
   });
 
+  // parity: plugin-solved.dashboard.support.ui.summarizes-measurable-metric-reply-time
   test("summarizes the measurable metric when reply time is unavailable", async function (assert) {
     const data = {
       category_options: [],
@@ -443,6 +456,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
       );
   });
 
+  // parity: plugin-solved.dashboard.support.ui.improved-resolution-slower-replies-prior
   test("shows improved resolution and slower replies when the prior period has no support activity", async function (assert) {
     const data = {
       category_options: [],
@@ -476,6 +490,7 @@ module("Integration | Component | Dashboard | Support", function (hooks) {
       );
   });
 
+  // parity: plugin-solved.dashboard.support.ui.no-data-message-no-metric
   test("shows the no-data message when no metric is measurable", async function (assert) {
     const data = {
       category_options: [],

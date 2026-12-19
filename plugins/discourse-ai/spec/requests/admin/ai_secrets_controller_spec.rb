@@ -112,6 +112,22 @@ RSpec.describe DiscourseAi::Admin::AiSecretsController do
       expect(ai_secret.name).to eq("Updated Name")
       expect(ai_secret.secret).to eq(original_secret)
     end
+
+    # parity: plugin-ai.secrets.update.invalid
+    it "returns model errors for a duplicate name and keeps the secret" do
+      other = Fabricate(:ai_secret, name: "Taken")
+
+      put "/admin/plugins/discourse-ai/ai-secrets/#{ai_secret.id}.json",
+          params: {
+            ai_secret: {
+              name: other.name,
+            },
+          }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"]).to be_present
+      expect(ai_secret.reload.name).not_to eq("Taken")
+    end
   end
 
   describe "#destroy" do
@@ -121,6 +137,7 @@ RSpec.describe DiscourseAi::Admin::AiSecretsController do
       expect(AiSecret.find_by(id: ai_secret.id)).to be_nil
     end
 
+    # parity: plugin-ai.secrets.delete.in-use
     it "refuses to delete a secret in use" do
       Fabricate(:llm_model, ai_secret: ai_secret)
 

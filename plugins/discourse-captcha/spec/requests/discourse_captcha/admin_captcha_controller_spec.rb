@@ -12,6 +12,7 @@ RSpec.describe DiscourseCaptcha::AdminCaptchaController do
   end
 
   describe "#show" do
+    # parity: plugin-captcha.test.show
     it "returns the public configuration while enforcement is disabled" do
       sign_in(admin)
       SiteSetting.discourse_captcha_enabled = false
@@ -27,6 +28,7 @@ RSpec.describe DiscourseCaptcha::AdminCaptchaController do
       expect(response.body).not_to include(SiteSetting.recaptcha_v2_secret_key)
     end
 
+    # parity: plugin-captcha.test.direct-load
     it "supports directly loading the test page" do
       sign_in(admin)
 
@@ -44,6 +46,8 @@ RSpec.describe DiscourseCaptcha::AdminCaptchaController do
       expect(response.parsed_body["configured"]).to eq(false)
     end
 
+    # parity: plugin-captcha.access.moderator
+    # parity: plugin-captcha.access.anonymous
     it "denies anonymous users, regular users, and moderators" do
       get "/admin/plugins/discourse-captcha/test.json"
       expect(response.status).to eq(404)
@@ -124,6 +128,7 @@ RSpec.describe DiscourseCaptcha::AdminCaptchaController do
     let(:params) { { token: "test-token", provider: "recaptcha_v2", site_key: "test-site-key" } }
     let(:verification_url) { "https://www.google.com/recaptcha/api/siteverify" }
 
+    # parity: plugin-captcha.test.verify
     it "verifies the saved keys without creating an account or storing a signup token" do
       sign_in(admin)
       SiteSetting.discourse_captcha_enabled = false
@@ -243,6 +248,7 @@ RSpec.describe DiscourseCaptcha::AdminCaptchaController do
       expect(response.parsed_body["success"]).to eq(false)
     end
 
+    # parity: plugin-captcha.access.verify
     it "denies anonymous users, regular users, and moderators" do
       post "/admin/plugins/discourse-captcha/test.json", params: params
       expect(response.status).to eq(404)

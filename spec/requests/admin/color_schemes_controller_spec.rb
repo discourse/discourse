@@ -49,6 +49,7 @@ RSpec.describe Admin::ColorSchemesController do
     end
 
     shared_examples "color schemes inaccessible" do
+      # parity: color-palettes.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/color_schemes.json"
 
@@ -74,6 +75,7 @@ RSpec.describe Admin::ColorSchemesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: color-palettes.create
       it "returns JSON" do
         post "/admin/color_schemes.json", params: valid_params
 
@@ -81,6 +83,7 @@ RSpec.describe Admin::ColorSchemesController do
         expect(response.parsed_body["id"]).to be_present
       end
 
+      # parity: color-palettes.create
       it "returns failure with invalid params" do
         params = valid_params
         params[:color_scheme][:colors][0][:hex] = "cool color please"
@@ -112,6 +115,7 @@ RSpec.describe Admin::ColorSchemesController do
     end
 
     shared_examples "color scheme creation not allowed" do
+      # parity: color-palettes.access.admin-only
       it "prevents creation with a 404 response" do
         params = valid_params
         params[:color_scheme][:colors][0][:hex] = "cool color please"
@@ -181,6 +185,7 @@ RSpec.describe Admin::ColorSchemesController do
         end
       end
 
+      # parity: color-palettes.edit
       it "returns success" do
         put "/admin/color_schemes/#{existing.id}.json", params: valid_params
         expect(response.status).to eq(200)
@@ -193,6 +198,7 @@ RSpec.describe Admin::ColorSchemesController do
         expect(existing.name).to eq(valid_params[:color_scheme][:name])
       end
 
+      # parity: color-palettes.edit
       it "returns failure with invalid params" do
         color_scheme = Fabricate(:color_scheme)
         params = valid_params
@@ -244,6 +250,7 @@ RSpec.describe Admin::ColorSchemesController do
         expect(default_theme.dark_color_scheme_id).to eq(existing.id)
       end
 
+      # parity: color-palettes.edit.theme-owned
       it "creates a copy of the scheme with the original colors when editing colors of a theme-owned scheme" do
         existing.update!(theme_id: theme.id, base_scheme_id: nil)
         existing.colors.destroy_all
@@ -314,6 +321,7 @@ RSpec.describe Admin::ColorSchemesController do
         expect(existing.reload.user_selectable).to eq(true)
       end
 
+      # parity: color-palettes.edit.theme-owned
       it "doesn't allow editing the name or base scheme of a theme-owned scheme" do
         existing.update!(theme_id: theme.id, name: "original name", base_scheme_id: nil)
         put "/admin/color_schemes/#{existing.id}.json",
@@ -354,6 +362,7 @@ RSpec.describe Admin::ColorSchemesController do
     end
 
     shared_examples "color scheme update not allowed" do
+      # parity: color-palettes.access.admin-only
       it "prevents update with a 404 response" do
         put "/admin/color_schemes/#{existing.id}.json", params: valid_params
 
@@ -381,6 +390,7 @@ RSpec.describe Admin::ColorSchemesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: color-palettes.delete
       it "returns success" do
         expect { delete "/admin/color_schemes/#{existing.id}.json" }.to change {
           ColorScheme.count
@@ -388,6 +398,7 @@ RSpec.describe Admin::ColorSchemesController do
         expect(response.status).to eq(200)
       end
 
+      # parity: color-palettes.delete.theme-owned
       it "doesn't allow deleting a theme-owned palette" do
         existing.update!(theme_id: theme.id)
 
@@ -399,6 +410,7 @@ RSpec.describe Admin::ColorSchemesController do
     end
 
     shared_examples "color scheme deletion not allowed" do
+      # parity: color-palettes.access.admin-only
       it "prevents deletion with a 404 response" do
         delete "/admin/color_schemes/#{existing.id}.json"
 

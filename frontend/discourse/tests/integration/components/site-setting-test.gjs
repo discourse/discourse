@@ -663,6 +663,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert.strictEqual(body.test_upload, "");
   });
 
+  // parity: settings.pbc.uploaded-image-list-row
   test("an uploaded image list setting saves the images kept in its modal", async function (assert) {
     const body = captureSave("selectable_avatars");
     const modal = getOwner(this).lookup("service:modal");
@@ -991,6 +992,84 @@ module("Integration | Component | SiteSetting", function (hooks) {
       );
   });
 
+  // parity: settings.form-kit-rows.row
+  test("horizontal rows render the setting as a FormKit row saved on its own", async function (assert) {
+    const setting = SiteSetting.create({
+      setting: "test_int",
+      value: "5",
+      default: "5",
+      type: "integer",
+      humanized_name: "Test int",
+      description: "A number",
+    });
+    const body = captureSave("test_int");
+
+    await render(
+      <template>
+        <SiteSettingComponent @formKitRows={{true}} @setting={{setting}} />
+      </template>
+    );
+
+    assert.dom("[data-setting='test_int'] form.form-kit").exists();
+    assert.dom(".setting-label h3").doesNotExist();
+    assert.dom(".form-kit__container-title").hasText("Test int");
+    assert.dom(".setting-controls").doesNotExist("no controls while clean");
+
+    await fillIn("input[type='number']", "7");
+    assert.dom(".setting-controls__ok").exists();
+
+    await click(".setting-controls__ok");
+    assert.deepEqual(body, { test_int: "7" });
+    assert.dom(".setting-controls__ok").doesNotExist("saved");
+    assert.dom(".setting-controls__undo").exists("reset to default offered");
+  });
+
+  // parity: settings.form-kit-rows.cancel
+  test("horizontal rows restore the saved value on cancel", async function (assert) {
+    const setting = SiteSetting.create({
+      setting: "test_int",
+      value: "5",
+      default: "5",
+      type: "integer",
+    });
+
+    await render(
+      <template>
+        <SiteSettingComponent @formKitRows={{true}} @setting={{setting}} />
+      </template>
+    );
+
+    await fillIn("input[type='number']", "9");
+    await click(".setting-controls__cancel");
+
+    assert.dom("input[type='number']").hasValue("5");
+    assert.dom(".setting-controls").doesNotExist();
+  });
+
+  // parity: settings.form-kit-rows.legacy-fallback
+  test("horizontal rows fall back to the classic row for settings edited in a modal", async function (assert) {
+    const setting = SiteSetting.create({
+      setting: "test_json",
+      value: "[]",
+      default: "[]",
+      type: "string",
+      json_schema: { type: "array" },
+    });
+
+    await render(
+      <template>
+        <SiteSettingComponent @formKitRows={{true}} @setting={{setting}} />
+      </template>
+    );
+
+    assert.dom("[data-setting='test_json'] form.form-kit").doesNotExist();
+    assert.dom("[data-setting='test_json'] .setting-label h3").exists();
+    assert
+      .dom("[data-setting='test_json'] .setting-value-edit-button")
+      .exists();
+  });
+
+  // parity: settings.form-kit-rows.history
   test("horizontal rows show history after the first successful save and after saving a reset", async function (assert) {
     const setting = SiteSetting.create({
       setting: "test_int",
@@ -1035,6 +1114,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert.dom(historyLink).exists("the history link remains at the default");
   });
 
+  // parity: settings.pbc.job-status
   test("Shows update status for default_categories_* site settings", async function (assert) {
     await renderSetting({
       setting: "default_categories_test",
@@ -1062,6 +1142,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert.dom(".desc.site-setting").hasTextContaining("Update completed");
   });
 
+  // parity: settings.pbc.job-status
   test("Shows update status for default_tags_* site settings", async function (assert) {
     await renderSetting({
       setting: "default_tags_test",
@@ -1217,6 +1298,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    // parity: settings.pbc.themeable-row
     test("disables input for themeable site settings", async function (assert) {
       this.site = this.container.lookup("service:site");
       this.site.set("user_themes", [
@@ -1236,6 +1318,7 @@ module(
         .doesNotExist("save button is not shown");
     });
 
+    // parity: settings.pbc.themeable-row
     test("shows warning text for themeable site settings", async function (assert) {
       this.site = this.container.lookup("service:site");
       this.site.set("user_themes", [
@@ -1269,6 +1352,7 @@ module(
       assert.dom(".setting-theme-warning__text").includesHtml(expectedText);
     });
 
+    // parity: settings.pbc.depends-on-links
     test("shows notice for settings that depend on another setting", async function (assert) {
       await renderSetting({
         setting: "dependent_setting",
@@ -1295,6 +1379,7 @@ module(
         .hasText("Parent setting");
     });
 
+    // parity: settings.depends-on.notice.value-copy
     test("uses value-based copy for settings that depend on another setting's value", async function (assert) {
       await renderSetting({
         setting: "dependent_setting",
@@ -1312,6 +1397,7 @@ module(
         );
     });
 
+    // parity: settings.pbc.depends-on-links
     test("links upcoming change dependencies to the Upcoming Changes page", async function (assert) {
       this.siteSettings.currentUserUpcomingChanges = { upcoming_parent: false };
 
@@ -1563,6 +1649,7 @@ module(
       });
     });
 
+    // parity: settings.depends-on.hidden.disabled-while-off
     test("child renders disabled when parent is falsy", async function (assert) {
       this.store.register([this.parent, this.child]);
 
@@ -1576,6 +1663,7 @@ module(
       assert.dom("input[type='number']").hasAttribute("disabled");
     });
 
+    // parity: settings.depends-on.hidden.enabled-while-on
     test("child renders enabled when parent is truthy", async function (assert) {
       this.parent.value = "true";
       this.store.register([this.parent, this.child]);
@@ -1590,6 +1678,7 @@ module(
       assert.dom("input[type='number']").doesNotHaveAttribute("disabled");
     });
 
+    // parity: settings.depends-on.hidden.reactive
     test("toggling parent reactively flips child disabled and latches revealed", async function (assert) {
       this.store.register([this.parent, this.child]);
 
@@ -1949,6 +2038,66 @@ module(
       assert
         .dom(".validation-error:not(.hidden)")
         .doesNotExist("clears the validation error");
+    });
+  }
+);
+
+module(
+  "Integration | Component | SiteSetting | depends_on without a behaviour",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    hooks.beforeEach(function () {
+      this.store = this.container.lookup("service:admin-site-setting-store");
+      this.parent = SiteSetting.create({
+        setting: "parent_flag",
+        value: "false",
+        default: "false",
+        type: "bool",
+      });
+      this.child = SiteSetting.create({
+        setting: "child_value",
+        value: "5",
+        default: "5",
+        type: "integer",
+        depends_on: ["parent_flag"],
+        depends_on_humanized_names: ["Parent flag"],
+      });
+    });
+
+    // parity: settings.depends-on.default.editable-while-off
+    test("child stays editable, with the notice, while the parent is off", async function (assert) {
+      this.store.register([this.parent, this.child]);
+
+      await render(
+        <template><SiteSettingComponent @setting={{this.child}} /></template>
+      );
+
+      assert
+        .dom("[data-setting='child_value']")
+        .hasNoClass("disabled-by-dependency");
+      assert.dom("input[type='number']").doesNotHaveAttribute("disabled");
+      assert
+        .dom(".setting-depends-on-notice__text")
+        .includesText(
+          "This setting is only applied when Parent flag is enabled"
+        );
+    });
+
+    // parity: settings.depends-on.default.notice-always
+    test("child shows the same notice while the parent is on", async function (assert) {
+      this.parent.value = "true";
+      this.store.register([this.parent, this.child]);
+
+      await render(
+        <template><SiteSettingComponent @setting={{this.child}} /></template>
+      );
+
+      assert
+        .dom(".setting-depends-on-notice__text")
+        .includesText(
+          "This setting is only applied when Parent flag is enabled"
+        );
     });
   }
 );

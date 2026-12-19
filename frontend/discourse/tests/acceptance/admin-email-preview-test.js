@@ -86,6 +86,7 @@ acceptance("Admin - email-preview", function (needs) {
     });
   });
 
+  // parity: email.preview.selection-in-url
   test("loads preview selections from canonical and legacy URLs", async function (assert) {
     await visit(
       "/admin/email/preview-digest?email_type=password_reset&locale=fr&theme_id=43"
@@ -132,6 +133,8 @@ acceptance("Admin - email-preview", function (needs) {
       .doesNotExist("reselecting the linked theme keeps the preview current");
   });
 
+  // parity: email.preview.show
+  // parity: email.preview.send
   test("renders previews, guards stale sends, and sends refreshed selections", async function (assert) {
     previewMissingTranslations = ["header_cta", "footer_note"];
     await visit("/admin/email/preview");
@@ -240,6 +243,7 @@ acceptance("Admin - email-preview", function (needs) {
       .hasText(i18n("admin.email.no_result"), "shows empty state");
   });
 
+  // parity: email.preview.templates
   test("previews literal email templates", async function (assert) {
     await visit(
       "/admin/email/preview?email_type=template%3Asystem_messages.backup_failed"
@@ -258,6 +262,7 @@ acceptance("Admin - email-preview", function (needs) {
       .hasAttribute("srcdoc", "<span>Log: %{logs}</span>");
   });
 
+  // parity: email.preview.errors
   test("recovers from invalid themes, refresh failures, races, and stale async sends", async function (assert) {
     await visit("/admin/email/preview?theme_id=999");
 

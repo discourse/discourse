@@ -7,6 +7,7 @@ RSpec.describe Admin::ScreenedIpAddressesController do
 
   describe "#index" do
     shared_examples "screened ip addresses accessible" do
+      # parity: logs.screened-ips.access.staff
       it "filters screened ip addresses" do
         Fabricate(:screened_ip_address, ip_address: "1.2.3.4")
         Fabricate(:screened_ip_address, ip_address: "1.2.3.5")
@@ -59,6 +60,7 @@ RSpec.describe Admin::ScreenedIpAddressesController do
     context "when logged in as a non-staff user" do
       before { sign_in(user) }
 
+      # parity: logs.screened-ips.access.non-staff
       it "denies access with a 404 response" do
         get "/admin/logs/screened_ip_addresses.json", params: { filter: "1.2.*" }
 
@@ -82,6 +84,22 @@ RSpec.describe Admin::ScreenedIpAddressesController do
         expect(response.status).to eq(400)
       end
 
+      # parity: logs.screened-ips.create.invalid
+      it "returns the validation errors for an invalid ip address" do
+        expect do
+          post "/admin/logs/screened_ip_addresses.json",
+               params: {
+                 ip_address: "not-an-ip",
+                 action_name: "block",
+               }
+        end.not_to change(ScreenedIpAddress, :count)
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq(
+          ["Ip address is invalid", "Ip address can't be blank"],
+        )
+      end
+
       it "allows creating an allow_admin screened ip address" do
         post "/admin/logs/screened_ip_addresses.json",
              params: {
@@ -99,6 +117,7 @@ RSpec.describe Admin::ScreenedIpAddressesController do
     context "when logged in as a moderator" do
       before { sign_in(moderator) }
 
+      # parity: logs.screened-ips.moderator-no-allow-admin
       it "prevents creating an allow_admin screened ip address" do
         post "/admin/logs/screened_ip_addresses.json",
              params: {
@@ -112,6 +131,7 @@ RSpec.describe Admin::ScreenedIpAddressesController do
         ).to eq(0)
       end
 
+      # parity: logs.screened-ips.create
       it "allows creating a block screened ip address" do
         post "/admin/logs/screened_ip_addresses.json",
              params: {

@@ -25,6 +25,7 @@ describe "Admin Theme Site Settings" do
 
   before { sign_in(current_user) }
 
+  # parity: themes.theme-site-settings.list
   it "shows themeable settings with their defaults and links to each theme override" do
     visit "/admin/config/customize/theme-site-settings"
     expect(theme_site_settings_page).to have_setting_with_default("enable_welcome_banner")
@@ -46,6 +47,7 @@ describe "Admin Theme Site Settings" do
     fab!(:default_theme) { Theme.find_default }
     let(:site_settings_page) { PageObjects::Pages::AdminSiteSettings.new }
 
+    # parity: themes.theme-site-settings.all-settings-warning
     it "shows warning and disabled state for themeable site settings" do
       site_settings_page.visit("enable_welcome_banner")
 

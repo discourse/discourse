@@ -9,6 +9,7 @@ module("Integration | Component | GrantBotRole", function (hooks) {
   setupRenderingTest(hooks);
 
   for (const role of ["admin", "moderator"]) {
+    // parity: users.pbc.grant-bot-role-modal
     test(`explains the ${role} role before its grant controls`, async function (assert) {
       const model = {
         bot: { id: -12, username: "bot" },
@@ -27,6 +28,7 @@ module("Integration | Component | GrantBotRole", function (hooks) {
     });
   }
 
+  // parity: users.pbc.grant-bot-role-modal
   test("shows controls and warnings corresponding to the selected timeframe", async function (assert) {
     const model = {
       bot: { id: -12, username: "bot" },

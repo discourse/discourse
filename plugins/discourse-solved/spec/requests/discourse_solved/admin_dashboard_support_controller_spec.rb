@@ -13,6 +13,7 @@ RSpec.describe DiscourseSolved::AdminDashboardSupportController do
   end
 
   describe "#index" do
+    # parity: plugin-solved.dashboard.support.api.returns-support-section-payload
     it "returns the support section payload for an admin" do
       sign_in(admin)
 
@@ -29,6 +30,7 @@ RSpec.describe DiscourseSolved::AdminDashboardSupportController do
       )
     end
 
+    # parity: plugin-solved.dashboard.support.api.accepts-category-filter
     it "accepts a category filter" do
       sign_in(admin)
 
@@ -41,6 +43,7 @@ RSpec.describe DiscourseSolved::AdminDashboardSupportController do
       expect(response.parsed_body["category_ids"]).to eq([support_category.id])
     end
 
+    # parity: plugin-solved.dashboard.support.api.accepts-multiple-categories-comma-separated
     it "accepts multiple categories in a comma-separated string" do
       sign_in(admin)
       other_support_category = Fabricate(:category)
@@ -61,6 +64,7 @@ RSpec.describe DiscourseSolved::AdminDashboardSupportController do
       )
     end
 
+    # parity: plugin-solved.dashboard.support.api.available-moderators
     it "is available to moderators" do
       sign_in(moderator)
 
@@ -69,6 +73,7 @@ RSpec.describe DiscourseSolved::AdminDashboardSupportController do
       expect(response.status).to eq(200)
     end
 
+    # parity: plugin-solved.dashboard.support.api.not-routable-regular-user
     it "is not routable for a regular user" do
       sign_in(user)
 
@@ -77,6 +82,7 @@ RSpec.describe DiscourseSolved::AdminDashboardSupportController do
       expect(response.status).to eq(404)
     end
 
+    # parity: plugin-solved.dashboard.support.api.not-routable-anonymous-users
     it "is not routable for anonymous users" do
       get "/admin/plugins/solved/dashboard-support.json"
 

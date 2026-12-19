@@ -7,6 +7,7 @@ describe "Admin Search" do
 
   before { sign_in(current_user) }
 
+  # parity: search.modal.results
   it "can search for settings, pages, themes, components, and reports" do
     Fabricate(:theme, name: "Discourse Invincible Theme")
     Fabricate(:theme, name: "Discourse Redacted", component: true)
@@ -50,6 +51,7 @@ describe "Admin Search" do
     expect(search_modal.find_result("component", 0)).to have_content("Some description")
   end
 
+  # parity: search.full-page
   it "can search full page" do
     visit "/admin"
     sidebar.click_search_input
@@ -62,6 +64,7 @@ describe "Admin Search" do
     )
   end
 
+  # parity: search.no-results
   it "informs user about no results" do
     visit "/admin"
     sidebar.click_search_input
@@ -73,6 +76,7 @@ describe "Admin Search" do
     )
   end
 
+  # parity: search.keyboard-shortcut
   it "opens search modal with keyboard shortcut" do
     visit "/admin"
     expect(page).to have_css("#site-logo")
@@ -81,6 +85,7 @@ describe "Admin Search" do
     expect(search_modal).to be_open
   end
 
+  # parity: search.redirect-sections
   it "works with sections which have a redirect instead of explicit /settings route" do
     visit "/admin"
 
@@ -92,6 +97,7 @@ describe "Admin Search" do
     expect(page).to have_current_path("/admin/config/content?filter=tag_style")
   end
 
+  # parity: search.social-logins
   it "works for social logins" do
     visit "/admin"
     sidebar.click_search_input
@@ -103,6 +109,7 @@ describe "Admin Search" do
     )
   end
 
+  # parity: search.discourseconnect
   it "works for discourse connect" do
     visit "/admin"
     sidebar.click_search_input

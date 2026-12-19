@@ -83,6 +83,7 @@ acceptance("Admin - Emoji", function (needs) {
 
   // ─── List ──────────────────────────────────────────────────────────────────
 
+  // parity: emoji.list
   test("lists custom emojis with a delete button per row and a select-to-export button", async function (assert) {
     await visit("/admin/config/emoji");
 
@@ -103,6 +104,7 @@ acceptance("Admin - Emoji", function (needs) {
       .doesNotExist("checkboxes not shown before selecting mode");
   });
 
+  // parity: emoji.list.filter-name
   test("filters custom emojis by name", async function (assert) {
     await visit("/admin/config/emoji");
 
@@ -116,6 +118,7 @@ acceptance("Admin - Emoji", function (needs) {
       .containsText(":partyblob:", "shows the matching emoji");
   });
 
+  // parity: emoji.list.filter-group
   test("filters custom emojis by group", async function (assert) {
     await visit("/admin/config/emoji");
 
@@ -131,6 +134,7 @@ acceptance("Admin - Emoji", function (needs) {
 
   // ─── Select to export flow ─────────────────────────────────────────────────
 
+  // parity: emoji.export.select-mode
   test("clicking select-to-export enters selecting mode and shows checkboxes", async function (assert) {
     await visit("/admin/config/emoji");
 
@@ -157,6 +161,7 @@ acceptance("Admin - Emoji", function (needs) {
       .doesNotExist("select-to-export button hidden in selecting mode");
   });
 
+  // parity: emoji.export.select-mode-reset
   test("navigating away from the emoji list clears selecting mode", async function (assert) {
     await visit("/admin/config/emoji");
 
@@ -177,6 +182,7 @@ acceptance("Admin - Emoji", function (needs) {
       .exists("select-to-export button visible again");
   });
 
+  // parity: emoji.export.select-mode-cancel
   test("cancel exits selecting mode and hides checkboxes", async function (assert) {
     await visit("/admin/config/emoji");
 
@@ -192,6 +198,7 @@ acceptance("Admin - Emoji", function (needs) {
       .exists("select-to-export button visible again after cancel");
   });
 
+  // parity: emoji.export.select-all
   test("select-all checks all rows and deselect-all unchecks them", async function (assert) {
     await visit("/admin/config/emoji");
 
@@ -208,6 +215,7 @@ acceptance("Admin - Emoji", function (needs) {
       .doesNotExist("all rows deselected after clicking select-all again");
   });
 
+  // parity: emoji.export.select-all-filtered
   test("select-all only selects emojis visible through the filters", async function (assert) {
     await visit("/admin/config/emoji");
 
@@ -221,6 +229,7 @@ acceptance("Admin - Emoji", function (needs) {
       .exists({ count: 1 }, "only the filtered emoji is selected");
   });
 
+  // parity: emoji.export.select-all-indeterminate
   test("selecting a row makes header select-all indeterminate", async function (assert) {
     await visit("/admin/config/emoji");
 
@@ -235,6 +244,8 @@ acceptance("Admin - Emoji", function (needs) {
       .hasProperty("indeterminate", true, "header checkbox is indeterminate");
   });
 
+  // parity: emoji.import-export
+  // parity: emoji.export.header-button
   test("export button is present in page header", async function (assert) {
     await visit("/admin/config/emoji");
 
@@ -243,6 +254,8 @@ acceptance("Admin - Emoji", function (needs) {
 
   // ─── Import navigation ─────────────────────────────────────────────────────
 
+  // parity: emoji.import-export
+  // parity: emoji.import.route
   test("import button navigates to the import route", async function (assert) {
     await visit("/admin/config/emoji");
 
@@ -253,6 +266,7 @@ acceptance("Admin - Emoji", function (needs) {
       .exists("navigates to import page");
   });
 
+  // parity: emoji.import.file-picker
   test("import page shows file picker initially", async function (assert) {
     await visit("/admin/config/emoji/import");
 
@@ -263,6 +277,7 @@ acceptance("Admin - Emoji", function (needs) {
 
   // ─── Import preview ────────────────────────────────────────────────────────
 
+  // parity: emoji.import.preview
   test("uploading a ZIP shows the confirmation view with categorised rows", async function (assert) {
     await visit("/admin/config/emoji/import");
 
@@ -284,6 +299,7 @@ acceptance("Admin - Emoji", function (needs) {
       .exists("cancel button is shown");
   });
 
+  // parity: emoji.import.summary
   test("summary bar shows correct counts", async function (assert) {
     await visit("/admin/config/emoji/import");
 
@@ -300,6 +316,7 @@ acceptance("Admin - Emoji", function (needs) {
       );
   });
 
+  // parity: emoji.import.summary-invalid
   test("invalid rows count appears in summary", async function (assert) {
     await visit("/admin/config/emoji/import");
 
@@ -313,6 +330,7 @@ acceptance("Admin - Emoji", function (needs) {
       .containsText("1 errors", "invalid count shown in summary");
   });
 
+  // parity: emoji.import.confirm
   test("confirming the import navigates back to the emoji list", async function (assert) {
     let confirmCalled = false;
     pretender.post("/admin/config/emoji/import_confirm", () => {
@@ -338,6 +356,7 @@ acceptance("Admin - Emoji", function (needs) {
     );
   });
 
+  // parity: emoji.import.cancel
   test("cancel from confirmation view returns to file picker", async function (assert) {
     await visit("/admin/config/emoji/import");
 
@@ -353,6 +372,7 @@ acceptance("Admin - Emoji", function (needs) {
       .exists("back to file picker after cancel");
   });
 
+  // parity: emoji.import.preview-sections
   test("preview renders a section for each category with rows", async function (assert) {
     await visit("/admin/config/emoji/import");
 
@@ -377,6 +397,7 @@ acceptance("Admin - Emoji", function (needs) {
       .exists("at least one row is rendered in the tables");
   });
 
+  // parity: emoji.import.preview-new
   test("new emoji section shows incoming image", async function (assert) {
     await visit("/admin/config/emoji/import");
 
@@ -390,6 +411,7 @@ acceptance("Admin - Emoji", function (needs) {
       .exists("incoming emoji images are shown in the preview tables");
   });
 
+  // parity: emoji.import.conflict-resolution
   test("conflict section shows resolution radio buttons", async function (assert) {
     await visit("/admin/config/emoji/import");
 
@@ -407,6 +429,7 @@ acceptance("Admin - Emoji", function (needs) {
       .exists({ count: 2 }, "two radio options (incoming / keep existing)");
   });
 
+  // parity: emoji.import.preview-invalid
   test("invalid section shows error message", async function (assert) {
     await visit("/admin/config/emoji/import");
 

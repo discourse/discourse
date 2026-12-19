@@ -7,6 +7,7 @@ import DfpCategorySettingsPanel from "discourse/plugins/discourse-adplugin/admin
 module("Integration | Component | DfpCategorySettingsPanel", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: plugin-adplugin.dfp.list.renders-configured-categories-standard-table
   test("renders the configured categories as a standard admin table", async function (assert) {
     this.settings = [
       {
@@ -39,6 +40,7 @@ module("Integration | Component | DfpCategorySettingsPanel", function (hooks) {
       .exists("the row has a standard delete action");
   });
 
+  // parity: plugin-adplugin.dfp.list.renders-standard-createable-empty-state
   test("renders the standard createable empty state", async function (assert) {
     this.settings = [];
 

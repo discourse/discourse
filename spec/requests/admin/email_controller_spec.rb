@@ -18,6 +18,7 @@ RSpec.describe Admin::EmailController do
   fab!(:user)
 
   shared_examples "restricted and rate-limited admin email sends" do
+    # parity: email.send.restricted
     it "enforces single-recipient and self-only address restrictions" do
       [
         [admin.email, "outsider@example.com"],
@@ -57,6 +58,7 @@ RSpec.describe Admin::EmailController do
       expect(response.status).to eq(400)
     end
 
+    # parity: email.send.rate-limited
     it "limits each administrator to ten sends per minute" do
       request_params = email_send_params.merge(recipient_parameter => admin.email)
       RateLimiter.enable
@@ -87,6 +89,7 @@ RSpec.describe Admin::EmailController do
           .returns(username: "username", password: "secret")
       end
 
+      # parity: email.server-settings.show
       it "does not include the password in the response" do
         get "/admin/email/server-settings.json"
         mail_settings = response.parsed_body["settings"]
@@ -96,6 +99,7 @@ RSpec.describe Admin::EmailController do
     end
 
     shared_examples "email settings inaccessible" do
+      # parity: email.server-settings.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/email/server-settings.json"
 
@@ -177,12 +181,14 @@ RSpec.describe Admin::EmailController do
 
       include_examples "restricted and rate-limited admin email sends"
 
+      # parity: email.server-settings.send-test.errors
       it "raises an error without the email parameter" do
         post "/admin/email/test.json"
         expect(response.status).to eq(400)
       end
 
       context "with an email address" do
+        # parity: email.server-settings.send-test
         it "enqueues a test email job" do
           post "/admin/email/test.json", params: { email_address: "eviltrout@test.domain" }
 
@@ -232,6 +238,7 @@ RSpec.describe Admin::EmailController do
     end
 
     shared_examples "email tests not allowed" do
+      # parity: email.server-settings.access.admin-only
       it "prevents email tests with a 404 response" do
         post "/admin/email/test.json", params: { email_address: "eviltrout@test.domain" }
 
@@ -254,6 +261,7 @@ RSpec.describe Admin::EmailController do
   end
 
   describe "#preview_types" do
+    # parity: email.preview.types
     it "returns the message, template, and branding theme catalogs to admins" do
       sign_in(admin)
 
@@ -274,6 +282,7 @@ RSpec.describe Admin::EmailController do
       )
     end
 
+    # parity: email.preview.access.admin-only
     it "denies access to non-admins" do
       sign_in(user)
 
@@ -327,6 +336,7 @@ RSpec.describe Admin::EmailController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: email.preview.errors
       it "returns a 400 for missing or invalid preview parameters" do
         [
           {},
@@ -353,6 +363,7 @@ RSpec.describe Admin::EmailController do
         end
       end
 
+      # parity: email.preview.show
       it "forwards email_type, locale, and draft theme_id without creating credentials" do
         expect do
           get "/admin/email/preview.json",
@@ -409,6 +420,7 @@ RSpec.describe Admin::EmailController do
     end
 
     shared_examples "preview digest inaccessible" do
+      # parity: email.preview.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/email/preview.json",
             params: {
@@ -445,6 +457,7 @@ RSpec.describe Admin::EmailController do
 
       include_examples "restricted and rate-limited admin email sends"
 
+      # parity: email.preview.send.errors
       it "rejects sending an empty digest" do
         post "/admin/email/send-preview.json",
              params: {
@@ -538,6 +551,7 @@ RSpec.describe Admin::EmailController do
         expect(SiteSetting.enable_email_theme_header_and_footer).to eq(false)
       end
 
+      # parity: email.preview.send
       it "delivers digest previews via the canonical and legacy endpoints without unsubscribe links" do
         Fabricate(:topic, created_at: 1.day.ago)
         ActionMailer::Base.deliveries.clear
@@ -583,6 +597,7 @@ RSpec.describe Admin::EmailController do
     context "when logged in as a moderator" do
       before { sign_in(moderator) }
 
+      # parity: email.preview.access.admin-only
       it "denies test sends" do
         expect do
           post "/admin/email/send-preview.json",
@@ -874,6 +889,7 @@ RSpec.describe Admin::EmailController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: email.advanced-test.parse
       it "returns parsed email text and elided content" do
         post "/admin/email/advanced-test.json", params: { email: email }
 
@@ -886,6 +902,7 @@ RSpec.describe Admin::EmailController do
     end
 
     shared_examples "advanced email tests not allowed" do
+      # parity: email.advanced-test.access.admin-only
       it "prevents advanced email tests with a 404 response" do
         post "/admin/email/advanced-test.json", params: { email: email }
 

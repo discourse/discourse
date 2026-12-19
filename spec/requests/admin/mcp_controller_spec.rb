@@ -7,6 +7,7 @@ describe Admin::McpController do
   before { sign_in(admin) }
 
   describe "#overview" do
+    # parity: mcp.index.overview.json
     it "reports approved OAuth client registrations" do
       get "/admin/mcp/overview.json"
 
@@ -122,6 +123,7 @@ describe Admin::McpController do
   end
 
   describe "#update_access" do
+    # parity: mcp.access.update.json
     it "replaces the scopes for one group" do
       group = Fabricate(:group)
       McpGroupScope.create!(group: group, scope: "mcp:profile:read")
@@ -139,6 +141,7 @@ describe Admin::McpController do
       )
     end
 
+    # parity: mcp.access.unknown-scope
     it "rejects unknown scopes" do
       group = Fabricate(:group)
 
@@ -162,6 +165,7 @@ describe Admin::McpController do
       )
     end
 
+    # parity: mcp.access.moderator
     it "does not allow moderators to change group access" do
       group = Fabricate(:group)
       sign_in(moderator)
@@ -174,6 +178,7 @@ describe Admin::McpController do
   end
 
   describe "#destroy_access" do
+    # parity: mcp.access.destroy.json
     it "removes the scopes for one group" do
       group = Fabricate(:group)
       McpGroupScope.create!(group: group, scope: "mcp:profile:read")
@@ -195,6 +200,7 @@ describe Admin::McpController do
   end
 
   describe "#emergency_block" do
+    # parity: mcp.capabilities.block.json
     it "immediately blocks and unblocks a registered primitive" do
       params = { primitive_id: "tool:discourse_search", blocked: true }
 

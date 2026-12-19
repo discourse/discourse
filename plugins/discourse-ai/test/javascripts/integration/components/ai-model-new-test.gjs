@@ -20,6 +20,7 @@ module("Integration | Component | AiModelNew", function (hooks) {
     );
   });
 
+  // parity: plugin-ai.models.new
   test("links each type card to its guide", async function (assert) {
     const empty = { content: [], resultSetMeta: { presets: [] } };
 

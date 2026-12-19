@@ -73,6 +73,20 @@ acceptance("Admin - Plugins", function (needs) {
     );
   });
 
+  // parity: plugins.list.howto-link
+  test("links to how to install plugins", async function (assert) {
+    await visit("/admin/plugins");
+
+    assert
+      .dom(".admin-plugins-howto")
+      .hasAttribute(
+        "href",
+        "https://meta.discourse.org/t/install-a-plugin/19157"
+      );
+  });
+
+  // parity: plugins.list
+  // parity: plugins.toggle
   test("shows plugin list and can toggle state", async function (assert) {
     await visit("/admin/plugins");
 
@@ -108,6 +122,7 @@ acceptance("Admin - Plugins", function (needs) {
       .hasAria("checked", "false", "displays the plugin as enabled");
   });
 
+  // parity: plugins.show.settings.horizontal
   test("renders horizontal FormKit rows for a plugin that opts in", async function (assert) {
     await visit("/admin/plugins/horizontal-test-plugin/settings");
 
@@ -116,11 +131,67 @@ acceptance("Admin - Plugins", function (needs) {
       .exists("renders the setting in a horizontal FormKit row");
   });
 
+  // parity: plugins.show.settings
   test("renders the standard layout for a plugin using the default", async function (assert) {
     await visit("/admin/plugins/some-test-plugin/settings");
 
     assert
       .dom('[data-setting="test_plugin_text"] .setting-label')
       .exists("renders the setting in the standard layout");
+  });
+
+  // parity: plugins.show.settings.breadcrumbs
+  test("a plugin's settings page sits under Admin › Plugins › plugin name", async function (assert) {
+    await visit("/admin/plugins/some-test-plugin/settings");
+
+    assert.deepEqual(
+      [...document.querySelectorAll(".d-breadcrumbs__item")].map((item) =>
+        item.textContent.trim()
+      ),
+      ["Admin", "Plugins", "Some test plugin", "Settings"]
+    );
+  });
+});
+
+acceptance("Admin - Plugins - settings of two plugins", function (needs) {
+  needs.user();
+
+  needs.pretender((server, helper) => {
+    ["alpha", "beta"].forEach((name) => {
+      server.get(`/admin/plugins/${name}-plugin.json`, () =>
+        helper.response({
+          id: `${name}-plugin`,
+          name: `${name}-plugin`,
+          humanized_name: `${name} plugin`,
+          has_settings: true,
+        })
+      );
+    });
+
+    server.get("/admin/config/site_settings.json", (request) => {
+      const prefix = request.queryParams.plugin.replace("-plugin", "");
+      return helper.response({
+        site_settings: [
+          {
+            setting: `${prefix}_text`,
+            description: "A text setting",
+            type: "string",
+            value: "",
+            default: "",
+            category: "plugins",
+          },
+        ],
+      });
+    });
+  });
+
+  // parity: plugins.show.settings.switch-plugin
+  test("going from one plugin's settings to another's shows the second plugin's settings", async function (assert) {
+    await visit("/admin/plugins/alpha-plugin/settings");
+    assert.dom('[data-setting="alpha_text"]').exists();
+
+    await visit("/admin/plugins/beta-plugin/settings");
+    assert.dom('[data-setting="beta_text"]').exists();
+    assert.dom('[data-setting="alpha_text"]').doesNotExist();
   });
 });

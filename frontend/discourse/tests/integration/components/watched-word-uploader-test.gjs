@@ -25,6 +25,7 @@ module("Integration | Component | WatchedWordUploader", function (hooks) {
     );
   });
 
+  // parity: watched-words.pbc.uploader
   test("sets the proper action key on uploads", async function (assert) {
     const dialog = getOwner(this).lookup("service:dialog");
     sinon.stub(dialog, "alert");

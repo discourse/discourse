@@ -15,6 +15,7 @@ describe Admin::DashboardController do
     end
   end
 
+  # parity: plugin-ai.dashboard.ask-ai.api.serves-ask-metrics-through-dashboard
   it "serves Ask metrics through the dashboard date range" do
     AskAiLog.create!(
       user: admin,
@@ -32,6 +33,7 @@ describe Admin::DashboardController do
     expect(section["data"]).not_to have_key("query")
   end
 
+  # parity: plugin-ai.dashboard.ask-ai.api.withholds-ask-metrics-moderators
   it "withholds Ask metrics from moderators" do
     sign_in(moderator)
 
@@ -42,6 +44,7 @@ describe Admin::DashboardController do
     expect(section["data"]).to be_nil
   end
 
+  # parity: plugin-ai.dashboard.ask-ai.api.omits-section-configuration-entry-ask
   it "omits the section and configuration entry when Ask AI is disabled" do
     sign_in(admin)
     SiteSetting.ai_ask_ai_enabled = false

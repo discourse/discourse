@@ -40,6 +40,7 @@ RSpec.describe Admin::DashboardController do
     context "when logged in as a non-staff user" do
       before { sign_in(user) }
 
+      # parity: dashboard.api.denies-access-404-response
       it "denies access with a 404 response" do
         get "/admin/dashboard.json"
 
@@ -49,6 +50,7 @@ RSpec.describe Admin::DashboardController do
     end
 
     context "when anonymous" do
+      # parity: dashboard.api.denies-access-404-response-2
       it "denies access with a 404 response" do
         get "/admin/dashboard.json"
 
@@ -76,6 +78,7 @@ RSpec.describe Admin::DashboardController do
       context "with highlights_data" do
         let(:highlights_data) { section_payloads["highlights"]&.dig("data") }
 
+        # parity: dashboard.api.returns-highlights-payload-selected-dates
         it "returns the highlights payload for the selected dates" do
           Fabricate(:user, created_at: Time.zone.local(2026, 4, 10))
           Fabricate(:user, created_at: Time.zone.local(2026, 4, 15))
@@ -127,6 +130,7 @@ RSpec.describe Admin::DashboardController do
       context "with traffic_data" do
         let(:traffic_data) { section_payloads["traffic"]&.dig("data") }
 
+        # parity: dashboard.api.returns-site-traffic-payload-selected
         it "returns the site traffic payload for the selected dates" do
           SiteSetting.use_legacy_pageviews = false
           SiteSetting.embed_topics_list = true
@@ -220,6 +224,7 @@ RSpec.describe Admin::DashboardController do
           )
         end
 
+        # parity: dashboard.api.not-expose-only-browser-pageview
         it "does not expose admin-only browser pageview cards to moderators" do
           SiteSetting.use_legacy_pageviews = false
           configure_dashboard_sections(%w[traffic])
@@ -282,6 +287,7 @@ RSpec.describe Admin::DashboardController do
       context "with search_data" do
         let(:search_data) { section_payloads["search"]&.dig("data") }
 
+        # parity: dashboard.api.returns-search-payload-selected-dates
         it "returns the search payload for the selected dates" do
           configure_dashboard_sections(%w[search])
           member = Fabricate(:user)
@@ -312,6 +318,7 @@ RSpec.describe Admin::DashboardController do
         end
       end
 
+      # parity: dashboard.api.falls-back-default-dates-date
       it "falls back to default dates when date params are malformed" do
         get "/admin/dashboard.json", params: { start_date: "garbage", end_date: "also-garbage" }
 
@@ -328,6 +335,7 @@ RSpec.describe Admin::DashboardController do
         expect(section_payloads.dig("traffic", "data")).to be_present
       end
 
+      # parity: dashboard.api.returns-sections-ordered-array-id
       it "returns the sections as an ordered array of {id, data}" do
         configure_dashboard_sections(%w[reports highlights])
 
@@ -337,6 +345,7 @@ RSpec.describe Admin::DashboardController do
         expect(ids).to eq(%w[reports highlights])
       end
 
+      # parity: dashboard.api.returns-successful-sections-another-section
       it "returns successful sections when another section fails to build" do
         error = StandardError.new("boom")
         configure_dashboard_sections(%w[highlights search])
@@ -370,6 +379,7 @@ RSpec.describe Admin::DashboardController do
         expect(response.parsed_body).to have_key("problems")
       end
 
+      # parity: dashboard.api.omits-hidden-sections-data-payload
       it "omits hidden sections from the data payload" do
         configure_dashboard_sections(%w[highlights reports])
 
@@ -379,6 +389,7 @@ RSpec.describe Admin::DashboardController do
         expect(ids).not_to include("traffic", "engagement")
       end
 
+      # parity: dashboard.api.includes-built-engagement-data-section
       it "includes built engagement data when the section is enabled" do
         configure_dashboard_sections(%w[highlights engagement])
         get "/admin/dashboard.json"
@@ -394,6 +405,7 @@ RSpec.describe Admin::DashboardController do
           response.parsed_body["sections"].find { |s| s["id"] == "reports" }&.dig("data")
         end
 
+        # parity: dashboard.api.returns-empty-items-list-no
         it "returns an empty items list when no rows exist" do
           get "/admin/dashboard.json"
 
@@ -401,6 +413,7 @@ RSpec.describe Admin::DashboardController do
           expect(reports_data["items"]).to eq([])
         end
 
+        # parity: dashboard.api.serializes-configured-rows-resolved-registered
         it "serializes configured rows resolved via the registered providers" do
           AdminDashboardReport.create!(source: "core_report", identifier: "signups", position: 0)
 
@@ -413,6 +426,7 @@ RSpec.describe Admin::DashboardController do
         end
       end
 
+      # parity: dashboard.api.serves-default-window-warmed-report
       it "serves the default window from the warmed report cache" do
         configure_dashboard_sections(%w[highlights])
         admin.update!(last_seen_at: 1.hour.ago)
@@ -430,6 +444,7 @@ RSpec.describe Admin::DashboardController do
         expect(signups_kpi_value).to eq(warmed_signups + 1)
       end
 
+      # parity: dashboard.api.denies-non-staff-users
       it "denies non-staff users" do
         sign_in(user)
 
@@ -439,6 +454,7 @@ RSpec.describe Admin::DashboardController do
         expect(response.parsed_body["errors"]).to include(I18n.t("not_found"))
       end
 
+      # parity: dashboard.api.moderators-returns-sections-payload
       it "allows moderators and returns the sections payload" do
         sign_in(moderator)
 
@@ -451,6 +467,7 @@ RSpec.describe Admin::DashboardController do
         )
       end
 
+      # parity: dashboard.api.omits-version-check-enabled
       it "omits version_check when enabled for the admin" do
         SiteSetting.version_checks = true
 
@@ -472,6 +489,7 @@ RSpec.describe Admin::DashboardController do
         Fabricate(:admin_notice, identifier: "host_names", priority: "low")
       end
 
+      # parity: dashboard.api.returns-every-active-problem-check
       it "returns every active problem check in a top-level problems key for an admin" do
         sign_in(admin)
 
@@ -496,6 +514,7 @@ RSpec.describe Admin::DashboardController do
         )
       end
 
+      # parity: dashboard.api.returns-every-active-problem-check-2
       it "returns every active problem check in a top-level problems key for a moderator" do
         sign_in(moderator)
 
@@ -524,6 +543,7 @@ RSpec.describe Admin::DashboardController do
     describe "configuration payload" do
       before { Discourse.cache.clear }
 
+      # parity: dashboard.api.included-lists-every-known-section
       it "is included for admins and lists every known section with a visibility flag" do
         configure_dashboard_sections(%w[highlights reports])
         sign_in(admin)
@@ -540,6 +560,7 @@ RSpec.describe Admin::DashboardController do
         expect(visible).to eq(%w[highlights reports])
       end
 
+      # parity: dashboard.api.only-exposes-system-section-version
       it "only exposes the system section when version checks are enabled" do
         configure_dashboard_sections(["system"])
         SiteSetting.version_checks = false
@@ -566,6 +587,7 @@ RSpec.describe Admin::DashboardController do
         ).to include("system")
       end
 
+      # parity: dashboard.api.omitted-moderators
       it "is omitted for moderators" do
         sign_in(moderator)
 
@@ -578,6 +600,7 @@ RSpec.describe Admin::DashboardController do
   end
 
   describe "#update_configuration" do
+    # parity: dashboard.api.persists-configuration-returns-204
     it "persists the configuration and returns 204 for admins" do
       sign_in(admin)
 
@@ -598,6 +621,7 @@ RSpec.describe Admin::DashboardController do
       )
     end
 
+    # parity: dashboard.api.keeps-section-position-toggled-off
     it "keeps a section's position when it is toggled off" do
       sign_in(admin)
 
@@ -617,6 +641,7 @@ RSpec.describe Admin::DashboardController do
       )
     end
 
+    # parity: dashboard.api.drops-unknown-section-ids-silently
     it "drops unknown section ids silently" do
       sign_in(admin)
 
@@ -631,6 +656,7 @@ RSpec.describe Admin::DashboardController do
       )
     end
 
+    # parity: dashboard.api.coerces-non-boolean-visible-values
     it "coerces non-boolean visible values" do
       sign_in(admin)
 
@@ -650,6 +676,7 @@ RSpec.describe Admin::DashboardController do
       )
     end
 
+    # parity: dashboard.api.returns-404-moderators
     it "returns 404 for moderators" do
       sign_in(moderator)
 
@@ -661,6 +688,7 @@ RSpec.describe Admin::DashboardController do
       expect(response.status).to eq(404)
     end
 
+    # parity: dashboard.api.returns-404-anonymous-users
     it "returns 404 for anonymous users" do
       put "/admin/dashboard/configuration.json",
           params: {
@@ -670,6 +698,7 @@ RSpec.describe Admin::DashboardController do
       expect(response.status).to eq(404)
     end
 
+    # parity: dashboard.api.reflects-new-configuration-moderators-subsequent
     it "reflects the new configuration for moderators on a subsequent GET" do
       sign_in(admin)
 
@@ -704,6 +733,7 @@ RSpec.describe Admin::DashboardController do
       end
     end
 
+    # parity: dashboard.api.persists-selected-category-ids-returns
     it "persists the selected category ids and returns 204 for admins" do
       sign_in(admin)
 
@@ -722,6 +752,7 @@ RSpec.describe Admin::DashboardController do
       )
     end
 
+    # parity: dashboard.api.returns-400-more-than-ten
     it "returns 400 when more than ten categories are given" do
       sign_in(admin)
 
@@ -734,6 +765,7 @@ RSpec.describe Admin::DashboardController do
       expect(AdminDashboardSectionConfiguration.settings_for("engagement")).to eq({})
     end
 
+    # parity: dashboard.api.persists-selected-category-ids-returns-2
     it "persists the selected category ids and returns 204 for whos_posting" do
       sign_in(admin)
 
@@ -748,6 +780,7 @@ RSpec.describe Admin::DashboardController do
       )
     end
 
+    # parity: dashboard.api.returns-400-more-than-ten-2
     it "returns 400 when more than ten categories are given for whos_posting" do
       sign_in(admin)
 
@@ -760,6 +793,7 @@ RSpec.describe Admin::DashboardController do
       expect(AdminDashboardSectionConfiguration.settings_for("engagement")).to eq({})
     end
 
+    # parity: dashboard.api.returns-400-category-given-id
     it "returns 400 when a category with the given id does not exist" do
       sign_in(admin)
 
@@ -772,6 +806,7 @@ RSpec.describe Admin::DashboardController do
       expect(AdminDashboardSectionConfiguration.settings_for("engagement")).to eq({})
     end
 
+    # parity: dashboard.api.returns-400-unknown-section-id
     it "returns 400 for an unknown section id" do
       sign_in(admin)
 
@@ -783,6 +818,7 @@ RSpec.describe Admin::DashboardController do
       expect(response.status).to eq(400)
     end
 
+    # parity: dashboard.api.returns-400-known-section-not
     it "returns 400 for a known section that does not support this setting" do
       sign_in(admin)
 
@@ -795,6 +831,7 @@ RSpec.describe Admin::DashboardController do
       expect(AdminDashboardSectionConfiguration.settings_for("traffic")).to eq({})
     end
 
+    # parity: dashboard.api.returns-400-unknown-setting-key
     it "returns 400 for an unknown setting key" do
       sign_in(admin)
 
@@ -806,6 +843,7 @@ RSpec.describe Admin::DashboardController do
       expect(response.status).to eq(400)
     end
 
+    # parity: dashboard.api.returns-404-moderators-2
     it "returns 404 for moderators" do
       sign_in(moderator)
 
@@ -817,6 +855,7 @@ RSpec.describe Admin::DashboardController do
       expect(response.status).to eq(404)
     end
 
+    # parity: dashboard.api.returns-404-anonymous-users-2
     it "returns 404 for anonymous users" do
       put "/admin/dashboard/sections/engagement/settings/activity_by_category.json",
           params: {
@@ -826,6 +865,7 @@ RSpec.describe Admin::DashboardController do
       expect(response.status).to eq(404)
     end
 
+    # parity: dashboard.api.resolves-plugin-registered-setting-permit
     it "resolves a plugin-registered setting's permit shape and persists it" do
       plugin = Plugin::Instance.new
       fake_setting =
@@ -866,6 +906,7 @@ RSpec.describe Admin::DashboardController do
       before { sign_in(admin) }
 
       context "when there are no problems" do
+        # parity: dashboard.api.returns-empty-array
         it "returns an empty array" do
           post "/admin/dashboard/problems.json"
 
@@ -881,6 +922,7 @@ RSpec.describe Admin::DashboardController do
           Fabricate(:admin_notice, subject: "problem", identifier: "bar")
         end
 
+        # parity: dashboard.api.returns-array-strings
         it "returns an array of strings" do
           post "/admin/dashboard/problems.json"
           expect(response.status).to eq(200)
@@ -898,6 +940,7 @@ RSpec.describe Admin::DashboardController do
         Fabricate(:admin_notice, subject: "problem", identifier: "bar")
       end
 
+      # parity: dashboard.api.returns-list-problems
       it "returns a list of problems" do
         post "/admin/dashboard/problems.json"
 
@@ -910,6 +953,7 @@ RSpec.describe Admin::DashboardController do
     context "when logged in as a non-staff user" do
       before { sign_in(user) }
 
+      # parity: dashboard.api.denies-access-404-response-3
       it "denies access with a 404 response" do
         post "/admin/dashboard/problems.json"
 
@@ -930,6 +974,7 @@ RSpec.describe Admin::DashboardController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: dashboard.api.empty-default
       it "is empty by default" do
         get "/admin/whats-new.json"
         expect(response.status).to eq(200)
@@ -937,6 +982,7 @@ RSpec.describe Admin::DashboardController do
         expect(json["new_features"]).to eq([])
       end
 
+      # parity: dashboard.api.fails-gracefully-invalid-json
       it "fails gracefully for invalid JSON" do
         Discourse.redis.set("new_features", "INVALID JSON")
         get "/admin/whats-new.json"
@@ -945,6 +991,7 @@ RSpec.describe Admin::DashboardController do
         expect(json["new_features"]).to eq([])
       end
 
+      # parity: dashboard.api.includes-new-features-available
       it "includes new features when available" do
         populate_new_features
 
@@ -958,6 +1005,7 @@ RSpec.describe Admin::DashboardController do
         expect(json["has_unseen_features"]).to eq(true)
       end
 
+      # parity: dashboard.api.forcing-refresh-new-features-busting
       it "allows for forcing a refresh of new features, busting the cache" do
         populate_new_features
 
@@ -990,6 +1038,7 @@ RSpec.describe Admin::DashboardController do
         expect(json["new_features"][0]["id"]).to eq("3")
       end
 
+      # parity: dashboard.api.passes-unseen-feature-state
       it "passes unseen feature state" do
         populate_new_features
         DiscourseUpdates.mark_new_features_as_seen(admin.id)
@@ -1001,6 +1050,7 @@ RSpec.describe Admin::DashboardController do
         expect(json["has_unseen_features"]).to eq(false)
       end
 
+      # parity: dashboard.api.sets-bumps-last-viewed-feature
       it "sets/bumps the last viewed feature date for the admin" do
         date1 = 30.minutes.ago
         date2 = 20.minutes.ago
@@ -1024,6 +1074,7 @@ RSpec.describe Admin::DashboardController do
         )
       end
 
+      # parity: dashboard.api.marks-new-features-seen
       it "marks new features as seen" do
         date1 = 30.minutes.ago
         date2 = 20.minutes.ago
@@ -1042,6 +1093,7 @@ RSpec.describe Admin::DashboardController do
         expect(DiscourseUpdates.has_unseen_features?(moderator.id)).to eq(true)
       end
 
+      # parity: dashboard.api.doesn-t-error-there-no
       it "doesn't error when there are no new features" do
         get "/admin/whats-new.json"
         expect(response.status).to eq(200)
@@ -1076,6 +1128,7 @@ RSpec.describe Admin::DashboardController do
           )
         end
 
+        # parity: dashboard.api.includes-permanent-upcoming-change-whats
         it "includes the permanent upcoming change in the whats-new payload" do
           freeze_time do
             UpcomingChangeEvent.create!(
@@ -1124,6 +1177,7 @@ RSpec.describe Admin::DashboardController do
 
         after { UpcomingChanges.clear_caches! }
 
+        # parity: dashboard.api.authored-beta-entry-once-generates
         it "shows the authored Beta entry once, generates the Stable entry, and omits Experimental" do
           UpcomingChangeEvent.create!(
             [
@@ -1185,6 +1239,7 @@ RSpec.describe Admin::DashboardController do
           expect(features.keys).not_to include("enable_emoji")
         end
 
+        # parity: dashboard.api.dates-generated-beta-entry-transition
         it "dates a generated Beta entry from its transition and marks it seen" do
           beta_at = 1.day.ago
           UpcomingChangeEvent.create!(
@@ -1218,6 +1273,7 @@ RSpec.describe Admin::DashboardController do
     context "when logged in as a moderator" do
       before { sign_in(moderator) }
 
+      # parity: dashboard.api.includes-new-features-available-2
       it "includes new features when available" do
         populate_new_features
 
@@ -1231,6 +1287,7 @@ RSpec.describe Admin::DashboardController do
         expect(json["has_unseen_features"]).to eq(true)
       end
 
+      # parity: dashboard.api.doesn-t-set-last-viewed
       it "doesn't set last viewed feature date for moderators" do
         populate_new_features
 
@@ -1245,6 +1302,7 @@ RSpec.describe Admin::DashboardController do
     context "when logged in as a non-staff user" do
       before { sign_in(user) }
 
+      # parity: dashboard.api.denies-access-404-response-4
       it "denies access with a 404 response" do
         get "/admin/whats-new.json"
 
@@ -1289,6 +1347,7 @@ RSpec.describe Admin::DashboardController do
     end
 
     context "when not signed in" do
+      # parity: dashboard.api.denies-access
       it "denies access" do
         post "/admin/dashboard/reports/bulk.json", params: { items: [] }
         expect(response.status).to eq(404)
@@ -1298,6 +1357,7 @@ RSpec.describe Admin::DashboardController do
     context "when signed in as a non-admin" do
       before { sign_in(user) }
 
+      # parity: dashboard.api.denies-access-2
       it "denies access" do
         post "/admin/dashboard/reports/bulk.json", params: { items: [] }
         expect(response.status).to eq(404)
@@ -1307,6 +1367,7 @@ RSpec.describe Admin::DashboardController do
     context "when signed in as an admin" do
       before { sign_in(admin) }
 
+      # parity: dashboard.api.returns-items-order-they-were
       it "returns items in the order they were requested" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
 
@@ -1325,6 +1386,7 @@ RSpec.describe Admin::DashboardController do
         expect(items.map { |i| i["source"] }).to eq(%w[fake_source fake_source fake_source])
       end
 
+      # parity: dashboard.api.returns-each-requested-item-data
       it "returns each requested item's data, keyed by identifier" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
 
@@ -1341,6 +1403,7 @@ RSpec.describe Admin::DashboardController do
         expect(items.map { |i| [i["identifier"], i["data"]["id"]] }).to eq([%w[a a], %w[b b]])
       end
 
+      # parity: dashboard.api.returns-data-nil-error-false
       it "returns data: nil, error: false for items whose source has no registered provider" do
         post "/admin/dashboard/reports/bulk.json",
              params: {
@@ -1355,6 +1418,7 @@ RSpec.describe Admin::DashboardController do
         expect(items.first["source"]).to eq("totally_unregistered")
       end
 
+      # parity: dashboard.api.returns-error-true-item-whose
       it "returns error: true for an item whose provider raises, without affecting other items" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(raising_provider, plugin)
 
@@ -1372,6 +1436,7 @@ RSpec.describe Admin::DashboardController do
         expect(items["ok"]).to include("data" => { "id" => "ok" }, "error" => false)
       end
 
+      # parity: dashboard.api.returns-data-shaped-dashboard-filters
       it "returns data shaped by the dashboard filters" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
 
@@ -1389,6 +1454,7 @@ RSpec.describe Admin::DashboardController do
         expect(data["filters"]).to include("start_date" => "2026-01-01", "end_date" => "2026-01-31")
       end
 
+      # parity: dashboard.api.rejects-requests-more-than-admindashboardreport
       it "rejects requests with more than AdminDashboardReport::VISIBLE_CAP items" do
         items =
           (AdminDashboardReport::VISIBLE_CAP + 1).times.map do |i|
@@ -1398,11 +1464,13 @@ RSpec.describe Admin::DashboardController do
         expect(response.status).to eq(400)
       end
 
+      # parity: dashboard.api.rejects-items-missing-source-identifier
       it "rejects items missing source or identifier" do
         post "/admin/dashboard/reports/bulk.json", params: { items: [{ source: "fake_source" }] }
         expect(response.status).to eq(400)
       end
 
+      # parity: dashboard.api.rejects-requests-non-array-items
       it "rejects requests with a non-array items field" do
         post "/admin/dashboard/reports/bulk.json", params: { items: "not_an_array" }
         expect(response.status).to eq(400)
@@ -1510,6 +1578,7 @@ RSpec.describe Admin::DashboardController do
 
       before { sign_in(admin) }
 
+      # parity: dashboard.api.summarizes-every-traffic-dimension-selected
       it "summarizes every traffic dimension for the selected dates" do
         get "/admin/dashboard/site-traffic-explorer.json", params: request_params
 
@@ -1580,6 +1649,7 @@ RSpec.describe Admin::DashboardController do
         )
       end
 
+      # parity: dashboard.api.matches-any-selected-value-within
       it "matches any selected value within a dimension and every selected dimension" do
         referrers = ["search.example/results?q=discourse", ""]
 
@@ -1637,6 +1707,7 @@ RSpec.describe Admin::DashboardController do
         )
       end
 
+      # parity: dashboard.api.rejects-object-shaped-filter-values
       it "rejects object-shaped filter values" do
         get "/admin/dashboard/site-traffic-explorer.json",
             params: request_params.merge(country: { nested: "US" })
@@ -1644,6 +1715,7 @@ RSpec.describe Admin::DashboardController do
         expect(response.status).to eq(400)
       end
 
+      # parity: dashboard.api.accepts-dimension-limit-rejects-one
       it "accepts the dimension limit and rejects one more filter value" do
         referrers = 50.times.map { |index| "referrer-#{index}.example" }
 
@@ -1658,6 +1730,7 @@ RSpec.describe Admin::DashboardController do
         expect(response.status).to eq(400)
       end
 
+      # parity: dashboard.api.treats-same-site-referrers-internal
       it "treats same-site referrers as internal navigation" do
         same_site_pageview =
           Fabricate(
@@ -1691,6 +1764,7 @@ RSpec.describe Admin::DashboardController do
     end
 
     context "when the selected date range exceeds retention" do
+      # parity: dashboard.api.returns-partial-retained-results-available
       it "returns partial retained results and the available start date" do
         sign_in(admin)
         chrome = "Mozilla/5.0 AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36"
@@ -1825,6 +1899,7 @@ RSpec.describe Admin::DashboardController do
         SiteSetting.site_traffic_explorer_event_limit = 2
       end
 
+      # parity: dashboard.api.returns-no-more-than-configured
       it "returns no more than the configured pageview cap" do
         get "/admin/dashboard/site-traffic-explorer.json", params: request_params
 
@@ -1917,6 +1992,7 @@ RSpec.describe Admin::DashboardController do
         )
       end
 
+      # parity: dashboard.api.returns-both-partial-data-reasons
       it "returns both partial-data reasons" do
         sign_in(admin)
         SiteSetting.site_traffic_explorer_event_limit = 2
@@ -2005,6 +2081,7 @@ RSpec.describe Admin::DashboardController do
       end
     end
 
+    # parity: dashboard.api.returns-service-unavailable-response-traffic
     it "returns a service unavailable response when the traffic query times out" do
       sign_in(admin)
       DB.stubs(:query_hash).raises(ActiveRecord::QueryCanceled, "statement timeout")
@@ -2019,6 +2096,7 @@ RSpec.describe Admin::DashboardController do
       )
     end
 
+    # parity: dashboard.api.not-allow-moderators-read-traffic
     it "does not allow moderators to read traffic details" do
       sign_in(moderator)
 
@@ -2033,6 +2111,7 @@ RSpec.describe Admin::DashboardController do
       )
     end
 
+    # parity: dashboard.api.not-allow-regular-users-read
     it "does not allow regular users to read traffic details" do
       sign_in(user)
 
@@ -2047,6 +2126,7 @@ RSpec.describe Admin::DashboardController do
       )
     end
 
+    # parity: dashboard.api.not-allow-anonymous-users-read
     it "does not allow anonymous users to read traffic details" do
       get "/admin/dashboard/site-traffic-explorer.json", params: request_params
 
@@ -2171,6 +2251,7 @@ RSpec.describe Admin::DashboardController do
     end
 
     context "when not signed in" do
+      # parity: dashboard.api.denies-access-3
       it "denies access" do
         get "/admin/dashboard/reports/available.json"
         expect(response.status).to eq(404)
@@ -2180,6 +2261,7 @@ RSpec.describe Admin::DashboardController do
     context "when signed in as a moderator" do
       before { sign_in(Fabricate(:moderator)) }
 
+      # parity: dashboard.api.denies-access-4
       it "denies access" do
         get "/admin/dashboard/reports/available.json"
         expect(response.status).to eq(404)
@@ -2189,6 +2271,7 @@ RSpec.describe Admin::DashboardController do
     context "when signed in as an admin" do
       before { sign_in(admin) }
 
+      # parity: dashboard.api.returns-enabled-available-providers
       it "returns enabled, available, and providers" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
         AdminDashboardReport.create!(source: "a_fake_source", identifier: "banana", position: 0)
@@ -2212,6 +2295,7 @@ RSpec.describe Admin::DashboardController do
         )
       end
 
+      # parity: dashboard.api.includes-already-enabled-identifiers-available
       it "includes already-enabled identifiers in the available list" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
         AdminDashboardReport.create!(source: "a_fake_source", identifier: "banana", position: 0)
@@ -2227,6 +2311,7 @@ RSpec.describe Admin::DashboardController do
         )
       end
 
+      # parity: dashboard.api.interleaves-providers-alphabetically-title-rather
       it "interleaves providers alphabetically by title rather than grouping them" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
         DiscoursePluginRegistry.register_admin_dashboard_report_source(alt_provider, plugin)
@@ -2242,6 +2327,7 @@ RSpec.describe Admin::DashboardController do
         )
       end
 
+      # parity: dashboard.api.paginates-30-items-per-response
       it "paginates 30 items per response and emits a cursor when more exist" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(wide_provider, plugin)
 
@@ -2256,6 +2342,7 @@ RSpec.describe Admin::DashboardController do
         expect(body["cursor"]).to eq("title" => "Widerow 30", "key" => "c_wide_source:row_30")
       end
 
+      # parity: dashboard.api.returns-next-batch-cursor-previous
       it "returns the next batch when the cursor from a previous response is sent back" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(wide_provider, plugin)
 
@@ -2277,6 +2364,7 @@ RSpec.describe Admin::DashboardController do
         expect(body["cursor"]).to be_nil
       end
 
+      # parity: dashboard.api.treats-malformed-cursor-first-page
       it "treats a malformed cursor as the first page" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(wide_provider, plugin)
 
@@ -2291,6 +2379,7 @@ RSpec.describe Admin::DashboardController do
         expect(body["has_more"]).to eq(true)
       end
 
+      # parity: dashboard.api.filters-search-param
       it "filters by the search param" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
 
@@ -2325,6 +2414,7 @@ RSpec.describe Admin::DashboardController do
     end
 
     context "when not signed in" do
+      # parity: dashboard.api.denies-access-5
       it "denies access" do
         put "/admin/dashboard/reports/layout.json", params: { items: [] }
         expect(response.status).to eq(404)
@@ -2334,6 +2424,7 @@ RSpec.describe Admin::DashboardController do
     context "when signed in as a moderator" do
       before { sign_in(Fabricate(:moderator)) }
 
+      # parity: dashboard.api.denies-access-6
       it "denies access" do
         put "/admin/dashboard/reports/layout.json", params: { items: [] }
         expect(response.status).to eq(404)
@@ -2343,6 +2434,7 @@ RSpec.describe Admin::DashboardController do
     context "when signed in as an admin" do
       before { sign_in(admin) }
 
+      # parity: dashboard.api.replaces-current-layout-supplied-items
       it "replaces the current layout with the supplied items in order" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
         AdminDashboardReport.create!(source: "fake_source", identifier: "old", position: 0)
@@ -2360,6 +2452,7 @@ RSpec.describe Admin::DashboardController do
         expect(rows).to eq([["new_a", 0], ["new_b", 1]])
       end
 
+      # parity: dashboard.api.persists-row-count-column-span
       it "persists the row count and column span supplied per item, defaulting to 1 when omitted" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
 
@@ -2376,6 +2469,7 @@ RSpec.describe Admin::DashboardController do
         expect(rows).to eq([["a", 3, 2], ["b", 1, 1]])
       end
 
+      # parity: dashboard.api.uses-explicit-dimensions-reset-existing
       it "uses explicit dimensions to reset an existing report to its default size" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
         Fabricate(:tall_admin_dashboard_report, source: "fake_source", identifier: "a")
@@ -2389,6 +2483,7 @@ RSpec.describe Admin::DashboardController do
         expect(AdminDashboardReport.pluck(:rows, :cols)).to eq([[1, 1]])
       end
 
+      # parity: dashboard.api.keeps-omitted-dimension-resizing-existing
       it "keeps the omitted dimension when resizing an existing report" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
         Fabricate(:tall_admin_dashboard_report, source: "fake_source", identifier: "a")
@@ -2402,6 +2497,7 @@ RSpec.describe Admin::DashboardController do
         expect(AdminDashboardReport.pluck(:rows, :cols)).to eq([[2, 2]])
       end
 
+      # parity: dashboard.api.rejects-invalid-size-formed-explicit
       it "rejects an invalid size formed by an explicit column span and retained rows" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
         Fabricate(:tall_admin_dashboard_report, source: "fake_source", identifier: "a")
@@ -2415,6 +2511,7 @@ RSpec.describe Admin::DashboardController do
         expect(AdminDashboardReport.pluck(:rows, :cols)).to eq([[3, 2]])
       end
 
+      # parity: dashboard.api.defaults-new-report-size-another
       it "defaults a new report's size when another source has the same identifier" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
         Fabricate(:tall_admin_dashboard_report)
@@ -2433,6 +2530,7 @@ RSpec.describe Admin::DashboardController do
         )
       end
 
+      # parity: dashboard.api.persists-single-row-card-spans
       it "persists a single-row card that spans the full width" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
 
@@ -2447,6 +2545,7 @@ RSpec.describe Admin::DashboardController do
         expect(record.cols).to eq(2)
       end
 
+      # parity: dashboard.api.rejects-item-out-range-row
       it "rejects an item with an out-of-range row count" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
 
@@ -2464,6 +2563,7 @@ RSpec.describe Admin::DashboardController do
         expect(response.status).to eq(400)
       end
 
+      # parity: dashboard.api.rejects-item-out-range-column
       it "rejects an item with an out-of-range column count" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
 
@@ -2481,6 +2581,7 @@ RSpec.describe Admin::DashboardController do
         expect(response.status).to eq(400)
       end
 
+      # parity: dashboard.api.rejects-multi-row-item-not
       it "rejects a multi-row item that does not span the full width" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
 
@@ -2492,6 +2593,7 @@ RSpec.describe Admin::DashboardController do
         expect(response.status).to eq(400)
       end
 
+      # parity: dashboard.api.accepts-empty-layout-removes-everything
       it "accepts an empty layout (removes everything)" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
         AdminDashboardReport.create!(source: "fake_source", identifier: "y", position: 0)
@@ -2501,6 +2603,7 @@ RSpec.describe Admin::DashboardController do
         expect(AdminDashboardReport.count).to eq(0)
       end
 
+      # parity: dashboard.api.rejects-more-than-visible-cap
       it "rejects more than VISIBLE_CAP items" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
         items =
@@ -2511,16 +2614,19 @@ RSpec.describe Admin::DashboardController do
         expect(response.status).to eq(400)
       end
 
+      # parity: dashboard.api.rejects-items-missing-source-identifier-2
       it "rejects items missing source or identifier" do
         put "/admin/dashboard/reports/layout.json", params: { items: [{ source: "fake_source" }] }
         expect(response.status).to eq(400)
       end
 
+      # parity: dashboard.api.rejects-non-array-items-field
       it "rejects a non-array items field" do
         put "/admin/dashboard/reports/layout.json", params: { items: "not_an_array" }
         expect(response.status).to eq(400)
       end
 
+      # parity: dashboard.api.rejects-items-whose-source-has
       it "rejects items whose source has no registered provider" do
         put "/admin/dashboard/reports/layout.json",
             params: {
@@ -2529,6 +2635,7 @@ RSpec.describe Admin::DashboardController do
         expect(response.status).to eq(400)
       end
 
+      # parity: dashboard.api.rejects-items-guardian-cannot-access
       it "rejects items the guardian cannot access" do
         DiscoursePluginRegistry.register_admin_dashboard_report_source(fake_provider, plugin)
 
@@ -2568,6 +2675,7 @@ RSpec.describe Admin::DashboardController do
     end
 
     context "when not signed in" do
+      # parity: dashboard.api.denies-access-7
       it "denies access" do
         post "/admin/dashboard/reports/mount.json",
              params: {
@@ -2588,6 +2696,7 @@ RSpec.describe Admin::DashboardController do
     context "when signed in as a moderator" do
       before { sign_in(moderator) }
 
+      # parity: dashboard.api.denies-access-8
       it "denies access" do
         post "/admin/dashboard/reports/mount.json",
              params: {
@@ -2608,6 +2717,7 @@ RSpec.describe Admin::DashboardController do
     context "when signed in as an admin" do
       before { sign_in(admin) }
 
+      # parity: dashboard.api.appends-report-after-existing-layout
       it "appends the report after the existing layout" do
         AdminDashboardReport.create!(source: "fake_source", identifier: "old", position: 4)
 
@@ -2622,6 +2732,7 @@ RSpec.describe Admin::DashboardController do
         expect(AdminDashboardReport.order(:position).pluck(:identifier)).to eq(%w[old new])
       end
 
+      # parity: dashboard.api.no-op-report-already-mounted
       it "is a no-op when the report is already mounted" do
         AdminDashboardReport.create!(source: "fake_source", identifier: "a", position: 0)
 
@@ -2635,6 +2746,7 @@ RSpec.describe Admin::DashboardController do
         expect(AdminDashboardReport.count).to eq(1)
       end
 
+      # parity: dashboard.api.rejects-report-guardian-cannot-access
       it "rejects a report the guardian cannot access" do
         post "/admin/dashboard/reports/mount.json",
              params: {
@@ -2646,6 +2758,7 @@ RSpec.describe Admin::DashboardController do
         expect(AdminDashboardReport.count).to eq(0)
       end
 
+      # parity: dashboard.api.rejects-source-no-registered-provider
       it "rejects a source with no registered provider" do
         post "/admin/dashboard/reports/mount.json",
              params: {
@@ -2656,12 +2769,14 @@ RSpec.describe Admin::DashboardController do
         expect(response.status).to eq(400)
       end
 
+      # parity: dashboard.api.rejects-missing-identifier
       it "rejects a missing identifier" do
         post "/admin/dashboard/reports/mount.json", params: { source: "fake_source" }
 
         expect(response.status).to eq(400)
       end
 
+      # parity: dashboard.api.refuses-exceed-visible-cap
       it "refuses to exceed VISIBLE_CAP" do
         AdminDashboardReport::VISIBLE_CAP.times do |i|
           AdminDashboardReport.create!(source: "fake_source", identifier: "id#{i}", position: i)
@@ -2680,6 +2795,7 @@ RSpec.describe Admin::DashboardController do
         expect(AdminDashboardReport.count).to eq(AdminDashboardReport::VISIBLE_CAP)
       end
 
+      # parity: dashboard.api.removes-only-named-report
       it "removes only the named report" do
         AdminDashboardReport.create!(source: "fake_source", identifier: "a", position: 0)
         AdminDashboardReport.create!(source: "fake_source", identifier: "b", position: 1)
@@ -2694,6 +2810,7 @@ RSpec.describe Admin::DashboardController do
         expect(AdminDashboardReport.pluck(:identifier)).to eq(["b"])
       end
 
+      # parity: dashboard.api.succeeds-report-not-mounted
       it "succeeds when the report is not mounted" do
         delete "/admin/dashboard/reports/mount.json",
                params: {
@@ -2703,6 +2820,60 @@ RSpec.describe Admin::DashboardController do
 
         expect(response.status).to eq(204)
       end
+    end
+  end
+
+  describe "#toggle_feature" do
+    before do
+      mock_upcoming_change_metadata(
+        enable_form_templates: {
+          impact: "feature,all_members",
+          status: :experimental,
+        },
+      )
+    end
+
+    # parity: dashboard.whats-new.toggle
+    it "lets an admin turn an upcoming change on from What's new" do
+      sign_in(admin)
+      SiteSetting.enable_form_templates = false
+
+      post "/admin/toggle-feature.json",
+           params: {
+             setting_name: "enable_form_templates",
+             enabled: true,
+           }
+
+      expect(response.status).to eq(200)
+      expect(SiteSetting.enable_form_templates).to eq(true)
+    end
+
+    # parity: dashboard.whats-new.toggle.unknown
+    it "returns 403 for a setting that is not an upcoming change" do
+      sign_in(admin)
+
+      post "/admin/toggle-feature.json", params: { setting_name: "title", enabled: true }
+
+      expect(response.status).to eq(403)
+    end
+
+    # parity: dashboard.whats-new.toggle.access
+    it "returns 403 for a moderator and 404 for a user" do
+      sign_in(moderator)
+      post "/admin/toggle-feature.json",
+           params: {
+             setting_name: "enable_form_templates",
+             enabled: true,
+           }
+      expect(response.status).to eq(403)
+
+      sign_in(user)
+      post "/admin/toggle-feature.json",
+           params: {
+             setting_name: "enable_form_templates",
+             enabled: true,
+           }
+      expect(response.status).to eq(404)
     end
   end
 end

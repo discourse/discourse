@@ -31,6 +31,7 @@ describe "Admin dashboard Support section" do
     sign_in(admin)
   end
 
+  # parity: plugin-solved.dashboard.support.support-analytics-community-support-topics
   it "shows support analytics for the community's support topics" do
     dashboard.visit
 
@@ -61,6 +62,7 @@ describe "Admin dashboard Support section" do
     fab!(:other_support_category, :support_category)
     fab!(:moderator)
 
+    # parity: plugin-solved.dashboard.support.saves-category-selection-picker-closes
     it "saves an admin's category selection when the picker closes, and persists it across a refresh" do
       dashboard.visit
       expect(support).to have_category_filter
@@ -78,6 +80,7 @@ describe "Admin dashboard Support section" do
       expect(support).to have_selected_category(support_category)
     end
 
+    # parity: plugin-solved.dashboard.support.parent-category-next-selected-support
     it "shows the parent category next to a selected support sub-category in the filter" do
       support_subcategory = Fabricate(:support_category, parent_category: support_category)
 
@@ -89,6 +92,7 @@ describe "Admin dashboard Support section" do
       expect(support).to have_selected_category_with_parent(support_subcategory)
     end
 
+    # parity: plugin-solved.dashboard.support.not-persist-moderator-category-selection
     it "does not persist a moderator's category selection" do
       sign_in(moderator)
 

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "rotp"
+
 RSpec.describe DiscourseAi::Admin::AiAgentsController do
   fab!(:admin)
   fab!(:admin_2, :admin)
@@ -35,6 +37,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       expect(response).to have_http_status(:not_found)
     end
 
+    # parity: plugin-ai.agents.external
     it "connects an existing interactive bot, lists candidates, and keeps engine and user immutable" do
       bot = Fabricate(:bot, interactive_bot: true)
       replacement = Fabricate(:bot, interactive_bot: true)
@@ -166,6 +169,36 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
 
       expect(response).to have_http_status(:created)
       expect(bot.api_keys.sole).to be_global
+    end
+
+    # parity: plugin-ai.agents.generate-api-key.intent-mismatch
+    it "refuses a 2FA-confirmed key when the agent's bot changed after the challenge" do
+      factor = Fabricate(:user_second_factor_totp, user: admin)
+      bot, other = Array.new(2) { Fabricate(:bot, interactive_bot: true) }
+      agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+      [bot, other].each do |b|
+        b.grant_admin!
+        b.bot_role_grants.create!(role: :admin, timeframe: "forever", granted_by: admin)
+      end
+      path = "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/api-key.json"
+
+      post path, xhr: true
+      expect(response).to have_http_status(:forbidden)
+      nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+      post "/session/2fa.json",
+           params: {
+             nonce:,
+             second_factor_method: UserSecondFactor.methods[:totp],
+             second_factor_token: ROTP::TOTP.new(factor.data).now,
+           }
+      expect(response).to have_http_status(:ok)
+      agent.update_columns(user_id: other.id)
+
+      expect do post path, params: { second_factor_nonce: nonce }, xhr: true end.not_to change(
+        ApiKey,
+        :count,
+      )
+      expect(response).to have_http_status(:forbidden)
     end
 
     it "provisions a trusted interactive bot and saves the agent configuration without an API key" do
@@ -2176,6 +2209,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       )
     end
 
+    # parity: plugin-ai.agents.export
     it "exports a agent as JSON" do
       get "/admin/plugins/discourse-ai/ai-agents/#{agent_with_tools.id}/export.json"
 
@@ -2266,6 +2300,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       }
     end
 
+    # parity: plugin-ai.agents.import
     it "imports a conversational agent without a user when the bot is disabled" do
       SiteSetting.ai_bot_enabled = false
 
@@ -2589,6 +2624,7 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
       }.to change(AiAgent, :count).by(-1)
     end
 
+    # parity: plugin-ai.agents.delete
     it "logs staff action when deleting a agent" do
       # Capture agent details before deletion
       _agent_id = ai_agent.id

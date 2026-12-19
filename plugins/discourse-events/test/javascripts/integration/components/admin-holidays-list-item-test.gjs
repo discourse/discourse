@@ -6,6 +6,7 @@ import AdminHolidaysListItem from "discourse/plugins/discourse-events/discourse/
 module("Integration | Component | AdminHolidaysListItem", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: plugin-events.holidays.item.holiday-disabled-displays-enable-button
   test("when a holiday is disabled, it displays an enable button and adds a disabled CSS class", async function (assert) {
     this.holiday = {
       date: "2022-01-01",
@@ -28,6 +29,7 @@ module("Integration | Component | AdminHolidaysListItem", function (hooks) {
     assert.dom("tr").hasClass("--disabled", "it adds a '--disabled' CSS class");
   });
 
+  // parity: plugin-events.holidays.item.holiday-enabled-displays-disable-button
   test("when a holiday is enabled, it displays a disable button and does not add a disabled CSS class", async function (assert) {
     this.holiday = {
       date: "2022-01-01",

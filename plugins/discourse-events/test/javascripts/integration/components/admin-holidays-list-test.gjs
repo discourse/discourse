@@ -6,6 +6,7 @@ import AdminHolidaysList from "discourse/plugins/discourse-events/discourse/comp
 module("Integration | Component | AdminHolidaysList", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: plugin-events.holidays.list.displaying-list-provided-holidays
   test("displaying a list of the provided holidays", async function (assert) {
     this.holidays = [
       { date: "2022-01-01", name: "New Year's Day" },

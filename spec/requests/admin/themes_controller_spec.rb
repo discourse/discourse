@@ -213,6 +213,7 @@ RSpec.describe Admin::ThemesController do
         end
       end
 
+      # parity: themes.install.git
       it "can import a theme from Git" do
         RemoteTheme.stubs(:import_theme).returns(Fabricate(:theme))
         post "/admin/themes/import.json",
@@ -284,6 +285,50 @@ RSpec.describe Admin::ThemesController do
 
         expect(response.status).to eq(422)
         expect(response.parsed_body["errors"]).to contain_exactly(I18n.t("themes.import_error.git"))
+      end
+
+      # parity: themes.import.ssh-key-gone
+      it "refuses a private import whose generated SSH key has expired" do
+        expect do
+          post "/admin/themes/import.json",
+               params: {
+                 remote: "git@github.com:discourse/private-theme.git",
+                 public_key: "expired",
+               }
+        end.not_to change { Theme.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("themes.import_error.ssh_key_gone"),
+        )
+      end
+
+      # parity: themes.import.git-auth
+      it "refuses a private placeholder without an SSH key" do
+        expect do
+          post "/admin/themes/import.json",
+               params: {
+                 remote: "git@github.com:discourse/private-theme.git",
+                 placeholder: true,
+               }
+        end.not_to change { Theme.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("themes.import_error.git_authentication"),
+        )
+      end
+
+      # parity: themes.import.forbidden
+      it "refuses archive imports when a theme allowlist is configured" do
+        global_setting :allowed_theme_repos,
+                       "https://github.com/discourse/discourse-brand-header.git"
+
+        expect do
+          post "/admin/themes/import.json", params: { theme: theme_archive }
+        end.not_to change { Theme.count }
+
+        expect(response.status).to eq(403)
       end
 
       it "can force install theme" do
@@ -630,6 +675,7 @@ RSpec.describe Admin::ThemesController do
       end
     end
 
+    # parity: themes.access.admin
     it "allows themes and components to be edited" do
       sign_in(admin)
       theme = Fabricate(:theme, name: "Awesome Theme")
@@ -643,6 +689,7 @@ RSpec.describe Admin::ThemesController do
     end
 
     shared_examples "themes inaccessible" do
+      # parity: themes.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/themes.json"
 
@@ -668,6 +715,7 @@ RSpec.describe Admin::ThemesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: themes.create
       it "creates a theme and theme fields" do
         post "/admin/themes.json",
              params: {
@@ -901,6 +949,7 @@ RSpec.describe Admin::ThemesController do
         ).to eq("Updated resources")
       end
 
+      # parity: themes.list.set-default
       it "can change default theme" do
         SiteSetting.default_theme_id = -1
 
@@ -953,6 +1002,7 @@ RSpec.describe Admin::ThemesController do
         end
       end
 
+      # parity: themes.show.save
       it "updates a theme" do
         theme.set_field(target: :common, name: :scss, value: ".body{color: black;}")
         theme.save
@@ -1359,6 +1409,7 @@ RSpec.describe Admin::ThemesController do
         expect(response.status).to eq(404)
       end
 
+      # parity: themes.show.delete
       it "deletes the field's javascript cache" do
         theme.set_field(
           target: :common,
@@ -1451,6 +1502,7 @@ RSpec.describe Admin::ThemesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: themes.settings.save
       it "updates a theme setting" do
         put "/admin/themes/#{theme.id}/setting.json", params: { name: "bg", value: "green" }
 
@@ -1655,6 +1707,23 @@ RSpec.describe Admin::ThemesController do
     end
   end
 
+  describe "#update_theme_site_setting" do
+    fab!(:theme)
+
+    before { sign_in(admin) }
+
+    # parity: themes.theme-site-settings.not-themeable
+    it "rejects a site setting that is not themeable" do
+      put "/admin/themes/#{theme.id}/site-setting.json", params: { name: "title", value: "Nope" }
+
+      expect(response.status).to eq(400)
+      expect(response.parsed_body["errors"]).to eq(
+        [I18n.t("themes.setting_not_themeable", name: "title")],
+      )
+      expect(theme.theme_site_settings).to be_empty
+    end
+  end
+
   describe "#update_translations" do
     fab!(:theme)
 
@@ -1675,6 +1744,7 @@ RSpec.describe Admin::ThemesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: themes.translations
       it "updates a theme translation" do
         put "/admin/themes/#{theme.id}.json",
             params: {
@@ -1828,6 +1898,7 @@ RSpec.describe Admin::ThemesController do
 
     before { sign_in(admin) }
 
+    # parity: themes.list.bulk-delete
     it "destroys all selected the themes" do
       expect do
         delete "/admin/themes/bulk_destroy.json", params: { theme_ids: theme_ids }
@@ -1835,6 +1906,7 @@ RSpec.describe Admin::ThemesController do
       expect(response.status).to eq(204)
     end
 
+    # parity: themes.list.bulk-delete
     it "does not destroy any themes if any of them is a system theme" do
       theme.update_columns(id: -10)
       expect do

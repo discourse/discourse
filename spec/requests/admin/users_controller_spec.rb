@@ -140,6 +140,7 @@ RSpec.describe Admin::UsersController do
     context "when logged in as a moderator" do
       before { sign_in(moderator) }
 
+      # parity: users.access.moderator-list
       it "returns users" do
         get "/admin/users/list.json"
 
@@ -215,6 +216,7 @@ RSpec.describe Admin::UsersController do
     context "when logged in as a non-staff user" do
       before { sign_in(user) }
 
+      # parity: users.access.non-staff-404
       it "denies access with a 404 response" do
         get "/admin/users/list.json"
 

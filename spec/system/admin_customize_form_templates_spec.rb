@@ -20,6 +20,8 @@ describe "Admin Customize Form Templates" do
   describe "when visiting the page to customize form templates" do
     before { category.update!(form_template_ids: [form_template.id]) }
 
+    # parity: form-templates.list
+    # parity: form-templates.preview
     it "shows the template, the categories using it, and its structure and preview" do
       form_template_page.visit
 
@@ -35,6 +37,7 @@ describe "Admin Customize Form Templates" do
     end
 
     context "when using the view template modal" do
+      # parity: form-templates.edit.open
       it "opens the edit page from the edit button" do
         form_template_page.visit
         form_template_page.click_view_form_template
@@ -42,6 +45,7 @@ describe "Admin Customize Form Templates" do
         expect(page).to have_current_path("/admin/customize/form-templates/#{form_template.id}")
       end
 
+      # parity: form-templates.delete
       it "deletes the form template from the delete button" do
         form_template_page.visit
         original_template_name = form_template.name
@@ -63,6 +67,7 @@ describe "Admin Customize Form Templates" do
       expect(suggestions).not_to include("include", "render")
     end
 
+    # parity: form-templates.output-template
     it "saves a new name and output template and stays on the edit page" do
       visit("/admin/customize/form-templates/#{form_template.id}")
       output = "## Report\n{{ answers.name }}"
@@ -76,6 +81,7 @@ describe "Admin Customize Form Templates" do
       expect(output_editor).to have_value(output)
     end
 
+    # parity: form-templates.edit
     it "prefills the form data" do
       visit("/admin/customize/form-templates/#{form_template.id}")
       expect(form_template_page).to have_name_value(form_template.name)
@@ -84,6 +90,7 @@ describe "Admin Customize Form Templates" do
   end
 
   describe "when visiting the page to create a new form template" do
+    # parity: form-templates.new
     it "keeps Save and Preview disabled until the form is complete, then lets the admin preview and save" do
       form_template_page.visit_new
 
@@ -113,6 +120,7 @@ describe "Admin Customize Form Templates" do
       expect(form_template_page).to have_name_value(sample_name)
     end
 
+    # parity: form-templates.new.validations
     it "shows the validation options and lets the admin save without previewing" do
       form_template_page.visit_new
       form_template_page.click_validations_button
@@ -128,6 +136,7 @@ describe "Admin Customize Form Templates" do
       expect(form_template_page).to have_name_value(sample_name)
     end
 
+    # parity: form-templates.preview.all-types
     it "renders every input type in the preview" do
       tag1 = Fabricate(:tag)
       tag2 = Fabricate(:tag)
@@ -269,6 +278,7 @@ describe "Admin Customize Form Templates" do
       SiteSetting.content_localization_supported_locales = "en|fr"
     end
 
+    # parity: form-templates.translate
     it "lets the admin translate, preview, save, and review texts whose original changed" do
       form_template_page.visit_edit(bug_report).click_translate_tab
       translations_page

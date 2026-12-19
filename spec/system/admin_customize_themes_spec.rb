@@ -16,6 +16,7 @@ describe "Admin Customize Themes" do
   before { sign_in(admin) }
 
   describe "when visiting the page to customize a single theme" do
+    # parity: themes.show.color-palettes
     it "keeps the sidebar link active and lets admins update both color schemes" do
       theme_page.visit(theme)
       expect(sidebar).to have_active_link("admin_themes_and_components")
@@ -49,6 +50,7 @@ describe "Admin Customize Themes" do
       )
     end
 
+    # parity: themes.show.delete
     it "lets admins delete a local theme without offering to change its source" do
       theme_page.visit(theme)
       expect(theme_page).to have_back_button_to_themes_page
@@ -66,6 +68,7 @@ describe "Admin Customize Themes" do
   end
 
   describe "when editing a local theme" do
+    # parity: themes.edit.saved-value
     it "The saved value is present in the editor" do
       theme.set_field(target: "common", name: "head_tag", value: "console.log('test')", type_id: 0)
       theme.save!
@@ -75,6 +78,7 @@ describe "Admin Customize Themes" do
       expect(code_editor).to have_value_including("console.log('test')")
     end
 
+    # parity: themes.edit.js
     it "can edit the js field" do
       visit("/admin/customize/themes/#{theme.id}/common/js/edit")
 
@@ -96,6 +100,7 @@ describe "Admin Customize Themes" do
       expect(code_editor).to have_value_including("console.log('second test')")
     end
 
+    # parity: themes.edit.field-description
     it "shows the description of the field the admin switches to" do
       theme_page.visit_editor(theme)
 
@@ -107,6 +112,7 @@ describe "Admin Customize Themes" do
     end
   end
 
+  # parity: themes.show.system-read-only
   it "cannot edit js, upload files or delete system themes" do
     theme.update_columns(id: -10)
     theme_page.visit(theme)
@@ -118,6 +124,7 @@ describe "Admin Customize Themes" do
     expect(page).to have_no_css(".delete")
   end
 
+  # parity: themes.show.system-read-only
   it "hides unnecessary sections and buttons for system themes" do
     theme.set_field(
       target: :extra_js,
@@ -152,6 +159,7 @@ describe "Admin Customize Themes" do
     expect(page).to have_css(".theme-settings")
   end
 
+  # parity: themes.edit.extra-files
   it "shows both JS and SCSS extra files with canonical paths" do
     theme.set_field(
       target: :extra_js,
@@ -171,6 +179,7 @@ describe "Admin Customize Themes" do
   end
 
   describe "when editing theme translations" do
+    # parity: themes.translations
     it "allows admins to edit and save theme translations" do
       theme.set_field(
         target: :translations,
@@ -193,6 +202,7 @@ describe "Admin Customize Themes" do
       expect(theme_translations_settings_editor.get_input_value).to have_content("Hello World")
     end
 
+    # parity: themes.translations
     it "allows admins to edit and save theme translations in other languages" do
       theme.set_field(
         target: :translations,
@@ -223,6 +233,7 @@ describe "Admin Customize Themes" do
       theme_translations_settings_editor.save
     end
 
+    # parity: themes.translations
     it "uses translations matching the current user's locale" do
       SiteSetting.allowed_user_locales = "all"
       SiteSetting.set_locale_from_accept_language_header = true
@@ -256,6 +267,7 @@ describe "Admin Customize Themes" do
   describe "when editing a theme's included components" do
     fab!(:component) { Fabricate(:theme, component: true, name: "Cool component 145") }
 
+    # parity: themes.show.included-components
     it "can save the included components" do
       theme_page.visit(theme.id)
       theme_page.included_components_selector.expand
@@ -272,6 +284,7 @@ describe "Admin Customize Themes" do
   context "when visiting a component's page" do
     fab!(:component) { Fabricate(:theme, component: true, name: "Cool component 493") }
 
+    # parity: themes.components.show
     it "links back to components and lets the admin select all themes" do
       visit("/admin/customize/themes/#{component.id}")
       expect(theme_page).to have_back_button_to_components_page
@@ -288,6 +301,7 @@ describe "Admin Customize Themes" do
     describe "when leaving the page" do
       let(:unassigned_warning) { I18n.t("admin_js.admin.customize.theme.unsaved_parent_themes") }
 
+      # parity: themes.components.show.leave-warning
       it "lets admins open code for an unassigned component but warns before leaving it" do
         theme_page.visit(component)
         theme_page.click_edit_code
@@ -314,6 +328,7 @@ describe "Admin Customize Themes" do
         expect(page).to have_current_path("/admin/config/customize/components")
       end
 
+      # parity: themes.components.show.leave-warning
       it "lets admins leave an assigned component and leave again after saving an empty selection" do
         theme.add_relative_theme!(:child, component)
 
@@ -339,6 +354,7 @@ describe "Admin Customize Themes" do
         expect(dialog).to be_closed
       end
 
+      # parity: themes.components.show.leave-warning
       it "doesn't warn when the component is disabled" do
         component.update!(enabled: false)
 
@@ -358,6 +374,7 @@ describe "Admin Customize Themes" do
           component.save!
         end
 
+        # parity: themes.components.show.leave-warning
         it "lets the admin keep editing or leave and discard unsaved changes" do
           theme_page.visit(component).fill_in_setting("greeting", "howdy")
           theme_page.click_back_to_components
@@ -378,6 +395,7 @@ describe "Admin Customize Themes" do
         end
       end
 
+      # parity: themes.components.show.leave-warning
       it "warns about an unsaved theme selection instead of the component being unused" do
         theme_page.visit(component)
         theme_page.parent_themes_selector.expand
@@ -390,6 +408,7 @@ describe "Admin Customize Themes" do
         )
       end
 
+      # parity: themes.components.show.leave-warning
       it "doesn't warn after deleting the component" do
         theme_page.visit(component)
         theme_page.click_delete_button_and_confirm
@@ -415,6 +434,7 @@ describe "Admin Customize Themes" do
       theme
     end
 
+    # parity: themes.show.change-source
     it "opens the change source modal with pre-filled values, and allows submitting" do
       # Stub the git fetch so the update succeeds without hitting a real remote.
       allow_any_instance_of(RemoteTheme).to receive(:update_from_remote) do |remote_theme|
@@ -456,6 +476,7 @@ describe "Admin Customize Themes" do
       theme.save!
     end
 
+    # parity: themes.settings.icon
     it "allows admin to pick an icon from the dropdown and save it" do
       theme_page.visit(theme)
 
@@ -475,6 +496,16 @@ describe "Admin Customize Themes" do
   end
 
   describe "editing theme site settings" do
+    # parity: themes.pbc.theme-site-settings-link
+    it "links to the theme site settings list from the theme" do
+      theme_page.visit(theme.id)
+
+      expect(page).to have_css(
+        ".control-unit a[href='/admin/config/customize/theme-site-settings']",
+      )
+    end
+
+    # parity: themes.theme-site-settings.edit
     it "shows all themeable site settings and allows editing values" do
       theme_page.visit(theme.id)
       SiteSetting.themeable_site_settings.each do |setting_name|
@@ -490,6 +521,7 @@ describe "Admin Customize Themes" do
       ).to be_truthy
     end
 
+    # parity: themes.theme-site-settings.reset
     it "allows resetting themeable site setting values back to site setting default" do
       Fabricate(
         :theme_site_setting_with_service,
@@ -508,6 +540,7 @@ describe "Admin Customize Themes" do
       ).to be_falsey
     end
 
+    # parity: themes.theme-site-settings.edit
     it "does not show the overridden indicator if the theme site setting value in the DB is the same as the default" do
       Fabricate(
         :theme_site_setting_with_service,
@@ -520,6 +553,7 @@ describe "Admin Customize Themes" do
       expect(theme_page).to have_no_overridden_theme_site_setting("enable_welcome_banner")
     end
 
+    # parity: themes.theme-site-settings.live
     it "alters the UI via MessageBus when a theme site setting changes" do
       SiteSetting.refresh!(refresh_site_settings: false, refresh_theme_site_settings: true)
       banner = PageObjects::Components::WelcomeBanner.new

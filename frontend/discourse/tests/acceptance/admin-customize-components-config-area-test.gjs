@@ -12,6 +12,7 @@ acceptance("Admin - Config areas - Components", function (needs) {
     });
   });
 
+  // parity: themes.components.plugin-outlets
   test("admin-config-area-components-new-button plugin outlet", async function (assert) {
     withPluginApi((api) => {
       api.renderInOutlet(
@@ -37,6 +38,7 @@ acceptance("Admin - Config areas - Components", function (needs) {
       );
   });
 
+  // parity: themes.components.plugin-outlets
   test("admin-config-area-components-empty-list-bottom plugin outlet", async function (assert) {
     withPluginApi((api) => {
       api.renderInOutlet(
@@ -108,6 +110,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
     });
   });
 
+  // parity: themes.components.filter.url
   test("seeds the filters from the URL before the first request", async function (assert) {
     await visit("/admin/config/customize/components?filter=air&status=unused");
 
@@ -135,6 +138,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
     assert.dom(".admin-config-components__component-row").exists({ count: 1 });
   });
 
+  // parity: themes.components.filter.url
   test("ignores an invalid status param in the URL", async function (assert) {
     await visit("/admin/config/customize/components?status=banana");
 
@@ -149,6 +153,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
     assert.dom(".admin-config-components__component-row").exists({ count: 2 });
   });
 
+  // parity: themes.components.filter.url
   test("reflects the search in the URL as the user types", async function (assert) {
     await visit("/admin/config/customize/components");
 
@@ -179,6 +184,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
     assert.dom(".admin-config-components__component-row").exists({ count: 2 });
   });
 
+  // parity: themes.components.filter.url
   test("reflects the status dropdown in the URL", async function (assert) {
     await visit("/admin/config/customize/components");
 
@@ -206,6 +212,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
     assert.dom(".admin-config-components__component-row").exists({ count: 2 });
   });
 
+  // parity: themes.components.filter.url
   test("resetting the filters clears the params from the URL", async function (assert) {
     await visit("/admin/config/customize/components?filter=air&status=unused");
 
@@ -231,6 +238,7 @@ acceptance("Admin - Config areas - Components - filters", function (needs) {
     assert.dom(".admin-config-components__component-row").exists({ count: 2 });
   });
 
+  // parity: themes.components.filter.url
   test("deep linking to filters with no results still renders the filter controls", async function (assert) {
     await visit("/admin/config/customize/components?filter=nomatch");
 
