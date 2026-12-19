@@ -115,7 +115,7 @@ class PostAlerter
     # content, like reminders about a post already read, still relies on activity.
     if skip_wait
       job_args[:bypass_time_window] = true
-    elsif PushNotificationContent.new(user, payload).unread?
+    elsif PushNotificationContent.for(user, payload).unread?
       job_args.merge!(bypass_time_window: true, skip_if_read: true)
       # last_seen_at can be a minute behind, so what's left of the window may be too short to read
       delay = [delay, 1].max if delay

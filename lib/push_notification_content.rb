@@ -1,42 +1,31 @@
 # frozen_string_literal: true
 
-# What a push notification is about. Plugins pushing content other than posts
-# answer through the modifiers.
+# Plugins can supply their own content with visible? and unread? checks.
 class PushNotificationContent
+  def self.for(user, payload)
+    payload = payload.with_indifferent_access
+    DiscoursePluginRegistry.apply_modifier(
+      :push_notification_content,
+      new(user, payload),
+      user,
+      payload,
+    )
+  end
+
   def initialize(user, payload)
     @user = user
-    @payload = payload.with_indifferent_access
+    @payload = payload
   end
 
   def visible?
-    DiscoursePluginRegistry.apply_modifier(
-      :push_notification_content_visible,
-      post_visible?,
-      @user,
-      @payload,
-    )
-  end
-
-  # False for content that has no read state, like an invite.
-  def unread?
-    DiscoursePluginRegistry.apply_modifier(
-      :push_notification_content_unread,
-      post_unread?,
-      @user,
-      @payload,
-    )
-  end
-
-  private
-
-  def post_visible?
     return true if @payload[:post_id].blank?
 
     post = Post.find_by(id: @payload[:post_id])
-    post&.topic.present? && !post.user_deleted && @user.guardian.can_see?(post)
+    post&.topic.present? && !post.user_deleted &&
+      @user.guardian.can_receive_post_notifications?(post)
   end
 
-  def post_unread?
+  def unread?
     return false if @payload[:topic_id].blank? || @payload[:post_number].blank?
 
     !TopicUser.exists?(

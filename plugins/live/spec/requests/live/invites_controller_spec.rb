@@ -277,6 +277,20 @@ RSpec.describe Live::InvitesController do
         Jobs::DeliverPushNotification.new.execute(job["args"].first.symbolize_keys)
       end
 
+      it "drops the push when the job starts after ringing has ended" do
+        freeze_time
+        Fabricate(:bound_push_subscription, user: invitee)
+        sign_in(room_owner)
+
+        post "/live/rooms/#{call_room.id}/invites.json", params: { usernames: [invitee.username] }
+
+        args = Jobs::DeliverPushNotification.jobs.last["args"].first.symbolize_keys
+        freeze_time(Live::RoomInviter::RING_SECONDS.seconds.from_now)
+        PushNotificationPusher.expects(:push).never
+        HubPushNotificationPusher.expects(:push).never
+        Jobs::DeliverPushNotification.new.execute(args)
+      end
+
       it "rings again once the previous ring has run out, but not while it is still sounding" do
         sign_in(room_owner)
 

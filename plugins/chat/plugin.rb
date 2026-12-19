@@ -124,14 +124,9 @@ after_initialize do
     end
   end
 
-  register_modifier(:push_notification_content_visible) do |visible, user, payload|
-    next visible if payload[:chat_message_id].blank?
-    Chat::Notifier.push_notification_visible?(user, payload[:chat_message_id])
-  end
-
-  register_modifier(:push_notification_content_unread) do |unread, user, payload|
-    next unread if payload[:chat_message_id].blank?
-    Chat::Notifier.push_notification_unread?(user, payload[:chat_message_id])
+  register_modifier(:push_notification_content) do |content, user, payload|
+    next content if payload[:chat_message_id].blank?
+    Chat::MessagePushNotification.new(user, payload[:chat_message_id])
   end
 
   register_reviewable_type Chat::ReviewableMessage

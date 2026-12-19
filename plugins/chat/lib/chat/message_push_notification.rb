@@ -1,0 +1,33 @@
+# frozen_string_literal: true
+
+module Chat
+  class MessagePushNotification
+    def initialize(user, message_id)
+      @user = user
+      @message = Chat::Message.find_by(id: message_id)
+      @membership = @message&.chat_channel&.membership_for(user)
+    end
+
+    def visible?
+      return false if !@membership || @membership.muted? || @membership.notifications_never?
+
+      guardian = @user.guardian
+      guardian.can_chat? && guardian.can_see_chat_message?(@message) &&
+        guardian.can_see_chat_message_thread?(@message)
+    end
+
+    def unread?
+      return false if !@membership
+
+      # A broadcast reply can be read in either the channel or the thread.
+      memberships = []
+      memberships << @membership if @message.channel_stream?
+      memberships << @message.thread&.membership_for(@user) if @message.thread_reply?
+      memberships.compact!
+      memberships.any? &&
+        memberships.none? do |membership|
+          Chat::Notifier.user_has_seen_message?(membership, @message.id)
+        end
+    end
+  end
+end

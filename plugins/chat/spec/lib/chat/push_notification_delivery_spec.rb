@@ -68,6 +68,63 @@ RSpec.describe Jobs::DeliverPushNotification do
     described_class.new.execute(args)
   end
 
+  it "delivers unread broadcasts to active channel members who haven't joined the thread" do
+    thread = Fabricate(:chat_thread, channel:)
+    reply = Fabricate(:chat_message, chat_channel: channel, thread:, broadcasted: true)
+    args = schedule_push(reply)
+    user.update!(last_seen_at: Time.zone.now)
+
+    PushNotificationPusher.expects(:push).once
+    described_class.new.execute(args)
+  end
+
+  it "skips a broadcast read in the channel by a thread member" do
+    thread = Fabricate(:chat_thread, channel:)
+    reply = Fabricate(:chat_message, chat_channel: channel, thread:, broadcasted: true)
+    thread.add(user)
+    args = schedule_push(reply)
+    membership.mark_read!(reply.id)
+
+    PushNotificationPusher.expects(:push).never
+    described_class.new.execute(args)
+  end
+
+  it "skips a broadcast read in the thread" do
+    thread = Fabricate(:chat_thread, channel:)
+    reply = Fabricate(:chat_message, chat_channel: channel, thread:, broadcasted: true)
+    thread_membership = thread.add(user)
+    args = schedule_push(reply)
+    thread_membership.mark_read!(reply.id)
+
+    PushNotificationPusher.expects(:push).never
+    described_class.new.execute(args)
+  end
+
+  it "skips a push when the recipient mutes the channel during the wait" do
+    args = schedule_push(message)
+    membership.update!(muted: true)
+
+    PushNotificationPusher.expects(:push).never
+    described_class.new.execute(args)
+  end
+
+  it "respects disabled channel notifications even for a previously read message" do
+    membership.mark_read!(message.id)
+    args = schedule_push(message)
+    membership.update!(notification_level: :never)
+
+    PushNotificationPusher.expects(:push).never
+    described_class.new.execute(args)
+  end
+
+  it "skips messages when the recipient loses chat access during the wait" do
+    args = schedule_push(message)
+    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:staff]
+
+    PushNotificationPusher.expects(:push).never
+    described_class.new.execute(args)
+  end
+
   it "skips messages that were deleted or are no longer visible" do
     args = schedule_push(message)
     PushNotificationPusher.expects(:push).never

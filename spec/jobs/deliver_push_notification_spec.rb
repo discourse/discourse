@@ -127,6 +127,17 @@ RSpec.describe Jobs::DeliverPushNotification do
       described_class.new.execute(args)
     end
 
+    it "respects admin notification suppression when a topic moves to a private category" do
+      SiteSetting.suppress_secured_categories_from_admin = true
+      user.update!(admin: true)
+      args = schedule_push
+      post.topic.update!(category: Fabricate(:private_category, group: Fabricate(:group)))
+
+      expect(user.guardian.can_see?(post.reload)).to eq(true)
+      PushNotificationPusher.expects(:push).never
+      described_class.new.execute(args)
+    end
+
     it "skips a post deleted by a moderator or its author" do
       args = schedule_push
       PushNotificationPusher.expects(:push).never
