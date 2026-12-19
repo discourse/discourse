@@ -320,7 +320,7 @@ module(
         release();
       }
       await settled();
-      const search = find(".d-select__panel input[type='search']");
+      const search = find(".d-select__panel .d-select__filter");
       assert.dom(".test-pending").hasText("no", "nothing is in flight at rest");
       assert.dom(".test-skeleton").hasText("no", "the first page clears it");
 
@@ -378,7 +378,7 @@ module(
       );
       assert.dom(".test-query").hasText("", "the rows answer the empty search");
 
-      await fillIn(".d-select__panel input[type='search']", "an");
+      await fillIn(".d-select__panel .d-select__filter", "an");
       assert
         .dom(".test-query")
         .hasText("an", "the header reports the query its results answer");
@@ -396,7 +396,7 @@ module(
 
     const PANEL = ".d-select__content";
     const panelInput = () =>
-      find(`${PANEL} .d-select__chips input[type="search"]`);
+      find(`${PANEL} .d-select__chips .d-select__filter`);
     const panelChips = () =>
       findAll(`${PANEL} .d-select__chips .d-select__chip`);
     const panelChipButtons = () =>
@@ -424,9 +424,10 @@ module(
       );
       assert
         .dom(panelInput())
-        .doesNotHaveAttribute(
+        .hasAttribute(
           "role",
-          "the open panel's input is a search field"
+          "combobox",
+          "the open panel's input is a combo box"
         )
         .hasAria("autocomplete", "list");
 
@@ -674,7 +675,7 @@ module(
         </template>
       );
       await click(TRIGGER);
-      const search = find(`${PANEL} input[type='search']`);
+      const search = find(`${PANEL} .d-select__filter`);
       await triggerKeyEvent(search, "keydown", "Backspace");
       assert
         .dom(`${PANEL} [role='option'][aria-selected='true']`)
@@ -747,9 +748,12 @@ module(
         ["Apple", "Banana"]
       );
       assert
-        .dom(`${field} input[type="search"]`)
-        .exists("the modal's input is a search field beside the chips")
-        .doesNotHaveAttribute("role");
+        .dom(`${field} .d-select__filter`)
+        .hasAttribute(
+          "role",
+          "combobox",
+          "the modal's input is a combo box beside the chips"
+        );
     });
 
     test("panel field: a single button popup clears its value with Backspace", async function (assert) {
@@ -758,13 +762,12 @@ module(
       );
       assert.dom(TRIGGER).includesText("Apple", "the value shows at rest");
       await click(TRIGGER);
-      const field = find(`${PANEL} input[type="search"]`);
+      const field = find(`${PANEL} .d-select__filter`);
       assert.strictEqual(
         document.activeElement,
         field,
         "the search is focused"
       );
-      assert.dom(field).doesNotHaveAttribute("role");
 
       await triggerKeyEvent(field, "keydown", "Backspace");
       assert

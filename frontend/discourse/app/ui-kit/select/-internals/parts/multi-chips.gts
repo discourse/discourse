@@ -44,8 +44,11 @@ interface MultiChipsSignature {
     presenter: Pick<SelectPresenterBase, "isLocked" | "isDisabled"> & {
       maxVisibleChips?: number;
     };
-    /** Search-mode fields show every held chip and let Tab reach the panel host. */
-    roleMode?: "combobox" | "search";
+    /**
+     * Whether the chips sit in a search field above a shown list, a panel's or a list's, rather
+     * than in the trigger. Such a field shows every held chip and lets Tab reach the panel host.
+     */
+    searchField?: boolean;
     /** Remeasures the list when this field wraps or changes height. */
     onResize?: () => void;
     /** Drops virtual list focus when a chip takes DOM focus. */
@@ -213,10 +216,9 @@ export default class MultiChips extends Component<MultiChipsSignature> {
 
   /** The decorative count of held values beyond the visible chips. */
   get moreLabel(): string | undefined {
-    const maximum =
-      this.args.roleMode === "search"
-        ? undefined
-        : this.args.presenter.maxVisibleChips;
+    const maximum = this.args.searchField
+      ? undefined
+      : this.args.presenter.maxVisibleChips;
     const count = makeArray(this.args.engine.value).length;
     if (maximum === undefined || count <= maximum) {
       return undefined;
@@ -226,9 +228,9 @@ export default class MultiChips extends Component<MultiChipsSignature> {
       : this.args.engine.text("moreChips", { count: count - maximum });
   }
 
-  /** Says the field is required when this input is the combobox, not a panel filter. */
+  /** Says the field is required on the trigger's input only: a search field filters the list. */
   get ariaRequired(): "true" | undefined {
-    return this.args.roleMode !== "search" && this.args.engine.ariaRequired
+    return !this.args.searchField && this.args.engine.ariaRequired
       ? "true"
       : undefined;
   }
@@ -249,7 +251,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
   /** Restricts both resolved chips and loading placeholders to the trigger budget. */
   @action
   visibleChips<T>(chips: readonly T[] | undefined): readonly T[] {
-    return this.args.roleMode === "search" ||
+    return this.args.searchField ||
       this.args.presenter.maxVisibleChips === undefined
       ? (chips ?? [])
       : (chips ?? []).slice(0, this.args.presenter.maxVisibleChips);
@@ -390,7 +392,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
     const active = document.activeElement;
     const field = this.#element;
     if (
-      this.args.roleMode !== "search" ||
+      !this.args.searchField ||
       !field?.contains(active) ||
       !(active instanceof HTMLElement)
     ) {
@@ -406,14 +408,14 @@ export default class MultiChips extends Component<MultiChipsSignature> {
   <template>
     <div
       class="d-select__chips
-        {{if (eq @roleMode 'search') '--field'}}
-        {{if (and (eq @roleMode 'search') @searchIcon) '--with-icon'}}
+        {{if @searchField '--field'}}
+        {{if (and @searchField @searchIcon) '--with-icon'}}
         {{if this.summarized '--summarized'}}"
       {{this.watchField @value (if @selection.isResolved @selection.value)}}
       {{(if @onResize (modifier dOnResize this.handleFieldResize))}}
       {{on "focusin" this.handleFieldFocus}}
     >
-      {{#if (eq @roleMode "search")}}
+      {{#if @searchField}}
         <LabelSink @onActivate={{@focusInput}} />
       {{/if}}
       {{! Removal restores focus here, not through the modifier: once the last chip goes this
@@ -559,12 +561,12 @@ export default class MultiChips extends Component<MultiChipsSignature> {
       {{#if @fieldRendersInput}}
         <ComboboxQueryInput
           aria-busy={{if
-            (if (eq @roleMode "search") @engine.serverPending @pending)
+            (if @searchField @engine.serverPending @pending)
             "true"
           }}
           aria-invalid={{if @invalid "true"}}
           aria-required={{this.ariaRequired}}
-          class={{if (eq @roleMode "search") "d-select__filter"}}
+          class={{if @searchField "d-select__filter"}}
           id={{@id}}
           @ariaOwns={{@ariaOwns}}
           @describedBy={{concat
@@ -593,7 +595,6 @@ export default class MultiChips extends Component<MultiChipsSignature> {
           }}
           @queryDisplay={{@queryDisplay}}
           @registerInput={{@registerInput}}
-          @roleMode={{@roleMode}}
           @shouldSelectOnFocus={{@shouldSelectOnFocus}}
           {{on "paste" @onPaste}}
           {{(if
@@ -603,7 +604,7 @@ export default class MultiChips extends Component<MultiChipsSignature> {
           {{on "keydown" @onInputKeydown capture=true}}
         />
         {{#if @searchIcon}}
-          {{#if (eq @roleMode "search")}}
+          {{#if @searchField}}
             {{dIcon @searchIcon class="d-select__search-icon"}}
           {{/if}}
         {{/if}}

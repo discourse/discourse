@@ -332,7 +332,7 @@ export default class DSelectList extends Component<DSelectListSignature> {
               @presenter={{this.presenter}}
               @queryDisplay="always"
               @registerInput={{this.interaction.registerFilter}}
-              @roleMode="search"
+              @searchField={{true}}
               @searchIcon={{this.engine.config.searchIcon}}
               @selection={{this.host.heldSelection}}
               @showMenu={{this.interaction.focusInput}}
@@ -377,7 +377,6 @@ export default class DSelectList extends Component<DSelectListSignature> {
                 @placeholder={{this.presenter.searchPlaceholderText}}
                 @queryDisplay="always"
                 @registerInput={{this.interaction.registerFilter}}
-                @roleMode="search"
                 {{on
                   "keydown"
                   this.interaction.handleInputKeydown

@@ -430,8 +430,10 @@ panel has a search field. Held chips sit inside it where the options alone can't
 value: in the mobile modal, for a `@load` source, with `@hideSelected`, and in a multiple
 `DSelectList`. `@panelChips={{true}}` asks for them elsewhere.
 
-The field is one Tab stop. Its input is a search field that drives the list through
-`aria-activedescendant`.
+The field is one Tab stop. Its input is an expanded combo box that drives the list through
+`aria-activedescendant`. It stays a combo box even though the list is always shown: VoiceOver in
+Safari reads the option `aria-activedescendant` points at only from a field with the combobox
+role, and says nothing while a search or text field moves through the list.
 
 From the input:
 

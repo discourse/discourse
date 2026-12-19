@@ -1131,7 +1131,7 @@ export default class DSelect extends Component<DSelectSignature> {
                     @presenter={{this.presenter}}
                     @queryDisplay="always"
                     @registerInput={{this.interaction.captureFilter}}
-                    @roleMode="search"
+                    @searchField={{true}}
                     @searchIcon={{this.engine.config.searchIcon}}
                     @selection={{this.host.heldSelection}}
                     @shouldCorrectKeyboardOcclusion={{this.interaction.shouldCorrectKeyboardOcclusion}}
@@ -1171,7 +1171,6 @@ export default class DSelect extends Component<DSelectSignature> {
                       @placeholder={{this.presenter.searchPlaceholderText}}
                       @queryDisplay="always"
                       @registerInput={{this.interaction.captureFilter}}
-                      @roleMode="search"
                       {{on "paste" this.host.handlePaste}}
                       {{keepAboveKeyboard
                         this.interaction.shouldCorrectKeyboardOcclusion
