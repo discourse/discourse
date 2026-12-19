@@ -22,10 +22,17 @@ RSpec.describe "Plugin admin pages with everything on" do
           expect(page).to have_current_path(%r{\A/admin/plugins/#{location}/})
           expect(page).to have_css(".d-page-header__title")
           if page.has_css?(".admin-feature-item", wait: 0)
-            expect(page).to have_css(
-              ".d-breadcrumbs__item:last-child",
-              exact_text: find(".admin-feature-item__name").text,
-            )
+            # A plugin in a shared tab (Footnote in Composer › Formatting) is
+            # a page under it, named by its last crumb and its heading.
+            last_crumb =
+              (
+                if page.has_css?(".admin-plugin-settings__shared-tab-heading", wait: 0)
+                  find(".admin-plugin-settings__shared-tab-heading .d-page-subheader__title").text
+                else
+                  find(".admin-feature-item__name").text
+                end
+              )
+            expect(page).to have_css(".d-breadcrumbs__item:last-child", exact_text: last_crumb)
           else
             expect(page).to have_css(".d-breadcrumbs__item:nth-child(3)")
             unframed << location
@@ -69,5 +76,16 @@ RSpec.describe "Plugin admin pages with everything on" do
       expect(page).to have_css(".d-breadcrumbs__item", count: 3)
       expect(page).to have_css(".d-breadcrumbs__item:last-child", exact_text: "LLMs & usage")
     end
+  end
+
+  # parity: everything-on.plugin-pages.shared-tab
+  it "names a plugin whose settings sit in a shared tab" do
+    visit("/admin/plugins/footnote/settings")
+    expect(page).to have_css(".admin-feature-item__name", exact_text: "Composer")
+    expect(page).to have_css(
+      ".admin-plugin-settings__shared-tab-heading .d-page-subheader__title",
+      exact_text: "Footnotes",
+    )
+    expect(page).to have_css(".d-breadcrumbs__item:last-child", exact_text: "Footnotes")
   end
 end

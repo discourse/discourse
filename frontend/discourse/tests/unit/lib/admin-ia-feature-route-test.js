@@ -188,6 +188,14 @@ module("Unit | Lib | admin IA feature route", function () {
       "composer/editor",
       "the tab holding its settings"
     );
+    assert.false(
+      featureTabForRoute(settings("poll"), sections).detail,
+      "a tab it adds is its own page"
+    );
+    assert.true(
+      featureTabForRoute(settings("footnote"), sections).detail,
+      "a page under the tab holding its settings"
+    );
     assert.strictEqual(
       featureTabForRoute(settings("other"), sections),
       undefined
