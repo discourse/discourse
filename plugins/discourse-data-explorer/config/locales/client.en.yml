@@ -1,6 +1,18 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            data_explorer:
+              name: Data Explorer
+              description: Run SQL queries and share reports about your community.
+          tabs:
+            data_explorer:
+              queries:
+                name: Queries
+              settings:
+                name: Settings
       logs:
         staff_actions:
           actions:

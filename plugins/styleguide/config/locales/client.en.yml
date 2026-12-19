@@ -1,6 +1,12 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          tabs:
+            developer:
+              styleguide:
+                name: Styleguide
       site_settings:
         categories:
           styleguide: "Discourse Styleguide"

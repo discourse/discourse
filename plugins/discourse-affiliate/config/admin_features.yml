@@ -1,0 +1,13 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+features:
+- section: monetization
+  after: ads
+  item:
+    id: affiliate
+    icon: tag
+    current_href: /admin/plugins/discourse-affiliate
+    plugin: discourse-affiliate
+    toggle_setting: affiliate_enabled
+  tabs:
+  - id: settings

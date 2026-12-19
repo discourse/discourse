@@ -1,0 +1,9 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+tabs:
+- section: community
+  item: composer
+  after: formatting
+  tab:
+    id: polls
+    toggle_setting: poll_enabled

@@ -10,6 +10,20 @@ en:
       gtm_taxonomy_placeholder: "e.g. travel/europe/france/paris"
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            ads:
+              name: Ads
+              description: Show ads from Google, Carbon and others between topics and posts.
+          tabs:
+            ads:
+              ad_slots:
+                name: Ad slots
+              house_ads:
+                name: House ads
+              dfp_gam:
+                name: DFP / GAM
       site_settings:
         categories:
           ad_plugin: "Ad Plugin"

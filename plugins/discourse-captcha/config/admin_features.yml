@@ -1,0 +1,18 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+tabs:
+- section: site
+  item: security
+  after: settings
+  tab:
+    id: captcha
+    toggle_setting: discourse_captcha_enabled
+- section: site
+  item: security
+  after: captcha
+  tab:
+    id: captcha-test
+    route: adminPlugins.show.discourse-captcha-test
+    route_models:
+    - discourse-captcha
+    plugin: discourse-captcha

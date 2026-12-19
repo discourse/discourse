@@ -1,6 +1,13 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          tabs:
+            emoji_and_reactions:
+              reactions:
+                name: Reactions
+                description: Let members respond with more than a like.
       site_settings:
         categories:
           discourse_reactions: "Discourse Reactions"
