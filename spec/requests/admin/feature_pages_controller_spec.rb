@@ -213,6 +213,57 @@ RSpec.describe Admin::FeaturePagesController do
     end
   end
 
+  describe "#explore" do
+    fab!(:user)
+
+    def suggestions(viewer)
+      viewer ? sign_in(viewer) : sign_out
+      get "/admin/features/explore.json"
+      response.status == 200 ? response.parsed_body["suggestions"] : response.status
+    end
+
+    context "when the new admin navigation is on" do
+      before do
+        SiteSetting.admin_new_navigation = true
+        Wizard.stubs(:user_requires_completion?).returns(true)
+        SiteSetting.enable_badges = false
+        2.times { Fabricate(:search_log, term: "kittens") }
+        Fabricate(:search_log, term: "once")
+      end
+
+      it "suggests the wizard, searches without results and features that are off to admins" do
+        expect(suggestions(admin)).to include(
+          { "kind" => "setup_wizard" },
+          { "kind" => "searches_without_results", "terms" => ["kittens"] },
+          { "kind" => "feature_off", "setting" => "enable_badges" },
+        )
+      end
+
+      it "leaves out the admin's own searches" do
+        SearchLog.update_all(user_id: admin.id)
+
+        expect(suggestions(admin).map { _1["kind"] }).not_to include("searches_without_results")
+      end
+
+      it "gives moderators only searches without results" do
+        expect(suggestions(moderator)).to eq(
+          [{ "kind" => "searches_without_results", "terms" => ["kittens"] }],
+        )
+      end
+
+      it "is not found for users and anonymous" do
+        expect(suggestions(user)).to eq(404)
+        expect(suggestions(nil)).to eq(404)
+      end
+    end
+
+    context "when the new admin navigation is off" do
+      it "is not found for anyone" do
+        [admin, moderator, user, nil].each { |viewer| expect(suggestions(viewer)).to eq(404) }
+      end
+    end
+  end
+
   describe "history and favorites" do
     fab!(:user)
 
