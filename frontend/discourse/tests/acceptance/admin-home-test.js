@@ -5,7 +5,8 @@ import pretender from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
-const HOME_REQUESTS = /^\/admin\/(features\/|version_check|whats-new)/;
+const HOME_REQUESTS =
+  /^\/admin\/(features\/|version_check|whats-new|logs\/staff_action_logs|config\/site_settings)/;
 
 const ROOT = ".sidebar-section[data-section-name='admin-root']";
 
@@ -93,6 +94,9 @@ acceptance("Admin - Home, new navigation on", function (needs) {
     assert
       .dom("[data-group='recent'] .admin-home__view-all")
       .hasAttribute("href", "/admin/history");
+    assert
+      .dom(".admin-home__recent-changes .admin-home__view-all")
+      .hasAttribute("href", "/admin/recent-changes");
     assert.dom(".admin-home__updates").exists();
     assert.dom(".admin-home__support").exists();
     assert
@@ -122,6 +126,13 @@ acceptance("Admin - Home, new navigation on, moderator", function (needs) {
 
     assert.dom(".admin-home").exists("shows Home");
     assert.dom(".admin-home__updates").exists();
+    assert
+      .dom(".admin-home__recent-changes")
+      .doesNotExist("no setting changes");
+    assert.false(
+      requestedPaths().includes("/admin/logs/staff_action_logs.json"),
+      "doesn't ask for them"
+    );
 
     await click(`${ROOT} [data-link-name='admin_dashboard']`);
 

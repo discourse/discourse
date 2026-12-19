@@ -8061,6 +8061,8 @@ en:
           search: "Search admin or run an action…"
           recent: "Recent"
           explore: "Explore"
+          recent_changes: "Recent changes"
+          recent_changes_empty: "No settings have been changed yet."
           updates: "Updates"
           updates_empty: "No updates to show right now."
           view_all: "View all"
