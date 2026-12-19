@@ -181,6 +181,26 @@
   &__page {
     align-self: flex-start;
   }
+
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em 1em;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  &__advanced {
+    margin-left: auto;
+  }
+
+  &__legacy {
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
+  }
 }
 
 .admin-feature-toggle {

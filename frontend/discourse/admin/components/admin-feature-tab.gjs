@@ -2,13 +2,19 @@ import Component from "@glimmer/component";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
+import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import { i18n } from "discourse-i18n";
 
-// One tab of a feature page: the tab's common settings as a simple form, and
-// a button to today's page for what isn't a setting (lists, editors, logs).
+// One tab of a feature page: the tab's common settings as a simple form, a
+// button to today's page for what isn't a setting (lists, editors, logs), and
+// a link to all of the tab's settings in All settings.
 export default class AdminFeatureTab extends Component {
+  get key() {
+    return `${this.args.item?.id}/${this.args.tab.id}`;
+  }
+
   // The feature's header already shows its description.
   get description() {
     const { description } = this.args.tab;
@@ -27,16 +33,50 @@ export default class AdminFeatureTab extends Component {
     );
   }
 
+  // Everything the All settings link opens for this tab: the common
+  // settings, those a purpose-built form on the tab edits, and the advanced
+  // ones (unchanged legacy settings are counted apart).
+  get settingsCount() {
+    const { common, form, advanced } = this.args.settings;
+    return [common, form, advanced].flat().filter(Boolean).length;
+  }
+
+  // Worth leaving the tab for only when it shows part of its settings.
+  get showAdvanced() {
+    return this.settingsCount > this.common.length || this.legacyCount > 0;
+  }
+
+  get legacyCount() {
+    return this.args.settings.legacy?.length ?? 0;
+  }
+
+  get advancedHref() {
+    return getURL(`/admin/all-settings?tab=${encodeURIComponent(this.key)}`);
+  }
+
   get hasPage() {
     return Boolean(this.args.tab.route || this.args.tab.href);
   }
 
   <template>
     <div class="admin-feature-tab" data-tab-id={{@tab.id}}>
-      <AdminFeatureToggle
-        @name={{@tab.name}}
-        @setting={{toggleSettingFor @item.id @tab.id}}
-      />
+      <div class="admin-feature-tab__bar">
+        <AdminFeatureToggle
+          @name={{@tab.name}}
+          @setting={{toggleSettingFor @item.id @tab.id}}
+        />
+        {{#if this.showAdvanced}}
+          <DButton
+            class="btn-flat btn-small admin-feature-tab__advanced"
+            @href={{this.advancedHref}}
+            @icon="sliders"
+            @translatedLabel={{i18n
+              "admin.new_navigation.tab.advanced"
+              count=this.settingsCount
+            }}
+          />
+        {{/if}}
+      </div>
       {{#if this.description}}
         <p class="admin-feature-tab__description">{{this.description}}</p>
       {{/if}}
@@ -69,6 +109,15 @@ export default class AdminFeatureTab extends Component {
           @names={{this.common}}
           @showBreadcrumb={{false}}
         />
+      {{/if}}
+
+      {{#if this.legacyCount}}
+        <p class="admin-feature-tab__legacy">
+          {{i18n
+            "admin.new_navigation.tab.legacy_hidden"
+            count=this.legacyCount
+          }}
+        </p>
       {{/if}}
     </div>
   </template>
