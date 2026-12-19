@@ -41,14 +41,24 @@ function fieldName(setting) {
   return setting.setting.replace(/[.-]/g, "_");
 }
 
-function fromWire(setting, value) {
-  if (setting.type === "bool") {
-    return isSettingValueTrue(value);
+// Group choosers hold numeric ids; a group setting stores one id.
+const groupId = (value) => (/^\d+$/.test(value) ? Number(value) : value);
+
+export function fromWire(setting, value) {
+  switch (setting.type) {
+    case "bool":
+      return isSettingValueTrue(value);
+    case "integer":
+      return isEmpty(value) ? null : parseInt(value, 10);
+    case "group":
+      return isEmpty(value) ? null : groupId(String(value));
+    case "group_list":
+      return (value ?? "").split("|").filter(Boolean).map(groupId);
+    case "username":
+      return value || null;
+    default:
+      return value;
   }
-  if (setting.type === "integer") {
-    return isEmpty(value) ? null : parseInt(value, 10);
-  }
-  return value;
 }
 
 function toWire(setting, value) {
@@ -57,6 +67,9 @@ function toWire(setting, value) {
   }
   if (setting.type === "integer") {
     return isEmpty(value) ? "" : String(Math.trunc(value));
+  }
+  if (Array.isArray(value)) {
+    return value.join("|");
   }
   return isEmpty(value) ? "" : String(value);
 }
@@ -68,9 +81,15 @@ function toWire(setting, value) {
  * Dependent settings follow their parents as you edit: a `hidden` one shows
  * once its parents allow it, any other says when it won't apply.
  *
+ * A group can render its own fields (`component`, given `@form` and its
+ * `@settings`), named after their settings; it shows every setting it lists.
+ * Fields with other names aren't settings, and are left to the component.
+ *
  * @param {string[]} names - the settings to show, in order
- * @param {{ heading: string, settings: string[] }[]} [groups] - cards by
- *   translation key; settings not in a group go in a last card without a title
+ * @param {{ id: string, heading: string, description?: string,
+ *   settings: string[], component?: Component, required?: string[] }[]}
+ *   [groups] - cards by translation key; settings not in a group go in a last
+ *   card without a title. `required` settings aren't saved while empty.
  */
 export default class AdminSettingsForm extends Component {
   @service adminSiteSettingStore;
@@ -118,13 +137,29 @@ export default class AdminSettingsForm extends Component {
     return new Map(this.settings.map((s) => [fieldName(s), s]));
   }
 
+  get groups() {
+    return this.args.groups ?? [];
+  }
+
+  get loadedNames() {
+    const custom = this.groups.filter((g) => g.component);
+    return [
+      ...new Set([...this.args.names, ...custom.flatMap((g) => g.settings)]),
+    ];
+  }
+
+  @cached
+  get required() {
+    return new Set(this.groups.flatMap((g) => g.required ?? []));
+  }
+
   @cached
   get cards() {
     const byName = new Map(this.settings.map((s) => [s.setting, s]));
     const pick = (names) =>
       names.filter((name) => byName.has(name)).map((name) => byName.get(name));
-    const grouped = (this.args.groups ?? []).map((group) => ({
-      heading: group.heading,
+    const grouped = this.groups.map((group) => ({
+      ...group,
       settings: pick(group.settings),
     }));
     const placed = new Set(grouped.flatMap((g) => g.settings));
@@ -155,7 +190,7 @@ export default class AdminSettingsForm extends Component {
   async load() {
     try {
       const result = await ajax("/admin/config/site_settings.json", {
-        data: { filter_names: this.args.names },
+        data: { filter_names: this.loadedNames },
       });
       const settings = result.site_settings.map((s) => SiteSetting.create(s));
       this.adminSiteSettingStore.register(settings);
@@ -173,8 +208,14 @@ export default class AdminSettingsForm extends Component {
   @action
   onSet(name, value) {
     const setting = this.byField.get(name);
+    if (!setting) {
+      return;
+    }
     const wireValue = toWire(setting, value);
-    if (setting.type === "integer" && wireValue === "") {
+    if (
+      wireValue === "" &&
+      (setting.type === "integer" || this.required.has(setting.setting))
+    ) {
       return;
     }
     setting.buffered.set("value", wireValue);
@@ -206,41 +247,59 @@ export default class AdminSettingsForm extends Component {
         @data={{this.formData}}
         @onRegisterApi={{this.registerApi}}
         @onSet={{this.onSet}}
+        @validateOn="change"
         {{didUpdate this.syncDrafts this.pendingValues}}
-        as |form|
+        as |form data|
       >
         {{#each this.cards as |card|}}
           <AdminConfigAreaCard
             class="admin-settings-form__card"
+            data-group={{card.id}}
+            @description={{card.description}}
             @heading={{card.heading}}
           >
             <:content>
-              {{#each card.settings as |setting|}}
-                {{#if (this.isShown setting)}}
-                  <SettingDefinitionField
-                    @definition={{setting.definition}}
-                    @form={{form}}
-                    @format={{formatFor setting}}
-                    @labelFormat={{labelFormatFor setting}}
-                    @name={{fieldName setting}}
-                    @showOptional={{false}}
-                  >
-                    {{#let (this.dependencyNotice setting) as |notice|}}
-                      {{#if notice}}
-                        <p class="admin-settings-form__depends-on">
-                          {{dIcon "link"}}
-                          {{notice}}
-                        </p>
+              {{#if card.component}}
+                <card.component
+                  @data={{data}}
+                  @form={{form}}
+                  @settings={{card.settings}}
+                />
+                {{#each card.settings as |setting|}}
+                  {{#if setting.validationMessage}}
+                    <SettingValidationMessage
+                      @message={{setting.validationMessage}}
+                    />
+                  {{/if}}
+                {{/each}}
+              {{else}}
+                {{#each card.settings as |setting|}}
+                  {{#if (this.isShown setting)}}
+                    <SettingDefinitionField
+                      @definition={{setting.definition}}
+                      @form={{form}}
+                      @format={{formatFor setting}}
+                      @labelFormat={{labelFormatFor setting}}
+                      @name={{fieldName setting}}
+                      @showOptional={{false}}
+                    >
+                      {{#let (this.dependencyNotice setting) as |notice|}}
+                        {{#if notice}}
+                          <p class="admin-settings-form__depends-on">
+                            {{dIcon "link"}}
+                            {{notice}}
+                          </p>
+                        {{/if}}
+                      {{/let}}
+                      {{#if setting.validationMessage}}
+                        <SettingValidationMessage
+                          @message={{setting.validationMessage}}
+                        />
                       {{/if}}
-                    {{/let}}
-                    {{#if setting.validationMessage}}
-                      <SettingValidationMessage
-                        @message={{setting.validationMessage}}
-                      />
-                    {{/if}}
-                  </SettingDefinitionField>
-                {{/if}}
-              {{/each}}
+                    </SettingDefinitionField>
+                  {{/if}}
+                {{/each}}
+              {{/if}}
             </:content>
           </AdminConfigAreaCard>
         {{/each}}

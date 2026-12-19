@@ -1,76 +1,25 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
-import { untrack } from "@glimmer/validator";
 import { action } from "@ember/object";
-import didUpdate from "@ember/render-modifiers/modifiers/did-update";
-import { scheduleOnce } from "@ember/runloop";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import AdminConfigAreasAboutContactInformation from "discourse/admin/components/admin-config-area-cards/about/contact-information";
 import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
 import AdminConfigAreasAboutGeneralSettings from "discourse/admin/components/admin-config-area-cards/about/general-settings";
 import AdminConfigAreasAboutYourOrganization from "discourse/admin/components/admin-config-area-cards/about/your-organization";
-import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-site-settings-changes-banner";
+import { fromWire } from "discourse/admin/components/admin-settings-form";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import { i18n } from "discourse-i18n";
 
-// Form fields and the site settings they edit.
-const SETTINGS = {
-  name: "title",
-  summary: "site_description",
-  extendedDescription: "extended_site_description",
-  communityTitle: "short_site_description",
-  aboutBannerImage: "about_banner_image",
-  communityOwner: "community_owner",
-  contactEmail: "contact_email",
-  contactURL: "contact_url",
-  contactUsername: "site_contact_username",
-  contactGroupName: "site_contact_group_name",
-  companyName: "company_name",
-  companyURL: "company_url",
-  aboutPageExtraGroups: "about_page_extra_groups",
-  aboutPageExtraGroupsInitialMembers: "about_page_extra_groups_initial_members",
-  aboutPageExtraGroupsOrder: "about_page_extra_groups_order",
-  aboutPageExtraGroupsShowDescription:
-    "about_page_extra_groups_show_description",
-  aboutPageHiddenGroups: "about_page_hidden_groups",
-};
+const TRANSLATABLE = ["title", "site_description", "extended_site_description"];
 
-// The form's cards, by id: About your site's Community tab shows "about" and
-// "team", its Organization tab "organization" and "contact".
-const ALL_CARDS = ["about", "team", "organization", "contact"];
-
-// Left out of the change tracker while empty; the form shows they're required.
-const REQUIRED = new Set([
-  "name",
-  "aboutPageExtraGroupsInitialMembers",
-  "aboutPageExtraGroupsOrder",
-]);
-
-function toWire(field, value) {
-  switch (field) {
-    case "aboutPageExtraGroups":
-    case "aboutPageHiddenGroups":
-      return (value ?? []).join("|");
-    case "aboutPageExtraGroupsShowDescription":
-      return value ? "true" : "false";
-    default:
-      return value === null || value === undefined ? "" : String(value);
-  }
-}
-
-// The About page form, shared by /admin/config/about and the new admin
-// navigation's About your site › Community and Organization tabs (`@cards`
-// picks the cards). With `@useChangeTracker` (and SiteSetting models as
-// `@data`), edits in the default locale go through the site setting change
-// tracker and its "Save N changes" banner instead of the form's own Update
-// button.
+// Today's About page form (/admin/config/about): its fields are named after
+// the settings they edit, and one Update saves them all, or the selected
+// language's translations.
 export default class AdminConfigAreasAboutForm extends Component {
-  @service site;
-  @service siteSettingChangeTracker;
   @service siteSettings;
   @service toasts;
 
@@ -79,46 +28,8 @@ export default class AdminConfigAreasAboutForm extends Component {
   @tracked selectedLocale = this.siteSettings.default_locale;
   @tracked localizations = {};
 
-  formApi = null;
-
-  get cards() {
-    return new Set(this.args.cards ?? ALL_CARDS);
-  }
-
-  get showsAbout() {
-    return this.cards.has("about");
-  }
-
-  get showsTeam() {
-    return this.cards.has("team");
-  }
-
-  get showsOrganization() {
-    return this.cards.has("organization");
-  }
-
-  get showsContact() {
-    return this.cards.has("contact");
-  }
-
-  // Only the About card has translatable fields.
-  get showsLocaleSelector() {
-    return this.contentLocalizationEnabled && this.showsAbout;
-  }
-
   get isDefaultLocale() {
     return this.selectedLocale === this.siteSettings.default_locale;
-  }
-
-  get tracksChanges() {
-    return this.args.useChangeTracker && this.isDefaultLocale;
-  }
-
-  // Saving or discarding from the banner changes the drafts outside the form.
-  get pendingValues() {
-    return this.tracksChanges
-      ? Object.values(SETTINGS).map((name) => this.#setting(name).pendingValue)
-      : [];
   }
 
   get contentLocalizationEnabled() {
@@ -150,13 +61,22 @@ export default class AdminConfigAreasAboutForm extends Component {
     );
   }
 
-  get orderings() {
-    return this.#setting("about_page_extra_groups_order").choices;
-  }
-
   @cached
   get formData() {
-    return this.#formValues();
+    if (!this.isDefaultLocale) {
+      return Object.fromEntries(
+        TRANSLATABLE.map((name) => [
+          name,
+          this.localizations?.[name]?.value ?? "",
+        ])
+      );
+    }
+    return Object.fromEntries(
+      this.args.data.map((setting) => [
+        setting.setting,
+        fromWire(setting, setting.value),
+      ])
+    );
   }
 
   @action
@@ -211,121 +131,17 @@ export default class AdminConfigAreasAboutForm extends Component {
   }
 
   @action
-  registerApi(api) {
-    this.formApi = api;
-  }
-
-  @action
-  trackChange(field, value) {
-    if (!this.tracksChanges || !SETTINGS[field]) {
-      return;
-    }
-    const wireValue = toWire(field, value);
-    if (REQUIRED.has(field) && wireValue === "") {
-      return;
-    }
-    const setting = this.#setting(SETTINGS[field]);
-    setting.buffered.set("value", wireValue);
-    if (setting.hasPendingChanges) {
-      this.siteSettingChangeTracker.add(setting);
-    } else {
-      this.siteSettingChangeTracker.remove(setting);
-    }
-  }
-
-  @action
-  syncDrafts() {
-    scheduleOnce("afterRender", this, this.applyDrafts);
-  }
-
-  applyDrafts() {
-    if (!this.tracksChanges || !this.formApi) {
-      return;
-    }
-    const drafts = this.#formValues();
-    for (const field of Object.keys(SETTINGS)) {
-      if (
-        toWire(field, this.formApi.get(field)) !== toWire(field, drafts[field])
-      ) {
-        this.formApi.set(field, drafts[field]);
-      }
-    }
-  }
-
-  @action
   async updateLocaleField(name, locale) {
     if (name === "locale") {
       await this.updateLocale(locale);
     }
   }
 
-  #formValues() {
-    const data = {
-      name: this.#localizedValue("title"),
-      summary: this.#localizedValue("site_description"),
-      extendedDescription: this.#localizedValue("extended_site_description"),
-    };
-
-    if (!this.isDefaultLocale) {
-      return data;
-    }
-
-    return {
-      ...data,
-      communityTitle: this.#value("short_site_description"),
-      aboutBannerImage: this.#value("about_banner_image"),
-      communityOwner: this.#value("community_owner"),
-      contactEmail: this.#value("contact_email"),
-      contactURL: this.#value("contact_url"),
-      contactUsername: this.#value("site_contact_username") || null,
-      contactGroupName:
-        this.site.groupsById[this.#value("site_contact_group_name")]?.id ??
-        null,
-      companyName: this.#value("company_name"),
-      companyURL: this.#value("company_url"),
-      aboutPageExtraGroups: this.#value("about_page_extra_groups")
-        .split("|")
-        .filter(Boolean)
-        .map(Number),
-      aboutPageExtraGroupsInitialMembers: this.#value(
-        "about_page_extra_groups_initial_members"
-      ),
-      aboutPageExtraGroupsOrder: this.#value("about_page_extra_groups_order"),
-      aboutPageExtraGroupsShowDescription:
-        this.#value("about_page_extra_groups_show_description") === "true",
-      aboutPageHiddenGroups: (this.#value("about_page_hidden_groups") ?? "")
-        .split("|")
-        .filter(Boolean)
-        .map(Number),
-    };
-  }
-
-  #setting(name) {
-    return this.args.data.find((value) => value.setting === name);
-  }
-
-  // A new `@data` rebuilds the form, so the form doesn't follow its own
-  // drafts; `applyDrafts` brings in changes made from the banner.
-  #value(name) {
-    const setting = this.#setting(name);
-    return this.args.useChangeTracker
-      ? untrack(() => setting.pendingValue)
-      : setting.value;
-  }
-
-  #localizedValue(name) {
-    if (this.isDefaultLocale) {
-      return this.#value(name);
-    }
-
-    return this.localizations?.[name]?.value ?? "";
-  }
-
   #payload(data) {
     const generalSettings = {
-      name: data.name,
-      summary: data.summary,
-      extended_description: data.extendedDescription,
+      name: data.title,
+      summary: data.site_description,
+      extended_description: data.extended_site_description,
     };
 
     if (!this.isDefaultLocale) {
@@ -335,25 +151,25 @@ export default class AdminConfigAreasAboutForm extends Component {
     return {
       general_settings: {
         ...generalSettings,
-        community_title: data.communityTitle,
-        about_banner_image: data.aboutBannerImage,
+        community_title: data.short_site_description,
+        about_banner_image: data.about_banner_image,
       },
       contact_information: {
-        community_owner: data.communityOwner,
-        contact_email: data.contactEmail,
-        contact_url: data.contactURL,
-        contact_username: data.contactUsername,
-        contact_group_name: data.contactGroupName,
+        community_owner: data.community_owner,
+        contact_email: data.contact_email,
+        contact_url: data.contact_url,
+        contact_username: data.site_contact_username,
+        contact_group_name: data.site_contact_group_name,
       },
       your_organization: {
-        company_name: data.companyName,
-        company_url: data.companyURL,
+        company_name: data.company_name,
+        company_url: data.company_url,
       },
       extra_groups: {
-        groups: data.aboutPageExtraGroups.join("|"),
-        initial_members: data.aboutPageExtraGroupsInitialMembers,
-        order: data.aboutPageExtraGroupsOrder,
-        show_description: data.aboutPageExtraGroupsShowDescription,
+        groups: data.about_page_extra_groups.join("|"),
+        initial_members: data.about_page_extra_groups_initial_members,
+        order: data.about_page_extra_groups_order,
+        show_description: data.about_page_extra_groups_show_description,
       },
     };
   }
@@ -362,7 +178,7 @@ export default class AdminConfigAreasAboutForm extends Component {
     <div class="admin-container admin-config-page__main-area">
       <div class="admin-config-area">
         <div class="admin-config-area__primary-content">
-          {{#if this.showsLocaleSelector}}
+          {{#if this.contentLocalizationEnabled}}
             <div class="admin-config-area-about__language-toolbar">
               <Form
                 class="admin-config-area-about__locale-form"
@@ -402,75 +218,58 @@ export default class AdminConfigAreasAboutForm extends Component {
             <Form
               class="admin-config-area-about__form"
               @data={{this.formData}}
-              @onRegisterApi={{this.registerApi}}
-              @onSet={{this.trackChange}}
               @onSubmit={{this.save}}
-              @validateOn={{if this.tracksChanges "change"}}
-              {{didUpdate this.syncDrafts this.pendingValues}}
               as |form|
             >
-              {{#if this.showsAbout}}
+              <AdminConfigAreaCard
+                class="admin-config-area-about__general-settings-section"
+                @heading="admin.config_areas.about.about_section"
+              >
+                <:content>
+                  <AdminConfigAreasAboutGeneralSettings
+                    @form={{form}}
+                    @isDefaultLocale={{this.isDefaultLocale}}
+                  />
+                </:content>
+              </AdminConfigAreaCard>
+              {{#if this.isDefaultLocale}}
                 <AdminConfigAreaCard
-                  class="admin-config-area-about__general-settings-section"
-                  @heading="admin.config_areas.about.about_section"
+                  class="admin-config-area-about__extra-groups-section"
+                  @description="admin.config_areas.about.team_description"
+                  @heading="admin.config_areas.about.team"
                 >
                   <:content>
-                    <AdminConfigAreasAboutGeneralSettings
+                    <AdminConfigAreasAboutExtraGroups
                       @form={{form}}
-                      @isDefaultLocale={{this.isDefaultLocale}}
+                      @settings={{@data}}
                     />
                   </:content>
                 </AdminConfigAreaCard>
-              {{/if}}
-              {{#if this.isDefaultLocale}}
-                {{#if this.showsTeam}}
-                  <AdminConfigAreaCard
-                    class="admin-config-area-about__extra-groups-section"
-                    @description="admin.config_areas.about.team_description"
-                    @heading="admin.config_areas.about.team"
-                  >
-                    <:content>
-                      <AdminConfigAreasAboutExtraGroups
-                        @form={{form}}
-                        @orderings={{this.orderings}}
-                      />
-                    </:content>
-                  </AdminConfigAreaCard>
-                {{/if}}
-                {{#if this.showsOrganization}}
-                  <AdminConfigAreaCard
-                    class="admin-config-area-about__your-organization-section"
-                    @description="admin.config_areas.about.your_organization_description"
-                    @heading="admin.config_areas.about.your_organization"
-                  >
-                    <:content>
-                      <AdminConfigAreasAboutYourOrganization @form={{form}} />
-                    </:content>
-                  </AdminConfigAreaCard>
-                {{/if}}
-                {{#if this.showsContact}}
-                  <AdminConfigAreaCard
-                    class="admin-config-area-about__contact-information-section"
-                    @heading="admin.config_areas.about.contact_information"
-                  >
-                    <:content>
-                      <AdminConfigAreasAboutContactInformation @form={{form}} />
-                    </:content>
-                  </AdminConfigAreaCard>
-                {{/if}}
+                <AdminConfigAreaCard
+                  class="admin-config-area-about__your-organization-section"
+                  @description="admin.config_areas.about.your_organization_description"
+                  @heading="admin.config_areas.about.your_organization"
+                >
+                  <:content>
+                    <AdminConfigAreasAboutYourOrganization @form={{form}} />
+                  </:content>
+                </AdminConfigAreaCard>
+                <AdminConfigAreaCard
+                  class="admin-config-area-about__contact-information-section"
+                  @heading="admin.config_areas.about.contact_information"
+                >
+                  <:content>
+                    <AdminConfigAreasAboutContactInformation @form={{form}} />
+                  </:content>
+                </AdminConfigAreaCard>
               {{/if}}
 
-              {{#unless this.tracksChanges}}
-                <form.Submit
-                  @disabled={{this.saving}}
-                  @label="admin.config_areas.about.update"
-                />
-              {{/unless}}
+              <form.Submit
+                @disabled={{this.saving}}
+                @label="admin.config_areas.about.update"
+              />
             </Form>
           </DConditionalLoadingSpinner>
-          {{#if @useChangeTracker}}
-            <AdminSiteSettingsChangesBanner />
-          {{/if}}
         </div>
       </div>
     </div>

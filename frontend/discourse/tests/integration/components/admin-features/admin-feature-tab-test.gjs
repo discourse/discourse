@@ -72,6 +72,35 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".row.setting").doesNotExist();
   });
 
+  test("About your site › Community is a simple form, without page wrappers", async function (assert) {
+    const item = findAdminIaItem("site", "about-your-site");
+    const tab = item.tabs.find((t) => t.id === "community");
+    const settings = { common: ["title"], form: ["about_page_extra_groups"] };
+    pretender.get("/admin/config/site_settings.json", ({ queryParams }) =>
+      response({
+        site_settings: requestedNames(queryParams).map((name) => ({
+          ...setting(name),
+          type: name.endsWith("_groups") ? "group_list" : "string",
+        })),
+      })
+    );
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-settings-form [data-group='about'] [data-name='title']")
+      .exists();
+    assert
+      .dom("[data-group='team'] [data-name='about_page_extra_groups']")
+      .exists();
+    assert.dom(".admin-config-area").doesNotExist();
+    assert.dom(".admin-feature-tab__page").doesNotExist();
+  });
+
   test("an Overview tab shows the feature's summary", async function (assert) {
     pretender.get("/admin/feature-summaries/llms-and-usage.json", () =>
       response({ status: { state: "on", label: "On" } })

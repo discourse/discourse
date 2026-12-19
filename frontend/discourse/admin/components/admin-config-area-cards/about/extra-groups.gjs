@@ -6,10 +6,16 @@ import { i18n } from "discourse-i18n";
 export default class AdminConfigAreasAboutExtraGroups extends Component {
   @service site;
 
+  get orderings() {
+    return this.args.settings.find(
+      (s) => s.setting === "about_page_extra_groups_order"
+    )?.choices;
+  }
+
   <template>
     <@form.Field
       @format="max"
-      @name="aboutPageExtraGroups"
+      @name="about_page_extra_groups"
       @title={{i18n "admin.config_areas.about.extra_groups.groups"}}
       @type="custom"
       as |field|
@@ -29,7 +35,7 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
       }}
       @format="small"
       @labelFormat="max"
-      @name="aboutPageExtraGroupsInitialMembers"
+      @name="about_page_extra_groups_initial_members"
       @title={{i18n "admin.config_areas.about.extra_groups.initial_members"}}
       @type="input-number"
       @validation="required"
@@ -40,14 +46,14 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
 
     <@form.Field
       @format="medium"
-      @name="aboutPageExtraGroupsOrder"
+      @name="about_page_extra_groups_order"
       @title={{i18n "admin.config_areas.about.extra_groups.order"}}
       @type="select"
       @validation="required"
       as |field|
     >
       <field.Control as |select|>
-        {{#each @orderings as |ordering|}}
+        {{#each this.orderings as |ordering|}}
           <select.Option @value={{ordering}}>
             {{ordering}}
           </select.Option>
@@ -57,7 +63,7 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
 
     <@form.Field
       @format="max"
-      @name="aboutPageExtraGroupsShowDescription"
+      @name="about_page_extra_groups_show_description"
       @title={{i18n "admin.config_areas.about.extra_groups.show_description"}}
       @type="checkbox"
       as |field|
@@ -68,7 +74,7 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
     <@form.Field
       @description={{i18n "admin.config_areas.about.hidden_groups_description"}}
       @format="max"
-      @name="aboutPageHiddenGroups"
+      @name="about_page_hidden_groups"
       @title={{i18n "admin.config_areas.about.hidden_groups"}}
       @type="custom"
       as |field|

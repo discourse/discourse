@@ -4,14 +4,14 @@ import { i18n } from "discourse-i18n";
 
 export default class AdminConfigAreasAboutGeneralSettings extends Component {
   @action
-  setImage(upload, { set }) {
-    set("aboutBannerImage", upload?.url ?? null);
+  setImage(upload, { set, name }) {
+    set(name, upload?.url ?? null);
   }
 
   <template>
     <@form.Field
       @format="max"
-      @name="name"
+      @name="title"
       @title={{i18n "admin.config_areas.about.community_name"}}
       @type="input"
       @validation={{if @isDefaultLocale "required"}}
@@ -26,7 +26,7 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
 
     <@form.Field
       @format="max"
-      @name="summary"
+      @name="site_description"
       @title={{i18n "admin.config_areas.about.community_summary"}}
       @type="input"
       as |field|
@@ -36,7 +36,7 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
 
     <@form.Field
       @format="max"
-      @name="extendedDescription"
+      @name="extended_site_description"
       @title={{i18n "admin.config_areas.about.community_description"}}
       @type="composer"
       as |field|
@@ -48,7 +48,7 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
       <@form.Field
         @description={{i18n "admin.config_areas.about.community_title_help"}}
         @format="max"
-        @name="communityTitle"
+        @name="short_site_description"
         @title={{i18n "admin.config_areas.about.community_title"}}
         @type="input"
         as |field|
@@ -59,7 +59,7 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
       <@form.Field
         @format="max"
         @helpText={{i18n "admin.config_areas.about.banner_image_help"}}
-        @name="aboutBannerImage"
+        @name="about_banner_image"
         @onSet={{this.setImage}}
         @title={{i18n "admin.config_areas.about.banner_image"}}
         @type="image"

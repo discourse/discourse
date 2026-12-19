@@ -4,37 +4,27 @@ module PageObjects
   module Components
     class AdminAboutConfigAreaGroupListingCard < PageObjects::Components::Base
       def groups_input
-        form.field("aboutPageExtraGroups")
+        form.field("about_page_extra_groups")
       end
 
       def initial_members_input
-        form.field("aboutPageExtraGroupsInitialMembers")
+        form.field("about_page_extra_groups_initial_members")
       end
 
       def order_input
-        form.field("aboutPageExtraGroupsOrder")
+        form.field("about_page_extra_groups_order")
       end
 
       def show_description_input
-        form.field("aboutPageExtraGroupsShowDescription")
+        form.field("about_page_extra_groups_show_description")
       end
 
       def hidden_groups_input
-        form.field("aboutPageHiddenGroups")
-      end
-
-      def submit
-        form.submit
-      end
-
-      def has_saved_successfully?
-        PageObjects::Components::Toasts.new.has_success?(
-          I18n.t("admin_js.admin.config_areas.about.toasts.saved"),
-        )
+        form.field("about_page_hidden_groups")
       end
 
       def form
-        PageObjects::Components::FormKit.new(".admin-config-area-about__form")
+        PageObjects::Components::FormKit.new(".admin-settings-form")
       end
     end
   end

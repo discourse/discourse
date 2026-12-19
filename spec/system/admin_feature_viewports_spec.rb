@@ -46,9 +46,9 @@ RSpec.describe "Admin feature pages at three viewports" do
       "/admin/features/advanced/problem-checks/checks" => ".admin-problem-checks__items tbody tr",
       "/admin/all-settings" => ".admin-all-settings__group",
       "/admin/features/site/about-your-site/community" =>
-        ".admin-config-area-about__general-settings-section",
+        ".admin-settings-form__card[data-group='about']",
       "/admin/features/site/about-your-site/organization" =>
-        ".admin-config-area-about__contact-information-section",
+        ".admin-settings-form__card[data-group='contact']",
       "/admin/features/site/about-your-site/site-admin" => ".admin-settings-form .form-kit__field",
       "/admin/features/site/about-your-site/advanced" => ".row.setting",
       "/admin/features/site/localization/languages" => ".admin-settings-form .form-kit__field",

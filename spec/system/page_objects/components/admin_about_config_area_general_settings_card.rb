@@ -3,20 +3,25 @@
 module PageObjects
   module Components
     class AdminAboutConfigAreaGeneralSettingsCard < PageObjects::Components::Base
+      # A language's translations are fields under `about_translation`.
+      def initialize(translation: false)
+        @prefix = translation ? "about_translation." : ""
+      end
+
       def community_name_input
-        form.field("name")
+        form.field("#{@prefix}title")
       end
 
       def community_summary_input
-        form.field("summary")
+        form.field("#{@prefix}site_description")
       end
 
       def community_description_editor
-        form.field("extendedDescription")
+        form.field("#{@prefix}extended_site_description")
       end
 
       def community_title_input
-        form.field("communityTitle")
+        form.field("short_site_description")
       end
 
       def banner_image_uploader
@@ -24,15 +29,15 @@ module PageObjects
       end
 
       def has_no_banner_image_field?
-        form.has_no_field_with_name?("aboutBannerImage")
+        form.has_no_field_with_name?("about_banner_image")
       end
 
       def has_no_community_title_field?
-        form.has_no_field_with_name?("communityTitle")
+        form.has_no_field_with_name?("short_site_description")
       end
 
-      def submit
-        form.submit
+      def save_translation
+        card.find(".admin-config-area-about__save-translation").click
       end
 
       def has_saved_successfully?
@@ -42,11 +47,11 @@ module PageObjects
       end
 
       def card
-        find(".admin-config-area-about__general-settings-section")
+        find(".admin-settings-form__card[data-group='about']")
       end
 
       def form
-        PageObjects::Components::FormKit.new(".admin-config-area-about__form")
+        PageObjects::Components::FormKit.new(".admin-settings-form")
       end
     end
   end

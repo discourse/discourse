@@ -25,7 +25,7 @@ describe "Admin new navigation" do
 
   it "saves About your site › Organization from the changes banner" do
     visit "/admin/features/site/about-your-site/organization"
-    find(".admin-config-area-about__form input[name='communityOwner']").fill_in(with: "ACME staff")
+    find(".admin-settings-form input[name='community_owner']").fill_in(with: "ACME staff")
     find(".d-floating-control-bar .btn-primary").click
 
     expect(page).to have_no_css(".d-floating-control-bar")
@@ -35,9 +35,9 @@ describe "Admin new navigation" do
   it "lists About your site's other settings on its Advanced tab, and all of them in All settings" do
     visit "/admin/features/site/about-your-site/general"
     expect(page).to have_current_path("/admin/features/site/about-your-site/community")
-    expect(page).to have_css(".admin-config-area-about__general-settings-section")
-    expect(page).to have_css(".admin-config-area-about__extra-groups-section")
-    expect(page).to have_no_css(".admin-config-area-about__contact-information-section")
+    expect(page).to have_css(".admin-settings-form__card[data-group='about']")
+    expect(page).to have_css(".admin-settings-form__card[data-group='team']")
+    expect(page).to have_no_css(".admin-settings-form__card[data-group='contact']")
 
     find(".admin-feature-item__tab[data-tab-id='advanced'] a").click
     expect(page).to have_css(".row.setting[data-setting='svg_icon_subset']")

@@ -283,22 +283,21 @@ describe "Admin About Config Area Page" do
 
       expect(config_area.general_settings_section).to have_no_banner_image_field
       expect(config_area.general_settings_section).to have_no_community_title_field
-      expect(config_area).to have_no_contact_information_section
-      expect(config_area).to have_no_your_organization_section
-      expect(config_area).to have_no_group_listing_section
       expect(config_area).to have_locale_description
 
-      config_area.general_settings_section.community_name_input.fill_in("日本語コミュニティ")
-      config_area.general_settings_section.community_summary_input.fill_in("日本語の概要")
-      config_area.general_settings_section.community_description_editor.fill_in("日本語の **詳細** 説明")
-      config_area.general_settings_section.submit
-      expect(config_area.general_settings_section).to have_saved_successfully
+      translation = config_area.translation_section
+      translation.community_name_input.fill_in("日本語コミュニティ")
+      translation.community_summary_input.fill_in("日本語の概要")
+      translation.community_description_editor.fill_in("日本語の **詳細** 説明")
+      translation.save_translation
+      expect(translation).to have_saved_successfully
+      expect(config_area).to have_no_unsaved_changes
 
       page.refresh
       config_area.select_locale("ja")
 
-      expect(config_area.general_settings_section.community_name_input.value).to eq("日本語コミュニティ")
-      expect(config_area.general_settings_section.community_summary_input.value).to eq("日本語の概要")
+      expect(translation.community_name_input.value).to eq("日本語コミュニティ")
+      expect(translation.community_summary_input.value).to eq("日本語の概要")
 
       sign_in(Fabricate(:user, locale: "ja"))
       about_page.visit
@@ -322,16 +321,17 @@ describe "Admin About Config Area Page" do
 
       config_area.select_locale("ja")
 
-      expect(config_area.general_settings_section.community_name_input.value).to eq("日本語コミュニティ")
+      translation = config_area.translation_section
+      expect(translation.community_name_input.value).to eq("日本語コミュニティ")
 
-      config_area.general_settings_section.community_name_input.fill_in("")
-      config_area.general_settings_section.submit
-      expect(config_area.general_settings_section).to have_saved_successfully
+      translation.community_name_input.fill_in("")
+      translation.save_translation
+      expect(translation).to have_saved_successfully
 
       page.refresh
       config_area.select_locale("ja")
 
-      expect(config_area.general_settings_section.community_name_input.value).to eq("")
+      expect(translation.community_name_input.value).to eq("")
 
       about_page.visit(locale: "ja")
 

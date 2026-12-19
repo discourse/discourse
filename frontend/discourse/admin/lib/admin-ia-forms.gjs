@@ -4,8 +4,11 @@
 // the common settings list is hidden. Every setting stays reachable from the
 // tab's link to All settings. `pageRoutes`: more of today's routes the tab
 // embeds, mapped to the tab's query params.
-import AdminAboutYourSiteForm from "discourse/admin/components/admin-about-your-site-form";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
+import AdminConfigAreasAboutContactInformation from "discourse/admin/components/admin-config-area-cards/about/contact-information";
+import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
+import AdminConfigAreasAboutTranslatableGeneralSettings from "discourse/admin/components/admin-config-area-cards/about/translatable-general-settings";
+import AdminConfigAreasAboutYourOrganization from "discourse/admin/components/admin-config-area-cards/about/your-organization";
 import Components from "discourse/admin/components/admin-config-areas/components";
 import AdminEmailAdvancedTest from "discourse/admin/components/admin-email-advanced-test";
 import AdminEmailServerSettings from "discourse/admin/components/admin-email-server-settings";
@@ -99,12 +102,6 @@ const logo = (section) => ({
   ownsSettings: true,
 });
 
-const aboutYourSite = (cards) => ({
-  component: <template><AdminAboutYourSiteForm @cards={{cards}} /></template>,
-  embedsPage: true,
-  ownsSettings: true,
-});
-
 // Overview tabs (`overview` in the registry): the
 // feature's summary.
 const overview = (feature) => <template>
@@ -124,15 +121,72 @@ const WATCHED_WORD_ACTIONS = [
 
 const LOGIN_PROVIDER_ROUTE = "adminConfig.login.plugin-tab";
 
-// A simple form: the tab's settings in titled cards with one Save.
-const group = (heading, settings) => ({
+// A simple form: the tab's settings in titled cards with one Save. A group
+// can describe its card, and render its settings with its own `component`.
+const group = (
+  heading,
+  settings,
+  { component, description, required } = {}
+) => ({
+  id: heading,
   heading: `admin.new_navigation.settings_form.groups.${heading}`,
   settings,
+  component,
+  description,
+  required,
 });
 const simpleForm = (...groups) => ({ simpleForm: true, groups });
 const credentials = (...settings) => simpleForm(group("credentials", settings));
 
 const ADMIN_IA_FORMS = {
+  "about-your-site/community": simpleForm(
+    group(
+      "about",
+      [
+        "title",
+        "site_description",
+        "extended_site_description",
+        "short_site_description",
+        "about_banner_image",
+      ],
+      {
+        component: AdminConfigAreasAboutTranslatableGeneralSettings,
+        required: ["title"],
+      }
+    ),
+    group(
+      "team",
+      [
+        "about_page_extra_groups",
+        "about_page_extra_groups_initial_members",
+        "about_page_extra_groups_order",
+        "about_page_extra_groups_show_description",
+        "about_page_hidden_groups",
+      ],
+      {
+        component: AdminConfigAreasAboutExtraGroups,
+        description: "admin.config_areas.about.team_description",
+        required: ["about_page_extra_groups_order"],
+      }
+    )
+  ),
+  "about-your-site/organization": simpleForm(
+    group("your_organization", ["company_name", "company_url"], {
+      component: AdminConfigAreasAboutYourOrganization,
+      description: "admin.config_areas.about.your_organization_description",
+    }),
+    group(
+      "contact",
+      [
+        "community_owner",
+        "contact_email",
+        "contact_url",
+        "site_contact_username",
+        "site_contact_group_name",
+      ],
+      { component: AdminConfigAreasAboutContactInformation }
+    )
+  ),
   "about-your-site/legal": simpleForm(
     group("policy_pages", ["tos_url", "privacy_policy_url", "faq_url"]),
     group("privacy", ["log_anonymizer_details", "display_eu_visitor_stats"])
@@ -729,8 +783,6 @@ const ADMIN_IA_FORMS = {
       "gtm_container_id",
     ])
   ),
-  "about-your-site/community": aboutYourSite(["about", "team"]),
-  "about-your-site/organization": aboutYourSite(["organization", "contact"]),
   "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
   "backups/backups": { component: backups("backups"), embedsPage: true },
   "backups/logs": { component: backups("logs"), embedsPage: true },

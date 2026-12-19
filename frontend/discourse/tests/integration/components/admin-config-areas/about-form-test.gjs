@@ -9,6 +9,16 @@ import pretender, {
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 
+const TYPES = {
+  about_page_extra_groups: "group_list",
+  about_page_hidden_groups: "group_list",
+  about_page_extra_groups_initial_members: "integer",
+  about_page_extra_groups_order: "enum",
+  about_page_extra_groups_show_description: "bool",
+  site_contact_group_name: "group",
+  site_contact_username: "username",
+};
+
 function aboutSettings(overrides = {}) {
   const values = {
     title: "My forum",
@@ -34,6 +44,7 @@ function aboutSettings(overrides = {}) {
   return Object.entries(values).map(([setting, value]) => ({
     setting,
     value,
+    type: TYPES[setting] ?? "string",
     choices: [],
   }));
 }
@@ -66,8 +77,8 @@ module(
         count: 1,
       });
 
-      await formKit().field("name").fillIn("Renamed forum");
-      await formKit().field("communityOwner").fillIn("ACME staff");
+      await formKit().field("title").fillIn("Renamed forum");
+      await formKit().field("community_owner").fillIn("ACME staff");
       await formKit().submit();
 
       assert.strictEqual(this.requests.length, 1);
@@ -88,7 +99,7 @@ module(
 
       assert.strictEqual(
         selectKit(
-          ".admin-config-area-about__extra-groups-section [data-name='aboutPageExtraGroups'] .group-chooser"
+          ".admin-config-area-about__extra-groups-section [data-name='about_page_extra_groups'] .group-chooser"
         )
           .header()
           .value(),
@@ -106,7 +117,7 @@ module(
       await render(<template><AboutForm @data={{data}} /></template>);
 
       const chooser = selectKit(
-        ".admin-config-area-about__extra-groups-section [data-name='aboutPageExtraGroups'] .group-chooser"
+        ".admin-config-area-about__extra-groups-section [data-name='about_page_extra_groups'] .group-chooser"
       );
       await chooser.expand();
       await chooser.selectRowByValue(11);

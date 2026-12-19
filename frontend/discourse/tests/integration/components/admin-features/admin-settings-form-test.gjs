@@ -1,15 +1,35 @@
-import { click, fillIn, find, render } from "@ember/test-helpers";
+import { click, fillIn, find, render, select } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
+import AdminConfigAreasAboutTranslatableGeneralSettings from "discourse/admin/components/admin-config-area-cards/about/translatable-general-settings";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import pretender, {
+  parsePostData,
+  response,
+} from "discourse/tests/helpers/create-pretender";
+import selectKit from "discourse/tests/helpers/select-kit-helper";
 
 const SETTINGS = [
   { setting: "max_likes_per_day", type: "integer", value: "50" },
   { setting: "allow_restore", type: "bool", value: "false" },
   { setting: "ga_universal_tracking_code", type: "string", value: "" },
 ].map((setting) => ({ ...setting, humanized_name: setting.setting }));
+
+const ABOUT_SETTINGS = [
+  { setting: "title", type: "string", value: "My forum" },
+  { setting: "site_description", type: "string", value: "" },
+  { setting: "extended_site_description", type: "string", value: "" },
+  { setting: "about_page_extra_groups", type: "group_list", value: "10" },
+  {
+    setting: "about_page_extra_groups_order",
+    type: "enum",
+    value: "alphabetically",
+    choices: ["alphabetically", "order of creation"],
+  },
+  { setting: "about_page_hidden_groups", type: "group_list", value: "" },
+];
 
 const SAVE = ".d-floating-control-bar .btn-primary";
 const DISCARD = ".d-floating-control-bar .btn-default";
@@ -160,5 +180,132 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
 
     assert.dom("[data-name='content_localization_supported_locales']").exists();
     assert.dom(".admin-settings-form__depends-on").doesNotExist();
+  });
+
+  module("a group with its own fields", function (nestedHooks) {
+    nestedHooks.beforeEach(function () {
+      pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
+        this.requested = [
+          queryParams["filter_names[]"] ?? queryParams.filter_names,
+        ].flat();
+        return response({ site_settings: ABOUT_SETTINGS });
+      });
+      this.bulkUpdates = [];
+      pretender.put("/admin/site_settings/bulk_update.json", (request) => {
+        this.bulkUpdates.push(new URLSearchParams(request.requestBody));
+        return response({});
+      });
+      this.owner.lookup("service:site").groups = [
+        { id: 10, name: "support" },
+        { id: 11, name: "design" },
+      ];
+      this.groups = [
+        {
+          id: "about",
+          heading: "admin.new_navigation.settings_form.groups.about",
+          settings: ["title", "site_description", "extended_site_description"],
+          component: AdminConfigAreasAboutTranslatableGeneralSettings,
+          required: ["title"],
+        },
+        {
+          id: "team",
+          heading: "admin.new_navigation.settings_form.groups.team",
+          description: "admin.config_areas.about.team_description",
+          settings: [
+            "about_page_extra_groups",
+            "about_page_extra_groups_order",
+            "about_page_hidden_groups",
+          ],
+          component: AdminConfigAreasAboutExtraGroups,
+        },
+      ];
+      this.names = ["title"];
+    });
+
+    test("renders them in its card, under its description", async function (assert) {
+      await render(
+        <template>
+          <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+        </template>
+      );
+
+      assert.true(this.requested.includes("about_page_hidden_groups"));
+      assert
+        .dom("[data-group='team'] .admin-config-area-card__description")
+        .hasText("Groups listed on the About page, and staff it leaves out.");
+      assert
+        .dom("[data-group='team'] [data-name='about_page_extra_groups_order']")
+        .exists();
+      assert
+        .dom("[data-group='about'] input[name='title']")
+        .hasValue("My forum");
+    });
+
+    test("group lists round-trip through the changes banner as ids", async function (assert) {
+      await render(
+        <template>
+          <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+        </template>
+      );
+      const chooser = selectKit(
+        "[data-name='about_page_extra_groups'] .group-chooser"
+      );
+      assert.strictEqual(chooser.header().value(), "10");
+
+      await chooser.expand();
+      await chooser.selectRowByValue(11);
+      await click(SAVE);
+
+      assert.strictEqual(
+        this.bulkUpdates[0].get("settings[about_page_extra_groups][value]"),
+        "10|11"
+      );
+      assert.dom(SAVE).doesNotExist("nothing left to save");
+    });
+
+    test("a required setting isn't saved while empty", async function (assert) {
+      await render(
+        <template>
+          <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+        </template>
+      );
+      await fillIn("input[name='title']", "");
+
+      assert.dom("[data-name='title'] .form-kit__errors").exists();
+      assert.dom(SAVE).doesNotExist();
+    });
+
+    test("translations save on their own, without the changes banner", async function (assert) {
+      this.siteSettings.content_localization_enabled = true;
+      this.siteSettings.content_localization_supported_locales = "ja";
+      this.siteSettings.available_locales = [
+        { name: "English", value: "en" },
+        { name: "日本語", value: "ja" },
+      ];
+      pretender.get("/admin/config/about/localizations.json", () =>
+        response({ localizations: { title: { value: "日本語" } } })
+      );
+      let saved;
+      pretender.put("/admin/config/about/localizations.json", (request) => {
+        saved = parsePostData(request.requestBody);
+        return response({});
+      });
+
+      await render(
+        <template>
+          <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+        </template>
+      );
+      await select(".admin-config-area-about__locale-selector-dropdown", "ja");
+
+      assert.dom("input[name='about_translation.title']").hasValue("日本語");
+
+      await fillIn("input[name='about_translation.title']", "コミュニティ");
+      await click(".admin-config-area-about__save-translation");
+
+      assert.dom(SAVE).doesNotExist();
+      assert.strictEqual(saved.locale, "ja");
+      assert.strictEqual(saved.general_settings.name, "コミュニティ");
+    });
   });
 });

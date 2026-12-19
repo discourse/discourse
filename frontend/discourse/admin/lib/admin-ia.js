@@ -539,7 +539,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "community",
             hasSettings: true,
-            route: "adminConfig.about",
+            covers: ["adminConfig.about"],
           },
           {
             id: "organization",

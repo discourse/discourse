@@ -9,20 +9,20 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
   @service site;
 
   @action
-  setContactUsername(usernames, { set }) {
-    set("contactUsername", usernames[0] || null);
+  setContactUsername(usernames, { set, name }) {
+    set(name, usernames[0] || null);
   }
 
   @action
-  setContactGroup(groupIds, { set }) {
-    set("contactGroupName", groupIds[0] ?? null);
+  setContactGroup(groupIds, { set, name }) {
+    set(name, groupIds[0] ?? null);
   }
 
   <template>
     <@form.Field
       @description={{i18n "admin.config_areas.about.community_owner_help"}}
       @format="max"
-      @name="communityOwner"
+      @name="community_owner"
       @title={{i18n "admin.config_areas.about.community_owner"}}
       @type="input"
       as |field|
@@ -37,7 +37,7 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
     <@form.Field
       @description={{i18n "admin.config_areas.about.contact_email_help"}}
       @format="max"
-      @name="contactEmail"
+      @name="contact_email"
       @title={{i18n "admin.config_areas.about.contact_email"}}
       @type="input-email"
       as |field|
@@ -52,7 +52,7 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
     <@form.Field
       @description={{i18n "admin.config_areas.about.contact_url_help"}}
       @format="max"
-      @name="contactURL"
+      @name="contact_url"
       @title={{i18n "admin.config_areas.about.contact_url"}}
       @type="input-url"
       as |field|
@@ -65,7 +65,7 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
     <@form.Field
       @description={{i18n "admin.config_areas.about.site_contact_name_help"}}
       @format="max"
-      @name="contactUsername"
+      @name="site_contact_username"
       @onSet={{this.setContactUsername}}
       @title={{i18n "admin.config_areas.about.site_contact_name"}}
       @type="custom"
@@ -83,7 +83,7 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
     <@form.Field
       @description={{i18n "admin.config_areas.about.site_contact_group_help"}}
       @format="max"
-      @name="contactGroupName"
+      @name="site_contact_group_name"
       @onSet={{this.setContactGroup}}
       @title={{i18n "admin.config_areas.about.site_contact_group"}}
       @type="custom"

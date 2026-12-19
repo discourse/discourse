@@ -4,48 +4,31 @@ module PageObjects
   module Components
     class AdminAboutConfigAreaContactInformationCard < PageObjects::Components::Base
       def community_owner_input
-        form.field("communityOwner")
+        form.field("community_owner")
       end
 
       def contact_email_input
-        form.field("contactEmail")
+        form.field("contact_email")
       end
 
       def contact_url_input
-        form.field("contactURL")
+        form.field("contact_url")
       end
 
       def site_contact_user_selector
         PageObjects::Components::SelectKit.new(
-          ".admin-config-area-about__contact-information-section .user-chooser",
+          ".admin-settings-form__card[data-group='contact'] .user-chooser",
         )
       end
 
       def site_contact_group_selector
         PageObjects::Components::SelectKit.new(
-          ".admin-config-area-about__contact-information-section .group-chooser",
-        )
-      end
-
-      def has_translation_fields_only?
-        form.has_no_field_with_name?("contactEmail") &&
-          form.has_no_field_with_name?("contactURL") &&
-          form.has_no_field_with_name?("contactUsername") &&
-          form.has_no_field_with_name?("contactGroupName")
-      end
-
-      def submit
-        form.submit
-      end
-
-      def has_saved_successfully?
-        PageObjects::Components::Toasts.new.has_success?(
-          I18n.t("admin_js.admin.config_areas.about.toasts.saved"),
+          ".admin-settings-form__card[data-group='contact'] .group-chooser",
         )
       end
 
       def form
-        PageObjects::Components::FormKit.new(".admin-config-area-about__form")
+        PageObjects::Components::FormKit.new(".admin-settings-form")
       end
     end
   end
