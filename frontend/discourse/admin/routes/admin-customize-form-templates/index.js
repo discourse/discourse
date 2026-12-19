@@ -1,14 +1,3 @@
-import { action } from "@ember/object";
-import FormTemplate from "discourse/admin/models/form-template";
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminCustomizeFormTemplatesIndex extends DiscourseRoute {
-  model() {
-    return FormTemplate.findAll();
-  }
-
-  @action
-  reloadModel() {
-    this.refresh();
-  }
-}
+export default class AdminCustomizeFormTemplatesIndexRoute extends FeatureTabRedirectRoute {}

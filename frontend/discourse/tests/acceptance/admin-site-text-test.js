@@ -15,7 +15,10 @@ acceptance("Admin - Site Texts", function (needs) {
 
     await fillIn(".site-text-search", "Test");
 
-    assert.strictEqual(currentURL(), "/admin/customize/site_texts?q=Test");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/site/localization/site-texts?q=Test"
+    );
     assert.dom(".site-text").exists();
     assert.dom(".site-text:not(.overridden)").exists();
     assert.dom(".site-text.overridden").exists();
@@ -26,7 +29,7 @@ acceptance("Admin - Site Texts", function (needs) {
     await click(".search-area .filter-options #toggle-overridden");
     assert.strictEqual(
       currentURL(),
-      "/admin/customize/site_texts?overridden=true&q=Test"
+      "/admin/features/site/localization/site-texts?overridden=true&q=Test"
     );
 
     assert.dom(".site-text:not(.overridden)").doesNotExist();
@@ -37,7 +40,7 @@ acceptance("Admin - Site Texts", function (needs) {
     await click(".search-area .filter-options #toggle-outdated");
     assert.strictEqual(
       currentURL(),
-      "/admin/customize/site_texts?outdated=true&q=Test"
+      "/admin/features/site/localization/site-texts?outdated=true&q=Test"
     );
   });
 
@@ -122,7 +125,7 @@ acceptance("Admin - Site Texts", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/customize/site_texts/sample.customized?locale=en",
+      "/admin/features/site/localization/site-texts/sample.customized?locale=en",
       "Edit opens the same string"
     );
   });

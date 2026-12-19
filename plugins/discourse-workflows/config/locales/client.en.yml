@@ -1,6 +1,32 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            workflows:
+              name: Workflows
+              description: Automate your community with visual, event-driven workflows.
+          tabs:
+            workflows:
+              overview:
+                name: Overview
+              workflows:
+                name: Workflows
+              executions:
+                name: Executions
+              variables:
+                name: Variables
+              credentials:
+                name: Credentials
+              data_tables:
+                name: Data tables
+              templates:
+                name: Templates
+              settings:
+                name: Settings
+      # END admin IA registry strings
       logs:
         staff_actions:
           actions:

@@ -133,7 +133,7 @@ export default class AdminConfigAreasComponents extends Component {
 
     this.router.transitionTo(
       "adminCustomizeThemes.show.index",
-      "components",
+      "themes",
       component.id
     );
   }

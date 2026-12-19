@@ -1,0 +1,13 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+tabs:
+- section: login-and-authentication
+  item: single-sign-on
+  after: openid-connect
+  tab:
+    id: lti
+    toggle_setting: lti_enabled
+redirects:
+- from: /admin/features/login-and-security/login-providers/lti
+  to: /admin/features/login-and-authentication/single-sign-on/lti

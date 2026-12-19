@@ -5,7 +5,7 @@ module PageObjects
     class AdminCustomizeThemes < PageObjects::Pages::AdminBase
       def visit(theme_or_theme_id)
         page.visit(
-          "/admin/customize/themes/#{theme_or_theme_id.is_a?(Theme) ? theme_or_theme_id.id : theme_or_theme_id}",
+          "/admin/features/appearance/themes-and-components/themes/#{theme_or_theme_id.is_a?(Theme) ? theme_or_theme_id.id : theme_or_theme_id}",
         )
         self
       end
@@ -23,7 +23,9 @@ module PageObjects
       end
 
       def visit_editor(theme, target: "common", field: "scss")
-        page.visit("/admin/customize/themes/#{theme.id}/#{target}/#{field}/edit")
+        page.visit(
+          "/admin/features/appearance/themes-and-components/themes/#{theme.id}/#{target}/#{field}/edit",
+        )
         self
       end
 

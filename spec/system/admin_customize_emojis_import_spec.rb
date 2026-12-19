@@ -19,7 +19,7 @@ describe "Admin Emoji Bulk Import" do
 
     emojis_page.confirm_import
 
-    expect(page).to have_current_path("/admin/config/emoji")
+    expect(page).to have_current_path("/admin/features/community/emoji-and-reactions/emoji")
     expect(emojis_page).to have_emoji_listed("discourse")
   end
 
@@ -35,7 +35,7 @@ describe "Admin Emoji Bulk Import" do
 
     emojis_page.confirm_import
 
-    expect(page).to have_current_path("/admin/config/emoji")
+    expect(page).to have_current_path("/admin/features/community/emoji-and-reactions/emoji")
     expect(emojis_page).to have_emoji_listed("discourse")
   end
 end

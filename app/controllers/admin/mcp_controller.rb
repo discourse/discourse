@@ -1,57 +1,6 @@
 # frozen_string_literal: true
 
 class Admin::McpController < Admin::AdminController
-  def overview
-    exposed =
-      McpPrimitive.exposed.filter_map do |policy|
-        primitive = DiscourseMcp.registry.find(policy.kind, policy.identifier)
-        next if !primitive&.available?
-        primitive
-      end
-    enabled = SiteSetting.mcp_server_enabled
-    metrics = {
-      approved_oauth_clients: approved_oauth_client_count,
-      authorizations: McpOauthAuthorization.active.count,
-      tokens: McpOauthAccessToken.usable.count,
-      errors:
-        McpAuditLog.where("occurred_at > ?", 24.hours.ago).where.not(outcome: "success").count,
-    }
-    render json: {
-             enabled: enabled,
-             endpoint: DiscourseMcp.resource_url,
-             protocol_version: DiscourseMcp::PROTOCOL_VERSION,
-             server_version: Discourse::VERSION::STRING,
-             status: enabled ? "available" : "disabled",
-             catalog: {
-               tools: exposed.count { |primitive| primitive.kind == :tool },
-               resources:
-                 exposed.count { |primitive|
-                   %i[resource resource_template].include?(primitive.kind)
-                 },
-               prompts: exposed.count { |primitive| primitive.kind == :prompt },
-               schema_bytes:
-                 exposed.sum { |primitive| JSON.generate(primitive.input_schema).bytesize },
-             },
-             metrics: metrics,
-             approved_oauth_clients: metrics[:approved_oauth_clients],
-             active_authorizations: metrics[:authorizations],
-             active_tokens: metrics[:tokens],
-             recent_errors: metrics[:errors],
-             setup_checklist: [
-               {
-                 label: I18n.t("mcp.admin.site_enabled"),
-                 complete: SiteSetting.mcp_server_enabled,
-               },
-               { label: I18n.t("mcp.admin.primitives_enabled"), complete: exposed.present? },
-               {
-                 label: I18n.t("mcp.admin.client_registered"),
-                 complete: metrics[:approved_oauth_clients].positive?,
-               },
-             ],
-             warnings: [],
-           }
-  end
-
   def access
     render json: primitives_payload.merge(access_rules: access_rules_payload)
   end
@@ -89,23 +38,6 @@ class Admin::McpController < Admin::AdminController
   end
 
   private
-
-  def approved_oauth_client_count
-    approved = McpOauthClient.where(trust_state: "approved")
-    non_dcr = approved.where.not(registration_type: "dcr")
-    return non_dcr.count if !DiscourseMcp::OAuth::ClientRegistration.allowed?
-
-    dcr =
-      approved
-        .where(registration_type: "dcr")
-        .where(admin_managed: true)
-        .or(
-          approved.where(registration_type: "dcr").where(
-            id: McpOauthAuthorization.select(:mcp_oauth_client_id),
-          ),
-        )
-    non_dcr.or(dcr).count
-  end
 
   def primitives_payload
     primitive_records = McpPrimitive.all.index_by { |record| [record.kind, record.identifier] }

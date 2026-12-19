@@ -1,0 +1,90 @@
+import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favorite";
+import AdminFeatureModeratorBadge from "discourse/admin/components/admin-feature-moderator-badge";
+import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
+import {
+  leavesAdmin,
+  opensElsewhere,
+} from "discourse/admin/lib/admin-ia-destination";
+import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
+import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
+import DNavItem from "discourse/ui-kit/d-nav-item";
+import DPageHeader from "discourse/ui-kit/d-page-header";
+import { i18n } from "discourse-i18n";
+
+// A feature that is one page has no tabs to pick from.
+function singlePage(tabs) {
+  return (tabs ?? []).length < 2;
+}
+
+// Outside the feature's own route (`@section` given: the header frames a page
+// a tab opens), in-place tabs link with all three models; `@activeTabId` marks
+// the tab owning the framed page.
+const AdminFeatureItemHeader = <template>
+  <DPageHeader
+    @descriptionLabel={{@item.description}}
+    @hideTabs={{singlePage @item.tabs}}
+    @shouldDisplay={{@shouldDisplay}}
+  >
+    <:breadcrumbs>
+      <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
+      {{#each @breadcrumbs as |crumb|}}
+        <DBreadcrumbsItem
+          @endsTrail={{@endsTrail}}
+          @label={{crumb.label}}
+          @path={{crumb.path}}
+        />
+      {{/each}}
+    </:breadcrumbs>
+    <:title>
+      <span class="admin-feature-item__name">{{@item.name}}</span>
+      <AdminFeatureModeratorBadge @item={{@item}} />
+    </:title>
+    <:actions as |actions|>
+      {{#if @headerActionComponent}}
+        <@headerActionComponent @actions={{actions}} />
+      {{/if}}
+      <AdminFeatureFavorite @actions={{actions}} />
+      <AdminFeatureToggle
+        @name={{@item.name}}
+        @setting={{toggleSettingFor @item.id}}
+      />
+    </:actions>
+    <:tabs>
+      {{#each @item.tabs as |tab|}}
+        {{#if (opensElsewhere @item tab)}}
+          {{! A tab whose page is elsewhere links to its route with all the
+            route's models (an AI module's editor needs the plugin and the module) }}
+          <DNavItem
+            class="admin-feature-item__tab --elsewhere"
+            data-tab-id={{tab.id}}
+            @currentWhen={{eq tab.id @activeTabId}}
+            @i18nLabel={{tab.name}}
+            @icon={{if (leavesAdmin tab) "arrow-right"}}
+            @models={{tab.routeModels}}
+            @path={{tab.href}}
+            @route={{unless tab.href tab.route}}
+          />
+        {{else if @section}}
+          <DNavItem
+            class="admin-feature-item__tab"
+            data-tab-id={{tab.id}}
+            @currentWhen={{eq tab.id @activeTabId}}
+            @i18nLabel={{tab.name}}
+            @models={{array @section.id @item.id tab.id}}
+            @route="adminFeatures.item.tab"
+          />
+        {{else}}
+          <DNavItem
+            class="admin-feature-item__tab"
+            data-tab-id={{tab.id}}
+            @i18nLabel={{tab.name}}
+            @route="adminFeatures.item.tab"
+            @routeParam={{tab.id}}
+          />
+        {{/if}}
+      {{/each}}
+    </:tabs>
+  </DPageHeader>
+</template>;
+
+export default AdminFeatureItemHeader;

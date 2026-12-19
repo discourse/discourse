@@ -1,35 +1,14 @@
-import { USER_ACCOUNT_TYPES } from "discourse/admin/lib/user-account-types";
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminUsersListShowRoute extends DiscourseRoute {
+// /admin/users/list/:filter opens Members › Users › All users with that list
+// (its `list` query param; active is the default) and today's filters.
+export default class AdminUsersListShowRoute extends FeatureTabRedirectRoute {
   queryParams = {
-    username: { refreshModel: true },
+    username: { replace: true },
+    filter: { replace: true },
+    order: { replace: true },
+    asc: { replace: true },
+    account_type: { replace: true },
+    activation: { replace: true },
   };
-
-  setupController(controller, model, transition) {
-    super.setupController(...arguments);
-
-    const query = transition.to.params.filter;
-    const { queryParams } = transition.to;
-    const filter = queryParams.filter ?? queryParams.username;
-    const accountType = queryParams.account_type;
-
-    controller.setProperties({
-      order: queryParams.order,
-      asc: queryParams.asc,
-      listFilter: filter,
-      initialFilter: filter,
-      query,
-      accountType:
-        query === "staff" &&
-        Object.values(USER_ACCOUNT_TYPES).includes(accountType)
-          ? accountType
-          : USER_ACCOUNT_TYPES.HUMAN,
-      activation: query === "new" ? queryParams.activation : null,
-      bulkSelectedUsersMap: {},
-      displayBulkActions: false,
-    });
-
-    controller.resetFilters();
-  }
 }

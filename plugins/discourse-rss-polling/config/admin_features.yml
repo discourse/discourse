@@ -1,0 +1,19 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: integrations
+  after: zendesk
+  item:
+    id: rss-polling
+    icon: rss
+    current_href: /admin/plugins/discourse-rss-polling
+    plugin: discourse-rss-polling
+    toggle_setting: rss_polling_enabled
+  tabs:
+  - id: feeds
+    route: adminPlugins.show.discourse-rss-polling-feeds
+    route_models:
+    - discourse-rss-polling
+    plugin: discourse-rss-polling
+  - id: settings

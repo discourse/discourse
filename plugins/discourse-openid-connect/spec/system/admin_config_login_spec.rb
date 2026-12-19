@@ -4,8 +4,7 @@ describe "Admin Config Login and Authentication OIDC tab" do
   fab!(:current_user, :admin)
 
   let(:admin_login_page) { PageObjects::Pages::AdminLoginAndAuthentication.new }
-  let(:search_modal) { PageObjects::Modals::AdminSearch.new }
-  let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
+  let(:command_center) { PageObjects::Modals::CommandCenter.new }
 
   before { sign_in(current_user) }
 
@@ -16,15 +15,22 @@ describe "Admin Config Login and Authentication OIDC tab" do
     expect(admin_login_page).to have_setting("enable_discourse_connect")
 
     admin_login_page.click_tab("oidc")
-    expect(admin_login_page).to have_setting("openid_connect_enabled")
+    expect(admin_login_page).to have_setting("openid_connect_discovery_document")
+    # A simple form of the common settings; the rest are in All settings.
+    expect(page).to have_no_css(".row.setting[data-setting='openid_connect_verbose_logging']")
   end
 
   it "finds the tab via admin search" do
     visit "/admin"
-    sidebar.click_search_input
-    search_modal.search("oidc")
-    search_modal.find_result("page", 0).click
+    expect(page).to have_css(".admin-home")
+    send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "/"])
+    command_center.fill_query("openid connect")
+    find(
+      ".command-center-modal [data-command-id='admin:feature:login-and-authentication/single-sign-on/openid-connect']",
+    ).click
 
-    expect(page).to have_current_path("/admin/config/login-and-authentication/oidc")
+    expect(page).to have_current_path(
+      "/admin/features/login-and-authentication/single-sign-on/openid-connect",
+    )
   end
 end

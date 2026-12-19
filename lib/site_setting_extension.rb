@@ -158,6 +158,22 @@ module SiteSettingExtension
     @field_formats ||= {}
   end
 
+  ADMIN_LEVELS = %w[common advanced form legacy].freeze
+
+  # Spike: where a setting shows in the new admin
+  # navigation, from its `admin_tab: item/tab` and `admin_level:` attributes.
+  def admin_placements
+    @admin_placements ||= {}
+  end
+
+  # { "item/tab" => { "common" => [names], ... } }, in settings file order.
+  def admin_tab_settings
+    admin_placements.each_with_object({}) do |(name, placement), result|
+      levels = (result[placement[:tab]] ||= {})
+      (levels[placement[:level]] ||= []) << name.to_s
+    end
+  end
+
   def mandatory_values
     @mandatory_values ||= {}
   end
@@ -503,6 +519,10 @@ module SiteSettingExtension
         opts[:section] = sections[s] if sections[s]
         opts[:unit] = units[s] if units[s]
         opts[:field_format] = field_formats[s] if field_formats[s]
+        if (placement = admin_placements[s])
+          opts[:admin_tab] = placement[:tab]
+          opts[:admin_level] = placement[:level]
+        end
 
         next opts if basic_attributes
 
@@ -1375,6 +1395,21 @@ module SiteSettingExtension
     end
   end
 
+  def admin_placement(name, tab, level)
+    level = (level || "advanced").to_s
+    if !tab.to_s.match?(%r{\A[a-z0-9-]+/[a-z0-9-]+\z})
+      raise Discourse::InvalidParameters.new(
+              "admin_tab #{tab} for setting #{name} is invalid, expected item/tab",
+            )
+    end
+    if ADMIN_LEVELS.exclude?(level)
+      raise Discourse::InvalidParameters.new(
+              "admin_level #{level} for setting #{name} is invalid, valid levels are: #{ADMIN_LEVELS.join(", ")}",
+            )
+    end
+    { tab: tab.to_s, level: level }
+  end
+
   def setting(name_arg, default = nil, opts = {})
     name = name_arg.to_sym
 
@@ -1490,6 +1525,16 @@ module SiteSettingExtension
         field_formats[name] = opts[:field_format].to_s
       else
         field_formats.delete(name)
+      end
+
+      if opts[:admin_tab]
+        admin_placements[name] = admin_placement(name, opts[:admin_tab], opts[:admin_level])
+      elsif opts[:admin_level]
+        raise Discourse::InvalidParameters.new(
+                "Setting #{name} has an admin_level but no admin_tab",
+              )
+      else
+        admin_placements.delete(name)
       end
 
       hidden_settings_provider.add_hidden(name) if opts[:hidden]

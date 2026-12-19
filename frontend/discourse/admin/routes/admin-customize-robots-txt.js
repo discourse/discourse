@@ -1,13 +1,4 @@
-import Route from "@ember/routing/route";
-import { ajax } from "discourse/lib/ajax";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminCustomizeRobotsTxtRoute extends Route {
-  model() {
-    return ajax("/admin/customize/robots");
-  }
-
-  setupController(controller) {
-    super.setupController(...arguments);
-    controller.set("saved", false);
-  }
-}
+// robots.txt lives in Organize & publish › Tracking & SEO › Robots.txt.
+export default class AdminCustomizeRobotsTxtRoute extends FeatureTabRedirectRoute {}

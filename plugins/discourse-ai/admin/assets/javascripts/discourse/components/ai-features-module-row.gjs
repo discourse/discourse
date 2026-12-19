@@ -152,7 +152,7 @@ export default class AiFeaturesModuleRow extends Component {
   get settingsRouteModels() {
     return dedicatedSettingsRoute(this.args.module.module_name)
       ? undefined
-      : this.args.module.id;
+      : this.args.module.module_name;
   }
 
   /**

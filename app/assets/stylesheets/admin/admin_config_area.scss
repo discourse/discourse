@@ -111,6 +111,11 @@
 }
 
 .admin-config-area-about {
+  // The cards share one form, whose items otherwise size to their content.
+  &__form > .admin-config-area-card {
+    align-self: stretch;
+  }
+
   &__locale-form {
     margin: 0;
     width: 100%;
@@ -142,7 +147,8 @@
   flex-wrap: nowrap;
   gap: var(--space-4);
   flex-direction: column;
-  width: calc(100% - 1em);
+  box-sizing: border-box;
+  width: 100%;
   border: 1px solid var(--content-border-color);
   padding: var(--space-4);
   border-radius: var(--d-border-radius);
@@ -362,4 +368,9 @@
       }
     }
   }
+}
+
+// Check identifiers and targets are long snake_case words.
+.admin-problem-checks__items .d-table__cell.--detail {
+  overflow-wrap: anywhere;
 }

@@ -1,0 +1,14 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: monetization
+  after: ads
+  item:
+    id: affiliate
+    icon: tag
+    current_href: /admin/plugins/discourse-affiliate
+    plugin: discourse-affiliate
+    toggle_setting: affiliate_enabled
+  tabs:
+  - id: settings

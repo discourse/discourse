@@ -39,13 +39,10 @@ export default function () {
         this.route("previewDigest", { path: "/preview" });
         this.route("previewDigestLegacy", { path: "/preview-digest" });
         this.route("advancedTest", { path: "/advanced-test" });
-        this.route(
-          "adminEmailTemplates",
-          { path: "/templates", resetNamespace: true },
-          function () {
-            this.route("edit", { path: "/:id" });
-          }
-        );
+        this.route("adminEmailTemplates", {
+          path: "/templates",
+          resetNamespace: true,
+        });
       }
     );
 
@@ -55,23 +52,10 @@ export default function () {
       function () {
         this.route("colors");
         this.route("colors-show", { path: "/colors/:scheme_id" });
-        this.route(
-          "adminCustomizeThemes",
-          { path: "/:type", resetNamespace: true },
-          function () {
-            this.route("show", { path: "/:theme_id" }, function () {
-              this.route("schema", { path: "schema/:setting_name" });
-            });
-            this.route("edit", { path: "/:theme_id/:target/:field_name/edit" });
-          }
-        );
-        this.route(
-          "adminSiteText",
-          { path: "/site_texts", resetNamespace: true },
-          function () {
-            this.route("edit", { path: "/:id" });
-          }
-        );
+        this.route("adminSiteText", {
+          path: "/site_texts",
+          resetNamespace: true,
+        });
         this.route(
           "adminEmbedding",
           {
@@ -83,8 +67,6 @@ export default function () {
             this.route("settings");
             this.route("postsAndTopics", { path: "/posts_and_topics" });
             this.route("crawlers");
-            this.route("new");
-            this.route("edit", { path: "/:id" });
           }
         );
         this.route("adminCustomizeRobotsTxt", {
@@ -102,9 +84,7 @@ export default function () {
           "adminCustomizeFormTemplates",
           { path: "/form-templates", resetNamespace: true },
           function () {
-            this.route("new");
-            this.route("edit", { path: "/:id" });
-            this.route("translations", { path: "/:id/translations" });
+            this.route("index", { path: "/" });
           }
         );
         this.route(
@@ -123,20 +103,13 @@ export default function () {
         { path: "/keys", resetNamespace: true },
         function () {
           this.route("settings");
-          this.route("show", { path: "/:api_key_id" });
-          this.route("new");
         }
       );
 
-      this.route(
-        "adminWebHooks",
-        { path: "/web_hooks", resetNamespace: true },
-        function () {
-          this.route("new");
-          this.route("show", { path: "/:web_hook_id" });
-          this.route("edit", { path: "/:web_hook_id/edit" });
-        }
-      );
+      this.route("adminWebHooks", {
+        path: "/web_hooks",
+        resetNamespace: true,
+      });
     });
 
     this.route(
@@ -156,15 +129,7 @@ export default function () {
       }
     );
 
-    this.route(
-      "adminReports",
-      { path: "/reports", resetNamespace: true },
-      function () {
-        this.route("index", { path: "/" });
-        this.route("show", { path: ":type" });
-        this.route("dashboardSettings", { path: "dashboard-settings" });
-      }
-    );
+    this.route("adminReports", { path: "/reports", resetNamespace: true });
 
     this.route(
       "adminLogs",
@@ -185,24 +150,161 @@ export default function () {
       }
     );
 
+    // U1: detail pages live under their feature tab's URL; today's URLs are
+    // in the redirect map.
     this.route("adminBotsNew", {
-      path: "/users/bots/new",
+      path: "/features/members/users/all-users/bots/new",
       resetNamespace: true,
     });
+    this.route("adminMcpAccessNew", {
+      path: "/features/developers/mcp-server/access/new",
+      resetNamespace: true,
+    });
+    this.route("adminMcpAccessEdit", {
+      path: "/features/developers/mcp-server/access/:group_id/edit",
+      resetNamespace: true,
+    });
+    this.route("adminMcpClientNew", {
+      path: "/features/developers/mcp-server/oauth-clients/new",
+      resetNamespace: true,
+    });
+    this.route("adminMcpClient", {
+      path: "/features/developers/mcp-server/oauth-clients/:id",
+      resetNamespace: true,
+    });
+    this.route("adminMcpClientEdit", {
+      path: "/features/developers/mcp-server/oauth-clients/:id/edit",
+      resetNamespace: true,
+    });
+    // A theme's pages sit under the Themes tab. The tab's own URL belongs to
+    // the feature, so the list route this parent needs is out of the way.
+    this.route(
+      "adminCustomizeThemes",
+      {
+        path: "/features/appearance/themes-and-components/:type",
+        resetNamespace: true,
+      },
+      function () {
+        this.route("index", { path: "/list" });
+        this.route("show", { path: "/:theme_id" }, function () {
+          this.route("schema", { path: "schema/:setting_name" });
+        });
+        this.route("edit", { path: "/:theme_id/:target/:field_name/edit" });
+      }
+    );
+    this.route("adminReport", {
+      path: "/features/analytics/reports/reports/:type",
+      resetNamespace: true,
+    });
+    this.route("adminEmbeddingHostNew", {
+      path: "/features/developers/embed-on-your-site/hosts/new",
+      resetNamespace: true,
+    });
+    this.route("adminEmbeddingHost", {
+      path: "/features/developers/embed-on-your-site/hosts/:id",
+      resetNamespace: true,
+    });
+    this.route("adminApiKeyNew", {
+      path: "/features/developers/api-keys/api-keys/new",
+      resetNamespace: true,
+    });
+    this.route("adminApiKey", {
+      path: "/features/developers/api-keys/api-keys/:api_key_id",
+      resetNamespace: true,
+    });
+    this.route("adminWebHookNew", {
+      path: "/features/developers/webhooks/settings/new",
+      resetNamespace: true,
+    });
+    this.route("adminWebHook", {
+      path: "/features/developers/webhooks/settings/:web_hook_id",
+      resetNamespace: true,
+    });
+    this.route("adminWebHookEdit", {
+      path: "/features/developers/webhooks/settings/:web_hook_id/edit",
+      resetNamespace: true,
+    });
+    this.route("adminBadge", {
+      path: "/features/members/badges/badges/:badge_id",
+      resetNamespace: true,
+    });
+    this.route("adminBadgeAward", {
+      path: "/features/members/badges/badges/:badge_id/award",
+      resetNamespace: true,
+    });
+    this.route("adminFlagNew", {
+      path: "/features/moderation/moderation/flags/new",
+      resetNamespace: true,
+    });
+    this.route("adminFlag", {
+      path: "/features/moderation/moderation/flags/:flag_id",
+      resetNamespace: true,
+    });
+    this.route("adminPermalinkNew", {
+      path: "/features/site/tracking-and-seo/permalinks/new",
+      resetNamespace: true,
+    });
+    this.route("adminPermalink", {
+      path: "/features/site/tracking-and-seo/permalinks/:permalink_id",
+      resetNamespace: true,
+    });
+    this.route("adminUserFieldNew", {
+      path: "/features/members/user-fields/user-fields/new",
+      resetNamespace: true,
+    });
+    this.route("adminUserFieldEdit", {
+      path: "/features/members/user-fields/user-fields/:id/edit",
+      resetNamespace: true,
+    });
+    this.route("adminSiteTextEdit", {
+      path: "/features/site/localization/site-texts/:id",
+      resetNamespace: true,
+    });
+    this.route("adminEmailTemplateEdit", {
+      path: "/features/site/email-settings/templates/:id",
+      resetNamespace: true,
+    });
+    this.route("adminColorPalette", {
+      path: "/features/appearance/branding/color-palettes/:palette_id",
+      resetNamespace: true,
+    });
+    this.route("adminEmojiNew", {
+      path: "/features/community/emoji-and-reactions/emoji/new",
+      resetNamespace: true,
+    });
+    this.route("adminEmojiImport", {
+      path: "/features/community/emoji-and-reactions/emoji/import",
+      resetNamespace: true,
+    });
+    this.route("adminFormTemplateNew", {
+      path: "/features/community/composer/form-templates/new",
+      resetNamespace: true,
+    });
+    this.route("adminFormTemplateEdit", {
+      path: "/features/community/composer/form-templates/:id",
+      resetNamespace: true,
+    });
+    this.route("adminFormTemplateTranslations", {
+      path: "/features/community/composer/form-templates/:id/translations",
+      resetNamespace: true,
+    });
+    this.route(
+      "adminUser",
+      {
+        path: "/features/members/users/all-users/:user_id/:username",
+        resetNamespace: true,
+      },
+      function () {
+        this.route("badges");
+        this.route("tl3Requirements", { path: "/tl3_requirements" });
+      }
+    );
 
     this.route(
       "adminUsers",
       { path: "/users", resetNamespace: true },
       function () {
         this.route("settings");
-        this.route(
-          "adminUser",
-          { path: "/:user_id/:username", resetNamespace: true },
-          function () {
-            this.route("badges");
-            this.route("tl3Requirements", { path: "/tl3_requirements" });
-          }
-        );
 
         this.route(
           "adminUsersList",
@@ -219,8 +321,6 @@ export default function () {
       { path: "/badges", resetNamespace: true },
       function () {
         this.route("settings");
-        this.route("award", { path: "/award/:badge_id" });
-        this.route("show", { path: "/:badge_id" });
       }
     );
 
@@ -238,8 +338,6 @@ export default function () {
       function () {
         this.route("flags", function () {
           this.route("index", { path: "/" });
-          this.route("new");
-          this.route("edit", { path: "/:flag_id" });
           this.route("settings");
         });
 
@@ -360,18 +458,14 @@ export default function () {
           "adminPermalinks",
           { path: "/permalinks", resetNamespace: true },
           function () {
-            this.route("new");
             this.route("index", { path: "/" });
             this.route("settings");
-            this.route("edit", { path: "/:permalink_id" });
           }
         );
         this.route(
           "adminUserFields",
           { path: "/user-fields", resetNamespace: true },
           function () {
-            this.route("new");
-            this.route("edit", { path: "/:id/edit" });
             this.route("index", { path: "/" });
           }
         );
@@ -379,8 +473,6 @@ export default function () {
           "adminEmojis",
           { path: "/emoji", resetNamespace: true },
           function () {
-            this.route("new");
-            this.route("import");
             this.route("index", { path: "/" });
             this.route("settings");
           }
@@ -392,15 +484,10 @@ export default function () {
           this.route("index", { path: "/" });
           this.route("access", function () {
             this.route("index", { path: "/" });
-            this.route("new");
-            this.route("edit", { path: "/:group_id/edit" });
           });
           this.route("capabilities");
           this.route("clients", function () {
             this.route("index", { path: "/" });
-            this.route("new");
-            this.route("edit", { path: "/:id/edit" });
-            this.route("show", { path: "/:id" });
           });
           this.route("authorizations");
           this.route("activity");
@@ -434,9 +521,7 @@ export default function () {
             path: "/colors",
           },
           function () {
-            this.route("show", {
-              path: "/:palette_id",
-            });
+            this.route("index", { path: "/" });
           }
         );
       }
@@ -449,6 +534,28 @@ export default function () {
         this.route("index", { path: "/" });
         this.route("show", { path: "/:plugin_id" }, function () {
           this.route("settings");
+        });
+      }
+    );
+
+    this.route("adminDashboard", { path: "/dashboard", resetNamespace: true });
+    this.route("adminHistory", { path: "/history", resetNamespace: true });
+    this.route("adminAllSettings", {
+      path: "/all-settings",
+      resetNamespace: true,
+    });
+    this.route("adminRecentChanges", {
+      path: "/recent-changes",
+      resetNamespace: true,
+    });
+
+    this.route(
+      "adminFeatures",
+      { path: "/features", resetNamespace: true },
+      function () {
+        this.route("section", { path: "/:section_id" });
+        this.route("item", { path: "/:section_id/:item_id" }, function () {
+          this.route("tab", { path: "/:tab_id" });
         });
       }
     );
@@ -475,6 +582,11 @@ export default function () {
     );
 
     this.route("adminMenu", { path: "/menu", resetNamespace: true });
+
+    this.route("adminRetired", {
+      path: "/*retired_path",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {

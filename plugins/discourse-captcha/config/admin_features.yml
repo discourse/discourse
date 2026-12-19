@@ -1,0 +1,24 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+tabs:
+- section: site
+  item: security
+  after: settings
+  tab:
+    id: captcha
+    toggle_setting: discourse_captcha_enabled
+- section: site
+  item: security
+  after: captcha
+  tab:
+    id: captcha-test
+    route: adminPlugins.show.discourse-captcha-test
+    route_models:
+    - discourse-captcha
+    plugin: discourse-captcha
+redirects:
+- from: /admin/features/login-and-security/security/captcha
+  to: /admin/features/site/security/captcha
+- from: /admin/features/login-and-security/security/captcha-test
+  to: /admin/features/site/security/captcha-test

@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import SiteSetting from "discourse/admin/models/site-setting";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -202,47 +203,20 @@ export default class AdminWelcomeBannerForm extends Component {
     let siteTextsChanged = false;
 
     try {
-      if (
-        data.welcomeBannerImage !== this.originalFormData.welcomeBannerImage
-      ) {
-        await ajax("/admin/site_settings/welcome_banner_image", {
-          type: "PUT",
-          data: { welcome_banner_image: data.welcomeBannerImage || "" },
-        });
+      const settings = {};
+      const settingFields = {
+        welcome_banner_image: "welcomeBannerImage",
+        welcome_banner_text_color: "welcomeBannerTextColor",
+        welcome_banner_location: "welcomeBannerLocation",
+        welcome_banner_page_visibility: "welcomeBannerPageVisibility",
+      };
+      for (const [setting, field] of Object.entries(settingFields)) {
+        if (data[field] !== this.originalFormData[field]) {
+          settings[setting] = { value: data[field] || "" };
+        }
       }
-
-      if (
-        data.welcomeBannerTextColor !==
-        this.originalFormData.welcomeBannerTextColor
-      ) {
-        await ajax("/admin/site_settings/welcome_banner_text_color", {
-          type: "PUT",
-          data: {
-            welcome_banner_text_color: data.welcomeBannerTextColor || "",
-          },
-        });
-      }
-
-      if (
-        data.welcomeBannerLocation !==
-        this.originalFormData.welcomeBannerLocation
-      ) {
-        await ajax("/admin/site_settings/welcome_banner_location", {
-          type: "PUT",
-          data: { welcome_banner_location: data.welcomeBannerLocation },
-        });
-      }
-
-      if (
-        data.welcomeBannerPageVisibility !==
-        this.originalFormData.welcomeBannerPageVisibility
-      ) {
-        await ajax("/admin/site_settings/welcome_banner_page_visibility", {
-          type: "PUT",
-          data: {
-            welcome_banner_page_visibility: data.welcomeBannerPageVisibility,
-          },
-        });
+      if (Object.keys(settings).length > 0) {
+        await SiteSetting.bulkUpdate(settings);
       }
 
       const locale = this.locale;
@@ -288,50 +262,41 @@ export default class AdminWelcomeBannerForm extends Component {
           this.originalFormData.searchPlaceholder,
       };
 
+      // One request for every changed text, all or nothing; a blank value
+      // reverts the text to its default.
+      const changedTexts = {};
       for (const text of siteTextUpdates) {
-        const originalValue = originalTextValues[text.id] || "";
-        const newValue = text.value || "";
-
-        if (newValue !== originalValue) {
-          if (!newValue || newValue.trim() === "") {
-            await ajax(
-              `/admin/customize/site_texts/${text.id}?locale=${locale}`,
-              {
-                type: "DELETE",
-              }
-            );
-          } else {
-            await ajax(
-              `/admin/customize/site_texts/${text.id}?locale=${locale}`,
-              {
-                type: "PUT",
-                data: {
-                  site_text: {
-                    value: newValue,
-                    locale,
-                  },
-                },
-              }
-            );
-          }
-          siteTextsChanged = true;
+        const value = text.value?.trim() ? text.value : "";
+        if (value !== (originalTextValues[text.id] || "")) {
+          changedTexts[text.id] = value;
         }
       }
+      if (Object.keys(changedTexts).length > 0) {
+        await ajax("/admin/customize/site_texts/bulk.json", {
+          type: "PUT",
+          data: { locale, site_texts: changedTexts },
+        });
+        siteTextsChanged = true;
+      }
 
-      await Promise.allSettled(
-        this.allThemes.map((theme) => {
-          const shouldBeEnabled = data.enabledThemes.some(
-            (t) => t.id === theme.id
-          );
-
-          return ajax(`/admin/themes/${theme.id}/site-setting`, {
-            type: "PUT",
-            data: {
-              name: "enable_welcome_banner",
-              value: shouldBeEnabled,
-            },
-          });
-        })
+      const wasEnabled = new Set(
+        this.originalFormData.enabledThemes.map((theme) => theme.id)
+      );
+      const isEnabled = new Set(data.enabledThemes.map((theme) => theme.id));
+      await Promise.all(
+        this.allThemes
+          .filter(
+            (theme) => wasEnabled.has(theme.id) !== isEnabled.has(theme.id)
+          )
+          .map((theme) =>
+            ajax(`/admin/themes/${theme.id}/site-setting`, {
+              type: "PUT",
+              data: {
+                name: "enable_welcome_banner",
+                value: isEnabled.has(theme.id),
+              },
+            })
+          )
       );
 
       this.originalFormData = { ...data };

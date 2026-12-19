@@ -104,25 +104,22 @@ acceptance("Admin - MCP", function (needs) {
     server.get("/admin/config/site_settings.json", () =>
       helper.response({ site_settings: [] })
     );
-    server.get("/admin/mcp/overview.json", () =>
+    server.get("/admin/feature-summaries/mcp-server.json", () =>
       helper.response({
-        enabled: false,
-        endpoint: "https://forum.example.com/mcp",
-        protocol_version: "2026-07-28",
-        server_version: "test",
-        status: "disabled",
-        catalog: { tools: 0, resources: 0, prompts: 0, schema_bytes: 0 },
-        metrics: {
-          approved_oauth_clients: 0,
-          authorizations: 0,
-          tokens: 0,
-          errors: 0,
-        },
-        setup_checklist: [
+        status: { state: "off", label: "Turned off" },
+        facts: [
+          { label: "Server endpoint", value: "https://forum.example.com/mcp" },
+        ],
+        numbers: [
+          {
+            heading: "Current usage",
+            items: [{ label: "Approved OAuth clients", value: 0 }],
+          },
+        ],
+        checklist: [
           { label: "Enable server", complete: setupComplete },
           { label: "Register client", complete: true },
         ],
-        warnings: [],
       })
     );
     const capabilitiesResponse = () =>
@@ -441,31 +438,22 @@ acceptance("Admin - MCP", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/settings",
-      "the settings route renders"
+      "/admin/features/developers/mcp-server/settings",
+      "the settings tab renders"
     );
 
-    await click(".admin-mcp-tabs__overview a");
+    await click(".admin-feature-item__tab[data-tab-id='overview'] a");
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp",
-      "the overview route is entered"
+      "/admin/features/developers/mcp-server/overview",
+      "the overview tab is entered"
     );
     assert
-      .dom("h2")
-      .hasText(
-        i18n("admin.config.mcp.overview.title"),
-        "the overview content renders"
-      );
+      .dom(".admin-feature-overview__numbers")
+      .includesText("Approved OAuth clients", "the overview renders");
     assert
-      .dom(".admin-mcp__usage")
-      .includesText(
-        i18n("admin.config.mcp.overview.approved_oauth_clients"),
-        "the overview names approved OAuth clients"
-      );
-    assert
-      .dom(".admin-mcp__setup")
+      .dom(".admin-feature-overview__setup")
       .doesNotExist("the completed setup checklist is hidden");
   });
 
@@ -475,7 +463,7 @@ acceptance("Admin - MCP", function (needs) {
     await visit("/admin/config/mcp");
 
     assert
-      .dom(".admin-mcp__setup")
+      .dom(".admin-feature-overview__setup")
       .exists("the incomplete setup checklist is visible");
   });
 
@@ -484,11 +472,11 @@ acceptance("Admin - MCP", function (needs) {
       ...editableClient.redirect_uris,
       "https://client.example.com/callback/one,two",
     ];
-    await visit("/admin/config/mcp/clients/8");
+    await visit("/admin/features/developers/mcp-server/oauth-clients/8");
     await click(".admin-mcp__edit-client");
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/clients/8/edit",
+      "/admin/features/developers/mcp-server/oauth-clients/8/edit",
       "editing has its own URL"
     );
     assert
@@ -510,7 +498,7 @@ acceptance("Admin - MCP", function (needs) {
     await form(".admin-mcp__edit-client-form").submit();
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/clients/8",
+      "/admin/features/developers/mcp-server/oauth-clients/8",
       "saving returns to client details"
     );
 
@@ -539,7 +527,7 @@ acceptance("Admin - MCP", function (needs) {
     await click(".dialog-footer .btn-primary");
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/clients/8",
+      "/admin/features/developers/mcp-server/oauth-clients/8",
       "cancel returns to client details"
     );
     assert.strictEqual(
@@ -552,7 +540,7 @@ acceptance("Admin - MCP", function (needs) {
   test("a name-only edit preserves redirects refreshed while the editor is open", async function (assert) {
     editableClient.registration_type = "cimd";
     editableClient.admin_managed = false;
-    await visit("/admin/config/mcp/clients/8/edit");
+    await visit("/admin/features/developers/mcp-server/oauth-clients/8/edit");
     editableClient.redirect_uris = ["https://client.example.com/refreshed"];
 
     const clientForm = form(".admin-mcp__edit-client-form");
@@ -579,7 +567,7 @@ acceptance("Admin - MCP", function (needs) {
   });
 
   test("a rejected client edit still warns before discarding changes", async function (assert) {
-    await visit("/admin/config/mcp/clients/8/edit");
+    await visit("/admin/features/developers/mcp-server/oauth-clients/8/edit");
     const clientForm = form(".admin-mcp__edit-client-form");
     await clientForm.field("name").fillIn("Unsaved name");
     await clientForm.field("redirect_uris").fillIn(invalidRedirectUri);
@@ -594,13 +582,13 @@ acceptance("Admin - MCP", function (needs) {
       .exists("discarding the rejected changes requires confirmation");
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/clients/8/edit",
+      "/admin/features/developers/mcp-server/oauth-clients/8/edit",
       "the editor stays open"
     );
   });
 
   test("loads the OAuth client editor directly", async function (assert) {
-    await visit("/admin/config/mcp/clients/8/edit");
+    await visit("/admin/features/developers/mcp-server/oauth-clients/8/edit");
     assert
       .dom(".admin-mcp__edit-client-form")
       .exists("the edit form loads directly");
@@ -620,7 +608,7 @@ acceptance("Admin - MCP", function (needs) {
       "https://client.example.com/callback/one,two",
       "https://client.example.com/callback?audience=one,two",
     ];
-    await visit("/admin/config/mcp/clients/new");
+    await visit("/admin/features/developers/mcp-server/oauth-clients/new");
     await click('[data-client-preset-id="custom"] button');
     const clientForm = form(".admin-mcp__client-form form");
     await clientForm.field("name").fillIn("Comma client");
@@ -644,13 +632,16 @@ acceptance("Admin - MCP", function (needs) {
     const redirectUri = "https://client.example.com/new";
     editableClient.registration_type = "cimd";
     editableClient.admin_managed = false;
-    await visit("/admin/config/mcp/clients/8");
+    await visit("/admin/features/developers/mcp-server/oauth-clients/8");
     await click(".admin-mcp__edit-client");
     assert.dom(".admin-mcp__edit-client-form").exists();
     const clientForm = form(".admin-mcp__edit-client-form");
     await clientForm.field("redirect_uris").fillIn(redirectUri);
     await clientForm.submit();
-    assert.strictEqual(currentURL(), "/admin/config/mcp/clients/8");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/developers/mcp-server/oauth-clients/8"
+    );
     assert
       .dom(".admin-mcp__uri-list")
       .includesText("https://client.example.com/new");
@@ -660,7 +651,7 @@ acceptance("Admin - MCP", function (needs) {
     editableClient.registration_type = "dcr";
     editableClient.admin_managed = false;
 
-    await visit("/admin/config/mcp/clients/8");
+    await visit("/admin/features/developers/mcp-server/oauth-clients/8");
 
     assert
       .dom(".admin-mcp__detail-list")
@@ -680,7 +671,7 @@ acceptance("Admin - MCP", function (needs) {
   });
 
   test("prefills known OAuth client applications", async function (assert) {
-    await visit("/admin/config/mcp/clients/new");
+    await visit("/admin/features/developers/mcp-server/oauth-clients/new");
 
     assert
       .dom(".admin-mcp__client-presets")
@@ -788,7 +779,7 @@ acceptance("Admin - MCP", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/access/new",
+      "/admin/features/developers/mcp-server/access/new",
       "the add action opens a dedicated route"
     );
     assert
@@ -810,15 +801,9 @@ acceptance("Admin - MCP", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/access",
+      "/admin/features/developers/mcp-server/access",
       "the access route loads directly"
     );
-    assert
-      .dom(".admin-mcp-tabs__access")
-      .hasText(
-        i18n("admin.config.mcp.tabs.access"),
-        "the access tab is selected"
-      );
     assert
       .dom(".admin-mcp__access-section > .d-page-subheader h2")
       .hasText(
@@ -829,7 +814,7 @@ acceptance("Admin - MCP", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/access/42/edit",
+      "/admin/features/developers/mcp-server/access/42/edit",
       "the edit action opens a dedicated route"
     );
 
@@ -944,12 +929,6 @@ acceptance("Admin - MCP", function (needs) {
     await visit("/admin/config/mcp/authorizations");
 
     assert
-      .dom(".admin-mcp-tabs__authorizations")
-      .hasText(
-        i18n("admin.config.mcp.tabs.authorizations"),
-        "the tab names the OAuth records"
-      );
-    assert
       .dom(".admin-mcp h2")
       .hasText(
         i18n("admin.config.mcp.authorizations.title"),
@@ -1062,7 +1041,7 @@ acceptance("Admin - MCP", function (needs) {
     try {
       await visit("/admin/config/mcp/clients");
       await observations
-        .find(({ element }) => element.closest(".admin-mcp__load-more"))
+        .findLast(({ element }) => element.closest(".admin-mcp__load-more"))
         .trigger();
       await waitUntil(() =>
         clientRequests.some((request) => request.cursor === "7")
@@ -1204,7 +1183,7 @@ acceptance("Admin - MCP", function (needs) {
         .exists("automatic loading is enabled while a cursor is present");
 
       await observations
-        .find(({ element }) => element.closest(".admin-mcp__load-more"))
+        .findLast(({ element }) => element.closest(".admin-mcp__load-more"))
         .trigger();
 
       await waitUntil(() =>
@@ -1334,12 +1313,6 @@ acceptance("Admin - MCP", function (needs) {
   test("groups primitives by scope, provider, and type", async function (assert) {
     await visit("/admin/config/mcp/capabilities");
 
-    assert
-      .dom(".admin-mcp-tabs__capabilities")
-      .hasText(
-        i18n("admin.config.mcp.tabs.capabilities"),
-        "the capabilities tab uses the MCP term"
-      );
     assert
       .dom(".admin-mcp h2")
       .hasText(
@@ -1515,11 +1488,11 @@ acceptance("Admin - MCP", function (needs) {
         "the save action stops floating after the change is undone"
       );
 
-    await click(".admin-mcp-tabs__access a");
+    await click('a[href="/admin/features/developers/mcp-server/access"]');
 
     assert.strictEqual(
       currentURL(),
-      "/admin/config/mcp/access",
+      "/admin/features/developers/mcp-server/access",
       "restoring the saved value allows navigation without a dirty-form warning"
     );
   });

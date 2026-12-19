@@ -16,9 +16,7 @@ import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
-import { withoutPrefix } from "discourse/lib/get-url";
 import { applyValueTransformer } from "discourse/lib/transformer";
-import DiscourseURL, { applyQueryParams } from "discourse/lib/url";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
@@ -137,22 +135,13 @@ export default class AdminBotForm extends Component {
     }
   }
 
+  // Newest-first Bots, in People › Users › All users (by URL, so no
+  // filters stick from an earlier visit to the tab).
   @action
-  async showBots() {
-    const botsUrl = applyQueryParams(
-      this.router.urlFor("adminUsersList.show", "bots"),
-      {
-        filter: null,
-        username: null,
-        order: "created",
-        asc: null,
-        account_type: null,
-        activation: null,
-      }
+  showBots() {
+    this.router.transitionTo(
+      "/admin/features/members/users/all-users?list=bots&order=created"
     );
-    await this.router.transitionTo(withoutPrefix(botsUrl));
-    // The list manages sorting outside Ember's query-param registry.
-    DiscourseURL.replaceState(botsUrl);
   }
 
   <template>

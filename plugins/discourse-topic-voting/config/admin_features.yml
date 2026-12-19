@@ -1,0 +1,19 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: spaces
+  after: boards
+  item:
+    id: topic-voting
+    icon: check-to-slot
+    current_href: /admin/plugins/discourse-topic-voting
+    plugin: discourse-topic-voting
+    toggle_setting: topic_voting_enabled
+  tabs:
+  - id: settings
+redirects:
+- from: /admin/features/organize-and-publish/topic-voting
+  to: /admin/features/spaces/topic-voting
+- from: /admin/features/organize-and-publish/topic-voting/settings
+  to: /admin/features/spaces/topic-voting/settings

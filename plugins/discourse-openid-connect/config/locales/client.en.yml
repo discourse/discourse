@@ -1,6 +1,15 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          tabs:
+            single_sign_on:
+              openid_connect:
+                name: OpenID Connect
+                description: Use your own OpenID Connect provider for single sign-on.
+      # END admin IA registry strings
       site_settings:
         categories:
           discourse_openid_connect: "Discourse OpenID Connect"

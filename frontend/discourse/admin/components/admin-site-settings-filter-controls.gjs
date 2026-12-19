@@ -4,23 +4,12 @@ import { Input } from "@ember/component";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
-import { service } from "@ember/service";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
 export default class AdminSiteSettingsFilterControls extends Component {
-  @service capabilities;
-
   @tracked filter = this.args.initialFilter || "";
   @tracked onlyOverridden = false;
-
-  /** @type {HTMLElement | null} */
-  menuTrigger = null;
-
-  @action
-  registerMenuTrigger(element) {
-    this.menuTrigger = element;
-  }
 
   @action
   clearFilter() {
@@ -57,11 +46,6 @@ export default class AdminSiteSettingsFilterControls extends Component {
     this.onChangeFilter();
   }
 
-  @action
-  toggleMenu() {
-    this.args.onToggleMenu(this.menuTrigger);
-  }
-
   <template>
     <div
       class="admin-controls admin-site-settings-filter-controls"
@@ -70,14 +54,6 @@ export default class AdminSiteSettingsFilterControls extends Component {
     >
       <div class="controls">
         <div class="inline-form">
-          {{#if (and @showMenu (not this.capabilities.viewport.sm))}}
-            <DButton
-              class="btn-default menu-toggle"
-              @action={{this.toggleMenu}}
-              @icon="bars"
-              {{didInsert this.registerMenuTrigger}}
-            />
-          {{/if}}
           <input
             autocomplete="off"
             class="no-blur admin-site-settings-filter-controls__input"

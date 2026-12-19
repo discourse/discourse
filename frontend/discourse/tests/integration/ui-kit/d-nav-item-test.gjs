@@ -65,6 +65,24 @@ module("Integration | ui-kit | DNavItem", function (hooks) {
     assert.dom("li a").hasAttribute("href", "/latest");
   });
 
+  test("links to @route with all its @models", async function (assert) {
+    const isActive = sinon.stub(this.router, "isActive").returns(true);
+
+    await render(
+      <template>
+        <DNavItem
+          @label="test_nav_item.label"
+          @models={{array "1" "basic"}}
+          @route="badges.show"
+        />
+      </template>
+    );
+
+    assert.dom("li").hasClass("active");
+    assert.dom("li a").hasAttribute("href", "/badges/1/basic");
+    assert.true(isActive.calledWith("badges.show", "1", "basic"));
+  });
+
   test("@currentWhen decides whether the item is active", async function (assert) {
     await render(
       <template>
@@ -126,6 +144,24 @@ module("Integration | ui-kit | DNavItem", function (hooks) {
     assert
       .dom("li.hot a")
       .hasAttribute("href", "/c/hot", "the link passes @routeParam");
+  });
+
+  test("a path item is active only when told", async function (assert) {
+    await render(
+      <template>
+        <DNavItem
+          class="on"
+          @currentWhen={{true}}
+          @label="test_nav_item.label"
+          @path="/a"
+        />
+        <DNavItem class="off" @label="test_nav_item.label" @path="/b" />
+      </template>
+    );
+
+    assert.dom("li.on").hasClass("active");
+    assert.dom("li.on a").hasClass("active");
+    assert.dom("li.off a").doesNotHaveClass("active");
   });
 
   test("links with a full page load when the session needs a refresh", async function (assert) {

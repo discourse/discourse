@@ -35,6 +35,16 @@ acceptance("Admin - Emails", function (needs) {
     assert.dom(".elided pre").hasText("---\n\nThis part should be elided.");
   });
 
+  // parity: email.advanced-test.keeps-input
+  test("keeps the pasted email after leaving the tab", async function (assert) {
+    await visit("/admin/email/advanced-test");
+    await fillIn("textarea.email-body", EMAIL.trim());
+    await visit("/admin");
+    await visit("/admin/features/site/email-settings/advanced-test");
+
+    assert.dom("textarea.email-body").hasValue(EMAIL.trim());
+  });
+
   test("displays received errors when testing emails", async function (assert) {
     pretender.get("/admin/email/server-settings.json", () => {
       return response({});

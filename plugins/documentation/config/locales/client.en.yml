@@ -1,6 +1,18 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            documentation:
+              name: Documentation
+              description: Turn categories into structured docs with their own sidebar and table of contents.
+          tabs:
+            documentation:
+              settings:
+                name: Settings
+      # END admin IA registry strings
       dashboard:
         reports:
           filters:

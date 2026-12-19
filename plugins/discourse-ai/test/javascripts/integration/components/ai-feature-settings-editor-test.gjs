@@ -364,5 +364,61 @@ module(
         .dom('[data-name="ai_sentiment_emotion_agent"]')
         .doesNotExist("re-enabling sentiment leaves emotion off");
     });
+
+    test("in a feature tab, the feature's header names the page", async function (assert) {
+      const controller = this.owner.lookup(
+        "controller:admin-plugins/show/discourse-ai-features/edit"
+      );
+      Object.defineProperty(controller, "inFeature", { value: true });
+      const model = { module_name: "summarization", feature_settings: [] };
+      await render(
+        <template>
+          <FeatureEditor @controller={{controller}} @model={{model}} />
+        </template>
+      );
+
+      assert.dom(".admin-config-area__title").doesNotExist();
+      assert.dom(".back-button").doesNotExist();
+    });
+
+    test("an automation module lists its automations", async function (assert) {
+      const controller = this.owner.lookup(
+        "controller:admin-plugins/show/discourse-ai-features/edit"
+      );
+      controller.model = {
+        id: 11,
+        module_name: "automation_triage",
+        module_enabled: true,
+        features: [{ name: "Triage spam", agents: [], llm_models: [] }],
+      };
+      await render(
+        <template>
+          <FeatureEditor
+            @controller={{controller}}
+            @model={{controller.model}}
+          />
+        </template>
+      );
+
+      assert
+        .dom(".ai-features-module-row__features")
+        .includesText("Triage spam");
+    });
+
+    test("an automation module without Automation says how to get it", async function (assert) {
+      const controller = this.owner.lookup(
+        "controller:admin-plugins/show/discourse-ai-features/edit"
+      );
+      const model = { module_name: "automation_reports", unavailable: true };
+      await render(
+        <template>
+          <FeatureEditor @controller={{controller}} @model={{model}} />
+        </template>
+      );
+
+      assert
+        .dom(".admin-ai-features-edit__unavailable")
+        .hasText(i18n("discourse_ai.features.automation_unavailable"));
+    });
   }
 );

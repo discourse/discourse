@@ -21,7 +21,6 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
-import { clipboardCopy } from "discourse/lib/utilities";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -31,7 +30,6 @@ import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import { i18n } from "discourse-i18n";
 
@@ -209,10 +207,6 @@ export default class AdminMcp extends Component {
     return this.primitiveRecords || this.model.primitives || [];
   }
 
-  get catalog() {
-    return this.model.catalog || {};
-  }
-
   get metrics() {
     return this.activityMetrics || this.model.metrics || {};
   }
@@ -234,18 +228,6 @@ export default class AdminMcp extends Component {
 
   get hasP95Latency() {
     return Number.isFinite(this.metrics.p95_latency_ms);
-  }
-
-  get setupChecklist() {
-    return this.model.setup_checklist || [];
-  }
-
-  get showSetupChecklist() {
-    return this.setupChecklist.some((item) => !item.complete);
-  }
-
-  get warnings() {
-    return this.model.warnings || [];
   }
 
   get client() {
@@ -711,16 +693,6 @@ export default class AdminMcp extends Component {
   }
 
   @action
-  copyEndpoint() {
-    if (clipboardCopy(this.model.endpoint)) {
-      this.toasts.success({
-        duration: "short",
-        data: { message: i18n("admin.config.mcp.endpoint_copied") },
-      });
-    }
-  }
-
-  @action
   async createClient(data) {
     this.saving = true;
     try {
@@ -738,10 +710,7 @@ export default class AdminMcp extends Component {
         duration: "short",
         data: { message: i18n("admin.config.mcp.clients.created") },
       });
-      this.router.transitionTo(
-        "adminConfig.mcp.clients.show",
-        result.client.id
-      );
+      this.router.transitionTo("adminMcpClient", result.client.id);
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -751,7 +720,7 @@ export default class AdminMcp extends Component {
 
   @action
   cancelClientEdit() {
-    this.router.transitionTo("adminConfig.mcp.clients.show", this.client.id);
+    this.router.transitionTo("adminMcpClient", this.client.id);
   }
 
   @action
@@ -781,7 +750,7 @@ export default class AdminMcp extends Component {
         });
       }
       this.#clientFormApi.commit();
-      this.router.transitionTo("adminConfig.mcp.clients.show", this.client.id);
+      this.router.transitionTo("adminMcpClient", this.client.id);
       this.toasts.success({
         duration: "short",
         data: { message: i18n("admin.config.mcp.clients.updated") },
@@ -1081,109 +1050,7 @@ export default class AdminMcp extends Component {
   }
 
   <template>
-    {{#if (eq @section "overview")}}
-      <DPageSubheader
-        @descriptionLabel={{i18n "admin.config.mcp.overview.description"}}
-        @titleLabel={{i18n "admin.config.mcp.overview.title"}}
-      />
-      <div class="admin-mcp__overview-grid">
-        <AdminConfigAreaCard
-          class="admin-mcp__endpoint-card"
-          @heading="admin.config.mcp.overview.endpoint_title"
-        >
-          <:content>
-            <div class="admin-mcp__endpoint">
-              <code>{{@model.endpoint}}</code>
-              <DButton
-                class="btn-transparent"
-                @action={{this.copyEndpoint}}
-                @icon="copy"
-                @title="admin.config.mcp.copy_endpoint"
-              />
-            </div>
-            <dl class="admin-mcp__summary-list">
-              <div><dt>{{i18n "admin.config.mcp.overview.protocol"}}</dt><dd
-                >{{@model.protocol_version}}</dd></div>
-              <div><dt>{{i18n
-                    "admin.config.mcp.overview.server_version"
-                  }}</dt><dd>{{@model.server_version}}</dd></div>
-              <div><dt>{{i18n "admin.config.mcp.overview.status"}}</dt><dd
-                >{{mcpValue "server_status" @model.status}}</dd></div>
-            </dl>
-          </:content>
-        </AdminConfigAreaCard>
-
-        <AdminConfigAreaCard @heading="admin.config.mcp.overview.catalog_title">
-          <:content>
-            <dl class="admin-mcp__metric-grid">
-              <div><dt>{{i18n "admin.config.mcp.overview.tools"}}</dt><dd
-                >{{this.catalog.tools}}</dd></div>
-              <div><dt>{{i18n "admin.config.mcp.overview.resources"}}</dt><dd
-                >{{this.catalog.resources}}</dd></div>
-              <div><dt>{{i18n "admin.config.mcp.overview.prompts"}}</dt><dd
-                >{{this.catalog.prompts}}</dd></div>
-              <div><dt>{{i18n "admin.config.mcp.overview.schema_size"}}</dt><dd
-                >{{i18n
-                    "admin.config.mcp.overview.schema_size_value"
-                    bytes=this.catalog.schema_bytes
-                  }}</dd></div>
-            </dl>
-          </:content>
-        </AdminConfigAreaCard>
-
-        <AdminConfigAreaCard
-          class="admin-mcp__usage"
-          @heading="admin.config.mcp.overview.activity_title"
-        >
-          <:content>
-            <dl class="admin-mcp__metric-grid">
-              <div><dt>{{i18n
-                    "admin.config.mcp.overview.approved_oauth_clients"
-                  }}</dt><dd>{{this.metrics.approved_oauth_clients}}</dd></div>
-              <div><dt>{{i18n
-                    "admin.config.mcp.overview.authorizations"
-                  }}</dt><dd>{{this.metrics.authorizations}}</dd></div>
-              <div><dt>{{i18n "admin.config.mcp.overview.tokens"}}</dt><dd
-                >{{this.metrics.tokens}}</dd></div>
-              <div><dt>{{i18n "admin.config.mcp.overview.errors"}}</dt><dd
-                >{{this.metrics.errors}}</dd></div>
-            </dl>
-          </:content>
-        </AdminConfigAreaCard>
-
-        {{#if this.showSetupChecklist}}
-          <AdminConfigAreaCard
-            class="admin-mcp__setup"
-            @heading="admin.config.mcp.overview.setup_title"
-          >
-            <:content>
-              <ol class="admin-mcp__checklist">
-                {{#each this.setupChecklist as |item|}}
-                  <li class={{if item.complete "is-complete"}}>
-                    {{dIcon (if item.complete "circle-check" "circle")}}
-                    <span>{{item.label}}</span>
-                  </li>
-                {{/each}}
-              </ol>
-            </:content>
-          </AdminConfigAreaCard>
-        {{/if}}
-      </div>
-
-      {{#if this.warnings.length}}
-        <section
-          aria-labelledby="mcp-warnings-title"
-          class="admin-mcp__warnings"
-        >
-          <h2 id="mcp-warnings-title">{{i18n
-              "admin.config.mcp.overview.warnings_title"
-            }}</h2>
-          <ul>
-            {{#each this.warnings as |warning|}}<li>{{warning}}</li>{{/each}}
-          </ul>
-        </section>
-      {{/if}}
-    {{else if (eq @section "access")}}
+    {{#if (eq @section "access")}}
       <section class="admin-mcp__access-section">
         <DPageSubheader
           @descriptionLabel={{i18n "admin.config.mcp.access.description"}}
@@ -1192,7 +1059,7 @@ export default class AdminMcp extends Component {
           <:actions as |actions|>
             <actions.Primary
               @label="admin.config.mcp.access.add"
-              @route="adminConfig.mcp.access.new"
+              @route="adminMcpAccessNew"
             />
           </:actions>
         </DPageSubheader>
@@ -1244,7 +1111,7 @@ export default class AdminMcp extends Component {
                     class="btn-small admin-mcp__edit-access-rule"
                     @icon="pencil"
                     @label="admin.config.mcp.access.edit"
-                    @route="adminConfig.mcp.access.edit"
+                    @route="adminMcpAccessEdit"
                     @routeModels={{array rule.group_id}}
                   />
                 </td>
@@ -1618,7 +1485,7 @@ export default class AdminMcp extends Component {
         <:actions as |actions|>
           <actions.Primary
             @label="admin.config.mcp.clients.add"
-            @route="adminConfig.mcp.clients.new"
+            @route="adminMcpClientNew"
           />
         </:actions>
       </DPageSubheader>
@@ -1669,7 +1536,7 @@ export default class AdminMcp extends Component {
                   <td class="d-table__cell --overview"><LinkTo
                       class="d-table__overview-link"
                       @model={{client.id}}
-                      @route="adminConfig.mcp.clients.show"
+                      @route="adminMcpClient"
                     ><span
                         class="d-table__overview-name"
                       >{{client.name}}</span><small
@@ -1728,7 +1595,7 @@ export default class AdminMcp extends Component {
       {{else}}
         <AdminConfigAreaEmptyList
           @ctaLabel="admin.config.mcp.clients.add"
-          @ctaRoute="adminConfig.mcp.clients.new"
+          @ctaRoute="adminMcpClientNew"
           @emptyLabel="admin.config.mcp.clients.empty"
         />
       {{/if}}
@@ -1828,10 +1695,7 @@ export default class AdminMcp extends Component {
         </section>
       {{/if}}
     {{else if (eq @section "client-edit")}}
-      <BackButton
-        @model={{this.client.id}}
-        @route="adminConfig.mcp.clients.show"
-      />
+      <BackButton @model={{this.client.id}} @route="adminMcpClient" />
       <AdminConfigAreaCard @heading="admin.config.mcp.clients.edit">
         <:content>
           <p>{{i18n this.clientManagementDescription}}</p>
@@ -1887,7 +1751,7 @@ export default class AdminMcp extends Component {
           <actions.Default
             class="admin-mcp__edit-client"
             @label="admin.config.mcp.clients.edit"
-            @route="adminConfig.mcp.clients.edit"
+            @route="adminMcpClientEdit"
             @routeModels={{array this.client.id}}
           />
           <actions.Default

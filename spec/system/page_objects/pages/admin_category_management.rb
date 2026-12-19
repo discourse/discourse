@@ -6,11 +6,11 @@ module PageObjects
       ROW_SELECTOR = ".admin-category-management-list__table .d-table__row"
 
       def visit_all
-        page.visit("/admin/config/category-management/all")
+        page.visit("/admin/features/spaces/discussion/categories")
       end
 
       def visit_support
-        page.visit("/admin/config/category-management/support")
+        page.visit("/admin/features/spaces/discussion/categories?type=support")
       end
 
       def filter_controls

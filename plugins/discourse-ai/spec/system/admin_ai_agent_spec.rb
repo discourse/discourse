@@ -31,6 +31,14 @@ RSpec.describe "Admin AI agent configuration" do
     expect(form).to have_no_field_with_name("tools")
   end
 
+  it "shows the feature's breadcrumbs on an agent's page" do
+    agent_editor_page.visit_edit(Fabricate(:ai_agent))
+
+    expect(all(".admin-detail-page__breadcrumbs .d-breadcrumbs__item").map(&:text)).to eq(
+      %w[Admin AI Bot Agents],
+    )
+  end
+
   it "lets admins require uploaded document search on every reply" do
     agent = Fabricate(:ai_agent)
     agent_editor_page.visit_edit(agent)
@@ -286,9 +294,14 @@ RSpec.describe "Admin AI agent configuration" do
   it "can navigate the AI plugin with breadcrumbs" do
     visit "/admin/plugins/discourse-ai/ai-agents"
     expect(page).to have_css(".d-breadcrumbs")
-    expect(page).to have_css(".d-breadcrumbs__item", count: 4)
-    find(".d-breadcrumbs__item", text: I18n.t("admin_js.admin.plugins.title")).click
-    expect(page).to have_current_path("/admin/plugins")
+    # The tab's own page: the trail ends with its feature.
+    expect(page).to have_css(".d-breadcrumbs__item", count: 3)
+    find(
+      ".d-breadcrumbs__item",
+      text: I18n.t("admin_js.admin.new_navigation.registry.sections.ai.name"),
+      exact_text: true,
+    ).click
+    expect(page).to have_current_path("/admin/features/ai")
   end
 
   it "redirects legacy ai-personas routes to ai-agents" do

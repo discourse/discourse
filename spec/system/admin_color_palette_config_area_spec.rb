@@ -135,7 +135,9 @@ describe "Admin Color Palette Config Area Page" do
 
     config_area.duplicate_button.click
 
-    expect(page).to have_current_path("/admin/config/colors/#{max_id + 1}")
+    expect(page).to have_current_path(
+      "/admin/features/appearance/branding/color-palettes/#{max_id + 1}",
+    )
     expect(config_area).to have_no_unsaved_changes_indicator
     expect(config_area.name_heading.text).to eq(
       I18n.t("admin_js.admin.config_areas.color_palettes.copy_of", name: color_scheme.name),
@@ -153,7 +155,7 @@ describe "Admin Color Palette Config Area Page" do
 
     dialog.click_danger
 
-    expect(page).to have_current_path("/admin/config/colors")
+    expect(page).to have_current_path("/admin/features/appearance/branding/color-palettes")
 
     expect(ColorScheme.exists?(color_scheme.id)).to eq(false)
   end

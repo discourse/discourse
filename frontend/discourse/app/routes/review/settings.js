@@ -1,11 +1,14 @@
+import { service } from "@ember/service";
 import DiscourseRoute from "discourse/routes/discourse";
 
-export default class ReviewSettings extends DiscourseRoute {
-  model() {
-    return this.store.find("reviewable-settings");
-  }
+// Review settings live in Moderation › Review › Settings (admins only, like
+// the endpoint behind them).
+export const REVIEW_SETTINGS_TAB = "/admin/features/moderation/review/settings";
 
-  setupController(controller, model) {
-    controller.set("settings", model);
+export default class ReviewSettings extends DiscourseRoute {
+  @service router;
+
+  beforeModel() {
+    this.router.replaceWith(REVIEW_SETTINGS_TAB);
   }
 }

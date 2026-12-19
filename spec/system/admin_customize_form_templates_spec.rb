@@ -38,7 +38,9 @@ describe "Admin Customize Form Templates" do
         form_template_page.visit
         form_template_page.click_view_form_template
         form_template_page.find(".d-modal__footer .btn-primary").click
-        expect(page).to have_current_path("/admin/customize/form-templates/#{form_template.id}")
+        expect(page).to have_current_path(
+          "/admin/features/community/composer/form-templates/#{form_template.id}",
+        )
       end
 
       it "deletes the form template from the delete button" do
@@ -105,7 +107,7 @@ describe "Admin Customize Form Templates" do
       expect(form_template_page).to have_no_preview_modal
 
       form_template_page.click_save_button
-      expect(page).to have_current_path("/admin/customize/form-templates")
+      expect(page).to have_current_path("/admin/features/community/composer/form-templates")
       expect(form_template_page).to have_form_template_table
       expect(form_template_page).to have_form_template(sample_name)
     end
@@ -121,7 +123,7 @@ describe "Admin Customize Form Templates" do
       form_template_page.type_in_template_name(sample_name)
       structure_editor.type_input("- type: input\n  id: name")
       form_template_page.click_save_button
-      expect(page).to have_current_path("/admin/customize/form-templates")
+      expect(page).to have_current_path("/admin/features/community/composer/form-templates")
       expect(form_template_page).to have_form_template_table
       expect(form_template_page).to have_form_template(sample_name)
     end
@@ -298,7 +300,7 @@ describe "Admin Customize Form Templates" do
         ),
       )
       dialog.click_yes
-      expect(page).to have_current_path("/admin/customize/form-templates")
+      expect(page).to have_current_path("/admin/features/community/composer/form-templates")
     end
   end
 end

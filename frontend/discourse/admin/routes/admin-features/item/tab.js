@@ -1,0 +1,117 @@
+import { action } from "@ember/object";
+import { service } from "@ember/service";
+import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
+import { tabSettings } from "discourse/admin/lib/admin-ia-registry";
+import DiscourseRoute from "discourse/routes/discourse";
+
+export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
+  @service router;
+  @service siteSettingChangeTracker;
+
+  queryParams = {
+    account_type: { replace: true },
+    activation: { replace: true },
+    address: { replace: true },
+    asc: { replace: true },
+    changeNamesFilter: { replace: true },
+    created_by_id: { replace: true },
+    created_from: { replace: true },
+    created_through: { replace: true },
+    email_type: { replace: true },
+    enabled: { replace: true },
+    end_date: { replace: true },
+    error: { replace: true },
+    field: { replace: true },
+    filter: { replace: true },
+    filters: { replace: true },
+    from: { replace: true },
+    group: { replace: true },
+    impactRole: { replace: true },
+    last_seen_at: { replace: true },
+    locale: { replace: true },
+    onlySelectedLocale: { replace: true },
+    order: { replace: true },
+    outdated: { replace: true },
+    overridden: { replace: true },
+    period: { replace: true },
+    q: { replace: true },
+    range: { replace: true },
+    reply_key: { replace: true },
+    repoName: { replace: true },
+    repoUrl: { replace: true },
+    scrollTo: { replace: true },
+    searchType: { replace: true },
+    sort: { replace: true },
+    start_date: { replace: true },
+    status: { replace: true },
+    subject: { replace: true },
+    theme_id: { replace: true },
+    to: { replace: true },
+    type: { replace: true },
+    untranslated: { replace: true },
+    user: { replace: true },
+    username: { replace: true },
+    uses_default: { replace: true },
+  };
+
+  model(params) {
+    const { section, item } = this.modelFor("adminFeatures.item") ?? {};
+    const tab = item?.tabs.find((t) => t.id === params.tab_id);
+    if (!tab) {
+      return null;
+    }
+
+    return {
+      key: `${item.id}/${tab.id}`,
+      section,
+      item,
+      tab,
+      settings: tabSettings(item, tab),
+    };
+  }
+
+  // A single-tab feature is one page, named by the feature.
+  titleToken() {
+    const { item, tab } = this.currentModel ?? {};
+    return item?.tabs.length > 1 ? tab.name : null;
+  }
+
+  // API key audit filters come from links elsewhere; they don't stick.
+  resetController(controller, isExiting) {
+    if (isExiting) {
+      controller.setProperties({
+        created_by_id: null,
+        created_from: null,
+        created_through: null,
+        uses_default: null,
+      });
+    }
+  }
+
+  // Leaving a tab with unsaved settings asks first.
+  @action
+  async willTransition(transition) {
+    if (this.siteSettingChangeTracker.hasUnsavedChanges) {
+      transition.abort();
+      if (this.siteSettingChangeTracker.isSaving) {
+        return;
+      }
+
+      await this.siteSettingChangeTracker.confirmTransition();
+
+      transition.retry();
+    }
+  }
+
+  // A tab whose page is elsewhere (a link to its URL, a favorite) opens it.
+  afterModel(model) {
+    if (!model) {
+      this.router.replaceWith("adminFeatures.item.index");
+    } else if (opensElsewhere(model.item, model.tab) && model.tab.route) {
+      this.router.replaceWith(
+        model.tab.route,
+        ...(model.tab.routeModels ?? [])
+      );
+    }
+  }
+}

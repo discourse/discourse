@@ -1,10 +1,3 @@
-import Route from "@ember/routing/route";
-import { service } from "@ember/service";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminBadgesIndexRoute extends Route {
-  @service adminBadges;
-
-  async model() {
-    await this.adminBadges.fetchBadges();
-  }
-}
+export default class AdminBadgesIndexRoute extends FeatureTabRedirectRoute {}

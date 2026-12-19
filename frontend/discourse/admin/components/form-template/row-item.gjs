@@ -21,10 +21,7 @@ export default class FormTemplateRowItem extends Component {
 
   @action
   editTemplate() {
-    this.router.transitionTo(
-      "adminCustomizeFormTemplates.edit",
-      this.args.template.id
-    );
+    this.router.transitionTo("adminFormTemplateEdit", this.args.template.id);
   }
 
   @action

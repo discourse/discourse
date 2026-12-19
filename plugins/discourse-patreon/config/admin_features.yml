@@ -1,0 +1,19 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: integrations
+  after: github
+  item:
+    id: patreon
+    icon: patreon
+    current_href: /admin/plugins/discourse-patreon
+    plugin: discourse-patreon
+    toggle_setting: patreon_enabled
+  tabs:
+  - id: filters
+    route: adminPlugins.show.patreon-filters
+    route_models:
+    - discourse-patreon
+    plugin: discourse-patreon
+  - id: settings

@@ -502,7 +502,7 @@ export default class AiAgentListEditor extends Component {
                               <DButton
                                 class="btn-flat btn-small ai-agent-list__row-item-feature"
                                 @route="adminPlugins.show.discourse-ai-features.edit"
-                                @routeModels={{feature.id}}
+                                @routeModels={{feature.module_name}}
                                 @translatedLabel={{i18n
                                   (concat
                                     "discourse_ai.features."

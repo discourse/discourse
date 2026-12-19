@@ -34,10 +34,7 @@ export default class CustomizeFormTemplateViewModal extends Component {
 
   @action
   editTemplate() {
-    this.router.transitionTo(
-      "adminCustomizeFormTemplates.edit",
-      this.args.model.id
-    );
+    this.router.transitionTo("adminFormTemplateEdit", this.args.model.id);
   }
 
   @action

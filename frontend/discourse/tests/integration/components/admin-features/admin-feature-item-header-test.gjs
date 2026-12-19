@@ -1,0 +1,53 @@
+import { render } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import AdminFeatureItemHeader from "discourse/admin/components/admin-feature-item-header";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+
+module("Integration | Component | AdminFeatureItemHeader", function (hooks) {
+  setupRenderingTest(hooks);
+
+  test("a tab whose page is elsewhere links to it with every model", async function (assert) {
+    const section = { id: "members", name: "Members" };
+    const item = {
+      id: "users",
+      name: "Users",
+      tabs: [
+        { id: "list", name: "List", hasSettings: true },
+        {
+          id: "sam",
+          name: "Sam",
+          route: "adminUser.index",
+          routeModels: [1, "sam"],
+        },
+      ],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureItemHeader
+          @activeTabId="sam"
+          @item={{item}}
+          @section={{section}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".admin-feature-item__tab[data-tab-id='sam'] a")
+      .hasAttribute("href", "/admin/features/members/users/all-users/1/sam")
+      .doesNotHaveAttribute(
+        "data-auto-route",
+        "a route link: leaving for the page stays in the app"
+      );
+    assert
+      .dom(".admin-feature-item__tab[data-tab-id='sam']")
+      .hasClass("active", "the shell marks the page it shows");
+    assert
+      .dom(".admin-feature-item__tab[data-tab-id='list'] a")
+      .hasAttribute("href", "/admin/features/members/users/list")
+      .doesNotHaveAttribute("data-auto-route", "back to a tab in the app too");
+    assert
+      .dom(".admin-feature-item__tab[data-tab-id='list']")
+      .doesNotHaveClass("active");
+  });
+});

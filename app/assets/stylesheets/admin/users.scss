@@ -170,6 +170,12 @@
   }
 }
 
+.admin-feature-users__lists {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .admin-users-list {
   &__source,
   &__source-header {

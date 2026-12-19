@@ -1,8 +1,4 @@
-import DiscourseRoute from "discourse/routes/discourse";
-import { i18n } from "discourse-i18n";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminConfigLogoRoute extends DiscourseRoute {
-  titleToken() {
-    return i18n("admin.config.logo.title");
-  }
-}
+// The logo form lives in Appearance › Branding › Logo.
+export default class AdminConfigLogoRoute extends FeatureTabRedirectRoute {}

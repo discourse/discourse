@@ -1,0 +1,317 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: analytics
+  after: data-explorer
+  item:
+    id: sentiment-analysis
+    icon: face-smile-beam
+    current_href: /admin/reports/sentiment_analysis
+    ai: true
+    plugin: discourse-ai
+  tabs:
+  - id: settings
+  - id: report
+    route: adminReport
+    route_models:
+    - sentiment_analysis
+    moderator: true
+- section: ai
+  item:
+    id: ai-overview
+    icon: toggle-on
+    current_href: /admin/plugins/discourse-ai/ai-features
+    plugin: discourse-ai
+  tabs:
+  - id: features
+    route: adminPlugins.show.discourse-ai-features
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
+- section: ai
+  after: ai-overview
+  item:
+    id: llms-and-usage
+    icon: microchip
+    current_href: /admin/plugins/discourse-ai/ai-llms
+    plugin: discourse-ai
+  tabs:
+  - id: overview
+    overview: true
+  - id: models
+    route: adminPlugins.show.discourse-ai-models
+    route_models:
+    - discourse-ai
+    covers:
+    - adminPlugins.show.discourse-ai-llms
+    - adminPlugins.show.discourse-ai-embeddings
+    - adminPlugins.show.discourse-ai-decision-models
+    plugin: discourse-ai
+  - id: credentials
+    route: adminPlugins.show.discourse-ai-secrets
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
+  - id: tools
+    route: adminPlugins.show.discourse-ai-tools
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
+  - id: usage
+    route: adminPlugins.show.discourse-ai-usage
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
+  - id: logs
+    route: adminPlugins.show.discourse-ai-logs
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
+  - id: settings
+- section: ai
+  after: llms-and-usage
+  item:
+    id: ai-helper
+    icon: wand-magic-sparkles
+    current_href: /admin/plugins/discourse-ai/ai-features
+    plugin: discourse-ai
+    toggle_setting: ai_helper_enabled
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - ai_helper
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: ai-helper
+  item:
+    id: automated-reports
+    icon: file-invoice
+    current_href: /admin/all-settings?filter=ai_report
+    plugin: discourse-ai
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - automation_reports
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: automated-reports
+  item:
+    id: bot
+    icon: robot
+    current_href: /admin/plugins/discourse-ai/ai-personas
+    plugin: discourse-ai
+    toggle_setting: ai_bot_enabled
+  tabs:
+  - id: agents
+    route: adminPlugins.show.discourse-ai-agents
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - bot
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: bot
+  item:
+    id: concepts
+    icon: lightbulb
+    current_href: /admin/all-settings?filter=concept
+    is_new: true
+    plugin: discourse-ai
+  tabs:
+  - id: concepts
+    route: adminPlugins.show.discourse-ai-concepts
+    route_models:
+    - discourse-ai
+    plugin: discourse-ai
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - concepts
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: concepts
+  item:
+    id: embeddings
+    icon: diagram-project
+    current_href: /admin/plugins/discourse-ai/ai-embeddings
+    plugin: discourse-ai
+    toggle_setting: ai_embeddings_enabled
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - embeddings
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: embeddings
+  item:
+    id: image-caption
+    icon: image
+    current_href: /admin/all-settings?filter=ai_helper_image_caption
+    plugin: discourse-ai
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - image_caption
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: image-caption
+  item:
+    id: sentiment-and-emotion
+    icon: face-grin-beam
+    current_href: /admin/all-settings?filter=sentiment
+    plugin: discourse-ai
+    toggle_setting: ai_sentiment_enabled
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - sentiment
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: sentiment-and-emotion
+  item:
+    id: summaries
+    icon: list-ul
+    current_href: /admin/all-settings?filter=summar
+    plugin: discourse-ai
+    toggle_setting: ai_summarization_enabled
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - summarization
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: summaries
+  item:
+    id: posts-triage
+    icon: filter
+    current_href: /admin/plugins/discourse-ai/ai-features
+    ai: true
+    plugin: discourse-ai
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - automation_triage
+    settings_page: true
+    plugin: discourse-ai
+- section: ai
+  after: posts-triage
+  item:
+    id: review-queue-suggestions
+    icon: list-check
+    current_href: /admin/plugins/discourse-ai/ai-features
+    ai: true
+    plugin: discourse-ai
+    toggle_setting: ai_reviewable_action_suggestions_enabled
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - review_queue
+    settings_page: true
+    plugin: discourse-ai
+- section: integrations
+  after: chat-integrations
+  item:
+    id: discord-integration
+    icon: discord
+    current_href: /admin/all-settings?filter=discord
+    ai: true
+    plugin: discourse-ai
+  tabs:
+  - id: settings
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - discord
+    settings_page: true
+    plugin: discourse-ai
+tabs:
+- section: moderation
+  item: spam
+  before: settings
+  tab:
+    id: overview
+    overview: true
+- section: moderation
+  item: spam
+  after: settings
+  tab:
+    id: ai-spam-detection
+    ai: true
+    route: adminPlugins.show.discourse-ai-spam
+    route_models:
+    - discourse-ai
+    toggle_setting: ai_spam_detection_enabled
+    plugin: discourse-ai
+- section: site
+  item: localization
+  before: languages
+  tab:
+    id: overview
+    overview: true
+- section: site
+  item: localization
+  after: site-texts
+  tab:
+    id: ai-translation
+    ai: true
+    route: adminPlugins.show.discourse-ai-translations
+    route_models:
+    - discourse-ai
+    settings_page: true
+    toggle_setting: ai_translation_enabled
+    plugin: discourse-ai
+- section: site
+  item: search
+  after: settings
+  tab:
+    id: ai-search
+    ai: true
+    route: adminPlugins.show.discourse-ai-features.edit
+    route_models:
+    - discourse-ai
+    - search
+    settings_page: true
+    plugin: discourse-ai
+redirects:
+- from: /admin/features/member-experience/localization/ai-translation
+  to: /admin/features/site/localization/ai-translation
+- from: /admin/features/member-experience/search/ai-search
+  to: /admin/features/site/search/ai-search
+- from: /admin/features/moderation/posts-triage
+  to: /admin/features/ai/posts-triage
+- from: /admin/features/moderation/posts-triage/settings
+  to: /admin/features/ai/posts-triage/settings
+- from: /admin/features/moderation/review-queue-suggestions
+  to: /admin/features/ai/review-queue-suggestions
+- from: /admin/features/moderation/review-queue-suggestions/settings
+  to: /admin/features/ai/review-queue-suggestions/settings

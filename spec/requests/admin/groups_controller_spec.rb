@@ -6,6 +6,38 @@ RSpec.describe Admin::GroupsController do
   fab!(:user)
   fab!(:group)
 
+  describe "#index" do
+    # parity: groups.access.admin
+    it "redirects admins from the old groups page and its settings" do
+      sign_in(admin)
+
+      get "/admin/groups"
+      expect(response).to redirect_permanently_to("/admin/features/members/groups/all-groups")
+
+      get "/admin/groups/settings"
+      expect(response).to redirect_permanently_to("/admin/features/members/groups/settings")
+    end
+
+    # parity: groups.access.moderator
+    it "redirects moderators from the old groups page but doesn't load its settings" do
+      sign_in(moderator)
+
+      get "/admin/groups"
+      expect(response).to redirect_permanently_to("/admin/features/members/groups/all-groups")
+
+      get "/admin/config/site_settings.json", params: { categories: "groups" }
+      expect(response.status).to eq(403)
+    end
+
+    # parity: groups.access.non-staff-404
+    it "denies non-staff users with a 404 response" do
+      sign_in(user)
+
+      get "/admin/groups"
+      expect(response.status).to eq(404)
+    end
+  end
+
   describe "#create" do
     let(:group_params) do
       {
@@ -25,6 +57,7 @@ RSpec.describe Admin::GroupsController do
 
       before { sign_in(admin) }
 
+      # parity: groups.create
       it "creates a group with the specified attributes" do
         post "/admin/groups.json", params: group_params
 
@@ -184,6 +217,7 @@ RSpec.describe Admin::GroupsController do
       context "with moderators_manage_groups enabled" do
         before { SiteSetting.moderators_manage_groups = true }
 
+        # parity: groups.access.moderator-create
         it "creates group" do
           expect do post "/admin/groups.json", params: group_params end.to change {
             Group.count
@@ -518,6 +552,7 @@ RSpec.describe Admin::GroupsController do
         expect(response.status).to eq(404)
       end
 
+      # parity: groups.delete
       it "logs when a group is destroyed" do
         delete "/admin/groups/#{group.id}.json"
 
@@ -562,6 +597,7 @@ RSpec.describe Admin::GroupsController do
     end
 
     shared_examples "group deletion not allowed" do
+      # parity: groups.access.moderator-delete-404
       it "prevents deletion with a 404 response" do
         expect do delete "/admin/groups/#{group.id}.json" end.not_to change { Group.count }
 
@@ -670,6 +706,7 @@ RSpec.describe Admin::GroupsController do
       context "with moderators_manage_groups disabled" do
         before { SiteSetting.moderators_manage_groups = false }
 
+        # parity: groups.access.moderator-manage-off-403
         it "denies access with a 403 response" do
           count_domains("somedomain.org")
 

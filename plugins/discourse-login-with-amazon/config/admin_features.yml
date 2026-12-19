@@ -1,0 +1,13 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+tabs:
+- section: login-and-authentication
+  item: social-login
+  after: apple
+  tab:
+    id: amazon
+    toggle_setting: enable_login_with_amazon
+redirects:
+- from: /admin/features/login-and-security/login-providers/amazon
+  to: /admin/features/login-and-authentication/social-login/amazon

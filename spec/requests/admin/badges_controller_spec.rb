@@ -10,13 +10,37 @@ RSpec.describe Admin::BadgesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: badges.list
       it "returns badge index" do
         get "/admin/badges.json"
         expect(response.status).to eq(200)
       end
+
+      # parity: badges.access.admin
+      it "opens the badges pages, redirecting the old index" do
+        get "/admin/badges"
+        expect(response).to redirect_permanently_to("/admin/features/members/badges/badges")
+
+        get "/admin/badges/award/new"
+        expect(response).to redirect_permanently_to(
+          "/admin/features/members/badges/badges/new/award",
+        )
+
+        get "/admin/features/members/badges/badges/new/award"
+        expect(response.status).to eq(200)
+      end
+    end
+
+    # parity: badges.access.moderator-404
+    it "hides the badges pages from moderators with a 404 response" do
+      sign_in(moderator)
+
+      get "/admin/badges.json"
+      expect(response.status).to eq(404)
     end
 
     shared_examples "badges inaccessible" do
+      # parity: badges.access.admin-only
       it "denies access to badges with a 404 response" do
         get "/admin/badges.json"
 
@@ -71,6 +95,7 @@ RSpec.describe Admin::BadgesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: badges.sql.preview
       it "allows preview enable_badge_sql is enabled" do
         SiteSetting.enable_badge_sql = true
 
@@ -126,6 +151,7 @@ RSpec.describe Admin::BadgesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: badges.create
       it "can create badges correctly" do
         SiteSetting.enable_badge_sql = true
 
@@ -183,6 +209,7 @@ RSpec.describe Admin::BadgesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: badges.groupings.save
       it "can save badge groupings" do
         groupings = BadgeGrouping.all.order(:position).to_a
         groupings << BadgeGrouping.new(name: "Test 1")
@@ -273,6 +300,7 @@ RSpec.describe Admin::BadgesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: badges.delete.system-protected
       it "prevents deletion of system badges" do
         system_badge = Badge.find(Badge::Regular)
         expect(system_badge.system?).to eq(true)
@@ -299,6 +327,7 @@ RSpec.describe Admin::BadgesController do
         ).to eq(false)
       end
 
+      # parity: badges.delete
       it "deletes the badge" do
         delete "/admin/badges/#{badge.id}.json"
         expect(response.status).to eq(200)
@@ -339,6 +368,7 @@ RSpec.describe Admin::BadgesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: badges.edit.system-protected
       it "does not update the name of system badges" do
         editor_badge = Badge.find(Badge::Editor)
         editor_badge_name = editor_badge.name
@@ -397,6 +427,7 @@ RSpec.describe Admin::BadgesController do
         expect(badge.query).to eq("select 123")
       end
 
+      # parity: badges.edit
       it "updates the badge" do
         SiteSetting.enable_badge_sql = true
         sql = "select id user_id, created_at granted_at from users"
@@ -536,6 +567,7 @@ RSpec.describe Admin::BadgesController do
         expect(response.status).to eq(400)
       end
 
+      # parity: badges.award.bulk
       it "awards the badge using a list of user emails" do
         Jobs.run_immediately!
 
@@ -549,6 +581,7 @@ RSpec.describe Admin::BadgesController do
         expect(UserBadge.where(user: user, badge: badge).first.seq).to eq(0)
       end
 
+      # parity: badges.award.bulk
       it "awards the badge using a list of usernames" do
         Jobs.run_immediately!
 
@@ -610,6 +643,7 @@ RSpec.describe Admin::BadgesController do
         expect(UserBadge.where(user: user, badge: badge).count).to eq(1)
       end
 
+      # parity: badges.award.bulk-errors
       it "fails when the badge is disabled" do
         badge.update!(enabled: false)
 
@@ -657,6 +691,7 @@ RSpec.describe Admin::BadgesController do
           csv&.unlink
         end
 
+        # parity: badges.award.bulk-unmatched
         it "includes unmatched entries and the number of users who will receive the badge in the response" do
           Jobs.run_immediately!
           badge.update!(multiple_grant: true)

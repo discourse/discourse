@@ -4,27 +4,20 @@ module PageObjects
   module Pages
     class AdminSiteSettings < PageObjects::Pages::Base
       def visit_filtered_plugin_setting(filter)
-        page.visit("/admin/site_settings/category/plugins?filter=#{filter}")
-        self
+        visit(filter)
       end
 
       def visit(filter = nil)
         if filter.present?
-          page.visit("/admin/site_settings?filter=#{filter}")
+          page.visit("/admin/all-settings?filter=#{filter}")
         else
-          page.visit("/admin/site_settings")
+          page.visit("/admin/all-settings")
         end
         self
       end
 
       def visit_category(category)
-        page.visit("/admin/site_settings/category/#{category}")
-        self
-      end
-
-      def navigate_to_category(category)
-        page.find("a.#{category}").click
-        self
+        visit("category:#{category}")
       end
 
       def setting_row_selector(setting_name)
@@ -75,6 +68,10 @@ module PageObjects
 
       def has_setting?(setting_name)
         has_css?(".row.setting[data-setting=\"#{setting_name}\"]")
+      end
+
+      def has_no_setting?(setting_name)
+        has_no_css?(".row.setting[data-setting=\"#{setting_name}\"]")
       end
 
       def find_setting(setting_name, overridden: false)
@@ -183,6 +180,10 @@ module PageObjects
         has_css?("div[data-setting='#{setting}']")
       end
 
+      def has_no_search_result?(setting)
+        has_no_css?("div[data-setting='#{setting}']")
+      end
+
       def has_n_results?(count)
         has_css?(".admin-detail .row.setting", count: count)
       end
@@ -199,7 +200,7 @@ module PageObjects
       def has_theme_warning?(setting_name, theme_name, theme_id)
         find_setting(setting_name).find(".setting-theme-warning__text").has_text?(theme_name) &&
           find_setting(setting_name).find(".setting-theme-warning__text").has_link?(
-            href: "/admin/customize/themes/#{theme_id}",
+            href: "/admin/features/appearance/themes-and-components/themes/#{theme_id}",
           )
       end
 

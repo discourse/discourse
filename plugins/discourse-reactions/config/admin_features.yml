@@ -1,0 +1,13 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+tabs:
+- section: community
+  item: emoji-and-reactions
+  after: gifs
+  tab:
+    id: reactions
+    toggle_setting: discourse_reactions_enabled
+redirects:
+- from: /admin/features/writing/emoji-and-reactions/reactions
+  to: /admin/features/community/emoji-and-reactions/reactions

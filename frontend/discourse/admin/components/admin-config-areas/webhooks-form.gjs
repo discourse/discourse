@@ -76,9 +76,9 @@ export default class AdminConfigAreasWebhookForm extends Component {
       await this.webhook.save();
 
       if (isNew) {
-        this.router.transitionTo("adminWebHooks.show", this.webhook);
+        this.router.transitionTo("adminWebHook", this.webhook);
       } else {
-        this.router.transitionTo("adminWebHooks.index");
+        this.router.transitionTo("adminWebHooks");
       }
     } catch (e) {
       popupAjaxError(e);
@@ -107,7 +107,7 @@ export default class AdminConfigAreasWebhookForm extends Component {
   }
 
   <template>
-    <BackButton @label="admin.web_hooks.back" @route="adminWebHooks.index" />
+    <BackButton @label="admin.web_hooks.back" @route="adminWebHooks" />
 
     <div class="admin-config-area user-field">
       <div class="admin-config-area__primary-content">
@@ -293,7 +293,7 @@ export default class AdminConfigAreasWebhookForm extends Component {
                   <form.Button
                     class="btn-default"
                     @label="admin.web_hooks.cancel"
-                    @route="adminWebHooks.index"
+                    @route="adminWebHooks"
                   />
                 </form.Actions>
               </Form>

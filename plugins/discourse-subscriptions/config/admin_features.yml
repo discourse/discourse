@@ -1,0 +1,29 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: monetization
+  after: affiliate
+  item:
+    id: subscriptions
+    icon: credit-card
+    current_href: /admin/plugins/discourse-subscriptions
+    plugin: discourse-subscriptions
+    toggle_setting: discourse_subscriptions_enabled
+  tabs:
+  - id: products
+    route: adminPlugins.show.discourse-subscriptions-products
+    route_models:
+    - discourse-subscriptions
+    plugin: discourse-subscriptions
+  - id: coupons
+    route: adminPlugins.show.discourse-subscriptions-coupons
+    route_models:
+    - discourse-subscriptions
+    plugin: discourse-subscriptions
+  - id: subscriptions
+    route: adminPlugins.show.discourse-subscriptions-subscriptions
+    route_models:
+    - discourse-subscriptions
+    plugin: discourse-subscriptions
+  - id: settings

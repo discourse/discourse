@@ -1,12 +1,12 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import routeAction from "discourse/helpers/route-action";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { i18n } from "discourse-i18n";
 
 export default class AdminBackupsActions extends Component {
+  @service adminBackups;
   @service currentUser;
   @service site;
   @service siteSettings;
@@ -79,7 +79,7 @@ export default class AdminBackupsActions extends Component {
     {{#if @backups.isOperationRunning}}
       <@actions.Danger
         class="admin-backups__cancel"
-        @action={{routeAction "cancelOperation"}}
+        @action={{this.adminBackups.cancelOperation}}
         @icon="xmark"
         @label="admin.backups.operations.cancel.label"
         @title="admin.backups.operations.cancel.title"
@@ -87,7 +87,7 @@ export default class AdminBackupsActions extends Component {
     {{else}}
       <@actions.Primary
         class="admin-backups__start"
-        @action={{routeAction "showStartBackupModal"}}
+        @action={{this.adminBackups.showStartBackupModal}}
         @icon="rocket"
         @label="admin.backups.operations.backup.label"
         @title="admin.backups.operations.backup.title"
@@ -97,7 +97,7 @@ export default class AdminBackupsActions extends Component {
     {{#if @backups.canRollback}}
       <@actions.Default
         class="admin-backups__rollback"
-        @action={{routeAction "rollback"}}
+        @action={{this.adminBackups.rollback}}
         @disabled={{this.rollbackDisabled}}
         @icon="truck-medical"
         @label="admin.backups.operations.rollback.label"

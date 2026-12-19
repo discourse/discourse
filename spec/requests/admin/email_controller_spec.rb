@@ -283,8 +283,8 @@ RSpec.describe Admin::EmailController do
     end
   end
 
-  describe "#preview_redirect" do
-    it "redirects legacy page loads while preserving the query string and subfolder" do
+  describe "legacy preview-digest page loads" do
+    it "follow the redirect map, keeping the query string and subfolder" do
       sign_in(admin)
 
       get "/admin/email/preview-digest",
@@ -294,19 +294,14 @@ RSpec.describe Admin::EmailController do
             theme_id: "25",
           }
 
-      expect(response.status).to eq(301)
-      location = URI(response.location)
-      expect(location.path).to eq("/admin/email/preview")
-      expect(Rack::Utils.parse_query(location.query)).to eq(
-        "email_type" => "password_reset",
-        "locale" => "fr",
-        "theme_id" => "25",
+      expect(response).to redirect_permanently_to(
+        "/admin/features/site/email-settings/preview?email_type=password_reset&locale=fr&theme_id=25",
       )
 
       set_subfolder "/forum"
       get "/admin/email/preview-digest"
 
-      expect(response).to redirect_to("#{Discourse.base_url}/admin/email/preview")
+      expect(response.location).to eq("/forum/admin/features/site/email-settings/preview")
     end
   end
 

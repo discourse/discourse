@@ -252,45 +252,11 @@ table.screened-ip-addresses {
   }
 }
 
-// Screened URLs
-
-@include viewport.until(md) {
-  .screened-urls {
-    td.domain {
-      grid-column-start: 1;
-      grid-column-end: 3;
-      overflow-wrap: break-word;
-    }
-  }
-}
-
-// Screened emails
-.screened-emails {
-  td.ip_address {
-    overflow-wrap: break-word;
-
-    @include viewport.from(md) {
-      max-width: 20vw;
-    }
-  }
-
-  @include viewport.until(md) {
-    td.email {
-      grid-column-start: 1;
-      grid-column-end: 3;
-      overflow-wrap: break-word;
-    }
-
-    td.ip_address {
-      grid-row: 2;
-      grid-column-start: 1;
-      grid-column-end: -1;
-    }
-
-    td.action {
-      margin-top: 0.25em;
-    }
-  }
+// Screened URLs and emails
+.screened-urls td.domain,
+.screened-emails td.email,
+.screened-emails td.ip_address {
+  overflow-wrap: anywhere;
 }
 
 // Watched words
@@ -410,40 +376,10 @@ table.screened-ip-addresses {
 }
 
 // Search logs
-table.search-logs-list {
-  td.term {
+.search-logs-list td.term {
+  overflow-wrap: anywhere;
+
+  @include viewport.from(md) {
     width: 60%;
-    overflow-wrap: break-word;
-
-    @media screen and (width <= 767px) {
-      width: 100%;
-    }
-  }
-
-  th:not(.term),
-  td:not(.term) {
-    text-align: center;
-  }
-
-  @media screen and (width >= 550px) {
-    tr {
-      td.term {
-        grid-column-start: span 3;
-      }
-    }
-  }
-
-  @include viewport.until(sm) {
-    tr {
-      td.term {
-        grid-column-start: 1;
-        grid-column-end: 4;
-      }
-
-      th:not(.term),
-      td:not(.term) {
-        text-align: left;
-      }
-    }
   }
 }

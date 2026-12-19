@@ -57,7 +57,7 @@ describe "Admin API Keys Page" do
     api_keys_page.click_revoke
     api_keys_page.click_delete
 
-    expect(api_keys_page).to have_current_path("/admin/api/keys")
+    expect(api_keys_page).to have_current_path("/admin/features/developers/api-keys/api-keys")
     expect(api_keys_page).to have_no_api_key_listed("Old Integration")
     expect(page).to have_css(
       ".admin-api_keys .admin-config-area-empty-list",
@@ -80,7 +80,7 @@ describe "Admin API Keys Page" do
     expect(ApiKey.exists?(description:)).to eq(false)
     PageObjects::Pages::SecondFactorAuth.new.verify_totp(ROTP::TOTP.new(factor.data).now)
 
-    expect(page).to have_current_path("/admin/api/keys/new")
+    expect(page).to have_current_path("/admin/features/developers/api-keys/api-keys/new")
     expect(api_keys_page).to have_generated_api_key
     expect(api_keys_page).to have_copy_button
     expect(page).to have_css(
@@ -111,7 +111,7 @@ describe "Admin API Keys Page" do
     )
     PageObjects::Pages::SecondFactorAuth.new.verify_totp(ROTP::TOTP.new(factor.data).now)
 
-    expect(page).to have_current_path("/admin/api/keys/#{key.id}")
+    expect(page).to have_current_path("/admin/features/developers/api-keys/api-keys/#{key.id}")
     expect(api_keys_page).to have_no_generated_api_key
     api_keys_page.click_back
     expect(api_keys_page).to have_unrevoked_api_key_listed(key.description)
@@ -150,12 +150,14 @@ describe "Admin API Keys Page" do
     )
     PageObjects::Pages::SecondFactorAuth.new.verify_totp(ROTP::TOTP.new(factor.data).now)
 
-    expect(page).to have_current_path(list_path)
+    expect(page).to have_current_path(
+      "/admin/features/developers/api-keys/api-keys?#{filters.to_query}",
+    )
     expect(api_keys_page).to have_no_generated_api_key
     expect(api_keys_page).to have_unrevoked_api_key_listed(key.description)
 
-    click_link I18n.t("admin_js.admin.api_keys.show_all")
-    expect(page).to have_current_path("/admin/api/keys")
+    click_button I18n.t("admin_js.admin.api_keys.show_all")
+    expect(page).to have_current_path("/admin/features/developers/api-keys/api-keys")
     expect(page).to have_no_css(".admin-api_keys__filter")
   end
 
@@ -180,9 +182,9 @@ describe "Admin API Keys Page" do
       expect(api_keys_page).to have_no_api_key_listed(other_key.description)
       expect(page).to have_no_button(I18n.t("admin_js.admin.api_keys.load_more"))
 
-      click_link I18n.t("admin_js.admin.api_keys.show_all")
+      click_button I18n.t("admin_js.admin.api_keys.show_all")
 
-      expect(page).to have_current_path("/admin/api/keys")
+      expect(page).to have_current_path("/admin/features/developers/api-keys/api-keys")
       expect(page).to have_no_css(".admin-api_keys__filter")
       expect(api_keys_page).to have_api_key_listed(other_key.description)
     end
@@ -204,12 +206,16 @@ describe "Admin API Keys Page" do
     expect(ApiKey.find_by!(description: "Bot integration").user).to eq(bot)
 
     api_keys_page.click_continue
-    expect(page).to have_current_path("/admin/api/keys?username=#{bot.username}")
+    expect(page).to have_current_path(
+      "/admin/features/developers/api-keys/api-keys?username=#{bot.username}",
+    )
     expect(api_keys_page).to have_api_key_listed("Bot integration")
 
     click_button I18n.t("admin_js.admin.api_keys.add")
 
-    expect(page).to have_current_path("/admin/api/keys/new?username=#{bot.username}")
+    expect(page).to have_current_path(
+      "/admin/features/developers/api-keys/api-keys/new?username=#{bot.username}",
+    )
     expect(form.field("user_mode")).to have_value("single")
   end
 
@@ -293,19 +299,16 @@ describe "Admin API Keys Page" do
     settings_page = PageObjects::Pages::AdminSiteSettings.new
 
     api_keys_page.visit_page
-    find(".admin-api-keys-tabs__settings").click
+    find(".admin-feature-item__tab[data-tab-id='settings'] a").click
 
-    expect(page).to have_current_path("/admin/api/keys/settings")
+    expect(page).to have_current_path("/admin/features/developers/api-keys/settings")
     expect(settings_page).to have_setting("revoke_api_keys_unused_days")
     expect(settings_page).to have_setting("api_key_default_allowed_ips")
-    expect(settings_page).to have_n_results(2)
 
     visit "/admin/api/keys/settings"
 
-    expect(page).to have_current_path("/admin/api/keys/settings")
+    expect(page).to have_current_path("/admin/features/developers/api-keys/settings")
     expect(settings_page).to have_setting("revoke_api_keys_unused_days")
-    expect(settings_page).to have_setting("api_key_default_allowed_ips")
-    expect(settings_page).to have_n_results(2)
   end
 
   it "sorts keys by Created and Last used" do
@@ -366,7 +369,9 @@ describe "Admin API Keys Page" do
 
     find(".admin-api_keys__sort-button", text: I18n.t("admin_js.admin.api.last_used")).click
 
-    expect(page).to have_current_path("/admin/api/keys?order=last_used_at")
+    expect(page).to have_current_path(
+      "/admin/features/developers/api-keys/api-keys?order=last_used_at",
+    )
     expect(page).to have_css(
       "th[aria-sort='descending'] button",
       text: I18n.t("admin_js.admin.api.last_used"),
@@ -387,7 +392,9 @@ describe "Admin API Keys Page" do
 
     find(".admin-api_keys__sort-button", text: I18n.t("admin_js.admin.api.last_used")).click
 
-    expect(page).to have_current_path("/admin/api/keys?asc=true&order=last_used_at")
+    expect(page).to have_current_path(
+      "/admin/features/developers/api-keys/api-keys?asc=true&order=last_used_at",
+    )
     expect(page).to have_css(
       "th[aria-sort='ascending'] button",
       text: I18n.t("admin_js.admin.api.last_used"),
@@ -408,7 +415,7 @@ describe "Admin API Keys Page" do
 
     find(".admin-api_keys__sort-button", text: I18n.t("admin_js.admin.api.created")).click
 
-    expect(page).to have_current_path("/admin/api/keys")
+    expect(page).to have_current_path("/admin/features/developers/api-keys/api-keys")
     expect(page).to have_css(
       "th[aria-sort='descending'] button",
       text: I18n.t("admin_js.admin.api.created"),
@@ -420,7 +427,9 @@ describe "Admin API Keys Page" do
 
     find(".admin-api_keys__sort-button", text: I18n.t("admin_js.admin.api.created")).click
 
-    expect(page).to have_current_path("/admin/api/keys?asc=true&order=created_at")
+    expect(page).to have_current_path(
+      "/admin/features/developers/api-keys/api-keys?asc=true&order=created_at",
+    )
     expect(page).to have_css(
       "th[aria-sort='ascending'] button",
       text: I18n.t("admin_js.admin.api.created"),

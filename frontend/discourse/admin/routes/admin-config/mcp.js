@@ -1,8 +1,5 @@
-import { i18n } from "discourse-i18n";
-import AdminConfigWithSettingsRoute from "../admin-config-with-settings-route.js";
+import DiscourseRoute from "discourse/routes/discourse";
 
-export default class AdminConfigMcpRoute extends AdminConfigWithSettingsRoute {
-  titleToken() {
-    return i18n("admin.config.mcp.title");
-  }
-}
+// MCP server lives in Developers › MCP server; today's URLs here only
+// redirect there (their pages are under the feature's tab URLs).
+export default class AdminConfigMcpRoute extends DiscourseRoute {}

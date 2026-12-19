@@ -155,6 +155,44 @@ export function applyDefaultHandlers() {
     return response(cloneJSON(fixturesByUrl["/admin/search/all.json"]));
   });
 
+  // Every staff admin page records a visit and loads History + Favorites.
+  pretender.get("/admin/features/registry.json", () =>
+    response({
+      adminFeatures: { features: [], tabs: [], redirects: [] },
+      adminTabSettings: {},
+    })
+  );
+  pretender.get("/admin/features/history.json", () => response({ visits: [] }));
+  pretender.post("/admin/features/history.json", () => response({}));
+  pretender.get("/admin/features/favorites.json", () =>
+    response({ pages: [] })
+  );
+  pretender.get("/admin/site_settings.json", () =>
+    response({ site_settings: [] })
+  );
+  // Feature toggles read their settings.
+  pretender.get("/admin/config/site_settings.json", () =>
+    response({ site_settings: [] })
+  );
+  pretender.get("/admin/features/explore.json", () =>
+    response({ suggestions: [] })
+  );
+  // ...and which of those that are off can't be turned on yet.
+  pretender.get("/admin/features/setup.json", () =>
+    response({ needs_setup: {} })
+  );
+  // Admin Home lists the latest updates and says whether the site is up to
+  // date, as Updates does.
+  pretender.get("/admin/whats-new.json", () => response({ new_features: [] }));
+  pretender.get("/admin/version_check.json", () =>
+    response({
+      installed_version: "3.6.0",
+      latest_version: "3.6.0",
+      missing_versions_count: 0,
+      updated_at: new Date().toISOString(),
+    })
+  );
+
   pretender.get("/composer_messages", () =>
     response({ composer_messages: [] })
   );

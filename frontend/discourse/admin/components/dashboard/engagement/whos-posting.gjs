@@ -247,7 +247,7 @@ export default class WhosPosting extends Component {
           class="db-section__row-block-title --label"
           @model="posters_by_member_type"
           @query={{this.reportQuery}}
-          @route="adminReports.show"
+          @route="adminReport"
         >
           {{i18n "admin.dashboard.sections.engagement.whos_posting.title"}}
         </LinkTo>

@@ -4,8 +4,7 @@ describe "Admin Config Login and Authentication OAuth2 tab" do
   fab!(:current_user, :admin)
 
   let(:admin_login_page) { PageObjects::Pages::AdminLoginAndAuthentication.new }
-  let(:search_modal) { PageObjects::Modals::AdminSearch.new }
-  let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
+  let(:command_center) { PageObjects::Modals::CommandCenter.new }
 
   before { sign_in(current_user) }
 
@@ -16,15 +15,22 @@ describe "Admin Config Login and Authentication OAuth2 tab" do
     expect(admin_login_page).to have_setting("enable_discourse_connect")
 
     admin_login_page.click_tab("oauth2")
-    expect(admin_login_page).to have_setting("oauth2_enabled")
+    expect(admin_login_page).to have_setting("oauth2_client_id")
+    # A simple form of the common settings; the rest are in All settings.
+    expect(page).to have_no_css(".row.setting[data-setting='oauth2_debug_auth']")
   end
 
   it "finds the tab via admin search" do
     visit "/admin"
-    sidebar.click_search_input
-    search_modal.search("oauth2")
-    search_modal.find_result("page", 0).click
+    expect(page).to have_css(".admin-home")
+    send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "/"])
+    command_center.fill_query("oauth2")
+    find(
+      ".command-center-modal [data-command-id='admin:feature:login-and-authentication/single-sign-on/oauth2']",
+    ).click
 
-    expect(page).to have_current_path("/admin/config/login-and-authentication/oauth2")
+    expect(page).to have_current_path(
+      "/admin/features/login-and-authentication/single-sign-on/oauth2",
+    )
   end
 end

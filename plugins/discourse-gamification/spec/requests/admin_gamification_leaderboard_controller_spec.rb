@@ -9,6 +9,7 @@ RSpec.describe DiscourseGamification::AdminGamificationLeaderboardController do
   end
 
   describe "#index" do
+    # parity: plugin-gamification.leaderboards.list.json
     it "includes the creator of each leaderboard" do
       leaderboard = Fabricate(:gamification_leaderboard, created_by_id: admin.id)
 
@@ -34,6 +35,7 @@ RSpec.describe DiscourseGamification::AdminGamificationLeaderboardController do
   end
 
   describe "#create" do
+    # parity: plugin-gamification.leaderboards.create.json
     it "creates leaderboard and enqueues score recalculation" do
       expect(Jobs::RecalculateLeaderboardScores.jobs.size).to eq(0)
 
@@ -54,6 +56,7 @@ RSpec.describe DiscourseGamification::AdminGamificationLeaderboardController do
   end
 
   describe "#update" do
+    # parity: plugin-gamification.leaderboards.update.json
     it "updates leaderboard and enqueues positions refresh" do
       leaderboard = Fabricate(:gamification_leaderboard, created_by_id: admin.id)
 
@@ -73,6 +76,7 @@ RSpec.describe DiscourseGamification::AdminGamificationLeaderboardController do
   end
 
   describe "#show" do
+    # parity: plugin-gamification.leaderboards.show.json
     it "returns admin-only scoring configuration" do
       scorable_category_id = 123
       leaderboard =
@@ -98,6 +102,7 @@ RSpec.describe DiscourseGamification::AdminGamificationLeaderboardController do
   end
 
   describe "destroy" do
+    # parity: plugin-gamification.leaderboards.delete.json
     it "deletes leaderboard and enqueues deletion of positions" do
       leaderboard = Fabricate(:gamification_leaderboard, created_by_id: admin.id)
 
@@ -111,6 +116,7 @@ RSpec.describe DiscourseGamification::AdminGamificationLeaderboardController do
   end
 
   describe "#recalculate_scores" do
+    # parity: plugin-gamification.leaderboards.recalculate-scores
     it "enqueues the job with 'since' date" do
       put "/admin/plugins/gamification/recalculate-scores.json", params: { from_date: 10.days.ago }
       expect(response.status).to eq(200)
@@ -120,6 +126,7 @@ RSpec.describe DiscourseGamification::AdminGamificationLeaderboardController do
       expect(Date.parse(job_data["since"])).to eq(10.days.ago.midnight)
     end
 
+    # parity: plugin-gamification.leaderboards.recalculate-scores.invalid-date
     it "does not enqueue the job with invalid 'since' date" do
       put "/admin/plugins/gamification/recalculate-scores.json",
           params: {
@@ -127,6 +134,22 @@ RSpec.describe DiscourseGamification::AdminGamificationLeaderboardController do
           }
       expect(response.status).to eq(400)
       expect(Jobs::RecalculateScores.jobs.size).to eq(0)
+    end
+  end
+
+  describe "access" do
+    # parity: plugin-gamification.access.moderator
+    it "denies moderators" do
+      sign_in(Fabricate(:moderator))
+      get "/admin/plugins/discourse-gamification/leaderboards.json"
+      expect(response.status).to eq(403)
+    end
+
+    # parity: plugin-gamification.access.anon
+    it "is not found for anonymous users" do
+      reset!
+      get "/admin/plugins/discourse-gamification/leaderboards.json"
+      expect(response.status).to eq(404)
     end
   end
 end

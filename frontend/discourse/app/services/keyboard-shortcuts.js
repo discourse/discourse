@@ -648,10 +648,7 @@ export default class KeyboardShortcutLib extends Service {
   }
 
   openCommandCenter(event) {
-    if (
-      !this.siteSettings.enable_command_center ||
-      (!this.currentUser && this.siteSettings.login_required)
-    ) {
+    if (!this.commandCenter.enabled) {
       return;
     }
 

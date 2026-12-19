@@ -175,7 +175,7 @@ export default class AdminReports extends Component {
                     <AdminSectionLandingItem
                       @descriptionLabelTranslated={{report.description}}
                       @titleLabelTranslated={{report.title}}
-                      @titleRoute="adminReports.show"
+                      @titleRoute="adminReport"
                       @titleRouteModel={{report.type}}
                     />
                   {{/each}}

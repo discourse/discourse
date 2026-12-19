@@ -34,9 +34,9 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     expect(page).to have_current_path("/admin/menu")
     expect(tab_bar).to have_active_tab("admin")
 
-    find("#{admin_page} .sidebar-section-link", text: "Users").click
+    find("#{admin_page} .sidebar-section-link", text: "Appearance").click
 
-    expect(page).to have_current_path(%r{\A/admin/users})
+    expect(page).to have_current_path("/admin/features/appearance")
 
     tab_bar.click_tab("main")
 
@@ -44,7 +44,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
 
     tab_bar.click_tab("admin")
 
-    expect(page).to have_current_path(%r{\A/admin/users})
+    expect(page).to have_current_path("/admin/features/appearance")
 
     tab_bar.click_tab("admin")
 
@@ -466,7 +466,7 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     visit("/admin/users")
 
     expect(page).to have_css(".mobile-tab-bar-back")
-    expect(page).to have_css(".d-header .mobile-tab-bar-title", text: "Users")
+    expect(page).to have_css(".d-header .mobile-tab-bar-title", text: "All users")
     expect(page).to have_no_css(".d-page-header__title", visible: :visible)
 
     find(".mobile-tab-bar-back").click

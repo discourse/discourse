@@ -1,0 +1,63 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: community
+  after: assign
+  item:
+    id: workflows
+    icon: code-branch
+    current_href: /admin/plugins/discourse-workflows
+    is_new: true
+    plugin: discourse-workflows
+  tabs:
+  - id: overview
+    overview: true
+  - id: workflows
+    route: adminPlugins.show.discourse-workflows
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: executions
+    route: adminPlugins.show.discourse-workflows-executions
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: variables
+    route: adminPlugins.show.discourse-workflows-variables
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: credentials
+    route: adminPlugins.show.discourse-workflows-credentials
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: data-tables
+    route: adminPlugins.show.discourse-workflows-data-tables
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: templates
+    route: adminPlugins.show.discourse-workflows-templates
+    route_models:
+    - discourse-workflows
+    plugin: discourse-workflows
+  - id: settings
+redirects:
+- from: /admin/features/collaborate/workflows
+  to: /admin/features/community/workflows
+- from: /admin/features/collaborate/workflows/workflows
+  to: /admin/features/community/workflows/workflows
+- from: /admin/features/collaborate/workflows/executions
+  to: /admin/features/community/workflows/executions
+- from: /admin/features/collaborate/workflows/variables
+  to: /admin/features/community/workflows/variables
+- from: /admin/features/collaborate/workflows/credentials
+  to: /admin/features/community/workflows/credentials
+- from: /admin/features/collaborate/workflows/data-tables
+  to: /admin/features/community/workflows/data-tables
+- from: /admin/features/collaborate/workflows/templates
+  to: /admin/features/community/workflows/templates
+- from: /admin/features/collaborate/workflows/settings
+  to: /admin/features/community/workflows/settings

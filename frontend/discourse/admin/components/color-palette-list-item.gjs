@@ -92,7 +92,7 @@ export default class ColorPaletteListItem extends Component {
           {{#if this.canEdit}}
             <h3><LinkTo
                 @model={{@scheme.id}}
-                @route="adminConfig.colorPalettes.show"
+                @route="adminColorPalette"
               >{{@scheme.description}}</LinkTo></h3>
           {{else}}
             <h3>{{@scheme.description}}</h3>
@@ -151,7 +151,7 @@ export default class ColorPaletteListItem extends Component {
                 class="btn-default"
                 @disabled={{not this.canEdit}}
                 @label="admin.customize.colors.edit"
-                @route="adminConfig.colorPalettes.show"
+                @route="adminColorPalette"
                 @routeModels={{array @scheme.id}}
               />
             </:button>

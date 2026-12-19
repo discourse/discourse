@@ -7,6 +7,16 @@ import DiscourseRoute from "discourse/routes/discourse";
 import { getSettingGroupsForFeature } from "discourse/plugins/discourse-ai/discourse/lib/ai-feature-setting-groups";
 import { dedicatedSettingsRoute } from "../../../../lib/ai-feature-settings-route.js";
 
+const AUTOMATION_MODULES = ["automation_reports", "automation_triage"];
+const CONDITIONAL_MODULES = AUTOMATION_MODULES;
+
+// `:id` is a module's name; a numeric id (older links) still finds it.
+function findModule(modules, id) {
+  return modules.find(
+    (module) => module.module_name === id || String(module.id) === id
+  );
+}
+
 export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRoute {
   @service router;
 
@@ -14,10 +24,21 @@ export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRo
     const allFeatures = this.modelFor(
       "adminPlugins.show.discourse-ai-features"
     );
-    const id = parseInt(params.id, 10);
-    const currentFeature = allFeatures.find((feature) => feature.id === id);
+    const currentFeature = findModule(allFeatures, params.id);
 
-    if (!currentFeature || dedicatedSettingsRoute(currentFeature.module_name)) {
+    if (!currentFeature) {
+      // A module that exists only under a condition (the automation modules
+      // need Automation on) still has a page for its feature tab to open.
+      return CONDITIONAL_MODULES.includes(params.id)
+        ? { module_name: params.id, unavailable: true }
+        : undefined;
+    }
+
+    if (
+      currentFeature.module_name !== params.id ||
+      dedicatedSettingsRoute(currentFeature.module_name) ||
+      AUTOMATION_MODULES.includes(currentFeature.module_name)
+    ) {
       return currentFeature;
     }
 
@@ -69,14 +90,21 @@ export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRo
     return currentFeature;
   }
 
-  redirect(model) {
+  redirect(model, transition) {
     if (!model) {
       this.router.replaceWith("adminPlugins.show.discourse-ai-features");
-    } else {
-      const dedicatedRoute = dedicatedSettingsRoute(model.module_name);
-      if (dedicatedRoute) {
-        this.router.replaceWith(dedicatedRoute);
-      }
+      return;
+    }
+    const dedicatedRoute = dedicatedSettingsRoute(model.module_name);
+    if (dedicatedRoute) {
+      this.router.replaceWith(dedicatedRoute);
+    } else if (transition.to.params.id !== model.module_name) {
+      // One URL per module: /ai-features/<module name>/edit, which its
+      // feature tab owns. Numeric ids from older links land there.
+      this.router.replaceWith(
+        "adminPlugins.show.discourse-ai-features.edit",
+        model.module_name
+      );
     }
   }
 
@@ -99,5 +127,7 @@ export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRo
       ["review.index", "review.bulk"].includes(from?.name)
         ? { route: from.name, query: from.queryParams }
         : null;
+    controller.fromFeaturesList =
+      from?.name === "adminPlugins.show.discourse-ai-features.index";
   }
 }

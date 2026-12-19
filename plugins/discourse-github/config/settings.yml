@@ -1,39 +1,67 @@
 discourse_github:
   enable_discourse_github_plugin:
     default: false
+    admin_tab: github/settings
+    admin_level: common
   github_linkback_enabled:
     default: false
+    admin_tab: github/settings
+    admin_level: common
   github_linkback_projects:
     default: ""
     type: list
+    admin_tab: github/settings
+    admin_level: common
   github_linkback_access_token:
     default: ""
     secret: true
+    admin_tab: github/settings
+    admin_level: common
   github_linkback_maximum_links:
     default: 25
     min: 1
+    admin_tab: github/settings
+    admin_level: advanced
   github_linkback_ignored_categories:
     default: ""
     type: category_list
+    admin_tab: github/settings
+    admin_level: advanced
   github_badges_enabled:
     default: false
+    admin_tab: github/settings
+    admin_level: common
   github_badges_repos:
     default: ""
     type: list
     validator: "GithubBadgesRepoSettingValidator"
+    admin_tab: github/settings
+    admin_level: common
   github_permalinks_enabled:
     default: false
+    admin_tab: github/settings
+    admin_level: common
   github_pr_status_enabled:
     default: false
+    admin_tab: github/settings
+    admin_level: common
   github_webhook_secret:
     default: ""
     secret: true
+    admin_tab: github/settings
+    admin_level: advanced
   github_permalinks_exclude:
     default: "README.md"
     type: list
+    admin_tab: github/settings
+    admin_level: advanced
   github_silver_badge_min_commits:
     default: 25
     min: 1
+    admin_tab: github/settings
+    admin_level: advanced
   github_gold_badge_min_commits:
     default: 250
     min: 1
+    admin_tab: github/settings
+    admin_level: advanced

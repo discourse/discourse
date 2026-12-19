@@ -1,0 +1,13 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+tabs:
+- section: community
+  item: composer
+  after: formatting
+  tab:
+    id: polls
+    toggle_setting: poll_enabled
+redirects:
+- from: /admin/features/writing/composer/polls
+  to: /admin/features/community/composer/polls

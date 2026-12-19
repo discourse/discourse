@@ -150,7 +150,9 @@ describe "Admin staff action logs" do
     staff_action_logs_page.log_row(history).click_link(
       I18n.t("admin_js.admin.user.show_admin_profile_for_user", username: user.username),
     )
-    expect(page).to have_current_path("/admin/users/#{user.id}/#{user.username_lower}")
+    expect(page).to have_current_path(
+      "/admin/features/members/users/all-users/#{user.id}/#{user.username_lower}",
+    )
   end
 
   it "keeps long log entries within the available width on desktop and mobile" do

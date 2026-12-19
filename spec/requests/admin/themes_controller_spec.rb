@@ -213,6 +213,7 @@ RSpec.describe Admin::ThemesController do
         end
       end
 
+      # parity: themes.install.git
       it "can import a theme from Git" do
         RemoteTheme.stubs(:import_theme).returns(Fabricate(:theme))
         post "/admin/themes/import.json",
@@ -630,19 +631,28 @@ RSpec.describe Admin::ThemesController do
       end
     end
 
+    # parity: themes.access.admin
     it "allows themes and components to be edited" do
       sign_in(admin)
       theme = Fabricate(:theme, name: "Awesome Theme")
       component = Fabricate(:theme, name: "Awesome component", component: true)
 
       get "/admin/customize/themes/#{theme.id}/common/scss/edit"
-      expect(response.status).to eq(200)
+      expect(response).to redirect_permanently_to(
+        "/admin/features/appearance/themes-and-components/themes/#{theme.id}/common/scss/edit",
+      )
 
       get "/admin/customize/components/#{component.id}/common/scss/edit"
+      expect(response).to redirect_permanently_to(
+        "/admin/features/appearance/themes-and-components/themes/#{component.id}/common/scss/edit",
+      )
+
+      get "/admin/features/appearance/themes-and-components/themes/#{component.id}/common/scss/edit"
       expect(response.status).to eq(200)
     end
 
     shared_examples "themes inaccessible" do
+      # parity: themes.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/themes.json"
 
@@ -668,6 +678,7 @@ RSpec.describe Admin::ThemesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: themes.create
       it "creates a theme and theme fields" do
         post "/admin/themes.json",
              params: {
@@ -901,6 +912,7 @@ RSpec.describe Admin::ThemesController do
         ).to eq("Updated resources")
       end
 
+      # parity: themes.list.set-default
       it "can change default theme" do
         SiteSetting.default_theme_id = -1
 
@@ -953,6 +965,7 @@ RSpec.describe Admin::ThemesController do
         end
       end
 
+      # parity: themes.show.save
       it "updates a theme" do
         theme.set_field(target: :common, name: :scss, value: ".body{color: black;}")
         theme.save
@@ -1359,6 +1372,7 @@ RSpec.describe Admin::ThemesController do
         expect(response.status).to eq(404)
       end
 
+      # parity: themes.show.delete
       it "deletes the field's javascript cache" do
         theme.set_field(
           target: :common,
@@ -1451,6 +1465,7 @@ RSpec.describe Admin::ThemesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: themes.settings.save
       it "updates a theme setting" do
         put "/admin/themes/#{theme.id}/setting.json", params: { name: "bg", value: "green" }
 
@@ -1675,6 +1690,7 @@ RSpec.describe Admin::ThemesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: themes.translations
       it "updates a theme translation" do
         put "/admin/themes/#{theme.id}.json",
             params: {
@@ -1828,6 +1844,7 @@ RSpec.describe Admin::ThemesController do
 
     before { sign_in(admin) }
 
+    # parity: themes.list.bulk-delete
     it "destroys all selected the themes" do
       expect do
         delete "/admin/themes/bulk_destroy.json", params: { theme_ids: theme_ids }
@@ -1835,6 +1852,7 @@ RSpec.describe Admin::ThemesController do
       expect(response.status).to eq(204)
     end
 
+    # parity: themes.list.bulk-delete
     it "does not destroy any themes if any of them is a system theme" do
       theme.update_columns(id: -10)
       expect do
@@ -1964,15 +1982,17 @@ RSpec.describe Admin::ThemesController do
     before { sign_in(admin) }
 
     it "returns 200 when customizing a theme's setting of objects type" do
-      get "/admin/customize/themes/#{theme.id}/schema/some_setting_name"
+      get "/admin/features/appearance/themes-and-components/themes/#{theme.id}/schema/some_setting_name"
 
       expect(response.status).to eq(200)
     end
 
-    it "returns 200 when customizing a theme component's setting of objects type" do
+    it "sends today's URL for a component's setting of objects type to the Themes tab" do
       get "/admin/customize/components/#{theme_component.id}/schema/some_setting_name"
 
-      expect(response.status).to eq(200)
+      expect(response).to redirect_permanently_to(
+        "/admin/features/appearance/themes-and-components/themes/#{theme_component.id}/schema/some_setting_name",
+      )
     end
   end
 

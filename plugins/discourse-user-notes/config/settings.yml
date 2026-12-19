@@ -2,6 +2,8 @@ plugins:
   user_notes_enabled:
     default: false
     client: true
+    admin_tab: users/user-notes
+    admin_level: common
   user_notes_icon_placement:
     client: true
     type: enum
@@ -9,6 +11,10 @@ plugins:
     choices:
       - name
       - avatar
+    admin_tab: users/user-notes
+    admin_level: common
   user_notes_moderators_delete:
     default: true
     client: false
+    admin_tab: users/user-notes
+    admin_level: common

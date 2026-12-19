@@ -18,6 +18,7 @@ plugins:
     client: true
     depends_on:
       - live_enabled
+    admin_tab: live/settings
   live_file_transfer_allowed_groups:
     type: group_list
     list_type: compact
@@ -27,9 +28,11 @@ plugins:
     disallowed_groups: "0|4"
     depends_on:
       - live_enabled
+    admin_tab: live/settings
   live_verbose_logging:
     default: false
     client: true
+    admin_tab: live/settings
   live_allowed_groups:
     type: group_list
     list_type: compact
@@ -39,6 +42,8 @@ plugins:
     disallowed_groups: "0"
     depends_on:
       - live_enabled
+    admin_tab: live/settings
+    admin_level: common
   live_create_room_allowed_groups:
     type: group_list
     list_type: compact
@@ -49,6 +54,8 @@ plugins:
     disallowed_groups: "0|4"
     depends_on:
       - live_enabled
+    admin_tab: live/settings
+    admin_level: common
   live_direct_calls_allowed_groups:
     type: group_list
     list_type: compact
@@ -58,45 +65,62 @@ plugins:
     disallowed_groups: "0|4"
     depends_on:
       - live_enabled
+    admin_tab: live/settings
+    admin_level: common
   live_max_rooms_per_user:
     default: 5
+    admin_tab: live/settings
   live_max_invites_per_day:
     default: 100
     min: 1
     max: 5000
+    admin_tab: live/settings
   live_ephemeral_room_ttl_minutes:
     default: 30
     min: 5
     max: 10080
+    admin_tab: live/settings
   live_participant_ttl_seconds:
     default: 30
+    admin_tab: live/settings
   live_max_room_participants:
     default: 50
     min: 2
     max: 200
+    admin_tab: live/settings
+    admin_level: common
   live_stun_servers:
     default: "stun:stun.l.google.com:19302|stun:global.stun.twilio.com:3478"
+    admin_tab: live/settings
   live_turn_servers:
     default: ""
+    admin_tab: live/settings
   live_turn_username:
     default: ""
+    admin_tab: live/settings
   live_turn_credential:
     default: ""
     secret: true
+    admin_tab: live/settings
   live_turn_secret:
     default: ""
     secret: true
+    admin_tab: live/settings
   live_turn_secret_servers:
     default: ""
     validator: "LiveTurnSecretServersValidator"
+    admin_tab: live/settings
   live_livekit_url:
     default: ""
     validator: "LiveLivekitUrlValidator"
+    admin_tab: live/settings
   live_livekit_api_key:
     default: ""
+    admin_tab: live/settings
   live_livekit_api_secret:
     default: ""
     secret: true
+    admin_tab: live/settings
   live_livekit_room_policy:
     default: "disabled"
     type: enum
@@ -105,14 +129,18 @@ plugins:
       - per_room
       - all_rooms
     validator: "LiveLivekitPolicyValidator"
+    admin_tab: live/settings
   live_livekit_room_prefix:
     default: ""
+    admin_tab: live/settings
   live_livekit_mesh_fallback:
     default: false
+    admin_tab: live/settings
   live_livekit_agent_enabled:
     default: false
     validator: "LiveLivekitAgentValidator"
     refresh: true
+    admin_tab: live/settings
   live_livekit_agent_invite_allowed_groups:
     type: group_list
     list_type: compact
@@ -123,26 +151,35 @@ plugins:
     disallowed_groups: "0|4"
     depends_on:
       - live_livekit_agent_enabled
+    admin_tab: live/settings
   live_livekit_recording_enabled:
     default: false
     client: true
+    admin_tab: live/settings
+    admin_level: common
   live_livekit_recording_filepath:
     default: "live/{room_name}-{utc}"
+    admin_tab: live/settings
   live_livekit_recording_s3_region:
     default: "us-east-1"
+    admin_tab: live/settings
   live_livekit_recording_s3_access_key_id:
     default: ""
     secret: true
+    admin_tab: live/settings
   live_livekit_recording_s3_secret_access_key:
     default: ""
     secret: true
+    admin_tab: live/settings
   live_livekit_recording_s3_endpoint:
     default: ""
     regex: '^https://[a-zA-Z0-9.-]+(:[0-9]+)?$'
+    admin_tab: live/settings
   live_livekit_recording_s3_bucket:
     default: ""
     regex: '^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$'
     validator: "LiveLivekitRecordingS3BucketValidator"
+    admin_tab: live/settings
   live_video_allowed_groups:
     type: group_list
     list_type: compact
@@ -152,6 +189,8 @@ plugins:
     disallowed_groups: "0|4"
     depends_on:
       - live_enabled
+    admin_tab: live/settings
+    admin_level: common
   live_screen_share_allowed_groups:
     type: group_list
     list_type: compact
@@ -161,6 +200,8 @@ plugins:
     disallowed_groups: "0|4"
     depends_on:
       - live_enabled
+    admin_tab: live/settings
+    admin_level: common
   live_local_recording_allowed_groups:
     type: group_list
     list_type: compact
@@ -170,20 +211,26 @@ plugins:
     disallowed_groups: "0|4"
     depends_on:
       - live_enabled
+    admin_tab: live/settings
   live_video_max_publishers:
     default: 8
     min: 2
     max: 16
     client: true
+    admin_tab: live/settings
   live_video_background_blur_enabled:
     default: true
     client: true
+    admin_tab: live/settings
   live_subtitles_enabled:
     default: false
     client: true
+    admin_tab: live/settings
+    admin_level: common
   live_stt_model_base_url:
     default: ""
     client: true
+    admin_tab: live/settings
   live_max_voice_quality:
     default: "maximum"
     type: enum
@@ -192,6 +239,7 @@ plugins:
       - standard
       - high
       - maximum
+    admin_tab: live/settings
   live_max_camera_quality:
     default: "maximum"
     type: enum
@@ -200,6 +248,7 @@ plugins:
       - standard
       - high
       - maximum
+    admin_tab: live/settings
   live_max_screen_share_quality:
     default: "maximum"
     type: enum
@@ -208,37 +257,48 @@ plugins:
       - standard
       - high
       - maximum
+    admin_tab: live/settings
   live_idle_threshold_minutes:
     default: 5
     min: 0
     max: 60
     client: true
+    admin_tab: live/settings
   live_afk_auto_mute_threshold_minutes:
     default: 15
     min: 0
     max: 120
     client: true
+    admin_tab: live/settings
   live_afk_disconnect_threshold_minutes:
     default: 30
     min: 0
     max: 240
     client: true
+    admin_tab: live/settings
   live_auto_status_enabled:
     default: true
     client: true
+    admin_tab: live/settings
   live_mesh_privacy_warning_enabled:
     default: true
     client: true
+    admin_tab: live/settings
   live_badges_enabled:
     default: true
     depends_on:
       - live_enabled
+    admin_tab: live/settings
   live_analytics_enabled:
     default: true
+    admin_tab: live/settings
   live_session_retention_days:
     default: 1095
     min: 7
     max: 3650
+    admin_tab: live/settings
   live_chat_enabled:
     default: true
     client: true
+    admin_tab: live/settings
+    admin_level: common

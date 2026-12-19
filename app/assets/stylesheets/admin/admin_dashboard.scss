@@ -76,9 +76,27 @@ $db-bar-height: var(--space-2);
     }
   }
 
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
   &__message {
     overflow-wrap: anywhere;
   }
+
+  &__error {
+    margin: 0;
+  }
+}
+
+.db-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
 }
 
 .db-main {
@@ -450,6 +468,10 @@ $db-bar-height: var(--space-2);
       width: 100%;
       max-width: 300px;
     }
+  }
+
+  &__row-block-title > a {
+    position: relative;
   }
 
   &__row-block-title,

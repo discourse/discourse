@@ -10,7 +10,7 @@ module PageObjects
 
       def visit_default_dashboard_report
         page.visit(
-          "/admin/reports/#{SeedData::AdminDashboardReports::DEFAULT_BUILTIN_REPORTS.first}",
+          "/admin/features/analytics/reports/reports/#{SeedData::AdminDashboardReports::DEFAULT_BUILTIN_REPORTS.first}",
         )
         self
       end
@@ -43,7 +43,7 @@ module PageObjects
       CATEGORY_FILTER = ".admin-report .chart__additional-filters .multiple-categories-selector"
 
       def visit_report(type)
-        page.visit("/admin/reports/#{type}")
+        page.visit("/admin/features/analytics/reports/reports/#{type}")
         self
       end
 
@@ -79,12 +79,14 @@ module PageObjects
         page.has_no_css?(".admin-section-landing-item__title", text: title)
       end
 
+      REPORTS_TAB = "/admin/features/analytics/reports/reports"
+
       def has_current_all_reports_path?
-        page.has_current_path?("/admin/reports")
+        page.has_current_path?(REPORTS_TAB)
       end
 
       def has_current_reports_path?(group: nil)
-        page.has_current_path?("/admin/reports#{group ? "?group=#{group}" : ""}")
+        page.has_current_path?("#{REPORTS_TAB}#{group ? "?group=#{group}" : ""}")
       end
     end
   end

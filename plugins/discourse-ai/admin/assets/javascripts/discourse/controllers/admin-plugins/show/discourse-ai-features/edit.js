@@ -2,6 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import Controller from "@ember/controller";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { currentFeatureTrail } from "discourse/admin/components/admin-feature-breadcrumbs";
 import { isSettingValueTrue } from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
@@ -41,11 +42,13 @@ const CREATE_CHOICE_LINKS = {
 };
 
 export default class AdminPluginsShowDiscourseAiFeaturesEditController extends Controller {
+  @service currentUser;
   @service toasts;
   @service router;
 
   @tracked settings = [];
   @tracked reviewOrigin = null;
+  @tracked fromFeaturesList = false;
 
   get backLink() {
     if (this.reviewOrigin) {
@@ -57,8 +60,37 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
     };
   }
 
+  // A feature tab opens this page in the feature's header and tabs, which
+  // name it; the page's own title goes, and Back stays only to return to the
+  // list it was opened from.
+  get inFeature() {
+    return Boolean(
+      currentFeatureTrail({
+        currentUser: this.currentUser,
+        router: this.router,
+      })
+    );
+  }
+
+  get showBackLink() {
+    return (
+      !this.inFeature || Boolean(this.reviewOrigin) || this.fromFeaturesList
+    );
+  }
+
+  get isAutomation() {
+    return ["automation_reports", "automation_triage"].includes(
+      this.model?.module_name
+    );
+  }
+
   get uncertainCount() {
     return this.model?.reviewScanSummary?.counts?.uncertain ?? 0;
+  }
+
+  @action
+  refreshModule() {
+    this.router.refresh("adminPlugins.show.discourse-ai-features");
   }
 
   @action

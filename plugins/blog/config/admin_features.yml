@@ -1,0 +1,32 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: spaces
+  after: events
+  item:
+    id: blog
+    icon: newspaper
+    current_href: /admin/plugins/blog
+    plugin: blog
+  tabs:
+  - id: blogs
+    route: adminPlugins.show.discourse-blog-blogs
+    route_models:
+    - blog
+    plugin: blog
+  - id: themes
+    route: adminPlugins.show.discourse-blog-themes
+    route_models:
+    - blog
+    plugin: blog
+  - id: settings
+redirects:
+- from: /admin/features/organize-and-publish/blog
+  to: /admin/features/spaces/blog
+- from: /admin/features/organize-and-publish/blog/blogs
+  to: /admin/features/spaces/blog/blogs
+- from: /admin/features/organize-and-publish/blog/themes
+  to: /admin/features/spaces/blog/themes
+- from: /admin/features/organize-and-publish/blog/settings
+  to: /admin/features/spaces/blog/settings

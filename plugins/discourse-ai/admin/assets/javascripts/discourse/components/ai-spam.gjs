@@ -3,18 +3,15 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
-import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import withEventValue from "discourse/helpers/with-event-value";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import getURL from "discourse/lib/get-url";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import { applyValueTransformer } from "discourse/lib/transformer";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
-import DStatTiles from "discourse/ui-kit/d-stat-tiles";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -24,14 +21,6 @@ export default class AiSpam extends Component {
   @service toasts;
   @service modal;
 
-  @tracked
-  stats = {
-    scanned_count: 0,
-    spam_detected: 0,
-    false_positives: 0,
-    false_negatives: 0,
-    daily_data: [],
-  };
   @tracked isEnabled = false;
   @tracked selectedLLM = null;
   @tracked selectedDecisionModelId = null;
@@ -74,48 +63,6 @@ export default class AiSpam extends Component {
 
   get llmId() {
     return this.selectedLLM;
-  }
-
-  get metrics() {
-    const detected = {
-      label: i18n("discourse_ai.spam.spam_detected"),
-      value: this.stats.spam_detected,
-    };
-
-    const falsePositives = {
-      label: i18n("discourse_ai.spam.false_positives"),
-      value: this.stats.false_positives,
-      tooltip: i18n("discourse_ai.spam.stat_tooltips.incorrectly_flagged"),
-    };
-
-    const falseNegatives = {
-      label: i18n("discourse_ai.spam.false_negatives"),
-      value: this.stats.false_negatives,
-      tooltip: i18n("discourse_ai.spam.stat_tooltips.missed_spam"),
-    };
-
-    if (this.args.model.flagging_username) {
-      detected.href = getURL(
-        `/review?flagged_by=${this.args.model.flagging_username}&status=all&sort_order=created_at`
-      );
-
-      falsePositives.href = getURL(
-        `/review?flagged_by=${this.args.model.flagging_username}&status=rejected&sort_order=created_at`
-      );
-
-      falseNegatives.href = getURL(
-        `/review?status=approved&sort_order=created_at&additional_filters={"ai_spam_false_negative":true}&order=created&score_type=${this.args.model.spam_score_type}`
-      );
-    }
-    return [
-      {
-        label: i18n("discourse_ai.spam.scanned_count"),
-        value: this.stats.scanned_count,
-      },
-      detected,
-      falsePositives,
-      falseNegatives,
-    ];
   }
 
   @action
@@ -161,7 +108,6 @@ export default class AiSpam extends Component {
       this.autoSelectedLLM = true;
     }
     this.customInstructions = model.custom_instructions;
-    this.stats = model.stats;
     this.selectedAgentId = model.ai_agent_id;
   }
 
@@ -356,24 +302,6 @@ export default class AiSpam extends Component {
           />
         </div>
       </section>
-
-      <AdminConfigAreaCard
-        class="ai-spam__stats"
-        @heading="discourse_ai.spam.last_seven_days"
-      >
-        <:content>
-          <DStatTiles as |tiles|>
-            {{#each this.metrics as |metric|}}
-              <tiles.Tile
-                @label={{metric.label}}
-                @tooltip={{metric.tooltip}}
-                @url={{metric.href}}
-                @value={{metric.value}}
-              />
-            {{/each}}
-          </DStatTiles>
-        </:content>
-      </AdminConfigAreaCard>
     </div>
   </template>
 }

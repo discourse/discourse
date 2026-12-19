@@ -1,0 +1,170 @@
+// Spike: today's admin routes → the feature tab that owns them, for the
+// admin navigation. A tab's detail pages (`details`, U1) have URLs under the
+// tab's; their breadcrumbs lead with the feature (AdminFeatureBreadcrumbs).
+import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
+import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+
+function routeInfos(routeInfo) {
+  const infos = [];
+  for (let route = routeInfo; route; route = route.parent) {
+    infos.push(route);
+  }
+  return infos;
+}
+
+function eachTab(sections, callback) {
+  for (const section of sections) {
+    for (const item of section.items) {
+      for (const tab of item.tabs ?? []) {
+        const result = callback(section, item, tab);
+        if (result) {
+          return result;
+        }
+      }
+    }
+  }
+}
+
+// A route's dynamic segments with its parents' (a plugin page's plugin id
+// sits on adminPlugins.show), outermost first.
+function allParams(route) {
+  return routeInfos(route)
+    .reverse()
+    .flatMap((info) => Object.values(info.params ?? {}));
+}
+
+// A tab with route models (a report, a watched words action, a plugin's
+// page) owns only the page for those models.
+function owns(tab, route) {
+  if (tab.covers?.includes(route.name) || isDetail(tab, route)) {
+    return true;
+  }
+  return (
+    (tab.route === route.name && !tab.routeModels) || ownsByModels(tab, route)
+  );
+}
+
+function ownsByModels(tab, route) {
+  return (
+    !!tab.routeModels &&
+    tab.route === route.name &&
+    tab.routeModels.join("/") === allParams(route).join("/")
+  );
+}
+
+function isDetail(tab, route) {
+  return !!tab.details?.includes(route.name);
+}
+
+export function featureTabUrl({ section, item, tab }) {
+  return `/admin/features/${section.id}/${item.id}/${tab.id}`;
+}
+
+// A plugin's own settings page (/admin/plugins/<id>/settings) no tab opens
+// belongs to the plugin's feature: its Settings tab, or its first. A plugin
+// with several features gets the first in the section holding most of them.
+// A plugin without a feature belongs to the tab holding its settings
+// (`plugins`, e.g. Footnote on Composer › Formatting), as a page under that
+// tab: the tab's own page is its list of settings.
+function pluginSettingsTab(route, sections) {
+  const plugin = route.parent?.params?.plugin_id;
+  if (route.name !== "adminPlugins.show.settings" || !plugin) {
+    return;
+  }
+  const candidates = sections.flatMap((section) =>
+    section.items.flatMap((item) => {
+      const all = item.tabs ?? [];
+      const tabs =
+        item.plugin === plugin ? all : all.filter((t) => t.plugin === plugin);
+      const tab = tabs.find((t) => t.id === "settings") ?? tabs[0];
+      return tab ? [{ section, item, tab, route, detail: false }] : [];
+    })
+  );
+  if (!candidates.length) {
+    return eachTab(
+      sections,
+      (section, item, tab) =>
+        tab.plugins?.includes(plugin) && {
+          section,
+          item,
+          tab,
+          route,
+          detail: true,
+        }
+    );
+  }
+  const count = (section) =>
+    candidates.filter((c) => c.section === section).length;
+  return candidates.toSorted((a, b) => count(b.section) - count(a.section))[0];
+}
+
+// The feature tab whose page (or one of its parents) is the given route. A
+// tab for the page's models (Sentiment's report) beats the tab the page is a
+// detail of (Reports).
+export function featureTabForRoute(routeInfo, sections = adminIaSections()) {
+  for (const route of routeInfos(routeInfo)) {
+    const found =
+      eachTab(
+        sections,
+        (section, item, tab) =>
+          ownsByModels(tab, route) && {
+            section,
+            item,
+            tab,
+            route,
+            detail: false,
+          }
+      ) ??
+      eachTab(
+        sections,
+        (section, item, tab) =>
+          owns(tab, route) && {
+            section,
+            item,
+            tab,
+            route,
+            detail: isDetail(tab, route),
+          }
+      );
+    if (found) {
+      return found;
+    }
+  }
+  return pluginSettingsTab(routeInfo, sections);
+}
+
+function isTabPage(tab, routeInfo) {
+  const name = routeInfo.name.replace(/\.index$/, "");
+  if (tab.route !== name && tab.route !== routeInfo.name) {
+    return false;
+  }
+  const values = Object.values(routeInfo.params ?? {});
+  return (tab.routeModels ?? []).join("/") === values.join("/");
+}
+
+// Where today's URL should go when the change is on: the feature tab that
+// embeds exactly this page. Detail pages and filtered views (query params)
+// stay where they are.
+export function embeddedTabUrl(routeInfo, sections = adminIaSections()) {
+  const filtered = Object.values(routeInfo?.queryParams ?? {}).some(
+    (value) => value !== null && value !== undefined
+  );
+  if (!routeInfo || filtered) {
+    return;
+  }
+  return eachTab(sections, (section, item, tab) => {
+    const form = !item.shortcut && adminIaForm(item, tab);
+    if (!form?.embedsPage) {
+      return;
+    }
+    const url = featureTabUrl({ section, item, tab });
+    if (isTabPage(tab, routeInfo)) {
+      return url;
+    }
+    const queryParams = form.pageRoutes?.[routeInfo.name]?.(routeInfo.params);
+    if (queryParams) {
+      const query = new URLSearchParams(queryParams).toString();
+      return query ? `${url}?${query}` : url;
+    }
+  });
+}

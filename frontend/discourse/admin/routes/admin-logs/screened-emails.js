@@ -1,7 +1,3 @@
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminLogsScreenedEmailsRoute extends DiscourseRoute {
-  setupController() {
-    return this.controllerFor("adminLogs.screenedEmails").show();
-  }
-}
+export default class AdminLogsScreenedEmailsRoute extends FeatureTabRedirectRoute {}

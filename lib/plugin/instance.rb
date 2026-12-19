@@ -768,6 +768,23 @@ class Plugin::Instance
     File.dirname(path)
   end
 
+  # Spike: the features and tabs this plugin adds to
+  # the new admin navigation, from config/admin_features.yml. Read whether or
+  # not the plugin is enabled, so a disabled feature can be switched back on.
+  def admin_features
+    @admin_features ||=
+      begin
+        file = File.join(directory, "config", "admin_features.yml")
+        File.exist?(file) ? YAML.safe_load_file(file, symbolize_names: true) : {}
+      end
+  end
+
+  # Spike: what the Overview tab of one of this plugin's features shows (see
+  # AdminFeatureSummaries); `class_name` names an AdminFeatureSummaries::Base.
+  def register_admin_feature_summary(feature, class_name)
+    AdminFeatureSummaries.register(feature, class_name)
+  end
+
   def auto_generated_path
     File.dirname(path) << "/auto_generated"
   end

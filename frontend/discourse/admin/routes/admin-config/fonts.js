@@ -1,8 +1,4 @@
-import DiscourseRoute from "discourse/routes/discourse";
-import { i18n } from "discourse-i18n";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 
-export default class AdminConfigFontsRoute extends DiscourseRoute {
-  titleToken() {
-    return i18n("admin.config.fonts.title");
-  }
-}
+// The fonts form lives in Appearance › Branding › Fonts.
+export default class AdminConfigFontsRoute extends FeatureTabRedirectRoute {}

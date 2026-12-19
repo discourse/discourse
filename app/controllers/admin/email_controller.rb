@@ -2,7 +2,6 @@
 
 class Admin::EmailController < Admin::AdminController
   allow_when_archived :handle_mail
-  skip_before_action :check_xhr, only: :preview_redirect
 
   def index
   end
@@ -27,12 +26,6 @@ class Admin::EmailController < Admin::AdminController
 
   def preview
     render json: email_preview.render
-  end
-
-  def preview_redirect
-    url = path("/admin/email/preview")
-    url = "#{url}?#{request.query_string}" if request.query_string.present?
-    redirect_to url, status: :moved_permanently
   end
 
   def preview_types

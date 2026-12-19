@@ -18,6 +18,42 @@ RSpec.describe "Admin AI features configuration" do
     sign_in(admin)
   end
 
+  it "opens a feature's editor from the AI page, in the feature's tabs" do
+    visit "/admin/features/ai"
+    find(".admin-feature-card[data-feature-id='summaries'] .admin-feature-card__link").click
+
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/summarization/edit")
+    expect(page).to have_css(".admin-feature-item[data-feature-id='summaries'] .ai-feature-editor")
+    expect(page).to have_css(".sidebar-section-link[data-link-name='admin_ia_section_ai'].active")
+
+    visit "/admin/features/site/search/ai-search"
+
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/search/edit")
+    expect(page).to have_css(".admin-feature-item[data-feature-id='search'] .ai-feature-editor")
+    expect(page).to have_css(".sidebar-section-link[data-link-name='admin_ia_section_site'].active")
+    expect(page).to have_css(
+      ".admin-feature-item__tab.active[data-tab-id='ai-search'] a[href$='/ai-features/search/edit']",
+    )
+  end
+
+  it "hops straight from one module editor to another" do
+    visit "/admin/plugins/discourse-ai/ai-features/summarization/edit"
+    expect(page).to have_css("[data-module-name='summarization'] .ai-feature-editor")
+    crumbs = all(".d-breadcrumbs__item").map(&:text)
+
+    %w[embeddings automation_triage summarization].each do |module_name|
+      page.execute_script(<<~JS, module_name)
+        window.Discourse.__container__
+          .lookup("service:router")
+          .transitionTo("adminPlugins.show.discourse-ai-features.edit", arguments[0]);
+      JS
+      expect(page).to have_css(".admin-ai-features-edit[data-module-name='#{module_name}']")
+    end
+
+    expect(page).to have_css("[data-module-name='summarization'] .ai-feature-editor")
+    expect(all(".d-breadcrumbs__item").map(&:text)).to eq(crumbs)
+  end
+
   it "lets admins filter modules, see who can use topic summaries, and open summarization settings" do
     all_modules = DiscourseAi::Configuration::Module.all.select(&:visible?)
     configured_count = all_modules.count(&:enabled?)
@@ -39,7 +75,7 @@ RSpec.describe "Admin AI features configuration" do
 
     ai_features_page.show_all_modules
     ai_features_page.click_edit_module("summarization")
-    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/1/edit")
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/summarization/edit")
     expect(page).to have_css(".ai-feature-editor")
     expect(page).to have_css(".form-kit__section")
     expect(page).to have_css(".form-kit__field")
@@ -165,11 +201,11 @@ RSpec.describe "Admin AI features configuration" do
     ai_features_page.click_set_up_module("spam")
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-spam")
 
-    click_link href: "/admin/plugins/discourse-ai/ai-features"
+    ai_features_page.visit
     ai_features_page.click_set_up_module("translation")
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-translations")
 
-    click_link href: "/admin/plugins/discourse-ai/ai-features"
+    ai_features_page.visit
     ai_features_page.expand_module("ai_helper")
 
     find(
@@ -319,9 +355,7 @@ RSpec.describe "Admin AI features configuration" do
     expect(ai_features_page).to have_no_feature_groups("deduplicate_concepts")
 
     ai_features_page.click_edit_module("concepts")
-    expect(page).to have_current_path(
-      "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::CONCEPTS_ID}/edit",
-    )
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/concepts/edit")
     expect(page).to have_css(".ai-feature-editor")
   end
 

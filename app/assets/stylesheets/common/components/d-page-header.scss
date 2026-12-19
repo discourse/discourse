@@ -26,8 +26,10 @@ $mobile-breakpoint: 700px;
     .d-page-header__actions,
     .d-page-subheader__actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: flex-end;
+      max-width: 100%;
 
       @media (max-width: $mobile-breakpoint) {
         flex-direction: column;
@@ -35,7 +37,9 @@ $mobile-breakpoint: 700px;
 
       button,
       a.btn {
+        max-width: 100%;
         margin-left: var(--space-2);
+        white-space: normal;
 
         @media (max-width: $mobile-breakpoint) {
           width: 100%;

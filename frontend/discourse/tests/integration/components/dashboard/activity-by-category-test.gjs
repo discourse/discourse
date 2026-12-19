@@ -83,7 +83,10 @@ module(
       assert
         .dom("a.db-section__row-block-title")
         .hasText("Activity by category")
-        .hasAttribute("href", /\/admin\/reports\/activity_by_category/);
+        .hasAttribute(
+          "href",
+          /\/admin\/features\/analytics\/reports\/reports\/activity_by_category/
+        );
     });
 
     test("renders share_change with positive class for gains and negative for losses", async function (assert) {

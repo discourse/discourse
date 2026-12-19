@@ -40,6 +40,6 @@ describe "Admin Plugins List" do
     expect(SiteSetting.discourse_automation_enabled).to eq(true)
     admin_plugins_list_page.click_plugin_name("automation")
 
-    expect(page).to have_css(".admin-plugin-config-page .d-page-header__title", text: "Automation")
+    expect(page).to have_css(".d-page-header__title", text: "Automation")
   end
 end

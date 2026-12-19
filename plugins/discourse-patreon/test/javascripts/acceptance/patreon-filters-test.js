@@ -1,4 +1,4 @@
-import { click, visit } from "@ember/test-helpers";
+import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { parsePostData } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -50,6 +50,7 @@ acceptance("Discourse Patreon | filters", function (needs) {
     });
   });
 
+  // parity: plugin-patreon.filters.new
   test("saving a filter sends the group picked in the new filter row", async function (assert) {
     await visit("/admin/plugins/discourse-patreon/filters");
 
@@ -75,6 +76,7 @@ acceptance("Discourse Patreon | filters", function (needs) {
       .hasText("supporters", "lists the new filter under the picked group");
   });
 
+  // parity: plugin-patreon.filters.new.rewards
   test("saving a filter sends the rewards picked in the new filter row", async function (assert) {
     await visit("/admin/plugins/discourse-patreon/filters");
 
@@ -96,5 +98,79 @@ acceptance("Discourse Patreon | filters", function (needs) {
     assert
       .dom("#patreon tbody tr td:nth-child(2)")
       .hasText("$5 - Bronze,$10 - Silver", "lists the picked rewards");
+  });
+});
+
+acceptance("Discourse Patreon | filters list", function (needs) {
+  let listResponse, deletedRule, updateRequested;
+
+  needs.user({ admin: true });
+  needs.settings({ patreon_enabled: true });
+
+  needs.hooks.beforeEach(() => {
+    listResponse = {
+      filters: { 41: ["4"] },
+      rewards: { 4: { id: "4", amount_cents: 500, title: "Bronze" } },
+      last_sync_at: null,
+    };
+    deletedRule = null;
+    updateRequested = false;
+  });
+
+  needs.pretender((server, helper) => {
+    server.get("/admin/plugins/discourse-patreon.json", () =>
+      helper.response({ id: "discourse-patreon", name: "discourse-patreon" })
+    );
+    server.get("/patreon/list.json", () => helper.response(listResponse));
+    server.get("/groups/search.json", () =>
+      helper.response([{ id: 41, name: "patrons" }])
+    );
+    server.delete("/patreon/list.json", (request) => {
+      deletedRule = parsePostData(request.requestBody);
+      return helper.response({});
+    });
+    server.post("/patreon/update_data.json", () => {
+      updateRequested = true;
+      return helper.response({});
+    });
+  });
+
+  // parity: plugin-patreon.filters.list
+  // parity: plugin-patreon.filters.delete
+  test("lists filters by group and deletes one", async function (assert) {
+    await visit("/admin/plugins/discourse-patreon/filters");
+
+    assert.dom("#patreon tbody tr:not(.new-filter)").exists({ count: 1 });
+    assert.dom("#patreon tbody tr td:first-child").hasText("patrons");
+    assert.dom("#patreon tbody tr td:nth-child(2)").hasText("$5 - Bronze");
+
+    await click("#patreon tbody tr .delete");
+
+    assert.strictEqual(deletedRule?.group_id, "41", "deletes by group id");
+    assert.dom("#patreon tbody tr:not(.new-filter)").doesNotExist();
+  });
+
+  // parity: plugin-patreon.filters.update-data
+  test("requests a patron data update", async function (assert) {
+    await visit("/admin/plugins/discourse-patreon/filters");
+    await click("#patreon > .btn");
+
+    assert.true(updateRequested, "posts to update_data");
+  });
+
+  // parity: plugin-patreon.filters.unconfigured
+  test("links to the settings when the creator tokens are missing", async function (assert) {
+    listResponse = { unconfigured: true };
+
+    await visit("/admin/plugins/discourse-patreon/filters");
+
+    assert.dom(".patreon-unconfigured").exists();
+    assert.dom("#patreon table").doesNotExist();
+
+    await click(".patreon-unconfigured .btn");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/plugins/discourse-patreon/settings"
+    );
   });
 });

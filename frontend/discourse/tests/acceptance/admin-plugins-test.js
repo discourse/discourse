@@ -1,5 +1,6 @@
 import { click, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { setupPluginFeatures } from "discourse/tests/helpers/admin-ia-helpers";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - Plugins", function (needs) {
@@ -83,7 +84,7 @@ acceptance("Admin - Plugins", function (needs) {
       .hasText("Some test plugin", "displays the plugin in the table");
 
     assert
-      .dom(".admin-plugins .admin-config-page .alert-error")
+      .dom(".admin-feature-tab .alert-error")
       .exists("shows an error for unknown routes");
 
     assert
@@ -122,5 +123,44 @@ acceptance("Admin - Plugins", function (needs) {
     assert
       .dom('[data-setting="test_plugin_text"] .setting-label')
       .exists("renders the setting in the standard layout");
+    assert.dom(".admin-site-settings-filter-controls__input").exists();
+  });
+});
+
+acceptance("Admin - Plugins - new navigation (spike)", function (needs) {
+  needs.user({ admin: true });
+  setupPluginFeatures(needs.hooks);
+
+  needs.pretender((server, helper) => {
+    server.get("/admin/plugins/chat.json", () =>
+      helper.response({
+        id: "chat",
+        name: "chat",
+        humanized_name: "Chat",
+        has_settings: true,
+      })
+    );
+    server.get("/admin/config/site_settings.json", () =>
+      helper.response({
+        site_settings: [
+          {
+            setting: "chat_enabled",
+            description: "Enable chat",
+            type: "bool",
+            value: "true",
+            default: "true",
+            category: "plugins",
+          },
+        ],
+      })
+    );
+  });
+
+  test("a plugin's settings in its feature tab have no filter", async function (assert) {
+    await visit("/admin/plugins/chat/settings");
+
+    assert.dom(".admin-feature-item[data-feature-id='chat']").exists();
+    assert.dom('[data-setting="chat_enabled"]').exists();
+    assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
   });
 });

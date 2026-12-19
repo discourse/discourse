@@ -16,7 +16,9 @@ describe "Admin User Badges Page" do
     expect(badge_row).to have_css("[data-badge-name='#{badge.name}']")
 
     badge_row.click_link(granter.username)
-    expect(page).to have_current_path "/admin/users/#{granter.id}/#{granter.username}"
+    expect(
+      page,
+    ).to have_current_path "/admin/features/members/users/all-users/#{granter.id}/#{granter.username}"
   end
 
   it "shows badges with SQL queries in the grant dropdown" do

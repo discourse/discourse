@@ -33,7 +33,9 @@ export default class EmailStylesEditor extends Component {
   }
 
   get themePageUrl() {
-    return getURL(`/admin/customize/themes/${this.defaultTheme.theme_id}`);
+    return getURL(
+      `/admin/features/appearance/themes-and-components/themes/${this.defaultTheme.theme_id}`
+    );
   }
 
   get resetDisabled() {

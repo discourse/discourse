@@ -892,6 +892,66 @@ RSpec.describe Admin::SiteTextsController do
     end
   end
 
+  describe "#bulk_update" do
+    before { sign_in(admin) }
+
+    it "writes and reverts several texts in one request, logging each" do
+      TranslationOverride.upsert!(locale, "js.welcome_banner.search_placeholder", "Look")
+
+      expect {
+        put "/admin/customize/site_texts/bulk.json",
+            params: {
+              locale:,
+              site_texts: {
+                "js.welcome_banner.header.new_members" => "Hi",
+                "js.welcome_banner.search_placeholder" => "",
+              },
+            }
+      }.to change { UserHistory.where(action: UserHistory.actions[:change_site_text]).count }.by(2)
+
+      expect(response.status).to eq(200)
+      expect(TranslationOverride.where(locale:).pluck(:translation_key, :value)).to eq(
+        [%w[js.welcome_banner.header.new_members Hi]],
+      )
+    end
+
+    it "writes nothing when one text is invalid" do
+      put "/admin/customize/site_texts/bulk.json",
+          params: {
+            locale:,
+            site_texts: {
+              "js.welcome_banner.search_placeholder" => "Look",
+              "js.welcome_banner.header.new_members" => "Hi %{omg}",
+            },
+          }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["message"]).to include("omg")
+      expect(TranslationOverride.count).to eq(0)
+      expect(UserHistory.where(action: UserHistory.actions[:change_site_text])).to be_empty
+    end
+
+    it "refuses restricted keys and theme texts" do
+      put "/admin/customize/site_texts/bulk.json",
+          params: {
+            locale:,
+            site_texts: {
+              Admin::SiteTextsController::RESTRICTED_KEYS.first => "foo",
+            },
+          }
+      expect(response.status).to eq(403)
+
+      put "/admin/customize/site_texts/bulk.json",
+          params: {
+            locale:,
+            site_texts: {
+              "js.theme_translations.1.foo" => "foo",
+            },
+          }
+      expect(response.status).to eq(400)
+    end
+  end
+
   describe "#dismiss_outdated" do
     before { sign_in(admin) }
 

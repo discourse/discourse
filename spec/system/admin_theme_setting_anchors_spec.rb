@@ -4,7 +4,7 @@ describe "Admin theme setting anchors" do
   fab!(:component) { Fabricate(:theme, component: true) }
   fab!(:admin) { Fabricate(:admin, locale: "en") }
 
-  let(:path) { "/admin/customize/components/#{component.id}" }
+  let(:path) { "/admin/features/appearance/themes-and-components/themes/#{component.id}" }
 
   before do
     yaml = (1..30).map { |number| "setting_#{number}:\n  type: bool\n  default: false" }.join("\n")

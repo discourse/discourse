@@ -1,8 +1,4 @@
-import DiscourseRoute from "discourse/routes/discourse";
-import { i18n } from "discourse-i18n";
+import Route from "@ember/routing/route";
 
-export default class AdminConfigThemesAndComponentsRoute extends DiscourseRoute {
-  titleToken() {
-    return i18n("admin.config.themes_and_components.title");
-  }
-}
+// Themes & components live in Appearance; the child routes open its tabs.
+export default class AdminConfigThemesAndComponentsRoute extends Route {}

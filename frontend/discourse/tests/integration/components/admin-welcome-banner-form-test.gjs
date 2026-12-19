@@ -1,0 +1,115 @@
+import { render } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import sinon from "sinon";
+import AdminWelcomeBannerForm from "discourse/admin/components/admin-welcome-banner-form";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, {
+  parsePostData,
+  response,
+} from "discourse/tests/helpers/create-pretender";
+import formKit from "discourse/tests/helpers/form-kit-helper";
+
+module("Integration | Component | AdminWelcomeBannerForm", function (hooks) {
+  setupRenderingTest(hooks);
+
+  hooks.beforeEach(function () {
+    this.siteSettings.welcome_banner_location = "above_topic_content";
+    this.siteSettings.welcome_banner_page_visibility = "top_menu_pages";
+
+    this.writes = [];
+    pretender.get("/admin/config/welcome-banner/themes-with-setting.json", () =>
+      response({
+        themes: [
+          { id: 1, name: "Foundation", enable_welcome_banner: true },
+          { id: 2, name: "Horizon", enable_welcome_banner: false },
+        ],
+      })
+    );
+    pretender.get("/admin/customize/site_texts/:id", (request) =>
+      response({
+        site_text: {
+          id: request.params.id.replace(/\.json$/, ""),
+          value: "Hi",
+        },
+      })
+    );
+    pretender.put("/admin/site_settings/bulk_update.json", (request) => {
+      this.writes.push(["settings", parsePostData(request.requestBody)]);
+      return this.settingsResponse ?? response({});
+    });
+    pretender.put("/admin/customize/site_texts/bulk.json", (request) => {
+      this.writes.push([
+        "texts",
+        Object.fromEntries(new URLSearchParams(request.requestBody)),
+      ]);
+      return response({ success: "OK" });
+    });
+    pretender.put("/admin/customize/site_texts/:id", (request) => {
+      this.writes.push(["text", request.params.id]);
+      return response({ site_text: {} });
+    });
+    pretender.put("/admin/themes/:id/site-setting", (request) => {
+      this.writes.push(["theme", request.params.id]);
+      return response({});
+    });
+  });
+
+  test("saves the changed settings in one request and leaves unchanged themes alone", async function (assert) {
+    await render(<template><AdminWelcomeBannerForm /></template>);
+
+    await formKit().field("welcomeBannerLocation").select("below_site_header");
+    await formKit().field("welcomeBannerPageVisibility").select("homepage");
+    await formKit().submit();
+
+    assert.deepEqual(this.writes, [
+      [
+        "settings",
+        {
+          settings: {
+            "welcome_banner_location.value": "below_site_header",
+            "welcome_banner_page_visibility.value": "homepage",
+          },
+        },
+      ],
+    ]);
+  });
+
+  test("stops before the texts when the settings are refused", async function (assert) {
+    this.settingsResponse = response(422, { errors: ["Invalid value"] });
+
+    await render(<template><AdminWelcomeBannerForm /></template>);
+
+    await formKit().field("welcomeBannerLocation").select("below_site_header");
+    await formKit().field("headerNewMembers").fillIn("Hello");
+    await formKit().submit();
+
+    assert.deepEqual(
+      this.writes.map(([kind]) => kind),
+      ["settings"]
+    );
+  });
+
+  test("saves the changed texts in one request, a cleared one reverting", async function (assert) {
+    const refreshPage = sinon.stub(
+      this.owner.lookup("service:site-setting-change-tracker"),
+      "refreshPage"
+    );
+    await render(<template><AdminWelcomeBannerForm /></template>);
+
+    await formKit().field("headerNewMembers").fillIn("Hello");
+    await formKit().field("subheaderLoggedInMembers").fillIn("");
+    await formKit().submit();
+
+    assert.deepEqual(this.writes, [
+      [
+        "texts",
+        {
+          locale: "en",
+          "site_texts[js.welcome_banner.header.new_members]": "Hello",
+          "site_texts[js.welcome_banner.subheader.logged_in_members]": "",
+        },
+      ],
+    ]);
+    assert.true(refreshPage.calledOnce, "reloads to show the new texts");
+  });
+});

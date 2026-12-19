@@ -4,3 +4,14 @@ en:
       microsoft_office365:
         name: "Microsoft"
         title: "Login with Microsoft"
+  admin_js:
+    admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          tabs:
+            social_login:
+              microsoft:
+                name: Microsoft
+                description: Sign in with Microsoft and Entra ID accounts.
+      # END admin IA registry strings

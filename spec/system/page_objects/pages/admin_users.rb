@@ -23,7 +23,7 @@ module PageObjects
         end
 
         def username
-          element.find("a[href^='/admin/users']")
+          element.find("a[href^='/admin/features/members/users/all-users/']")
         end
       end
 
@@ -57,7 +57,11 @@ module PageObjects
 
       def has_correct_breadcrumbs?
         expect(all(".d-breadcrumbs__item").map(&:text)).to eq(
-          [I18n.t("js.admin_title"), I18n.t("admin_js.admin.users.title")],
+          [
+            I18n.t("js.admin_title"),
+            I18n.t("admin_js.admin.new_navigation.registry.sections.members.name"),
+            I18n.t("admin_js.admin.new_navigation.registry.items.users.name"),
+          ],
         )
       end
 
@@ -97,6 +101,14 @@ module PageObjects
         has_css?(".directory-table__column-header--email")
       end
 
+      def click_list(list)
+        list_input(list).find(:xpath, "..").click
+      end
+
+      def has_active_list?(list)
+        has_css?("#{lists_selector} input[value='#{list}']:checked", visible: :all)
+      end
+
       def click_show_emails
         find(".admin-users__subheader-show-emails").click
       end
@@ -107,6 +119,16 @@ module PageObjects
 
       def click_export
         find(".admin-users__header-export-users").click
+      end
+
+      private
+
+      def list_input(list)
+        find("#{lists_selector} input[value='#{list}']", visible: :all)
+      end
+
+      def lists_selector
+        ".admin-feature-users__lists"
       end
     end
   end

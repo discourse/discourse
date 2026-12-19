@@ -1,15 +1,4 @@
-import { action } from "@ember/object";
-import { service } from "@ember/service";
-import IncomingEmailModal from "discourse/admin/components/modal/incoming-email";
-import IncomingEmail from "discourse/admin/models/incoming-email";
-import DiscourseRoute from "discourse/routes/discourse";
+import Route from "@ember/routing/route";
 
-export default class AdminEmailLogsRoute extends DiscourseRoute {
-  @service modal;
-
-  @action
-  async showIncomingEmail(id) {
-    const model = await IncomingEmail.find(id);
-    this.modal.show(IncomingEmailModal, { model });
-  }
-}
+// Each email log is a tab in Advanced › Email logs; see the child routes.
+export default class AdminEmailLogsRoute extends Route {}

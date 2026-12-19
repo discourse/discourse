@@ -2,16 +2,13 @@ import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DashboardSystem from "discourse/admin/components/dashboard/system";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { i18n } from "discourse-i18n";
 
 module("Integration | Component | Dashboard | System", function (hooks) {
   setupRenderingTest(hooks, { stubRouter: true });
 
   test("uses local storage for capacity and renders a full disk bar", async function (assert) {
     const data = {
-      version: {
-        installed_version: "3.6.0",
-        missing_versions_count: 0,
-      },
       storage: {
         backups: {
           count: 1,
@@ -40,5 +37,25 @@ module("Integration | Component | Dashboard | System", function (hooks) {
     assert
       .dom(".db-system__block.--storage .db-bar-fill")
       .hasAttribute("style", /width:\s*100(?:\.0)?%/, "fills the storage bar");
+    assert
+      .dom(".db-system__block.--storage .db-system__link")
+      .hasAttribute(
+        "href",
+        "/admin/features/advanced/backups",
+        "Backups' Overview has the details"
+      );
+  });
+
+  // parity: dashboard.system.whats-new-link
+  test("leaves the version and What's new to Updates, linking there", async function (assert) {
+    const data = { storage: null };
+
+    await render(<template><DashboardSystem @data={{data}} /></template>);
+
+    assert.dom(".db-system__value").doesNotExist();
+    assert
+      .dom(".db-system__block.--version .db-system__link")
+      .hasAttribute("href", "/admin/features/site/updates")
+      .hasText(i18n("admin.dashboard.sections.system.version_in_updates"));
   });
 });

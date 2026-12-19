@@ -1,0 +1,117 @@
+import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
+import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { ajax } from "discourse/lib/ajax";
+import { i18n } from "discourse-i18n";
+
+const PAGES = {
+  adminAllSettings: "admin.new_navigation.all_settings.title",
+  "admin.dashboard": "admin.new_navigation.home.title",
+  adminDashboard: "admin.config.dashboard.title",
+  adminHistory: "admin.new_navigation.history.title",
+  adminRecentChanges: "admin.new_navigation.recent_changes.title",
+};
+
+function params(routeInfo) {
+  let all = {};
+  for (let route = routeInfo; route; route = route.parent) {
+    all = { ...route.params, ...all };
+  }
+  return all;
+}
+
+let reportTitles;
+
+// Report titles come from the reports list (one request per session), not
+// the report itself, which can be slow to compute.
+async function reportTitle(type) {
+  reportTitles ??= ajax("/admin/reports").then(
+    ({ reports }) => new Map(reports.map((r) => [r.type, r.title])),
+    () => (reportTitles = null)
+  );
+  return (await reportTitles)?.get(type);
+}
+
+// For testing.
+export function resetReportTitles() {
+  reportTitles = null;
+}
+
+const DETAIL_TITLES = {
+  adminReport: (route) => reportTitle(route.params.type),
+};
+
+// A detail page's own name: its report's title, or its model's name.
+async function detailTitle(routeInfo) {
+  for (let route = routeInfo; route; route = route.parent) {
+    const title = await DETAIL_TITLES[route.name]?.(route);
+    if (title) {
+      return title;
+    }
+    const model = route.attributes;
+    const name = model?.name || model?.title || model?.username;
+    if (typeof name === "string" && name) {
+      return name;
+    }
+  }
+}
+
+// Spike: the current admin page as a favorite. Pages the IA doesn't know
+// about are named from the document title.
+export async function currentAdminPage(router) {
+  const url = router.currentURL;
+  const page = (await pageForRoute(router.currentRoute)) ?? {
+    title: document.title.split(" - ")[0],
+    icon: "link",
+  };
+  return { ...page, url };
+}
+
+function isOwnPage(found, routeInfo) {
+  return (
+    !found.detail &&
+    (found.route === routeInfo ||
+      (routeInfo.name.endsWith(".index") && found.route === routeInfo.parent))
+  );
+}
+
+// Spike: a title and icon for the current admin page, for history and
+// favorites: "{Feature} › {tab}" for a tab, "{Feature} › {name}" for a page
+// under it (a report, a badge, a user). Pages the IA doesn't know about
+// return undefined.
+export async function pageForRoute(routeInfo) {
+  if (!routeInfo) {
+    return;
+  }
+
+  if (PAGES[routeInfo.name]) {
+    return { title: i18n(PAGES[routeInfo.name]), icon: "house" };
+  }
+
+  const { section_id, item_id, tab_id } = params(routeInfo);
+  const section = adminIaSections().find((s) => s.id === section_id);
+  if (section) {
+    const item = section.items.find((i) => i.id === item_id && !i.shortcut);
+    const tab = item?.tabs.find((t) => t.id === tab_id);
+    if (!item) {
+      return { title: section.name, icon: section.icon };
+    }
+    const title =
+      tab && item.tabs.length > 1 ? `${item.name} › ${tab.name}` : item.name;
+    return { title, icon: item.icon };
+  }
+
+  const found = featureTabForRoute(routeInfo);
+  if (found) {
+    const { item, tab } = found;
+    if (!isOwnPage(found, routeInfo)) {
+      const detail = await detailTitle(routeInfo);
+      return {
+        title: detail ? `${item.name} › ${detail}` : item.name,
+        icon: item.icon,
+      };
+    }
+    const title =
+      item.tabs.length > 1 ? `${item.name} › ${tab.name}` : item.name;
+    return { title, icon: item.icon };
+  }
+}

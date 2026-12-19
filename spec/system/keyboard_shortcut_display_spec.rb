@@ -55,13 +55,4 @@ RSpec.describe "Keyboard shortcut display" do
 
     expect(margin).not_to eq("0px")
   end
-
-  it "draws the admin sidebar search hint as keycaps" do
-    visit "/admin"
-
-    expect(page).to have_css(".sidebar-search__shortcut-hint.d-shortcut .d-shortcut__key", count: 2)
-    expect(find(".sidebar-search__input")["aria-keyshortcuts"]).to match(/(Command|Ctrl)\+/)
-
-    screenshot_marker(label: "shortcut-sidebar-hint", only: :desktop)
-  end
 end

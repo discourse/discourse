@@ -3,6 +3,7 @@ import { test } from "qunit";
 import reportsBulkFixtures from "discourse/tests/fixtures/reports-bulk";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import { i18n } from "discourse-i18n";
 
 acceptance("Reports", function (needs) {
   needs.user();
@@ -28,9 +29,30 @@ acceptance("Reports", function (needs) {
   });
 
   test("Visit report page", async function (assert) {
-    await visit("/admin/reports/admin_logins");
+    await visit("/admin/features/analytics/reports/reports/admin_logins");
 
     assert.dom(".export-csv-btn").exists();
+  });
+
+  // parity: reports.show.back-to-all-reports
+  test("leads back to all reports through the breadcrumbs when opened directly", async function (assert) {
+    await visit("/admin/features/analytics/reports/reports/admin_logins");
+
+    assert.dom(".back-button").doesNotExist();
+    assert
+      .dom(".d-breadcrumbs__item a[href^='/admin/features/analytics/reports']")
+      .exists();
+  });
+
+  // parity: reports.back-to-dashboard
+  test("goes back to the Dashboard tab when opened from it", async function (assert) {
+    await visit("/admin/features/analytics/dashboard/highlights");
+    await visit("/admin/features/analytics/reports/reports/admin_logins");
+
+    assert
+      .dom(".back-button")
+      .hasAttribute("href", "/admin/features/analytics/dashboard/highlights")
+      .includesText(i18n("admin.reports.back_to_dashboard"));
   });
 });
 
@@ -54,7 +76,7 @@ acceptance("Reports | Moderator related items", function (needs) {
   });
 
   test("moderators request only report aggregates", async function (assert) {
-    await visit("/admin/reports/signups");
+    await visit("/admin/features/analytics/reports/reports/signups");
 
     assert.strictEqual(
       requestParams["reports[signups][include_related_items]"],
@@ -62,6 +84,24 @@ acceptance("Reports | Moderator related items", function (needs) {
       "omits the identity-level payload"
     );
     assert.dom(".admin-report.signups").exists("shows the aggregate report");
+  });
+
+  // parity: reports.back-to-dashboard
+  test("goes back to the dashboard when opened from it", async function (assert) {
+    await visit("/admin/features/analytics/dashboard/highlights");
+    await visit("/admin/features/analytics/reports/reports/admin_logins");
+
+    assert
+      .dom(".back-button")
+      .hasAttribute("href", "/admin/features/analytics/dashboard/highlights")
+      .includesText(i18n("admin.reports.back_to_dashboard"));
+  });
+
+  test("has no way back to Home, which isn't a dashboard", async function (assert) {
+    await visit("/admin");
+    await visit("/admin/features/analytics/reports/reports/admin_logins");
+
+    assert.dom(".back-button").doesNotExist();
   });
 });
 
@@ -95,6 +135,23 @@ acceptance("Reports | Plugin groups sorted by display name", function (needs) {
         ],
       });
     });
+  });
+
+  // parity: sidebar.reports.links
+  test("the Reports tab's filter resets when coming back and ignores case", async function (assert) {
+    const items = ".admin-reports-list .admin-section-landing-item__content";
+    await visit("/admin/features/analytics/reports/reports");
+    assert.dom(items).exists({ count: 3 });
+
+    await fillIn(".d-filter-controls__input", "zebra");
+    assert.dom(items).exists({ count: 1 });
+
+    await click(".admin-feature-item__tab[data-tab-id='settings'] a");
+    await click(".admin-feature-item__tab[data-tab-id='reports'] a");
+    assert.dom(items).exists({ count: 3 }, "coming back resets the filter");
+
+    await fillIn(".d-filter-controls__input", "ALPHA");
+    assert.dom(items).exists({ count: 1 }, "the filter ignores case");
   });
 
   test("plugin report groups are sorted alphabetically by display name", async function (assert) {
@@ -146,7 +203,7 @@ acceptance("Reports | Filter query params", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/reports?filter=signups",
+      "/admin/features/analytics/reports/reports?filter=signups",
       "writes the text filter to the URL"
     );
     assert.dom(".admin-section-landing-item__content").exists({ count: 1 });
@@ -161,7 +218,7 @@ acceptance("Reports | Filter query params", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/reports",
+      "/admin/features/analytics/reports/reports",
       "clearing the search removes the param"
     );
     assert.dom(".admin-section-landing-item__content").exists({ count: 3 });
@@ -174,7 +231,7 @@ acceptance("Reports | Filter query params", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/reports?group=moderation_and_security",
+      "/admin/features/analytics/reports/reports?group=moderation_and_security",
       "writes the group to the URL"
     );
     assert.dom(".admin-reports-group").exists({ count: 1 });
@@ -184,7 +241,7 @@ acceptance("Reports | Filter query params", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/reports",
+      "/admin/features/analytics/reports/reports",
       "selecting all groups removes the param"
     );
     assert.dom(".admin-reports-group").exists({ count: 3 });
@@ -193,7 +250,10 @@ acceptance("Reports | Filter query params", function (needs) {
   test("pre-selects the group from the URL", async function (assert) {
     await visit("/admin/reports?group=content");
 
-    assert.strictEqual(currentURL(), "/admin/reports?group=content");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/analytics/reports/reports?group=content"
+    );
     assert.dom(".d-filter-controls__dropdown").hasValue("content");
     assert.dom(".admin-reports-group").exists({ count: 1 });
     assert
@@ -238,7 +298,7 @@ acceptance("Reports | Filter query params", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/reports?filter=signups&group=engagement",
+      "/admin/features/analytics/reports/reports?filter=signups&group=engagement",
       "both filters are in the URL"
     );
 
@@ -246,7 +306,7 @@ acceptance("Reports | Filter query params", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/reports",
+      "/admin/features/analytics/reports/reports",
       "clears both params in one write"
     );
     assert.dom(".d-filter-controls__input").hasValue("");
@@ -272,7 +332,7 @@ acceptance("Reports: filters", function (needs) {
 
   test("sets the group filter from the query params", async function (assert) {
     await visit(
-      '/admin/reports/signups_with_groups?end_date=2018-07-16&filters=%7B"group"%3A88%7D&start_date=2018-06-16'
+      '/admin/features/analytics/reports/reports/signups_with_groups?end_date=2018-07-16&filters=%7B"group"%3A88%7D&start_date=2018-06-16'
     );
 
     assert.strictEqual(

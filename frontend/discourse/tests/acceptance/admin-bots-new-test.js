@@ -44,6 +44,21 @@ acceptance("Admin - New bot", function (needs) {
       server.get(`${prefix}/session/csrf`, () =>
         helper.response({ csrf: "test-csrf-token" })
       );
+      server.get(`${prefix}/admin/features/history.json`, () =>
+        helper.response({ visits: [] })
+      );
+      server.post(`${prefix}/admin/features/history.json`, () =>
+        helper.response({})
+      );
+      server.get(`${prefix}/admin/features/favorites.json`, () =>
+        helper.response({ pages: [] })
+      );
+      server.get(`${prefix}/admin/features/registry.json`, () =>
+        helper.response({
+          adminFeatures: { features: [], tabs: [], redirects: [] },
+          adminTabSettings: {},
+        })
+      );
 
       server.get(`${prefix}/admin/users/bots/new.json`, () =>
         helper.response({
@@ -142,7 +157,7 @@ acceptance("Admin - New bot", function (needs) {
           icon: "key",
           label: "admin.api.new_key",
           description: "admin.users.bots.help",
-          route: "adminApiKeys.new",
+          route: "adminApiKeyNew",
         },
       ]);
     });
@@ -170,7 +185,7 @@ acceptance("Admin - New bot", function (needs) {
     await dropdown.selectRowByValue("other");
     assert.strictEqual(
       currentURL(),
-      "/admin/api/keys/new",
+      "/admin/features/developers/api-keys/api-keys/new",
       "opens the registered flow"
     );
 
@@ -179,7 +194,7 @@ acceptance("Admin - New bot", function (needs) {
     await dropdown.selectRowByValue("bot");
     assert.strictEqual(
       currentURL(),
-      "/admin/users/bots/new",
+      "/admin/features/members/users/all-users/bots/new",
       "opens the generic bot form"
     );
   });
@@ -197,19 +212,19 @@ acceptance("Admin - New bot", function (needs) {
     await click(NEW_BOT_BUTTON);
     assert.strictEqual(
       currentURL(),
-      "/admin/users/bots/new",
+      "/admin/features/members/users/all-users/bots/new",
       "the action opens the dedicated page"
     );
 
     await click(".back-button");
-    await click(".admin-users-tabs__active a");
+    await click(".admin-feature-users__lists input[value='active']");
     assert
       .dom(NEW_BOT_BUTTON)
       .doesNotExist("other user lists have no creation action");
   });
 
   test("the form loads directly without the Users page shell", async function (assert) {
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
 
     assert.dom(FORM).exists("the form is directly loadable");
     assert
@@ -229,7 +244,11 @@ acceptance("Admin - New bot", function (needs) {
       );
     assert
       .dom(".back-button")
-      .hasAttribute("href", "/admin/users/list/bots", "back returns to Bots");
+      .hasAttribute(
+        "href",
+        "/admin/features/members/users/all-users?list=bots",
+        "back returns to Bots"
+      );
     assert.deepEqual(
       formKit(FORM).field("trust_level").options(),
       ["0", "1", "2", "3", "4"],
@@ -248,7 +267,7 @@ acceptance("Admin - New bot", function (needs) {
   });
 
   test("creates a bot with the site's default trust level and shows a success toast", async function (assert) {
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     const toasts = this.owner.lookup("service:toasts");
     const successToast = sinon.spy(toasts.success);
     sinon.replaceGetter(toasts, "success", () => successToast);
@@ -273,7 +292,7 @@ acceptance("Admin - New bot", function (needs) {
     );
     assert.strictEqual(
       currentURL(),
-      "/admin/users/-200/release_helper",
+      "/admin/features/members/users/all-users/-200/release_helper",
       "success opens the new bot’s admin page"
     );
     assert.true(successToast.calledOnce, "creation shows one success toast");
@@ -292,7 +311,7 @@ acceptance("Admin - New bot", function (needs) {
   });
 
   test("interactivity is an opt-in checkbox submitted as a boolean", async function (assert) {
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     const form = formKit(FORM);
 
     assert
@@ -316,7 +335,7 @@ acceptance("Admin - New bot", function (needs) {
       );
     });
 
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     await formKit(FORM).field("username").fillIn("plugin_bot");
     await formKit(FORM).submit();
 
@@ -324,7 +343,7 @@ acceptance("Admin - New bot", function (needs) {
   });
 
   test("suggests a username from the name until one is typed", async function (assert) {
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     const form = formKit(FORM);
 
     await form.field("name").fillIn("Release helper");
@@ -351,7 +370,7 @@ acceptance("Admin - New bot", function (needs) {
   });
 
   test("clearing the name clears a suggested username only", async function (assert) {
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     const form = formKit(FORM);
 
     await form.field("name").fillIn("Release helper");
@@ -374,7 +393,7 @@ acceptance("Admin - New bot", function (needs) {
   });
 
   test("can generate an API key that is shown once", async function (assert) {
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     const form = formKit(FORM);
     await form.field("username").fillIn("release_helper");
 
@@ -414,7 +433,7 @@ acceptance("Admin - New bot", function (needs) {
       );
     assert.strictEqual(
       currentURL(),
-      "/admin/users/bots/new",
+      "/admin/features/members/users/all-users/bots/new",
       "the key stays on screen until dismissed"
     );
 
@@ -422,7 +441,7 @@ acceptance("Admin - New bot", function (needs) {
       .dom(".generated-api-key-container a.btn-primary")
       .hasAttribute(
         "href",
-        `/admin/users/-200/${payloads[0].bot.username}`,
+        `/admin/features/members/users/all-users/-200/${payloads[0].bot.username}`,
         "the handoff points to the new bot without leaving the key screen"
       );
 
@@ -430,13 +449,13 @@ acceptance("Admin - New bot", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/users/list/bots?order=created",
+      "/admin/features/members/users/all-users?list=bots&order=created",
       "back returns to newest-first Bots"
     );
   });
 
   test("a granular key requires at least one scope", async function (assert) {
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     const form = formKit(FORM);
     await form.field("username").fillIn("release_helper");
     await form.field("generate_api_key").toggle();
@@ -453,7 +472,7 @@ acceptance("Admin - New bot", function (needs) {
   });
 
   test("submits the selected trust level including level zero", async function (assert) {
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     const form = formKit(FORM);
     await form.field("username").fillIn("custom_bot");
     await form.field("trust_level").select("0");
@@ -477,7 +496,7 @@ acceptance("Admin - New bot", function (needs) {
 
   test("the admin metadata can default to trust level zero", async function (assert) {
     defaultTrustLevel = 0;
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     const form = formKit(FORM);
     assert
       .form(FORM)
@@ -495,7 +514,7 @@ acceptance("Admin - New bot", function (needs) {
 
   test("the admin metadata can require a name", async function (assert) {
     nameRequired = true;
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     const form = formKit(FORM);
     await form.field("username").fillIn("named_bot");
     await form.submit();
@@ -521,7 +540,7 @@ acceptance("Admin - New bot", function (needs) {
   });
 
   test("requires a valid username before submitting", async function (assert) {
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     await formKit(FORM).submit();
 
     assert
@@ -535,7 +554,7 @@ acceptance("Admin - New bot", function (needs) {
 
   test("server validation errors stay inline and allow correction and retry", async function (assert) {
     failCreation = true;
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     const form = formKit(FORM);
     await form.field("name").fillIn("Release helper");
     await form.field("username").fillIn("taken_bot");
@@ -543,7 +562,7 @@ acceptance("Admin - New bot", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/users/bots/new",
+      "/admin/features/members/users/all-users/bots/new",
       "an error does not navigate away"
     );
     assert
@@ -570,20 +589,20 @@ acceptance("Admin - New bot", function (needs) {
     assert.strictEqual(payloads.length, 2, "the corrected form can be retried");
     assert.strictEqual(
       currentURL(),
-      "/admin/users/-200/available_bot",
+      "/admin/features/members/users/all-users/-200/available_bot",
       "the retry opens the created bot"
     );
   });
 
   test("back cancels without creating an account and re-entry starts fresh", async function (assert) {
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     await formKit(FORM).field("username").fillIn("unsaved_bot");
     await click(".back-button");
     await click(".dialog-footer .btn-primary");
 
     assert.strictEqual(
       currentURL(),
-      "/admin/users/list/bots",
+      "/admin/features/members/users/all-users?list=bots",
       "discarding the draft returns to Bots"
     );
     assert.strictEqual(payloads.length, 0, "back does not create an account");
@@ -600,20 +619,21 @@ acceptance("Admin - New bot", function (needs) {
   });
 
   test("cancel returns to Bots without creating an account", async function (assert) {
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     await formKit(FORM).field("username").fillIn("cancelled_bot");
     await click(".admin-bot-form__cancel");
     await click(".dialog-footer .btn-primary");
 
     assert.strictEqual(
       currentURL(),
-      "/admin/users/list/bots",
+      "/admin/features/members/users/all-users?list=bots",
       "cancel returns to Bots after discarding the draft"
     );
     assert.strictEqual(payloads.length, 0, "cancel does not create an account");
   });
 
   ["", "/forum"].forEach((prefix) => {
+    // parity: users.bots.new.back-keeps-search
     test(`creation clears stale search, sorting and account-type state (prefix: "${prefix}")`, async function (assert) {
       setPrefix(prefix);
       // The router service cannot configure the test location’s root URL.
@@ -627,8 +647,8 @@ acceptance("Admin - New bot", function (needs) {
         .dom(".back-button")
         .hasAttribute(
           "href",
-          `${prefix}/admin/users/list/bots?username=old_bot`,
-          "router-generated links include the subfolder"
+          `${prefix}/admin/features/members/users/all-users?list=bots&username=old_bot`,
+          "router-generated links include the subfolder and keep the search"
         );
       const form = formKit(FORM);
       await form.field("username").fillIn("visible_bot");
@@ -638,7 +658,7 @@ acceptance("Admin - New bot", function (needs) {
 
       assert.strictEqual(
         currentURL(),
-        "/admin/users/list/bots?order=created",
+        "/admin/features/members/users/all-users?list=bots&order=created",
         "stale query parameters are removed"
       );
       const query = listQueries.at(-1);
@@ -690,7 +710,7 @@ acceptance("Admin - New bot", function (needs) {
       true
     );
 
-    await visit("/admin/users/bots/new");
+    await visit("/admin/features/members/users/all-users/bots/new");
     await formKit(FORM).field("username").fillIn("pending_bot");
     const submission = formKit(FORM).submit();
     await waitUntil(() => pendingRequest);
@@ -698,7 +718,7 @@ acceptance("Admin - New bot", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/users/bots/new",
+      "/admin/features/members/users/all-users/bots/new",
       "navigation waits for creation"
     );
     assert
@@ -717,7 +737,7 @@ acceptance("Admin - New bot", function (needs) {
     );
     assert.strictEqual(
       currentURL(),
-      "/admin/users/-201/pending_bot",
+      "/admin/features/members/users/all-users/-201/pending_bot",
       "creation completes normally"
     );
   });
@@ -739,8 +759,8 @@ acceptance("Admin - New bot - moderator", function (needs) {
   test("moderators can list bots but cannot see the creation action", async function (assert) {
     await visit("/admin/users/list/bots");
     assert
-      .dom(".admin-users-tabs__bots")
-      .exists("moderators can access the Bots list");
+      .dom(".admin-feature-users__lists input[value='bots']")
+      .isChecked("moderators can access the Bots list");
     assert
       .dom(NEW_BOT_BUTTON)
       .doesNotExist("moderators have no creation action");
@@ -749,7 +769,7 @@ acceptance("Admin - New bot - moderator", function (needs) {
   test("moderators cannot load the form by navigating directly", async function (assert) {
     setupOnerror(() => {});
     try {
-      await visit("/admin/users/bots/new");
+      await visit("/admin/features/members/users/all-users/bots/new");
     } catch {}
     await settled();
     resetOnerror();

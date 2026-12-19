@@ -12,11 +12,10 @@ export default class AdminUsersRoute extends DiscourseRoute {
     return i18n("admin.config.users.title");
   }
 
+  // The header's export on the user pages (the lists export from their tab).
   @action
   exportUsers() {
-    exportEntity("user_list", {
-      trust_level: this.controllerFor("admin-users-list.show").get("query"),
-    }).then(outputExportResult);
+    exportEntity("user_list", {}).then(outputExportResult);
   }
 
   @action

@@ -179,7 +179,7 @@ export default class AdminConfigAreasColorPalette extends Component {
       name: originalName,
     });
     await copy.save();
-    await this.router.replaceWith("adminConfig.colorPalettes.show", copy);
+    await this.router.replaceWith("adminColorPalette", copy);
     this.toasts.success({
       data: {
         message: i18n("admin.config_areas.color_palettes.copy_created", {

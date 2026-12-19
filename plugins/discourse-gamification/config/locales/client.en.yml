@@ -1,6 +1,20 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            gamification:
+              name: Gamification
+              description: See who is most active and celebrate top contributors on leaderboards.
+          tabs:
+            gamification:
+              leaderboards:
+                name: Leaderboards
+              settings:
+                name: Settings
+      # END admin IA registry strings
       api:
         scopes:
           descriptions:

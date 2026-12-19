@@ -1,0 +1,18 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: community
+  after: uploads-and-previews
+  item:
+    id: presence
+    icon: signal
+    current_href: /admin/all-settings?filter=presence
+    plugin: discourse-presence
+  tabs:
+  - id: settings
+redirects:
+- from: /admin/features/member-experience/presence
+  to: /admin/features/community/presence
+- from: /admin/features/member-experience/presence/settings
+  to: /admin/features/community/presence/settings

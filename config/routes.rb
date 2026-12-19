@@ -10,6 +10,11 @@ USERNAME_ROUTE_FORMAT = /[%\w.\-]+?/ unless defined?(USERNAME_ROUTE_FORMAT)
 BACKUP_ROUTE_FORMAT = /.+\.(sql\.gz|tar\.gz|tgz)/i unless defined?(BACKUP_ROUTE_FORMAT)
 
 Discourse::Application.routes.draw do
+  # Admin app pages that share a path with a JSON endpoint, or that moderators
+  # reach too: serve the app only for HTML requests by staff. A route's own
+  # constraint replaces the admin namespace's StaffConstraint, so repeat it.
+  staff_html = ->(request) { request.format.html? && StaffConstraint.new.matches?(request) }
+
   def patch(*)
   end # Disable PATCH requests
 
@@ -164,10 +169,37 @@ Discourse::Application.routes.draw do
     delete "admin/impersonate" => "admin/impersonate#destroy",
            :constraints => ImpersonatorConstraint.new
 
+    # Old admin URLs (docs, bookmarks) open their pages' new homes.
+    get "/admin/*path",
+        to: AdminRedirects,
+        format: false,
+        constraints: AdminRedirects::Constraint.new
+
     namespace :admin, constraints: StaffConstraint.new do
       get "" => "admin#index"
       get "search" => "search#index"
       get "menu" => "admin#index"
+      get "history" => "staff#index", :constraints => staff_html
+      get "all-settings" => "staff#index", :constraints => staff_html
+      get "recent-changes" => "staff#index", :constraints => staff_html
+      get "features" => "staff#index", :constraints => staff_html
+      get "features/explore" => "features#explore"
+      get "features/setup" => "features#setup", :constraints => AdminConstraint.new
+      get "features/registry" => "feature_pages#registry"
+      get "feature-summaries/:feature_id" => "feature_summaries#show"
+      get "features/history" => "feature_pages#history"
+      post "features/history" => "feature_pages#record_visit"
+      delete "features/history" => "feature_pages#clear_history"
+      get "features/favorites" => "feature_pages#favorites"
+      post "features/favorites" => "feature_pages#add_favorite"
+      put "features/favorites" => "feature_pages#reorder_favorites"
+      delete "features/favorites" => "feature_pages#remove_favorite"
+      get "features/:section_id" => "staff#index", :constraints => staff_html
+      get "features/:section_id/:item_id" => "staff#index", :constraints => staff_html
+      get "features/:section_id/:item_id/:tab_id" => "staff#index", :constraints => staff_html
+      get "features/:section_id/:item_id/:tab_id/*detail" => "staff#index",
+          :constraints => staff_html,
+          :format => false
       get "schema/:setting_name" => "admin#index"
 
       get "plugins" => "plugins#index"
@@ -277,7 +309,6 @@ Discourse::Application.routes.draw do
               :defaults => {
                 email_type: "digest",
               }
-          get "preview-digest" => "email#preview_redirect"
           get "preview-types" => "email#preview_types"
           post "send-preview" => "email#send_preview"
           post "send-digest" => "email#send_preview", :defaults => { email_type: "digest" }
@@ -375,6 +406,7 @@ Discourse::Application.routes.draw do
 
         # They have periods in their URLs often:
         get "site_texts" => "site_texts#index"
+        put "site_texts/bulk" => "site_texts#bulk_update"
         get "site_texts/:id.json" => "site_texts#show", :constraints => { id: /[\w.\-\+\%\&]+/i }
         get "site_texts/:id" => "site_texts#show", :constraints => { id: /[\w.\-\+\%\&]+/i }
         put "site_texts/:id.json" => "site_texts#update", :constraints => { id: /[\w.\-\+\%\&]+/i }
@@ -425,6 +457,7 @@ Discourse::Application.routes.draw do
 
       get "version_check" => "versions#show"
 
+      get "dashboard" => "staff#index", :constraints => staff_html
       get "dashboard" => "dashboard#index"
       get "dashboard/site-traffic-explorer" => "dashboard#traffic",
           :constraints => AdminConstraint.new
@@ -2065,7 +2098,6 @@ Discourse::Application.routes.draw do
     post "/oauth2/mcp/revoke" => "mcp_oauth_tokens#revoke"
 
     scope "/admin/mcp", constraints: AdminConstraint.new do
-      get "/overview" => "admin/mcp#overview"
       get "/access" => "admin/mcp#access"
       put "/access/:group_id" => "admin/mcp#update_access"
       delete "/access/:group_id" => "admin/mcp#destroy_access"

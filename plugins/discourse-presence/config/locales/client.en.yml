@@ -13,3 +13,17 @@ en:
       replying_to_topic:
         one: "replying"
         other: "replying"
+  admin_js:
+    admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            presence:
+              name: Presence
+              description: Show who's online and who's replying right now.
+          tabs:
+            presence:
+              settings:
+                name: Settings
+      # END admin IA registry strings

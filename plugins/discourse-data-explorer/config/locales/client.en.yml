@@ -1,6 +1,20 @@
 en:
   admin_js:
     admin:
+      # BEGIN admin IA registry strings
+      new_navigation:
+        registry:
+          items:
+            data_explorer:
+              name: Data Explorer
+              description: Run SQL queries and share reports about your community.
+          tabs:
+            data_explorer:
+              queries:
+                name: Queries
+              settings:
+                name: Settings
+      # END admin IA registry strings
       logs:
         staff_actions:
           actions:
