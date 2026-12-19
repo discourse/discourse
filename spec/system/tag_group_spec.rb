@@ -22,6 +22,7 @@ describe "Tag Groups" do
       end
     end
 
+    # parity: tag-groups.show
     it "displays the correct labels and values" do
       tag_groups_page.visit_tag_group(tag_group)
 
@@ -39,6 +40,7 @@ describe "Tag Groups" do
     fab!(:group_one) { Fabricate(:tag_group, name: "Group One", tags: [tag1]) }
     fab!(:group_two) { Fabricate(:tag_group, name: "Group Two", tags: [tag2, tag3]) }
 
+    # parity: tag-groups.sidebar-navigation
     it "updates the form when clicking a different tag group in the sidebar" do
       tag_groups_page.visit
       tag_groups_page.click_tag_group("Group One")
@@ -59,6 +61,7 @@ describe "Tag Groups" do
   describe "creating a new tag group" do
     fab!(:existing_tag_group) { Fabricate(:tag_group, name: "Existing Group") }
 
+    # parity: tag-groups.create
     it "can create a tag group with existing and brand-new tags" do
       tag_groups_page.visit
 
@@ -103,6 +106,7 @@ describe "Tag Groups" do
     fab!(:tag3) { Fabricate(:tag, name: "rats") }
     fab!(:tag_group) { Fabricate(:tag_group, name: "Animals", tags: [tag1, tag2]) }
 
+    # parity: tag-groups.edit
     it "can swap existing tags and add brand-new tags" do
       tag_groups_page.visit
       tag_groups_page.click_tag_group("Animals")
@@ -145,6 +149,7 @@ describe "Tag Groups" do
       end
     end
 
+    # parity: tag-groups.permissions.private-preserved
     it "does not wipe permissions when the group chooser clears and re-selects groups" do
       tag_groups_page.visit_tag_group(private_tag_group)
       expect(tag_groups_page).to have_private_permission_checked
