@@ -8,6 +8,7 @@ import DMenu from "discourse/float-kit/components/d-menu";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -77,89 +78,95 @@ export default class AdminBackupsFiles extends Component {
       </div>
     {{/if}}
 
-    <table class="d-table admin-backups-list">
-      <thead class="d-table__header">
-        <tr class="d-table__row">
-          <th class="d-table__header-cell">{{i18n
-              "admin.backups.columns.filename"
-            }}</th>
-          <th class="backup-size">{{i18n "admin.backups.columns.size"}}</th>
-          <th class="d-table__header-cell"></th>
-        </tr>
-      </thead>
-      <tbody class="d-table__body">
-        {{#each this.adminBackups.backups as |backup|}}
-          <tr
-            class="d-table__row backup-item-row"
-            data-backup-filename={{backup.filename}}
-          >
-            <td class="d-table__cell --overview">
-              <div class="backup-filename">
-                {{backup.filename}}
-              </div>
-            </td>
-            <td class="d-table__cell --detail backup-size">
-              <div class="d-table__mobile-label">
-                {{i18n "admin.backups.columns.size"}}
-              </div>
-              {{humanSize backup.size}}
-            </td>
-            <td class="d-table__cell --controls backup-controls">
-              <div class="d-table__cell-actions">
-                <DButton
-                  class="btn-default btn-small backup-item-row__download"
-                  @action={{fn this.adminBackups.download backup}}
-                  @label="admin.backups.operations.download.label"
-                  @title="admin.backups.operations.download.title"
-                />
+    {{#if this.adminBackups.backups.length}}
+      <table class="d-table admin-backups-list">
+        <thead class="d-table__header">
+          <tr class="d-table__row">
+            <th class="d-table__header-cell">{{i18n
+                "admin.backups.columns.filename"
+              }}</th>
+            <th class="backup-size">{{i18n "admin.backups.columns.size"}}</th>
+            <th class="d-table__header-cell"></th>
+          </tr>
+        </thead>
+        <tbody class="d-table__body">
+          {{#each this.adminBackups.backups as |backup|}}
+            <tr
+              class="d-table__row backup-item-row"
+              data-backup-filename={{backup.filename}}
+            >
+              <td class="d-table__cell --overview">
+                <div class="backup-filename">
+                  {{backup.filename}}
+                </div>
+              </td>
+              <td class="d-table__cell --detail backup-size">
+                <div class="d-table__mobile-label">
+                  {{i18n "admin.backups.columns.size"}}
+                </div>
+                {{humanSize backup.size}}
+              </td>
+              <td class="d-table__cell --controls backup-controls">
+                <div class="d-table__cell-actions">
+                  <DButton
+                    class="btn-default btn-small backup-item-row__download"
+                    @action={{fn this.adminBackups.download backup}}
+                    @label="admin.backups.operations.download.label"
+                    @title="admin.backups.operations.download.title"
+                  />
 
-                {{#if this.siteSettings.enable_backups}}
-                  <DMenu
-                    class="btn-default btn-small"
-                    @icon="ellipsis-vertical"
-                    @identifier="backup-item-menu"
-                    @title={{i18n "more_options"}}
-                  >
-                    <:content>
-                      <DDropdownMenu as |dropdown|>
-                        <dropdown.item>
-                          <DButton
-                            class="btn-transparent backup-item-row__restore"
-                            @action={{fn this.adminBackups.startRestore backup}}
-                            @disabled={{this.status.restoreDisabled}}
-                            @icon="play"
-                            @label="admin.backups.operations.restore.label"
-                            @title={{this.restoreTitle}}
-                          />
-                        </dropdown.item>
-                        <dropdown.item>
-                          <DButton
-                            class="btn-transparent --danger backup-item-row__delete"
-                            @action={{fn
-                              this.adminBackups.destroyBackup
-                              backup
-                            }}
-                            @disabled={{this.status.isOperationRunning}}
-                            @icon="trash-can"
-                            @label="admin.backups.operations.destroy.title"
-                            @title={{this.deleteTitle}}
-                          />
-                        </dropdown.item>
-                      </DDropdownMenu>
-                    </:content>
-                  </DMenu>
-                {{/if}}
-              </div>
-            </td>
-          </tr>
-        {{else}}
-          <tr>
-            <td>{{i18n "admin.backups.none"}}</td>
-            <td></td>
-            <td></td>
-          </tr>
-        {{/each}}
-      </tbody>
-    </table>
+                  {{#if this.siteSettings.enable_backups}}
+                    <DMenu
+                      class="btn-default btn-small"
+                      @icon="ellipsis-vertical"
+                      @identifier="backup-item-menu"
+                      @title={{i18n "more_options"}}
+                    >
+                      <:content>
+                        <DDropdownMenu as |dropdown|>
+                          <dropdown.item>
+                            <DButton
+                              class="btn-transparent backup-item-row__restore"
+                              @action={{fn
+                                this.adminBackups.startRestore
+                                backup
+                              }}
+                              @disabled={{this.status.restoreDisabled}}
+                              @icon="play"
+                              @label="admin.backups.operations.restore.label"
+                              @title={{this.restoreTitle}}
+                            />
+                          </dropdown.item>
+                          <dropdown.item>
+                            <DButton
+                              class="btn-transparent --danger backup-item-row__delete"
+                              @action={{fn
+                                this.adminBackups.destroyBackup
+                                backup
+                              }}
+                              @disabled={{this.status.isOperationRunning}}
+                              @icon="trash-can"
+                              @label="admin.backups.operations.destroy.title"
+                              @title={{this.deleteTitle}}
+                            />
+                          </dropdown.item>
+                        </DDropdownMenu>
+                      </:content>
+                    </DMenu>
+                  {{/if}}
+                </div>
+              </td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    {{else}}
+      <DEmptyState
+        class="admin-backups-list__empty"
+        @icon="box-archive"
+        @identifier="admin-backups-empty"
+        @title={{i18n "admin.backups.none"}}
+      />
+    {{/if}}
   </template>
 }

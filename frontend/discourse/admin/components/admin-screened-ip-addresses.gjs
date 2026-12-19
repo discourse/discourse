@@ -12,6 +12,7 @@ import { outputExportResult } from "discourse/lib/export-result";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DTextField from "discourse/ui-kit/d-text-field";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
@@ -284,7 +285,12 @@ export default class AdminScreenedIpAddresses extends Component {
           </tbody>
         </table>
       {{else}}
-        {{i18n "search.no_results"}}
+        <DEmptyState
+          class="admin-screened-ip-addresses__empty"
+          @icon="magnifying-glass"
+          @identifier="admin-screened-ip-addresses-empty"
+          @title={{i18n "search.no_results"}}
+        />
       {{/if}}
     </DConditionalLoadingSpinner>
   </template>

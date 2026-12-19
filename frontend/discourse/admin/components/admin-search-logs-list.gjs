@@ -4,6 +4,7 @@ import { service } from "@ember/service";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import PeriodChooser from "discourse/select-kit/components/period-chooser";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
 import { i18n } from "discourse-i18n";
 
 // Search terms with their period and type filters: today's
@@ -87,7 +88,12 @@ export default class AdminSearchLogsList extends Component {
         </table>
 
       {{else}}
-        {{i18n "search.no_results"}}
+        <DEmptyState
+          class="admin-search-logs__empty"
+          @icon="magnifying-glass"
+          @identifier="admin-search-logs-empty"
+          @title={{i18n "search.no_results"}}
+        />
       {{/if}}
     </DConditionalLoadingSpinner>
   </template>

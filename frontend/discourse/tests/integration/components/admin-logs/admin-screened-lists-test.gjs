@@ -3,6 +3,7 @@ import { module, test } from "qunit";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
 import AdminScreenedUrls from "discourse/admin/components/admin-screened-urls";
+import AdminSearchLogsList from "discourse/admin/components/admin-search-logs-list";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -98,5 +99,35 @@ module("Integration | Component | Admin screened lists", function (hooks) {
     }
 
     assert.verifySteps(["screened_email", "screened_ip", "screened_url"]);
+  });
+
+  test("an empty screened list shows the empty state", async function (assert) {
+    this.currentUser.can_see_emails = true;
+    this.currentUser.can_see_ip = true;
+    pretender.get("/admin/logs/screened_emails.json", () => response([]));
+    pretender.get("/admin/logs/screened_ip_addresses.json", () => response([]));
+    pretender.get("/admin/logs/screened_urls.json", () => response([]));
+
+    for (const [List, name] of [
+      [AdminScreenedEmails, "emails"],
+      [AdminScreenedIpAddresses, "ip-addresses"],
+      [AdminScreenedUrls, "urls"],
+    ]) {
+      await render(<template><List /></template>);
+
+      assert
+        .dom(`.admin-screened-${name}__empty .empty-state__title`)
+        .hasText(i18n("search.no_results"), name);
+    }
+  });
+
+  test("AdminSearchLogsList shows the empty state without terms", async function (assert) {
+    const logs = [];
+
+    await render(<template><AdminSearchLogsList @logs={{logs}} /></template>);
+
+    assert
+      .dom(".admin-search-logs__empty .empty-state__title")
+      .hasText(i18n("search.no_results"));
   });
 });

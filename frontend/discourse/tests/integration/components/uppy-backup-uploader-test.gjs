@@ -77,6 +77,10 @@ module("Integration | Component | UppyBackupUploader", function (hooks) {
     getOwner(this).lookup("service:admin-backups").backups = trackedArray();
 
     await render(<template><AdminBackupsFiles /></template>);
+    assert
+      .dom(".admin-backups-list__empty .empty-state__title")
+      .hasText(i18n("admin.backups.none"), "says there are no backups yet");
+
     await triggerEvent(".hidden-upload-field", "change", {
       files: [createFile("backup.tar.gz", "application/gzip")],
     });

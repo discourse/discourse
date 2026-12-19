@@ -26,6 +26,7 @@ import DiscourseURL, { applyQueryParams } from "discourse/lib/url";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DLoadMore from "discourse/ui-kit/d-load-more";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
@@ -597,9 +598,12 @@ export default class AdminUsersList extends Component {
         {{/unless}}
 
         {{#if this.showEmptyState}}
-          <p class="admin-users-list__no-results">{{i18n
-              "search.no_results"
-            }}</p>
+          <DEmptyState
+            class="admin-users-list__no-results"
+            @icon="users"
+            @identifier="admin-users-list-empty"
+            @title={{i18n "search.no_results"}}
+          />
         {{/if}}
       </:aboveContent>
 

@@ -5,6 +5,7 @@ import ScreenedUrl from "discourse/admin/models/screened-url";
 import { exportEntity } from "discourse/lib/export-csv";
 import { outputExportResult } from "discourse/lib/export-result";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import { i18n } from "discourse-i18n";
@@ -86,7 +87,12 @@ export default class AdminScreenedUrls extends Component {
           </tbody>
         </table>
       {{else}}
-        {{i18n "search.no_results"}}
+        <DEmptyState
+          class="admin-screened-urls__empty"
+          @icon="magnifying-glass"
+          @identifier="admin-screened-urls-empty"
+          @title={{i18n "search.no_results"}}
+        />
       {{/if}}
     </DConditionalLoadingSpinner>
   </template>
