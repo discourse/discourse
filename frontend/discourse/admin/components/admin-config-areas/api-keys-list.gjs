@@ -102,7 +102,11 @@ const ApiKeysList = <template>
         </thead>
         <tbody class="d-table__body">
           {{#each @apiKeys.content as |apiKey|}}
-            <ApiKeyItem @apiKey={{apiKey}} @filters={{@filters}} />
+            <ApiKeyItem
+              @apiKey={{apiKey}}
+              @filters={{@filters}}
+              @onRevoked={{@onRevoked}}
+            />
           {{/each}}
         </tbody>
       </table>
