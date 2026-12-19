@@ -202,6 +202,9 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         "/admin/features/site/email-settings/advanced-test",
       "/admin/email/server-settings":
         "/admin/features/site/email-settings/server",
+      "/admin/email/preview": "/admin/features/site/email-settings/preview",
+      "/admin/email/preview-digest":
+        "/admin/features/site/email-settings/preview",
       "/admin/config/colors":
         "/admin/features/appearance/branding/color-palettes",
       "/admin/config/customize/components":
