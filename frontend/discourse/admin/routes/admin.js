@@ -1,6 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import AdminSearchModal from "discourse/admin/components/modal/admin-search";
+import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
 import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
 import {
   adminPageRedirectTarget,
@@ -12,6 +13,7 @@ import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
 
 export default class AdminRoute extends DiscourseRoute {
+  @service adminFeaturesHistory;
   @service adminSidebarStateManager;
   @service currentUser;
   @service keyboardShortcuts;
@@ -21,7 +23,7 @@ export default class AdminRoute extends DiscourseRoute {
 
   @tracked initialSidebarState;
 
-  #followingRedirects = false;
+  #watchingRoutes = false;
 
   // An old admin URL whose page now lives on a feature tab opens the tab, for
   // admins: moderators may not be served every old page the map lists.
@@ -39,6 +41,16 @@ export default class AdminRoute extends DiscourseRoute {
     const target = url && adminPageRedirectTarget(url, this.currentUser);
     if (target) {
       this.router.transitionTo(target);
+    }
+  };
+
+  #recordVisit = () => {
+    const page = pageForRoute(this.router.currentRoute);
+    if (page && !this.isDestroying) {
+      this.adminFeaturesHistory.record({
+        ...page,
+        url: this.router.currentURL,
+      });
     }
   };
 
@@ -62,8 +74,9 @@ export default class AdminRoute extends DiscourseRoute {
 
   activate() {
     if (this.#newNavigation) {
-      this.#followingRedirects = true;
+      this.#watchingRoutes = true;
       this.router.on("routeWillChange", this.#followRedirect);
+      this.router.on("routeDidChange", this.#recordVisit);
     }
 
     this.keyboardShortcuts.addShortcut(
@@ -84,9 +97,10 @@ export default class AdminRoute extends DiscourseRoute {
   }
 
   deactivate(transition) {
-    if (this.#followingRedirects) {
-      this.#followingRedirects = false;
+    if (this.#watchingRoutes) {
+      this.#watchingRoutes = false;
       this.router.off("routeWillChange", this.#followRedirect);
+      this.router.off("routeDidChange", this.#recordVisit);
     }
 
     this.controllerFor("application").set("showTop", true);
