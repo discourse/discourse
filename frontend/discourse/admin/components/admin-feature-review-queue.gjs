@@ -11,8 +11,8 @@ import { bind } from "discourse/lib/decorators";
 import { loadReviewQueue, setupReviewQueue } from "discourse/lib/review-queue";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
-// Today's /review controller, without its route: filters reload the list
-// in place instead of changing the URL.
+// Today's /review controller, without its route: the tab's query params
+// stand in for the route's.
 // `onRefresh` comes from create(): a class field would reset it.
 class ReviewQueue extends ReviewIndexController {
   refreshModel() {
@@ -27,7 +27,7 @@ class ReviewQueue extends ReviewIndexController {
 }
 
 // Spike: Moderation › Review › Queue is today's review queue, inside the
-// admin.
+// admin; its filters live in the tab's query params, like /review's.
 export default class AdminFeatureReviewQueue extends Component {
   @service currentUser;
   @service messageBus;
@@ -36,11 +36,20 @@ export default class AdminFeatureReviewQueue extends Component {
   @tracked loaded = false;
 
   queue = ReviewQueue.create(getOwner(this).ownerInjection(), {
-    onRefresh: () => this.load(),
+    onRefresh: () => {
+      this.args.onChangeQueryParams?.(this.#params);
+      this.load();
+    },
   });
 
   constructor() {
     super(...arguments);
+    const queryParams = this.args.queryParams ?? {};
+    for (const name of this.queue.queryParams) {
+      if (queryParams[name] != null) {
+        this.queue.set(name, queryParams[name]);
+      }
+    }
     this.messageBus.subscribe(this.#channel, this.updateReviewables);
     this.load();
   }
@@ -49,6 +58,10 @@ export default class AdminFeatureReviewQueue extends Component {
     super.willDestroy(...arguments);
     this.messageBus.unsubscribe(this.#channel, this.updateReviewables);
     this.queue.destroy();
+  }
+
+  get #params() {
+    return this.queue.getProperties(this.queue.queryParams);
   }
 
   get #channel() {
@@ -63,9 +76,8 @@ export default class AdminFeatureReviewQueue extends Component {
   }
 
   async load() {
-    const params = this.queue.getProperties(this.queue.queryParams);
     try {
-      const model = await loadReviewQueue(this.store, params);
+      const model = await loadReviewQueue(this.store, this.#params);
       if (!this.isDestroying) {
         setupReviewQueue(this.queue, model, this.currentUser);
         this.loaded = true;

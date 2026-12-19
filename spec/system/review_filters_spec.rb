@@ -16,6 +16,7 @@ describe "Review filters" do
     context "when reviewable claiming is enabled" do
       before { SiteSetting.reviewable_claiming = "optional" }
 
+      # parity: review.queue.filters.claimed-by
       it "shows only reviewables claimed by the selected user via URL parameter" do
         ReviewableClaimedTopic.create!(user: moderator, topic: flagged_post_1.topic)
 

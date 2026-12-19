@@ -64,6 +64,8 @@ describe "Reviewables" do
         expect(topic_page).to have_post_content(post_number: post.post_number, content: post.raw)
       end
 
+      # parity: review.queue.actions.agree-and-edit
+      # parity: review.queue.claiming
       it "resolves a flagged post reviewable when staff save title and body changes with Agree and edit" do
         SiteSetting.reviewable_claiming = "required"
         visit("/review")
@@ -88,6 +90,7 @@ describe "Reviewables" do
         )
       end
 
+      # parity: review.queue.actions.disagree
       it "lets staff dismiss the suspension modal and see a toast after disagreeing with a flag" do
         visit("/review")
 
@@ -165,6 +168,7 @@ describe "Reviewables" do
     fab!(:spammer_one, :user)
     fab!(:spammer_two, :user)
 
+    # parity: review.queue.actions.delete-spammer
     it "confirms deletion of the author of the reviewable that was acted on" do
       reviewables = {
         spammer_one =>
@@ -203,6 +207,7 @@ describe "Reviewables" do
       user.activate
     end
 
+    # parity: review.queue.actions.reject-user
     it "Rejecting user sends rejection email and updates reviewable with rejection reason" do
       rejection_reason = "user is spamming"
       reviewable = ReviewableUser.find_by_target_id(user.id)
@@ -406,6 +411,7 @@ describe "Reviewables" do
       reviewable2.update_columns(type: "UnknownSource", type_source: "unknown")
     end
 
+    # parity: review.queue.unknown-types.admin
     it "informs admin and allows to delete them" do
       visit("/review")
       expect(review_page).to have_information_about_unknown_reviewables_visible
@@ -418,6 +424,7 @@ describe "Reviewables" do
       expect(review_page).to have_no_information_about_unknown_reviewables_visible
     end
 
+    # parity: review.queue.unknown-types.moderator
     it "does not inform moderator about them" do
       sign_in(moderator)
 
