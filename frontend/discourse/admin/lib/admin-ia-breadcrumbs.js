@@ -12,7 +12,7 @@ const crumb = (section) => ({
 // Admins' trail follows the levels (L4): group, then the section when it's a
 // card on the group's page, then the feature. Moderators reach features that
 // live elsewhere through Moderation, their only section, so their trail goes
-// through it instead.
+// through it instead; a group's own page ends with that group.
 export function featureBreadcrumbs(section, item, user) {
   let crumbs;
   if (user?.admin) {
@@ -23,7 +23,7 @@ export function featureBreadcrumbs(section, item, user) {
         : [crumb(section)];
   } else {
     const parent =
-      section.id !== MODERATION_SECTION
+      item && section.id !== MODERATION_SECTION
         ? (findAdminIaSection(MODERATION_SECTION, user) ?? section)
         : section;
     crumbs = [crumb(parent)];

@@ -21,7 +21,10 @@ export default class AdminFeaturesSectionRoute extends DiscourseRoute {
   afterModel(model) {
     const [item, ...others] = model?.items ?? [];
     if (!model) {
-      this.router.replaceWith("adminFeatures.index");
+      // Moderators on an admin-only page go Home, like on All settings.
+      this.router.replaceWith(
+        this.currentUser.admin ? "adminFeatures.index" : "admin.dashboard"
+      );
     } else if (item?.sectionCard && !others.length) {
       this.router.replaceWith("adminFeatures.section", item.id);
     } else if (item && !others.length && !item.shortcut) {

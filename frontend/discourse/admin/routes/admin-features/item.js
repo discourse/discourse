@@ -34,7 +34,10 @@ export default class AdminFeaturesItemRoute extends DiscourseRoute {
 
   afterModel(model, transition) {
     if (!model && !transition.isAborted) {
-      this.router.replaceWith("adminFeatures.index");
+      // Moderators on an admin-only page go Home, like on All settings.
+      this.router.replaceWith(
+        this.currentUser.admin ? "adminFeatures.index" : "admin.dashboard"
+      );
     }
   }
 

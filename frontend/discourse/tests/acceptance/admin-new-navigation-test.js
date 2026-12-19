@@ -677,10 +677,21 @@ acceptance("Admin - new navigation for moderators", function (needs) {
       .hasText("Moderation");
   });
 
-  test("admin-only features send moderators back", async function (assert) {
+  test("a group's page ends its trail with that group", async function (assert) {
+    await visit("/admin/features/members");
+
+    assert.dom(".d-page-header__title").hasText("Members");
+    assert.dom(".d-breadcrumbs__item:last-child").hasText("Members");
+  });
+
+  test("admin-only features and groups send moderators Home", async function (assert) {
     await visit("/admin/features/appearance/branding");
 
-    assert.strictEqual(currentURL(), "/admin/features");
+    assert.strictEqual(currentURL(), "/admin");
+
+    await visit("/admin/features/appearance");
+
+    assert.strictEqual(currentURL(), "/admin");
   });
 
   test("admin-only pages send moderators Home", async function (assert) {
