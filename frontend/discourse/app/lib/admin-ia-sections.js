@@ -208,6 +208,8 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminConfig.gifs.settings",
       "adminConfig.onebox.settings",
       "adminCustomizeFormTemplates",
+      "adminEmojiImport",
+      "adminEmojiNew",
       "adminEmojis",
       "adminEmojis.settings",
     ],
@@ -235,6 +237,8 @@ export const ADMIN_IA_NAV_SECTIONS = [
         icon: "face-grin-hearts",
         routes: [
           "adminConfig.gifs.settings",
+          "adminEmojiImport",
+          "adminEmojiNew",
           "adminEmojis",
           "adminEmojis.settings",
         ],

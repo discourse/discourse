@@ -241,6 +241,14 @@ export default [
     to: "/admin/features/community/emoji-and-reactions/emoji",
   },
   {
+    from: "/admin/config/emoji/new",
+    to: "/admin/features/community/emoji-and-reactions/emoji/new",
+  },
+  {
+    from: "/admin/config/emoji/import",
+    to: "/admin/features/community/emoji-and-reactions/emoji/import",
+  },
+  {
     from: "/admin/config/experimental",
     to: "/admin/features/site/updates/experimental",
   },

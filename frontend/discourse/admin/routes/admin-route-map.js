@@ -246,6 +246,14 @@ export default function () {
       path: "/features/appearance/branding/color-palettes/:palette_id",
       resetNamespace: true,
     });
+    this.route("adminEmojiNew", {
+      path: "/features/community/emoji-and-reactions/emoji/new",
+      resetNamespace: true,
+    });
+    this.route("adminEmojiImport", {
+      path: "/features/community/emoji-and-reactions/emoji/import",
+      resetNamespace: true,
+    });
     this.route(
       "adminUser",
       {
@@ -431,8 +439,6 @@ export default function () {
           "adminEmojis",
           { path: "/emoji", resetNamespace: true },
           function () {
-            this.route("new");
-            this.route("import");
             this.route("index", { path: "/" });
             this.route("settings");
           }

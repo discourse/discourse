@@ -6,11 +6,11 @@ import { i18n } from "discourse-i18n";
 const AdminFeatureEmoji = <template>
   <DPageSubheader @titleLabel={{i18n "admin.config.emoji.title"}}>
     <:actions as |actions|>
-      <actions.Primary @label="admin.emoji.add" @route="adminEmojis.new" />
+      <actions.Primary @label="admin.emoji.add" @route="adminEmojiNew" />
       <actions.Default
         class="admin-emoji__import"
         @label="admin.emoji.import"
-        @route="adminEmojis.import"
+        @route="adminEmojiImport"
       />
     </:actions>
   </DPageSubheader>

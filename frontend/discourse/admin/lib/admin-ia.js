@@ -386,6 +386,7 @@ export const ADMIN_IA_SECTIONS = [
             hasSettings: true,
             route: "adminEmojis",
             covers: ["adminEmojis.settings"],
+            details: ["adminEmojiNew", "adminEmojiImport"],
           },
           {
             id: "gifs",
