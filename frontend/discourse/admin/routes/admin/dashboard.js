@@ -1,29 +1,14 @@
-import { service } from "@ember/service";
 import { scrollTop } from "discourse/lib/scroll-top";
 import DiscourseRoute from "discourse/routes/discourse";
 import { i18n } from "discourse-i18n";
 
+// /admin is Home for all staff; the dashboard lives at /admin/dashboard.
 export default class AdminDashboardRoute extends DiscourseRoute {
-  @service currentUser;
-
-  // For admins, /admin is Home and the dashboard moves to /admin/dashboard.
-  get showsHome() {
-    return Boolean(this.currentUser?.admin);
-  }
-
   titleToken() {
-    return this.showsHome
-      ? i18n("admin.new_navigation.home.title")
-      : i18n("admin.config.dashboard.title");
+    return i18n("admin.new_navigation.home.title");
   }
 
   activate() {
     scrollTop();
-  }
-
-  setupController(controller) {
-    super.setupController(...arguments);
-
-    controller.set("showsHome", this.showsHome);
   }
 }

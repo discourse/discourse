@@ -225,6 +225,7 @@ describe "Admin new navigation" do
 
     it "finds the pages they can use through the trimmed navigation" do
       visit "/admin"
+      expect(page).to have_css(".admin-home")
       find(".sidebar-section-link[data-link-name='admin_ia_users']").click
 
       expect(page).to have_current_path("/admin/features/members/users/all-users")

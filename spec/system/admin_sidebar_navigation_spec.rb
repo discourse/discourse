@@ -129,7 +129,7 @@ describe "Admin | Sidebar Navigation" do
     visit("/admin")
 
     expect(link_names("root")).to eq(
-      %w[admin_ia_dashboard admin_ia_history admin_review admin_ia_users admin_ia_whats_new],
+      %w[admin_ia_home admin_ia_dashboard admin_review admin_ia_users],
     )
     expect(link_names("features")).to include(
       "admin_ia_feature_watched-words",

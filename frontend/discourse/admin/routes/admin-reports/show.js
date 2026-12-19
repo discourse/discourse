@@ -3,9 +3,9 @@ import { service } from "@ember/service";
 import { findAdminIaItem } from "discourse/admin/lib/admin-ia-registry";
 import DiscourseRoute from "discourse/routes/discourse";
 
-// The dashboard a report was opened from, if any: /admin for moderators,
-// /admin/dashboard or the feature tab showing it for admins.
-const DASHBOARD_ROUTES = ["admin.dashboard", "adminDashboard"];
+// The dashboard a report was opened from, if any: /admin/dashboard or the
+// feature tab showing it.
+const DASHBOARD_ROUTES = ["adminDashboard"];
 
 function dashboardTab(from) {
   if (from?.name !== "adminFeatures.item.tab") {

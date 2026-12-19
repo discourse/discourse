@@ -19,7 +19,7 @@ export function currentFeatureTrail({ currentUser, router }) {
     !currentUser?.staff ||
     !route ||
     OWN_TRAIL.test(route.name) ||
-    (route.name === "admin.dashboard" && currentUser.admin)
+    route.name === "admin.dashboard"
   ) {
     return;
   }

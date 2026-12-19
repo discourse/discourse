@@ -37,9 +37,9 @@ const SECTION_HEADER_ACTIONS = {
   },
 };
 
-// What's new and Upcoming changes have no sidebar link: admins see them on
-// Home (L1); moderators have a pinned What's new link instead.
-const UPDATES_LINKS = ["admin_ia_home", "admin_ia_whats_new"];
+// What's new and Upcoming changes have no sidebar link: staff see them on
+// Home (L1).
+const UPDATES_LINKS = ["admin_ia_home"];
 
 // For testing.
 export function clearAdditionalAdminSidebarSectionLinks() {

@@ -460,7 +460,6 @@ export const ADMIN_IA_NAV_SECTIONS = [
     id: "analytics",
     icon: "chart-line",
     routes: [
-      "admin.dashboard",
       "adminDashboard",
       "adminReports",
       "adminReports.dashboardSettings",
@@ -470,7 +469,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "dashboard",
         icon: "gauge-high",
-        routes: ["admin.dashboard", "adminDashboard"],
+        routes: ["adminDashboard"],
         moderator: true,
       },
       {

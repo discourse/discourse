@@ -4,8 +4,9 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
+import { historyPages } from "discourse/admin/components/admin-history";
 import { explorePages } from "discourse/admin/lib/admin-ia-explore";
-import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { loadSettingChanges } from "discourse/admin/lib/admin-setting-changes";
 import VersionCheck from "discourse/admin/models/version-check";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -18,10 +19,12 @@ import { i18n } from "discourse-i18n";
 
 const COMMUNITY_SUPPORT_URL = "https://meta.discourse.org";
 const WIDGET_LIMIT = 5;
+// Two rows of three.
+const RECENT_LIMIT = 6;
 
-// Spike: new features the admin hasn't opened yet.
-export function exploreSuggestions(visitedUrls, limit = 3) {
-  return adminIaSections()
+// Spike: new features this staff member can use and hasn't opened yet.
+export function exploreSuggestions(user, visitedUrls, limit = 3) {
+  return visibleAdminIaSections(user)
     .flatMap((section) =>
       section.items
         .filter((item) => item.isNew && !item.shortcut)
@@ -36,9 +39,10 @@ export function exploreSuggestions(visitedUrls, limit = 3) {
     .slice(0, limit);
 }
 
-// Registry items without tabs aren't listed, so this is null for them.
-function featureUrl(itemId) {
-  const section = adminIaSections().find((s) =>
+// Registry items without tabs (or that this staff member can't use) aren't
+// listed, so this is null for them.
+function featureUrl(user, itemId) {
+  const section = visibleAdminIaSections(user).find((s) =>
     s.items.some((item) => item.id === itemId && !item.shortcut)
   );
   return section ? getURL(`/admin/features/${section.id}/${itemId}`) : null;
@@ -56,16 +60,32 @@ export default class AdminHome extends Component {
   @tracked suggestions = [];
   @tracked versionCheck = null;
 
+  historyUrl = getURL("/admin/history");
   recentChangesUrl = getURL("/admin/recent-changes");
-  updatesUrl = featureUrl("updates");
+  updatesUrl = featureUrl(this.currentUser, "updates");
   // Hosting can give Support tabs; otherwise point at community support.
-  supportUrl = featureUrl("support");
+  supportUrl = featureUrl(this.currentUser, "support");
 
   constructor() {
     super(...arguments);
     this.loadSuggestions();
-    this.loadChanges();
+    if (this.showsChanges) {
+      this.loadChanges();
+    }
     this.loadNewFeatures();
+  }
+
+  // Setting changes are in the staff action log only admins see in full.
+  get showsChanges() {
+    return this.currentUser.admin;
+  }
+
+  // H2 (PM 420271 post 107): the pages used most lately, ranked as History
+  // ranks them.
+  get recent() {
+    return historyPages(this.adminFeaturesHistory.visits)
+      .filter((page) => page.url !== "/admin")
+      .slice(0, RECENT_LIMIT);
   }
 
   get greeting() {
@@ -80,7 +100,7 @@ export default class AdminHome extends Component {
     const visited = new Set(this.adminFeaturesHistory.visits.map((v) => v.url));
     return [
       ...explorePages(this.suggestions),
-      ...exploreSuggestions(visited),
+      ...exploreSuggestions(this.currentUser, visited),
     ].slice(0, 4);
   }
 
@@ -130,6 +150,24 @@ export default class AdminHome extends Component {
         @label="admin.new_navigation.home.search"
       />
 
+      {{#if this.recent.length}}
+        <section class="admin-home__group" data-group="recent">
+          <div class="admin-home__group-header">
+            <h2 class="admin-home__group-title">{{i18n
+                "admin.new_navigation.home.recent"
+              }}</h2>
+            <a class="admin-home__view-all" href={{this.historyUrl}}>{{i18n
+                "admin.new_navigation.home.view_all"
+              }}</a>
+          </div>
+          <div class="admin-home__tiles">
+            {{#each this.recent as |page|}}
+              <AdminFeatureTile @page={{page}} />
+            {{/each}}
+          </div>
+        </section>
+      {{/if}}
+
       {{#if this.explore.length}}
         <section class="admin-home__group" data-group="explore">
           <h2 class="admin-home__group-title">{{i18n
@@ -144,43 +182,51 @@ export default class AdminHome extends Component {
       {{/if}}
 
       <div class="admin-home__widgets">
-        <AdminConfigAreaCard
-          class="admin-home__recent-changes"
-          @heading="admin.new_navigation.home.recent_changes"
-        >
-          <:headerAction>
-            <a
-              class="admin-home__view-all"
-              href={{this.recentChangesUrl}}
-            >{{i18n "admin.new_navigation.home.view_all"}}</a>
-          </:headerAction>
-          <:content>
-            <ul class="admin-home__list">
-              {{#each this.changes as |change|}}
-                <li class="admin-home__list-item" data-change-id={{change.id}}>
-                  <span class="admin-home__list-title" title={{change.subject}}>
-                    {{change.settingName}}
-                    <ins
-                      class="admin-home__change-value"
-                    >{{change.new_value}}</ins>
-                  </span>
-                  <span class="admin-home__list-meta">
-                    {{#if change.settingPlace}}
-                      {{change.settingPlace}}
-                      ·
-                    {{/if}}
-                    {{change.acting_user.username}}
-                    {{dFormatDate change.created_at leaveAgo="true"}}
-                  </span>
-                </li>
-              {{else}}
-                <li class="admin-home__list-empty">{{i18n
-                    "admin.new_navigation.home.recent_changes_empty"
-                  }}</li>
-              {{/each}}
-            </ul>
-          </:content>
-        </AdminConfigAreaCard>
+        {{#if this.showsChanges}}
+          <AdminConfigAreaCard
+            class="admin-home__recent-changes"
+            @heading="admin.new_navigation.home.recent_changes"
+          >
+            <:headerAction>
+              <a
+                class="admin-home__view-all"
+                href={{this.recentChangesUrl}}
+              >{{i18n "admin.new_navigation.home.view_all"}}</a>
+            </:headerAction>
+            <:content>
+              <ul class="admin-home__list">
+                {{#each this.changes as |change|}}
+                  <li
+                    class="admin-home__list-item"
+                    data-change-id={{change.id}}
+                  >
+                    <span
+                      class="admin-home__list-title"
+                      title={{change.subject}}
+                    >
+                      {{change.settingName}}
+                      <ins
+                        class="admin-home__change-value"
+                      >{{change.new_value}}</ins>
+                    </span>
+                    <span class="admin-home__list-meta">
+                      {{#if change.settingPlace}}
+                        {{change.settingPlace}}
+                        ·
+                      {{/if}}
+                      {{change.acting_user.username}}
+                      {{dFormatDate change.created_at leaveAgo="true"}}
+                    </span>
+                  </li>
+                {{else}}
+                  <li class="admin-home__list-empty">{{i18n
+                      "admin.new_navigation.home.recent_changes_empty"
+                    }}</li>
+                {{/each}}
+              </ul>
+            </:content>
+          </AdminConfigAreaCard>
+        {{/if}}
 
         <AdminConfigAreaCard
           class="admin-home__updates"

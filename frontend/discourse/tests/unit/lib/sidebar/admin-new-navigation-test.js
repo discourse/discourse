@@ -175,11 +175,10 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.deepEqual(
       pinned.links.map((l) => [l.name, l.route]),
       [
-        ["admin_ia_dashboard", "admin.dashboard"],
-        ["admin_ia_history", "adminHistory"],
+        ["admin_ia_home", "admin.dashboard"],
+        ["admin_ia_dashboard", "adminFeatures.item"],
         ["admin_review", "adminFeatures.item"],
         ["admin_ia_users", "adminFeatures.item"],
-        ["admin_ia_whats_new", "admin.whatsNew"],
       ]
     );
     assert.deepEqual(

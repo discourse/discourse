@@ -683,10 +683,30 @@ acceptance("Admin - new navigation for moderators", function (needs) {
     assert.strictEqual(currentURL(), "/admin/features");
   });
 
-  test("admin-only pages send moderators to the dashboard", async function (assert) {
+  test("admin-only pages send moderators Home", async function (assert) {
     await visit("/admin/all-settings");
 
     assert.strictEqual(currentURL(), "/admin");
+    assert.dom(".admin-home").exists();
+  });
+
+  test("Home is theirs too, with the dashboard one link away", async function (assert) {
+    await visit("/admin");
+
+    assert.dom(".admin-home__greeting").exists();
+    assert
+      .dom("[data-group='recent'] .admin-feature-tile__title")
+      .hasText("Users", "pages only admins can open stay out");
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_ia_home']")
+      .hasClass("active");
+
+    await click(".sidebar-section-link[data-link-name='admin_ia_dashboard']");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/analytics/dashboard/highlights"
+    );
+    assert.dom(".d-page-header__title").hasText("Dashboard");
   });
 
   test("History and Favorites leave out pages only admins can open", async function (assert) {
@@ -732,12 +752,12 @@ acceptance(
     needs.settings({ navigation_menu: "sidebar" });
 
     // parity: sidebar.whats-new.dot
-    test("the pinned What's new link shows a dot while there are unseen features", async function (assert) {
+    test("Home shows a dot while there are unseen features", async function (assert) {
       await visit("/admin");
 
       assert
         .dom(
-          ".sidebar-section-link[data-link-name='admin_ia_whats_new'] .admin-sidebar-nav-link__dot"
+          ".sidebar-section-link[data-link-name='admin_ia_home'] .admin-sidebar-nav-link__dot"
         )
         .exists();
     });

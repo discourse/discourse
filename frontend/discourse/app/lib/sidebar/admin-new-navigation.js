@@ -30,22 +30,22 @@ const PINNED = [
   ["admin_ia_account", "adminFeatures.item", "account", "id-card"],
 ];
 
-// Moderators have no Home: /admin stays their dashboard. Their pinned links
-// mirror today's moderator sidebar, plus History; `item` is the feature each
-// one opens.
+// Moderators get Home and the Dashboard too (PM 420271 post 107), then the
+// pages today's moderator sidebar pins; `item` is the feature each one opens.
 const MODERATOR_PINNED = [
   {
-    name: "admin_ia_dashboard",
+    name: "admin_ia_home",
     route: "admin.dashboard",
+    key: "home",
+    icon: "house",
+  },
+  {
+    name: "admin_ia_dashboard",
+    route: "adminFeatures.item",
+    routeModels: ["analytics", "dashboard"],
     key: "dashboard",
     icon: "gauge-high",
     item: "dashboard",
-  },
-  {
-    name: "admin_ia_history",
-    route: "adminHistory",
-    key: "history",
-    icon: "clock-rotate-left",
   },
   {
     name: "admin_review",
@@ -62,13 +62,6 @@ const MODERATOR_PINNED = [
     key: "users",
     icon: "users",
     item: "users",
-  },
-  {
-    name: "admin_ia_whats_new",
-    route: "admin.whatsNew",
-    key: "whats_new",
-    icon: "gift",
-    item: "updates",
   },
 ];
 
@@ -116,11 +109,15 @@ function featureLink(section, item) {
 
 // What moderators get under Features. Moderation is their only section, so
 // it shows its features directly: its own, then the shortcuts to features
-// that live elsewhere (opening their home), minus what's already pinned.
+// that live elsewhere (opening their home), minus what's already pinned or
+// on Home (Updates).
 export function moderatorFeatureLinks() {
   const sections = adminIaNavSections().filter((section) => section.moderator);
   const moderation = sections.find((s) => s.id === MODERATION_SECTION);
-  const pinned = new Set(MODERATOR_PINNED.map((link) => link.item));
+  const pinned = new Set([
+    ...MODERATOR_PINNED.map((link) => link.item),
+    ...ADMIN_IA_HIDDEN_ITEMS,
+  ]);
 
   return [
     ...(moderation?.items ?? [])

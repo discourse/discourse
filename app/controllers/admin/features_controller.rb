@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
-# Spike: Explore suggestions for the new admin navigation.
-class Admin::FeaturesController < Admin::AdminController
+# Spike: Explore suggestions for Home. Moderators get only what they can act
+# on: searches without results (they can read the search logs).
+class Admin::FeaturesController < Admin::StaffController
   SUGGESTED_FEATURES = %i[chat_enabled solved_enabled discourse_reactions_enabled enable_badges]
   MIN_FAILED_SEARCHES = 2
 
   def explore
+    return render json: { suggestions: [searches_without_results].compact } if !current_user.admin?
+
     suggestions = [setup_wizard, searches_without_results, *features_off].compact
     version = DiscourseUpdates.check_version.as_json
 

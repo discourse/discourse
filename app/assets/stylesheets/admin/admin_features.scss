@@ -298,6 +298,17 @@
     color: var(--primary-medium);
   }
 
+  &__group-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1em;
+  }
+
+  &__view-all {
+    font-size: var(--font-down-1);
+  }
+
   &__group-title {
     font-size: var(--font-up-1);
     margin: 0 0 0.75em;

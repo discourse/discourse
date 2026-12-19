@@ -88,13 +88,20 @@ acceptance("Reports | Moderator related items", function (needs) {
 
   // parity: reports.back-to-dashboard
   test("goes back to the dashboard when opened from it", async function (assert) {
-    await visit("/admin");
+    await visit("/admin/features/analytics/dashboard/highlights");
     await visit("/admin/reports/admin_logins");
 
     assert
       .dom(".back-button")
-      .hasAttribute("href", "/admin")
+      .hasAttribute("href", "/admin/features/analytics/dashboard/highlights")
       .includesText(i18n("admin.reports.back_to_dashboard"));
+  });
+
+  test("has no way back to Home, which isn't a dashboard", async function (assert) {
+    await visit("/admin");
+    await visit("/admin/reports/admin_logins");
+
+    assert.dom(".back-button").doesNotExist();
   });
 });
 

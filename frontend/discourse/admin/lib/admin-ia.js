@@ -733,7 +733,6 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "highlights",
             route: "adminDashboard",
-            covers: ["admin.dashboard"],
             moderator: true,
           },
         ],

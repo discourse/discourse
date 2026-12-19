@@ -14,8 +14,21 @@ RSpec.describe Admin::FeaturesController do
   before { sign_in(admin) }
 
   describe "#explore" do
-    it "is not found for moderators" do
+    it "gives moderators only searches without results" do
+      Wizard.stubs(:user_requires_completion?).returns(true)
+      SiteSetting.enable_badges = false
+      2.times { Fabricate(:search_log, term: "kittens") }
       sign_in(moderator)
+
+      get "/admin/features/explore.json"
+
+      expect(response.parsed_body).to eq(
+        "suggestions" => [{ "kind" => "searches_without_results", "terms" => ["kittens"] }],
+      )
+    end
+
+    it "is not found for regular users" do
+      sign_in(Fabricate(:user))
       get "/admin/features/explore.json"
       expect(response.status).to eq(404)
     end

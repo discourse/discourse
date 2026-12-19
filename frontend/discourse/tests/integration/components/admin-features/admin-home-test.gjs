@@ -9,6 +9,19 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
 
+const DAY = 24 * 60 * 60 * 1000;
+const visit = (url, daysAgo) => ({
+  url,
+  title: url,
+  icon: "gear",
+  at: Date.now() - daysAgo * DAY,
+});
+
+const asModerator = (owner) =>
+  owner
+    .lookup("service:current-user")
+    .setProperties({ admin: false, moderator: true, staff: true });
+
 const sectionOf = (itemId) =>
   adminIaSections().find((s) =>
     s.items.some((i) => i.id === itemId && !i.shortcut)
@@ -19,6 +32,9 @@ module("Integration | Component | AdminHome", function (hooks) {
   setupPluginFeatures(hooks);
 
   hooks.beforeEach(function () {
+    this.owner
+      .lookup("service:current-user")
+      .setProperties({ admin: true, moderator: false, staff: true });
     pretender.get("/admin/config/site_settings.json", () =>
       response({ site_settings: [] })
     );
@@ -27,11 +43,15 @@ module("Integration | Component | AdminHome", function (hooks) {
     );
   });
 
-  test("shows search, Explore, Recent changes, Updates and Support in order", async function (assert) {
+  test("shows search, Recent, Explore, Recent changes, Updates and Support in order", async function (assert) {
+    this.owner.lookup("service:admin-features-history").visits = [
+      visit("/admin/features/appearance", 1),
+    ];
     await render(<template><AdminHome /></template>);
 
     const blocks = [
       ".admin-home__search",
+      "[data-group='recent']",
       "[data-group='explore']",
       ".admin-home__recent-changes",
       ".admin-home__updates",
@@ -43,8 +63,88 @@ module("Integration | Component | AdminHome", function (hooks) {
       rendered.map((el) =>
         blocks.findIndex((selector) => el.matches(selector))
       ),
-      [0, 1, 2, 3, 4]
+      [0, 1, 2, 3, 4, 5]
     );
+  });
+
+  test("Recent ranks pages as History does, linking to History", async function (assert) {
+    this.owner.lookup("service:admin-features-history").visits = [
+      visit("/admin/once", 1),
+      visit("/admin/often", 3),
+      visit("/admin/often", 2),
+      visit("/admin", 0),
+      visit("/admin/old", 40),
+    ];
+    await render(<template><AdminHome /></template>);
+
+    assert.deepEqual(
+      [
+        ...document.querySelectorAll(
+          "[data-group='recent'] .admin-feature-tile__title"
+        ),
+      ].map((title) => title.textContent.trim()),
+      ["/admin/often", "/admin/once"],
+      "leaves out Home and pages not visited this month"
+    );
+    assert
+      .dom("[data-group='recent'] .admin-home__view-all")
+      .hasAttribute("href", "/admin/history");
+  });
+
+  test("Recent stays out of the way without visits", async function (assert) {
+    await render(<template><AdminHome /></template>);
+
+    assert.dom("[data-group='recent']").doesNotExist();
+  });
+
+  test("moderators get no setting changes, which they can't see", async function (assert) {
+    asModerator(this.owner);
+    pretender.get("/admin/logs/staff_action_logs.json", () => {
+      assert.step("staff action logs");
+      return response({ staff_action_logs: [] });
+    });
+
+    await render(<template><AdminHome /></template>);
+
+    assert.dom(".admin-home__recent-changes").doesNotExist();
+    assert.dom(".admin-home__updates").exists();
+    assert.verifySteps([]);
+  });
+
+  test("moderators' Explore suggests only features they can use", async function (assert) {
+    asModerator(this.owner);
+    withPluginApi((api) => {
+      api.addAdminFeature({
+        section: "appearance",
+        item: { id: "admins-only", name: "Admins only", isNew: true },
+        tabs: [{ id: "one", route: "adminReports.index" }],
+      });
+      api.addAdminFeature({
+        section: "analytics",
+        item: { id: "insights", name: "Insights", isNew: true },
+        tabs: [{ id: "one", route: "adminReports.index", moderator: true }],
+      });
+    });
+
+    await render(<template><AdminHome /></template>);
+
+    const titles = [
+      ...document.querySelectorAll(
+        "[data-group='explore'] .admin-feature-tile__title"
+      ),
+    ].map((title) => title.textContent.trim());
+    assert.true(titles.includes("Insights"));
+    assert.false(titles.includes("Admins only"));
+  });
+
+  test("moderators' Updates links to the Updates they can open", async function (assert) {
+    asModerator(this.owner);
+
+    await render(<template><AdminHome /></template>);
+
+    assert
+      .dom(".admin-home__updates .admin-home__view-all")
+      .hasAttribute("href", `/admin/features/${sectionOf("updates")}/updates`);
   });
 
   test("Explore shows the server's suggestions first", async function (assert) {
