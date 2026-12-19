@@ -5,6 +5,7 @@ import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import { recentPages } from "discourse/lib/admin-features-pages";
 import { relativeAge } from "discourse/lib/formatter";
 import DButton from "discourse/ui-kit/d-button";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import { i18n } from "discourse-i18n";
 
@@ -70,15 +71,20 @@ export default class AdminHistory extends Component {
           @label="admin.new_navigation.history.clear"
         />
       </div>
-      <div class="admin-history__pages">
-        {{#each this.pages as |page|}}
-          <AdminFeatureTile @page={{page}} />
-        {{else}}
-          <p class="admin-history__empty">{{i18n
-              "admin.new_navigation.history.empty"
-            }}</p>
-        {{/each}}
-      </div>
+      {{#if this.pages.length}}
+        <div class="admin-history__pages">
+          {{#each this.pages as |page|}}
+            <AdminFeatureTile @page={{page}} />
+          {{/each}}
+        </div>
+      {{else}}
+        <DEmptyState
+          class="admin-history__empty"
+          @icon="clock-rotate-left"
+          @identifier="admin-history-empty"
+          @title={{i18n "admin.new_navigation.history.empty"}}
+        />
+      {{/if}}
     </div>
   </template>
 }

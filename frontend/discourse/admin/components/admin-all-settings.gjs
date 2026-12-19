@@ -18,6 +18,7 @@ import discourseDebounce from "discourse/lib/debounce";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
@@ -219,9 +220,12 @@ export default class AdminAllSettings extends Component {
             </div>
           {{else}}
             {{#unless this.loading}}
-              <p class="admin-all-settings__empty">
-                {{i18n "admin.site_settings.no_results"}}
-              </p>
+              <DEmptyState
+                class="admin-all-settings__empty"
+                @icon="magnifying-glass"
+                @identifier="admin-all-settings-no-results"
+                @title={{i18n "admin.site_settings.no_results"}}
+              />
             {{/unless}}
           {{/each}}
 

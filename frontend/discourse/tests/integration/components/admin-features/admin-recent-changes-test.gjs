@@ -74,8 +74,9 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
 
     await render(<template><AdminRecentChanges /></template>);
 
+    assert.dom(".admin-recent-changes__table").doesNotExist();
     assert
-      .dom(".admin-recent-changes__table")
+      .dom(".admin-recent-changes__empty")
       .includesText(i18n("admin.new_navigation.recent_changes.empty"));
   });
 });

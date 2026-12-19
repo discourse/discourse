@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import AdminFeatureGrid from "discourse/admin/components/admin-feature-grid";
 import { listedAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import DIcon from "discourse/ui-kit/helpers/d-icon";
@@ -86,9 +87,12 @@ export default class AdminFeaturesIndex extends Component {
           />
         </section>
       {{else}}
-        <p class="admin-features__empty">{{i18n
-            "admin.new_navigation.features.no_results"
-          }}</p>
+        <DEmptyState
+          class="admin-features__empty"
+          @icon="magnifying-glass"
+          @identifier="admin-features-no-results"
+          @title={{i18n "admin.new_navigation.features.no_results"}}
+        />
       {{/each}}
     </div>
   </template>
