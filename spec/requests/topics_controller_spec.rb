@@ -2512,6 +2512,25 @@ RSpec.describe TopicsController do
       context "with tags" do
         before { SiteSetting.tagging_enabled = true }
 
+        it "adds a parent required by the destination when resubmitting the same tag ID" do
+          parent = Fabricate(:tag)
+          topic.tags = [tag]
+          group = Fabricate(:tag_group, tags: [tag], parent_tag_id: parent.id)
+          destination =
+            Fabricate(
+              :category,
+              allowed_tag_groups: [group.name],
+              allow_global_tags: false,
+              minimum_required_tags: 2,
+            )
+
+          put "/t/#{topic.id}.json", params: { category_id: destination.id, tags: [{ id: tag.id }] }
+
+          expect(response.status).to eq(200)
+          expect(topic.reload.category).to eq(destination)
+          expect(topic.tags).to contain_exactly(tag, parent)
+        end
+
         describe "tagging by name" do
           it "adds, creates, and removes tags by name, skipping revisions for unchanged tags" do
             expect do
@@ -5304,6 +5323,88 @@ RSpec.describe TopicsController do
       expect(response.body).not_to include(post.user.name)
     end
 
+    def reply_json_for(reply)
+      get "/t/#{topic.id}/posts.json", params: { post_ids: [reply.id] }
+
+      expect(response.status).to eq(200)
+      response.parsed_body["post_stream"]["posts"].find { |post_json| post_json["id"] == reply.id }
+    end
+
+    it "omits reply-to details when the parent post became a whisper, except for whisperers" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      parent = Fabricate(:post, topic: topic, user: post_author2)
+      reply =
+        Fabricate(
+          :post,
+          topic: topic,
+          user: post_author3,
+          reply_to_post_number: parent.post_number,
+          reply_to_user_id: parent.user_id,
+        )
+      parent.revise(admin, post_type: Post.types[:whisper])
+
+      sign_in(user)
+      expect(reply_json_for(reply).keys).not_to include("reply_to_user", "reply_to_post_number")
+
+      sign_in(admin)
+      expect(reply_json_for(reply)).to include(
+        "reply_to_post_number" => parent.post_number,
+        "reply_to_user" => a_hash_including("username" => parent.user.username),
+      )
+    end
+
+    it "keeps reply-to details when the parent post is hidden" do
+      parent = Fabricate(:post, topic: topic, user: post_author2, hidden: true)
+      reply =
+        Fabricate(
+          :post,
+          topic: topic,
+          user: post_author3,
+          reply_to_post_number: parent.post_number,
+          reply_to_user_id: parent.user_id,
+        )
+
+      sign_in(user)
+
+      expect(reply_json_for(reply)).to include(
+        "reply_to_post_number" => parent.post_number,
+        "reply_to_user" => a_hash_including("username" => parent.user.username),
+      )
+    end
+
+    it "runs the same number of queries for one or many replies to a whisper parent" do
+      SiteSetting.whispers_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+      parent = Fabricate(:post, topic: topic, user: post_author2)
+      replies =
+        [post_author3, post_author4, post_author5].map do |author|
+          Fabricate(
+            :post,
+            topic: topic,
+            user: author,
+            reply_to_post_number: parent.post_number,
+            reply_to_user_id: parent.user_id,
+          )
+        end
+      parent.revise(admin, post_type: Post.types[:whisper])
+      sign_in(user)
+      get "/t/#{topic.id}/posts.json", params: { post_ids: replies.map(&:id) }
+
+      queries_for_one =
+        track_sql_queries do
+          get "/t/#{topic.id}/posts.json", params: { post_ids: [replies.first.id] }
+        end
+      queries_for_many =
+        track_sql_queries do
+          get "/t/#{topic.id}/posts.json", params: { post_ids: replies.map(&:id) }
+        end
+
+      expect(response.parsed_body["post_stream"]["posts"].flat_map(&:keys)).not_to include(
+        "reply_to_user",
+        "reply_to_post_number",
+      )
+      expect(queries_for_many.count).to eq(queries_for_one.count)
+    end
+
     it "applies username and summary filters" do
       post2 = Fabricate(:post, user: post_author2, topic: topic, percent_rank: 0.2)
       Fabricate(:post, user: post_author3, topic: topic)
@@ -7361,6 +7462,32 @@ RSpec.describe TopicsController do
         expect(log.acting_user_id).to eq(admin.id)
         expect(log.topic_id).to eq(topic.id)
         expect(log.action).to eq(UserHistory.actions[:topic_slow_mode_removed])
+      end
+
+      it "sets allowed groups and cooked notice, returns them in JSON, and rejects invalid groups" do
+        group = Fabricate(:group)
+
+        put "/t/#{topic.id}/slow_mode.json",
+            params: {
+              seconds: "3600",
+              allowed_group_ids: [group.id],
+              notice: "Keep it **civil**.",
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["slow_mode_allowed_groups"]).to eq(
+          [{ "id" => group.id, "name" => group.name }],
+        )
+        expect(response.parsed_body["slow_mode_notice"]).to include("<strong>civil</strong>")
+        expect(response.parsed_body["slow_mode_notice_raw"]).to eq("Keep it **civil**.")
+
+        put "/t/#{topic.id}/slow_mode.json",
+            params: {
+              seconds: "3600",
+              allowed_group_ids: [999_999],
+            }
+
+        expect(response.status).to eq(422)
       end
     end
   end

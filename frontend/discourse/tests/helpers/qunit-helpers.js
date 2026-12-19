@@ -45,6 +45,7 @@ import { resetAdditionalReportModes } from "discourse/lib/admin-report-additiona
 import { resetCategoryTagSearchCache } from "discourse/lib/category-tag-search";
 import { rollbackAllPrepends } from "discourse/lib/class-prepend";
 import { clearRegisteredCodeEditorLanguages } from "discourse/lib/code-editor-languages";
+import { resetCommandCenterRegistry } from "discourse/lib/command-center/registry";
 import { _clearRegisteredActions } from "discourse/lib/composer/actions-registry";
 import { clearPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
 import { resetComposerPickerTabs } from "discourse/lib/composer-picker";
@@ -69,7 +70,7 @@ import { cloneJSON, deepMerge } from "discourse/lib/object";
 import { resetOnBeforeCategoryTypesChange } from "discourse/lib/on-before-category-types-change";
 import {
   clearCache as clearOutletCache,
-  resetExtraClasses,
+  resetExtraComponents,
 } from "discourse/lib/plugin-connectors";
 import PreloadStore from "discourse/lib/preload-store";
 import { clearTopicFooterButtons } from "discourse/lib/register-topic-footer-button";
@@ -80,7 +81,6 @@ import { resetRetiredSelectKitRenderNotices } from "discourse/lib/select-kit-ret
 import { clearAdditionalAdminSidebarSectionLinks } from "discourse/lib/sidebar/admin-sidebar";
 import { resetDefaultSectionLinks as resetTopicsSectionLinks } from "discourse/lib/sidebar/custom-community-section-links";
 import { resetSidebarPanels } from "discourse/lib/sidebar/custom-sections";
-import { clearAdditionalUserNavSidebarLinks } from "discourse/lib/sidebar/user-nav-sidebar";
 import {
   resetHighestReadCache,
   setTopicList,
@@ -104,12 +104,16 @@ import { clearAddedTrackedTopicProperties } from "discourse/models/topic";
 import User from "discourse/models/user";
 import { clearResolverOptions } from "discourse/resolver";
 import { enableClearA11yAnnouncementsInTests } from "discourse/services/a11y";
-import { noteKeyboardEvidence } from "discourse/services/capabilities";
+import {
+  noteKeyboardEvidence,
+  resetInteractionModality,
+} from "discourse/services/capabilities";
 import {
   clearDisabledDefaultKeyboardBindings,
   clearExtraKeyboardShortcutHelp,
   PLATFORM_KEY_MODIFIER,
 } from "discourse/services/keyboard-shortcuts";
+import { resetAdminProviderCache } from "discourse/static/command-center/providers/admin-provider";
 import { resetEngine as resetProsemirrorEngine } from "discourse/static/prosemirror/lib/markdown-it";
 import sessionFixtures from "discourse/tests/fixtures/session-fixtures";
 import siteFixtures from "discourse/tests/fixtures/site-fixtures";
@@ -173,7 +177,8 @@ export function loggedInUser() {
 }
 
 export function fakeTime(timeString, timezone = null, advanceTime = false) {
-  let now = moment.tz(timeString, timezone);
+  // Without a zone, read the time in the browser zone like `moment()` does
+  const now = timezone ? moment.tz(timeString, timezone) : moment(timeString);
   return sinon.useFakeTimers({
     now: now.valueOf(),
     shouldAdvanceTime: advanceTime,
@@ -225,11 +230,12 @@ export function testCleanup(app) {
   resetMobile();
   resetEscapeLayersForTesting();
   noteKeyboardEvidence();
+  resetInteractionModality();
   resetAdditionalReportModes();
   resetAdminReportRelatedItemsRenderers();
   resetAdminDashboardSections();
   resetDeferredClassModifications();
-  resetExtraClasses();
+  resetExtraComponents();
   clearOutletCache();
   clearHTMLCache();
   clearRewrites();
@@ -289,7 +295,6 @@ export function testCleanup(app) {
   clearPopupMenuOptions();
   resetComposerPickerTabs();
   clearAdditionalAdminSidebarSectionLinks();
-  clearAdditionalUserNavSidebarLinks();
   resetAdminPluginConfigNav();
   resetTransformers();
   rollbackAllPrepends();
@@ -317,6 +322,8 @@ export function testCleanup(app) {
   resetElementClassLeasesForTesting();
   resetFilterTypeSuggesters();
   clearBacklog();
+  resetAdminProviderCache();
+  resetCommandCenterRegistry();
 }
 
 function cleanupCssGeneratorTags() {

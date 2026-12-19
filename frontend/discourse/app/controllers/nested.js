@@ -47,6 +47,7 @@ export default class NestedController extends Controller {
   @tracked rootNodes = [];
   @tracked page = 0;
   @tracked hasMoreRoots = false;
+  @tracked totalRootCount = 0;
   @tracked loadingMore = false;
   @tracked sort;
   @tracked effectiveSort;
@@ -91,6 +92,10 @@ export default class NestedController extends Controller {
   /** @type {{ postNumber: number, offsetFromTop: number, scrollY?: number } | null} */
   scrollAnchor = null;
 
+  // Measured/cloaked root heights from the previous visit for exact pre-cloaking on restore
+  /** @type {Record<number, number> | null} */
+  cachedRootHeights = null;
+
   quoteState = new QuoteState();
 
   // Flat registry of all rendered posts by post_number.
@@ -98,6 +103,7 @@ export default class NestedController extends Controller {
   // can find posts at any depth, not just those in the preloaded tree.
   postRegistry = new Map();
   #latestScrollAnchor = null;
+  #latestRootHeights = null;
   #postEventsSubscribed = false;
   #messageBusChannel = null;
   #pendingPostIds = new Set();
@@ -264,6 +270,11 @@ export default class NestedController extends Controller {
       this.rootNodes = [...this.rootNodes, ...newNodes];
       this.page = data.page;
       this.hasMoreRoots = data.has_more_roots || false;
+      if (!this.hasMoreRoots) {
+        this.totalRootCount = this.rootNodes.length;
+      } else if (this.totalRootCount < this.rootNodes.length) {
+        this.totalRootCount = this.rootNodes.length;
+      }
       this.#assignSuggestedAndRelated(data);
     } catch (e) {
       popupAjaxError(e);
@@ -314,6 +325,18 @@ export default class NestedController extends Controller {
   }
 
   @action
+  saveRootHeights(rootHeights) {
+    if (!this.topic || !rootHeights) {
+      return;
+    }
+
+    this.#latestRootHeights = {
+      cacheKey: this.#cacheKey(),
+      rootHeights,
+    };
+  }
+
+  @action
   clearScrollAnchor() {
     this.scrollAnchor = null;
   }
@@ -339,6 +362,7 @@ export default class NestedController extends Controller {
       rootNodes: this.rootNodes,
       page: this.page,
       hasMoreRoots: this.hasMoreRoots,
+      totalRootCount: this.totalRootCount,
       sort: this.sort,
       effectiveSort: this.effectiveSort,
       messageBusLastId: this.messageBusLastId,
@@ -361,6 +385,11 @@ export default class NestedController extends Controller {
       scrollAnchor ??= this.#latestScrollAnchor.scrollAnchor;
     }
 
+    const rootHeights =
+      this.#latestRootHeights?.cacheKey === cacheKey
+        ? this.#latestRootHeights.rootHeights
+        : null;
+
     this.nestedViewCache.save(cacheKey, {
       formatVersion: NESTED_VIEW_CACHE_FORMAT_VERSION,
       modelData: snapshotNestedModelData(modelData),
@@ -369,6 +398,7 @@ export default class NestedController extends Controller {
         this.fetchedChildrenCache
       ),
       scrollAnchor,
+      rootHeights,
     });
 
     if (scrollAnchor) {
@@ -702,7 +732,7 @@ export default class NestedController extends Controller {
     }
 
     if (newNodes.length > 0) {
-      this.rootNodes = [...newNodes, ...this.rootNodes];
+      this.#prependRoots(newNodes);
     }
   }
 
@@ -805,7 +835,10 @@ export default class NestedController extends Controller {
       topicId != null &&
       String(post.topic?.id) === String(topicId)
     ) {
-      this.topic?.postStream?.storePost(post);
+      const postStream = this.topic?.postStream;
+      if (postStream && !postStream.findLoadedPost(post.id)) {
+        postStream.storePost(post);
+      }
       this.postRegistry.set(post.post_number, post);
     }
   }
@@ -860,7 +893,7 @@ export default class NestedController extends Controller {
 
         const node = this.#processNode({ ...postData, children: [] });
         if (data.user_id === this.currentUser?.id) {
-          this.rootNodes = [node, ...this.rootNodes];
+          this.#prependRoots([node]);
         } else {
           this.newRootPostIds = [...this.newRootPostIds, data.id];
         }
@@ -1012,6 +1045,14 @@ export default class NestedController extends Controller {
         break;
       }
     }
+  }
+
+  #prependRoots(nodes) {
+    this.rootNodes = [...nodes, ...this.rootNodes];
+    this.totalRootCount = Math.max(
+      (this.totalRootCount || 0) + nodes.length,
+      this.rootNodes.length
+    );
   }
 
   #processNode(nodeData) {

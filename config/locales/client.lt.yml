@@ -123,6 +123,7 @@ lt:
         access_permission_remove: "Pašalinti"
         access_permission_remove_description: "Panaikinti šio gavėjo leidimą"
         add_group: "Pridėti naudotoją arba grupę"
+        grantee_removed: "Pašalintas %{name}"
         mandatory_acl_tooltip: "Šis leidimas yra būtinas %{name} ir jo negalima pašalinti."
         mandatory: "Privalomas"
         disallowed: "Neleidžiama"
@@ -397,7 +398,7 @@ lt:
       pt:
         name: Portugalų kalba
       pt_BR:
-        name: Portugalų kalba
+        name: Portugalų kalba (Brazilija)
       ro:
         name: Rumunų kalba
       ru:
@@ -1867,6 +1868,29 @@ lt:
         rate_limit_error: "Įrašai gali būti atsiunčiami vieną kartą per dieną, prašome pakartoti operaciją rytoj."
       new_private_message: "Nauja žinutė"
       private_message: "Žinutės"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Apsilankymai"
+        visit_days:
+          one: "%{formatted_number} diena"
+          few: "%{formatted_number} dienos"
+          many: "%{formatted_number} dienų"
+          other: "%{formatted_number} dienų"
+        replies: "Atsakymai"
+        more_groups: "+dar %{count}"
+        trust_level: "Patikimumo lygis"
+        featured_topic_replies:
+          one: "%{formatted_number} atsakymas"
+          few: "%{formatted_number} atsakymai"
+          many: "%{formatted_number} atsakymai"
+          other: "%{formatted_number} atsakymai"
+        featured_topic_likes:
+          one: "%{formatted_number} patinka"
+          few: "%{formatted_number} patinka"
+          many: "%{formatted_number} patinka"
+          other: "%{formatted_number} patinka"
       private_messages: "Žinutės"
       upcoming_changes:
         title: "Būsimi pakeitimai"
@@ -3238,7 +3262,6 @@ lt:
       resend_countdown: "Išsiųsti kodą dar kartą (%{count}s)"
       code_resent: "Išsiuntėme naują kodą."
       use_different_email: "Naudokite kitą el. pašto adresą"
-      use_password_instead: "Prisijunkite naudodami savo slaptažodį"
       email_me_code: "Atsiųskite man vienkartinį prisijungimo kodą el. paštu"
       signup_title: "Sukurti naują paskyrą"
       user_fields_title: "Beveik baigta"
@@ -3584,6 +3607,9 @@ lt:
       bad_api_key: "Trūksta „Klipy“ API rakto arba jis negalioja. Patikrinkite GIF API rakto nustatymus."
       error_rate_limit: "Pasiekėme GIF API apimties ribas. Prašome palaukti akimirką ir pabandyti dar kartą."
       error_search_too_long: "Sutrumpinkite paieškos užklausą iki mažiau nei 50 simbolių ir bandykite dar kartą."
+    composer_picker:
+      tabs:
+        gifs: "GIF"
     composer:
       autocomplete:
         username_missing: "Pasirinktame automatinio užbaigimo rezultate trūksta vartotojo vardo."
@@ -3798,8 +3824,6 @@ lt:
       yourself_confirm:
         title: "Ar pamiršote pridėti gavėjų?"
         body: "Šiuo metu ši žinutė siunčiama tik sau!"
-      slow_mode:
-        error: "Ši tema veikia sulėtinto režimo režimu. Jau neseniai paskelbėte; galite vėl skelbti %{timeLeft}."
       user_not_seen_in_a_while:
         single: "Asmuo, kuriam rašote žinutę, <b>%{usernames}</b>, čia nebuvo nebuvo prisijungęs seniai – %{time_ago}. Jis gali negauti jūsų žinutės. Galbūt norėsite ieškoti kitų būdų susisiekti su %{usernames}."
         multiple: "Šie žmonės, kuriems rašote žinutes: <b>%{usernames}</b>, , nebuvo prisijungę seniai – %{time_ago}. Jie gali negauti jūsų žinutės. Galbūt norėsite paieškoti alternatyvių būdų su jais susisiekti."
@@ -4663,6 +4687,23 @@ lt:
       focused_path: "Sutelktas atsakymo kelias"
       return_to_branch: "Grįžti į %{username} šaką"
       all_replies: "Visi atsakymai"
+      minimap:
+        aria_value_op: "Originalus įrašas"
+        op: "OP"
+        bottom: "Pabaigos mygtukas"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Prisegta"
+        replies_count:
+          one: "%{count} atsakymas"
+          few: "%{count} atsakymai"
+          many: "%{count} atsakymai"
+          other: "%{count} atsakymai"
+        likes_count:
+          one: "%{count} patinka"
+          few: "%{count} patinka"
+          many: "%{count} patinka"
+          other: "%{count} patinka"
       category_settings:
         default_nested_view: "Šios kategorijos temoms kaip numatytąjį nustatymą naudoti įterptąjį vaizdą"
         convert_existing: "Konvertuoti esamas temas"
@@ -4817,29 +4858,50 @@ lt:
       deleted: "Tema buvo ištrinta"
       slow_mode_update:
         title: "Lėtas režimas"
-        select: "Vartotojai šioje temoje gali skelbti tik vieną kartą:"
-        description: "Siekiant skatinti apgalvotas diskusijas sparčiai besivystančiose ar prieštaringose diskusijose, vartotojai turi palaukti, prieš vėl rašydami šioje temoje."
+        ends: "Pabaiga"
+        limit_groups_placeholder: "Pasirinkite grupes…"
         enable: "Įjungti"
         update: "Atnaujinti"
-        enabled_until: "Įjungta iki:"
-        remove: "Išjungti"
-        hours: "Valandos:"
-        minutes: "Minutės:"
-        seconds: "Sekundės:"
+        hours: "valandų"
+        minutes: "minučių"
         durations:
           10_minutes: "10 minučių"
           15_minutes: "15 minučių"
           30_minutes: "30 minučių"
-          45_minutes: "45 minutės"
           1_hour: "1 Valanda"
           2_hours: "2 Valandos"
           4_hours: "4 valandos"
           8_hours: "8 valandos"
           12_hours: "12 valandų"
           24_hours: "24 valandos"
-          custom: "Pasirinktinė trukmė"
+        ends_options:
+          later_today: "Vėliau šiandien"
+          tomorrow: "Rytoj"
+          next_week: "Kitą savaitę"
+          next_month: "Kitą mėnesį"
       slow_mode_notice:
-        duration: "Prašome palaukti %{duration} tarp savo įrašų šioje temoje"
+        edit: "Redaguoti"
+        units:
+          minute:
+            one: "minutė"
+            few: "%{count} minutės"
+            many: "%{count} minučių"
+            other: "%{count} minučių"
+          hour:
+            one: "valanda"
+            few: "%{count} valandos"
+            many: "%{count} valandų"
+            other: "%{count} valandų"
+          hours_label:
+            one: "%{count} valanda"
+            few: "%{count} valandos"
+            many: "%{count} valandų"
+            other: "%{count} valandų"
+          minutes_label:
+            one: "%{count} minutė"
+            few: "%{count} minutės"
+            many: "%{count} minučių"
+            other: "%{count} minučių"
       topic_status_update:
         title: "Temos laikmatis"
         save: "Nustatyti laikmatį"
@@ -5543,15 +5605,8 @@ lt:
           edit_post: "Redaguoti Įrašą"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> %{total}"
         displays:
-          inline:
-            title: "Rodyti suteiktas paslaugas su priedais ir panaikinimais"
-            button: "HTML"
-          side_by_side:
-            title: "Rodyti suteiktas paslaugas su tarpusavio skirtumais"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Rodyti pirminį šaltinį su tarpusavio skirtumais"
-            button: "Neapdorotas"
+          content: "Turinys"
+          raw: "Neapdorotas"
       raw_email:
         displays:
           raw:
@@ -5613,6 +5668,7 @@ lt:
     category:
       none: "(be kategorijos)"
       all: "Visos kategorijos"
+      choose: "Kategorija…"
       edit: "Redaguoti"
       edit_title: "Redaguoti šią kategoriją"
       edit_dialog_title: "Redaguoti: %{categoryName}"
@@ -5721,9 +5777,6 @@ lt:
       change_in_category_topic: "Redaguoti aprašymą"
       latest_topics: "Naujausios temos"
       view_all_topics: "Peržiūrėti visas temas (%{number})"
-      description_updated: "Aprašymas atnaujintas"
-      description_expand: "Rodyti daugiau"
-      description_collapse: "Rodyti mažiau"
       already_used: "Ši spalva jau priskirta prie kitos kategorijos"
       color_palette: "Spalvų paletė"
       security: "Saugumo"
@@ -6842,7 +6895,6 @@ lt:
         forum:
           label: Forumas
       back_to_forum: "Grįžti į forumą"
-      back_to_admin: "Grįžti į administratoriaus puslapį"
       filter_links: "Filtruoti nuorodas..."
       clear_filter: "Išvalyti filtrą"
       no_results:
@@ -6986,6 +7038,49 @@ lt:
         categories: "Visos kategorijos"
     language_switcher:
       title: "Keisti svetainės kalbą"
+    command_center:
+      clear_input: "Išvalyti paiešką"
+      back_to_parent: "Atgal"
+      groups:
+        recent: "Naujausios"
+        navigation: "Navigacija"
+        user: "Paskyra"
+        categories: "kategorijos"
+        tags: "žymos"
+        users: "Vartotojai"
+        groups: "Grupės"
+        topics: "Temos"
+        admin: "Administratorius"
+        reports: "Pranešimai"
+        admin_settings: "Svetainės nustatymai"
+        search: "Paieška"
+      scopes:
+        admin: "Administratorius"
+      actions:
+        insert_link: "Įterpti nuorodą"
+        create_topic: "Nauja tema"
+        edit_category: "Redaguoti kategoriją"
+        toggle_bulk_select: "Perjungti masinį pasirinkimą"
+        color_mode: "Spalvų režimas"
+        log_out: "Atsijungti"
+        reply_to_topic: "Atsakyti į temą"
+        bookmark_topic: "Žymos tema"
+        edit_topic_bookmark: "Redaguoti temos žymą"
+        share_topic: "Bendrinti temą"
+        tracking_watching: "Stebiu"
+        tracking_tracking: "Seku"
+        tracking_regular: "Nuolatinės"
+        tracking_muted: "Nutyldita"
+      subtitles:
+        category: "Kategorija"
+        tag: "Žymėti"
+        user: "Narys"
+        group: "Grupė"
+        command: "Komanda"
+        admin_page: "Administratorius"
+        admin_theme: "Tema"
+        admin_upcoming_change: "Būsimi pakeitimai"
+        active: "Aktyvus"
   admin_js:
     type_to_filter: "Įveskite tekstą, kad filtruotumėte…"
     settings: "Nustatymai"
@@ -7623,9 +7718,6 @@ lt:
         trust_levels:
           title: "Pasitikėjimo lygiai"
           header_description: "Pasitikėjimo lygio nustatymai leidžia tiksliai suderinti jūsų bendruomenės pažangos sistemos reikalavimus ir pranešimus; ši sistema automatiškai paaukština vartotojų pasitikėjimo lygį, kai jie nuosekliai ir aktyviai dalyvauja jūsų forume"
-        user_api:
-          title: "Nario API"
-          header_description: "Konfigūruokite, kurios vartotojų grupės gali pasiekti API, taip pat kurios taikymo sritys yra leidžiamos"
         group_permissions:
           title: "Grupės leidimai"
           header_description: "Čia valdomi visi su grupiniai leidimai, kurie reguliuoja prieigą prie įvairių „Discourse“ funkcijų"
@@ -7767,9 +7859,6 @@ lt:
             server_settings:
               title: "Serverio nustatymai"
               header_description: "Konfigūruokite nariams siunčiamų el. laiškų nustatymus"
-            preview_summary:
-              title: "Peržiūrėti santrauką"
-              header_description: "Peržiūrėti neaktyviems vartotojams siunčiamų apibendrinamųjų el. laiškų turinį"
             advanced_test:
               title: "Išplėstinis testas"
               header_description: "Sužinokite, kaip Discourse apdoroja gautus el. laiškus"
@@ -7821,7 +7910,6 @@ lt:
           header_description: "Įskiepiai praturtina jūsų bendruomenę papildomomis funkcijomis. Žemiau pateikiami tiek iš anksto įdiegti, tiek pasirinktiniai įskiepiai."
         api_keys:
           title: "API raktai"
-          header_description: "API raktų funkcija leidžia saugiai integruoti „Discourse“ su išorinėmis sistemomis ir automatizuoti veiksmus. Administratoriai gali kurti raktus su konkrečiomis taikymo sritimis, kad galėtų kontroliuoti prieigą prie išteklių ir konfidencialių duomenų. Taikymo sritys riboja funkcionalumą, užtikrinant didesnį saugumą."
           keywords: "token|scope"
         webhooks:
           title: "Webhooks"
@@ -8545,7 +8633,6 @@ lt:
         no_custom_groups: "Sukurti naują pasirinktinę grupę"
       api_keys:
         title: "API raktai"
-        description: "API raktų funkcija leidžia saugiai integruoti „Discourse“ su išorinėmis sistemomis ir automatizuoti veiksmus. Administratoriai gali kurti raktus su konkrečiais taikymo sritimis, kad galėtų kontroliuoti prieigą prie išteklių ir jautrių duomenų. Taikymo sritys riboja funkcionalumą, užtikrindamos didesnį saugumą."
         add: "Pridėti API raktą"
         edit: "Redaguoti"
         save: "Išsaugoti"
@@ -8558,6 +8645,9 @@ lt:
         revoked: "Atšauktas"
         delete: Ištrinti visam laikui
         no_api_keys: "Dar neturite jokių API raktų."
+        ip_access:
+          restricted: "Apribota"
+          blocked: "Užblokuota"
       api:
         generate_master: "Generuoti pagrindinį API raktą"
         none: "Šiuo metu nėra jokių aktyvių API raktų."
@@ -8586,15 +8676,21 @@ lt:
         single_user: "Vienas vartotojas"
         user_placeholder: Įveskite vartotojo vardą
         description_placeholder: Kam bus naudojamas šis raktas?
+        ip:
+          site: "Numatytoji svetainė"
+          default_label: "Numatytoji svetainė:"
         save: Saugoti
         revoked: Atšauktas
+        expires: Galiojimo laikas baigiasi
+        expired: Baigėsi galiojimo laikas
+        never_expires: Niekada
+        expiry:
+          title: Galiojimo laikas baigiasi
+          never: Niekada
+          until: "Iki %{date}"
         delete: Ištrinti visam laikui
-        not_shown_again: Šis raktas daugiau nebus rodomas. Prieš tęsdami būtinai nukopijuokite.
         continue: Tęsti
         scopes:
-          description: |
-            Naudodami taikymo sritis, galite apriboti API raktą iki konkretaus galinių taškų rinkinio.
-            Taip pat galite apibrėžti, kurie parametrai bus leidžiami. Kelias reikšmes atskirkite kableliais.
           title: Taikymo sritys
           one_or_more: Turi būti pasirinkta bent viena taikymo sritis.
           granular: Granular
@@ -9021,6 +9117,7 @@ lt:
             text: "Po viršaus"
           footer:
             text: "Apačia"
+          email: "E. paštas"
           embedded_scss:
             text: "Įterptas CSS"
           color_definitions:
@@ -9104,7 +9201,10 @@ lt:
         user: "Vartotojas"
         test_email_address: "el. pašto adresas testavimui"
         sent_test: "išsiųsta!"
-        preview_digest_desc: "Parodyti el. laiško turinį, siunčiamą neaktyviems vartotojams"
+        preview_types:
+          digest: "Santrauka"
+        preview_default_theme: "Numatytoji svetainė"
+        preview_subject: "Tema"
         refresh: "Atnaujinti"
         send_digest_label: "Siųsti šį rezultatą:"
         send_digest: "Siųsti"
@@ -9112,7 +9212,6 @@ lt:
         html: "html"
         text: "tekstas"
         html_preview: "El. Pašto turinio peržiūra"
-        no_result: "Nerasta rezultatų suvestinei."
         incoming_emails:
           from_address: "Nuo"
           to_addresses: "Kam"
@@ -9175,10 +9274,11 @@ lt:
           details: "Detalės"
           previous_value: "Buvęs"
           new_value: "Naujas"
-          show: "Rodyti"
           modal_title: "Detalės"
           no_previous: "There is no previous value."
           deleted: "No new value. The record was deleted."
+          api_key_allowed_ips_default: "Numatytoji svetainė"
+          api_key_allowed_ips_none: "Nėra"
           actions:
             mcp_client_updated: "atnaujinti MCP OAuth klientą"
             delete_user: "ištrinti vartotoją"
@@ -9366,12 +9466,27 @@ lt:
               key: "maksimalus"
             type:
               key: "tipas"
+        tabs:
+          template: "Šablonas"
+          translations: "Vertimai"
+        translations:
+          kinds:
+            label: "Pavadinimas"
+            description: "Aprašymas"
+            choice: "Pasirinkimas"
+          save: "Išsaugoti vertimą"
+          preview: "Peržiūrėti"
       impersonate:
         title: "apsimesti kitu vartotoju"
         help: "Naudok šį įrankį, kad pavaizduotum kito vartotojo paskyrą dėl klaidų paieškos ir sistemos atstatymo. Kai tik baigsi procedūrą, turėsi atsijungti."
         not_found: "Šis vartotojas nerastas"
         invalid: "Atsiprašome, bet negalite apsimesti šiuo vartotoju"
         error: "Oi. Įvyko netikėta klaida."
+      bot_roles:
+        timeframe:
+          custom: "Pasirinktinė data ir laikas"
+          forever: "Amžinai"
+        until: "Iki %{date}"
       users:
         title: "Vartotojai"
         create: "Pridėti vartotoją, kaip Administratorių"
@@ -9682,6 +9797,7 @@ lt:
         save: "išsaugoti"
         cancel: "atšaukti"
       site_settings:
+        no_category: "Be kategorijos"
         emoji_list:
           invalid_input: "Jaustukų sąraše turi būti tik tinkami jaustukų pavadinimai, pvz.: apkabinimai"
           add_emoji_button:
@@ -9783,6 +9899,8 @@ lt:
         default_categories:
           modal_yes: "Taip"
           modal_no: "Ne, taikykite pakeitimus tik į priekį"
+        ip_address_list:
+          remove_entry: "Pašalinti %{entry}"
         json_schema:
           edit: Paleiskite redaktorių
           modal_title: "Redaguoti %{name}"

@@ -408,6 +408,7 @@ module SiteSettingExtension
     only_overridden: false,
     basic_attributes: false,
     only_upcoming_changes: false,
+    include_secret_values: true,
     filter_categories: nil,
     filter_plugin: nil,
     filter_names: nil,
@@ -488,13 +489,29 @@ module SiteSettingExtension
           true
         end
       end
-      .map do |s, v|
+      .map do |s, default_value|
+        opts = {
+          setting: s,
+          humanized_name: humanized_names(s),
+          description: description(s),
+          keywords: keywords(s),
+          category: categories[s],
+          primary_area: areas[s]&.first,
+        }
+
+        opts[:plugin] = plugins[s] if plugins[s]
+        opts[:section] = sections[s] if sections[s]
+        opts[:unit] = units[s] if units[s]
+        opts[:field_format] = field_formats[s] if field_formats[s]
+
+        next opts if basic_attributes
+
         type_hash = type_supervisor.type_hash(s)
 
         # NOTE: This can be overridden by an upcoming change, see .refresh!() for the
         # logic here, and .setting() for where we load the upcoming change default overrides
         # from yaml.
-        default = defaults.get(s, default_locale).to_s
+        default = default_value.to_s
 
         # Has the old default, new default, and upcoming change name. Will only
         # have these values if there is an override and the upcoming change is enabled.
@@ -529,75 +546,56 @@ module SiteSettingExtension
           value = hydrate_objects_setting_value(s, value, type_hash:)
         end
 
-        opts = {
-          setting: s,
-          humanized_name: humanized_names(s),
-          description: description(s),
-          keywords: keywords(s),
-          category: categories[s],
-          primary_area: areas[s]&.first,
+        # For objects type, serialize as JSON
+        serialized_value =
+          if type_hash[:type].to_s == "objects"
+            value.to_json
+          else
+            value.to_s
+          end
+
+        is_secret = secret_settings.include?(s)
+        redact_secrets = is_secret && !include_secret_values
+
+        opts_data = {
+          default: redact_secrets ? nil : default,
+          value: redact_secrets ? nil : serialized_value,
+          preview: previews[s],
+          secret: is_secret,
+          placeholder: placeholder(s),
+          mandatory_values: mandatory_values[s],
+          disallowed_groups: disallowed_groups[s],
+          requires_confirmation: requires_confirmation_settings[s],
+          upcoming_change: only_upcoming_changes ? upcoming_change_metadata[s] : nil,
+          themeable: themeable[s],
         }
 
-        if !basic_attributes
-          # For objects type, serialize as JSON
-          serialized_value =
-            if type_hash[:type].to_s == "objects"
-              value.to_json
-            else
-              value.to_s
-            end
-
-          opts_data = {
-            default:,
-            value: serialized_value,
-            preview: previews[s],
-            secret: secret_settings.include?(s),
-            placeholder: placeholder(s),
-            mandatory_values: mandatory_values[s],
-            disallowed_groups: disallowed_groups[s],
-            requires_confirmation: requires_confirmation_settings[s],
-            upcoming_change: only_upcoming_changes ? upcoming_change_metadata[s] : nil,
-            themeable: themeable[s],
-          }
-
-          if depends_on = type_supervisor.dependencies[s]
-            opts_data[:depends_on] = depends_on
-            opts_data[:depends_on_humanized_names] = depends_on.map { |dep| humanized_names(dep) }
-            opts_data[:depends_behavior] = type_supervisor.dependencies.behaviors[s]
-            opts_data[:depends_on_values] = dependency_values[s] if dependency_values[s]
-            change_values =
-              depends_on
-                .select { |dependency| UpcomingChanges.exists?(dependency) }
-                .to_h { |dependency| [dependency, UpcomingChanges.enabled?(dependency)] }
-            opts_data[:depends_on_upcoming_change_values] = change_values if change_values.present?
-            if display = dependent_setting_display[s]
-              opts_data[:dependent_setting_display] = display
-            end
+        if depends_on = type_supervisor.dependencies[s]
+          opts_data[:depends_on] = depends_on
+          opts_data[:depends_on_humanized_names] = depends_on.map { |dep| humanized_names(dep) }
+          opts_data[:depends_behavior] = type_supervisor.dependencies.behaviors[s]
+          opts_data[:depends_on_values] = dependency_values[s] if dependency_values[s]
+          change_values =
+            depends_on
+              .select { |dependency| UpcomingChanges.exists?(dependency) }
+              .to_h { |dependency| [dependency, UpcomingChanges.enabled?(dependency)] }
+          opts_data[:depends_on_upcoming_change_values] = change_values if change_values.present?
+          if display = dependent_setting_display[s]
+            opts_data[:dependent_setting_display] = display
           end
-
-          if upcoming_change_default_override_metadata
-            opts_data[
-              :upcoming_change_default_override_metadata
-            ] = upcoming_change_default_override_metadata
-          end
-
-          opts.merge!(opts_data.merge(type_hash))
         end
 
-        opts[:plugin] = plugins[s] if plugins[s]
-        opts[:section] = sections[s] if sections[s]
-        opts[:unit] = units[s] if units[s]
-        opts[:field_format] = field_formats[s] if field_formats[s]
+        if upcoming_change_default_override_metadata
+          opts_data[
+            :upcoming_change_default_override_metadata
+          ] = upcoming_change_default_override_metadata
+        end
+
+        opts.merge!(opts_data.merge(type_hash))
+
         opts[:upload] = upload_metadata if upload_metadata
 
         DiscoursePluginRegistry.apply_modifier(:site_setting_result, opts)
-      end
-      .select do |setting|
-        if only_overridden
-          setting[:value] != setting[:default]
-        else
-          true
-        end
       end
       .select do |setting|
         if filter_names
@@ -606,8 +604,9 @@ module SiteSettingExtension
           true
         end
       end
-      .unshift(include_locale_setting && !only_overridden ? locale_setting_hash : nil)
+      .unshift(include_locale_setting ? locale_setting_hash : nil)
       .compact
+      .select { |setting| !only_overridden || setting[:value] != setting[:default] }
   end
 
   def self.theme_site_settings_cache_key(theme_id)

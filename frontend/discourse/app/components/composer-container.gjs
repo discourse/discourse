@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { Input } from "@ember/component";
+import { registerDestructor } from "@ember/destroyable";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel } from "@ember/runloop";
@@ -19,8 +20,10 @@ import ComposerUserSelector from "discourse/components/composer-user-selector";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import htmlClass from "discourse/helpers/html-class";
 import lazyHash from "discourse/helpers/lazy-hash";
+import { LandscapeComposerQuery } from "discourse/lib/composer/composer-position";
 import discourseDebounce from "discourse/lib/debounce";
 import { bind } from "discourse/lib/decorators";
+import { isSameLocale } from "discourse/lib/locale-normalizer";
 import {
   dampenedOverdrag,
   shouldDeferSwipeToContent,
@@ -31,6 +34,7 @@ import PostLocalization from "discourse/models/post-localization";
 import CategoryChooser from "discourse/select-kit/components/category-chooser";
 import DropdownSelectBox from "discourse/select-kit/components/dropdown-select-box";
 import MiniTagChooser from "discourse/select-kit/components/mini-tag-chooser";
+import { capabilities } from "discourse/services/capabilities";
 import DButton from "discourse/ui-kit/d-button";
 import DPopupInputTip from "discourse/ui-kit/d-popup-input-tip";
 import DResizeSeparator from "discourse/ui-kit/d-resize-separator";
@@ -68,6 +72,48 @@ const trackFieldsHeight = modifier((element, [enabled]) => {
     observer.disconnect();
     target.style.removeProperty("--composer-fields-height");
     target.classList.remove("has-composer-fields");
+  };
+});
+
+const fitLandscapeComposer = modifier((control, [enabled]) => {
+  const viewport = window.visualViewport;
+  if (!enabled || !viewport) {
+    return;
+  }
+
+  // ChromeOS can pan to the focused editor without changing the viewport height.
+  const chromeOSViewport = capabilities.isChromeOS ? viewport : null;
+
+  function fitToKeyboard() {
+    if (viewport.scale !== 1) {
+      return;
+    }
+    control.style.setProperty("--composer-vh", `${viewport.height / 100}px`);
+    if (chromeOSViewport) {
+      control.style.setProperty(
+        "--composer-viewport-top",
+        `${chromeOSViewport.offsetTop}px`
+      );
+    }
+  }
+
+  const observer = new ResizeObserver(() => {
+    const focused = document.activeElement;
+    if (focused?.matches(".d-editor-input") && control.contains(focused)) {
+      focused.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  });
+  observer.observe(control);
+
+  fitToKeyboard();
+  viewport.addEventListener("resize", fitToKeyboard);
+  chromeOSViewport?.addEventListener("scroll", fitToKeyboard);
+  return () => {
+    viewport.removeEventListener("resize", fitToKeyboard);
+    chromeOSViewport?.removeEventListener("scroll", fitToKeyboard);
+    observer.disconnect();
+    control.style.removeProperty("--composer-vh");
+    control.style.removeProperty("--composer-viewport-top");
   };
 });
 
@@ -112,11 +158,31 @@ export default class ComposerContainer extends Component {
     return this.siteSettings.enable_composer_redesign;
   }
 
+  get scrollableLandscape() {
+    return (
+      this.composerRedesign &&
+      this.composer.get("model.viewOpenOrFullscreen") &&
+      !this.composer.hasFormTemplate &&
+      this._landscapeMatches.value
+    );
+  }
+
+  @cached
+  get _landscapeMatches() {
+    const query = new LandscapeComposerQuery();
+    const matches = tracked(query.matches);
+    const stopWatching = query.onChange(() => {
+      matches.value = query.matches;
+    });
+    registerDestructor(this, stopWatching);
+    return matches;
+  }
+
   get availableContentLocalizationLocales() {
     const originalPostLocale = this.composer.model?.post?.locale;
 
     return this.siteSettings.available_content_localization_locales
-      .filter(({ value }) => value !== originalPostLocale)
+      .filter(({ value }) => !isSameLocale(value, originalPostLocale))
       .map(({ value }) => ({
         name: this.languageNameLookup.getLanguageName(value),
         value,
@@ -134,6 +200,7 @@ export default class ComposerContainer extends Component {
     if (
       !editor ||
       !state.goingDown() ||
+      this.scrollableLandscape ||
       shouldDeferSwipeToContent(state, state.element)
     ) {
       event.preventDefault();
@@ -294,12 +361,14 @@ export default class ComposerContainer extends Component {
 
   <template>
     <ComposerBody
+      class={{if this.scrollableLandscape "--scrollable-landscape"}}
       @cancelled={{this.composer.cancelled}}
       @composer={{this.composer.model}}
       @openIfDraft={{this.composer.openIfDraft}}
       @save={{this.composer.saveAction}}
       @showPreview={{this.composer.isPreviewVisible}}
       @typed={{this.composer.typed}}
+      {{fitLandscapeComposer this.scrollableLandscape}}
     >
       <DResizeSeparator
         class="grippie"
@@ -355,7 +424,6 @@ export default class ComposerContainer extends Component {
           >
             <span class="composer-open-plugin-outlet-container">
               <PluginOutlet
-                @connectorTagName="div"
                 @name="composer-open"
                 @outletArgs={{lazyHash model=this.composer.model}}
               />
@@ -517,7 +585,6 @@ export default class ComposerContainer extends Component {
 
                   <span>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="composer-fields"
                       @outletArgs={{lazyHash
                         model=this.composer.model
@@ -556,7 +623,6 @@ export default class ComposerContainer extends Component {
                 <div class="submit-panel">
                   <span>
                     <PluginOutlet
-                      @connectorTagName="div"
                       @name="composer-fields-below"
                       @outletArgs={{lazyHash model=this.composer.model}}
                     />
@@ -630,8 +696,8 @@ export default class ComposerContainer extends Component {
                     />
 
                     <ComposerSaveButton
-                      disabled={{this.composer.hasPendingFormTemplateUploads}}
                       @action={{this.composer.saveAction}}
+                      @disabled={{this.composer.hasPendingFormTemplateUploads}}
                       @disableSubmit={{this.composer.disableSubmit}}
                       @forwardEvent={{true}}
                       @label={{this.composer.saveLabel}}
@@ -658,7 +724,6 @@ export default class ComposerContainer extends Component {
               <div class="submit-panel">
                 <span>
                   <PluginOutlet
-                    @connectorTagName="div"
                     @name="composer-fields-below"
                     @outletArgs={{lazyHash model=this.composer.model}}
                   />
@@ -666,8 +731,8 @@ export default class ComposerContainer extends Component {
 
                 <div class="save-or-cancel">
                   <ComposerSaveButton
-                    disabled={{this.composer.hasPendingFormTemplateUploads}}
                     @action={{this.composer.saveAction}}
+                    @disabled={{this.composer.hasPendingFormTemplateUploads}}
                     @disableSubmit={{this.composer.disableSubmit}}
                     @forwardEvent={{true}}
                     @icon={{this.composer.saveIcon}}

@@ -155,7 +155,7 @@ function isAllowListedTag(state, tagName) {
   if (
     VOID_TAGS.includes(tagName) ||
     EMBEDDED_TAGS.includes(tagName) ||
-    !getAllowLister().getAllowList().tagList[tagName]
+    !Object.hasOwn(getAllowLister().getAllowList().tagList, tagName)
   ) {
     return false;
   }
@@ -446,7 +446,9 @@ const extension = {
           return;
         }
 
-        const markName = HTML_INLINE_MARKS[tagName];
+        const markName = Object.hasOwn(HTML_INLINE_MARKS, tagName)
+          ? HTML_INLINE_MARKS[tagName]
+          : undefined;
         if (markName) {
           state.openMark(state.schema.marks[markName].create());
           return;
@@ -513,7 +515,9 @@ const extension = {
           return;
         }
 
-        const markName = HTML_INLINE_MARKS[tagName];
+        const markName = Object.hasOwn(HTML_INLINE_MARKS, tagName)
+          ? HTML_INLINE_MARKS[tagName]
+          : undefined;
         if (markName) {
           state.closeMark(state.schema.marks[markName].create());
         }

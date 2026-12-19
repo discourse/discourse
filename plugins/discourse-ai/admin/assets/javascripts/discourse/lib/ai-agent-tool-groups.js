@@ -8,6 +8,10 @@ const TOOL_GROUPS = {
     "MarkAsSolved",
     "Read",
     "ReadPost",
+    "GetPostReplies",
+    "GetTopicViewStats",
+    "ListLatestPosts",
+    "ListTopics",
     "Search",
     "SearchUploadedDocuments",
     "Researcher",
@@ -28,6 +32,9 @@ const TOOL_GROUPS = {
     "CreateTag",
     "EditTag",
     "ChangeTopicTags",
+    "SearchTagGroups",
+    "ListTagGroups",
+    "GetTagGroup",
   ],
   moderation: [
     "AddReviewableNote",
@@ -36,6 +43,11 @@ const TOOL_GROUPS = {
     "EditPost",
     "FlagPost",
     "ListReviewables",
+    "GetReviewQueueCount",
+    "GetReviewable",
+    "ListReviewableTopics",
+    "GetPostRevision",
+    "GetUserModerationSummary",
     "LockPost",
     "MovePosts",
     "PerformReviewableAction",
@@ -55,19 +67,56 @@ const TOOL_GROUPS = {
     "SettingContext",
     "ListMcpActivity",
     "ConnectAiApp",
+    "ListWebhooks",
+    "GetWebhook",
+    "ListWebhookDeliveries",
+    "GetSetupGuide",
+    "ListReports",
+    "GetSourceVersion",
+    "ReadSource",
+    "SearchSource",
+    "ListAuthoringGuides",
+    "ReadAuthoringGuide",
   ],
   appearance: [
     "ActivateAppearanceChange",
     "EnableMcpThemeAccess",
     "GenerateAppearanceChange",
     "InstallPopularTheme",
+    "ListThemes",
+    "GetTheme",
     "ListAppearanceChanges",
     "RevertAppearanceChange",
     "SaveAppearanceChange",
     "ThemeAppHandoff",
   ],
-  users: ["Assign", "GrantBadge", "ListUsers"],
-  data: ["DbSchema", "DataTableQuery", "DataTableSchema", "DataTableWrite"],
+  users: [
+    "Assign",
+    "GrantBadge",
+    "ListUsers",
+    "GetCurrentUser",
+    "GetUser",
+    "GetUserSummary",
+    "ListUserPosts",
+    "ListUserActions",
+    "ListDirectoryItems",
+    "ListGroups",
+    "GetGroup",
+    "ListGroupMembers",
+    "ListGroupMembershipRequests",
+    "ListGroupPosts",
+  ],
+  data: [
+    "DbSchema",
+    "DataTableQuery",
+    "DataTableSchema",
+    "DataTableWrite",
+    "GetQuery",
+    "RunQuery",
+    "CreateQuery",
+    "UpdateQuery",
+    "DeleteQuery",
+  ],
   workflows: ["CreateWorkflow", "GenerateWorkflow"],
 };
 
@@ -92,7 +141,23 @@ function groupId(tool) {
 
 export function groupAgentTools(tools) {
   const groups = new Map();
+  const connectors = new Map();
   for (const tool of tools) {
+    if (tool.mcpServer) {
+      const { id: serverId, name } = tool.mcpServer;
+      if (!connectors.has(serverId)) {
+        connectors.set(serverId, {
+          id: `mcp-${serverId}`,
+          name,
+          mcpServer: tool.mcpServer,
+          assignmentOnly: tool.assignmentOnly,
+          tools: [],
+        });
+      }
+      connectors.get(serverId).tools.push(tool);
+      continue;
+    }
+
     const id = groupId(tool);
     if (!groups.has(id)) {
       groups.set(id, []);
@@ -100,11 +165,17 @@ export function groupAgentTools(tools) {
     groups.get(id).push(tool);
   }
 
-  return [...Object.keys(TOOL_GROUPS), "model", "custom", "uncategorized"]
+  const localGroups = [
+    ...Object.keys(TOOL_GROUPS),
+    "model",
+    "custom",
+    "uncategorized",
+  ]
     .filter((id) => groups.has(id))
     .map((id) => ({
       id,
       name: i18n(`discourse_ai.ai_agent.tool_groups.${id}`),
       tools: groups.get(id),
     }));
+  return [...localGroups, ...connectors.values()];
 }

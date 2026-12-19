@@ -301,7 +301,7 @@
         text-overflow: ellipsis;
 
         &::before {
-          content: "›";
+          content: "›" / "";
           margin-inline-end: 0.3em;
           opacity: 0.6;
         }

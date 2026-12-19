@@ -104,13 +104,12 @@ module PrettyText
 
     Discourse.plugins.each do |plugin|
       Dir
-        .glob("#{plugin.directory}/assets/javascripts/**/discourse-markdown/**/*.{js,js.es6}")
+        .glob("#{plugin.directory}/assets/javascripts/**/discourse-markdown/**/*.js")
         .filter { |a| File.file?(a) }
         .each do |f|
           module_name =
-            f.sub(%r{\A.+assets/javascripts/}, "discourse/plugins/#{plugin.name}/").sub(
-              /\.js(\.es6)?\z/,
-              "",
+            f.sub(%r{\A.+assets/javascripts/}, "discourse/plugins/#{plugin.name}/").delete_suffix(
+              ".js",
             )
           apply_es6_file(ctx: ctx, path: f, module_name: module_name)
         end
@@ -173,6 +172,15 @@ module PrettyText
     # TODO: use the same extensions on both client and server (in particular the template for mentions)
     text = text || ""
 
+    opt_input = markdown_options(opts)
+
+    protect do
+      DiscourseEvent.trigger(:markdown_context, v8)
+      v8.call("__PrettyText.cook", text, opt_input)
+    end
+  end
+
+  def self.markdown_options(opts = {})
     custom_emoji = {}
     Emoji.custom.map { |e| custom_emoji[e.name] = e.cdn_url }
 
@@ -223,10 +231,7 @@ module PrettyText
     # keeps any HTML from the input, so only for input that is already safe
     opt_input[:disableSanitizer] = true if opts[:sanitize] == false
 
-    protect do
-      DiscourseEvent.trigger(:markdown_context, v8)
-      v8.call("__PrettyText.cook", text, opt_input)
-    end
+    opt_input
   end
 
   def self.paths
@@ -261,6 +266,36 @@ module PrettyText
 
   def self.splice_hashtags(raw, replacements)
     protect { v8.call("__PrettyText.spliceHashtags", raw.to_s, replacements) }
+  end
+
+  def self.scan_bbcode_tags(raw, tag:)
+    protect { v8.call("__PrettyText.scanBBCodeTags", raw.to_s, tag.to_s) }
+  end
+
+  def self.mark_bbcode_tags(raw, tag:, attribute:, prefix:, candidate: nil)
+    protect do
+      v8.call(
+        "__PrettyText.markBBCodeTags",
+        raw.to_s,
+        tag.to_s,
+        attribute.to_s,
+        prefix.to_s,
+        candidate,
+      )
+    end
+  end
+
+  def self.rewrite_bbcode_tag(raw, tag:, candidate:, expected_opening:, changes:)
+    protect do
+      v8.call(
+        "__PrettyText.rewriteBBCodeTag",
+        raw.to_s,
+        tag.to_s,
+        candidate,
+        expected_opening,
+        changes.stringify_keys,
+      )
+    end
   end
 
   def self.unescape_emoji(title)
@@ -445,23 +480,27 @@ module PrettyText
   end
 
   def self.add_video_placeholder_image(doc)
-    doc
-      .css(".video-placeholder-container")
-      .each do |video|
-        video_src = video["data-video-src"]
-        next if video_src == "/404" || video_src.nil?
-        video_sha1 = File.basename(video_src, File.extname(video_src))
-        thumbnail =
-          Upload.where("original_filename LIKE ?", "#{Upload.sanitize_sql_like(video_sha1)}.%").last
-        if thumbnail
-          video["data-thumbnail-src"] = UrlHelper.absolute(
-            GlobalPath.upload_cdn_path(thumbnail.url),
-          )
-          video[
-            "data-video-base62-sha1"
-          ] = "#{Upload.base62_sha1(video_sha1)}#{File.extname(video_src)}"
+    videos =
+      doc
+        .css(".video-placeholder-container")
+        .filter_map do |video|
+          video_src = video["data-video-src"]
+          next if video_src == "/404" || video_src.nil?
+          [video, video_src, File.basename(video_src, File.extname(video_src))]
         end
-      end
+    return if videos.empty?
+
+    thumbnails = VideoThumbnail.by_video_sha1(videos.map(&:last).uniq)
+
+    videos.each do |video, video_src, video_sha1|
+      thumbnail = thumbnails[video_sha1]
+      next if thumbnail.nil?
+
+      video["data-thumbnail-src"] = UrlHelper.absolute(GlobalPath.upload_cdn_path(thumbnail.url))
+      video[
+        "data-video-base62-sha1"
+      ] = "#{Upload.base62_sha1(video_sha1)}#{File.extname(video_src)}"
+    end
   end
 
   def self.extract_hashtags(html)

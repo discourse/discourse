@@ -73,13 +73,18 @@ pt:
               label: "Responder"
     discourse_ai:
       title: "IA"
+      review_assessment:
+        show_details: "Detalhes"
+        action: "Ação"
+        outcome_spam: "Lixo Eletrónico"
+        outcome_inappropriate: "Inapropriado"
       review_bulk:
         refresh: "Atualizar"
-        columns:
-          user: "Utilizador"
-          reason: "Sinalizado como"
-          created: "Criado"
-          status: "Estado"
+      review_scan:
+        all: "Todos"
+        pagination:
+          previous: "Anterior"
+          next: "Próximo"
       copied: "Copiado"
       ai_decoded_transcript:
         type: "Tipo"
@@ -291,6 +296,11 @@ pt:
           list_status:
             disabled: "Desativado"
             active: "Ativo"
+          setup:
+            roles:
+              title:
+                admin: "Administração"
+                moderator: "Moderador"
         tool_groups:
           moderation: "Moderação"
           appearance: "Aparência"
@@ -300,10 +310,14 @@ pt:
           fewer: "Mostrar menos"
         tools_modal:
           configured_status: "Configurada"
+          description: "Descrição"
           group: "Grupo"
           selected: "(%{count}) selecionados"
           all_groups: "Todos os grupos"
           group_count: "%{name} (%{count})"
+          selected_count_label: "selecionado"
+          mcp_server_assigned: "Atribuído(a)"
+          mcp_server_unassigned: "Não atribuído(a)"
         name: "Nome"
         edit: "Editar"
         export: "Exportar"
@@ -312,9 +326,6 @@ pt:
         user: Utilizador
         save: "Guardar"
         enabled: "Ativado?"
-        mcp_tools_modal:
-          select_all: "Selecionar tudo"
-          clear_all: "Limpar tudo"
         allowed_groups: "Grupos permitidos"
         delete: "Eliminar"
         thinking_effort_options:
@@ -344,6 +355,8 @@ pt:
         name: "Nome"
         description: "Descrição"
         summary: "Resumo"
+        select_credential: "selecionar"
+        done: "Concluído"
         save: "Guardar"
         remove_parameter: "Remover"
         parameter_required: "Necessário"
@@ -383,6 +396,13 @@ pt:
           primary: "Principal"
           relevance: "Relevância"
         primary_badge: "Principal"
+        activity:
+          posts: "Mensagens"
+          topics: "Tópicos"
+          top_topics: "Melhores tópicos"
+          participant_posts:
+            one: "%{count} mensagem"
+            other: "%{count} mensagens"
         hierarchy:
           topics_count:
             one: "%{count} tópico"
@@ -521,6 +541,7 @@ pt:
           tooltip:
             actions:
               disable: "Desativar"
+        search_placeholder: "Pesquisar ou perguntar à IA"
         search_type: "IA"
         search_messages: "Mensagens"
         ask_ai: "IA"

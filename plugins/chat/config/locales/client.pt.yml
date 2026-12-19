@@ -168,6 +168,7 @@ pt:
       reviewable:
         message_in_channel: "Canal"
       composer:
+        rich_text: "Texto formatado"
         italic_text: "texto em itálico"
         bold_text: "texto em negrito"
         send: "Enviar"

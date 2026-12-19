@@ -270,9 +270,16 @@ RSpec.describe Upload do
 
       upload.fix_dimensions!
 
-      expect(
-        upload.reload.attributes.slice("width", "height", "thumbnail_width", "thumbnail_height"),
-      ).to eq("width" => 115, "height" => 86, "thumbnail_width" => 115, "thumbnail_height" => 86)
+      # Read the persisted columns: the thumbnail_* readers substitute the site
+      # maxima when the column is NULL. tiny.svg is 115.2 x 86.4 px at 96 dpi,
+      # which libvips <= 8.18 rounds to nearest and libvips >= 8.19 rounds up.
+      persisted =
+        upload.reload.attributes.slice("width", "height", "thumbnail_width", "thumbnail_height")
+
+      expect(persisted["width"]).to be_within(1).of(115.2)
+      expect(persisted["height"]).to be_within(1).of(86.4)
+      expect(persisted["thumbnail_width"]).to be_within(1).of(115.2)
+      expect(persisted["thumbnail_height"]).to be_within(1).of(86.4)
     end
 
     it "stores the detected dimensions for a zero-sized SVG" do
@@ -908,6 +915,13 @@ RSpec.describe Upload do
       expect(user.user_profile.card_background_upload_id).to eq(nil)
       expect(user.user_profile.profile_background_upload_id).to eq(nil)
     end
+
+    it "removes the video thumbnail links of a destroyed video or thumbnail" do
+      Fabricate(:video_thumbnail).upload.destroy!
+      Fabricate(:video_thumbnail).thumbnail_upload.destroy!
+
+      expect(VideoThumbnail.count).to eq(0)
+    end
   end
 
   describe ".secure_uploads_url_from_upload_url" do
@@ -1193,7 +1207,7 @@ RSpec.describe Upload do
 
     it "correctly handles error when file has HTTP error" do
       white_image.stubs(:local?).returns(false)
-      FileHelper.stubs(:download).raises(OpenURI::HTTPError.new("Error", nil))
+      FileHelper.stubs(:download).raises(FinalDestination::HTTPError.new("Error"))
 
       expect(white_image.dominant_color).to eq(nil)
       expect(white_image.dominant_color(calculate_if_missing: true)).to eq("")

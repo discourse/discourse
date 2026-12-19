@@ -6,13 +6,12 @@ html:has(body.discourse-boards-board) {
 
 body.discourse-boards-board {
   --d-border-radius-small: calc(var(--d-border-radius) / 2);
-  --discourse-boards-column-header-height: 25px;
   --discourse-boards-column-card-gap: var(--space-2);
   --discourse-boards-column-padding: var(--space-2);
 
   // Keep in sync with the matching JS constants in boards-motion.js.
-  --discourse-boards-card-reorder-duration: 180ms;
-  --discourse-boards-card-motion-easing: cubic-bezier(0.4, 0, 0.2, 1);
+  --discourse-boards-card-reorder-duration: 280ms;
+  --discourse-boards-card-motion-easing: cubic-bezier(0.2, 0, 0, 1);
 
   #main-outlet {
     padding-bottom: 0;
@@ -46,6 +45,10 @@ body.discourse-boards-board {
 }
 
 .discourse-boards-board-viewer {
+  --discourse-boards-surface-card: light-dark(
+    var(--secondary),
+    color-mix(in oklch, var(--secondary), var(--primary) 5%)
+  );
   height: var(--discourse-boards-available-height, 500px);
   display: flex;
   flex-direction: column;
@@ -224,7 +227,7 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
 .discourse-boards-board-container {
   display: flex;
   align-items: flex-start;
-  gap: 0 var(--space-2);
+  gap: 0 var(--space-3);
   flex: 1;
   min-height: 0;
   padding-inline: var(--space-4);
@@ -276,10 +279,9 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
 }
 
 .discourse-boards-column {
-  width: 20rem;
-  max-height: calc(100% - var(--space-8));
-  flex-shrink: 0;
-  background: light-dark(
+  // Defined here rather than on the viewer: they derive from the column
+  // color, which is set inline on each column.
+  --discourse-boards-surface-band: light-dark(
     oklch(
       from var(--discourse-boards-column-color, var(--primary-500)) l c h /
         0.125
@@ -288,15 +290,31 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
       from var(--discourse-boards-column-color, var(--primary-500)) l c h / 0.05
     )
   );
+
+  // The fill's hue with its lightness capped against the scheme, so text
+  // stays readable on the faint band: darkened on light, lightened on dark.
+  --discourse-boards-column-header-tint: light-dark(
+    oklch(from var(--discourse-boards-column-color) min(l, 0.5) c h),
+    oklch(from var(--discourse-boards-column-color) max(l, 0.75) c h)
+  );
+  --discourse-boards-border-column: oklch(
+    from var(--discourse-boards-column-color, var(--primary-500)) l c h / 0.125
+  );
+  --discourse-boards-border-card: oklch(
+    from var(--discourse-boards-column-color, var(--primary-500)) l c h / 0.25
+  );
+  --discourse-boards-border-card-hover: oklch(
+    from var(--discourse-boards-column-color, var(--primary-500)) l c h / 0.5
+  );
+  width: 21rem;
+  max-height: calc(100% - var(--space-8));
+  flex-shrink: 0;
+  background: var(--discourse-boards-surface-band);
   display: flex;
   flex-direction: column;
   transition: border-color 0.15s ease;
-  border-radius: var(--d-border-radius);
-  border: 1px solid
-    oklch(
-      from var(--discourse-boards-column-color, var(--primary-500)) l c h /
-        0.125
-    );
+  border-radius: var(--d-border-radius-large);
+  border: 1px solid var(--discourse-boards-border-column);
 
   &.discourse-boards-column--drag-target {
     border-color: var(--discourse-boards-column-color);
@@ -305,71 +323,73 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
   &__header {
     display: flex;
     align-items: center;
-    height: var(--discourse-boards-column-header-height);
     justify-content: space-between;
-    border-top-right-radius: var(--d-border-radius-small);
-    border-top-left-radius: var(--d-border-radius-small);
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-2) var(--space-1) var(--space-3);
     color: var(--primary);
-    padding: var(--space-2);
   }
 
   &__header-content {
     display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
     gap: var(--space-2);
     align-items: center;
   }
 
+  &__status {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1em;
+    color: var(--discourse-boards-column-color, var(--primary-medium));
+  }
+
+  &__status-dot {
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: var(--d-border-radius-small);
+    background: currentcolor;
+  }
+
   &__title {
-    text-transform: uppercase;
-    font-size: var(--font-down-2);
+    min-width: 0;
+    font-size: var(--font-0);
     font-weight: 500;
-    padding: var(--space-1) var(--space-2);
-    background: var(--discourse-boards-column-color, var(--primary-500));
-    border-radius: var(--d-border-radius);
-    max-width: 25ch;
+    color: var(--primary);
 
     @include ellipsis;
-
-    .d-icon {
-      margin-right: 0.25em;
-    }
   }
 
   &__count {
-    font-size: var(--font-down-1);
-  }
-
-  // Header text (count included) and the menu icon keep the fill's hue, but
-  // they sit on the column body — a faint tint of the fill over the page
-  // background — so their lightness is capped against the scheme, not the
-  // fill: darkened on light schemes, lightened on dark.
-  --discourse-boards-column-header-tint: light-dark(
-    oklch(from var(--discourse-boards-column-color) min(l, 0.5) c h),
-    oklch(from var(--discourse-boards-column-color) max(l, 0.75) c h)
-  );
-
-  &.discourse-boards-column--has-color &__count {
-    color: var(--discourse-boards-column-header-tint);
-  }
-
-  // The title's chip darkens the fill, so it uses its own contrast color.
-  &__title {
-    color: var(--discourse-boards-column-title-text-color);
+    flex-shrink: 0;
+    font-size: var(--font-0);
+    color: var(--primary-high);
   }
 
   &__menu-trigger {
     --d-button-flat-bg-color: transparent;
-    --d-button-flat-icon-color: var(--discourse-boards-column-header-tint);
+    --d-button-flat-icon-color: var(--primary-medium);
     --d-button-flat-bg-color--hover: transparent;
     --d-button-flat-icon-color--hover: var(--primary);
+    flex-shrink: 0;
+    padding: var(--space-1) var(--space-2);
     opacity: 0;
     transition: opacity 0.15s ease;
-    padding: 2px 4px;
   }
 
   &:hover &__menu-trigger,
-  &__menu-trigger[aria-expanded="true"] {
+  &__menu-trigger[aria-expanded="true"],
+  &__menu-trigger:focus-visible {
     opacity: 1;
+  }
+
+  // Touch screens can't hover, so the menu would never be found.
+  @media (hover: none) {
+    &__menu-trigger {
+      opacity: 1;
+    }
   }
 
   &__cards {
@@ -387,6 +407,10 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
       )
       transparent;
     padding: var(--discourse-boards-column-padding);
+  }
+
+  &__cards--settling {
+    overflow-y: hidden;
   }
 
   &__drop-indicator {
@@ -416,9 +440,9 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
   &__empty {
     width: 100%;
     text-align: center;
-    margin-top: var(--space-12);
-    min-height: 4rem;
-    color: var(--discourse-boards-column-header-tint);
+    padding-block: var(--space-6);
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
   }
 
   &__show-all {
@@ -515,27 +539,51 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
   }
 }
 
+.discourse-boards-column-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  color: var(--primary);
+
+  &__status {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1em;
+    color: var(--discourse-boards-column-color, var(--primary-medium));
+  }
+
+  &__title {
+    min-width: 0;
+
+    @include ellipsis;
+  }
+}
+
 .discourse-boards-card {
-  display: block;
+  --discourse-boards-card-action-width: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
   position: relative;
   color: var(--primary);
-  background: light-dark(
-    var(--secondary),
-    oklch(
-      from var(--discourse-boards-column-color, var(--primary-500)) l c h /
-        0.125
-    )
-  );
-  border: 1px solid
-    oklch(
-      from var(--discourse-boards-column-color, var(--primary-500)) l c h/0.25
-    );
-  padding: var(--space-2);
-  border-radius: var(--d-border-radius-small);
-  cursor: grab;
+  background: var(--discourse-boards-surface-card);
+  border: 1px solid var(--discourse-boards-border-card);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--d-border-radius-large);
+  box-shadow: 0 1px 2px light-dark(rgb(0 0 0 / 0.04), transparent);
+  cursor: default;
+  transition: border-color 0.15s ease;
 
-  &--floater {
-    border-left: 2px solid var(--discourse-boards-column-color);
+  &--detailed {
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+
+  &:hover {
+    border-color: var(--discourse-boards-border-card-hover);
   }
 
   // iOS turns a long press on text into a selection instead of a drag
@@ -544,8 +592,10 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
     user-select: none;
   }
 
-  &:not([data-drag-source]) {
-    cursor: pointer;
+  // Only while pressed: the grab hand signals a drag in progress, not that
+  // the card can be dragged.
+  &[data-drag-source]:active {
+    cursor: grabbing;
   }
 
   &--dragging {
@@ -586,138 +636,161 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
     background: var(--tertiary-very-low);
   }
 
-  &__row {
+  &__category-row {
     display: flex;
-    align-items: baseline;
+    align-items: center;
+    min-width: 0;
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
+  }
 
-    * {
-      flex-grow: 0;
+  &__category {
+    display: inline-flex;
+    min-width: 0;
+  }
+
+  &__assign {
+    display: flex;
+    flex-shrink: 0;
+    margin-left: auto;
+
+    // The button is taller than the footer text; without this it would push
+    // the footer down, away from the rows above.
+    margin-block: calc(var(--space-1) * -1);
+  }
+
+  // Trimmed padding keeps the avatar button the same outer size as the
+  // unassigned icon button beside it in other cards.
+  // Minimum, not fixed: several assignees widen the avatar button.
+  &__assign-trigger,
+  &__assign-btn {
+    --d-button-flat-bg-color--hover: transparent;
+    --d-button-flat-icon-color--hover: var(--primary);
+    min-width: var(--discourse-boards-card-action-width);
+  }
+
+  &__assign-trigger {
+    // 20px avatar + 4px padding + 1px border on each side.
+    padding: 3px 4px;
+
+    .avatar {
+      width: 20px;
+      height: 20px;
+    }
+
+    .avatar + .avatar {
+      margin-left: calc(var(--space-half) * -1);
+      outline: 2px solid var(--discourse-boards-surface-card);
     }
   }
 
-  &__title-row {
+  // Title
+  // Scoped: the card onebox reuses this element class.
+  .discourse-boards-card__title-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+
     .topic-statuses {
       flex-shrink: 0;
     }
 
     .relative-date {
-      font-size: var(--font-down-2);
+      font-size: var(--font-down-1);
     }
   }
 
-  &__actions-trigger {
-    flex-shrink: 0;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-    padding: var(--space-1) var(--space-2);
-    margin-left: auto;
-  }
-
-  &:hover &__actions-trigger,
-  &__actions-trigger[aria-expanded="true"] {
-    opacity: 1;
-  }
-
-  &__title {
-    flex-grow: 1;
+  .discourse-boards-card__title {
+    flex: 1 1 auto;
+    min-width: 0;
     overflow-wrap: break-word;
-    overflow: hidden;
     color: var(--primary);
     font-weight: 500;
-    line-height: 1.2;
+    line-height: 1.125rem;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
   }
 
   &__date {
     flex-shrink: 0;
-    margin-left: 5px;
-  }
-
-  &__tags {
-    font-size: $font-down-1;
-  }
-
-  &__category {
-    flex-grow: 1;
-  }
-
-  &__assignments {
-    text-align: right;
-  }
-
-  &__assigned-to {
-    margin-top: auto;
-    margin-bottom: auto;
-    font-size: $font-down-1;
-
-    a {
-      color: var(--primary-medium);
-    }
-
-    .d-icon {
-      margin-right: 0.15em;
-    }
-  }
-
-  &__detail-row {
-    min-height: 24px;
-    align-items: center;
-    margin-top: 5px;
-    display: flex;
-    flex-direction: row;
-  }
-
-  &__last-post-by {
-    flex-grow: 1;
-    text-align: left;
-    font-size: $font-down-2;
+    font-size: var(--font-down-1);
+    line-height: 1.125rem;
     color: var(--primary-medium);
-    overflow-wrap: break-word;
-    overflow: hidden;
   }
 
-  &__assign-btn {
-    display: block;
-    margin-left: auto;
-  }
-
-  &__assign-btn .avatar {
-    width: 18px;
-    height: 18px;
-  }
-
-  &__assign-btn .avatar + .avatar {
-    margin-left: calc(var(--space-half) * -1);
-    outline: 2px solid var(--secondary);
-  }
-
-  &__meta-data {
+  // Properties: tags
+  &__properties {
     display: flex;
-    flex-direction: column;
-  }
-
-  &__row-item {
-    display: flex;
-    width: 100%;
+    flex-wrap: wrap;
     align-items: center;
+    gap: var(--space-1) var(--space-3);
   }
 
-  &__assign-btn:hover .avatar + .avatar {
-    outline-color: var(--d-button-flat-bg-color--hover);
-  }
+  .discourse-boards-card__tags {
+    --d-tag-horizontal-padding: 0.6em;
+    --d-tag-border-radius: var(--d-border-radius-pill);
+    --d-tag-background-color: transparent;
+    font-size: var(--font-down-1);
 
-  &__thumbnail-row {
-    margin-top: 5px;
+    // Core has no tag border variable.
+    .discourse-tag {
+      border: 1px solid var(--primary-low);
+    }
+
+    // Pills carry their own separation, so the comma separators go.
+    .discourse-tags {
+      gap: var(--space-1);
+    }
+
+    .discourse-tags__tag-separator {
+      display: none;
+    }
   }
 
   &__thumbnail {
-    overflow: hidden;
+    display: block;
     width: 100%;
+    border-radius: var(--d-border-radius);
+    overflow: hidden;
   }
 
-  &__indicators {
+  // Activity and assignee
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: 20px;
+    font-size: var(--font-down-1);
+    color: var(--primary-medium);
+  }
+
+  .discourse-boards-card__last-post-by {
+    display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 6px;
+    align-items: center;
+    gap: 0 0.3em;
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    .relative-date {
+      color: inherit;
+    }
+  }
+
+  // Only rendered on touch-first devices; elsewhere the menu opens on right click.
+  &__actions-trigger {
+    --d-button-flat-icon-color: var(--primary-medium);
+    --d-button-flat-icon-color--hover: var(--primary);
+    --d-button-flat-bg-color--hover: transparent;
+
+    // Same width as the assign button below, and both end at the card's
+    // content edge, so the two share a vertical centre line.
+    flex-shrink: 0;
+    width: var(--discourse-boards-card-action-width);
+    padding: var(--space-1) 0;
   }
 
   &__label {
@@ -737,9 +810,20 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
   }
 
   &__row {
+    display: flex;
     align-items: center;
     gap: var(--space-2);
     margin-bottom: var(--space-2);
+  }
+
+  &__detail-row {
+    min-height: 24px;
+    margin-bottom: 0;
+  }
+
+  &__last-post-by {
+    font-size: var(--font-down-2);
+    color: var(--primary-medium);
   }
 
   &__row .discourse-boards-board-pill {
@@ -862,10 +946,6 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
       min-width: 0;
     }
 
-    .discourse-boards-column__title {
-      max-width: min(25ch, 100%);
-    }
-
     .discourse-tags {
       display: flex;
       flex-wrap: wrap;
@@ -937,10 +1017,6 @@ body.discourse-boards-fullscreen .fk-d-menu[data-identifier^="boards-"] {
     text-align: center;
     color: var(--primary-medium);
   }
-}
-
-.discourse-boards-card__title--topic {
-  cursor: pointer;
 }
 
 .select-kit.multi-select.form-kit__control-tag-chooser {

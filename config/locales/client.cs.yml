@@ -49,6 +49,7 @@ cs:
         access_permission_editor: "Uživatel"
         access_permission_owner: "Vlastník"
         access_permission_remove: "Smazat"
+        grantee_removed: "Odebráno %{name}"
     carousel:
       go_to_slide: "Přejít na snímek č. %{index}"
       previous: "Předchozí snímek"
@@ -313,7 +314,7 @@ cs:
       pt:
         name: Portugalština
       pt_BR:
-        name: Portugalština
+        name: Portugalština (Brazílie)
       ro:
         name: Rumunština
       ru:
@@ -1606,6 +1607,30 @@ cs:
         rate_limit_error: "Archivy účtu mohou být staženy jednou denně, zkuste to prosím zítra."
       new_private_message: "Nová zpráva"
       private_message: "Zpráva"
+      profile_badges:
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+      profile_page:
+        visits: "Návštěv"
+        visit_days:
+          one: "%{formatted_number} den"
+          few: "%{formatted_number} dny"
+          many: "%{formatted_number} dní"
+          other: "%{formatted_number} dní"
+        topics_started: "Zahájená témata"
+        replies: "Odpovědi"
+        more_groups: "+%{count} další"
+        trust_level: "Úroveň důvěry"
+        featured_topic_replies:
+          one: "%{formatted_number} odpověď"
+          few: "%{formatted_number} odpovědí"
+          many: "%{formatted_number} odpovědí"
+          other: "%{formatted_number} odpovědí"
+        featured_topic_likes:
+          one: "%{formatted_number} líbí se mi"
+          few: "%{formatted_number} líbí se mi"
+          many: "%{formatted_number} líbí se mi"
+          other: "%{formatted_number} líbí se mi"
       private_messages: "Zprávy"
       upcoming_changes:
         title: "Nadcházející změny"
@@ -3307,8 +3332,6 @@ cs:
       yourself_confirm:
         title: "Zapomněli jste přidat příjemce?"
         body: "Nyní tuto zprávu posíláte pouze sám/sama sobě!"
-      slow_mode:
-        error: "Toto téma je v pomalém režimu. Nedávno jste již publikovali; znovu můžete publikovat za %{timeLeft}."
       user_not_seen_in_a_while:
         single: "Osoba, se kterou si píšete, <b>%{usernames}</b>, se zde již dlouho neobjevila - %{time_ago}. Je možné, že vaši zprávu nedostane. Možná budete chtít vyhledat jiné způsoby kontaktování %{usernames}."
         multiple: "Následující osoby, se kterými si píšete zprávy: <b>%{usernames}</b>, se zde již dlouho neukázali - %{time_ago}. Je možné, že vaši zprávu nedostanou. Možná budete chtít hledat jiné způsoby, jak je kontaktovat."
@@ -3916,6 +3939,21 @@ cs:
         many: "%{count} odpovědí"
         other: "%{count} odpovědí"
       collapse: "Sbalit"
+      minimap:
+        aria_value_op: "Původní příspěvek"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Připnuto"
+        replies_count:
+          one: "%{count} odpověď"
+          few: "%{count} odpovědí"
+          many: "%{count} odpovědí"
+          other: "%{count} odpovědí"
+        likes_count:
+          one: "%{count} líbí se"
+          few: "%{count} líbí se"
+          many: "%{count} líbí se"
+          other: "%{count} líbí se"
       no_replies: "Zatím žádné odpovědi."
       deleted_post_placeholder: "[smazáno]"
       ignored_post_placeholder: "[ignorováno]"
@@ -3998,29 +4036,51 @@ cs:
       deleted: "Téma bylo smazáno"
       slow_mode_update:
         title: "Pomalý režim"
-        select: "Uživatelé mohou do tohoto tématu přispívat pouze jednou za:"
-        description: "Aby uživatelé podpořili promyšlenou diskuzi v rychle se vyvíjejících nebo sporných diskusích, musí počkat, než do tohoto tématu znovu přidají příspěvek."
+        limit_groups_placeholder: "Vyberte skupiny…"
         enable: "Zapnout"
         update: "Aktualizovat"
-        enabled_until: "Povoleno do:"
-        remove: "Vypnout"
-        hours: "Hodiny:"
-        minutes: "Minuty:"
-        seconds: "Sekundy:"
+        hours: "hodiny"
+        minutes: "minuty"
         durations:
           10_minutes: "10 minut"
           15_minutes: "15 minut"
           30_minutes: "30 minut"
-          45_minutes: "45 minut"
           1_hour: "1 hodina"
           2_hours: "2 hodiny"
           4_hours: "4 hodiny"
           8_hours: "8 hodin"
           12_hours: "12 hodin"
           24_hours: "24 hodin"
-          custom: "Vlastní doba trvání"
+          custom: "Vlastní…"
+        ends_options:
+          later_today: "Později dnes"
+          tomorrow: "Zítra"
+          next_week: "Příští týden"
+          next_month: "Další měsíc"
       slow_mode_notice:
-        duration: "Mezi jednotlivými příspěvky v tomto tématu prosím vyčkejte %{duration}"
+        edit: "Upravit"
+        ends_on: "Končí %{date}"
+        units:
+          minute:
+            one: "minutu"
+            few: "%{count} minuty"
+            many: "%{count} minut"
+            other: "%{count} minut"
+          hour:
+            one: "hodinu"
+            few: "%{count} hodiny"
+            many: "%{count} hodin"
+            other: "%{count} hodin"
+          hours_label:
+            one: "%{count} hodinu"
+            few: "%{count} hodiny"
+            many: "%{count} hodin"
+            other: "%{count} hodin"
+          minutes_label:
+            one: "%{count} minutu"
+            few: "%{count} minuty"
+            many: "%{count} minut"
+            other: "%{count} minut"
       topic_status_update:
         title: "Časovač tématu"
         save: "Nastavit časovač "
@@ -4679,15 +4739,8 @@ cs:
           edit_post: "upravit příspěvek"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Vykreslený příspěvek se změnami zobrazenými v textu"
-            button: "HTML"
-          side_by_side:
-            title: "Zobrazit rozdíly mezi vykreslenými příspěvky vedle sebe"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Zobrazení rozdílů zdrojového kódu vedle sebe"
-            button: "Zdroj"
+          content: "Obsah"
+          raw: "Zdroj"
       raw_email:
         displays:
           raw:
@@ -4739,6 +4792,7 @@ cs:
     category:
       none: "(bez kategorie)"
       all: "Všechny kategorie"
+      choose: "Kategorie…"
       edit: "Upravit"
       edit_title: "Upravit tuto kategorii"
       edit_dialog_title: "Upravit: %{categoryName}"
@@ -4823,8 +4877,6 @@ cs:
       no_description: "Doplňte prosím popis této kategorie."
       change_in_category_topic: "Úprava popisu"
       latest_topics: "Nejnovější témata"
-      description_expand: "Zobrazit více"
-      description_collapse: "Zobrazit méně"
       already_used: "Tato barva je již použita jinou kategorií"
       color_palette: "Barevná paleta"
       security: "Zabezpečení"
@@ -5934,6 +5986,45 @@ cs:
         categories: "Všechny kategorie"
     language_switcher:
       title: "Změna jazyka webu"
+    command_center:
+      clear_input: "Vymazat hledání"
+      back_to_parent: "Zpět"
+      groups:
+        recent: "Nedávné"
+        navigation: "Navigace"
+        user: "Účet"
+        categories: "kategorie"
+        tags: "štítky"
+        users: "Uživatelé"
+        groups: "Skupiny"
+        topics: "Témata"
+        admin: "Administrace"
+        reports: "Sestav"
+        admin_settings: "Nastavení webu"
+        search: "Vyhledat"
+      scopes:
+        admin: "Administrace"
+      actions:
+        insert_link: "Vložit odkaz"
+        upload_file: "Nahrát soubor"
+        create_topic: "Nové téma"
+        color_mode: "Barevný režim"
+        log_out: "Odhlásit se"
+        reply_to_topic: "Odpovědět na téma"
+        tracking_watching: "Hlídání"
+        tracking_tracking: "Sledované"
+        tracking_regular: "Stálý člen"
+        tracking_muted: "Ztišení"
+      subtitles:
+        category: "Kategorie"
+        tag: "Štítek"
+        user: "Uživatel"
+        group: "Skupina"
+        admin_page: "Administrace"
+        admin_theme: "Téma"
+        admin_report: "Sestava"
+        admin_upcoming_change: "Nadcházející změna"
+        active: "Aktivní"
   admin_js:
     type_to_filter: "Text pro filtrování..."
     settings: "Nastavení"
@@ -6336,9 +6427,6 @@ cs:
         trust_levels:
           title: "Úrovně důvěry"
           header_description: "Nastavení úrovně důvěry vám umožní vyladit požadavky a upozornění pro systém postupu vaší komunity, který automaticky povyšuje uživatele do vyšších úrovní důvěryhodnosti, pokud prokazují konzistentní a pozitivní zapojení do vašeho fóra."
-        user_api:
-          title: "Uživatelské API"
-          header_description: "Nakonfigurujte, které skupiny uživatelů mají přístup k API, a jaké oblasti jsou povoleny"
         group_permissions:
           title: "Skupinová oprávnění"
           header_description: "Zde jsou spravována všechna skupinová oprávnění, která řídí přístup skupin k různým funkcím v rámci Discourse"
@@ -6461,9 +6549,6 @@ cs:
             server_settings:
               title: "Nastavení serveru"
               header_description: "Nakonfigurujte nastavení pro e-maily, které jsou odesílány vašim členům"
-            preview_summary:
-              title: "Náhled souhrnu"
-              header_description: "Zobrazte si náhled obsahu e-mailového souhrnu, zasílaného neaktivním uživatelům"
             advanced_test:
               title: "Pokročilý test"
               header_description: "Sledujte, jak Discourse zpracovává přijaté e-maily"
@@ -6515,7 +6600,6 @@ cs:
           header_description: "Pluginy obohacují vaši komunitu o další funkce. Níže jsou uvedeny jak předinstalované, tak i vámi nainstalované vlastní pluginy."
         api_keys:
           title: "Klíče API"
-          header_description: "Funkce klíčů API umožňuje bezpečně integrovat Discourse s externími systémy a automatizovat akce. Správci mohou vytvářet klíče se specifickým rozsahem pro řízení přístupu ke zdrojům a citlivým datům. Rozsahy omezují funkčnost, čímž zajišťují vyšší bezpečnost."
           keywords: "token|scope|rozsah"
         webhooks:
           title: "Webhooky"
@@ -6797,7 +6881,6 @@ cs:
         no_custom_groups: "Vytvořit novou vlastní skupinu"
       api_keys:
         title: "Klíče API"
-        description: "Funkce klíčů API umožňuje bezpečně integrovat Discourse s externími systémy a automatizovat akce. Správci mohou vytvářet klíče se specifickým rozsahem pro řízení přístupu ke zdrojům a citlivým datům. Rozsahy omezují funkčnost, čímž zajišťují vyšší bezpečnost."
         add: "Přidat klíč API"
         edit: "Upravit"
         save: "Uložit"
@@ -6809,6 +6892,8 @@ cs:
         revoked: "Zrušeno"
         delete: Trvale odstranit
         no_api_keys: "Zatím nemáte žádné klíče API."
+        ip_access:
+          any: "Jakákoliv"
       api:
         generate_master: "Vygenerovat Master API Key"
         none: "Nejsou tu žádné aktivní API klíče."
@@ -6837,15 +6922,21 @@ cs:
         single_user: "Jediný uživatel"
         user_placeholder: Zadejte uživatelské jméno
         description_placeholder: Na co bude tento klíč použit?
+        ip:
+          site: "Výchozí nastavení webu"
+          default_label: "Výchozí nastavení webu:"
         save: Uložit
         revoked: Zrušeno
+        expires: Vyprší
+        expired: Platnost vypršela
+        never_expires: Nikdy
+        expiry:
+          title: Vyprší
+          never: Nikdy
+          until: "Až %{date}"
         delete: Trvale odstranit
-        not_shown_again: Tento klíč se již zobrazí. Než budete pokračovat, ujistěte se, že jste si pořídili kopii.
         continue: Pokračovat
         scopes:
-          description: |
-            Použitím oborů (scopes) můžete klíč API omezit na konkrétní sadu koncových bodů (endpoints).
-            Můžete také definovat, které parametry budou povoleny. K oddělení více hodnot použijte čárky.
           title: Rozsah
           one_or_more: Musí být vybrán alespoň jeden rozsah.
           granular: Podrobný
@@ -7636,6 +7727,7 @@ cs:
           footer:
             text: "Patička"
             title: "Základní HTML kód, který se má zobrazit ve spodní části stránky"
+          email: "Email"
           embedded_scss:
             text: "Vložené CSS"
             title: "CSS, které je třeba zahrnout, když jsou komentáře Discourse vloženy do jiného webu"
@@ -7816,7 +7908,6 @@ cs:
         settings: "Nastavení"
         templates: "Šablony"
         templates_title: "Šablony e-mailů"
-        preview_digest: "Náhled souhrnu"
         advanced_test:
           title: "Pokročilý test"
           desc: "Podívejte se, jak Discourse zpracovává přijaté e-maily. Aby bylo možné e-mail správně zpracovat, vložte níže celou původní e-mailovou zprávu."
@@ -7842,7 +7933,10 @@ cs:
         send_test: "Odeslat zkušební e-mail"
         sent_test: "odesláno!"
         delivery_method: "Způsob doručení"
-        preview_digest_desc: "Zobrazte si náhled obsahu e-mailového souhrnu, zasílaného neaktivním uživatelům."
+        preview_types:
+          digest: "Souhrn"
+        preview_default_theme: "Výchozí nastavení webu"
+        preview_subject: "Předmět"
         refresh: "Aktualizovat"
         send_digest_label: "Odeslat výsledek na:"
         send_digest: "Poslat"
@@ -7852,7 +7946,6 @@ cs:
         text: "text"
         html_preview: "Náhled obsahu e-mailu"
         last_seen_user: "Uživatel byl naposled viděn:"
-        no_result: "Nenalezeny žádné výsledky souhrnu."
         reply_key: "Klíč pro odpověď"
         post_link_with_smtp: "Podrobnosti o příspěvku a SMTP"
         skipped_reason: "Důvod přeskočení"
@@ -7930,11 +8023,12 @@ cs:
           details: "Podrobnosti"
           previous_value: "Předchozí"
           new_value: "Nové"
-          show: "Zobrazit"
           modal_title: "Podrobnosti"
           no_previous: "Předchozí hodnota neexistuje."
           deleted: "Žádná nová hodnota. Záznam byl odstraněn."
           filter_date_time: "Filtrovat datum a čas"
+          api_key_allowed_ips_default: "Výchozí nastavení webu"
+          api_key_allowed_ips_none: "Žádný"
           actions:
             permanently_delete_post_revisions: "trvale odstranit revize příspěvků"
             delete_user: "odstranit uživatele"
@@ -8228,6 +8322,15 @@ cs:
               description: "Pro vstupní pole můžete zadat typ vstupu, který by měl být očekáván (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Náhled šablony"
+        tabs:
+          template: "Šablona"
+          translations: "Překlady"
+        translations:
+          kinds:
+            description: "Popis"
+            choice: "Možnost"
+          save: "Uložit překlad"
+          preview: "Náhled"
         field_placeholders:
           validations: "zde zadejte validace"
           id: "zadejte-id-zde"
@@ -8251,6 +8354,11 @@ cs:
         not_found: "Tento uživatel nebyl nalezen."
         invalid: "Bohužel, za tohoto uživatele se nemůžete vydávat."
         error: "Jejda. Došlo k neočekávané chybě."
+      bot_roles:
+        timeframe:
+          custom: "Vlastní datum a čas"
+          forever: "Navždy"
+        until: "Až %{date}"
       users:
         title: "Uživatelé"
         description: "Zobrazení a správa uživatelů."
@@ -8732,6 +8840,7 @@ cs:
       site_settings:
         title: "Nastavení webu"
         description: "Nakonfigurujte nastavení webu Discourse a přizpůsobte tak jeho vzhled, funkčnost a uživatelskou zkušenost."
+        no_category: "Bez kategorie"
         discard:
           one: "Zahodit změnu"
           few: "Zahodit změny"
@@ -8869,6 +8978,8 @@ cs:
           modal_no: "Ne, změny aplikovat pouze do budoucna"
         simple_list:
           add_item: "Přidat položku…"
+        ip_address_list:
+          remove_entry: "Odstranit %{entry}"
         json_schema:
           edit: Spustit editor
           modal_title: "Upravit %{name}"

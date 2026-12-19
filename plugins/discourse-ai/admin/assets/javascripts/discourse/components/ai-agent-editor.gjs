@@ -18,18 +18,20 @@ import { AUTO_GROUPS } from "discourse/lib/constants";
 import getURL from "discourse/lib/get-url";
 import Group from "discourse/models/group";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
-import DButton from "discourse/ui-kit/d-button";
 import dBoundAvatarTemplate from "discourse/ui-kit/helpers/d-bound-avatar-template";
 import dOnResize from "discourse/ui-kit/modifiers/d-on-resize";
 import { i18n } from "discourse-i18n";
 import AiAgentCollapsableExample from "discourse/plugins/discourse-ai/discourse/components/ai-agent-example";
 import AiLlmSelector from "discourse/plugins/discourse-ai/discourse/components/ai-llm-selector";
 import AiToolSelector from "discourse/plugins/discourse-ai/discourse/components/ai-tool-selector";
-import AiAgentMcpToolSelectorModal from "discourse/plugins/discourse-ai/discourse/components/modal/ai-agent-mcp-tool-selector-modal";
 import AiAgentResponseFormatEditor from "discourse/plugins/discourse-ai/discourse/components/modal/ai-agent-response-format-editor";
 import RagDocumentSources from "discourse/plugins/discourse-ai/discourse/components/rag-document-sources";
 import RagOptionsFk from "discourse/plugins/discourse-ai/discourse/components/rag-options-fk";
 import RagUploader from "discourse/plugins/discourse-ai/discourse/components/rag-uploader";
+import {
+  agentMcpTools,
+  updateAgentMcpToolSelection,
+} from "../lib/ai-agent-mcp-tools.js";
 import AiAgentForcedTools from "./ai-agent-forced-tools.gjs";
 import AiAgentToolCost from "./ai-agent-tool-cost.gjs";
 import AiAgentToolSummary from "./ai-agent-tool-summary.gjs";
@@ -399,31 +401,6 @@ export default class AgentEditor extends Component {
     this.pruneNativeTools(form, data, value, data.default_llm_id);
   }
 
-  mcpServerById(serverId) {
-    return this.allMcpServers.find((item) => item.id === serverId);
-  }
-
-  selectedMcpToolNames(serverId, mcpServerToolNames = {}) {
-    // Draft form state may use numeric keys, while persisted JSON keys are strings.
-    return mcpServerToolNames[serverId] || mcpServerToolNames[`${serverId}`];
-  }
-
-  selectedMcpTools(serverId, mcpServerToolNames = {}) {
-    const server = this.mcpServerById(serverId);
-    const tools = server?.tools || [];
-    const selectedToolNames = this.selectedMcpToolNames(
-      serverId,
-      mcpServerToolNames
-    );
-
-    if (!selectedToolNames?.length) {
-      return tools;
-    }
-
-    const selectedToolSet = new Set(selectedToolNames);
-    return tools.filter((tool) => selectedToolSet.has(tool.name));
-  }
-
   @action
   selectedToolsWithTokens(tools) {
     return (tools || []).map((toolId) => {
@@ -439,29 +416,19 @@ export default class AgentEditor extends Component {
   }
 
   @action
-  toolDiscoveryCost(tools, forcedTools, system) {
-    const discovery = this.args.agents.resultSetMeta.settings.tool_discovery;
-    if (system || !discovery || tools.length < discovery.minimum_tools) {
-      return null;
-    }
-
-    const forced = new Set(forcedTools);
-    const eager = tools.filter(
-      (tool) => !tool.deferable || forced.has(tool.id)
-    );
-    if (eager.length === tools.length) {
-      return null;
-    }
-
-    return {
-      upfrontToolIds: eager.map((tool) => tool.id),
-      discoveryTokenCount: discovery.token_count,
-    };
+  summaryTools(tools, serverIds, toolNames) {
+    const mcpTools = agentMcpTools(this.allMcpServers, {
+      mcp_server_ids: serverIds,
+      mcp_server_tool_names: toolNames,
+    });
+    return [...tools, ...mcpTools.filter((tool) => tool.selected)];
   }
 
   @action
   openTools(form, data) {
     const selection = data.tools || [];
+    const mcpTools = agentMcpTools(this.allMcpServers, data);
+    const mcpIds = new Set(mcpTools.map((tool) => tool.id));
     const available = this.availableTools(data);
     const availableIds = new Set(available.map((tool) => tool.id));
     const tools = [
@@ -473,8 +440,11 @@ export default class AgentEditor extends Component {
 
     this.modal.show(AiAgentToolsModal, {
       model: {
-        tools,
-        selection,
+        tools: [...tools, ...mcpTools],
+        selection: [
+          ...selection,
+          ...mcpTools.filter((tool) => tool.selected).map((tool) => tool.id),
+        ],
         selectionDisabled: data.system,
         llms: this.args.agents.resultSetMeta.llms,
         forceableTools: this.allTools,
@@ -489,7 +459,8 @@ export default class AgentEditor extends Component {
           ),
           require_approval: data.require_approval,
         },
-        onApply: (selectedIds, draft) => {
+        onApply: (allSelectedIds, draft) => {
+          const selectedIds = allSelectedIds.filter((id) => !mcpIds.has(id));
           const toolOptions = { ...data.toolOptions };
           selectedIds.forEach((id) => {
             if (draft.toolOptions[id]) {
@@ -504,6 +475,12 @@ export default class AgentEditor extends Component {
             ),
             forced_tool_count: draft.forced_tool_count,
             require_approval: draft.require_approval,
+            ...updateAgentMcpToolSelection(
+              mcpTools,
+              allSelectedIds,
+              data,
+              this.args.model
+            ),
           });
         },
       },
@@ -513,26 +490,22 @@ export default class AgentEditor extends Component {
   @action
   selectedMcpServers(serverIds, mcpServerToolNames = {}) {
     return (serverIds || []).map((serverId) => {
-      const server = this.mcpServerById(serverId);
-      const tools = server?.tools || [];
-      const selectedTools = this.selectedMcpTools(serverId, mcpServerToolNames);
+      const server = this.allMcpServers.find((item) => item.id === serverId);
+      const names = new Set(mcpServerToolNames[serverId]);
+      const tools = server?.tools ?? [];
+      const selectedTools = names.size
+        ? tools.filter((tool) => names.has(tool.name))
+        : tools;
 
       return {
         id: serverId,
         name: server?.name || serverId,
-        toolCount: server?.tool_count || 0,
-        tokenCount: server?.token_count || 0,
         selectedToolCount: selectedTools.length,
+        availableForAgent: server?.available_for_agent,
         selectedTokenCount: selectedTools.reduce(
           (sum, tool) => sum + (tool.token_count || 0),
           0
         ),
-        allToolsEnabled: !this.selectedMcpToolNames(
-          serverId,
-          mcpServerToolNames
-        )?.length,
-        tools,
-        lastHealthStatus: server?.last_health_status,
       };
     });
   }
@@ -546,64 +519,6 @@ export default class AgentEditor extends Component {
   addExamplesPair(form, data) {
     const newExamples = [...data.examples, ["", ""]];
     form.set("examples", newExamples);
-  }
-
-  @action
-  updateMcpServerIds(form, currentData, updatedServerIds) {
-    const normalizedToolNames = {};
-
-    Object.entries(currentData.mcp_server_tool_names || {}).forEach(
-      ([serverId, toolNames]) => {
-        const normalizedServerId = Number(serverId);
-        if (updatedServerIds.includes(normalizedServerId)) {
-          normalizedToolNames[normalizedServerId] = toolNames;
-        }
-      }
-    );
-
-    form.setProperties({
-      mcp_server_ids: updatedServerIds,
-      mcp_server_tool_names: normalizedToolNames,
-    });
-  }
-
-  @action
-  openMcpToolSelector(form, currentData, server) {
-    this.modal.show(AiAgentMcpToolSelectorModal, {
-      model: {
-        serverName: server.name,
-        tools: server.tools || [],
-        selectedToolNames: this.selectedMcpToolNames(
-          server.id,
-          currentData.mcp_server_tool_names || {}
-        ),
-        onSave: (selectedToolNames) => {
-          const updatedToolNames = {
-            ...(currentData.mcp_server_tool_names || {}),
-          };
-          let updatedServerIds = [...(currentData.mcp_server_ids || [])];
-
-          if (selectedToolNames?.length) {
-            updatedToolNames[server.id] = selectedToolNames;
-          } else {
-            delete updatedToolNames[server.id];
-          }
-
-          if (selectedToolNames?.length === 0) {
-            updatedServerIds = updatedServerIds.filter(
-              (id) => id !== server.id
-            );
-          } else if (!updatedServerIds.includes(server.id)) {
-            updatedServerIds = [...updatedServerIds, server.id];
-          }
-
-          form.setProperties({
-            mcp_server_ids: updatedServerIds,
-            mcp_server_tool_names: updatedToolNames,
-          });
-        },
-      },
-    });
   }
 
   mapToolOptions(currentOptions, toolNames) {
@@ -986,106 +901,27 @@ export default class AgentEditor extends Component {
                     }}
                     @onManage={{fn this.openTools form data}}
                     @requiresApproval={{data.require_approval}}
-                    @tools={{selectedTools}}
+                    @tools={{this.summaryTools
+                      selectedTools
+                      data.mcp_server_ids
+                      data.mcp_server_tool_names
+                    }}
                   >
                     <:contextCost>
                       <AiAgentToolCost
+                        @discoverySettings={{unless
+                          data.system
+                          @agents.resultSetMeta.settings.tool_discovery
+                        }}
                         @forcedTools={{data.forcedTools}}
                         @mcpServers={{selectedMcpServers}}
                         @subagentTool={{subagentTool}}
-                        @toolDiscovery={{this.toolDiscoveryCost
-                          selectedTools
-                          data.forcedTools
-                          data.system
-                        }}
                         @tools={{selectedTools}}
                       />
                     </:contextCost>
                   </AiAgentToolSummary>
                 </field.Control>
               </form.Field>
-            {{/if}}
-
-            {{#if this.allMcpServers.length}}
-              <form.Field
-                @format="large"
-                @name="mcp_server_ids"
-                @title={{i18n "discourse_ai.ai_agent.mcp_servers"}}
-                @type="custom"
-                as |field|
-              >
-                <field.Control>
-                  <AiToolSelector
-                    @content={{this.allMcpServers}}
-                    @disabled={{data.system}}
-                    @onChange={{fn this.updateMcpServerIds form data}}
-                    @value={{field.value}}
-                  />
-                </field.Control>
-              </form.Field>
-
-              <p class="ai-agent-editor__mcp-server-help">
-                {{i18n "discourse_ai.ai_agent.mcp_server_tools_help"}}
-              </p>
-            {{/if}}
-
-            {{#if data.mcp_server_ids.length}}
-              <div class="ai-agent-editor__mcp-server-summary">
-                {{#each selectedMcpServers as |server|}}
-                  <div class="ai-agent-editor__mcp-server-item">
-                    <div class="ai-agent-editor__mcp-server-item-main">
-                      <span class="ai-agent-editor__mcp-server-name">
-                        {{server.name}}
-                      </span>
-                      <div class="ai-agent-editor__mcp-server-meta">
-                        <span>
-                          {{#if server.allToolsEnabled}}
-                            {{i18n
-                              "discourse_ai.ai_agent.mcp_server_enabled_tool_count"
-                              count=server.selectedToolCount
-                            }}
-                          {{else}}
-                            {{i18n
-                              "discourse_ai.ai_agent.mcp_server_enabled_tools"
-                              count=server.selectedToolCount
-                              total=server.toolCount
-                            }}
-                          {{/if}}
-                        </span>
-                        <span>
-                          {{i18n
-                            "discourse_ai.ai_agent.mcp_server_tokens_only"
-                            tokens=server.selectedTokenCount
-                          }}
-                        </span>
-                        <span
-                          class="ai-agent-editor__mcp-server-health
-                            {{if
-                              (eq server.lastHealthStatus 'healthy')
-                              '--healthy'
-                              '--unhealthy'
-                            }}"
-                        >
-                          {{if
-                            (eq server.lastHealthStatus "healthy")
-                            (i18n "discourse_ai.mcp_servers.healthy")
-                            (i18n "discourse_ai.mcp_servers.unhealthy")
-                          }}
-                        </span>
-                      </div>
-                    </div>
-                    <DButton
-                      class="btn-default btn-small ai-agent-editor__mcp-server-action"
-                      @action={{fn this.openMcpToolSelector form data server}}
-                      @label={{if
-                        server.allToolsEnabled
-                        "discourse_ai.ai_agent.mcp_server_choose_tools"
-                        "discourse_ai.ai_agent.mcp_server_edit_tools"
-                      }}
-                    />
-                  </div>
-                {{/each}}
-              </div>
             {{/if}}
 
             {{#if this.hasAutomaticImageTools}}

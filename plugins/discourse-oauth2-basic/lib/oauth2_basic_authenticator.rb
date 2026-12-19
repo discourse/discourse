@@ -206,10 +206,6 @@ class OAuth2BasicAuthenticator < Auth::ManagedAuthenticator
     user_json_method = SiteSetting.oauth2_user_json_url_method.downcase.to_sym
 
     bearer_token = "Bearer #{token}"
-    connection =
-      Faraday.new(request: { timeout: request_timeout_seconds }) do |f|
-        f.adapter FinalDestination::FaradayAdapter
-      end
     headers = { "Authorization" => bearer_token, "Accept" => "application/json" }
 
     log <<-LOG
@@ -219,10 +215,17 @@ class OAuth2BasicAuthenticator < Auth::ManagedAuthenticator
     LOG
 
     begin
-      user_json_response = connection.run_request(user_json_method, user_json_url, nil, headers)
-    rescue Faraday::Error => e
-      failure_detail =
-        e.is_a?(Faraday::TimeoutError) ? "timed out after #{request_timeout_seconds}s" : "failed"
+      uri = URI(user_json_url)
+      user_json_response =
+        FinalDestination::HTTP.start(
+          uri.hostname,
+          uri.port,
+          use_ssl: uri.is_a?(URI::HTTPS),
+          total_timeout: request_timeout_seconds,
+          read_timeout: request_timeout_seconds,
+        ) { |http| http.send_request(user_json_method.to_s.upcase, uri.request_uri, nil, headers) }
+    rescue FinalDestination::RequestError => e
+      failure_detail = e.is_a?(Timeout::Error) ? "timed out" : "failed"
       Rails.logger.warn(
         "OAuth2 Basic: user_json request to #{user_json_log_url} #{failure_detail}: #{e.class}",
       )
@@ -230,13 +233,13 @@ class OAuth2BasicAuthenticator < Auth::ManagedAuthenticator
     end
 
     log <<-LOG
-      user_json response: #{user_json_response.status}
+      user_json response: #{user_json_response.code.to_i}
 
       response body:
       #{OAuth2LogRedactor::OMITTED}
     LOG
 
-    if user_json_response.status == 200
+    if user_json_response.code.to_i == 200
       user_json = JSON.parse(user_json_response.body)
 
       log("user_json parsed successfully")

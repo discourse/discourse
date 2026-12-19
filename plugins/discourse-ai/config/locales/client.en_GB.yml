@@ -28,6 +28,8 @@ en_GB:
         retention:
           summary_stage: "Summary"
       ai_agent:
+        tools_modal:
+          description: "Description"
         description: "Description"
       tools:
         description: "Description"

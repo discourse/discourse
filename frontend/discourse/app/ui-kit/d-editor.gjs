@@ -676,7 +676,6 @@ export default class DEditor extends Component {
           />
           <DPopupInputTip @validation={{this.validation}} />
           <PluginOutlet
-            @connectorTagName="div"
             @name="after-d-editor"
             @outletArgs={{this.outletArgs}}
           />

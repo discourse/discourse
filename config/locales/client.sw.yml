@@ -33,6 +33,7 @@ sw:
         access_permission_editor: "Mhariri"
         access_permission_owner: "Mmiliki"
         access_permission_remove: "Ondoa"
+        grantee_removed: "Amemtoa %{name}"
     number:
       format:
         separator: "."
@@ -675,6 +676,15 @@ sw:
       edit: "Hariri Mapendekezo"
       new_private_message: "Ujumbe Mpya"
       private_message: "Ujumbe"
+      profile_page:
+        visits: "Waliotembelea"
+        visit_days:
+          one: "siku %{formatted_number}"
+          other: "siku %{formatted_number}"
+        replies: "Majibu"
+        featured_topic_replies:
+          one: "%{formatted_number} jibu"
+          other: "%{formatted_number} majibu"
       private_messages: "Ujumbe"
       upcoming_changes:
         for_user:
@@ -1609,6 +1619,13 @@ sw:
         one: "%{count} jibu"
         other: "%{count} majibu"
       collapse: "Kunja"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Imebandikwa"
+        replies_count:
+          one: "%{count} jibu"
+          other: "%{count} majibu"
       no_replies: "Bado hakuna majibu."
       pinned_reply: "Imebandikwa"
     share_target:
@@ -1657,7 +1674,17 @@ sw:
       deleted: "Mada imefutwa"
       slow_mode_update:
         enable: "Ruhusu"
-        remove: "Zuia"
+        ends_options:
+          later_today: "Baada ya mda leo"
+          tomorrow: "Kesho"
+          next_week: "Wiki Ijayo"
+          next_month: "Mwezi ujao"
+      slow_mode_notice:
+        edit: "Hariri"
+        units:
+          hours_label:
+            one: "saa %{count}"
+            other: "masaa %{count}"
       topic_status_update:
         title: "Kipima Mda cha Mada"
         save: "Seti Kipima Mda"
@@ -1969,14 +1996,7 @@ sw:
           edit_wiki: "Hariri Wiki"
           edit_post: "Hariri Chapisho"
         displays:
-          inline:
-            button: "HTML"
-          side_by_side:
-            title: "Onyesha utofauti wa matokeo moja pembeni ya nyingine"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Onyesha utofauti wa kianzisho moja pembeni ya nyingine"
-            button: "Asili"
+          raw: "Asili"
       raw_email:
         displays:
           raw:
@@ -2457,6 +2477,36 @@ sw:
         multi_tag:
           default: "Mada zenye lebo %{tags}"
         categories: "Kategoria Zote"
+    command_center:
+      back_to_parent: "Iliyopita"
+      groups:
+        recent: "Hivi Karibuni"
+        navigation: "Abiri"
+        user: "Akaunti"
+        categories: "kategoria"
+        tags: "lebo"
+        users: "Watumiaji"
+        groups: "Makundi"
+        topics: "Mada"
+        admin: "Kiongozi"
+        search: "Tafuta"
+      scopes:
+        admin: "Kiongozi"
+      actions:
+        create_topic: "Mada Mpya"
+        log_out: "Toka"
+        reply_to_topic: "Jibu mada"
+        tracking_watching: "Angalia"
+        tracking_tracking: "Fuatilia"
+        tracking_regular: "Kawaida"
+        tracking_muted: "Kunyamazisha"
+      subtitles:
+        category: "Kikundi"
+        user: "Mtumiaji"
+        group: "Kikundi"
+        admin_page: "Kiongozi"
+        admin_theme: "Mandhari"
+        active: "Amilifu"
   admin_js:
     settings: "Mipangilio"
     admin:
@@ -2599,8 +2649,6 @@ sw:
           title: "Ulinzi"
         spam:
           title: "Barua Taka"
-        user_api:
-          title: "API ya Mtumiaji"
         dashboard:
           title: "Ubao"
         users:
@@ -2642,8 +2690,6 @@ sw:
           title: "Mandhari"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Kihakiki maandishi ya barua pepe za jarida zinatomwa kwa watumiaji wasiotembelea jumuiya"
             templates:
               title: "Violezo"
         email_logs:
@@ -2823,6 +2869,10 @@ sw:
         show_details: Taarifa
         description: Maelezo
         save: hifadhi
+        never_expires: Kamwe
+        expiry:
+          never: Kamwe
+          until: "Mpaka %{date}"
         continue: Endelea
         scopes:
           action: Kitendo
@@ -3089,6 +3139,7 @@ sw:
             text: "Baada ya Kichwa"
           footer:
             text: "Kijachini"
+          email: "Barua Pepe"
           embedded_scss:
             text: "CSS Iliyoambatanishwa"
           all_filter: "Vyote"
@@ -3154,14 +3205,15 @@ sw:
         user: "Mtumiaji"
         test_email_address: "barua pepe ya kujaribisha"
         sent_test: "imetumwa!"
-        preview_digest_desc: "Kihakiki maandishi ya barua pepe za jarida zinatomwa kwa watumiaji wasiotembelea jumuiya."
+        preview_types:
+          digest: "Muhtasari"
+        preview_subject: "Hoja"
         refresh: "Rudisha Tena"
         send_digest_label: "Tuma majibu haya kwa:"
         send_digest: "Tuma"
         format: "umbizo"
         html: "html"
         text: "neno"
-        no_result: "Hakuna majibu yaliyopatikana kwa ajili ya jarida."
         incoming_emails:
           from_address: "Kutoka"
           to_addresses: "Kwenda"
@@ -3221,10 +3273,10 @@ sw:
           details: "Taarifa"
           previous_value: "Uliopita"
           new_value: "Mpya"
-          show: "Onesha"
           modal_title: "Taarifa"
           no_previous: "Hakuna namba ya zamani."
           deleted: "Hakuna namba mpya. Rekodi imefutwa."
+          api_key_allowed_ips_none: "Hakuna"
           actions:
             delete_user: "futa mtumiaji"
             change_trust_level: "badili kiwango cha uaminifu"
@@ -3345,11 +3397,19 @@ sw:
               key: "muhimu"
             type:
               key: "aina"
+        translations:
+          kinds:
+            description: "Maelezo"
+          preview: "Kihakiki"
       impersonate:
         title: "Iga Utambulisho"
         help: "Tumia kifaa hiki kuiga utambulisho wa mtumiaji ili uweze kutatua matatizo. Itabidi utoke ukishamaliza."
         not_found: "Mtumiaji huyo hapatikani."
         invalid: "Samahani hauwezi kuchukua utambulisho wa huyo mtumiaji."
+      bot_roles:
+        timeframe:
+          forever: "Milele"
+        until: "Mpaka %{date}"
       users:
         title: "Watumiaji"
         create: "Ongeza Kiongozi"
@@ -3584,6 +3644,7 @@ sw:
         save: "hifadhi"
         cancel: "ghairi"
       site_settings:
+        no_category: "Hakuna kategoria"
         nav_title: "Mipangilio"
         no_results: "Hakuna Majibu Yaliyopatikana"
         sections:

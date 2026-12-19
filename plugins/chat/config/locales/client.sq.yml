@@ -193,6 +193,8 @@ sq:
       draft_channel_screen:
         header: "Mesazh i ri"
         cancel: "Anulo"
+      command_center:
+        group: "Biseda"
     discourse_automation:
       scriptables:
         send_chat_message:

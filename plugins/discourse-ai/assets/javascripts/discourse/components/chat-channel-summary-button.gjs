@@ -14,7 +14,8 @@ export default class ChatChannelSummaryButton extends Component {
 
   get shouldRender() {
     return Boolean(
-      this.channel?.id && !this.chatStateManager.isDrawerCollapsed
+      this.channel?.messageListMeta?.can_summarize_chat &&
+      !this.chatStateManager.isDrawerCollapsed
     );
   }
 

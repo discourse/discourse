@@ -157,7 +157,6 @@ export default class ReviewableNoteForm extends Component {
               {{this.mentionAutocomplete}}
             />
             <PluginOutlet
-              @connectorTagName="div"
               @name="reviewable-note-form-after-note"
               @outletArgs={{lazyHash form=form reviewable=@reviewable}}
             />

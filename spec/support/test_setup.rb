@@ -5,7 +5,7 @@
 
 module TestSetup
   # This is run before each test and before each before_all block
-  def self.test_setup(x = nil)
+  def self.test_setup(type = nil)
     # This allows DB.transaction_open? to work in tests. See lib/mini_sql_multisite_connection.rb
     DB.test_transaction = ActiveRecord::Base.connection.current_transaction
 
@@ -20,9 +20,20 @@ module TestSetup
     EmbeddableHost.clear_cache!
 
     previous_default_theme_id = SiteSetting.default_theme_id
+    previous_hostname = SiteSetting.force_hostname
     SiteSetting.provider.clear
     SiteSetting.refresh!
-    Theme.expire_site_cache! if SiteSetting.default_theme_id != previous_default_theme_id
+
+    if type == :system
+      SiteSetting.force_hostname = Capybara.server_host
+      SiteSetting.port = Capybara.server_port
+    end
+
+    if SiteSetting.default_theme_id != previous_default_theme_id
+      Theme.expire_site_cache!
+    elsif SiteSetting.force_hostname != previous_hostname
+      Theme.clear_cache!
+    end
 
     # Set some standard overrides for tests. Some for performance, some to make the tests easier,
     # and some because their default was changed, and we didn't want to refactor all the relevant specs.

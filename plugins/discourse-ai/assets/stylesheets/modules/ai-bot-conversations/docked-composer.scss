@@ -1,5 +1,23 @@
 @use "lib/viewport";
 
+html.ai-bot-keyboard-scroll {
+  overflow-y: hidden;
+}
+
+.post-stream.ai-bot-keyboard-scroll__posts {
+  --ai-bot-placeholder-height: calc(var(--stream-height) * 0.6);
+  position: fixed;
+  top: var(--stream-top, 0);
+  left: var(--stream-left, 0);
+  width: var(--stream-width);
+  height: var(--stream-height);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--secondary);
+  z-index: 1;
+}
+
 body.has-ai-bot-docked-composer {
   --ai-bot-placeholder-height: 60vh;
 
@@ -79,16 +97,16 @@ body.has-ai-bot-docked-composer {
         )
     );
     padding-bottom: 0;
+    padding-inline: max(
+      0.5em,
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
     margin-top: 0;
     transition: none;
 
     @media (orientation: landscape) {
       padding-top: 0;
-      padding-inline: max(
-        0.5em,
-        env(safe-area-inset-left),
-        env(safe-area-inset-right)
-      );
     }
 
     // Let the input shrink after the toolbar, header and uploads take their space.
@@ -187,6 +205,10 @@ body.has-ai-bot-docked-composer {
 // Toolbar: below input inside the bordered box, separated by a subtle line.
 // Edge-to-edge background with bottom corners matching the wrapper radius.
 .docked-composer.ai-bot-docked-composer .d-editor-button-bar__wrap {
+  // Keep the scrolling strip and its chevrons together, with room for Send.
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3em;
+  padding-inline-start: 4px;
   overflow: hidden;
   max-height: 4em;
   opacity: 1;
@@ -197,14 +219,12 @@ body.has-ai-bot-docked-composer {
   transition:
     max-height 0.25s ease,
     opacity 0.2s ease;
-}
 
-// Reserves space for the absolutely-positioned send button on the scroller
-// rather than the wrapper: the wrapper positions the overflow chevrons, so
-// padding there parks them off the strip and the strip's own edge fade then
-// hides toolbar buttons with nothing covering them.
-.docked-composer.ai-bot-docked-composer .d-editor-button-bar {
-  padding-right: 3em;
+  .d-editor-button-bar__scroll-btn {
+    grid-column: 1 / 2;
+
+    --fade-color: var(--primary-very-low);
+  }
 }
 
 .docked-composer.ai-bot-docked-composer.docked-composer--toolbar-hidden

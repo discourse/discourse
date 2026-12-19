@@ -28,6 +28,7 @@ en:
     ace_editor:
       resize: "Resize code editor"
     code_editor:
+      duplicate_json_key: 'Duplicate key "%{key}". Only the last value is used.'
       resize: "Resize code editor"
       load_failed: "The code editor couldn't load. Reload the page to try again."
       tab_hint: "Press Escape, then Tab to move focus out of the editor."
@@ -120,6 +121,9 @@ en:
         access_permission_remove: "Remove"
         access_permission_remove_description: "Remove permission for this grantee"
         add_group: "Add user or group"
+        grantee_added: "Added %{name} as %{permission}"
+        grantee_removed: "Removed %{name}"
+        grantee_permission_changed: "%{name} is now %{permission}"
         mandatory_acl_tooltip: "This permission is mandatory for %{name} and cannot be removed"
         mandatory: "Mandatory"
         disallowed: "Disallowed"
@@ -361,7 +365,7 @@ en:
       pt:
         name: Portuguese
       pt_BR:
-        name: Portuguese
+        name: Brazilian Portuguese
       ro:
         name: Romanian
       ru:
@@ -556,6 +560,7 @@ en:
       toggle_safe_mode: "Toggle safe mode"
       toggle_verbose_localization: "Toggle verbose localization"
       open_styleguide: "Open styleguide"
+      become_admin: "Become Admin"
       disable_dev_tools: "Disable dev tools"
       toggle_upcoming_changes_debug: "Toggle upcoming changes debug"
 
@@ -1576,6 +1581,9 @@ en:
           muted_tags_instructions: "Users will not be notified of anything about new topics with these tags, and they will not appear in latest."
         logs:
           title: "Logs"
+          all_actions: "All actions"
+          filter_subject: "Filter by subject…"
+          no_results: "No logs match these filters."
           when: "When"
           action: "Action"
           acting_user: "Acting user"
@@ -1826,6 +1834,46 @@ en:
         rate_limit_error: "Account archives can be downloaded once per day, please try again tomorrow."
       new_private_message: "New Message"
       private_message: "Message"
+      profile_badges:
+        favorite: "Favorite"
+        earned_on: "Earned %{date}"
+        earned_times:
+          one: "Earned %{number} time (last in %{date})"
+          other: "Earned %{number} times (last in %{date})"
+        times: "%{number}×"
+        more_badges_count: "+%{number}"
+        more_badges_label:
+          one: "more badge"
+          other: "more badges"
+      profile_page:
+        visits: "Visits"
+        visits_per_week:
+          one: "%{formatted_number} day a week"
+          other: "%{formatted_number} days a week"
+        visits_per_month:
+          one: "%{formatted_number} day a month"
+          other: "%{formatted_number} days a month"
+        visits_less_than_monthly: "Less than 1 day a month"
+        visit_days:
+          one: "%{formatted_number} day"
+          other: "%{formatted_number} days"
+        topics_started: "Topics started"
+        replies: "Replies"
+        replies_per_visit: "About %{formatted_number} every visit"
+        visits_per_reply: "About 1 every %{formatted_number} visits"
+        likes_per_post: "Likes per post"
+        likes_total:
+          one: "%{formatted_number} like total"
+          other: "%{formatted_number} likes total"
+        more_groups: "+%{count} more"
+        trust_level: "Trust level"
+        trust_level_of: "Trust level %{level} of %{max}"
+        featured_topic_replies:
+          one: "%{formatted_number} reply"
+          other: "%{formatted_number} replies"
+        featured_topic_likes:
+          one: "%{formatted_number} like"
+          other: "%{formatted_number} likes"
       private_message_user: "Message %{username}"
       private_messages: "Messages"
       filter_posts_in_topic:
@@ -1847,7 +1895,7 @@ en:
 
       user_notifications:
         filters:
-          filter_by: "Filter By"
+          filter_by: "Filter by"
           all: "All"
           read: "Read"
           unread: "Unread"
@@ -3232,6 +3280,7 @@ en:
       confirm_button: Finish Login
 
     code_login:
+      login_title: "Log in with a code"
       email_label: "Email"
       continue_button: "Continue"
       check_your_email: "Check your email"
@@ -3241,7 +3290,7 @@ en:
       resend_countdown: "Resend code (%{count}s)"
       code_resent: "We sent a new code."
       use_different_email: "Use a different email address"
-      use_password_instead: "Log in with your password instead"
+      use_password_instead: "Use password instead"
       email_me_code: "Email me a one-time login code"
       signup_title: "Create your account"
       signup_email_instructions: "Enter your email address to join this community."
@@ -3372,6 +3421,7 @@ en:
       invited_by: "You were invited by:"
       social_login_available: "You'll also be able to sign in with any social login using that email."
       your_email: "Your account email address is <b>%{email}</b>."
+      your_email_authenticated: "<b>%{email}</b> has been authenticated by %{provider}. Pick a username to finish signing up."
       accept_invite: "Accept Invitation"
       send_code: "Send code"
       code_instructions: "We'll send a one-time code to %{email} to confirm your email address."
@@ -3815,7 +3865,20 @@ en:
         title: "Did you forget to add recipients?"
         body: "Right now this message is only being sent to yourself!"
       slow_mode:
-        error: "This topic is in slow mode. You already posted recently; you can post again in %{timeLeft}."
+        title: "Slow mode is on"
+        can_post_status: "You can post now."
+        can_post_detail: "After this, you'll need to wait %{duration} to post again."
+        cooldown_status: "You can post again at %{time}."
+        cooldown_detail: "Keep writing, your draft is saved."
+        restricted_status: "Only members of %{groups} can reply right now."
+        restricted_status_certain_groups: "Only certain groups can reply right now."
+        restricted_detail: "Your draft is saved in case that changes."
+        reply_in: "Reply in %{countdown}"
+        cooldown_tooltip: "You can post again at %{time}"
+        restricted_tooltip: "Only members of %{groups} can reply while slow mode is on"
+        restricted_tooltip_certain_groups: "Only certain groups can reply while slow mode is on"
+        posted_toast_title: "Reply posted"
+        posted_toast_message: "Slow mode is on. You can post here again at %{time}."
       user_not_seen_in_a_while:
         single: "The person you are messaging, <b>%{usernames}</b>, hasn’t been seen here in a very long time – %{time_ago}. They may not receive your message. You may wish to seek out alternate methods of contacting %{usernames}."
         multiple: "The following people you are messaging: <b>%{usernames}</b>, haven’t been seen here in a very long time – %{time_ago}. They may not receive your message. You may wish to seek out alternate methods of contacting them."
@@ -3995,19 +4058,6 @@ en:
       reviewable_items: "items requiring review"
       watching_first_post_label: "New Topic"
       user_moved_post: "%{username} moved"
-      mentioned: "<span>%{username}</span> %{description}"
-      group_mentioned: "<span>%{username}</span> %{description}"
-      quoted: "<span>%{username}</span> %{description}"
-      bookmark_reminder: "<span>%{username}</span> %{description}"
-      replied: "<span>%{username}</span> %{description}"
-      posted: "<span>%{username}</span> %{description}"
-      watching_category_or_tag: "<span>%{username}</span> %{description}"
-      edited: "<span>%{username}</span> %{description}"
-      liked: "<span>%{username}</span> %{description}"
-      liked_2: "<span class='double-user'>%{username}, %{username2}</span> %{description}"
-      liked_many:
-        one: "<span class='multi-user'>%{username} and %{count} other</span> %{description}"
-        other: "<span class='multi-user'>%{username} and %{count} others</span> %{description}"
       liked_by_2_users: "%{username}, %{username2}"
       liked_by_multiple_users:
         one: "%{username} and %{count} other"
@@ -4021,27 +4071,15 @@ en:
       liked_consolidated_description:
         one: "liked %{count} of your posts"
         other: "liked %{count} of your posts"
-      liked_consolidated: "<span>%{username}</span> %{description}"
       linked_consolidated_description:
         one: "linked %{count} of your posts"
         other: "linked %{count} of your posts"
-      linked_consolidated: "<span>%{username}</span> %{description}"
-      private_message: "<span>%{username}</span> %{description}"
-      invited_to_private_message: "<p><span>%{username}</span> %{description}"
-      invited_to_topic: "<span>%{username}</span> %{description}"
-      invitee_accepted: "<span>%{username}</span> accepted your invitation"
       invitee_accepted_your_invitation: "accepted your invitation"
-      moved_post: "<span>%{username}</span> moved %{description}"
-      linked: "<span>%{username}</span> %{description}"
       granted_badge: "Earned '%{description}'"
-      topic_reminder: "<span>%{username}</span> %{description}"
-      watching_first_post: "<span>New Topic</span> %{description}"
       membership_request_accepted: "Membership accepted in '%{group_name}'"
       membership_request_consolidated:
         one: "%{count} open membership request for '%{group_name}'"
         other: "%{count} open membership requests for '%{group_name}'"
-      reaction: "<span>%{username}</span> %{description}"
-      reaction_2: "<span>%{username}, %{username2}</span> %{description}"
       new_features: "New features available!"
       admin_problems: "New advice on your site dashboard"
       upcoming_changes:
@@ -4138,6 +4176,7 @@ en:
       select_all: "Select All"
       clear_all: "Clear All"
       too_short: "Your search term is too short."
+      request_failed: "There was a problem loading your search results. Please try again."
       open_advanced: "Open advanced search"
       clear_search: "Clear search"
       sort_or_bulk_actions: "Sort or bulk select results"
@@ -4565,6 +4604,7 @@ en:
       flat_view: "Flat view"
       sort:
         label: "Sort by"
+        title: "Sort replies: %{sort}"
         top: "Top"
         hot: "Hot"
         new: "New"
@@ -4586,6 +4626,36 @@ en:
       focused_path: "Focused reply path"
       return_to_branch: "Return to %{username}'s branch"
       all_replies: "All replies"
+      minimap:
+        aria_label: "Topic tree minimap"
+        aria_value: "Thread %{current} of %{total}, %{username}"
+        aria_value_depth: "Thread %{current} of %{total}, %{username}, depth %{depth}"
+        aria_value_op: "Original post"
+        op: "OP"
+        top: "Jump to original post"
+        bottom: "End"
+        bottom_title: "Jump to bottom"
+        prev_thread: "Previous thread"
+        next_thread: "Next thread"
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        thread_label: "Thread %{index}"
+        depth_label: "Depth %{depth}"
+        pinned: "Pinned"
+        collapsed: "Collapsed"
+        hidden_replies:
+          one: "+%{count} hidden"
+          other: "+%{count} hidden"
+        replies_count:
+          one: "%{count} reply"
+          other: "%{count} replies"
+        likes_count:
+          one: "%{count} like"
+          other: "%{count} likes"
+        open_drawer: "Open topic tree minimap"
+        close_drawer: "Close topic tree minimap"
+        drawer_title: "Thread map"
+        context_branch: "Branch view"
       category_settings:
         default_nested_view: "Use nested view as default for topics in this category"
         convert_existing: "Convert existing topics"
@@ -4732,29 +4802,81 @@ en:
 
       slow_mode_update:
         title: "Slow mode"
-        select: "Users may only post in this topic once every:"
-        description: "To promote thoughtful discussion in fast moving or contentious discussions, users must wait before posting again in this topic."
+        subtitle: "Slow down a heated or fast-moving topic. Staff aren't affected."
+        post_once_every: "Post once every"
+        ends: "Ends"
+        ends_never_help: "Stays on until a moderator turns it off."
+        ends_at_help: "Turns off <strong>%{date}</strong>."
+        limit_groups_title: "Limit who can reply"
+        limit_groups_description: "Only members of these groups can post. Everyone else can still read and like. Staff can always reply."
+        limit_groups_placeholder: "Select groups…"
+        limit_groups_required: "Select at least one group."
+        show_notice_title: "Show a notice"
+        show_notice_description: "Explain why the topic was slowed down. Shown at the top of the topic."
         enable: "Enable"
         update: "Update"
-        enabled_until: "Enabled until:"
-        remove: "Disable"
-        hours: "Hours:"
-        minutes: "Minutes:"
-        seconds: "Seconds:"
+        turn_off: "Turn off slow mode"
+        hours: "hours"
+        minutes: "minutes"
+        invalid_duration: "Enter a duration of at least 1 minute."
+        invalid_end_time: "Choose a future date and time."
         durations:
-          10_minutes: "10 Minutes"
-          15_minutes: "15 Minutes"
-          30_minutes: "30 Minutes"
-          45_minutes: "45 Minutes"
-          1_hour: "1 Hour"
-          2_hours: "2 Hours"
-          4_hours: "4 Hours"
-          8_hours: "8 Hours"
-          12_hours: "12 Hours"
-          24_hours: "24 Hours"
-          custom: "Custom Duration"
+          10_minutes: "10 minutes"
+          15_minutes: "15 minutes"
+          30_minutes: "30 minutes"
+          1_hour: "1 hour"
+          2_hours: "2 hours"
+          4_hours: "4 hours"
+          8_hours: "8 hours"
+          12_hours: "12 hours"
+          24_hours: "24 hours"
+          custom: "Custom…"
+        ends_options:
+          never: "Until turned off"
+          later_today: "Later today"
+          tomorrow: "Tomorrow"
+          two_days: "In two days"
+          next_week: "Next week"
+          two_weeks: "In two weeks"
+          next_month: "Next month"
+          custom: "Pick date and time…"
       slow_mode_notice:
-        duration: "Please wait %{duration} between your posts in this topic"
+        title: "Slow mode is on"
+        edit: "Edit"
+        edit_title: "Edit slow mode"
+        remove_title: "Turn off slow mode"
+        one_post_every: "One post every %{duration}"
+        members_can_reply: "Members of %{groups} can reply"
+        certain_groups_can_reply: "Certain groups can reply"
+        until_turned_off: "Until turned off"
+        ends_on: "Ends %{date}"
+        heading: "Slow mode: one post every %{duration}"
+        staff_detail_unrestricted_forever: "On until turned off. Staff aren't affected."
+        staff_detail_unrestricted_until: "Ends %{date}. Staff aren't affected."
+        staff_detail_restricted_forever: "Members of %{groups} can reply. On until turned off. Staff aren't affected."
+        staff_detail_restricted_until: "Members of %{groups} can reply. Ends %{date}. Staff aren't affected."
+        staff_detail_certain_groups_forever: "Certain groups can reply. On until turned off. Staff aren't affected."
+        staff_detail_certain_groups_until: "Certain groups can reply. Ends %{date}. Staff aren't affected."
+        member_can_post_detail: "You can post now."
+        cooldown_heading: "You can post again in %{time}"
+        cooldown_detail: "Slow mode is on: one post every %{duration}."
+        restricted_heading: "Only members of %{groups} can reply while slow mode is on"
+        restricted_heading_certain_groups: "Only certain groups can reply while slow mode is on"
+        restricted_detail: "You can still read, like and flag posts."
+        units:
+          minute:
+            one: "minute"
+            other: "%{count} minutes"
+          hour:
+            one: "hour"
+            other: "%{count} hours"
+          hours_label:
+            one: "%{count} hour"
+            other: "%{count} hours"
+          minutes_label:
+            one: "%{count} minute"
+            other: "%{count} minutes"
+          hours_and_minutes: "%{hours} %{minutes}"
       topic_status_update:
         title: "Topic Timer"
         save: "Set Timer"
@@ -5442,15 +5564,15 @@ en:
           edit_post: "Edit Post"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Show the rendered output with additions and removals inline"
-            button: "HTML"
-          side_by_side:
-            title: "Show the rendered output diffs side-by-side"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Show the raw source diffs side-by-side"
-            button: "Raw"
+          content: "Content"
+          layout: "Layout"
+          current_layout: "Layout: %{layout}"
+          rendered: "Rich"
+          raw: "Raw"
+          unified: "Unified"
+          split: "Side by side"
+          before: "Before"
+          after: "After"
 
       raw_email:
         displays:
@@ -5603,6 +5725,15 @@ en:
         groups_required: "Select at least one group for this approval mode."
       name: "Category name"
       name_and_style: "Category name and style"
+      description_mode:
+        topic: "About topic"
+        simple: "Short description"
+        topic_help: "The first paragraph of your About topic serves as the category’s short description. Use the rest for detailed guidelines, images, or other topic features."
+        topic_after_create: "After you create the category, a new pinned “About this category” topic opens for you to edit. The first paragraph becomes the category’s short description. Use the rest for detailed guidelines, images, or other topic features."
+        topic_after_save: "When you save the category, Discourse creates a pinned “About this category” topic for you to edit. The first paragraph becomes the category’s short description. Use the rest for detailed guidelines, images, or other topic features."
+        edit_topic: "Edit About topic"
+        editor_label: "Category description"
+        placeholder: "Write a brief description of your category…"
       choose_style: "Choose category style (currently %{style})"
       choose_style_with_icon: "Choose category style (currently the %{name} icon)"
       choose_style_with_emoji: "Choose category style (currently the %{name} emoji)"
@@ -5638,11 +5769,9 @@ en:
       change_in_category_topic: "Edit description"
       latest_topics: "Latest topics"
       view_all_topics: "View all topics (%{number})"
-      description_updated: "Description updated"
-      description_expand: "Show more"
-      description_collapse: "Show less"
       already_used: "This color has been used by another category"
       color_palette: "Color palette"
+      text_color_palette: "Text color palette"
       security: "Security"
       security_add_group: "Add a group"
       permissions:
@@ -5889,6 +6018,8 @@ en:
         other: "%{count} more"
 
     topic_statuses:
+      slow_mode:
+        help: "Slow mode is on"
       warning:
         help: "This is an official warning."
       bookmarked:
@@ -6149,6 +6280,7 @@ en:
         show_incoming_updated_topics: "Show updated topics"
         search: "Search"
         filter_sidebar: "Filter sidebar"
+        command_center: "Open command center"
         help: "Open keyboard help"
         toggle_bulk_select: "Toggle bulk select"
         dismiss: "Dismiss selected topics"
@@ -6738,7 +6870,6 @@ en:
         forum:
           label: Forum
       back_to_forum: "Back to Forum"
-      back_to_admin: "Back to Admin"
       filter_links: "Filter links..."
       clear_filter: "Clear filter"
       no_results:
@@ -6888,6 +7019,101 @@ en:
         categories: "All categories"
     language_switcher:
       title: "Change site language"
+
+    command_center:
+      modal_title: "Command center"
+      placeholder: "Type a command or search..."
+      placeholder_admin: "Search admin pages, reports, and settings..."
+      placeholder_submenu: "Filter %{title}..."
+      clear_input: "Clear search"
+      clear_scope: "Remove scope"
+      back_to_parent: "Back"
+      no_results: "No matching results for \"%{query}\""
+      no_items: "Start typing to search or run a command"
+      results_count:
+        one: "%{count} result available"
+        other: "%{count} results available"
+      search_all: "Search all for \"%{query}\""
+      copied_link: "Topic link copied to clipboard"
+      anon_signup_cta: "Sign up to unlock a more powerful command center with topic search and quick actions."
+      anon_login_cta: "Log in to unlock a more powerful command center with topic search and quick actions."
+      groups:
+        composer: "Composer"
+        recent: "Recent"
+        contextual: "Current page"
+        actions: "Commands"
+        navigation: "Navigation"
+        user: "Account"
+        categories: "Categories"
+        tags: "Tags"
+        users: "Users"
+        groups: "Groups"
+        topics: "Topics"
+        admin: "Admin"
+        reports: "Reports"
+        admin_settings: "Site settings"
+        search: "Search"
+      scopes:
+        admin: "Admin"
+      actions:
+        insert_link: "Insert link"
+        toggle_preview: "Toggle preview"
+        toggle_fullscreen: "Toggle fullscreen"
+        upload_file: "Upload file"
+        create_topic: "New topic"
+        new_topic_in_category: "New topic in %{category}"
+        edit_category: "Edit category"
+        new_message: "New personal message"
+        go_to_profile: "Go to profile"
+        message_user: "Message @%{username}"
+        manage_user: "Manage user in admin"
+        go_to_group: "Go to group"
+        message_group: "Message %{group}"
+        manage_group: "Manage group"
+        toggle_sidebar: "Toggle navigation menu"
+        toggle_bulk_select: "Toggle bulk select"
+        keyboard_shortcuts: "Keyboard shortcuts"
+        color_mode: "Color mode"
+        color_mode_light: "Switch to light mode"
+        color_mode_dark: "Switch to dark mode"
+        color_mode_auto: "Switch to automatic color mode"
+        log_out: "Log out"
+        reply_to_topic: "Reply to topic"
+        bookmark_topic: "Bookmark topic"
+        edit_topic_bookmark: "Edit topic bookmark"
+        copy_topic_link: "Copy topic link"
+        share_topic: "Share topic"
+        jump_to_first_post: "Jump to first post"
+        jump_to_last_post: "Jump to last post"
+        jump_to_unread_post: "Jump to unread post"
+        topic_notifications: "Change topic notification level"
+        tracking_watching: "Watching"
+        tracking_tracking: "Tracking"
+        tracking_regular: "Regular"
+        tracking_muted: "Muted"
+        search_this_topic: "Search in this topic"
+        open_topic_admin_menu: "Open topic admin menu"
+        pin_topic: "Pin topic"
+        unpin_topic: "Unpin topic"
+        close_topic: "Close topic"
+        open_topic: "Open topic"
+        archive_topic: "Archive topic"
+        unarchive_topic: "Unarchive topic"
+        make_unlisted: "Make topic unlisted"
+        make_listed: "Make topic listed"
+      subtitles:
+        category: "Category"
+        tag: "Tag"
+        user: "User"
+        group: "Group"
+        command: "Command"
+        admin_page: "Admin"
+        admin_setting: "Site setting"
+        admin_theme: "Theme"
+        admin_component: "Theme component"
+        admin_report: "Report"
+        admin_upcoming_change: "Upcoming change"
+        active: "Active"
 
   # This section is exported to the javascript for i18n in the admin section
   admin_js:
@@ -7538,9 +7764,6 @@ en:
         trust_levels:
           title: "Trust levels"
           header_description: "Trust level settings allow you to fine-tune the requirements and notifications for your community’s progression system, which automatically promotes users to higher trust levels as they demonstrate consistent, positive engagement with your forum"
-        user_api:
-          title: "User API"
-          header_description: "Configure which user groups can access the API, as well as which scopes are allowed"
         group_permissions:
           title: "Group permissions"
           header_description: "All group-based app permissions are managed here, which control access to various features within Discourse"
@@ -7683,8 +7906,8 @@ en:
               title: "Server settings"
               header_description: "Configure settings for emails that are sent to your members"
             preview_summary:
-              title: "Preview summary"
-              header_description: "Preview the content of the summary emails sent to inactive users"
+              title: "Preview email"
+              header_description: "Preview outgoing emails using a selected user and language"
             advanced_test:
               title: "Advanced test"
               header_description: "See how Discourse processes received emails"
@@ -7736,7 +7959,7 @@ en:
           header_description: "Plugins enhance your community with additional features. Both preinstalled and custom plugins are listed below."
         api_keys:
           title: "API keys"
-          header_description: "The API keys feature lets you securely integrate Discourse with external systems and automate actions. Admins can create keys with specific scopes to control access to resources and sensitive data. Scopes limit functionality, ensuring enhanced security."
+          header_description: "Manage keys for external API access."
           keywords: "token|scope"
         webhooks:
           title: "Webhooks"
@@ -8400,7 +8623,7 @@ en:
 
       api_keys:
         title: "API keys"
-        description: "The API keys feature lets you securely integrate Discourse with external systems and automate actions. Admins can create keys with specific scopes to control access to resources and sensitive data. Scopes limit functionality, ensuring enhanced security."
+        description: "Manage keys for external API access."
         add: "Add API key"
         edit: "Edit"
         save: "Save"
@@ -8416,9 +8639,16 @@ en:
         delete: Permanently delete
         no_api_keys: "You don't have any API keys yet."
         filtered_by_username: "Showing API keys for %{username}"
+        filtered_by_uses_default: "Active keys using the default IP list"
         show_all: "Show all keys"
         no_keys_for_user: "No API keys for this account."
+        no_keys_using_default: "No active keys use the default IP list."
         load_more: "Load more keys"
+        ip_access:
+          title: "IP access"
+          any: "Any"
+          restricted: "Restricted"
+          blocked: "Blocked"
 
       api:
         generate_master: "Generate Master API Key"
@@ -8448,16 +8678,63 @@ en:
         single_user: "Single user"
         user_placeholder: Enter username
         description_placeholder: What will this key be used for?
+        allowed_ips: Allowed IPs
+        ip:
+          title: "IP access"
+          site: "Site default"
+          only: "Specific IPs only"
+          extend: "Site default + specific IPs"
+          block: "Block all requests"
+          default_label: "Site default:"
+          edit_default: "Edit default"
+          required: "Add an IP address or CIDR range."
+          any: "Any IP address"
+          blocked: "All requests blocked."
+          confirm_site: "Replace this key’s IPs with the site default?"
+          save_site: "Use site default"
+          confirm_create_blocked: "The site default blocks all requests. Create this key anyway?"
+          create_blocked: "Create blocked key"
+          invalid: "Invalid list. All requests blocked."
+          repair: "Blocked by an invalid entry. Edit the list or choose the site default."
+          default_empty_blocked: "Site default is empty. All requests blocked."
+          default_invalid_blocked: "Site default is invalid. All requests blocked."
+          default_empty_own_only: "Site default is empty. Only this key’s IPs apply."
+          default_invalid_own_only: "Site default is invalid. Only this key’s IPs apply."
+          unrestricted_default: "The default allows any IP. Choose “Specific IPs only” to restrict access."
+          unrestricted_entries: "These ranges allow all IPs."
+          combined_any: "Together, these ranges allow any IP."
+          entries:
+            one: "%{count} entry"
+            other: "%{count} entries"
+          confirm_blocked: "This will stop all requests using this key."
+          confirm_any: "This will allow requests from any IP address."
+          save_blocked: "Block all requests"
+          save_any: "Allow all IPs"
+          saved: "IP access updated"
         save: Save
         new_key: New key
         revoked: Revoked
+        expires: Expires
+        expired: Expired
+        never_expires: Never
+        expiry:
+          title: Expires
+          one_month: In 1 month
+          three_months: In 3 months
+          six_months: In 6 months
+          one_year: In 1 year
+          custom: On a specific date
+          never: Never
+          until: "Until %{date}"
+          expires_at: Expires at
+          timezone: "Times are in your local time zone (%{zone})"
+          future: Choose a date and time in the future.
+          never_warning: This key stays active until revoked.
         delete: Permanently delete
-        not_shown_again: This key will not be displayed again. Make sure you take a copy before continuing.
+        not_shown_again: Copy this key now. You won’t see it again.
         continue: Continue
         scopes:
-          description: |
-            When using scopes, you can restrict an API key to a specific set of endpoints.
-            You can also define which parameters will be allowed. Use commas to separate multiple values.
+          description: "Select endpoints and optional parameters. Separate values with commas."
           title: Scopes
           one_or_more: At least one scope must be selected.
           granular: Granular
@@ -9300,6 +9577,19 @@ en:
           footer:
             text: "Footer"
             title: "Basic HTML to be rendered at the bottom of the page"
+          email: "Email"
+          email_header_text:
+            text: "Header text"
+            title: "Optional plain-text email header. Leave blank to derive text from the HTML header. Translation keys are substituted automatically."
+          email_footer_text:
+            text: "Footer text"
+            title: "Optional plain-text email footer. Leave blank to derive text from the HTML footer. Translation keys and the unsubscribe URL are substituted automatically."
+          email_header:
+            text: "Email header"
+            title: "Basic HTML to be rendered at the top of all outgoing emails. An unsubscribe link and any theme translation keys are substituted automatically"
+          email_footer:
+            text: "Email footer"
+            title: "Basic HTML to be rendered at the bottom of all outgoing emails. An unsubscribe link and any theme translation keys are substituted automatically"
           embedded_scss:
             text: "Embedded CSS"
             title: "CSS to be included when Discourse comments are embedded in another site"
@@ -9471,6 +9761,9 @@ en:
           reset_confirm: "Are you sure you want to reset to the default %{fieldName} and lose all your changes?"
           save_error_with_reason: "Your changes were not saved. %{error}"
           instructions: "Customize the template in which all html emails are rendered, and style using CSS."
+          theme_fields_git_guidance: "For a theme installed from Git, edit email/header.html and email/footer.html in its repository. Optional email/header.txt and email/footer.txt files override the plain-text versions."
+          theme_fields_description: "The email header and footer are supplied by the site's default theme and inserted using placeholders in this HTML template."
+          theme_fields_edit: "Edit the email header and footer in %{themeName}"
 
       email:
         title: "Emails"
@@ -9478,7 +9771,7 @@ en:
         settings: "Settings"
         templates: "Templates"
         templates_title: "Email templates"
-        preview_digest: "Preview summary"
+        preview_digest: "Preview email"
         advanced_test:
           title: "Advanced test"
           desc: "See how Discourse processes received emails. To be able to correctly process the email, please paste below the whole original email message."
@@ -9504,7 +9797,32 @@ en:
         send_test: "Send test email"
         sent_test: "sent!"
         delivery_method: "Delivery method"
-        preview_digest_desc: "Preview the content of the summary emails sent to inactive users."
+        preview_digest_desc: "Preview outgoing emails using a selected user and language."
+        preview_type: "Message type"
+        preview_types:
+          digest: "Summary"
+          password_reset: "Password reset link"
+          password_reset_code: "Password reset code"
+          email_login_code: "Email login code"
+          signup: "Account activation"
+          activation_reminder: "Account activation reminder"
+          email_login: "Email login link"
+          admin_login: "Admin login link"
+          account_created: "Account created"
+          confirm_new_email: "Confirm new email address"
+          test_email: "Test email"
+          template: "Template: %{name}"
+        preview_saved_template: "Preview saved template"
+        preview_user_locale: "Selected user’s language"
+        preview_theme: "Branding theme"
+        preview_default_theme: "Site default"
+        preview_stale: "The selections have changed. Refresh the preview before sending."
+        preview_missing_translations:
+          one: "Missing theme translation key: %{keys}"
+          other: "Missing theme translation keys: %{keys}"
+        preview_locale: "Preview language"
+        template_preview_notice: "Template previews leave substitution tokens unresolved. Links, dynamic content, and specialized HTML may differ from sent messages."
+        preview_subject: "Subject"
         refresh: "Refresh"
         send_digest_label: "Send this result to:"
         send_digest: "Send"
@@ -9512,9 +9830,9 @@ en:
         format: "Format"
         html: "html"
         text: "text"
-        html_preview: "Email Content Preview"
+        html_preview: "Email content preview"
         last_seen_user: "Last seen user:"
-        no_result: "No results found for summary."
+        no_result: "No preview is available."
         reply_key: "Reply key"
         post_link_with_smtp: "Post & SMTP details"
         skipped_reason: "Skip reason"
@@ -9586,6 +9904,7 @@ en:
           filter: "Filter:"
           title: "Staff actions"
           clear_filters: "Show everything"
+          active_filter: "%{label}: %{value}"
           staff_user: "User"
           target_user: "Target user"
           subject: "Subject"
@@ -9594,7 +9913,8 @@ en:
           details: "Details"
           previous_value: "Previous"
           new_value: "New"
-          show: "Show"
+          show: "Show details"
+          show_changes: "Show changes"
           scheduled_duration: "Scheduled duration"
           scheduled_expiry: "Scheduled expiry"
           indefinite: "Indefinite"
@@ -9602,15 +9922,27 @@ en:
           no_previous: "There is no previous value."
           deleted: "No new value. The record was deleted."
           filter_date_time: "Filter date and time"
+          api_key_allowed_ips: "Allowed IPs"
+          api_key_allowed_ips_default: "Site default"
+          api_key_allowed_ips_none: "None"
           actions:
             permanently_delete_post_revisions: "permanently delete post revisions"
+            mcp_access_rule_updated: "Update MCP access rule"
+            mcp_access_rule_deleted: "Delete MCP access rule"
+            mcp_authorization_revoked: "Revoke MCP authorization"
+            mcp_client_created: "Create MCP OAuth client"
             mcp_client_updated: "update MCP OAuth client"
+            mcp_client_trust_updated: "Change MCP OAuth client trust status"
+            mcp_primitives_updated: "Update MCP capabilities"
+            mcp_primitive_emergency_block_updated: "Block or unblock an MCP capability"
+            create_user: "Create user"
             delete_user: "delete user"
             create_bot: "Create bot"
             change_bot_interactivity: "Change bot interactivity"
             change_trust_level: "change trust level"
             change_username: "change username"
             change_site_setting: "change site setting"
+            update_site_setting_localizations: "Update site setting translations"
             change_theme: "change theme"
             delete_theme: "delete theme"
             change_site_text: "change site text"
@@ -9641,6 +9973,7 @@ en:
             revoke_moderation: "revoke moderation"
             backup_create: "create backup"
             deleted_tag: "deleted tag"
+            update_dashboard_sections: "Update admin dashboard sections"
             update_directory_columns: "update directory columns"
             deleted_unused_tags: "deleted unused tags"
             created_tag: "created tag"
@@ -9732,6 +10065,7 @@ en:
             upcoming_change_toggled: "upcoming change toggled"
             upcoming_change_available: "upcoming change available"
             change_site_setting_groups: "change site setting groups"
+            discourse_id_register: "Register site with Discourse ID"
             discourse_id_regenerate_credentials: "regenerate Discourse ID credentials"
             configure_category_type: "configure category type"
             unconfigure_category_type: "unconfigure category type"
@@ -9849,6 +10183,10 @@ en:
       form_templates:
         nav_title: "Templates"
         title: "Form Templates"
+        back: "Back to form templates"
+        translation_removal_confirm:
+          one: "This change removes %{count} translation (%{languages}). Translations of removed fields, removed choices, and renamed choices cannot be kept. Save anyway?"
+          other: "This change removes %{count} translations (%{languages}). Translations of removed fields, removed choices, and renamed choices cannot be kept. Save anyway?"
         help: "Create a form template structure that can be used to create new topics."
         new_template: "New Template"
         list_table:
@@ -9866,6 +10204,9 @@ en:
           delete: "Delete"
           toggle_preview: "Toggle Preview"
         new_template_form:
+          output:
+            label: "Output template"
+            description: "Optional Markdown for the post. Insert an answer with its field ID, for example %{example}; Liquid tags and the join and default filters are supported. Leave blank to use the default headings and answers."
           submit: "Save"
           cancel: "Cancel"
           name:
@@ -9916,6 +10257,33 @@ en:
               description: "For input fields, you can specify the type of input that should be expected (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Preview Template"
+        tabs:
+          template: "Template"
+          translations: "Translations"
+        translations:
+          description: "Translate the text people see when they fill in this form. Every category that uses this form shows the translations."
+          source_language: "Original language"
+          language: "Translation language"
+          choose_language: "Select a language"
+          locale_progress: "%{language} (%{translated} of %{total} translated)"
+          locale_needs_review:
+            one: "%{language} (%{count} translation needs review)"
+            other: "%{language} (%{count} translations need review)"
+          hint: "Leave a translation blank to show the original text."
+          name_section: "Form name"
+          kinds:
+            label: "Label"
+            description: "Description"
+            placeholder: "Placeholder"
+            none_label: "Text when nothing is selected"
+            choice: "Option"
+          original_changed: "The original changed after this was translated. The previous original was “%{previous}”. Update the translation or keep it."
+          keep: "Keep translation"
+          save: "Save translation"
+          saved: "Translation saved"
+          preview: "Preview"
+          delete: "Delete translation"
+          delete_confirm: "Delete the %{language} translation of this form?"
         field_placeholders:
           validations: "enter validations here"
           id: "enter-id-here"
@@ -9941,6 +10309,71 @@ en:
         invalid: "Sorry, you may not impersonate that user."
         error: "Oops. An unexpected error occurred."
 
+      bot_roles:
+        duration: "How long should this last?"
+        timeframe:
+          day: "1 day"
+          week: "1 week"
+          month: "1 month"
+          custom: "Custom date and time"
+          forever: "Forever"
+        timeframe_description:
+          custom: "Pick the exact moment it ends"
+          forever: "No expiry. Stays until someone revokes it"
+        grant_title:
+          admin: "Grant admin access to @%{username}"
+          moderator: "Grant moderation to @%{username}"
+        change_title:
+          admin: "Change the admin timeframe for @%{username}"
+          moderator: "Change the moderation timeframe for @%{username}"
+        grant:
+          admin: "Grant admin"
+          moderator: "Grant moderation"
+        grant_button:
+          admin: "Grant admin…"
+          moderator: "Grant moderation…"
+        revoke:
+          admin: "Revoke admin"
+          moderator: "Revoke moderation"
+        change: "Change timeframe"
+        ends_at: "Ends at"
+        timezone: "Times are in your time zone (%{zone})."
+        future_deadline: "Choose an end date and time in the future."
+        forever_warning:
+          admin: "Admin access will never expire. Someone has to revoke it by hand."
+          moderator: "The moderator role will never expire. Someone has to revoke it by hand."
+        consequence:
+          admin: "While admin, @%{username} can read all personal messages and private categories, change site settings and create API keys."
+          moderator: "While moderator, @%{username} can act on flagged content and suspend or silence users."
+        key_consequence:
+          one: "Its %{count} active API key gains admin access within its scopes."
+          other: "Its %{count} active API keys gain admin access within their scopes."
+        prompt_injection: "Untrusted content can trick an automated bot into taking admin actions. Use granular API key scopes where possible."
+        confirm_hint: "You'll confirm this with two-factor authentication, or by email if you have none set up."
+        immediate_hint: "Takes effect immediately."
+        copy_key_warning: "Copy the API key on this page first. Confirming with two-factor authentication leaves this page, and the key can't be shown again."
+        key_saved: "I've saved the API key"
+        save_key_first: "Confirm you've saved the key before continuing."
+        email_sent: "We've sent you an email to confirm admin access for @%{username}. Open it and follow the link within 3 hours or before the chosen end time, whichever is sooner. Nothing changes until you confirm."
+        pending: "Waiting for email confirmation"
+        pending_detail: "@%{username} requested admin for %{timeframe}. The confirmation link expires at %{date}. Making a new request will replace this one."
+        until: "Until %{date}"
+        expired: "Expired %{date}, removal pending"
+        no_expiry: "No expiry"
+        custom_timeframe: "a custom timeframe ending %{date}"
+        granted_by: "Granted by @%{username} on %{date}."
+        granted_on: "Granted on %{date}."
+        created_keys:
+          one: "%{count} API key created while admin"
+          other: "%{count} API keys created while admin"
+        view_audited_keys: "View these keys"
+        key_filter: "API keys created by the bot during its admin grant"
+        no_created_keys: "No API keys created during this grant"
+        unmanaged: "Set outside this page (seeded or by a plugin). Not managed here."
+        unmanaged_blocked: "Timed roles aren't available for bots with unmanaged roles."
+        revoke_before_delete: "Revoke admin access before deleting this bot."
+        new_bot_hint: "@%{username} has no admin or moderator role. You can grant a role from the bot's admin page."
+        manage_after_key: "I've saved the key, manage roles"
       users:
         title: "Users"
         description: "View and manage users."
@@ -10515,6 +10948,7 @@ en:
       site_settings:
         title: "Site settings"
         description: "Configure the settings for your Discourse site to customize its appearance, functionality, and user experience."
+        no_category: "No category"
         depends_on_notice:
           one: "This setting is only applied when %{dependencyLinks} is enabled."
           other: "This setting is only applied when %{dependencyLinks} are enabled."
@@ -10652,6 +11086,14 @@ en:
           already_listed: "Already in the list"
           color: "Color %{position}"
           new_color: "New color"
+        ip_address_list:
+          count: "%{count} / %{max}"
+          invalid_empty: "IP address cannot be blank."
+          invalid_entry: '“%{entry}” is not an IP address or CIDR range.'
+          list_label: "Allowed IP addresses"
+          placeholder: "IP or CIDR, e.g. 192.0.2.1 or 2001:db8::/32"
+          remove_entry: "Remove %{entry}"
+          too_many: "Limit: %{max} entries. Group addresses with CIDR."
         json_schema:
           edit: Launch Editor
           modal_title: "Edit %{name}"
@@ -10662,6 +11104,7 @@ en:
           add_document_types: "Documents"
           add_types_title: "Allow extensions %{types}"
           add_types_toast: "%{types} file types added"
+          already_allowed: "Already allowed: %{types}"
         mandatory_group: "Group is mandatory"
         requires_confirmation_messages:
           default:
@@ -10670,6 +11113,20 @@ en:
           allowed_user_locales:
             prompt: "Users whose saved language is removed will use the site default. Their saved choices will be kept and used again if those languages are allowed later. Do you want to continue?"
             confirm: "Yes, update interface languages"
+          api_key_default_allowed_ips:
+            prompt: "Change the default for API keys? Key-specific IPs still apply."
+            prompt_with_count:
+              one: "Change the default for %{count} active key? Key-specific IPs still apply."
+              other: "Change the default for %{count} active keys? Key-specific IPs still apply."
+            clear: "Clear the default? Only IPs set on individual keys will still work."
+            clear_with_count:
+              one: "Clear the default for %{count} active key? Only IPs set on the key will still work."
+              other: "Clear the default for %{count} active keys? Only IPs set on individual keys will still work."
+            open: "Allow API keys using the default from any IP address?"
+            open_with_count:
+              one: "Allow %{count} active key from any IP address?"
+              other: "Allow %{count} active keys from any IP address?"
+            confirm: "Update default"
           min_password_length:
             prompt: "You're about to change your password policy. This will affect all users changing their passwords from now on. Are you sure you want to proceed?"
             confirm: "Yes, update password policy"

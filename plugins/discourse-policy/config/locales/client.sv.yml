@@ -10,6 +10,8 @@ sv:
       title: "Policy"
       accepted_tooltip: "Användare som har godkänt denna policy"
       not_accepted_tooltip: "Användare som inte har godkänt denna policy"
+      accepted: "Lösning godkänd"
+      accepted_count: "Tillåtna filtyper: %{count}"
       accept_policy: "Godkänn policy"
       revoke_policy: "Återkalla policy"
       edit_reason: "Policyinställningarna har ändrats"

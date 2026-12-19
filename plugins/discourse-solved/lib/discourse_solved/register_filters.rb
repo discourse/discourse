@@ -63,13 +63,15 @@ module DiscourseSolved
       plugin.register_search_advanced_filter(/status:solved/, &solved_callback)
       plugin.register_search_advanced_filter(/status:unsolved/, &unsolved_callback)
 
-      TopicQuery.add_custom_filter(:solved) do |results, topic_query|
-        if topic_query.options[:solved] == "yes"
-          solved_callback.call(results)
-        elsif topic_query.options[:solved] == "no"
-          unsolved_callback.call(results)
-        else
-          results
+      plugin.reloadable_patch do
+        TopicQuery.add_custom_filter(:solved) do |results, topic_query|
+          if topic_query.options[:solved] == "yes"
+            solved_callback.call(results)
+          elsif topic_query.options[:solved] == "no"
+            unsolved_callback.call(results)
+          else
+            results
+          end
         end
       end
     end

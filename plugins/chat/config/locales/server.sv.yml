@@ -231,7 +231,6 @@ sv:
       notification_title_direct_message: "meddelande med %{channel_name}"
     personal_chat: "personlig chatt"
     onebox:
-      inline_to_message: "Meddelande #%{message_id} av %{username} – #%{chat_channel}"
       inline_to_channel: "Chatt #%{chat_channel}"
       inline_to_topic_channel: "Chatt för ämne %{topic_title}"
       inline_to_thread: "%{thread_title} - #%{chat_channel}"
@@ -374,7 +373,6 @@ sv:
         chat_channel_and_dm: "[%{site_name}] Nya meddelanden i %{channel} och från %{name}"
         chat_channel_and_dm_improved: "Nya meddelanden i %{channel} och från %{name}"
       unsubscribe: "Den här chattsammanfattningen skickas från %{site_link} när du är borta. Ändra din %{email_preferences_link} eller %{unsubscribe_link} för att avsluta prenumerationen."
-      unsubscribe_no_link: "Den här chattsammanfattningen skickas från %{site_link} när du är borta. Ändra din %{email_preferences_link}."
       view_messages:
         one: "Visa meddelande"
         other: "Visa %{count} meddelanden"
@@ -382,11 +380,6 @@ sv:
         one: "Visa %{count} mer meddelande"
         other: "Visa %{count} fler meddelanden"
       your_chat_settings: "inställningar för chattmejl"
-  unsubscribe:
-    chat_summary:
-      select_title: "Skicka e-postsammanfattningar om chatten:"
-      never: Aldrig
-      when_away: Endast när du är borta
   category:
     cannot_delete:
       has_chat_channels: "Du kan inte ta bort den här kategorin eftersom den har chattkanaler."

@@ -352,8 +352,7 @@ function initialize(api) {
       topic.getProperties(
         "assigned_to_user",
         "assigned_to_group",
-        "assignment_note",
-        "assignment_status"
+        "assignment_note"
       )
     );
 
@@ -381,12 +380,7 @@ function initialize(api) {
           note: assigned.assignment_note,
         }))
       )
-      .filter(({ assignee }) => assignee)
-      .flat();
-
-    if (!assignedTo) {
-      return "";
-    }
+      .filter(({ assignee }) => assignee);
 
     const createTagHtml = ({ assignee, note }) => {
       let assignedPath;
@@ -600,7 +594,7 @@ export default {
     }
 
     withPluginApi((api) => {
-      api.addUserNavSidebarLink("activity", {
+      api.registerCommandCenterUserLink("activity", {
         name: "activity-assigned",
         route: "userActivity.assigned",
         label: "discourse_assign.assigned",
@@ -665,6 +659,10 @@ export default {
 
       api.addSaveableUserOption("notification_level_when_assigned", {
         page: "tracking",
+      });
+
+      api.addSaveableUserOption("email_level_when_assigned", {
+        page: "emails",
       });
 
       api.addBulkActionButton({

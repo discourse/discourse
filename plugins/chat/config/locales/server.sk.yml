@@ -213,7 +213,6 @@ sk:
       notification_title_channel: "správa v %{channel_name}"
     personal_chat: "osobný chat"
     onebox:
-      inline_to_message: "Správa #%{message_id} od %{username} – #%{chat_channel}"
       inline_to_channel: "Chat #%{chat_channel}"
       inline_to_topic_channel: "Chat pre tému %{topic_title}"
       inline_to_thread: "%{thread_title} - #%{chat_channel}"
@@ -299,7 +298,6 @@ sk:
         chat_channel_2: "[%{site_name}] Nové správy v %{channel_1} a %{channel_2}"
         chat_channel_and_dm: "[%{site_name}] Nové správy v %{channel} a od %{name}"
       unsubscribe: "Tento súhrn chatu sa odosiela zo stránky %{site_link} , keď ste preč. Zmeňte adresu %{email_preferences_link}, alebo %{unsubscribe_link} a odhláste sa z odberu."
-      unsubscribe_no_link: "Tento súhrn chatu sa odosiela zo stránky %{site_link} , keď ste preč. Zmeňte si stránku %{email_preferences_link}."
       view_messages:
         one: "Zobraziť správu"
         few: "Zobraziť %{count} správy"
@@ -310,10 +308,6 @@ sk:
         few: "Zobraziť %{count} ďalšie správy"
         many: "Zobraziť %{count} ďalších správ"
         other: "Zobraziť %{count} ďalších správ"
-  unsubscribe:
-    chat_summary:
-      never: Nikdy
-      when_away: Len keď je preč
   category:
     cannot_delete:
       has_chat_channels: "Túto kategóriu nie je možné odstrániť, pretože obsahuje kanály rozhovoru."

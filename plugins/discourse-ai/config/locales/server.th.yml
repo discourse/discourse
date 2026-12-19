@@ -64,3 +64,8 @@ th:
           title: "ละทิ้ง"
     ai_staff_action_logger:
       updated: "อัปเดตแล้ว"
+    concepts:
+      activity_report:
+        metrics:
+          views: "ดู"
+          posts: "โพส"

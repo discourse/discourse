@@ -105,11 +105,21 @@ class PostTiming < ActiveRecord::Base
 
   def self.destroy_for(user_id, topic_ids)
     PostTiming.transaction do
-      PostTiming.where("user_id = ? and topic_id in (?)", user_id, topic_ids).delete_all
+      destroyed_timings = DB.query(<<~SQL, user_id: user_id, topic_ids: topic_ids)
+        DELETE FROM post_timings
+        WHERE user_id = :user_id AND topic_id IN (:topic_ids)
+        RETURNING topic_id, post_number
+      SQL
 
       TopicUser.where("user_id = ? and topic_id in (?)", user_id, topic_ids).delete_all
 
-      Post.where(topic_id: topic_ids).update_all("reads = reads - 1")
+      destroyed_timings
+        .group_by(&:topic_id)
+        .each do |topic_id, timings|
+          Post.where(topic_id: topic_id, post_number: timings.map(&:post_number)).update_all(
+            "reads = reads - 1",
+          )
+        end
 
       topics = Topic.where(id: topic_ids)
 

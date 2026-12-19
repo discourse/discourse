@@ -31,7 +31,6 @@ export default <template>
         <div class="users-directory directory">
           <span>
             <PluginOutlet
-              @connectorTagName="div"
               @name="users-top"
               @outletArgs={{lazyHash model=@controller.model}}
             />
@@ -50,15 +49,15 @@ export default <template>
                 </div>
               {{/if}}
             </div>
+            <label class="total-rows">
+              {{#if @controller.model.totalRows}}
+                {{i18n
+                  "directory.total_rows"
+                  count=@controller.model.totalRows
+                }}
+              {{/if}}
+            </label>
             <div class="inline-form">
-              <label class="total-rows">
-                {{#if @controller.model.totalRows}}
-                  {{i18n
-                    "directory.total_rows"
-                    count=@controller.model.totalRows
-                  }}
-                {{/if}}
-              </label>
               <Input
                 class="filter-name no-blur"
                 placeholder={{i18n "directory.filter_name"}}

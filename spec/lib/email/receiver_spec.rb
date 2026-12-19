@@ -47,6 +47,20 @@ RSpec.describe Email::Receiver do
       }.to raise_error(Email::Receiver::MaxMimePartsExceededError)
     end
 
+    it "rejects a wide message with a blank boundary before building its parts" do
+      allow(Mail::Part).to receive(:new).and_call_original
+
+      [nil, "", " "].each do |boundary|
+        expect {
+          Email::Receiver.new(
+            wide_mime_email(Email::Receiver::MAX_MIME_PARTS + 10, boundary: boundary),
+          )
+        }.to raise_error(Email::Receiver::MaxMimePartsExceededError)
+      end
+
+      expect(Mail::Part).not_to have_received(:new)
+    end
+
     it "accepts a message within the maximum number of parts" do
       expect {
         Email::Receiver.new(wide_mime_email(Email::Receiver::MAX_MIME_PARTS - 1))
@@ -2112,6 +2126,18 @@ RSpec.describe Email::Receiver do
 
       reviewable = ReviewableQueuedPost.order(:id).last
       expect(reviewable.reviewable_scores.first.reason).to eq("contains_media")
+    end
+
+    it "does not queue an email with media from a staged stranger when logged-in users skip media review" do
+      SiteSetting.skip_review_media_groups = Group::AUTO_GROUPS[:logged_in_users]
+
+      expect { process(:new_user_with_media) }.to change(Topic, :count).by(1).and not_change(
+              ReviewableQueuedPost,
+              :count,
+            )
+
+      user = User.find_by_email("discourse@bar.com")
+      expect(user).to be_staged
     end
 
     it "raises an UserNotFoundError if enable_staged_users is false " do

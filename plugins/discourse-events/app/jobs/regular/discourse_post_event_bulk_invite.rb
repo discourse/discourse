@@ -36,7 +36,6 @@ module Jobs
 
     def process_invitees(invitees)
       invitees = invitees.map(&:with_indifferent_access)
-      invitees = filter_out_unavailable_groups(invitees)
 
       max_bulk_invitees = SiteSetting.discourse_post_event_max_bulk_invitees
 
@@ -59,7 +58,7 @@ module Jobs
         users = User.where(username_lower: invitee["identifier"].downcase).pluck(:id)
       else
         group = Group.find_by(name: invitee["identifier"])
-        if group
+        if group && @guardian.can_see_group_and_members?(group)
           users = group.users.pluck(:id)
           @event.update_with_params!(
             raw_invitees: (@event.raw_invitees || []).push(group.name).uniq,
@@ -86,29 +85,31 @@ module Jobs
 
       users.each do |user_id|
         event_invitee =
-          DiscourseEvents::Events::Invitee.find_or_initialize_by(user_id: user_id, post_id: post_id)
+          @event.with_lock do
+            attendee = DiscourseEvents::Events::Invitee.find_or_initialize_by(user_id:, post_id:)
 
-        if attendance_status_name == "going" && @event.at_capacity? && !event_invitee.going?
-          save_log "Skipping '#{invitee["identifier"]}' due to max attendees reached"
-          @failed += 1
-          next
+            if attendance_status_name == "going" && @event.at_capacity? && !attendee.going?
+              save_log "Skipping '#{invitee["identifier"]}' due to max attendees reached"
+              @failed += 1
+              next
+            end
+
+            attendee.notified = false
+            attendee.status = status
+            attendee.recurring = @recurring && attendee.going?
+            attendee.save!
+            attendee
+          end
+
+        if event_invitee&.saved_change_to_status?
+          event_invitee.publish_status_changed!(acting_user: @current_user)
         end
-
-        create_attendance(event_invitee, status)
       end
 
       @processed += 1
     rescue Exception => e
       save_log "Bulk Invite Process Failed -- '#{e.message}'"
       @failed += 1
-    end
-
-    def create_attendance(invitee, status)
-      invitee.notified = false
-      invitee.status = status
-      invitee.recurring = @recurring && invitee.going?
-      invitee.save!
-      invitee.publish_status_changed!(acting_user: @current_user) if invitee.saved_change_to_status?
     end
 
     def save_log(message)
@@ -132,19 +133,6 @@ module Jobs
             logs: @logs.join("\n"),
           )
         end
-      end
-    end
-
-    def invitee_groups(invitees)
-      Group.where(name: invitees.map { |i| i[:identifier] })
-    end
-
-    def filter_out_unavailable_groups(invitees)
-      groups = invitee_groups(invitees)
-      invitees.filter do |i|
-        group = groups.find { |g| g.name === i[:identifier] }
-
-        !group || @guardian.can_see_group_and_members?(group)
       end
     end
   end

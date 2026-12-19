@@ -46,6 +46,7 @@ gl:
       date_only: "%-d de %B, %Y"
       long: "%-d %B %Y %H:%M"
       no_day: "%B %Y"
+      utc_deadline: "%Y-%m-%d %H:%M:%S %Z"
   date:
     month_names:
     -
@@ -334,7 +335,6 @@ gl:
   removed_direct_reply_full_quotes: "Cita de toda a publicación anterior retirada automaticamente."
   watched_words_auto_tag: "Tema etiquetado automaticamente"
   create_pm_on_existing_topic: "Sentímolo, non pode crear unha mensaxe privada nun tema existente."
-  slow_mode_enabled: "Este tema está en modo lento."
   just_posted_that: "é moi semellante ao que xa publicou hai pouco"
   invalid_characters: "contén caracteres non válidos"
   is_invalid: "parece pouco claro, é unha oración completa?"
@@ -432,10 +432,6 @@ gl:
     request_accepted_pm:
       body: |
         A súa solicitude para entrar no grupo @%{group_name} foi aceptada, así que agora xa é membro.
-  education:
-    until_posts:
-      one: "%{count} publicación"
-      other: "%{count} publicacións"
   activerecord:
     attributes:
       category:
@@ -445,6 +441,8 @@ gl:
         featured_link: "Ligazón salientada"
         category_id: "Categoría"
       post:
+        raw: "Mensaxe"
+      post_localization:
         raw: "Mensaxe"
       user_profile:
         bio_raw: "Acerca de min"
@@ -527,6 +525,10 @@ gl:
           attributes:
             word:
               too_many: "Demasiadas palabras para esa acción"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "debe ser no futuro."
       <<: *errors
   uncategorized_category_name: "Sen categoría"
   general_category_name: "Xeral"
@@ -536,8 +538,6 @@ gl:
   staff_category_description: "Categoría privada para discusións do equipo. Os temas son visíbeis unicamente para administradores e moderadores."
   category:
     topic_prefix: "Acerca da categoría %{category}"
-    replace_paragraph: "(Substitúa este parágrafo cunha breve descrición da súa nova categoría. Este texto aparecerá na área de selección de categoría, así que procure que non supere os 200 caracteres.)"
-    post_template: "%{replace_paragraph}\n\nUtilice os seguintes parágrafos para unha descrición máis detallada ou para estabelecer unha especie de guía ou as regras da categoría:\n\n- Para que debería utilizar esta categoría a xente?\n\n- Que a distingue exactamente doutras categorías xa existentes?\n\n- Que temas se deberían tratar nesta categoría?\n\n- Necesitamos esta categoría? Podería fusionarse con outra categoría ou subcategoría?\n"
     errors:
       not_found: "Non foi posíbel atopar a categoría!"
       uncategorized_parent: "Sen categoría non pode ter unha categoría principal"
@@ -810,30 +810,14 @@ gl:
   unsubscribed:
     title: "Preferencias de correo electrónico actualizadas!"
     topic_description: "Para volver subscribirse a%{link}, utilice o control de notificacións na parte inferior ou á dereita do tema."
-    private_topic_description: "Para volver subscribirse, utilice o control de notificacións na parte inferior ou á dereita do tema."
   uploads:
     marked_insecure_from_theme_component_reason: "subida utilizada no compoñente do tema"
   unsubscribe:
     unsubscribe: "Cancelar subscrición"
-    stop_watching_topic: "Deixar de seguir este tema, %{link}"
-    mute_topic: "Silenciar todas as notificacións para este tema, %{link}"
     unwatch_category: "Deixar de seguir todos os temas en %{category}"
-    mailing_list_mode: "Desactivar o modo de listaxe de correo"
     all: "Non me envíe ningún correo electrónico de %{sitename}"
     different_user_description: "Actualmente ten a sesión iniciada cun usuario diferente ao que lle enviamos un correo electrónico. Saia, ou entre en modo anónimo, e vólvao tentar."
     log_out: "Saír da sesión"
-    submit: "Gardar preferencias"
-    digest_frequency:
-      title: "Está a recibir correos electrónicos de resumo %{frequency}"
-      never_title: "Non está a recibir correos electrónicos de resumo"
-      select_title: "Estabelecer a frecuencia dos correos electrónicos de resumo:"
-      never: "nunca"
-      every_30_minutes: "cada 30 minutos"
-      every_hour: "cada hora"
-      daily: "diariamente"
-      weekly: "semanalmente"
-      every_month: "cada mes"
-      every_six_months: "cada seis meses"
   user_api_key:
     authorize: "Autorizar"
     deny: "Cancelar"
@@ -1304,7 +1288,6 @@ gl:
     allow_uncategorized_topics: "Permitir a creación de temas sen categoría. AVISO: se hai algún tema sen categoría, debe recategorizalos antes de desactivar esta opción."
     allow_duplicate_topic_titles: "Permitir temas con títulos idénticos, duplicados."
     unique_posts_mins: "Minutos que deben transcorrer antes de que un usuario poida volver publicar o mesmo contido"
-    educate_until_posts: "Cando o usuario comeza a escribir as súas primeiras (n) publicacións, mostrarlle o panel emerxente cos consellos para usuarios novos no editor."
     crawl_images: "Recuperar imaxes desde URL remotos para inserilas coas dimensións correctas de largura e altura."
     download_remote_images_threshold: "Espazo mínimo que cómpre no disco para descargar imaxes remotas de forma local (en porcentaxe)"
     editing_grace_period: "Durante (n) segundos despois de publicar, pódese editar sen chegar a crear unha nova versión no historial."
@@ -2070,6 +2053,18 @@ gl:
       (Se vostede *non* solicitou esta descarga, debería preocuparse seriamente: alguén ten acceso como administrador ao seu sitio.)
     no_token: |
       Esta ligazón de descarga de copia de seguranza xa expirou ou foi utilizada.
+  bot_roles:
+    timeframes:
+      day: "1 día"
+      week: "1 semana"
+      forever: "sempre"
+    confirm:
+      grant: "Conceder permiso de administrador"
+      cancel: "Cancelar"
+    audit:
+      active: "activo"
+      revoked: "revogada"
+      expired: "caducou"
   admin_confirmation_mailer:
     title: "Confirmación do administrador"
     subject_template: "[%{email_prefix}] Confirmar nova conta de administrador"

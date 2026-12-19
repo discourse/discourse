@@ -24,10 +24,14 @@ module DiscourseAi
         payload = { model: model, input: content }
         payload[:dimensions] = dimensions if dimensions.present?
 
-        conn = Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
-        response = conn.post(endpoint, payload.to_json, headers)
+        response =
+          FinalDestination::HTTP.post(
+            URI(endpoint),
+            JSON.generate(payload),
+            headers.merge({ "Content-Type" => "application/json" }),
+          )
 
-        if response.status == 200
+        if response.code.to_i == 200
           JSON.parse(response.body, symbolize_names: true).dig(:data, 0, :embedding)
         else
           raise EmbeddingInferenceError.from_response(

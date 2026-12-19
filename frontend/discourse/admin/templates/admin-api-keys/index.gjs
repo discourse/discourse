@@ -3,7 +3,10 @@ import ApiKeysList from "discourse/admin/components/admin-config-areas/api-keys-
 export default <template>
   <ApiKeysList
     @apiKeys={{@model}}
+    @asc={{@controller.isAscending}}
+    @filters={{@controller.filters}}
     @loadMore={{@controller.loadMore}}
-    @username={{@controller.filteredUsername}}
+    @onSort={{@controller.updateSort}}
+    @order={{@controller.activeOrder}}
   />
 </template>

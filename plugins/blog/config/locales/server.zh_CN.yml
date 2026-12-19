@@ -41,9 +41,10 @@ zh_CN:
     footer: 用 Discourse 撰写。欢迎讨论。
     from_the_blog: 来自社区的笔记
     tagged: 归档于 %{tag}
+    tags: 标签
     author: 作者
     search: 搜索
-    search_placeholder: 搜索文章标题和摘要
+    search_placeholder: "搜索…"
     featured: 功能
     reading_time:
       other: "%{count} 预计阅读时间"
@@ -55,9 +56,9 @@ zh_CN:
     newer: 最新文章
     older: 旧文章
     all_articles: 所有文章
+    blog: 博客
     updated: 已更新 %{date}
     view_topic: 在社区中查看
-    discussion: 对话
     open_discussion: 在社区中打开
     discussion_closed: 此对话已关闭，不再接受新的回复。您仍然可以阅读下面的讨论内容。
     discussion_description: 有任何想法或疑问？请使用您的社区账号参与下方讨论。

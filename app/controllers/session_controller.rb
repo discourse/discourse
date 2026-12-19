@@ -20,7 +20,7 @@ class SessionController < ApplicationController
                      :check_xhr,
                      only: %i[sso sso_login sso_provider destroy one_time_password]
 
-  skip_before_action :check_xhr, only: %i[second_factor_auth_show]
+  skip_before_action :check_xhr, only: %i[become_admin second_factor_auth_show]
 
   allow_in_readonly_mode :email_login
   allow_in_staff_writes_only_mode :create,
@@ -106,7 +106,7 @@ class SessionController < ApplicationController
         },
       )
 
-    if result.second_factor_auth_skipped?
+    if result.second_factor_auth_skipped? || result.no_second_factors_enabled?
       data = result.data
       if data[:logout]
         PushNotificationPusher.clear_subscriptions(current_user) if current_user
@@ -131,13 +131,6 @@ class SessionController < ApplicationController
         render json: success_json.merge(redirect_url: data[:sso_redirect_url])
       else
         redirect_to data[:sso_redirect_url], allow_other_host: true
-      end
-    elsif result.no_second_factors_enabled?
-      if request.xhr?
-        # This is needed for DiscourseConnect provider to redirect users correctly
-        cookies[:sso_destination_url] = result.data[:sso_redirect_url]
-      else
-        redirect_to result.data[:sso_redirect_url], allow_other_host: true
       end
     elsif result.second_factor_auth_completed?
       redirect_url = result.data[:sso_redirect_url]
@@ -164,13 +157,7 @@ class SessionController < ApplicationController
       raise Discourse::InvalidAccess if Rails.env.production?
 
       if ENV["DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE"] != "1"
-        return render plain: <<~TEXT, status: :forbidden
-          To enable impersonating any user without typing passwords set the following ENV var
-
-          export DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE=1
-
-          You can do that in your bashrc of bash profile file or the script you use to launch the web server
-        TEXT
+        return render_dev_impersonation_disabled
       end
 
       user = User.find_by_username(params[:session_id])
@@ -189,6 +176,17 @@ class SessionController < ApplicationController
         redirect_to path("/")
       end
     end
+  end
+
+  def become_admin
+    if ENV["DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE"] != "1"
+      return render_dev_impersonation_disabled
+    end
+
+    admin = User.real.admins.first
+    raise Discourse::NotFound if !admin
+
+    redirect_to session_become_path(admin.username)
   end
 
   if Rails.env.test?
@@ -272,14 +270,10 @@ class SessionController < ApplicationController
           return
         end
 
-        # we only want to redeem the invite if
-        # the user has not already redeemed an invite
-        # (covers the same SSO user visiting an invite link) and email
-        # activation is no longer pending (either the account is already
-        # active or the provider is not requiring activation), otherwise
-        # an unverified email could redeem the invite and be signed in
+        # An unverified email must not redeem an invite and sign in while activation is pending.
         can_redeem_invite =
-          invite.present? && user.invited_user.blank? && (user.active? || !sso.require_activation)
+          invite.present? && (user.active? || !sso.require_activation) &&
+            !invite.redeemed_by_user?(user)
 
         if SiteSetting.must_approve_users? && !user.approved?
           redeem_invitation(invite, sso, user) if can_redeem_invite
@@ -794,7 +788,7 @@ class SessionController < ApplicationController
 
     reset_code = server_session[:password_reset_code] || {}
     User::CreatePasswordResetToken.call(
-      service_params.deep_merge(
+      login_code_service_params.deep_merge(
         login_code_id: reset_code[:login_code_id],
         user_id: reset_code[:user_id],
       ),
@@ -885,6 +879,7 @@ class SessionController < ApplicationController
     if is_api?
       key = request.env[Auth::DefaultCurrentUserProvider::HEADER_API_KEY]
       api_key = ApiKey.active.with_key(key).first
+      raise Discourse::InvalidAccess unless api_key
       render_serialized(api_key.api_key_scopes, ApiKeyScopeSerializer, root: "scopes")
     else
       render body: nil, status: :not_found
@@ -914,6 +909,16 @@ class SessionController < ApplicationController
   end
 
   private
+
+  def render_dev_impersonation_disabled
+    render plain: <<~TEXT, status: :forbidden
+      To enable impersonating any user without typing passwords set the following ENV var
+
+      export DISCOURSE_DEV_ALLOW_ANON_TO_IMPERSONATE=1
+
+      You can do that in your bashrc of bash profile file or the script you use to launch the web server
+    TEXT
+  end
 
   def one_time_password_user
     payload = JSON.parse(Discourse.redis.get("otp_#{params[:token]}").to_s)
@@ -1034,7 +1039,7 @@ class SessionController < ApplicationController
         params[:signup_context],
       )
     EmailLoginCode::Redeem.call(
-      service_params.deep_merge(
+      login_code_service_params.deep_merge(
         ip_address: request.remote_ip,
         options: {
           generated_username:,
@@ -1109,7 +1114,9 @@ class SessionController < ApplicationController
     expires_in = (login_code.expires_at - Time.zone.now).ceil
     return render json: invalid_login_code if expires_in <= 0
 
-    proof = { email: login_code.email, code: params[:code] }.merge(verified_login_code_signup_proof)
+    proof = { email: login_code.email, code: params[:login_code] }.merge(
+      verified_login_code_signup_proof,
+    )
     server_session.set("#{LOGIN_CODE_SIGNUP_KEY_PREFIX}#{token}", proof, expires: expires_in)
 
     username =
@@ -1275,7 +1282,11 @@ class SessionController < ApplicationController
     invite = login_code_invite
     email = invite&.email.presence || params[:email]
 
-    service_params.deep_merge(params: params.to_unsafe_h.merge(email:))
+    login_code_service_params.deep_merge(params: { email: })
+  end
+
+  def login_code_service_params
+    service_params.deep_merge(params: { code: params[:login_code] })
   end
 
   # Login code requests must resolve the invite from the same normalised key the

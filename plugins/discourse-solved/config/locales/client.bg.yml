@@ -13,7 +13,7 @@ bg:
             answerers:
               staff: "Персонал"
               member: "Членове"
-              basic: "Основно "
+              basic: "Начинаещи"
             response_time:
               buckets:
                 lt_1h: "< 1 час"
@@ -27,7 +27,9 @@ bg:
       alt:
         solved:
           accepted_notification: "прието"
+          topic_solved_notification: "решено"
     solved:
+      title: "Решено"
       accepted_answer: "Решение"
       solution: "Решение"
       solution_summary:
@@ -36,6 +38,7 @@ bg:
       accepted_answer_post_number: "публикация %{post_number} "
       topic_status_filter:
         all: "всички подкатегории"
+        solved: "решено"
       move_post_cancel: "Отмени"
       confirm_solved_removal_cancel: "Отмени"
       shared_issue:
@@ -44,8 +47,11 @@ bg:
     admin:
       reports:
         related_items:
+          solved_topics:
+            title: "Решени теми"
           labels:
             topic: "Тема"
+            solved_by: "Решено от"
             category: "Категория"
     discourse_automation:
       triggerables:

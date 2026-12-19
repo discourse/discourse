@@ -1,3 +1,5 @@
+@use "lib/viewport";
+
 // We should try to reuse the user page HTML for groups when possible
 // To style group content differently, use the existing classes with a .group parent class.
 // For example: .group .user-secondary-navigation
@@ -115,26 +117,18 @@
   }
 }
 
-.group-manage-logs-filter {
-  margin-right: 10px;
+.group-manage-logs {
+  overflow-wrap: anywhere;
 
-  &:hover {
-    background-color: var(--danger);
-  }
-}
-
-table.group-manage-logs {
-  width: 100%;
-
-  td {
-    padding: 0.5em;
+  &__user-filter.select-kit.multi-select {
+    flex: 1 1 12em;
+    width: 100%;
+    min-width: 0;
   }
 
-  .group-manage-logs-expand-details {
-    cursor: pointer;
-
-    .d-icon {
-      color: var(--primary-medium);
+  @include viewport.until(md) {
+    .d-table__cell.--detail:empty {
+      display: none;
     }
   }
 }

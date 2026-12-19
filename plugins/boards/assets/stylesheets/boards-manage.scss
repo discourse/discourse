@@ -146,6 +146,12 @@
   }
 
   .discourse-boards-card-detail {
+    // FormKit's content column aligns children to flex-start, which would
+    // shrink this wrapper to the toolbar's width.
+    &__notes-editor {
+      width: 100%;
+    }
+
     &__notes-editor img:not(.emoji) {
       max-width: 100%;
       height: auto;

@@ -1,6 +1,7 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import { i18n } from "discourse-i18n";
 import AiExternalAgentSetup from "discourse/plugins/discourse-ai/discourse/components/ai-external-agent-setup";
 
 const GROUPS = [{ id: 10, name: "trust_level_0", full_name: "Trust level 0" }];
@@ -29,6 +30,122 @@ function agentWithSetup(setup) {
 
 module("Integration | Component | AiExternalAgentSetup", function (hooks) {
   setupRenderingTest(hooks, { stubRouter: true });
+
+  test("shows the most recent admin key audit after the role is gone", async function (assert) {
+    const agent = agentWithSetup({
+      bot_roles: {
+        admin: {
+          state: "absent",
+          can_grant: true,
+          key_audit: {
+            count: 1,
+            created_by_id: -1201,
+            created_from: "2026-10-01T12:00:00Z",
+            created_through: "2026-10-02T12:00:00Z",
+          },
+        },
+        moderator: { state: "absent", can_grant: true },
+      },
+    });
+    await render(
+      <template>
+        <AiExternalAgentSetup
+          @agent={{agent}}
+          @feature={{FEATURE}}
+          @groups={{GROUPS}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".ai-external-agent-setup__list")
+      .includesText(
+        "Previous admin grant",
+        "a past grant has its own audit row"
+      );
+    assert
+      .dom(".ai-external-agent-setup__detail a[href*='created_by_id']")
+      .hasText(
+        "1 API key created while admin",
+        "the previous grant window is linked"
+      );
+  });
+
+  test("keeps a live admin title while its timeframe change is awaiting confirmation", async function (assert) {
+    const agent = agentWithSetup({
+      bot_roles: {
+        admin: {
+          state: "managed",
+          expires_at: "2027-12-01T12:00:00Z",
+          can_change: true,
+          can_revoke: true,
+          pending: {
+            requested_by: "admin",
+            timeframe: "week",
+            expires_at: "2027-11-30T12:00:00Z",
+          },
+        },
+        moderator: { state: "absent", can_grant: true },
+      },
+    });
+    await render(
+      <template>
+        <AiExternalAgentSetup
+          @agent={{agent}}
+          @feature={{FEATURE}}
+          @groups={{GROUPS}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".ai-external-agent-setup__role .ai-external-agent-setup__title")
+      .includesText("Admin until", "the title describes the effective role");
+    assert
+      .dom(".ai-external-agent-setup__role .ai-external-agent-setup__detail")
+      .includesText(
+        "requested admin",
+        "pending confirmation remains in the details"
+      );
+  });
+
+  test("offers exactly one revoke control for an overdue role, with no grant or change", async function (assert) {
+    const agent = agentWithSetup({
+      bot_roles: {
+        admin: {
+          state: "managed",
+          overdue: true,
+          expires_at: "2026-10-01T12:00:00Z",
+          can_revoke: true,
+        },
+        moderator: { state: "absent", can_grant: true },
+      },
+    });
+    await render(
+      <template>
+        <AiExternalAgentSetup
+          @agent={{agent}}
+          @feature={{FEATURE}}
+          @groups={{GROUPS}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".ai-external-agent-setup__role .ai-external-agent-setup__title")
+      .includesText("removal pending", "expiry is visible");
+    assert
+      .dom('.bot-role-actions__revoke[data-role="admin"]')
+      .exists({ count: 1 }, "there is one revoke control");
+    assert
+      .dom(
+        '.bot-role-actions__grant[data-role="admin"], .bot-role-actions__change[data-role="admin"]'
+      )
+      .doesNotExist("the overdue role cannot be granted or changed");
+    assert
+      .dom('.bot-role-actions__grant[data-role="moderator"]')
+      .exists({ count: 1 }, "the other role can still be granted once");
+  });
 
   test("offers to generate a key when the account has none", async function (assert) {
     const agent = agentWithSetup();
@@ -59,20 +176,22 @@ module("Integration | Component | AiExternalAgentSetup", function (hooks) {
     assert
       .dom(".ai-external-agent-setup__groups > :first-child")
       .hasText(
-        "Mentions or direct messages: Trust level 0",
+        "Members of Trust level 0 can mention or message this bot.",
         "shows the bot's allowed groups on their own line"
       );
     assert
       .dom(".ai-external-agent-setup__groups > :last-child")
       .hasText(
-        "AI conversations page: Trust level 0 plus (Staff or customers)",
+        "They can also use it in AI conversations if they belong to Staff or customers.",
         "shows that the AI conversations page also requires one site-wide group"
       );
     assert
-      .dom(".ai-external-agent-setup__list")
+      .dom(
+        ".ai-external-agent-setup__list > .ai-external-agent-instructions + li"
+      )
       .includesText(
         "No posts since connecting",
-        "does not imply the bot has replied"
+        "the test-message step immediately follows the instructions"
       );
     await click(
       ".ai-external-agent-setup__actions button.btn-primary:not([disabled])"
@@ -105,7 +224,7 @@ module("Integration | Component | AiExternalAgentSetup", function (hooks) {
     assert
       .dom(".ai-external-agent-setup__list")
       .includesText(
-        "The linked account must be an active interactive bot without staff permissions.",
+        i18n("discourse_ai.ai_agent.external.bot_unavailable"),
         "explains why the account is unavailable"
       );
     assert
@@ -135,7 +254,6 @@ module("Integration | Component | AiExternalAgentSetup", function (hooks) {
           @agent={{agent}}
           @feature={{FEATURE}}
           @groups={{GROUPS}}
-          @showRefreshNote={{true}}
         />
       </template>
     );
@@ -145,10 +263,6 @@ module("Integration | Component | AiExternalAgentSetup", function (hooks) {
     checklist.includesText(
       "API key last used",
       "shows when the key was last used"
-    );
-    checklist.includesText(
-      "Refresh this page",
-      "explains how to see the sidebar link after enabling"
     );
     checklist.includesText("Last post", "shows when the bot posted");
     assert

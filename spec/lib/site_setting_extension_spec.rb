@@ -941,6 +941,31 @@ RSpec.describe SiteSettingExtension do
     ensure
       DiscoursePluginRegistry.unregister_modifier(plugin, :site_setting_result, &modifier)
     end
+
+    it "lists only search metadata for visible settings in basic mode" do
+      plugin = Plugin::Instance.new
+      modifier = ->(setting) { setting.merge(disabled: true) }
+      plugin.register_modifier(:site_setting_result, &modifier)
+
+      expect(
+        settings.all_settings(
+          basic_attributes: true,
+          include_locale_setting: false,
+          filter_names: %w[other_setting superman_identity],
+        ),
+      ).to contain_exactly(
+        {
+          setting: :other_setting,
+          humanized_name: "Other setting",
+          description: "",
+          keywords: [],
+          category: :uncategorized,
+          primary_area: nil,
+        },
+      )
+    ensure
+      DiscoursePluginRegistry.unregister_modifier(plugin, :site_setting_result, &modifier)
+    end
   end
 
   describe "global override" do
@@ -1057,6 +1082,17 @@ RSpec.describe SiteSettingExtension do
       secret_setting = settings.all_settings.find { |s| s[:setting] == :superman_identity }
       expect(secret_setting).to be_present
       expect(secret_setting[:secret]).to eq(true)
+    end
+
+    it "redacts the value when secret values are not included" do
+      secret_setting =
+        settings
+          .all_settings(include_secret_values: false)
+          .find { |s| s[:setting] == :superman_identity }
+
+      expect(secret_setting[:secret]).to eq(true)
+      expect(secret_setting[:value]).to be_nil
+      expect(secret_setting[:default]).to be_nil
     end
   end
 

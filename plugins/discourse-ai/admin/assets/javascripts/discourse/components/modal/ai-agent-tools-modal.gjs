@@ -3,6 +3,7 @@ import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { schedule } from "@ember/runloop";
+import { modifier } from "ember-modifier";
 import Form from "discourse/components/form";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { deepEqual } from "discourse/lib/object";
@@ -10,6 +11,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
 import dUniqueId from "discourse/ui-kit/helpers/d-unique-id";
 import { i18n } from "discourse-i18n";
 import AiAgentToolOptions from "discourse/plugins/discourse-ai/discourse/components/ai-agent-tool-options";
@@ -20,8 +22,8 @@ function normalize(value) {
 }
 
 function matchesTool(tool, query) {
-  return [tool.name, tool.help].some((value) =>
-    normalize(value).includes(query)
+  return [tool.name, tool.help, tool.mcpName, tool.mcpServer?.name].some(
+    (value) => normalize(value).includes(query)
   );
 }
 
@@ -32,6 +34,35 @@ function nameRank(tool, query) {
   }
   return name.startsWith(query) ? 1 : 2;
 }
+
+const setIndeterminate = modifier((element, [indeterminate]) => {
+  element.indeterminate = indeterminate;
+});
+
+const ToolDescription = <template>
+  {{#if @tool.help}}
+    {{#if (and @tool.mcpServer (gt @tool.help.length 200))}}
+      <details class="ai-agent-tools-modal__description">
+        <summary
+          aria-label={{i18n
+            "discourse_ai.ai_agent.tools_modal.tool_description"
+            name=@tool.name
+          }}
+        >
+          <span class="ai-agent-tools-modal__description-preview">
+            {{@tool.help}}
+          </span>
+          <span class="ai-agent-tools-modal__description-label">
+            {{i18n "discourse_ai.ai_agent.tools_modal.description"}}
+          </span>
+        </summary>
+        <p>{{@tool.help}}</p>
+      </details>
+    {{else}}
+      <p>{{@tool.help}}</p>
+    {{/if}}
+  {{/if}}
+</template>;
 
 const ConfigureToolButton = <template>
   <DButton
@@ -106,35 +137,80 @@ export default class AiAgentToolsModal extends Component {
   }
 
   @cached
-  get matchingTools() {
-    const query = normalize(this.query);
-    const tools = this.args.model.tools.filter(
-      (tool) =>
-        (!this.selectedOnly || this.selectedIds.has(tool.id)) &&
-        (!query || matchesTool(tool, query))
+  get assignmentOnlyIds() {
+    return new Set(
+      this.args.model.tools
+        .filter((tool) => tool.assignmentOnly)
+        .map((tool) => tool.id)
     );
-    if (query) {
-      tools.sort(
-        (first, second) => nameRank(first, query) - nameRank(second, query)
-      );
-    }
-    return tools;
+  }
+
+  get selectionCount() {
+    return this.selection.filter((id) => !this.assignmentOnlyIds.has(id))
+      .length;
+  }
+
+  get catalogToolCount() {
+    return this.args.model.tools.length - this.assignmentOnlyIds.size;
+  }
+
+  @cached
+  get toolsForView() {
+    return this.selectedOnly
+      ? this.args.model.tools.filter((tool) => this.selectedIds.has(tool.id))
+      : this.args.model.tools;
   }
 
   @cached
   get groups() {
-    return groupAgentTools(this.matchingTools);
+    return groupAgentTools(this.toolsForView);
+  }
+
+  @cached
+  get catalogSections() {
+    const mcpGroups = this.groups.filter((group) => group.mcpServer);
+    const localGroups = this.groups.filter((group) => !group.mcpServer);
+
+    return [
+      {
+        id: "mcp",
+        label: i18n("discourse_ai.ai_agent.mcp_servers"),
+        groups: mcpGroups,
+      },
+      {
+        id: "local",
+        label: mcpGroups.length
+          ? i18n("discourse_ai.ai_agent.tools_modal.groups")
+          : null,
+        groups: localGroups,
+      },
+    ].filter((section) => section.groups.length);
   }
 
   get activeToolGroup() {
     return this.groups.find(({ id }) => id === this.activeGroup);
   }
 
+  @cached
+  get visibleTools() {
+    const tools = this.activeToolGroup?.tools ?? this.toolsForView;
+    const query = normalize(this.query);
+
+    return query
+      ? tools
+          .filter((tool) => matchesTool(tool, query))
+          .sort(
+            (first, second) => nameRank(first, query) - nameRank(second, query)
+          )
+      : tools;
+  }
+
   get selectedRows() {
-    const groupFilter = this.activeToolGroup;
-    const groups = groupFilter ? [groupFilter] : this.groups;
-    const rows = groups.flatMap((group) =>
-      group.tools.map((tool) => ({ id: tool.id, group: group.name, tool }))
+    const visibleIds = new Set(this.visibleTools.map((tool) => tool.id));
+    const rows = this.groups.flatMap((group) =>
+      group.tools
+        .filter((tool) => visibleIds.has(tool.id))
+        .map((tool) => ({ id: tool.id, group: group.name, tool }))
     );
     const query = normalize(this.query);
     return query
@@ -145,6 +221,26 @@ export default class AiAgentToolsModal extends Component {
       : rows;
   }
 
+  get searchLabel() {
+    return this.activeToolGroup
+      ? i18n("discourse_ai.ai_agent.tools_modal.search_group", {
+          name: this.activeToolGroup.name,
+        })
+      : i18n("discourse_ai.ai_agent.tools_modal.search");
+  }
+
+  get checkedVisibleCount() {
+    return this.countSelected(this.visibleTools);
+  }
+
+  get allVisibleChecked() {
+    return this.checkedVisibleCount === this.visibleTools.length;
+  }
+
+  get someVisibleChecked() {
+    return this.checkedVisibleCount > 0 && !this.allVisibleChecked;
+  }
+
   get showGroupPicker() {
     return this.groups.length > 1 || this.activeGroup;
   }
@@ -152,8 +248,15 @@ export default class AiAgentToolsModal extends Component {
   get draftChanges() {
     const { selection, data } = this.args.model;
     const previous = new Set(selection);
-    const added = this.selection.filter((id) => !previous.has(id)).length;
-    const removed = selection.filter((id) => !this.selectedIds.has(id)).length;
+    const added = this.selection.filter(
+      (id) => !previous.has(id) && !this.assignmentOnlyIds.has(id)
+    ).length;
+    const removed = selection.filter(
+      (id) => !this.selectedIds.has(id) && !this.assignmentOnlyIds.has(id)
+    ).length;
+    const assignmentChanged = [...this.assignmentOnlyIds].some(
+      (id) => previous.has(id) !== this.selectedIds.has(id)
+    );
     const options = this.formApi?.get("toolOptions") ?? data.toolOptions;
     const configured = this.selection.filter(
       (id) => !deepEqual(options[id], data.toolOptions[id])
@@ -172,6 +275,8 @@ export default class AiAgentToolsModal extends Component {
         i18n("discourse_ai.ai_agent.tools_modal.added", { count: added }),
       removed &&
         i18n("discourse_ai.ai_agent.tools_modal.removed", { count: removed }),
+      assignmentChanged &&
+        i18n("discourse_ai.ai_agent.tools_modal.mcp_assignment_changed"),
       configured &&
         i18n("discourse_ai.ai_agent.tools_modal.configured_count", {
           count: configured,
@@ -221,13 +326,18 @@ export default class AiAgentToolsModal extends Component {
   }
 
   @action
+  countSelected(tools) {
+    return tools.filter((tool) => this.selectedIds.has(tool.id)).length;
+  }
+
+  @action
   filterTools(event) {
     if (this.selectedOnly) {
       this.selectedQuery = event.target.value;
     } else {
       this.catalogQuery = event.target.value;
     }
-    this.chooseGroup(null);
+    this.chooseGroup(this.activeGroup);
   }
 
   @action
@@ -256,20 +366,15 @@ export default class AiAgentToolsModal extends Component {
 
   @action
   toggleTool(id, event) {
-    if (event.target.checked) {
-      this.draftSelection = [...this.selection, id];
-    } else {
-      this.draftSelection = this.selection.filter(
-        (selectedId) => selectedId !== id
-      );
+    this.#toggleTools([id], event.target.checked);
+  }
 
-      if (this.forcedIds.has(id)) {
-        this.formApi.set(
-          "forcedTools",
-          [...this.forcedIds].filter((forcedId) => forcedId !== id)
-        );
-      }
-    }
+  @action
+  toggleVisibleTools(event) {
+    this.#toggleTools(
+      this.visibleTools.map((tool) => tool.id),
+      event.target.checked
+    );
   }
 
   @action
@@ -336,6 +441,25 @@ export default class AiAgentToolsModal extends Component {
     this.args.closeModal();
   }
 
+  #toggleTools(ids, checked) {
+    const selection = new Set(this.selection);
+    for (const id of ids) {
+      if (checked) {
+        selection.add(id);
+      } else {
+        selection.delete(id);
+      }
+    }
+    this.draftSelection = [...selection];
+
+    if (!checked && ids.some((id) => this.forcedIds.has(id))) {
+      this.formApi.set(
+        "forcedTools",
+        [...this.forcedIds].filter((id) => selection.has(id))
+      );
+    }
+  }
+
   #focusSearch() {
     this.#formElement
       .closest(".ai-agent-tools-modal")
@@ -368,19 +492,15 @@ export default class AiAgentToolsModal extends Component {
                 @action={{fn this.showView "selected"}}
                 @translatedLabel={{i18n
                   "discourse_ai.ai_agent.tools_modal.selected"
-                  count=this.selection.length
+                  count=this.selectionCount
                 }}
               />
             </div>
             <div class="ai-agent-tools-modal__filters">
               <label class="ai-agent-tools-modal__search">
-                <span class="sr-only">{{i18n
-                    "discourse_ai.ai_agent.tools_modal.search"
-                  }}</span>
+                <span class="sr-only">{{this.searchLabel}}</span>
                 <input
-                  placeholder={{i18n
-                    "discourse_ai.ai_agent.tools_modal.search"
-                  }}
+                  placeholder={{this.searchLabel}}
                   type="search"
                   value={{this.query}}
                   {{on "input" this.filterTools}}
@@ -468,28 +588,80 @@ export default class AiAgentToolsModal extends Component {
                       }}</span>
                     <span
                       class="ai-agent-tools-modal__count"
-                    >{{this.matchingTools.length}}</span>
+                    >{{this.catalogToolCount}}</span>
                   </DButton>
-                  {{#each this.groups key="id" as |group|}}
-                    <DButton
-                      aria-current={{if
-                        (eq group.id this.activeGroup)
-                        "true"
-                        "false"
-                      }}
-                      class="btn-transparent ai-agent-tools-modal__group-button"
-                      @action={{fn this.chooseGroup group.id}}
-                      @translatedAriaLabel={{i18n
-                        "discourse_ai.ai_agent.tools_modal.group_count"
-                        name=group.name
-                        count=group.tools.length
-                      }}
-                    >
-                      <span>{{group.name}}</span>
-                      <span
-                        class="ai-agent-tools-modal__count"
-                      >{{group.tools.length}}</span>
-                    </DButton>
+                  {{#each this.catalogSections key="id" as |section|}}
+                    <div class="ai-agent-tools-modal__group-section">
+                      {{#if section.label}}
+                        <div class="ai-agent-tools-modal__group-heading">
+                          <span>
+                            {{#if (eq section.id "mcp")}}
+                              {{dIcon "plug"}}
+                            {{/if}}
+                            {{section.label}}
+                          </span>
+                          {{#if (eq section.id "mcp")}}
+                            <span
+                              class="ai-agent-tools-modal__group-count-label"
+                            >
+                              {{i18n
+                                "discourse_ai.ai_agent.tools_modal.selected_count_label"
+                              }}
+                            </span>
+                          {{/if}}
+                        </div>
+                      {{/if}}
+                      {{#each section.groups key="id" as |group|}}
+                        <DButton
+                          aria-current={{if
+                            (eq group.id this.activeGroup)
+                            "true"
+                            "false"
+                          }}
+                          class="btn-transparent ai-agent-tools-modal__group-button"
+                          data-tool-group={{group.id}}
+                          @action={{fn this.chooseGroup group.id}}
+                          @translatedAriaLabel={{unless
+                            group.assignmentOnly
+                            (if
+                              group.mcpServer
+                              (i18n
+                                "discourse_ai.ai_agent.tools_modal.mcp_group_count"
+                                name=group.name
+                                count=(this.countSelected group.tools)
+                                total=group.tools.length
+                              )
+                              (i18n
+                                "discourse_ai.ai_agent.tools_modal.group_count"
+                                name=group.name
+                                count=group.tools.length
+                              )
+                            )
+                          }}
+                        >
+                          <span>{{group.name}}</span>
+                          <span class="ai-agent-tools-modal__count">
+                            {{#if group.assignmentOnly}}
+                              {{i18n
+                                (if
+                                  (this.countSelected group.tools)
+                                  "discourse_ai.ai_agent.tools_modal.mcp_server_assigned"
+                                  "discourse_ai.ai_agent.tools_modal.mcp_server_unassigned"
+                                )
+                              }}
+                            {{else if group.mcpServer}}
+                              {{i18n
+                                "discourse_ai.ai_agent.tools_modal.mcp_group_ratio"
+                                count=(this.countSelected group.tools)
+                                total=group.tools.length
+                              }}
+                            {{else}}
+                              {{group.tools.length}}
+                            {{/if}}
+                          </span>
+                        </DButton>
+                      {{/each}}
+                    </div>
                   {{/each}}
                 </nav>
                 <DNativeSelect
@@ -502,16 +674,28 @@ export default class AiAgentToolsModal extends Component {
                   @value={{this.activeGroup}}
                   as |select|
                 >
-                  {{#each this.groups key="id" as |group|}}
-                    <select.Option
-                      @value={{group.id}}
-                    >{{group.name}}</select.Option>
+                  {{#each this.catalogSections key="id" as |section|}}
+                    {{#if section.label}}
+                      <optgroup label={{section.label}}>
+                        {{#each section.groups key="id" as |group|}}
+                          <select.Option
+                            @value={{group.id}}
+                          >{{group.name}}</select.Option>
+                        {{/each}}
+                      </optgroup>
+                    {{else}}
+                      {{#each section.groups key="id" as |group|}}
+                        <select.Option
+                          @value={{group.id}}
+                        >{{group.name}}</select.Option>
+                      {{/each}}
+                    {{/if}}
                   {{/each}}
                 </DNativeSelect>
               {{/unless}}
 
               <div class="ai-agent-tools-modal__results">
-                {{#if this.matchingTools.length}}
+                {{#if this.visibleTools.length}}
                   {{#if this.selectedOnly}}
                     <table class="d-table ai-agent-tools-modal__selected-table">
                       <thead class="d-table__header">
@@ -563,9 +747,7 @@ export default class AiAgentToolsModal extends Component {
                               <span
                                 class="d-table__overview-name"
                               >{{row.tool.name}}</span>
-                              {{#if row.tool.help}}
-                                <p>{{row.tool.help}}</p>
-                              {{/if}}
+                              <ToolDescription @tool={{row.tool}} />
                               {{#if (this.isConfigured row.tool)}}
                                 <div class="ai-agent-tools-modal__tool-status">
                                   <span>{{i18n
@@ -622,17 +804,75 @@ export default class AiAgentToolsModal extends Component {
                     </table>
                   {{else}}
                     <section>
-                      <h3 class="ai-agent-tools-modal__results-heading">
-                        {{or
-                          this.activeToolGroup.name
-                          (i18n "discourse_ai.ai_agent.tools_modal.all_groups")
+                      <div class="ai-agent-tools-modal__results-header">
+                        <div>
+                          <h3 class="ai-agent-tools-modal__results-heading">
+                            {{or
+                              this.activeToolGroup.name
+                              (i18n
+                                "discourse_ai.ai_agent.tools_modal.all_groups"
+                              )
+                            }}
+                          </h3>
+                          {{#if
+                            (or
+                              this.activeToolGroup.mcpServer.last_health_status
+                              (eq
+                                this.activeToolGroup.mcpServer.available_for_agent
+                                false
+                              )
+                            )
+                          }}
+                            <span class="ai-agent-tools-modal__tool-source">
+                              {{i18n
+                                (if
+                                  (and
+                                    (not
+                                      (eq
+                                        this.activeToolGroup.mcpServer.available_for_agent
+                                        false
+                                      )
+                                    )
+                                    (eq
+                                      this.activeToolGroup.mcpServer.last_health_status
+                                      "healthy"
+                                    )
+                                  )
+                                  "discourse_ai.mcp_servers.healthy"
+                                  "discourse_ai.mcp_servers.unhealthy"
+                                )
+                              }}
+                            </span>
+                          {{/if}}
+                        </div>
+                        {{#if
+                          (and
+                            this.activeToolGroup
+                            (not this.activeToolGroup.assignmentOnly)
+                          )
                         }}
-                      </h3>
-                      {{#each
-                        (or this.activeToolGroup.tools this.matchingTools)
-                        key="id"
-                        as |tool|
-                      }}
+                          <label
+                            class="ai-agent-tools-modal__checkbox ai-agent-tools-modal__group-checkbox"
+                          >
+                            <input
+                              checked={{this.allVisibleChecked}}
+                              disabled={{@model.selectionDisabled}}
+                              type="checkbox"
+                              {{setIndeterminate this.someVisibleChecked}}
+                              {{on "change" this.toggleVisibleTools}}
+                            />
+                            {{i18n
+                              (if
+                                this.query
+                                "discourse_ai.ai_agent.tools_modal.check_all_matching"
+                                "discourse_ai.ai_agent.tools_modal.check_all"
+                              )
+                              count=this.visibleTools.length
+                            }}
+                          </label>
+                        {{/if}}
+                      </div>
+                      {{#each this.visibleTools key="id" as |tool|}}
                         <div class="ai-agent-tools-modal__tool">
                           <div class="ai-agent-tools-modal__tool-info">
                             <label class="ai-agent-tools-modal__tool-name">
@@ -645,10 +885,15 @@ export default class AiAgentToolsModal extends Component {
                               />
                               {{tool.name}}
                             </label>
-                            {{#if tool.help}}
-                              <p>{{tool.help}}</p>
-                            {{/if}}
+                            <ToolDescription @tool={{tool}} />
                           </div>
+                          {{#if
+                            (and tool.mcpServer (not this.activeToolGroup))
+                          }}
+                            <span class="ai-agent-tools-modal__tool-source">
+                              {{tool.mcpServer.name}}
+                            </span>
+                          {{/if}}
                           {{#if (and tool.options (this.isSelected tool.id))}}
                             <ConfigureToolButton
                               @onConfigure={{this.configureTool}}
@@ -717,10 +962,10 @@ export default class AiAgentToolsModal extends Component {
         <span aria-live="polite" class="ai-agent-tools-modal__selection-count">
           {{#if this.draftChanges}}
             {{this.draftChanges}}
-          {{else if this.selection.length}}
+          {{else if this.selectionCount}}
             {{i18n
               "discourse_ai.ai_agent.tool_summary.count"
-              count=this.selection.length
+              count=this.selectionCount
             }}
           {{else}}
             {{i18n "discourse_ai.ai_agent.tool_summary.empty"}}

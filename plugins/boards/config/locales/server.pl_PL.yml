@@ -30,6 +30,8 @@ pl_PL:
         acl_update_failed: "Nie udało się zaktualizować uprawnień tablicy."
         acl_create_failed: "Nie udało się utworzyć uprawnień do tablicy."
     errors:
+      too_many_acl: "Jednorazowo możesz ustawić maksymalnie %{max} uprawnień do tablicy."
+      too_many_owner_user_ids: "Można skonfigurować do %{max} właścicieli tablicy na raz."
       slug_unavailable: "Ten skrót adresu URL jest już używany. Wybierz inny skrót adresu URL."
       board_not_found: "Nie znaleziono tablicy"
       board_read_forbidden: "Nie masz uprawnień do przeglądania tej tablicy"
@@ -53,6 +55,9 @@ pl_PL:
       topic_already_in_column: "Ten temat ma już kartę w tej kolumnie."
       invalid_assignee: "Nie można znaleźć użytkownika lub grupy o nazwie „%{name}”."
       topic_does_not_match_constraints: "Ten temat nie jest zgodny z ograniczeniami kategorii i tagów forum."
+      column_tags_not_applied: "Nie można zastosować tagów kolumny do tego tematu."
+      column_assignment_not_applied: "Nie można zastosować przypisania kolumny do tego tematu."
+      topic_outside_column_retention_limit: "Kolumna docelowa zawiera tylko ostatnio aktywne tematy, a ten temat nie mieści się w tym limicie."
       unknown_tag_name: "Nieznana nazwa tagu: '%{tag_name}'"
       unknown_tag_names: "Nieznane nazwy tagów: %{tag_names}"
       cannot_assign: "Nie masz uprawnień do przypisania."

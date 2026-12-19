@@ -46,6 +46,7 @@ id:
       date_only: "%B %-d, %Y"
       long: "%B %-d, %Y, %l:%M%P"
       no_day: "%Y %B"
+      utc_deadline: "%H:%M:%S %Y-%m-%d, %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     month_names:
@@ -371,7 +372,6 @@ id:
   removed_direct_reply_full_quotes: "Secara otomatis menghapus kutipan dari seluruh post sebelumnya."
   watched_words_auto_tag: "Topik yang diberi tag secara otomatis"
   create_pm_on_existing_topic: "Maaf, Anda tidak dapat membuat PM untuk topik yang sudah ada."
-  slow_mode_enabled: "Topik ini dalam mode lambat."
   just_posted_that: "tingkat kemiripan dengan post sebelumnya sangat tinggi"
   invalid_characters: "memuat karakter yang tidak valid"
   is_invalid: "tampak tidak jelas, apakah itu sebuah kalimat yang lengkap?"
@@ -473,8 +473,6 @@ id:
       body: |
         Permintaan Anda untuk memasukkan @%{group_name} telah diterima dan Anda sekarang menjadi anggota.
   education:
-    until_posts:
-      other: "%{count} post"
     get_a_room:
       other: Anda telah membalas ke @%{reply_username} %{count} kali, tahukah Anda bahwa Anda dapat mengirimkan pesan pribadi kepada mereka?
   activerecord:
@@ -486,6 +484,8 @@ id:
         featured_link: "Tautan Pilihan"
         category_id: "Kategori"
       post:
+        raw: "Konten"
+      post_localization:
         raw: "Konten"
       user_profile:
         bio_raw: "Tentang Saya"
@@ -582,6 +582,10 @@ id:
           attributes:
             linkable_type:
               invalid: "tidak valid"
+        api_key:
+          attributes:
+            expires_at:
+              in_the_past: "harus di masa depan."
       <<: *errors
   uncategorized_category_name: "Tidak dikategorikan"
   general_category_name: "Umum"
@@ -597,8 +601,6 @@ id:
     invalid_date: "Format tanggal tidak valid, gunakan YYYY-MM-DD"
   category:
     topic_prefix: "Tentang kategori %{category}"
-    replace_paragraph: "(Ganti paragraf pertama ini dengan deskripsi singkat tentang kategori baru Anda. Panduan ini akan muncul di area pemilihan kategori, jadi cobalah membuatnya di bawah 200 karakter.)"
-    post_template: "%{replace_paragraph}\n\nGunakan paragraf berikut untuk deskripsi yang lebih panjang, atau untuk menetapkan pedoman atau aturan kategori:\n\n- Mengapa orang harus menggunakan kategori ini? Untuk apa ini?\n\n- Bagaimana tepatnya ini berbeda dari kategori lain yang sudah kita miliki?\n\n- Topik apa yang harus ada dalam kategori ini secara umum?\n\n- Apakah kita membutuhkan kategori ini? Bisakah kita menggabungkan dengan kategori lain, atau subkategori?\n"
     errors:
       not_found: "Kategori tidak ditemukan!"
       uncategorized_parent: "Tidak dikategorikan tidak boleh memiliki kategori induk"
@@ -855,32 +857,16 @@ id:
     title: "Preferensi email diperbarui!"
     description: "Preferensi email untuk <b>%{email}</b> telah diperbarui. Untuk mengubah pengaturan email Anda <a href='%{url}'>kunjungi preferensi pengguna Anda</a>."
     topic_description: "Untuk berlangganan ulang %{link}, gunakan kontrol notifikasi di bagian bawah atau kanan topik."
-    private_topic_description: "Untuk berlangganan kembali, gunakan kontrol notifikasi di bagian bawah atau kanan topik."
   uploads:
     marked_insecure_from_theme_component_reason: "upload digunakan dalam komponen tema"
   unsubscribe:
     unsubscribe: "Berhenti berlangganan"
-    stop_watching_topic: "Berhenti mengikuti topik ini, %{link}"
-    mute_topic: "Nonaktifkan semua notifikasi untuk topik ini, %{link}"
     unwatch_category: "Berhenti mengikuti semua topik di %{category}"
-    mailing_list_mode: "Nonaktifkan mode milis"
     all: "Jangan kirimi saya email apa pun dari %{sitename}"
     different_user_description: "Anda saat ini masuk sebagai pengguna yang berbeda dari yang kami kirimi email. Keluar, atau masuk ke mode anonim, dan coba lagi."
     not_found_description: "Maaf, kami tidak dapat menemukan langganan tersebut. Mungkin tautan di email Anda terlalu lama dan telah kedaluwarsa?"
     user_not_found_description: "Maaf, kami tidak dapat menemukan pengguna untuk langganan ini. Anda mungkin mencoba berhenti berlangganan akun yang sudah tidak ada lagi."
     log_out: "Keluar"
-    submit: "Simpan preferensi"
-    digest_frequency:
-      title: "Anda menerima email ringkasan %{frequency}"
-      never_title: "Anda tidak menerima email ringkasan"
-      select_title: "Atur frekuensi email ringkasan ke:"
-      never: "tidak pernah"
-      every_30_minutes: "setiap 30 menit"
-      every_hour: "per jam"
-      daily: "harian"
-      weekly: "mingguan"
-      every_month: "setiap bulan"
-      every_six_months: "setiap enam bulan"
   user_api_key:
     authorize: "Izinkan"
     deny: "Batal"
@@ -1358,6 +1344,17 @@ id:
       blank: "tidak boleh kosong."
       not_allowed: "tidak diijinkan dari penyedia layanan email ini. Silahkan gunakan alamat email yang lain."
       blocked: "tidak diperbolehkan."
+  bot_roles:
+    timeframes:
+      forever: "selamanya"
+    confirm:
+      grant: "Berikan Akses Admin"
+      cancel: "Batal"
+    audit:
+      active: "aktif"
+  flag_reasons:
+    removal:
+      chat_message: "pesan obrolan"
   system_messages:
     queued_by_staff:
       title: "Pesan Membutuhkan Persetujuan"

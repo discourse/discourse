@@ -10,6 +10,7 @@ describe TopicLocalizationCreator do
 
   before do
     SiteSetting.content_localization_enabled = true
+    SiteSetting.content_localization_supported_locales = "ja"
     SiteSetting.content_localization_allowed_groups = group.id.to_s
     group.add(user)
   end
@@ -26,11 +27,44 @@ describe TopicLocalizationCreator do
     )
   end
 
+  it "rejects a locale in the topic's own language" do
+    topic.update!(locale: "ja_JP")
+
+    expect { described_class.create(topic:, locale:, title:, user:) }.to raise_error(
+      Discourse::InvalidParameters,
+    )
+    expect(TopicLocalization.where(topic:)).to be_empty
+  end
+
   it "raises permission error if user not in allowed groups" do
     group.remove(user)
     expect { described_class.create(topic:, locale:, title:, user:) }.to raise_error(
       Discourse::InvalidAccess,
     )
+  end
+
+  it "rejects a title longer than max_topic_title_length" do
+    expect {
+      described_class.create(
+        topic:,
+        locale:,
+        title: "a" * (SiteSetting.max_topic_title_length + 1),
+        user:,
+      )
+    }.to raise_error(Discourse::InvalidParameters)
+
+    expect(TopicLocalization.where(topic:).count).to eq(0)
+  end
+
+  it "accepts a title of exactly max_topic_title_length" do
+    expect {
+      described_class.create(
+        topic:,
+        locale:,
+        title: "a" * SiteSetting.max_topic_title_length,
+        user:,
+      )
+    }.to change { TopicLocalization.where(topic:).count }.by(1)
   end
 
   context "with author localization" do

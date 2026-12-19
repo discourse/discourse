@@ -18,6 +18,12 @@ If a task requires a change to the framework, check the **JSON:API Kit** section
 - Use `pnpm` for JavaScript, `bundle` for Ruby
 - Use helpers in bin over bundle exec (bin/rspec, bin/rake, bin/lint)
 
+### Plugins
+- In development, a code reload replaces core classes, so a change a plugin makes to one only at boot is lost on the first reload
+- Change core classes through the `Plugin::Instance` APIs (`lib/plugin/instance.rb`), which apply the change again after a reload
+- When no API fits, wrap the change in `reloadable_patch { ... }` (`plugin.reloadable_patch` outside `plugin.rb`) rather than calling the core class directly (`Post.prepend`, `TopicView.on_preload`, `TopicQuery.add_custom_filter`)
+- `require_relative` runs a file once: a file that registers something on a reloadable class has to be loaded again inside `reloadable_patch`
+
 ### JavaScript and UI
 - No empty backing classes for template-only components unless requested
 - Build UI from the ui-kit primitives (`frontend/discourse/app/ui-kit`: `d-*` components, `helpers/`, `modifiers/`) rather than hand-rolling controls, layout, or behaviour; new shared, domain-free primitives go there. See ./docs/developer-guides/docs/03-code-internals/02-ui-kit.md
@@ -98,7 +104,7 @@ use `bin/lint --fix --recent` only when appropriate.
 - Auth: Guardian classes (`lib/guardian.rb`), POST/PUT/DELETE for state changes, CSRF tokens, `protect_from_forgery`
 - Input: validate client+server, strong parameters, length limits, don't trust client-only validation
 - Authorization: Guardian classes, route+action permissions, scope limiting, `can_see?`/`can_edit?` patterns. Use user.guardian shorthand not Guardian.new(user)
-- TLS: never disable certificate or hostname verification. Pass TLS and timeout options to `Net::HTTP.start(...)`, not inside its block: settings assigned there only apply to reconnections. Send outbound requests to user-supplied or third-party URLs through `FinalDestination::HTTP`, which raises on weakened modes; the only opt-out is `ssl: { verify: false }` on a Faraday connection using `FinalDestination::FaradayAdapter`, for admin-configured endpoints
+- TLS: never disable certificate or hostname verification.
 - SSRF: `FinalDestination::HTTP` only filters IPs at connect time. Also validate every URL it connects to, including each redirect hop, with `FinalDestination.new(url).validate_uri`, or let `FinalDestination#resolve`/`#get` follow redirects
 
 ## Knowledge Sharing

@@ -5,6 +5,32 @@ module DiscourseAi
     module Strategies
       class ChatMessages < Base
         MAX_MESSAGES = 500
+        DAILY_MESSAGE_THRESHOLD = 50
+
+        # No point showing the summarize button for a few or zero messages,
+        # but if there are > 1 days of messages then we can show it.
+        def self.eligible?(channel, today:)
+          messages = summarizable_messages(channel)
+          # A range keeps the channel ID in the sort order so the global
+          # created_at index can't satisfy it.
+          oldest =
+            messages
+              .unscope(where: :chat_channel_id)
+              .where("chat_messages.chat_channel_id BETWEEN :id AND :id", id: channel.id)
+              .order(:chat_channel_id, :created_at)
+              .pick(:created_at)
+          return false unless oldest
+
+          messages.where("chat_messages.created_at > ?", oldest + 24.hours).exists? ||
+            messages
+              .where(created_at: today...(today + 1.day))
+              .offset(DAILY_MESSAGE_THRESHOLD)
+              .exists?
+        end
+
+        def self.summarizable_messages(channel)
+          channel.chat_messages.excluding_deleted_threads.joins(:user).where.not(message: "")
+        end
 
         def type
           AiSummary.summary_types[:complete]
@@ -27,13 +53,7 @@ module DiscourseAi
         def targets_data
           return @targets_data if defined?(@targets_data)
 
-          relation =
-            target
-              .chat_messages
-              .excluding_deleted_threads
-              .joins(:user)
-              .left_joins(:thread)
-              .where("chat_messages.message <> ''")
+          relation = self.class.summarizable_messages(target).left_joins(:thread)
 
           if after_message_id.present?
             relation = relation.where("chat_messages.id > ?", after_message_id).order(id: :desc)

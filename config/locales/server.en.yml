@@ -104,6 +104,7 @@ en:
       moderation_operation_failed: "The moderation action could not be verified. Read the user's current state before retrying."
       moderation_user_not_found: "User not found. Use an exact existing username."
       post_not_found: "Post not found"
+      secure_upload_not_supported: "Secure uploads can't be read through MCP"
       post_not_created: "The post could not be created"
       user_directory_disabled: "The user directory is disabled"
       filter_only_for_filtered_view: "Filter is only supported by the filtered view"
@@ -329,6 +330,7 @@ en:
       # Format directives: https://ruby-doc.org/core/strftime_formatting_rdoc.html
       no_day: "%B %Y"
       # Format directives: https://ruby-doc.org/core/strftime_formatting_rdoc.html
+      utc_deadline: "%Y-%m-%d %H:%M:%S %Z"
       calendar_ics: "%Y%m%dT%H%M%SZ"
   date:
     # Do not remove the brackets and commas and do not translate the first month name. It should be "null".
@@ -925,7 +927,16 @@ en:
   removed_direct_reply_full_quotes: "Automatically removed quote of whole previous post."
   watched_words_auto_tag: "Automatically tagged topic"
   create_pm_on_existing_topic: "Sorry, you can't create a PM on an existing topic."
-  slow_mode_enabled: "This topic is in slow mode."
+  slow_mode_enabled: "This topic is in slow mode. You can post again in %{time}."
+  slow_mode:
+    invalid_groups: "One or more selected groups could not be found."
+    staff_only_groups: "Slow mode on this topic is limited to groups you can't see. Ask an admin to change it."
+    restricted_groups: "Only members of %{groups} can reply while slow mode is on."
+    restricted_certain_groups: "Only certain groups can reply while slow mode is on."
+    groups_list:
+      words_connector: ", "
+      two_words_connector: " or "
+      last_word_connector: ", or "
 
   just_posted_that: "is too similar to what you recently posted"
   invalid_characters: "contains invalid characters"
@@ -1080,24 +1091,6 @@ en:
         Your request to enter @%{group_name} has been accepted and you are now a member.
 
   education:
-    until_posts:
-      one: "%{count} post"
-      other: "%{count} posts"
-
-    "new-topic": |
-      Thanks for contributing to %{site_name}!
-
-      Before you post, please select a category or tag to group this topic with related discussions so that it's easy for others to find it.
-
-      For more tips and advice on participating in our community, [check out our community guidelines](%{base_path}/guidelines).
-
-    "new-reply": |
-      Thanks for contributing to %{site_name}!
-
-      Remember, we're all real people. Please be kind to your fellow community members.
-
-      For more tips and advice on participating in our community, [check out our community guidelines](%{base_path}/guidelines).
-
     dominating_topic: You've posted a lot in this topic! Consider giving others an opportunity to participate, too.
 
     get_a_room:
@@ -1119,6 +1112,8 @@ en:
         category_id: "Category"
       post:
         raw: "Body"
+      post_localization:
+        raw: "Body"
       user_profile:
         bio_raw: "About Me"
       user:
@@ -1126,6 +1121,8 @@ en:
         password: "Password"
       user_password:
         password: "Password"
+      api_key:
+        allowed_ips: "Allowed IPs"
     errors:
       <<: *errors
       models:
@@ -1143,8 +1140,10 @@ en:
               unable_to_update: "There was an error updating that topic."
               unable_to_tag: "There was an error tagging the topic."
               unable_to_unlist: "Sorry, you cannot create an unlisted topic."
+              featured_links_disabled: "Featured links are disabled on this site."
             featured_link:
               invalid: "is invalid. URL should include http:// or https://."
+              not_allowed: "is not allowed in this category."
         user:
           attributes:
             password:
@@ -1223,6 +1222,11 @@ en:
             base:
               too_many_sidebar_urls: "Maximum %{limit} records are allowed. Got %{count} records instead."
         api_key:
+          attributes:
+            allowed_ips:
+              too_many: "can contain at most %{count} entries."
+            expires_at:
+              in_the_past: "must be in the future."
           base:
             at_least_one_granular_scope: "at least one must be selected"
             read_only_scope: "must be the global read scope"
@@ -1263,8 +1267,8 @@ en:
 
   category:
     topic_prefix: "About the %{category} category"
-    replace_paragraph: "(Replace this first paragraph with a brief description of your new category. This guidance will appear in the category selection area, so try to keep it below 200 characters.)"
-    post_template: "%{replace_paragraph}\n\nUse the following paragraphs for a longer description, or to establish category guidelines or rules:\n\n- Why should people use this category? What is it for?\n\n- How exactly is this different than the other categories we already have?\n\n- What should topics in this category generally contain?\n\n- Do we need this category? Can we merge with another category, or subcategory?\n"
+    replace_paragraph: "Replace this text with a brief description of your category and any guidelines for how to use it. The description will appear in the category selection area."
+    post_template: "%{replace_paragraph}"
     errors:
       not_found: "Category not found!"
       self_lockout: "You are about to change category permissions in a way that will remove your own access. Are you sure you want to proceed?"
@@ -1586,6 +1590,13 @@ en:
     unhandled_error: "Unhandled error when testing email settings. %{message}"
     invalid_host: "The provided host resolves to a disallowed IP address."
     host_resolve_failed: "The provided host could not be resolved."
+    preview_sends_disabled: "Preview emails cannot be sent while email delivery is disabled for the recipient."
+    preview_empty: "There is no email content to send."
+    invalid_preview_locale: "That language is unavailable. Choose another language and refresh the preview."
+    invalid_preview_type: "That message is unavailable. Choose another message type and refresh the preview."
+    invalid_preview_theme: "That theme is unavailable. Choose another branding theme and refresh the preview."
+    invalid_preview_user: "That user is unavailable. Choose another user and refresh the preview."
+    test_email_restricted: "Test emails can only be sent to an email address associated with your account."
   webauthn:
     validation:
       invalid_type_error: "The webauthn type provided was invalid. Valid types are webauthn.get and webauthn.create."
@@ -1649,7 +1660,7 @@ en:
     title: "Email preferences updated!"
     description: "Email preferences for <b>%{email}</b> were updated. To change your email settings <a href='%{url}'>visit your user preferences</a>."
     topic_description: "To re-subscribe to %{link}, use the notification control at the bottom or right of the topic."
-    private_topic_description: "To re-subscribe, use the notification control at the bottom or right of the topic."
+    private_topic_description: "To re-subscribe, use the notification control at the bottom or right of the topic or message."
 
   uploads:
     marked_insecure_from_theme_component_reason: "upload used in theme component"
@@ -1657,28 +1668,23 @@ en:
   unsubscribe:
     title: "Unsubscribe %{email}"
     unsubscribe: "Unsubscribe"
-    stop_watching_topic: "Stop watching this topic, %{link}"
-    mute_topic: "Mute all notifications for this topic, %{link}"
+    stop_watching_topic: "Stop watching this topic: %{link}"
+    mute_topic: "Mute this topic: %{link}"
+    stop_watching_message: "Stop watching this message: %{link}"
+    mute_message: "Mute this message: %{link}"
     unwatch_category: "Stop watching all topics in %{category}"
-    mailing_list_mode: "Turn off mailing list mode"
+    unwatch_tags:
+      one: "Stop watching this tag: %{tags}"
+      other: "Stop watching these tags: %{tags}"
+    mailing_list_mode: "Don’t email me every new post (mailing list mode)"
     all: "Don’t send me any mail from %{sitename}"
+    fewer_emails: "Just want fewer emails? Change your <a href='%{url}'>email preferences</a>."
     different_user_description: "You are currently logged in as a different user than the one we emailed. Please log out, or enter anonymous mode, and try again."
     not_found_description: "Sorry, we couldn't find that subscription. It's possible the link in your email is too old and has expired?"
     user_not_found_description: "Sorry, we couldn't find a user for this subscription. You are probably attempting to unsubscribe an account that no longer exists."
     log_out: "Log out"
-    submit: "Save preferences"
-    digest_frequency:
-      title: "You are receiving summary emails %{frequency}"
-      never_title: "You are not receiving summary emails"
-      select_title: "Set summary emails frequency to:"
-
-      never: "never"
-      every_30_minutes: "every 30 minutes"
-      every_hour: "hourly"
-      daily: "daily"
-      weekly: "weekly"
-      every_month: "every month"
-      every_six_months: "every six months"
+    types:
+      digest: "Don’t send me summary emails"
 
   calendar_subscriptions:
     application_name: "Calendar Subscriptions"
@@ -2250,6 +2256,13 @@ en:
       email_sending_failures:
         one: "Email sending has failed once in the past 24 hours. Check the <a href='%{base_path}/admin/email-logs/skipped' target='_blank'>skipped email logs</a> for SMTP error details."
         other: "Email sending has failed %{count} times in the past 24 hours. Check the <a href='%{base_path}/admin/email-logs/skipped' target='_blank'>skipped email logs</a> for SMTP error details."
+      api_key_default_allowed_ips_empty:
+        one: '{{setting:api_key_default_allowed_ips}} allows no addresses. <a href="%{base_path}/admin/api/keys?uses_default=true">%{count} active API key</a> uses the default.'
+        other: '{{setting:api_key_default_allowed_ips}} allows no addresses. <a href="%{base_path}/admin/api/keys?uses_default=true">%{count} active API keys</a> use the default.'
+      api_key_default_allowed_ips_empty_hidden:
+        one: '{{setting:api_key_default_allowed_ips}} allows no addresses. %{count} hidden active API key uses the default.'
+        other: '{{setting:api_key_default_allowed_ips}} allows no addresses. %{count} hidden active API keys use the default.'
+      api_key_default_allowed_ips_empty_mixed: '{{setting:api_key_default_allowed_ips}} allows no addresses. %{count} active API keys use the default, including hidden keys. <a href="%{base_path}/admin/api/keys?uses_default=true">View visible keys</a>.'
       email_polling_errored_recently:
         one: "Email polling has generated an error in the past 24 hours. Look at <a href='%{base_path}/logs' target='_blank'>the logs</a> for more details."
         other: "Email polling has generated %{count} errors in the past 24 hours. Look at <a href='%{base_path}/logs' target='_blank'>the logs</a> for more details."
@@ -2323,7 +2336,7 @@ en:
     allow_duplicate_topic_titles: "Allow topics with identical, duplicate titles."
     allow_duplicate_topic_titles_category: "Allow topics with identical, duplicate titles if the category is different. {{setting:allow_duplicate_topic_titles}} must be disabled."
     unique_posts_mins: "How many minutes before a user can make a post with the same content again"
-    educate_until_posts: "When the user starts typing their first (n) new posts, show the pop-up new user education panel in the composer."
+    educate_until_posts: "Wait until a user has made (n) posts before showing reply nudges in the composer, such as suggesting a personal message or pointing out they've posted a lot in a topic."
     title: "The name of this site. Visible to all visitors including anonymous users. Note that changing this title may send a prompt to users of the PWA asking them to either update or uninstall the app."
     site_description: "Describe this site in one sentence. Visible to all visitors including anonymous users."
     short_site_description: "Short description in a few words. Visible to all visitors including anonymous users."
@@ -2364,7 +2377,7 @@ en:
     block_onebox_on_redirect: "Prevent oneboxing for URLs that lead to a redirecting page. This configuration stops the creation of a visual card (onebox) for any URL that redirects to a different destination, ensuring that direct, non-redirecting URLs are prioritized for oneboxing."
     allowed_inline_onebox_domains: "A list of domains that will be oneboxed in miniature form if linked without a title"
     enable_inline_onebox_on_all_domains: "Ignore {{setting:allowed_inline_onebox_domains}} site setting and allow inline onebox on all domains."
-    onebox_locale: "The locale sent to onebox providers. If left blank, the default locale will be used"
+    onebox_locale: "The locale sent to onebox providers. If not set, the default locale will be used."
     force_custom_user_agent_hosts: "Hosts for which to use the custom onebox user agent on all requests. (Especially useful for hosts that limit access by user agent)."
     max_oneboxes_per_post: "Set the maximum number of oneboxes that can be included in a single post. Oneboxes provide a preview of linked content within the post."
     facebook_app_access_token: "A token generated from your Facebook app ID and secret. Used to generate Instagram oneboxes."
@@ -2999,6 +3012,8 @@ en:
     digest_suppress_tags: "Suppress these tags from summary emails."
     disable_digest_emails: "Turns off summary emails for every user on the site. All users will stop receiving emails highlighting popular topics and other content summaries from your site."
     apply_custom_styles_to_digest: "Custom email template and css are applied to summary emails."
+    enable_email_theme_header_and_footer: "Enable theme-provided headers and footers in outgoing HTML and plain-text emails."
+    restrict_admin_email_test_sends_to_self: "When enabled, admins can send outbound test emails only to email addresses associated with their own account."
     email_accent_bg_color: "The accent color to be used as the background of some elements in HTML emails. Enter a color name ('red') or hex value ('#FF0000')."
     email_accent_fg_color: "The color of text rendered on the email bg color in HTML emails. Enter a color name ('white') or hex value ('#FFFFFF')."
     email_link_color: "The color of links in HTML emails. Enter a color name ('blue') or hex value ('#0000FF')."
@@ -3246,6 +3261,7 @@ en:
     retry_web_hook_events: "Automatically retry failed web hook events for 4 times. Time gaps between the retries are 1, 5, 25 and 125 minutes."
     revoke_api_keys_unused_days: "Number of days since an API key was last used before it is automatically revoked (0 for never)"
     revoke_api_keys_maxlife_days: "Number of days before an API key is automatically revoked (0 for never)"
+    api_key_default_allowed_ips: 'Applies to keys using the site default. Leave empty to allow only key-specific IPs. Use 0.0.0.0/0 and ::/0 to allow any IP.'
 
     allow_user_api_key_scopes: "List of scopes allowed for user API keys"
     user_api_key_allowed_groups: |
@@ -3337,7 +3353,6 @@ en:
     show_preview_for_form_templates: "Enable the preview for form templates feature"
     lazy_load_categories_groups: "Lazy load category information only for users of these groups. This improves performance on sites with many categories."
     enable_auto_grid_images: "Automatically wraps images in [grid] tags when 3 or more images are uploaded in the composer."
-    enable_new_checkbox_style: "Enable the redesigned checkbox style for FormKit checkboxes."
     enable_composer_redesign: "Enable the redesigned composer."
     enable_new_reordering_controls: "Use the shared reordering controls on list settings, admin lists, the user directory columns and sidebar links, giving each one the same drag handle, move menu and keyboard support."
     enable_main_outlet_grid_layout_change: "Place the composer inside the main layout grid so themes can position it in a grid column, and use a narrower sidebar."
@@ -3367,6 +3382,7 @@ en:
     content_localization_allow_author_localization: "Allow authors to update localizations of their own topics and posts via the post menu."
     nested_replies_enabled: "Enable the nested replies view for topics."
     nested_replies_default: "Use nested replies as the default view for all topics."
+    nested_replies_minimap_enabled: "Show a thread map beside nested replies on desktop and in a drawer on mobile. When disabled, sorting and the activity log appear above the replies."
     nested_replies_hot_sort_enabled: "Allow people to sort nested replies by a demand-driven hot score. Hot scores are calculated in the background only for topics where hot sorting is requested."
     nested_replies_hot_like_weight: "Weight assigned to each point of a post's like score when calculating nested reply hotness."
     nested_replies_hot_reply_weight: "Weight assigned to each direct reply when calculating nested reply hotness."
@@ -3391,13 +3407,9 @@ en:
     nested_replies_backfill_batch_size: "Maximum number of topics to inspect per nested reply stats backfill batch. Set to 0 to disable automatic backfill. Explicit stats preparation still processes at least one topic per batch."
     nested_replies_stats_maintenance_enabled: "Maintain nested reply statistics even while nested replies are disabled."
     nested_replies_cap_nesting_depth: "Cap reply nesting at the maximum visual depth. When enabled, replies to the deepest level are re-parented as siblings instead of children."
-    enable_new_defaults_for_trust_level_3_requirements: "We have updated the TL3 default requirements so they’re more reasonable for members of large, active communities. If you have previously overridden these settings, this upcoming change will have no effect."
-    floating_dismiss_topics_on_mobile: "Shows a floating 'Dismiss...' button on mobile for the topic list for easier access and to free up space in the top of the topic list"
     rename_faq_to_guidelines: "This change renames the FAQ page to Guidelines. The FAQ page will still be available at /faq. The {{setting:faq_url}} setting works as before."
     enable_category_hashtag_cards: "Shows a floating category card when a category hashtag is hovered if the user has permission to view that category."
     enable_composer_picker_and_rich_chat: "Let members write chat messages in the rich text editor, with an optional formatting bar, and combine the emoji and GIF pickers into one tabbed popover on the post and chat composers."
-    enable_simplified_category_creation: "Enables a simplified category creation flow with fewer options and a cleaner interface."
-    reporting_improvements: "Improvements to navigation, design, and usability for Discourse's admin reports."
     modernize_foundation_theme: "This change introduces design modifcations to the Foundation theme in Discourse."
     enable_horizon_high_context_topic_cards: "Shows richer topic cards in the Horizon theme, including topic excerpts, tags, and plugin extended information."
     granular_anonymous_and_logged_in_groups_permissions: "Makes group-based site setting permissions treat 'everyone' as 'all logged-in users', and enables the new 'anonymous_users' and 'logged_in_users' pseudogroups so admins can explicitly target anonymous visitors and authenticated users."
@@ -3407,9 +3419,10 @@ en:
     update_pending_users_reminder_default: "We are updating the default for the {{setting:pending_users_reminder_delay_minutes}} setting to 30 minutes so that staff are promptly notified when a new member is waiting for approval. If you have previously changed this setting, this change will have no effect."
     enable_new_default_for_hide_suspension_reasons_and_hide_silencing_reasons: "We are updating the defaults for the {{setting:hide_suspension_reasons}} and {{setting:hide_silencing_reasons}} settings to hide these reasons from public view. If you have previously changed either setting, this change will have no effect on that setting."
     update_whispers_allowed_groups_default: "We are updating the default for the {{setting:whispers_allowed_groups}} setting to allow staff to post whispers by default. If you have previously changed this setting, your configuration will not change unless you reset the setting."
-    sidebar_user_navigation: "Moves the navigation for user pages — profile, activity, notifications, messages, invites and preferences — out of the horizontal tab bars and into a dedicated sidebar panel, the way the admin area works. On mobile the panel is served from the hamburger menu."
     mobile_footer_navigation: "Replaces the mobile header's menu button with a tab bar at the bottom of the screen. The footer navigation has a tab for each area of the site, a global menu button, and a button for writing new content. Plugins can add their own menu items and secondary menus using a new API."
+    user_profile_redesign: "Redesigns user profiles with a slim header that shows the user's name, status and groups on every profile page, and adds About me, Stats and Badges sections to the Summary tab."
     mobile_footer_navigation_tabs: "Choose which tabs appear and in what order when {{setting:mobile_footer_navigation}} is enabled. The default follows the tabs registered by the site and its plugins. Users only see tabs for sections they can access."
+    enable_command_center: "Enable the Command Center keyboard shortcut (Cmd+K / Ctrl+K) to jump to routes, run contextual actions, and search Discourse."
     enable_generated_llms_txt: "Generates a concise /llms.txt when no custom file is uploaded. The document describes public discovery routes, the preferred Discourse MCP interface, and responsible agent access. To tune automated access, configure {{setting:slow_down_crawler_user_agents}} and {{setting:slow_down_crawler_rate}}."
     enable_markdown_endpoints: "Serve supported topics and topic lists as Markdown through .md URLs and requests with an Accept: text/markdown header. Normal visibility and profile privacy rules always apply."
 
@@ -3418,6 +3431,8 @@ en:
       invalid_date: "Invalid date format. Please enter a valid date."
       invalid_datetime: "Invalid datetime format. Please ensure you've entered a valid date and time."
       invalid_email: "Invalid email address."
+      invalid_ip_address: "Enter valid IPv4 or IPv6 addresses (192.0.2.1 or 2001:db8::1) or CIDR ranges (198.51.100.0/24 or 2001:db8::/32)."
+      too_many_ip_addresses: "Enter at most %{max} entries (use CIDR ranges for larger blocks)."
       invalid_username: "There's no user with that username."
       valid_username: "There's a user with that username."
       invalid_group: "There's no such group."
@@ -3556,6 +3571,7 @@ en:
     results_page: "Search results for '%{term}'"
     audio: "[audio]"
     video: "[video]"
+    term_too_long: "Your search query is too long. Please shorten it and try again."
 
   posts_filter:
     description:
@@ -3893,13 +3909,29 @@ en:
     challenge_expired: "Too much time has passed since the 2FA challenge was staged and it's no longer valid. Please try again."
     challenge_not_completed: "You've not completed the 2FA challenge to perform this action. Please complete the 2FA challenge and try again."
     actions:
+      create_api_key:
+        all_users: "Confirm your two-factor authentication to create an API key for all users."
+        single_user: "Confirm your two-factor authentication to create an API key for @%{username}."
+        expires: "The key expires at %{date}."
+        never_expires: "The key never expires."
+        browser_required: "Creating this API key requires two-factor authentication. Sign in to the admin interface in your browser to continue."
+      restore_api_key:
+        description: "Confirm your two-factor authentication to restore the API key starting with %{key}."
+        browser_required: "Restoring this API key requires two-factor authentication. Sign in to the admin interface in your browser to continue."
       grant_admin:
         description: "For additional security measures, you need to confirm your 2FA before %{username} is granted admin access."
+      grant_bot_admin:
+        description: "For additional security measures, you need to confirm your 2FA before @%{username} is granted admin access for %{timeframe}."
       discourse_connect_provider:
         description: "%{hostname} has requested that you confirm your 2FA. You'll be redirected back to the site once you confirm your 2FA."
       confirm_session:
         description: "Confirm your two-factor authentication to verify your identity and continue."
   admin:
+    api:
+      errors:
+        invalid_allowed_ip: "'%{entry}' is not a valid IP address or CIDR range."
+        invalid_allowed_ips: 'Allowed IPs must be valid IP addresses, CIDR ranges, or "default".'
+        blank_allowed_ip: "Allowed IPs cannot contain blank entries."
     email:
       sent_test: "sent!"
     user:
@@ -3948,6 +3980,7 @@ en:
       invalid: "is invalid."
       not_allowed: "is not allowed from that email provider. Please use another email address."
       blocked: "is not allowed."
+      alias_taken: "is an alias of an address already in use."
       revoked: "Won't be sending emails to '%{email}' until %{date}."
       does_not_exist: "N/A"
     website:
@@ -4110,6 +4143,60 @@ en:
     no_token: |
       Sorry, this backup download link has already been used or has expired.
 
+  bot_roles:
+    browser_required: "Sign in as an administrator in your browser to manage bot roles. API keys cannot grant, change, or revoke bot roles."
+    stale_grant: "The bot's role has changed. Refresh the page and try again."
+    invalid_deadline: "Choose an end date and time in the future."
+    timeframes:
+      day: "1 day"
+      week: "1 week"
+      month: "1 month"
+      custom: "a custom timeframe"
+      custom_until: "a custom timeframe ending %{date}"
+      forever: "forever"
+    confirm:
+      title: "Confirm admin access"
+      description: "Are you sure you want the bot %{username} to be an administrator for %{timeframe}?"
+      ends: "Access will end around %{date}."
+      grant: "Grant admin access"
+      cancel: "Cancel"
+      complete: "%{username} now has admin access."
+      return: "Return to where you started"
+      expired: "This confirmation link has expired or been replaced. Request admin access again."
+      default_timing: "The timeframe starts when you confirm. This link expires in 3 hours, and a newer request replaces it."
+      custom_timing: "This link expires at the requested end time or in 3 hours, whichever is sooner. A newer request replaces it."
+    audit:
+      timeframe: "Timeframe: %{timeframe}"
+      ends: "Ends: %{date}"
+      granted_by: "Granted by: %{username}"
+      changed: "Timeframe changed"
+      confirmation:
+        email: "Confirmed: email"
+        two_factor: "Confirmed: two-factor authentication"
+      reason:
+        expired: "Reason: expired"
+        revoked: "Reason: revoked"
+        orphaned: "Reason: the bot no longer holds the role"
+      no_keys: "This bot created no API keys while it was admin."
+      keys:
+        one: "This bot created %{count} API key while it was admin:"
+        other: "This bot created %{count} API keys while it was admin:"
+      key: "#%{id} %{description} (%{status})"
+      active: "active"
+      revoked: "revoked"
+      expired: "expired"
+
+  bot_admin_confirmation_mailer:
+    title: "Confirm bot admin access"
+    subject_template: "[%{email_prefix}] Confirm admin access for a bot"
+    subject_template_improved: "%{email_prefix}: Confirm admin access for a bot"
+    text_body_template: |
+      Please confirm that you'd like to give the bot **%{username}** admin access for **%{timeframe}**.
+
+      %{timing}
+
+      [Confirm admin access](%{confirm_url})
+
   admin_confirmation_mailer:
     title: "Admin Confirmation"
     subject_template: "[%{email_prefix}] Confirm new Admin Account"
@@ -4182,6 +4269,17 @@ en:
     spam: "Your post was flagged as **spam**: the community feels it is an advertisement, something that is overly promotional in nature instead of being useful or relevant to the topic as expected."
     notify_moderators: "Your post was flagged **for moderator attention**: the community feels something about the post requires manual intervention by a staff member."
     needs_approval: "Your post was flagged **for approval**: it has been automatically queued for review by a staff member to ensure it meets [our community guidelines](%{base_path}/guidelines)."
+    removal:
+      chat_message: "chat message"
+      comment: "comment"
+      flagged_as: "Flag reason: %{flag_type}"
+      unspecified: "Your %{content} was flagged for review."
+      reasons:
+        off_topic: "Your %{content} was flagged as **off-topic**: the community feels it is not a good fit for the topic, as currently defined by the title and the first post."
+        inappropriate: "Your %{content} was flagged as **inappropriate**: the community feels it is offensive, abusive, to be hateful conduct or a violation of [our community guidelines](%{base_path}/guidelines)."
+        illegal: "Your %{content} was flagged as **illegal**: the community thinks it might be breaking the law."
+        spam: "Your %{content} was flagged as **spam**: the community feels it is an advertisement, something that is overly promotional in nature instead of being useful or relevant to the topic as expected."
+        notify_moderators: "Your %{content} was flagged **for moderator attention**: the community feels something about the %{content} requires manual intervention by a staff member."
     responder:
       off_topic: "The post was flagged as **off-topic**: the community feels it is not a good fit for the topic, as currently defined by the title and the first post."
       inappropriate: "The post was flagged as **inappropriate**: the community feels it is offensive, abusive, to be hateful conduct or a violation of [our community guidelines](%{base_path}/guidelines)."
@@ -4210,8 +4308,8 @@ en:
     private_topic_title: "Topic #%{id}"
     contents_hidden: "Please visit the post to see its contents."
     moderation_appeal_instructions: "To appeal this decision, contact %{email}"
-    moderation_reason: "More specifically, your post violated the following community guideline: **%{ground}**. %{explanation}"
-    moderation_reason_for_responders: "More specifically, the post you replied to violated the following community guideline: **%{ground}**. %{explanation}"
+    moderation_guideline: "The moderator based this decision on the following guideline:"
+    moderation_guideline_for_responders: "The moderator based the decision to remove the original post on the following guideline:"
 
     post_hidden:
       title: "Post Hidden"
@@ -5043,6 +5141,9 @@ en:
     in_reply_to: "In Reply To"
 
     header_instructions: ""
+    header_instructions_read_only: "This topic is read-only for you."
+    header_instructions_closed: "This topic is closed."
+    respond_instructions_read_only: "[Visit topic](%{base_url}%{url})"
     reply_by_email: "[Visit Topic](%{base_url}%{url}) or reply to this email to respond."
     reply_by_email_pm: "[Visit Message](%{base_url}%{url}) or reply to this email to respond to %{participants}."
     reply_by_email_button_only: "[Visit Topic](%{base_url}%{url})"
@@ -6372,13 +6473,6 @@ en:
                 label: "Sign up"
               invite_only:
                 label: "Invite only"
-          must_approve_users:
-            description: "Do you want to approve member accounts?"
-            choices:
-              "no":
-                label: "No, new members can join immediately"
-              "yes":
-                label: "Yes, new members must be approved by moderators"
 
   search_logs:
     graph_title: "Search Count"
@@ -6760,7 +6854,7 @@ en:
         complete: "Topic approved and restored."
       approve_and_unhide:
         title: "Yes"
-        action_title: "Approve and unhide post"
+        action_title: "Approve and unhide"
         complete: "Post approved and unhidden"
       silence_user:
         title: "Silence user"
@@ -6831,7 +6925,12 @@ en:
       unsafe: "Payload URL cannot be used because it's unsafe"
 
   form_templates:
+    invalid_answer: "The answer for %{field} is invalid."
+    output_unavailable: "This form's output template could not be rendered. Please contact a staff member."
     errors:
+      invalid_output_template: "is not a valid template: %{error}"
+      invalid_field: "has a field that is not a set of options"
+      invalid_field_options: "has a field whose attributes or validations are not sets of options"
       invalid_yaml: "is not a valid YAML string"
       invalid_type: "contains an invalid template type: %{type} (valid types are: %{valid_types})"
       missing_type: "is missing a field type"
@@ -6840,6 +6939,19 @@ en:
       reserved_id: "has a reserved keyword as id: %{id}"
       unsafe_description: "has an unsafe HTML description"
       invalid_tag_group: "has invalid tag group: %{tag_group_name}"
+      invalid_translations: "must contain only translated text for the form template"
+      translations_too_long:
+        one: "must total at most %{count} character"
+        other: "must total at most %{count} characters"
+      source_locale_required: "requires an original language on the form template"
+      source_locale_has_translation: "The selected original language already has a translation. Remove that translation first."
+      locale_same_as_source: "is already the original language of this form template"
+      invalid_translation: "The translation contains characters that are not allowed."
+      translations_outdated: "The form template changed after you opened its translations. Reload the page and try again."
+      translation_too_long:
+        one: "The translation of “%{source}” must be at most %{count} character."
+        other: "The translation of “%{source}” must be at most %{count} characters."
+      unsafe_translation: "The translation of “%{source}” can only contain links as HTML."
 
   emoji:
     export:

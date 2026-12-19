@@ -413,6 +413,24 @@ describe Chat::Message do
           expect(cooked).to match("<p>emoji shortcut :)</p>")
         end
       end
+
+      it "respects the emoji shortcuts setting inside a chat quote" do
+        raw = <<~MD
+          [chat quote="alice;101;2023-12-01T21:10:53Z"]
+          Hello :-)
+          [/chat]
+        MD
+
+        quote_body =
+          Nokogiri::HTML5.fragment(described_class.cook(raw)).at_css(".chat-transcript-messages")
+        expect(quote_body.at_css("img.emoji")&.[]("alt")).to eq(":slight_smile:")
+
+        SiteSetting.enable_emoji_shortcuts = false
+
+        quote_body =
+          Nokogiri::HTML5.fragment(described_class.cook(raw)).at_css(".chat-transcript-messages")
+        expect(quote_body.text.strip).to eq("Hello :-)")
+      end
     end
 
     it "does not support HTML tags" do

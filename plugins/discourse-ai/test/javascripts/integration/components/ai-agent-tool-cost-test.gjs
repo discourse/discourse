@@ -9,7 +9,12 @@ module("Integration | Component | AiAgentToolCost", function (hooks) {
   test("shows the combined tool count before expanding the cost breakdown", async function (assert) {
     const tools = [{ name: "Read", tokenCount: 74 }];
     const mcpServers = [
-      { name: "Sample server", selectedToolCount: 5, selectedTokenCount: 750 },
+      {
+        name: "Sample server",
+        availableForAgent: true,
+        selectedToolCount: 5,
+        selectedTokenCount: 750,
+      },
     ];
 
     await render(
@@ -24,24 +29,34 @@ module("Integration | Component | AiAgentToolCost", function (hooks) {
   test("puts costs included in the upfront total first and emphasizes only those costs", async function (assert) {
     const tools = [
       { id: "Read", name: "Read", tokenCount: 74 },
-      { id: "OtherTool", name: "Other tool", tokenCount: 280 },
-      { id: "ListCategories", name: "Categories", tokenCount: 29 },
+      { id: "OtherTool", name: "Other tool", tokenCount: 280, deferable: true },
+      {
+        id: "ListCategories",
+        name: "Categories",
+        tokenCount: 29,
+        deferable: true,
+      },
     ];
     const mcpServers = [
-      { name: "Sample server", selectedToolCount: 5, selectedTokenCount: 750 },
+      {
+        name: "Sample server",
+        availableForAgent: true,
+        selectedToolCount: 5,
+        selectedTokenCount: 750,
+      },
     ];
-    const toolDiscovery = {
-      upfrontToolIds: ["Read", "ListCategories"],
-      discoveryTokenCount: 120,
+    const discoverySettings = {
+      minimum_tools: 8,
+      token_count: 120,
     };
     const forcedTools = ["ListCategories"];
 
     await render(
       <template>
         <AiAgentToolCost
+          @discoverySettings={{discoverySettings}}
           @forcedTools={{forcedTools}}
           @mcpServers={{mcpServers}}
-          @toolDiscovery={{toolDiscovery}}
           @tools={{tools}}
         />
       </template>
@@ -49,8 +64,8 @@ module("Integration | Component | AiAgentToolCost", function (hooks) {
 
     assert
       .dom(".ai-agent-tool-cost summary")
-      .includesText("~973 tokens at the start of a reply");
-    assert.dom(".ai-agent-tool-cost summary").includesText("8 tools");
+      .includesText("~223 tokens at the start of a reply");
+    assert.dom(".ai-agent-tool-cost summary").includesText("3 tools");
     assert
       .dom(".ai-agent-tool-cost summary")
       .doesNotIncludeText("Many tools at the start");
@@ -69,15 +84,15 @@ module("Integration | Component | AiAgentToolCost", function (hooks) {
         "Tool discovery",
         "Categories",
         "Read",
-        "Sample server (MCP server)",
         "Other tool",
+        "Sample server (MCP server)",
       ]
     );
     assert.deepEqual(
       findAll(".ai-agent-tool-cost__tokens.--upfront").map((cost) =>
         cost.textContent.trim()
       ),
-      ["~120 tokens", "~29 tokens", "~74 tokens", "~750 tokens, 5 tools"]
+      ["~120 tokens", "~29 tokens", "~74 tokens"]
     );
   });
 });

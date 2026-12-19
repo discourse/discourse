@@ -38,6 +38,63 @@ export function recencyDropIndicatorInsertBefore(
   );
 }
 
+// A card's vertical midpoint, ignoring any reorder animation in flight.
+function cardMidpoint(cardElement) {
+  const rect = cardElement.getBoundingClientRect();
+  const transform = getComputedStyle(cardElement).transform;
+  const offsetY =
+    transform && transform !== "none"
+      ? new DOMMatrixReadOnly(transform).m42
+      : 0;
+  return rect.top - offsetY + rect.height / 2;
+}
+
+/**
+ * The card the drop indicator belongs before, or null for the end of the
+ * column. The dragged card swaps with a neighbour once it covers half of it:
+ * its top edge against cards above the indicator, its bottom edge against
+ * cards below. Measuring the card's edges, not the pointer, makes the
+ * threshold the same wherever the card was grabbed.
+ *
+ * Entering a column, every card counts as above the indicator: they haven't
+ * moved yet, so the gap opens where the next move would keep it.
+ */
+export function dropIndicatorInsertBefore(
+  cardElements,
+  indicator,
+  draggedTop,
+  draggedBottom
+) {
+  const container = indicator?.parentElement;
+  const children = container ? [...container.children] : [];
+  const indicatorIndex = children.indexOf(indicator);
+
+  if (indicatorIndex === -1) {
+    return cardElements.find((card) => draggedTop < cardMidpoint(card)) || null;
+  }
+
+  const above = cardElements.filter(
+    (card) => children.indexOf(card) < indicatorIndex
+  );
+  const below = cardElements.filter(
+    (card) => children.indexOf(card) > indicatorIndex
+  );
+
+  const passedAbove = above.find((card) => draggedTop < cardMidpoint(card));
+  if (passedAbove) {
+    return passedAbove;
+  }
+
+  const passedBelow = below.findLastIndex(
+    (card) => draggedBottom > cardMidpoint(card)
+  );
+  if (passedBelow !== -1) {
+    return below[passedBelow + 1] || null;
+  }
+
+  return below[0] || null;
+}
+
 export function shouldAnimateDropIndicatorPlacement({
   hadIndicator,
   columnId,
@@ -192,7 +249,7 @@ export default class BoardsColumn extends Component {
     const cardElements = [
       ...cardsContainer.querySelectorAll(".discourse-boards-card"),
     ];
-    let insertBefore = null;
+    let insertBefore;
 
     if (this.isRecencySorted) {
       insertBefore = recencyDropIndicatorInsertBefore(
@@ -201,17 +258,16 @@ export default class BoardsColumn extends Component {
         dragData.cardId
       );
     } else {
-      for (const cardEl of cardElements) {
-        const elCardId = parseInt(cardEl.dataset.cardId, 10);
-        if (elCardId === dragData.cardId) {
-          continue;
-        }
-        const rect = cardEl.getBoundingClientRect();
-        if (clientY <= rect.top + rect.height / 2) {
-          insertBefore = cardEl;
-          break;
-        }
-      }
+      const draggedTop =
+        clientY - (dragData.grabOffset ?? dragData.cardHeight / 2);
+      insertBefore = dropIndicatorInsertBefore(
+        cardElements.filter(
+          (cardEl) => parseInt(cardEl.dataset.cardId, 10) !== dragData.cardId
+        ),
+        hadIndicator ? indicator : null,
+        draggedTop,
+        draggedTop + dragData.cardHeight
+      );
     }
 
     const emptyMsg = cardsContainer.querySelector(
@@ -266,7 +322,7 @@ export default class BoardsColumn extends Component {
   }
 
   @action
-  drop({ element, location }) {
+  drop({ element }) {
     element.classList.remove("discourse-boards-column--drag-target");
 
     const dragData = this.args.dragData;
@@ -278,22 +334,24 @@ export default class BoardsColumn extends Component {
     const cardsContainer = element.querySelector(
       ".discourse-boards-column__cards"
     );
-    const { clientY } = location.current.input;
     let afterCardId = null;
 
-    if (cardsContainer && !this.isRecencySorted) {
-      const cardElements = [
-        ...cardsContainer.querySelectorAll(".discourse-boards-card"),
-      ];
-      for (const cardEl of cardElements) {
-        const elCardId = parseInt(cardEl.dataset.cardId, 10);
-        if (elCardId === dragData.cardId) {
-          continue;
+    // Drop where the indicator shows, so the result matches what was seen.
+    const placedIndicator = cardsContainer?.querySelector(
+      ".discourse-boards-column__drop-indicator"
+    );
+    if (placedIndicator && !this.isRecencySorted) {
+      let previous = placedIndicator.previousElementSibling;
+      while (previous) {
+        const previousId = parseInt(previous.dataset.cardId, 10);
+        if (
+          previous.classList.contains("discourse-boards-card") &&
+          previousId !== dragData.cardId
+        ) {
+          afterCardId = previousId;
+          break;
         }
-        const rect = cardEl.getBoundingClientRect();
-        if (clientY > rect.top + rect.height / 2) {
-          afterCardId = elCardId;
-        }
+        previous = previous.previousElementSibling;
       }
     }
 
@@ -377,8 +435,14 @@ export default class BoardsColumn extends Component {
     >
       <div class="discourse-boards-column__header">
         <span class="discourse-boards-column__header-content">
+          <span aria-hidden="true" class="discourse-boards-column__status">
+            {{#if @column.icon}}
+              {{dIcon @column.icon}}
+            {{else}}
+              <span class="discourse-boards-column__status-dot"></span>
+            {{/if}}
+          </span>
           <span class="discourse-boards-column__title">
-            {{#if @column.icon}}{{dIcon @column.icon}}{{/if}}
             {{@column.fancyTitle}}
           </span>
           <span class="discourse-boards-column__count">
@@ -389,7 +453,7 @@ export default class BoardsColumn extends Component {
           <DMenu
             @icon="ellipsis"
             @identifier="boards-column-controls"
-            @title="boards.board.column_controls"
+            @title={{i18n "boards.board.column_controls"}}
             @triggerClass="btn-flat btn-small discourse-boards-column__menu-trigger"
           >
             <:content as |args|>
@@ -453,10 +517,7 @@ export default class BoardsColumn extends Component {
               @allSameCategory={{@allSameCategory}}
               @board={{@board}}
               @card={{card}}
-              @columnColor={{@column.color}}
-              @columnIcon={{@column.icon}}
               @columnTags={{this.columnTags}}
-              @columnTitle={{@column.fancyTitle}}
               @isDropHighlighted={{eq @dropHighlightCardId card.id}}
               @isLinkHighlighted={{eq @linkHighlightCardId card.id}}
               @isPendingDrop={{eq @pendingDropCardId card.id}}

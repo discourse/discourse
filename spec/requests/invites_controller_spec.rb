@@ -1417,6 +1417,23 @@ RSpec.describe InvitesController do
         end
       end
 
+      context "when the invite was redeemed by another member" do
+        fab!(:redeemer) { Fabricate(:user, email: "redeemer@example.com") }
+        fab!(:link_invite) { Fabricate(:invite, invited_by: user, email: nil) }
+
+        it "refuses to change the email to the redeemer's address" do
+          sign_in(redeemer)
+          put "/invites/show/#{link_invite.invite_key}.json"
+          expect(response.status).to eq(200)
+
+          sign_in(user)
+          put "/invites/#{link_invite.id}.json", params: { email: redeemer.email }
+
+          expect(response.status).to eq(422)
+          expect(link_invite.reload.email).to be_blank
+        end
+      end
+
       context "when invite is linked to a PM topic the user no longer has access to" do
         it "returns an error when updating the email without providing topic_id" do
           sign_in(user)
@@ -2434,7 +2451,8 @@ RSpec.describe InvitesController do
     end
 
     context "while logged in" do
-      fab!(:user) { sign_in(Fabricate(:user)) }
+      before { sign_in(user) }
+
       fab!(:invite) { Fabricate(:invite, invited_by: user) }
       fab!(:another_invite) { Fabricate(:invite, email: "last_name@example.com") }
 
@@ -2464,6 +2482,17 @@ RSpec.describe InvitesController do
         post "/invites/reinvite.json", params: { email: invite.email }
         expect(response.status).to eq(422)
         expect(response.parsed_body["errors"]).to include(I18n.t("invite.email_invites_disabled"))
+      end
+
+      it "does not revive an expired invite when the user can no longer invite" do
+        SiteSetting.invite_allowed_groups = Group::AUTO_GROUPS[:staff]
+        invite.update_columns(expires_at: 1.day.ago)
+
+        post "/invites/reinvite.json", params: { email: invite.email }
+
+        expect(response.status).to eq(403)
+        expect(invite.reload).not_to be_redeemable
+        expect(Jobs::InviteEmail.jobs.size).to eq(0)
       end
     end
   end

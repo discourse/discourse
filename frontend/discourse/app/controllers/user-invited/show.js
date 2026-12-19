@@ -99,6 +99,11 @@ export default class UserInvitedShowController extends Controller {
     });
   }
 
+  @computed("hasEmailInvites", "siteSettings.allow_email_invites")
+  get canResendAllInvites() {
+    return this.hasEmailInvites && this.siteSettings.allow_email_invites;
+  }
+
   @computed("model")
   get showBulkActionButtons() {
     return this.model.invites.length > 0 && this.currentUser.staff;
