@@ -656,3 +656,8 @@
   font-size: var(--font-down-2-rem);
   vertical-align: middle;
 }
+
+// Before the first tag group, the explanation spans the Tags tab.
+.admin-feature-tag-groups__empty {
+  grid-area: fullwidth;
+}

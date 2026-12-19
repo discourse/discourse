@@ -68,25 +68,26 @@ export default class AdminFeatureTagGroups extends Component {
         </:actions>
       </DPageSubheader>
     {{/if}}
-    <div class="admin-feature-tag-groups tag-groups-container">
+    <div class="admin-feature-tag-groups">
       {{#if this.siteSettings.tagging_enabled}}
         <DConditionalLoadingSpinner @condition={{eq this.tagGroups null}}>
-          {{#if this.tagGroups.length}}
-            <div class="tag-groups-sidebar content-list">
-              <ul>
-                {{#each this.tagGroups as |tagGroup|}}
-                  <li>
-                    <DButton
-                      class="btn-transparent admin-feature-tag-groups__group
-                        {{if (eq tagGroup this.selected) '--active'}}"
-                      @action={{fn this.select tagGroup}}
-                      @translatedLabel={{tagGroup.name}}
-                    />
-                  </li>
-                {{/each}}
-              </ul>
-            </div>
-          {{else}}{{#unless this.selected}}
+          <div class="tag-groups-container">
+            {{#if this.tagGroups.length}}
+              <div class="tag-groups-sidebar content-list">
+                <ul>
+                  {{#each this.tagGroups as |tagGroup|}}
+                    <li>
+                      <DButton
+                        class="btn-transparent admin-feature-tag-groups__group
+                          {{if (eq tagGroup this.selected) '--active'}}"
+                        @action={{fn this.select tagGroup}}
+                        @translatedLabel={{tagGroup.name}}
+                      />
+                    </li>
+                  {{/each}}
+                </ul>
+              </div>
+            {{else if (not this.selected)}}
               <DEmptyState
                 class="admin-feature-tag-groups__empty"
                 @body={{i18n "tagging.groups.about_description"}}
@@ -94,26 +95,27 @@ export default class AdminFeatureTagGroups extends Component {
                 @identifier="admin-tag-groups-empty"
                 @title={{i18n "tagging.groups.about_heading_empty"}}
               />
-            {{/unless}}{{/if}}
+            {{/if}}
 
-          {{#if this.selected}}
-            <div class="tag-group-content">
-              <h3>
-                {{if
-                  this.isNew
-                  (i18n "tagging.groups.new_title")
-                  (i18n "tagging.groups.edit_title")
-                }}
-              </h3>
-              {{#each (array this.selected) key="@identity" as |tagGroup|}}
-                <TagGroupsForm
-                  @model={{tagGroup}}
-                  @onDestroy={{this.destroyed}}
-                  @onSave={{if this.isNew this.saved}}
-                />
-              {{/each}}
-            </div>
-          {{/if}}
+            {{#if this.selected}}
+              <div class="tag-group-content">
+                <h3>
+                  {{if
+                    this.isNew
+                    (i18n "tagging.groups.new_title")
+                    (i18n "tagging.groups.edit_title")
+                  }}
+                </h3>
+                {{#each (array this.selected) key="@identity" as |tagGroup|}}
+                  <TagGroupsForm
+                    @model={{tagGroup}}
+                    @onDestroy={{this.destroyed}}
+                    @onSave={{if this.isNew this.saved}}
+                  />
+                {{/each}}
+              </div>
+            {{/if}}
+          </div>
         </DConditionalLoadingSpinner>
       {{else}}
         <div class="alert info">{{i18n "tagging.groups.disabled"}}</div>
