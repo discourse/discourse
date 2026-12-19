@@ -116,7 +116,7 @@ redirects:
 - from: /admin/badges/:badge_id
   to: /admin/features/members/badges/badges/:badge_id
 - from: /admin/config/about
-  to: /admin/features/site/about-your-site/general
+  to: /admin/features/site/about-your-site/community
 - from: /admin/config/analytics-and-seo
   to: /admin/features/site/tracking-and-seo/analytics
 - from: /admin/config/category-management
@@ -380,7 +380,10 @@ redirects:
 - from: /admin/features/your-site/about-your-site
   to: /admin/features/site/about-your-site
 - from: /admin/features/your-site/about-your-site/general
-  to: /admin/features/site/about-your-site/general
+  to: /admin/features/site/about-your-site/community
+- from: /admin/features/site/about-your-site/general
+  to: /admin/features/site/about-your-site/community
+  note: About your site's General tab split into Community and Organization.
 - from: /admin/features/your-site/about-your-site/legal
   to: /admin/features/site/about-your-site/legal
 - from: /admin/features/your-site/about-your-site/site-admin

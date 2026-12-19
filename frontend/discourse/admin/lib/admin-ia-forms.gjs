@@ -93,6 +93,12 @@ const backups = (tab) => <template>
 
 const mcp = (tab) => <template><AdminFeatureMcp @tab={{tab}} /></template>;
 
+const aboutYourSite = (cards) => ({
+  component: <template><AdminAboutYourSiteForm @cards={{cards}} /></template>,
+  embedsPage: true,
+  ownsSettings: true,
+});
+
 // Overview tabs (`overview` in the registry): the
 // feature's summary.
 const overview = (feature) => <template>
@@ -495,11 +501,8 @@ const ADMIN_IA_FORMS = {
       "gtm_container_id",
     ])
   ),
-  "about-your-site/general": {
-    component: AdminAboutYourSiteForm,
-    embedsPage: true,
-    ownsSettings: true,
-  },
+  "about-your-site/community": aboutYourSite(["about", "team"]),
+  "about-your-site/organization": aboutYourSite(["organization", "contact"]),
   "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
   "backups/backups": { component: backups("backups"), embedsPage: true },
   "backups/logs": { component: backups("logs"), embedsPage: true },

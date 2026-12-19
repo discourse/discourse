@@ -19,6 +19,10 @@ module PageObjects
         form.field("aboutPageExtraGroupsShowDescription")
       end
 
+      def hidden_groups_input
+        form.field("aboutPageHiddenGroups")
+      end
+
       def submit
         form.submit
       end

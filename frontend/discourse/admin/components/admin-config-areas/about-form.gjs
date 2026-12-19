@@ -36,7 +36,12 @@ const SETTINGS = {
   aboutPageExtraGroupsOrder: "about_page_extra_groups_order",
   aboutPageExtraGroupsShowDescription:
     "about_page_extra_groups_show_description",
+  aboutPageHiddenGroups: "about_page_hidden_groups",
 };
+
+// The form's cards, by id: About your site's Community tab shows "about" and
+// "team", its Organization tab "organization" and "contact".
+const ALL_CARDS = ["about", "team", "organization", "contact"];
 
 // Left out of the change tracker while empty; the form shows they're required.
 const REQUIRED = new Set([
@@ -48,6 +53,7 @@ const REQUIRED = new Set([
 function toWire(field, value) {
   switch (field) {
     case "aboutPageExtraGroups":
+    case "aboutPageHiddenGroups":
       return (value ?? []).join("|");
     case "aboutPageExtraGroupsShowDescription":
       return value ? "true" : "false";
@@ -57,10 +63,11 @@ function toWire(field, value) {
 }
 
 // The About page form, shared by /admin/config/about and the new admin
-// navigation's About your site › General tab. With `@useChangeTracker` (and
-// SiteSetting models as `@data`), edits in the default locale go through the
-// site setting change tracker and its "Save N changes" banner instead of the
-// form's own Update button.
+// navigation's About your site › Community and Organization tabs (`@cards`
+// picks the cards). With `@useChangeTracker` (and SiteSetting models as
+// `@data`), edits in the default locale go through the site setting change
+// tracker and its "Save N changes" banner instead of the form's own Update
+// button.
 export default class AdminConfigAreasAboutForm extends Component {
   @service site;
   @service siteSettingChangeTracker;
@@ -73,6 +80,31 @@ export default class AdminConfigAreasAboutForm extends Component {
   @tracked localizations = {};
 
   formApi = null;
+
+  get cards() {
+    return new Set(this.args.cards ?? ALL_CARDS);
+  }
+
+  get showsAbout() {
+    return this.cards.has("about");
+  }
+
+  get showsTeam() {
+    return this.cards.has("team");
+  }
+
+  get showsOrganization() {
+    return this.cards.has("organization");
+  }
+
+  get showsContact() {
+    return this.cards.has("contact");
+  }
+
+  // Only the About card has translatable fields.
+  get showsLocaleSelector() {
+    return this.contentLocalizationEnabled && this.showsAbout;
+  }
 
   get isDefaultLocale() {
     return this.selectedLocale === this.siteSettings.default_locale;
@@ -261,6 +293,10 @@ export default class AdminConfigAreasAboutForm extends Component {
       aboutPageExtraGroupsOrder: this.#value("about_page_extra_groups_order"),
       aboutPageExtraGroupsShowDescription:
         this.#value("about_page_extra_groups_show_description") === "true",
+      aboutPageHiddenGroups: (this.#value("about_page_hidden_groups") ?? "")
+        .split("|")
+        .filter(Boolean)
+        .map(Number),
     };
   }
 
@@ -326,7 +362,7 @@ export default class AdminConfigAreasAboutForm extends Component {
     <div class="admin-container admin-config-page__main-area">
       <div class="admin-config-area">
         <div class="admin-config-area__primary-content">
-          {{#if this.contentLocalizationEnabled}}
+          {{#if this.showsLocaleSelector}}
             <div class="admin-config-area-about__language-toolbar">
               <Form
                 class="admin-config-area-about__locale-form"
@@ -373,47 +409,55 @@ export default class AdminConfigAreasAboutForm extends Component {
               {{didUpdate this.syncDrafts this.pendingValues}}
               as |form|
             >
-              <AdminConfigAreaCard
-                class="admin-config-area-about__general-settings-section"
-                @heading="admin.config_areas.about.general_settings"
-              >
-                <:content>
-                  <AdminConfigAreasAboutGeneralSettings
-                    @form={{form}}
-                    @isDefaultLocale={{this.isDefaultLocale}}
-                  />
-                </:content>
-              </AdminConfigAreaCard>
-              {{#if this.isDefaultLocale}}
+              {{#if this.showsAbout}}
                 <AdminConfigAreaCard
-                  class="admin-config-area-about__contact-information-section"
-                  @heading="admin.config_areas.about.contact_information"
+                  class="admin-config-area-about__general-settings-section"
+                  @heading="admin.config_areas.about.about_section"
                 >
                   <:content>
-                    <AdminConfigAreasAboutContactInformation @form={{form}} />
-                  </:content>
-                </AdminConfigAreaCard>
-                <AdminConfigAreaCard
-                  class="admin-config-area-about__your-organization-section"
-                  @description="admin.config_areas.about.your_organization_description"
-                  @heading="admin.config_areas.about.your_organization"
-                >
-                  <:content>
-                    <AdminConfigAreasAboutYourOrganization @form={{form}} />
-                  </:content>
-                </AdminConfigAreaCard>
-                <AdminConfigAreaCard
-                  class="admin-config-area-about__extra-groups-section"
-                  @description="admin.config_areas.about.extra_groups.description"
-                  @heading="admin.config_areas.about.extra_groups.heading"
-                >
-                  <:content>
-                    <AdminConfigAreasAboutExtraGroups
+                    <AdminConfigAreasAboutGeneralSettings
                       @form={{form}}
-                      @orderings={{this.orderings}}
+                      @isDefaultLocale={{this.isDefaultLocale}}
                     />
                   </:content>
                 </AdminConfigAreaCard>
+              {{/if}}
+              {{#if this.isDefaultLocale}}
+                {{#if this.showsTeam}}
+                  <AdminConfigAreaCard
+                    class="admin-config-area-about__extra-groups-section"
+                    @description="admin.config_areas.about.team_description"
+                    @heading="admin.config_areas.about.team"
+                  >
+                    <:content>
+                      <AdminConfigAreasAboutExtraGroups
+                        @form={{form}}
+                        @orderings={{this.orderings}}
+                      />
+                    </:content>
+                  </AdminConfigAreaCard>
+                {{/if}}
+                {{#if this.showsOrganization}}
+                  <AdminConfigAreaCard
+                    class="admin-config-area-about__your-organization-section"
+                    @description="admin.config_areas.about.your_organization_description"
+                    @heading="admin.config_areas.about.your_organization"
+                  >
+                    <:content>
+                      <AdminConfigAreasAboutYourOrganization @form={{form}} />
+                    </:content>
+                  </AdminConfigAreaCard>
+                {{/if}}
+                {{#if this.showsContact}}
+                  <AdminConfigAreaCard
+                    class="admin-config-area-about__contact-information-section"
+                    @heading="admin.config_areas.about.contact_information"
+                  >
+                    <:content>
+                      <AdminConfigAreasAboutContactInformation @form={{form}} />
+                    </:content>
+                  </AdminConfigAreaCard>
+                {{/if}}
               {{/if}}
 
               {{#unless this.tracksChanges}}

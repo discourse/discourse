@@ -114,14 +114,14 @@ required:
     client: true
     default: "Discourse"
     area: "about"
-    admin_tab: about-your-site/general
+    admin_tab: about-your-site/community
     admin_level: common
     localizable:
       max_length: 255
   site_description:
     default: ""
     area: "about"
-    admin_tab: about-your-site/general
+    admin_tab: about-your-site/community
     admin_level: common
     localizable:
       max_length: 1000
@@ -129,19 +129,19 @@ required:
     default: ""
     client: true
     area: "about"
-    admin_tab: about-your-site/general
+    admin_tab: about-your-site/community
     admin_level: common
   contact_email:
     default: ""
     type: email
     area: "about|notifications|legal"
-    admin_tab: about-your-site/general
+    admin_tab: about-your-site/organization
     admin_level: common
     client: true
   contact_url:
     default: ""
     area: "about|legal"
-    admin_tab: about-your-site/general
+    admin_tab: about-your-site/organization
     admin_level: common
   notification_email:
     default: "noreply@unconfigured.discourse.org"
@@ -153,13 +153,13 @@ required:
     default: ""
     type: username
     area: "about"
-    admin_tab: about-your-site/general
+    admin_tab: about-your-site/organization
     admin_level: common
   site_contact_group_name:
     default: ""
     type: group
     area: "about"
-    admin_tab: about-your-site/general
+    admin_tab: about-your-site/organization
     admin_level: form
   exclude_rel_nofollow_domains:
     client: true
@@ -172,12 +172,12 @@ required:
   company_name:
     default: ""
     area: "about|legal"
-    admin_tab: about-your-site/general
+    admin_tab: about-your-site/organization
     admin_level: common
   company_url:
     default: ""
     area: "about|legal"
-    admin_tab: about-your-site/general
+    admin_tab: about-your-site/organization
     admin_level: common
 
 branding:
@@ -689,22 +689,23 @@ basic:
     default: ""
     type: group_list
     disallowed_groups: "0|4|5"
-    area: "group_permissions"
-    admin_tab: groups/group-permissions
+    area: "group_permissions|about"
+    admin_tab: about-your-site/community
+    admin_level: form
   about_page_extra_groups:
     client: true
     default: ""
     type: group_list
     disallowed_groups: "4"
     area: "about"
-    admin_tab: about-your-site/general
+    admin_tab: about-your-site/community
     admin_level: form
   about_page_extra_groups_initial_members:
     client: true
     default: 6
     type: integer
     area: "about"
-    admin_tab: about-your-site/general
+    admin_tab: about-your-site/community
     admin_level: form
   about_page_extra_groups_order:
     client: true
@@ -715,14 +716,14 @@ basic:
       - "order of creation"
       - "order of theme setting"
     area: "about"
-    admin_tab: about-your-site/general
+    admin_tab: about-your-site/community
     admin_level: form
   about_page_extra_groups_show_description:
     client: true
     default: false
     type: bool
     area: "about"
-    admin_tab: about-your-site/general
+    admin_tab: about-your-site/community
     admin_level: form
   adobe_analytics_tags_url:
     default: ""

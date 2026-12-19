@@ -64,7 +64,8 @@ module("Unit | Lib | admin IA registry", function (hooks) {
 
   test("a feature's Advanced tab gets the settings its other tabs don't show", function (assert) {
     PreloadStore.store("adminTabSettings", {
-      "about-your-site/general": { common: ["title"], form: ["extra"] },
+      "about-your-site/community": { common: ["title"], form: ["extra"] },
+      "about-your-site/organization": { common: ["company_name"] },
       "about-your-site/legal": { common: ["tos_url"], advanced: ["a"] },
       "about-your-site/site-admin": {
         common: ["global_notice"],
@@ -74,10 +75,13 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     });
 
     const item = findAdminIaItem("site", "about-your-site");
-    const [general, legal, siteAdmin, advanced] = item.tabs;
-    assert.deepEqual(tabSettings(item, general), {
+    const [community, organization, legal, siteAdmin, advanced] = item.tabs;
+    assert.deepEqual(tabSettings(item, community), {
       common: ["title"],
       form: ["extra"],
+    });
+    assert.deepEqual(tabSettings(item, organization), {
+      common: ["company_name"],
     });
     assert.deepEqual(tabSettings(item, legal), { common: ["tos_url"] });
     assert.deepEqual(tabSettings(item, siteAdmin), {

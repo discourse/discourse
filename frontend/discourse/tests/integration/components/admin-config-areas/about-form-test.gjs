@@ -27,6 +27,7 @@ function aboutSettings(overrides = {}) {
     about_page_extra_groups_initial_members: 6,
     about_page_extra_groups_order: "alphabetically",
     about_page_extra_groups_show_description: "false",
+    about_page_hidden_groups: "",
     ...overrides,
   };
 
@@ -87,7 +88,7 @@ module(
 
       assert.strictEqual(
         selectKit(
-          ".admin-config-area-about__extra-groups-section .group-chooser"
+          ".admin-config-area-about__extra-groups-section [data-name='aboutPageExtraGroups'] .group-chooser"
         )
           .header()
           .value(),
@@ -105,7 +106,7 @@ module(
       await render(<template><AboutForm @data={{data}} /></template>);
 
       const chooser = selectKit(
-        ".admin-config-area-about__extra-groups-section .group-chooser"
+        ".admin-config-area-about__extra-groups-section [data-name='aboutPageExtraGroups'] .group-chooser"
       );
       await chooser.expand();
       await chooser.selectRowByValue(11);

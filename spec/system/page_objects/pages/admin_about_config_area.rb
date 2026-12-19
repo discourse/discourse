@@ -7,6 +7,10 @@ module PageObjects
         page.visit("/admin/config/about")
       end
 
+      def visit_organization
+        page.visit("/admin/features/site/about-your-site/organization")
+      end
+
       def select_locale(locale)
         find(
           ".admin-config-area-about__locale-selector-dropdown option[value='#{locale}']",

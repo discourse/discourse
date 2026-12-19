@@ -2,6 +2,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
 import { tabSettings } from "discourse/admin/lib/admin-ia-registry";
+import { adminRedirectTarget } from "discourse/admin/lib/admin-redirects";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
@@ -115,9 +116,13 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
   }
 
   // A tab whose page is elsewhere (a link to its URL, a favorite) opens it.
-  afterModel(model) {
+  // A tab that's gone follows the redirect map, or opens the feature.
+  afterModel(model, transition) {
     if (!model) {
-      this.router.replaceWith("adminFeatures.item.index");
+      const target = adminRedirectTarget(transition.intent?.url ?? "");
+      target
+        ? this.router.replaceWith(target)
+        : this.router.replaceWith("adminFeatures.item.index");
     } else if (opensElsewhere(model.item, model.tab) && model.tab.route) {
       this.router.replaceWith(
         model.tab.route,

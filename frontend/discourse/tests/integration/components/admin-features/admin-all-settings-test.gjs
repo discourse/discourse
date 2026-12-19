@@ -124,7 +124,7 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
 
   test("a feature's settings sit under its tabs, then Advanced, then Legacy", async function (assert) {
     PreloadStore.store("adminTabSettings", {
-      "about-your-site/general": { common: ["title"] },
+      "about-your-site/community": { common: ["title"] },
       "about-your-site/legal": { common: ["tos_url"] },
       "about-your-site/site-admin": {
         common: ["global_notice"],
@@ -150,7 +150,7 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     await click(toggle("about-your-site"));
 
     assert.deepEqual(subheadings(), [
-      "General",
+      "Community",
       "Legal",
       "Site admin",
       "Advanced",

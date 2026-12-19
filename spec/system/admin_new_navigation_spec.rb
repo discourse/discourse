@@ -23,8 +23,8 @@ describe "Admin new navigation" do
     expect(SiteSetting.tos_url).to eq("https://example.com/tos")
   end
 
-  it "saves About your site › General from the changes banner" do
-    visit "/admin/features/site/about-your-site/general"
+  it "saves About your site › Organization from the changes banner" do
+    visit "/admin/features/site/about-your-site/organization"
     find(".admin-config-area-about__form input[name='communityOwner']").fill_in(with: "ACME staff")
     find(".d-floating-control-bar .btn-primary").click
 
@@ -34,8 +34,10 @@ describe "Admin new navigation" do
 
   it "lists About your site's other settings on its Advanced tab, and all of them in All settings" do
     visit "/admin/features/site/about-your-site/general"
+    expect(page).to have_current_path("/admin/features/site/about-your-site/community")
     expect(page).to have_css(".admin-config-area-about__general-settings-section")
-    expect(page).to have_no_css(".admin-feature-tab__advanced")
+    expect(page).to have_css(".admin-config-area-about__extra-groups-section")
+    expect(page).to have_no_css(".admin-config-area-about__contact-information-section")
 
     find(".admin-feature-item__tab[data-tab-id='advanced'] a").click
     expect(page).to have_css(".row.setting[data-setting='svg_icon_subset']")
@@ -51,7 +53,7 @@ describe "Admin new navigation" do
     expect(page).to have_css("#{section_link("site")}.active")
 
     find(".admin-all-settings__back").click
-    expect(page).to have_current_path("/admin/features/site/about-your-site/general")
+    expect(page).to have_current_path("/admin/features/site/about-your-site/community")
   end
 
   it "opens a feature with runtime state on its Overview" do

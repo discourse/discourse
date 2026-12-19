@@ -248,7 +248,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
 
   test("an Advanced tab lists the feature's other settings as a dense list", async function (assert) {
     PreloadStore.store("adminTabSettings", {
-      "about-your-site/general": { common: ["title"], form: ["extra"] },
+      "about-your-site/community": { common: ["title"], form: ["extra"] },
       "about-your-site/site-admin": {
         common: ["global_notice"],
         advanced: ["svg_icon_subset"],

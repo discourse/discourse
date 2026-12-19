@@ -64,5 +64,22 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
     >
       <field.Control />
     </@form.Field>
+
+    <@form.Field
+      @description={{i18n "admin.config_areas.about.hidden_groups_description"}}
+      @format="max"
+      @name="aboutPageHiddenGroups"
+      @title={{i18n "admin.config_areas.about.hidden_groups"}}
+      @type="custom"
+      as |field|
+    >
+      <field.Control>
+        <GroupChooser
+          @content={{this.site.groups}}
+          @onChange={{field.set}}
+          @value={{field.value}}
+        />
+      </field.Control>
+    </@form.Field>
   </template>
 }

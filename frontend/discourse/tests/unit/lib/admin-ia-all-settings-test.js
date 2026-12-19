@@ -61,7 +61,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
 
   test("shows a feature's tabs as subheadings, then Advanced, then Legacy", function (assert) {
     PreloadStore.store("adminTabSettings", {
-      "about-your-site/general": { common: ["title"] },
+      "about-your-site/community": { common: ["title"] },
       "about-your-site/legal": { common: ["tos_url"] },
       "about-your-site/site-admin": {
         common: ["global_notice"],
@@ -84,7 +84,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
       "one section for the feature"
     );
     assert.deepEqual(subheadings(groups[0].siteSettings), [
-      ["General", ["title"]],
+      ["Community", ["title"]],
       ["Legal", ["tos_url"]],
       ["Site admin", ["global_notice"]],
       ["Advanced", ["svg_icon_subset"]],
@@ -92,7 +92,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     ]);
     assert.deepEqual(
       subheadings(about.slice(1)).map(([name]) => name),
-      ["General", "Legal", "Site admin", "Advanced"],
+      ["Community", "Legal", "Site admin", "Advanced"],
       "no Legacy subheading without legacy settings"
     );
   });
@@ -132,7 +132,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     const feature = tabFilter("branding");
     assert.strictEqual(feature.name, "Appearance › Branding");
     assert.strictEqual(feature.tab.id, "logo", "back to its first tab");
-    assert.strictEqual(tabFilter("about-your-site").tab.id, "general");
+    assert.strictEqual(tabFilter("about-your-site").tab.id, "community");
     assert.deepEqual([...feature.names], ["logo_small", "logo", "digest_logo"]);
   });
 });

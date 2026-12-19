@@ -54,7 +54,7 @@ RSpec.describe Admin::FeaturePagesController do
         "moderatorOverviews" => ["problem-checks"],
       )
       expect(
-        response.parsed_body.dig("adminTabSettings", "about-your-site/general", "common"),
+        response.parsed_body.dig("adminTabSettings", "about-your-site/community", "common"),
       ).to include("title")
     end
 

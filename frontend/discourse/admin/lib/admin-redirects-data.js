@@ -170,7 +170,7 @@ export default [
   },
   {
     from: "/admin/config/about",
-    to: "/admin/features/site/about-your-site/general",
+    to: "/admin/features/site/about-your-site/community",
   },
   {
     from: "/admin/config/analytics-and-seo",
@@ -664,7 +664,11 @@ export default [
   },
   {
     from: "/admin/features/your-site/about-your-site/general",
-    to: "/admin/features/site/about-your-site/general",
+    to: "/admin/features/site/about-your-site/community",
+  },
+  {
+    from: "/admin/features/site/about-your-site/general",
+    to: "/admin/features/site/about-your-site/community",
   },
   {
     from: "/admin/features/your-site/about-your-site/legal",

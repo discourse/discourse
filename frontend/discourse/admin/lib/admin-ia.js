@@ -529,9 +529,13 @@ export const ADMIN_IA_SECTIONS = [
         currentHref: "/admin/config/about",
         tabs: [
           {
-            id: "general",
+            id: "community",
             hasSettings: true,
             route: "adminConfig.about",
+          },
+          {
+            id: "organization",
+            hasSettings: true,
           },
           {
             id: "legal",

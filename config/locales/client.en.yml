@@ -8514,8 +8514,10 @@ en:
               settings:
                 name: "Settings"
             about_your_site:
-              general:
-                name: "General"
+              community:
+                name: "Community"
+              organization:
+                name: "Organization"
               legal:
                 name: "Legal"
               site_admin:
@@ -9699,7 +9701,11 @@ en:
 
       config_areas:
         about:
-          general_settings: "General settings"
+          about_section: "About"
+          team: "Team"
+          team_description: "Groups listed on the About page, and staff it leaves out."
+          hidden_groups: "Hidden groups"
+          hidden_groups_description: "Admins and moderators in these groups aren't listed on the About page."
           community_name: "Community name"
           community_name_placeholder: "Example Community"
           community_summary: "Community summary"
@@ -9735,8 +9741,6 @@ en:
           company_url: "Website"
           company_url_placeholder: "https://example-co.com"
           extra_groups:
-            heading: "Group listing"
-            description: "Extra groups to show on the About page."
             groups: "Groups"
             order: "Sort order"
             initial_members: "Expanded members"

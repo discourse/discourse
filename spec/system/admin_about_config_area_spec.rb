@@ -34,6 +34,7 @@ describe "Admin About Config Area Page" do
       SiteSetting.about_page_extra_groups_initial_members = 5
       SiteSetting.about_page_extra_groups_order = "order of creation"
       SiteSetting.about_page_extra_groups_show_description = true
+      SiteSetting.about_page_hidden_groups = extra_group_3.id.to_s
     end
 
     it "populates all input fields correctly" do
@@ -52,6 +53,19 @@ describe "Admin About Config Area Page" do
         "short description for browser tab",
       )
       expect(config_area.general_settings_section.banner_image_uploader).to have_uploaded_image
+
+      expect(config_area.group_listing_section.groups_input.value).to eq(
+        "#{extra_group_1.id},#{extra_group_2.id}",
+      )
+      expect(config_area.group_listing_section.initial_members_input.value).to eq("5")
+      expect(config_area.group_listing_section.order_input.value).to eq("order of creation")
+      expect(config_area.group_listing_section.show_description_input.value).to eq(true)
+      expect(config_area.group_listing_section.hidden_groups_input.value).to eq(
+        extra_group_3.id.to_s,
+      )
+      expect(config_area).to have_no_contact_information_section
+
+      config_area.visit_organization
 
       expect(config_area.contact_information_section.community_owner_input.value).to eq("kitty")
       expect(config_area.contact_information_section.contact_email_input.value).to eq(
@@ -73,13 +87,7 @@ describe "Admin About Config Area Page" do
       expect(config_area.your_organization_section.company_url_input.value).to eq(
         "https://kitty.company",
       )
-
-      expect(config_area.group_listing_section.groups_input.value).to eq(
-        "#{extra_group_1.id},#{extra_group_2.id}",
-      )
-      expect(config_area.group_listing_section.initial_members_input.value).to eq("5")
-      expect(config_area.group_listing_section.order_input.value).to eq("order of creation")
-      expect(config_area.group_listing_section.show_description_input.value).to eq(true)
+      expect(config_area).to have_no_group_listing_section
     end
   end
 
@@ -183,7 +191,7 @@ describe "Admin About Config Area Page" do
 
   describe "the contact information card" do
     it "can saves its fields to their corresponding site settings" do
-      config_area.visit
+      config_area.visit_organization
 
       config_area.contact_information_section.community_owner_input.fill_in("awesome owner")
       config_area.contact_information_section.contact_email_input.fill_in("owneremail@owner.com")
@@ -217,7 +225,7 @@ describe "Admin About Config Area Page" do
 
   describe "the your organization card" do
     it "can saves its fields to their corresponding site settings" do
-      config_area.visit
+      config_area.visit_organization
 
       config_area.your_organization_section.company_name_input.fill_in("lil' company")
       config_area.your_organization_section.company_url_input.fill_in("https://lil.company")
@@ -239,6 +247,7 @@ describe "Admin About Config Area Page" do
       config_area.group_listing_section.order_input.select("alphabetically")
       config_area.group_listing_section.show_description_input.uncheck
       expect(config_area.group_listing_section.show_description_input.value).to eq(false)
+      config_area.group_listing_section.hidden_groups_input.select("extra2")
 
       config_area.save_changes
       expect(config_area).to have_no_unsaved_changes
@@ -247,6 +256,7 @@ describe "Admin About Config Area Page" do
       expect(SiteSetting.about_page_extra_groups_initial_members).to eq(3)
       expect(SiteSetting.about_page_extra_groups_order).to eq("alphabetically")
       expect(SiteSetting.about_page_extra_groups_show_description).to eq(false)
+      expect(SiteSetting.about_page_hidden_groups).to eq(extra_group_2.id.to_s)
     end
   end
 

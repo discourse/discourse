@@ -7,8 +7,9 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 
-// Spike: About your site › General is today's About page form, in the tab,
-// saving through the same "Save N changes" banner as the other tabs.
+// Spike: About your site's Community and Organization tabs are cards of
+// today's About page form (`@cards`), saving through the same "Save N changes"
+// banner as the other tabs.
 export default class AdminAboutYourSiteForm extends Component {
   @service adminSiteSettingStore;
 
@@ -35,6 +36,7 @@ export default class AdminAboutYourSiteForm extends Component {
   <template>
     <DConditionalLoadingSpinner @condition={{if this.data false true}}>
       <AdminConfigAreasAboutForm
+        @cards={{@cards}}
         @data={{this.data}}
         @useChangeTracker={{true}}
       />

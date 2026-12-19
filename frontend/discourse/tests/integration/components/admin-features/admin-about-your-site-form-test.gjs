@@ -22,6 +22,7 @@ const ABOUT_SETTINGS = {
   about_page_extra_groups_initial_members: 6,
   about_page_extra_groups_order: "alphabetically",
   about_page_extra_groups_show_description: "false",
+  about_page_hidden_groups: "",
 };
 
 const SAVE = ".d-floating-control-bar .btn-primary";
@@ -48,6 +49,48 @@ module("Integration | Component | AdminAboutYourSiteForm", function (hooks) {
     assert.dom(".admin-config-area-about__general-settings-section").exists();
     assert.dom(".admin-config-area-about__extra-groups-section").exists();
     assert.dom("input[name='name']").hasValue("My forum");
+  });
+
+  test("shows the cards a tab asks for, as static groups", async function (assert) {
+    const community = ["about", "team"];
+    await render(
+      <template><AdminAboutYourSiteForm @cards={{community}} /></template>
+    );
+
+    assert.dom(".admin-config-area-about__general-settings-section").exists();
+    assert.dom(".admin-config-area-about__extra-groups-section").exists();
+    assert.dom("[data-name='aboutPageHiddenGroups']").exists();
+    assert
+      .dom(".admin-config-area-about__contact-information-section")
+      .doesNotExist();
+    assert
+      .dom(".admin-config-area-about__your-organization-section")
+      .doesNotExist();
+    assert.dom(".admin-config-area-card__toggle-button").doesNotExist();
+  });
+
+  test("the Organization cards save through the same banner", async function (assert) {
+    let body;
+    pretender.put("/admin/site_settings/bulk_update.json", (request) => {
+      body = request.requestBody;
+      return response({});
+    });
+    const organization = ["organization", "contact"];
+    await render(
+      <template><AdminAboutYourSiteForm @cards={{organization}} /></template>
+    );
+
+    assert
+      .dom(".admin-config-area-about__general-settings-section")
+      .doesNotExist();
+    assert.dom(".admin-config-area-about__extra-groups-section").doesNotExist();
+    await fillIn("input[name='contactEmail']", "team@example.com");
+    await click(SAVE);
+
+    assert.strictEqual(
+      new URLSearchParams(body).get("settings[contact_email][value]"),
+      "team@example.com"
+    );
   });
 
   test("saves from the changes banner, in one request, instead of its own button", async function (assert) {
@@ -89,7 +132,7 @@ module("Integration | Component | AdminAboutYourSiteForm", function (hooks) {
     await render(<template><AdminAboutYourSiteForm /></template>);
 
     const chooser = selectKit(
-      ".admin-config-area-about__extra-groups-section .group-chooser"
+      ".admin-config-area-about__extra-groups-section [data-name='aboutPageExtraGroups'] .group-chooser"
     );
     await chooser.expand();
     await chooser.selectRowByValue(11);
