@@ -10,6 +10,7 @@ import {
   favoritesSection,
   featuresSection,
   homeRootSection,
+  otherSection,
 } from "discourse/lib/sidebar/admin-new-navigation";
 import BaseCustomSidebarPanel from "discourse/lib/sidebar/base-custom-sidebar-panel";
 import BaseCustomSidebarSection from "discourse/lib/sidebar/base-custom-sidebar-section";
@@ -555,7 +556,8 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
         afterRoot + 1,
         0,
         favoritesSection(adminFeaturesFavorites),
-        featuresSection({ router, moderator: !currentUser.admin })
+        featuresSection({ router, moderator: !currentUser.admin }),
+        ...(currentUser.admin ? [otherSection()].filter(Boolean) : [])
       );
     }
 

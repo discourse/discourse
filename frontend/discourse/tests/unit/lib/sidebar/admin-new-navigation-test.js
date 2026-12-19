@@ -7,6 +7,7 @@ import {
   activeItemId,
   activeSectionId,
   featuresSection,
+  otherSection,
 } from "discourse/lib/sidebar/admin-new-navigation";
 
 const route = (name, params = {}, parent = null) => ({ name, params, parent });
@@ -214,5 +215,25 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       action_id: "block",
     });
     assert.true(link("watched-words").currentWhen(), "today's page");
+  });
+
+  test("Other lists plugin features whose section doesn't exist", function (assert) {
+    assert.strictEqual(otherSection(), undefined, "none, no section");
+
+    addAdminFeature({
+      section: "nowhere",
+      item: { id: "mine", name: "Mine", icon: "plug" },
+      tabs: [{ id: "page", href: "/admin/plugins/mine" }],
+    });
+    addAdminFeature({
+      section: "community",
+      item: { id: "placed", name: "Placed", icon: "plug" },
+      tabs: [{ id: "page", href: "/admin/plugins/placed" }],
+    });
+
+    assert.deepEqual(
+      otherSection().links.map((l) => [l.name, l.href, l.text]),
+      [["admin_ia_feature_mine", "/admin/plugins/mine", "Mine"]]
+    );
   });
 });

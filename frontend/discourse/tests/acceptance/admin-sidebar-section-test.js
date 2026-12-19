@@ -1,6 +1,7 @@
 import { click, fillIn, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
+import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import PreloadStore from "discourse/lib/preload-store";
@@ -406,6 +407,73 @@ acceptance("Admin Sidebar - Features, new navigation on", function (needs) {
       .doesNotHaveClass("active", "the root section links to the dashboard");
   });
 });
+
+const OTHER = ".sidebar-section[data-section-name='admin-other']";
+
+function unplacedFeature(needs) {
+  needs.hooks.beforeEach(() => {
+    addAdminFeature({
+      section: "nowhere",
+      item: { id: "mine", name: "Mine", icon: "plug" },
+      tabs: [{ id: "page", href: "/admin/plugins/mine" }],
+    });
+  });
+}
+
+acceptance("Admin Sidebar - Other, new navigation off", function (needs) {
+  needs.user({ admin: true });
+  featureRegistry(needs);
+  unplacedFeature(needs);
+
+  test("there is no Other section", async function (assert) {
+    await visit("/admin");
+
+    assert.dom(OTHER).doesNotExist();
+  });
+});
+
+acceptance("Admin Sidebar - Other, new navigation on", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ admin_new_navigation: true });
+  featureRegistry(needs);
+  unplacedFeature(needs);
+
+  test("Other follows Features and lists features without a section", async function (assert) {
+    await visit("/admin");
+
+    const names = [...document.querySelectorAll(".sidebar-section")].map(
+      (section) => section.dataset.sectionName
+    );
+    assert.strictEqual(
+      names.indexOf("admin-other"),
+      names.indexOf("admin-features") + 1
+    );
+    assert.dom(`${OTHER} .sidebar-section-header`).hasText("Other");
+
+    await click(`${OTHER} .sidebar-section-header`);
+    assert
+      .dom(
+        `${OTHER} .sidebar-section-link[data-link-name='admin_ia_feature_mine']`
+      )
+      .hasAttribute("href", "/admin/plugins/mine");
+  });
+});
+
+acceptance(
+  "Admin Sidebar - Other, new navigation on, moderator",
+  function (needs) {
+    needs.user({ admin: false, moderator: true });
+    needs.settings({ admin_new_navigation: true });
+    featureRegistry(needs);
+    unplacedFeature(needs);
+
+    test("moderators get no Other section", async function (assert) {
+      await visit("/admin");
+
+      assert.dom(OTHER).doesNotExist();
+    });
+  }
+);
 
 acceptance(
   "Admin Sidebar - Features, new navigation on, moderator",

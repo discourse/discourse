@@ -6,7 +6,10 @@ import {
   MODERATION_SECTION,
   moderatorShortcuts,
 } from "discourse/lib/admin-ia-moderation";
-import { adminIaNavSections } from "discourse/lib/admin-ia-plugin-features";
+import {
+  adminIaNavSections,
+  unplacedFeatureLinks,
+} from "discourse/lib/admin-ia-plugin-features";
 import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/lib/admin-ia-sections";
 import { i18n } from "discourse-i18n";
 
@@ -247,6 +250,21 @@ export function featuresSection({ router, moderator = false }) {
     collapsedByDefault: false,
     links,
   };
+}
+
+/**
+ * The Other section: plugin features whose section doesn't exist, so they stay
+ * reachable. Undefined when there are none.
+ */
+export function otherSection() {
+  const links = unplacedFeatureLinks();
+  if (links.length) {
+    return {
+      name: "other",
+      text: i18n("admin.new_navigation.sidebar.other_pages"),
+      links,
+    };
+  }
 }
 
 /**
