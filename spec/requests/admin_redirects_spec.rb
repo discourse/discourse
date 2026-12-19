@@ -56,6 +56,12 @@ RSpec.describe "Old admin URLs" do
       )
     end
 
+    it "serves a detail page whose id has dots" do
+      get "/admin/features/site/localization/site-texts/js.topic.create"
+
+      expect(response.status).to eq(200)
+    end
+
     it "redirects moderators too: the new page decides what they see" do
       sign_in(moderator)
       get "/admin/logs/staff_action_logs"

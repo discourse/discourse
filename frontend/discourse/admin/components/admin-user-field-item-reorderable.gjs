@@ -47,7 +47,7 @@ export default class AdminUserFieldItem extends Component {
 
   @action
   edit() {
-    this.router.transitionTo("adminUserFields.edit", this.args.userField);
+    this.router.transitionTo("adminUserFieldEdit", this.args.userField);
   }
 
   <template>
@@ -58,7 +58,7 @@ export default class AdminUserFieldItem extends Component {
       <LinkTo
         class="d-table__overview-link"
         @model={{@userField}}
-        @route="adminUserFields.edit"
+        @route="adminUserFieldEdit"
       >
         <div class="d-table__overview-name admin-user_field-item__name">
           {{@userField.name}}

@@ -125,7 +125,7 @@ acceptance("Admin - Site Texts", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/customize/site_texts/sample.customized?locale=en",
+      "/admin/features/site/localization/site-texts/sample.customized?locale=en",
       "Edit opens the same string"
     );
   });

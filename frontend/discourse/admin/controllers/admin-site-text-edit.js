@@ -8,7 +8,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import BufferedProxy from "discourse/lib/buffered-proxy";
 import { i18n } from "discourse-i18n";
 
-export default class AdminSiteTextEdit extends Controller {
+export default class AdminSiteTextEditController extends Controller {
   @service dialog;
   @service siteSettings;
 

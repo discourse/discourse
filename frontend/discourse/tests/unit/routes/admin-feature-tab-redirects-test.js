@@ -27,7 +27,7 @@ const REDIRECTS = [
   "adminEmail.previewDigestLegacy",
   "adminEmail.serverSettings",
   "adminEmail.settings",
-  "adminEmailTemplates.index",
+  "adminEmailTemplates",
   "adminEmailLogs.bounced",
   "adminEmailLogs.received",
   "adminEmailLogs.rejected",
@@ -41,6 +41,7 @@ const REDIRECTS = [
   "adminPermalinks.settings",
   "adminProblemChecks.index",
   "adminSiteText.index",
+  "adminSiteText.edit",
   "adminUserFields.index",
   "adminUsers.index",
   "adminUsersList.index",
@@ -161,6 +162,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     const params = {
       "adminUsersList.show": { filter: "new" },
       "adminCustomizeEmailStyle.edit": { field_name: "css" },
+      "adminSiteText.edit": { id: "title" },
     };
     const names = [
       ...REDIRECTS,

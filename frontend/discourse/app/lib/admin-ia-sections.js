@@ -62,6 +62,8 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminConfig.flags.settings",
       "adminConfig.spam.settings",
       "adminConfig.trustLevels.settings",
+      "adminFlag",
+      "adminFlagNew",
       "adminLogs",
       "adminLogs.screenedEmails",
       "adminLogs.screenedIpAddresses",
@@ -101,6 +103,8 @@ export const ADMIN_IA_NAV_SECTIONS = [
           "adminConfig.flags",
           "adminConfig.flags.index",
           "adminConfig.flags.settings",
+          "adminFlag",
+          "adminFlagNew",
         ],
       },
       {
@@ -253,6 +257,8 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminGroups",
       "adminGroups.settings",
       "adminUser",
+      "adminUserFieldEdit",
+      "adminUserFieldNew",
       "adminUserFields",
       "adminUsers",
       "adminUsers.settings",
@@ -289,7 +295,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "user-fields",
         icon: "user-pen",
-        routes: ["adminUserFields"],
+        routes: ["adminUserFieldEdit", "adminUserFieldNew", "adminUserFields"],
       },
       {
         id: "badges",
@@ -327,10 +333,14 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminEmail.advancedTest",
       "adminEmail.previewDigest",
       "adminEmail.serverSettings",
+      "adminEmailTemplateEdit",
       "adminEmailTemplates",
+      "adminPermalink",
+      "adminPermalinkNew",
       "adminPermalinks",
       "adminPermalinks.settings",
       "adminSiteText",
+      "adminSiteTextEdit",
     ],
     plugins: ["discourse-captcha"],
     items: [
@@ -353,6 +363,8 @@ export const ADMIN_IA_NAV_SECTIONS = [
         routes: [
           "adminAnalytics",
           "adminCustomizeRobotsTxt",
+          "adminPermalink",
+          "adminPermalinkNew",
           "adminPermalinks",
           "adminPermalinks.settings",
         ],
@@ -370,7 +382,11 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "localization",
         icon: "globe",
-        routes: ["adminConfig.localization.settings", "adminSiteText"],
+        routes: [
+          "adminConfig.localization.settings",
+          "adminSiteText",
+          "adminSiteTextEdit",
+        ],
       },
       {
         id: "search",
@@ -392,6 +408,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
           "adminEmail.advancedTest",
           "adminEmail.previewDigest",
           "adminEmail.serverSettings",
+          "adminEmailTemplateEdit",
           "adminEmailTemplates",
         ],
       },

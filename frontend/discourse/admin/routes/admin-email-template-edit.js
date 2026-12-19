@@ -1,9 +1,9 @@
 import Route from "@ember/routing/route";
 import { scrollTop } from "discourse/lib/scroll-top";
 
-export default class AdminEmailTemplatesEditRoute extends Route {
-  model(params) {
-    const all = this.modelFor("adminEmailTemplates");
+export default class AdminEmailTemplateEditRoute extends Route {
+  async model(params) {
+    const all = await this.store.findAll("email-template");
     return all.content.find((value) => value.id === params.id);
   }
 

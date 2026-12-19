@@ -10,7 +10,7 @@ import getURL from "discourse/lib/get-url";
 import { isObject } from "discourse/lib/object";
 import { i18n } from "discourse-i18n";
 
-export default class AdminEmailTemplatesEditController extends Controller {
+export default class AdminEmailTemplateEditController extends Controller {
   @service dialog;
 
   /** @type {import("discourse/admin/models/email-template").default | null | undefined} */

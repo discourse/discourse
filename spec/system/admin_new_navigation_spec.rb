@@ -74,7 +74,7 @@ describe "Admin new navigation" do
     first(".site-text-edit").click
 
     expect(page).to have_css(".edit-site-text__key")
-    expect(page).to have_current_path(%r{\A/admin/customize/site_texts/})
+    expect(page).to have_current_path(%r{\A/admin/features/site/localization/site-texts/.+})
     expect(page).to have_css("#{section_link("site")}.active")
     expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/site/localization']")
   end

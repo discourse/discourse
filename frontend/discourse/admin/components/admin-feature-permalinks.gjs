@@ -31,7 +31,7 @@ export default class AdminFeaturePermalinks extends Component {
         <actions.Primary
           class="admin-permalinks__header-add-permalink"
           @label="admin.permalink.add"
-          @route="adminPermalinks.new"
+          @route="adminPermalinkNew"
           @title="admin.permalink.add"
         />
       </:actions>

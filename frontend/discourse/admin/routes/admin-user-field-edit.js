@@ -1,7 +1,7 @@
 import DiscourseRoute from "discourse/routes/discourse";
 import { i18n } from "discourse-i18n";
 
-export default class AdminUserFieldsEditRoute extends DiscourseRoute {
+export default class AdminUserFieldEditRoute extends DiscourseRoute {
   model(params) {
     return this.store.find("user-field", params.id);
   }

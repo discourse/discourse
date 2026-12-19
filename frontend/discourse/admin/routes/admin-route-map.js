@@ -39,13 +39,10 @@ export default function () {
         this.route("previewDigest", { path: "/preview" });
         this.route("previewDigestLegacy", { path: "/preview-digest" });
         this.route("advancedTest", { path: "/advanced-test" });
-        this.route(
-          "adminEmailTemplates",
-          { path: "/templates", resetNamespace: true },
-          function () {
-            this.route("edit", { path: "/:id" });
-          }
-        );
+        this.route("adminEmailTemplates", {
+          path: "/templates",
+          resetNamespace: true,
+        });
       }
     );
 
@@ -69,6 +66,7 @@ export default function () {
           "adminSiteText",
           { path: "/site_texts", resetNamespace: true },
           function () {
+            // Today's URL, which the themes route would otherwise take.
             this.route("edit", { path: "/:id" });
           }
         );
@@ -212,6 +210,38 @@ export default function () {
       path: "/features/members/badges/badges/:badge_id/award",
       resetNamespace: true,
     });
+    this.route("adminFlagNew", {
+      path: "/features/moderation/moderation/flags/new",
+      resetNamespace: true,
+    });
+    this.route("adminFlag", {
+      path: "/features/moderation/moderation/flags/:flag_id",
+      resetNamespace: true,
+    });
+    this.route("adminPermalinkNew", {
+      path: "/features/site/tracking-and-seo/permalinks/new",
+      resetNamespace: true,
+    });
+    this.route("adminPermalink", {
+      path: "/features/site/tracking-and-seo/permalinks/:permalink_id",
+      resetNamespace: true,
+    });
+    this.route("adminUserFieldNew", {
+      path: "/features/members/user-fields/user-fields/new",
+      resetNamespace: true,
+    });
+    this.route("adminUserFieldEdit", {
+      path: "/features/members/user-fields/user-fields/:id/edit",
+      resetNamespace: true,
+    });
+    this.route("adminSiteTextEdit", {
+      path: "/features/site/localization/site-texts/:id",
+      resetNamespace: true,
+    });
+    this.route("adminEmailTemplateEdit", {
+      path: "/features/site/email-settings/templates/:id",
+      resetNamespace: true,
+    });
     this.route(
       "adminUser",
       {
@@ -262,8 +292,6 @@ export default function () {
       function () {
         this.route("flags", function () {
           this.route("index", { path: "/" });
-          this.route("new");
-          this.route("edit", { path: "/:flag_id" });
           this.route("settings");
         });
 
@@ -384,18 +412,14 @@ export default function () {
           "adminPermalinks",
           { path: "/permalinks", resetNamespace: true },
           function () {
-            this.route("new");
             this.route("index", { path: "/" });
             this.route("settings");
-            this.route("edit", { path: "/:permalink_id" });
           }
         );
         this.route(
           "adminUserFields",
           { path: "/user-fields", resetNamespace: true },
           function () {
-            this.route("new");
-            this.route("edit", { path: "/:id/edit" });
             this.route("index", { path: "/" });
           }
         );

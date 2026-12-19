@@ -575,3 +575,8 @@
     margin-top: 1em;
   }
 }
+
+// U1: a detail page under a feature tab leads with the feature's breadcrumbs.
+.admin-detail-page__breadcrumbs {
+  margin-bottom: var(--space-4);
+}

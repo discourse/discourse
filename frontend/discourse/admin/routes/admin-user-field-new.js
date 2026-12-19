@@ -8,7 +8,7 @@ const DEFAULT_VALUES = {
   show_on_signup: true,
 };
 
-export default class AdminUserFieldsNewRoute extends DiscourseRoute {
+export default class AdminUserFieldNewRoute extends DiscourseRoute {
   @service store;
 
   async model() {

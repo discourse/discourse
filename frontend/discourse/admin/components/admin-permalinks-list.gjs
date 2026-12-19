@@ -23,7 +23,7 @@ const PermalinkEmptyList = <template>
   <AdminConfigAreaEmptyList
     @ctaClass="admin-permalinks__add-permalink"
     @ctaLabel="admin.permalink.add"
-    @ctaRoute="adminPermalinks.new"
+    @ctaRoute="adminPermalinkNew"
     @emptyLabel="admin.permalink.no_permalinks"
   />
 </template>;
@@ -183,7 +183,7 @@ export default class AdminPermalinksList extends Component {
                           <DButton
                             class="btn-default btn-small admin-permalink-item__edit"
                             @label="admin.config_areas.permalinks.edit"
-                            @route="adminPermalinks.edit"
+                            @route="adminPermalink"
                             @routeModels={{pl}}
                           />
 

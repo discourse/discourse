@@ -127,7 +127,7 @@ export default class AdminSiteTexts extends Component {
 
   @action
   edit(siteText) {
-    this.router.transitionTo("adminSiteText.edit", siteText.get("id"), {
+    this.router.transitionTo("adminSiteTextEdit", siteText.get("id"), {
       queryParams: {
         locale: this.resolvedLocale,
         theme_id: this.themeId,

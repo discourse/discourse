@@ -23,7 +23,7 @@ export default class AdminFeatureFlags extends Component {
           class="admin-flags__header-add-flag"
           @disabled={{this.addFlagDisabled}}
           @label="admin.config_areas.flags.add"
-          @route="adminConfig.flags.new"
+          @route="adminFlagNew"
           @title="admin.config_areas.flags.add"
         />
       </:actions>

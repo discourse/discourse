@@ -68,7 +68,7 @@ export default class AdminEmailTemplatesList extends Component {
                     <LinkTo
                       class="d-table__overview-name admin-email-templates__name"
                       @model={{template.id}}
-                      @route="adminEmailTemplates.edit"
+                      @route="adminEmailTemplateEdit"
                     >
                       {{template.title}}
                     </LinkTo>
@@ -78,7 +78,7 @@ export default class AdminEmailTemplatesList extends Component {
                       <DButton
                         class="btn-default admin-email-templates__edit-button"
                         @label="admin.customize.email_templates.edit"
-                        @route="adminEmailTemplates.edit"
+                        @route="adminEmailTemplateEdit"
                         @routeModels={{array template.id}}
                       />
                     </div>

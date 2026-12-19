@@ -253,6 +253,14 @@ export default [
     to: "/admin/features/moderation/moderation/settings",
   },
   {
+    from: "/admin/config/flags/new",
+    to: "/admin/features/moderation/moderation/flags/new",
+  },
+  {
+    from: "/admin/config/flags/:flag_id",
+    to: "/admin/features/moderation/moderation/flags/:flag_id",
+  },
+  {
     from: "/admin/config/fonts",
     to: "/admin/features/appearance/branding/fonts",
   },
@@ -345,6 +353,14 @@ export default [
     to: "/admin/features/site/tracking-and-seo/permalinks",
   },
   {
+    from: "/admin/config/permalinks/new",
+    to: "/admin/features/site/tracking-and-seo/permalinks/new",
+  },
+  {
+    from: "/admin/config/permalinks/:permalink_id",
+    to: "/admin/features/site/tracking-and-seo/permalinks/:permalink_id",
+  },
+  {
     from: "/admin/config/rate-limits",
     to: "/admin/features/developers/rate-limits/settings",
   },
@@ -376,6 +392,14 @@ export default [
   {
     from: "/admin/config/user-fields",
     to: "/admin/features/members/user-fields/user-fields",
+  },
+  {
+    from: "/admin/config/user-fields/new",
+    to: "/admin/features/members/user-fields/user-fields/new",
+  },
+  {
+    from: "/admin/config/user-fields/:id/edit",
+    to: "/admin/features/members/user-fields/user-fields/:id/edit",
   },
   {
     from: "/admin/config/welcome-banner",
@@ -422,6 +446,10 @@ export default [
     to: "/admin/features/site/localization/site-texts",
   },
   {
+    from: "/admin/customize/site_texts/:id",
+    to: "/admin/features/site/localization/site-texts/:id",
+  },
+  {
     from: "/admin/customize/watched_words",
     to: "/admin/features/moderation/watched-words/block",
   },
@@ -462,6 +490,10 @@ export default [
   {
     from: "/admin/email/templates",
     to: "/admin/features/site/email-settings/templates",
+  },
+  {
+    from: "/admin/email/templates/:id",
+    to: "/admin/features/site/email-settings/templates/:id",
   },
   { from: "/admin/groups", to: "/admin/features/members/groups/all-groups" },
   {

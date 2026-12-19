@@ -150,6 +150,7 @@ export const ADMIN_IA_SECTIONS = [
             id: "flags",
             route: "adminConfig.flags.index",
             covers: ["adminConfig.flags"],
+            details: ["adminFlag", "adminFlagNew"],
           },
           {
             id: "settings",
@@ -478,6 +479,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "user-fields",
             route: "adminUserFields",
+            details: ["adminUserFieldEdit", "adminUserFieldNew"],
           },
         ],
       },
@@ -560,6 +562,7 @@ export const ADMIN_IA_SECTIONS = [
             hasSettings: true,
             route: "adminPermalinks",
             covers: ["adminPermalinks.settings"],
+            details: ["adminPermalink", "adminPermalinkNew"],
           },
           {
             id: "robots-txt",
@@ -604,6 +607,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "site-texts",
             route: "adminSiteText",
+            details: ["adminSiteTextEdit"],
           },
         ],
       },
@@ -657,6 +661,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "templates",
             route: "adminEmailTemplates",
+            details: ["adminEmailTemplateEdit"],
           },
           {
             id: "preview",

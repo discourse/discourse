@@ -8,7 +8,7 @@ const AdminFeatureUserFields = <template>
     <:actions as |actions|>
       <actions.Primary
         @label="admin.user_fields.add"
-        @route="adminUserFields.new"
+        @route="adminUserFieldNew"
       />
     </:actions>
   </DPageSubheader>

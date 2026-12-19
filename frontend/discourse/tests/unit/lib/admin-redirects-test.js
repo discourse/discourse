@@ -181,6 +181,15 @@ const DETAIL_PAGES = {
   "/admin/badges/7": "adminBadge",
   "/admin/badges/new": "adminBadge",
   "/admin/badges/award/7": "adminBadgeAward",
+  "/admin/config/flags/new": "adminFlagNew",
+  "/admin/config/flags/4": "adminFlag",
+  "/admin/config/permalinks/new": "adminPermalinkNew",
+  "/admin/config/permalinks/5": "adminPermalink",
+  "/admin/config/user-fields/new": "adminUserFieldNew",
+  "/admin/config/user-fields/6/edit": "adminUserFieldEdit",
+  "/admin/customize/site_texts/title": "adminSiteTextEdit",
+  "/admin/email/templates/user_notifications.mailing_list":
+    "adminEmailTemplateEdit",
 };
 
 // A feature URL names a section, item and tab of the registry as declared
@@ -305,6 +314,11 @@ module("Unit | Lib | admin-redirects", function (hooks) {
         (t) => route === t.route || route.startsWith(`${t.route}.`)
       );
 
+      const from = router.recognize(url)?.name;
+      const redirects =
+        from === "adminRetired" ||
+        this.owner.lookup(`route:${from}`) instanceof FeatureTabRedirectRoute;
+      assert.true(redirects, `${url} redirects in the app`);
       assert.strictEqual(router.recognize(target)?.name, route, url);
       assert.true(target.startsWith(owner?.url), `${target} is under its tab`);
     }
