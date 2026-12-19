@@ -25,7 +25,8 @@ const MAX_RECORDING_DURATION_MS = 10 * 60 * 1000;
 const MEDIA_RECORDER_TIMESLICE_MS = 1000;
 const TIMER_INTERVAL_MS = 250;
 const WAVEFORM_SAMPLE_INTERVAL_MS = 50;
-const LIVE_WAVEFORM_BARS = 96;
+const PREVIEW_WAVEFORM_BARS = 96;
+const LIVE_WAVEFORM_BARS = 512;
 const LIVE_WAVEFORM_HEIGHT = 22;
 const LIVE_WAVEFORM_VIEWBOX = `0 0 ${LIVE_WAVEFORM_BARS} ${LIVE_WAVEFORM_HEIGHT}`;
 const TOAST_DURATION_MS = 8000;
@@ -480,7 +481,7 @@ export default class ChatVoiceRecorder extends Component {
     });
     this.pausedPreview = {
       src: URL.createObjectURL(blob),
-      waveform: normalizeAudioPeaks(this.#waveformPeaks, LIVE_WAVEFORM_BARS),
+      waveform: normalizeAudioPeaks(this.#waveformPeaks, PREVIEW_WAVEFORM_BARS),
     };
   }
 

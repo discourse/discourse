@@ -56,6 +56,9 @@
   }
 
   &__track {
+    // whole pixels, or antialiasing blurs some bars and not others
+    --chat-waveform-bar-width: 2px;
+    --chat-waveform-bar-pitch: 4px;
     display: flex;
     flex: 1;
     justify-content: flex-end;
@@ -73,7 +76,9 @@
 
   &__waveform {
     flex: none;
-    inline-size: calc(96 * var(--chat-waveform-bar-pitch));
+
+    // one slot per LIVE_WAVEFORM_BARS; the track hides what doesn't fit
+    inline-size: calc(512 * var(--chat-waveform-bar-pitch));
     block-size: 1.875rem;
     overflow: hidden;
     stroke: var(--tertiary);
