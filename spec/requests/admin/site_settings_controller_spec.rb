@@ -445,6 +445,24 @@ RSpec.describe Admin::SiteSettingsController do
         expect(SiteSetting.site_description).to eq("world")
       end
 
+      it "bulk updates the About page's hidden settings and cooks its description" do
+        put "/admin/site_settings/bulk_update.json",
+            params: {
+              settings: {
+                extended_site_description: {
+                  value: "**bold**",
+                },
+                community_owner: {
+                  value: "Owner",
+                },
+              },
+            }
+
+        expect(response.status).to eq(204)
+        expect(SiteSetting.community_owner).to eq("Owner")
+        expect(SiteSetting.extended_site_description_cooked).to eq("<p><strong>bold</strong></p>")
+      end
+
       it "throws an error for hard deprecated settings" do
         stub_deprecated_settings!(override: false) do
           put "/admin/site_settings/old_one.json", params: { old_one: true }

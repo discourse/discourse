@@ -1,4 +1,4 @@
-import { click, fillIn, render } from "@ember/test-helpers";
+import { click, fillIn, find, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
@@ -67,6 +67,19 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
     assert.strictEqual(params.get("settings[max_likes_per_day][value]"), "80");
     assert.false(params.has("settings[allow_restore][value]"));
     assert.dom(SAVE).doesNotExist("nothing left to save");
+  });
+
+  test("editing keeps the same field in place", async function (assert) {
+    await render(
+      <template>
+        <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+      </template>
+    );
+    const input = find("input[name='max_likes_per_day']");
+    await fillIn(input, "80");
+
+    assert.strictEqual(find("input[name='max_likes_per_day']"), input);
+    assert.dom(SAVE).exists();
   });
 
   test("discarding puts the saved value back in the form", async function (assert) {

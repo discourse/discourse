@@ -22,9 +22,9 @@ export default class AdminAllSettingsRoute extends AdminNewNavigationRoute {
         return;
       }
 
-      await this.siteSettingChangeTracker.confirmTransition();
-
-      transition.retry();
+      if (await this.siteSettingChangeTracker.confirmTransition()) {
+        transition.retry();
+      }
     }
   }
 }

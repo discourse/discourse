@@ -13,6 +13,14 @@ module PageObjects
         ).select_option
       end
 
+      def save_changes
+        find(".d-floating-control-bar .btn-primary").click
+      end
+
+      def has_no_unsaved_changes?
+        has_no_css?(".d-floating-control-bar")
+      end
+
       def general_settings_section
         PageObjects::Components::AdminAboutConfigAreaGeneralSettingsCard.new
       end

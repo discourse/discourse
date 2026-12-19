@@ -211,6 +211,37 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
     assert.strictEqual(this.tracker.count, 0);
   });
 
+  for (const [choice, leaves] of [
+    ["dismiss", false],
+    ["discard", true],
+    ["save", true],
+  ]) {
+    test(`leaving with unsaved changes: ${choice} ${leaves ? "leaves" : "stays"}`, async function (assert) {
+      let writes = 0;
+      pretender.put("/admin/site_settings/bulk_update.json", () => {
+        writes++;
+        return response({ success: "OK" });
+      });
+      const title = stubHandle();
+      this.tracker.add(title);
+
+      const leaving = this.tracker.confirmTransition();
+      const dialog = this.tracker.dialog;
+      await waitUntil(() => dialog.show);
+      if (choice === "dismiss") {
+        dialog.hide();
+      } else {
+        dialog.buttons[choice === "save" ? 0 : 1].action();
+        dialog.cancel();
+      }
+
+      assert.strictEqual(await leaving, leaves);
+      assert.strictEqual(writes, choice === "save" ? 1 : 0);
+      assert.strictEqual(title.rolledBack, choice === "discard");
+      assert.strictEqual(this.tracker.count, choice === "dismiss" ? 1 : 0);
+    });
+  }
+
   test("bulk save validates all changes before the first confirmation", async function (assert) {
     const alert = sinon
       .stub(this.tracker.dialog, "alert")

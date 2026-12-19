@@ -1,22 +1,69 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
+import { untrack } from "@glimmer/validator";
 import { action } from "@ember/object";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
+import { scheduleOnce } from "@ember/runloop";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import AdminConfigAreasAboutContactInformation from "discourse/admin/components/admin-config-area-cards/about/contact-information";
 import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
 import AdminConfigAreasAboutGeneralSettings from "discourse/admin/components/admin-config-area-cards/about/general-settings";
 import AdminConfigAreasAboutYourOrganization from "discourse/admin/components/admin-config-area-cards/about/your-organization";
+import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-site-settings-changes-banner";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import { i18n } from "discourse-i18n";
 
+// Form fields and the site settings they edit.
+const SETTINGS = {
+  name: "title",
+  summary: "site_description",
+  extendedDescription: "extended_site_description",
+  communityTitle: "short_site_description",
+  aboutBannerImage: "about_banner_image",
+  communityOwner: "community_owner",
+  contactEmail: "contact_email",
+  contactURL: "contact_url",
+  contactUsername: "site_contact_username",
+  contactGroupName: "site_contact_group_name",
+  companyName: "company_name",
+  companyURL: "company_url",
+  aboutPageExtraGroups: "about_page_extra_groups",
+  aboutPageExtraGroupsInitialMembers: "about_page_extra_groups_initial_members",
+  aboutPageExtraGroupsOrder: "about_page_extra_groups_order",
+  aboutPageExtraGroupsShowDescription:
+    "about_page_extra_groups_show_description",
+};
+
+// Left out of the change tracker while empty; the form shows they're required.
+const REQUIRED = new Set([
+  "name",
+  "aboutPageExtraGroupsInitialMembers",
+  "aboutPageExtraGroupsOrder",
+]);
+
+function toWire(field, value) {
+  switch (field) {
+    case "aboutPageExtraGroups":
+      return (value ?? []).join("|");
+    case "aboutPageExtraGroupsShowDescription":
+      return value ? "true" : "false";
+    default:
+      return value === null || value === undefined ? "" : String(value);
+  }
+}
+
 // The About page form, shared by /admin/config/about and the new admin
-// navigation's About your site › General tab.
+// navigation's About your site › General tab. With `@useChangeTracker` (and
+// SiteSetting models as `@data`), edits in the default locale go through the
+// site setting change tracker and its "Save N changes" banner instead of the
+// form's own Update button.
 export default class AdminConfigAreasAboutForm extends Component {
   @service site;
+  @service siteSettingChangeTracker;
   @service siteSettings;
   @service toasts;
 
@@ -25,8 +72,21 @@ export default class AdminConfigAreasAboutForm extends Component {
   @tracked selectedLocale = this.siteSettings.default_locale;
   @tracked localizations = {};
 
+  formApi = null;
+
   get isDefaultLocale() {
     return this.selectedLocale === this.siteSettings.default_locale;
+  }
+
+  get tracksChanges() {
+    return this.args.useChangeTracker && this.isDefaultLocale;
+  }
+
+  // Saving or discarding from the banner changes the drafts outside the form.
+  get pendingValues() {
+    return this.tracksChanges
+      ? Object.values(SETTINGS).map((name) => this.#setting(name).pendingValue)
+      : [];
   }
 
   get contentLocalizationEnabled() {
@@ -64,40 +124,7 @@ export default class AdminConfigAreasAboutForm extends Component {
 
   @cached
   get formData() {
-    const data = {
-      name: this.#localizedValue("title"),
-      summary: this.#localizedValue("site_description"),
-      extendedDescription: this.#localizedValue("extended_site_description"),
-    };
-
-    if (!this.isDefaultLocale) {
-      return data;
-    }
-
-    return {
-      ...data,
-      communityTitle: this.#value("short_site_description"),
-      aboutBannerImage: this.#value("about_banner_image"),
-      communityOwner: this.#value("community_owner"),
-      contactEmail: this.#value("contact_email"),
-      contactURL: this.#value("contact_url"),
-      contactUsername: this.#value("site_contact_username") || null,
-      contactGroupName:
-        this.site.groupsById[this.#value("site_contact_group_name")]?.id ??
-        null,
-      companyName: this.#value("company_name"),
-      companyURL: this.#value("company_url"),
-      aboutPageExtraGroups: this.#value("about_page_extra_groups")
-        .split("|")
-        .filter(Boolean)
-        .map(Number),
-      aboutPageExtraGroupsInitialMembers: this.#value(
-        "about_page_extra_groups_initial_members"
-      ),
-      aboutPageExtraGroupsOrder: this.#value("about_page_extra_groups_order"),
-      aboutPageExtraGroupsShowDescription:
-        this.#value("about_page_extra_groups_show_description") === "true",
-    };
+    return this.#formValues();
   }
 
   @action
@@ -152,18 +179,102 @@ export default class AdminConfigAreasAboutForm extends Component {
   }
 
   @action
+  registerApi(api) {
+    this.formApi = api;
+  }
+
+  @action
+  trackChange(field, value) {
+    if (!this.tracksChanges || !SETTINGS[field]) {
+      return;
+    }
+    const wireValue = toWire(field, value);
+    if (REQUIRED.has(field) && wireValue === "") {
+      return;
+    }
+    const setting = this.#setting(SETTINGS[field]);
+    setting.buffered.set("value", wireValue);
+    if (setting.hasPendingChanges) {
+      this.siteSettingChangeTracker.add(setting);
+    } else {
+      this.siteSettingChangeTracker.remove(setting);
+    }
+  }
+
+  @action
+  syncDrafts() {
+    scheduleOnce("afterRender", this, this.applyDrafts);
+  }
+
+  applyDrafts() {
+    if (!this.tracksChanges || !this.formApi) {
+      return;
+    }
+    const drafts = this.#formValues();
+    for (const field of Object.keys(SETTINGS)) {
+      if (
+        toWire(field, this.formApi.get(field)) !== toWire(field, drafts[field])
+      ) {
+        this.formApi.set(field, drafts[field]);
+      }
+    }
+  }
+
+  @action
   async updateLocaleField(name, locale) {
     if (name === "locale") {
       await this.updateLocale(locale);
     }
   }
 
+  #formValues() {
+    const data = {
+      name: this.#localizedValue("title"),
+      summary: this.#localizedValue("site_description"),
+      extendedDescription: this.#localizedValue("extended_site_description"),
+    };
+
+    if (!this.isDefaultLocale) {
+      return data;
+    }
+
+    return {
+      ...data,
+      communityTitle: this.#value("short_site_description"),
+      aboutBannerImage: this.#value("about_banner_image"),
+      communityOwner: this.#value("community_owner"),
+      contactEmail: this.#value("contact_email"),
+      contactURL: this.#value("contact_url"),
+      contactUsername: this.#value("site_contact_username") || null,
+      contactGroupName:
+        this.site.groupsById[this.#value("site_contact_group_name")]?.id ??
+        null,
+      companyName: this.#value("company_name"),
+      companyURL: this.#value("company_url"),
+      aboutPageExtraGroups: this.#value("about_page_extra_groups")
+        .split("|")
+        .filter(Boolean)
+        .map(Number),
+      aboutPageExtraGroupsInitialMembers: this.#value(
+        "about_page_extra_groups_initial_members"
+      ),
+      aboutPageExtraGroupsOrder: this.#value("about_page_extra_groups_order"),
+      aboutPageExtraGroupsShowDescription:
+        this.#value("about_page_extra_groups_show_description") === "true",
+    };
+  }
+
   #setting(name) {
     return this.args.data.find((value) => value.setting === name);
   }
 
+  // A new `@data` rebuilds the form, so the form doesn't follow its own
+  // drafts; `applyDrafts` brings in changes made from the banner.
   #value(name) {
-    return this.#setting(name).value;
+    const setting = this.#setting(name);
+    return this.args.useChangeTracker
+      ? untrack(() => setting.pendingValue)
+      : setting.value;
   }
 
   #localizedValue(name) {
@@ -255,7 +366,11 @@ export default class AdminConfigAreasAboutForm extends Component {
             <Form
               class="admin-config-area-about__form"
               @data={{this.formData}}
+              @onRegisterApi={{this.registerApi}}
+              @onSet={{this.trackChange}}
               @onSubmit={{this.save}}
+              @validateOn={{if this.tracksChanges "change"}}
+              {{didUpdate this.syncDrafts this.pendingValues}}
               as |form|
             >
               <AdminConfigAreaCard
@@ -305,12 +420,17 @@ export default class AdminConfigAreasAboutForm extends Component {
                 </AdminConfigAreaCard>
               {{/if}}
 
-              <form.Submit
-                @disabled={{this.saving}}
-                @label="admin.config_areas.about.update"
-              />
+              {{#unless this.tracksChanges}}
+                <form.Submit
+                  @disabled={{this.saving}}
+                  @label="admin.config_areas.about.update"
+                />
+              {{/unless}}
             </Form>
           </DConditionalLoadingSpinner>
+          {{#if @useChangeTracker}}
+            <AdminSiteSettingsChangesBanner />
+          {{/if}}
         </div>
       </div>
     </div>

@@ -124,6 +124,13 @@ describe "Admin Site Setting Bulk Action" do
     expect(dialog).to be_open
     expect(dialog).to have_content("You have 2 unsaved changes")
 
+    page.send_keys(:escape)
+
+    expect(dialog).to be_closed
+    expect(settings_page).to have_current_path("/admin/all-settings", ignore_query: true)
+    expect(banner.element).to have_text("You have 2 unsaved changes")
+
+    settings_page.find(".admin-sidebar-nav-link", text: "Dashboard").click
     dialog.click_no
 
     expect(settings_page).to have_current_path("/admin/features/analytics/dashboard/highlights")

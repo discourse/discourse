@@ -25,9 +25,9 @@ export default class AdminConfigWithSettingsRoute extends DiscourseRoute {
         return;
       }
 
-      await this.siteSettingChangeTracker.confirmTransition();
-
-      transition.retry();
+      if (await this.siteSettingChangeTracker.confirmTransition()) {
+        transition.retry();
+      }
     }
   }
 }

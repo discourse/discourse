@@ -23,6 +23,15 @@ describe "Admin new navigation" do
     expect(SiteSetting.tos_url).to eq("https://example.com/tos")
   end
 
+  it "saves About your site › General from the changes banner" do
+    visit "/admin/features/site/about-your-site/general"
+    find(".admin-config-area-about__form input[name='communityOwner']").fill_in(with: "ACME staff")
+    find(".d-floating-control-bar .btn-primary").click
+
+    expect(page).to have_no_css(".d-floating-control-bar")
+    expect(SiteSetting.community_owner).to eq("ACME staff")
+  end
+
   it "lists About your site's other settings on its Advanced tab, and all of them in All settings" do
     visit "/admin/features/site/about-your-site/general"
     expect(page).to have_css(".admin-config-area-about__general-settings-section")

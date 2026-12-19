@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
+import { untrack } from "@glimmer/validator";
 import { action } from "@ember/object";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { scheduleOnce } from "@ember/runloop";
@@ -131,10 +132,18 @@ export default class AdminSettingsForm extends Component {
     return [...grouped, { settings: rest }].filter((g) => g.settings.length);
   }
 
+  // A new `@data` rebuilds the form (closing open choosers, dropping focus),
+  // so drafts are read untracked; `applyDrafts` follows the banner instead.
   @cached
   get formData() {
     return Object.fromEntries(
-      this.settings.map((s) => [fieldName(s), fromWire(s, s.pendingValue)])
+      this.settings.map((s) => [
+        fieldName(s),
+        fromWire(
+          s,
+          untrack(() => s.pendingValue)
+        ),
+      ])
     );
   }
 
