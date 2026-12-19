@@ -14,6 +14,12 @@ RSpec.describe "Admin feature pages at three viewports" do
       content_security_policy_disabled
       email_polling_errored_recently
     ].each { |identifier| Fabricate(:problem_check_tracker, identifier:, last_run_at: 1.hour.ago) }
+    Fabricate(
+      :problem_check_tracker,
+      identifier: "upcoming_change_stable_opted_out",
+      target: "enable_new_default_for_hide_suspension_reasons_and_hide_silencing_reasons",
+      last_run_at: 1.hour.ago,
+    )
   end
 
   # Path => element that shows the page has rendered.

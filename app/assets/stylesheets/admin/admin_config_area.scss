@@ -369,3 +369,8 @@
     }
   }
 }
+
+// Check identifiers and targets are long snake_case words.
+.admin-problem-checks__items .d-table__cell.--detail {
+  overflow-wrap: anywhere;
+}
