@@ -36,10 +36,11 @@ module TestImpact
       return fallback("outside the map: #{selection.unmapped.first}") if selection.unmapped.any?
 
       # Even a hunk outside a method can shift every later range in its file.
-      callers = @previous.specs_covering(changes.filter_map(&:old_path))
+      changed = changes.flat_map { |change| [change.old_path, change.new_path] }.compact.uniq
+      callers = @previous.specs_covering(changed)
       reuse = (@inventory & @previous.specs) - selection.specs - callers
       return fallback("no reusable recordings") if reuse.empty?
-      { mode: "incremental", refresh: @inventory - reuse, reuse: reuse.sort }
+      { mode: "incremental", refresh: @inventory - reuse, reuse: reuse.sort, changed: }
     end
 
     def rerecord(plan)
@@ -62,19 +63,33 @@ module TestImpact
 
     # In CI take the refreshed rows from the full run. A separate subset
     # recording can also be compared, to detect order or isolation effects.
-    def compare(plan, full, refreshed: full)
+    def compare(plan, full, refreshed: full, tracked: nil)
       actual = full.backend_coverage(@inventory)
-      candidate = @previous.backend_coverage(plan.fetch(:reuse))
-      candidate.merge!(refreshed.backend_coverage(plan.fetch(:refresh)))
+      previous = @previous.backend_coverage(@inventory)
+      fresh = refreshed.backend_coverage(plan.fetch(:refresh))
+      candidate = previous.slice(*plan.fetch(:reuse)).merge(fresh)
       missing = actual.keys - candidate.keys
       unrecorded = full.runnable_files(@inventory - actual.keys)
       extra = candidate.keys - actual.keys
+      # A separate run can miss lazy setup attributed to another spec. Only
+      # carry over edges whose source coordinates we can verify in this tree.
+      tracked ||= git("ls-tree", "-rz", "--name-only", "HEAD").split("\0")
+      unchanged = tracked.to_set.subtract(plan.fetch(:changed))
       drift = {}
+      merged_drift = {}
       (actual.keys & candidate.keys).each do |spec|
-        added = actual[spec] - candidate[spec]
-        removed = candidate[spec] - actual[spec]
-        next if added.empty? && removed.empty?
-        drift[spec] = { missing: counts(added), stale: counts(removed) }
+        expected = actual.fetch(spec)
+        observed = candidate.fetch(spec)
+        difference = drift_for(expected, observed)
+        drift[spec] = difference if difference
+        if fresh.key?(spec) && previous.key?(spec)
+          retained =
+            previous[spec].select do |kind, path|
+              (kind == "files" || kind == "reads") && unchanged.include?(path)
+            end
+          difference = drift_for(expected, observed | retained)
+        end
+        merged_drift[spec] = difference if difference
       end
       plan.merge(
         comparison: refreshed.equal?(full) ? "simulation" : "independent",
@@ -84,6 +99,7 @@ module TestImpact
         missing:,
         extra:,
         drift:,
+        merged_drift:,
         reused_seconds: full.seconds(plan[:reuse]).round(2),
       )
     end
@@ -100,8 +116,11 @@ module TestImpact
       result
     end
 
-    def counts(edges)
-      edges.map(&:first).tally
+    def drift_for(expected, observed)
+      missing = expected - observed
+      stale = observed - expected
+      return if missing.empty? && stale.empty?
+      { missing: missing.map(&:first).tally, stale: stale.map(&:first).tally }
     end
   end
 end
@@ -131,6 +150,11 @@ if $PROGRAM_NAME == __FILE__
       io.puts "Plugin recording plan would refresh #{result[:refresh].size} files and reuse #{result[:reuse].size}."
       if result[:drift]
         io.puts "Coverage #{result[:comparison]} found #{result[:drift].size} files with changed dependencies, #{result[:missing].size} missing and #{result[:extra].size} extra."
+        { replacement: result[:drift], merge: result[:merged_drift] }.each do |mode, differences|
+          missing = differences.values.sum { |row| row[:missing].values.sum }
+          stale = differences.values.sum { |row| row[:stale].values.sum }
+          io.puts "With #{mode}, #{missing} dependencies were missing and #{stale} were extra."
+        end
         if result[:unrecorded].any?
           io.puts "The full run lacked recordings for #{result[:unrecorded].size} expected files."
         end
