@@ -13,6 +13,33 @@ RSpec.describe "AI feature Overviews" do
     sign_in(admin)
   end
 
+  describe "Localization" do
+    it "asks for languages first, then reports AI translation progress" do
+      SiteSetting.content_localization_supported_locales = ""
+
+      expect(summary("localization")["status"]["state"]).to eq("needs_setup")
+      expect(summary("localization")["numbers"]).to eq([])
+
+      SiteSetting.content_localization_supported_locales = "fr|de"
+      SiteSetting.ai_translation_enabled = false
+
+      expect(summary("localization")["status"]["state"]).to eq("off")
+      expect(summary("localization")["checklist"].first["complete"]).to eq(true)
+    end
+
+    it "shows the share of each kind of content translated" do
+      DiscourseAi::Translation.stubs(:enabled?).returns(true)
+      DiscourseAi::Translation::Progress.stubs(:fetch).returns(
+        targets: [{ target_type: "post", total_count: 4, translated_count: 3 }],
+      )
+
+      expect(summary("localization").dig("numbers", 0, "items", 0)).to include(
+        "label" => I18n.t("admin_feature_summaries.translations.targets.post"),
+        "formatted" => "75%",
+      )
+    end
+  end
+
   describe "Spam" do
     it "asks for a model, then counts what AI spam detection caught" do
       expect(summary("spam")["status"]["state"]).to eq("needs_setup")

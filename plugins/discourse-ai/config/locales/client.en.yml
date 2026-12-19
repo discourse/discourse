@@ -55,6 +55,8 @@ en:
                 name: AI spam detection
                 description: Catch spam from new members before anyone sees it.
             localization:
+              overview:
+                name: Overview
               ai_translation:
                 name: AI translation
                 description: Translate posts so everyone can read them in their own language.

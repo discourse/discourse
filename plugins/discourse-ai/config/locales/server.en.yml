@@ -25,6 +25,24 @@ en:
       steps:
         choose_model: "Choose a model"
         enable: "Turn on AI spam detection"
+    translations:
+      status:
+        "on":
+          one: "AI translation is on for %{count} language"
+          other: "AI translation is on for %{count} languages"
+        "off": "AI translation is off"
+        no_languages: "Choose the languages to translate into"
+        no_model: "Choose a model for AI translation"
+      translated: "Translated"
+      targets:
+        post: "Posts"
+        topic: "Topics"
+        category: "Categories"
+        tag: "Tags"
+      steps:
+        languages: "Choose languages"
+        model: "Choose a model"
+        enable: "Turn on AI translation"
   activerecord:
     attributes:
       llm_model:

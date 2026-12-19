@@ -274,6 +274,12 @@ tabs:
     plugin: discourse-ai
 - section: site
   item: localization
+  before: languages
+  tab:
+    id: overview
+    overview: true
+- section: site
+  item: localization
   after: site-texts
   tab:
     id: ai-translation

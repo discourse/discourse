@@ -44,7 +44,6 @@ features:
     - discourse-workflows
     plugin: discourse-workflows
   - id: settings
-    href: /admin/plugins/discourse-workflows
 redirects:
 - from: /admin/features/collaborate/workflows
   to: /admin/features/community/workflows

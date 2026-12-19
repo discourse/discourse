@@ -30,7 +30,6 @@ features:
     - live
     plugin: live
   - id: settings
-    href: /admin/plugins/live
 redirects:
 - from: /admin/features/talk-together/live
   to: /admin/features/spaces/live
