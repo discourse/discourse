@@ -434,6 +434,8 @@ const ADMIN_IA_FORMS = {
   "topic-voting/settings": simpleForm(),
   "users/user-notes": simpleForm(),
   "workflows/settings": simpleForm(),
+  "developer/styleguide": simpleForm(),
+  "llms-and-usage/settings": simpleForm(),
   "ads/ad-slots": simpleForm(),
   "assign/settings": simpleForm(
     group("who_can_use", ["assign_allowed_on_groups", "assigns_public"]),

@@ -9,9 +9,9 @@ import DEmptyState from "discourse/ui-kit/d-empty-state";
 import { i18n } from "discourse-i18n";
 
 // Spike: one tab of a feature page is a form: a purpose-built one, the tab's
-// common settings as a simple form (grouped cards, one Save) where the tab
-// defines its groups, or else as FormKit rows. An Advanced tab lists the
-// feature's other settings as one dense list. Tabs don't link to All settings
+// common settings as a simple form (cards, one Save) where the tab has one,
+// or else as a dense list. An Advanced tab lists the feature's other
+// settings as one dense list. Tabs don't link to All settings
 // (it's in the sidebar and the command center). Legacy settings are only
 // counted.
 // Functionality that isn't a setting (lists, editors, logs) is today's page,
@@ -113,7 +113,6 @@ export default class AdminFeatureTab extends Component {
           />
         {{else}}
           <AdminAreaSettings
-            @formKitRows={{not @tab.advanced}}
             @hideFilter={{true}}
             @names={{this.common}}
             @showBreadcrumb={{false}}
