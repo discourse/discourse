@@ -10,6 +10,7 @@ module Chat
 
     def visible?
       return false if !@membership || @membership.muted? || @membership.notifications_never?
+      return false if @message.chat_channel.public_channel? && !@membership.following?
 
       guardian = @user.guardian
       guardian.can_chat? && guardian.can_see_chat_message?(@message) &&

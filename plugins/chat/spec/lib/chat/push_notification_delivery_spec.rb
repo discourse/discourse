@@ -108,6 +108,23 @@ RSpec.describe Jobs::DeliverPushNotification do
     described_class.new.execute(args)
   end
 
+  it "skips a push when the recipient leaves the channel during the wait" do
+    args = schedule_push(message)
+    Chat::LeaveChannel.call(guardian: user.guardian, params: { channel_id: channel.id })
+
+    PushNotificationPusher.expects(:push).never
+    described_class.new.execute(args)
+  end
+
+  it "still delivers a direct message mention to a recipient who doesn't follow the conversation" do
+    dm_channel = Fabricate(:direct_message_channel, users: [user, Fabricate(:user)])
+    dm_channel.membership_for(user).update!(following: false)
+    args = schedule_push(Fabricate(:chat_message, chat_channel: dm_channel))
+
+    PushNotificationPusher.expects(:push).once
+    described_class.new.execute(args)
+  end
+
   it "respects disabled channel notifications even for a previously read message" do
     membership.mark_read!(message.id)
     args = schedule_push(message)
