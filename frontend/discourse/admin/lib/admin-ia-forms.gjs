@@ -242,7 +242,18 @@ const ADMIN_IA_FORMS = {
       "exclude_rel_nofollow_domains",
     ])
   ),
-  "uploads-and-previews/onebox": simpleForm(),
+  "uploads-and-previews/onebox": simpleForm(
+    group("links", [
+      "blocked_onebox_domains",
+      "max_oneboxes_per_post",
+      "allowed_inline_onebox_domains",
+      "enable_inline_onebox_on_all_domains",
+    ]),
+    group("credentials", [
+      "facebook_app_access_token",
+      "github_onebox_access_tokens",
+    ])
+  ),
   "user-defaults/settings": simpleForm(
     group("email", [
       "default_email_digest_frequency",
@@ -281,14 +292,59 @@ const ADMIN_IA_FORMS = {
   "data-explorer/settings": simpleForm(),
   "developer/settings": simpleForm(),
   "documentation/settings": simpleForm(),
-  "gamification/settings": simpleForm(),
-  "patreon/settings": simpleForm(),
+  "gamification/settings": simpleForm(
+    group("scoring", [
+      "scorable_categories",
+      "like_received_score_value",
+      "solution_score_value",
+      "post_created_score_value",
+      "score_ranking_strategy",
+    ])
+  ),
+  "patreon/settings": simpleForm(
+    group("credentials", [
+      "patreon_client_id",
+      "patreon_client_secret",
+      "patreon_creator_discourse_username",
+      "patreon_creator_access_token",
+    ]),
+    group("accounts", [
+      "patreon_login_enabled",
+      "patreon_donation_prompt_enabled",
+    ])
+  ),
   "policies/settings": simpleForm(),
-  "post-voting/settings": simpleForm(),
+  "post-voting/settings": simpleForm(
+    group("voting", [
+      "post_voting_undo_vote_action_window",
+      "post_voting_enable_likes_on_answers",
+    ]),
+    group("comments", [
+      "post_voting_comment_enabled",
+      "post_voting_comment_limit_per_post",
+      "flag_posts_voting_comments_allowed_groups",
+    ])
+  ),
   "presence/settings": simpleForm(),
   "reports/settings": simpleForm(),
-  "rss-polling/settings": simpleForm(),
-  "security/captcha": simpleForm(),
+  "rss-polling/settings": simpleForm(
+    group("polling", [
+      "rss_polling_frequency",
+      "rss_polling_feed_request_timeout",
+      "rss_polling_use_pubdate",
+      "rss_polling_update_tags",
+    ]),
+    group("logging", ["rss_polling_verbose_logging"])
+  ),
+  "security/captcha": simpleForm(
+    group("provider", ["discourse_captcha_provider"]),
+    group("credentials", [
+      "hcaptcha_site_key",
+      "hcaptcha_secret_key",
+      "recaptcha_v3_site_key",
+      "recaptcha_v3_secret_key",
+    ])
+  ),
   "sentiment-analysis/settings": simpleForm(),
   "single-sign-on/lti": simpleForm(
     group("provider", [
@@ -345,13 +401,44 @@ const ADMIN_IA_FORMS = {
     ]),
     group("accounts", ["microsoft_auth_email_verified"])
   ),
-  "solved/settings": simpleForm(),
-  "subscriptions/settings": simpleForm(),
+  "solved/settings": simpleForm(
+    group("who_can_use", [
+      "accept_all_solutions_allowed_groups",
+      "allow_solved_on_all_topics",
+    ]),
+    group("interface", [
+      "show_who_marked_solved",
+      "show_filter_by_solved_status",
+      "prioritize_solved_topics_in_search",
+    ]),
+    group("topics", ["solved_topics_auto_close_hours"])
+  ),
+  "subscriptions/settings": simpleForm(
+    group("stripe", [
+      "discourse_subscriptions_public_key",
+      "discourse_subscriptions_secret_key",
+      "discourse_subscriptions_webhook_secret",
+      "discourse_subscriptions_currency",
+    ]),
+    group("interface", [
+      "discourse_subscriptions_extra_nav_subscribe",
+      "discourse_subscriptions_campaign_enabled",
+    ])
+  ),
   "topic-voting/settings": simpleForm(),
   "users/user-notes": simpleForm(),
   "workflows/settings": simpleForm(),
   "ads/ad-slots": simpleForm(),
-  "assign/settings": simpleForm(),
+  "assign/settings": simpleForm(
+    group("who_can_use", ["assign_allowed_on_groups", "assigns_public"]),
+    group("assignments", [
+      "unassign_on_close",
+      "reassign_on_open",
+      "max_assigned_topics",
+      "remind_assigns_frequency",
+    ]),
+    group("statuses", ["enable_assign_status", "assign_statuses"])
+  ),
   "blog/settings": simpleForm(),
   "chat/settings": simpleForm(
     group("who_can_chat", [
@@ -366,13 +453,82 @@ const ADMIN_IA_FORMS = {
       "chat_allow_archiving_channels",
     ])
   ),
-  "composer/polls": simpleForm(),
+  "composer/polls": simpleForm(
+    group("who_can_use", ["poll_create_allowed_groups"]),
+    group("polls", [
+      "poll_maximum_options",
+      "poll_edit_window_mins",
+      "poll_default_public",
+    ]),
+    group("results", [
+      "poll_groupable_user_fields",
+      "poll_export_data_explorer_query_id",
+      "poll_export_ranked_choice_data_explorer_query_id",
+    ])
+  ),
   "composer/templates": simpleForm(),
-  "emoji-and-reactions/reactions": simpleForm(),
-  "events/settings": simpleForm(),
-  "github/settings": simpleForm(),
-  "live/settings": simpleForm(),
-  "zendesk/settings": simpleForm(),
+  "emoji-and-reactions/reactions": simpleForm(
+    group("reactions", [
+      "discourse_reactions_enabled_reactions",
+      "discourse_reactions_allow_any_emoji",
+      "discourse_reactions_excluded_from_like",
+    ]),
+    group("like_button", [
+      "discourse_reactions_like_icon",
+      "discourse_reactions_reaction_for_like",
+      "discourse_reactions_desaturated_reaction_panel",
+    ])
+  ),
+  "events/settings": simpleForm(
+    group("events", [
+      "discourse_post_event_enabled",
+      "discourse_post_event_allowed_on_groups",
+    ]),
+    group("calendar", [
+      "calendar_categories",
+      "events_calendar_categories",
+      "holiday_calendar_topic_id",
+      "calendar_first_day_of_week",
+      "sidebar_show_upcoming_events",
+    ])
+  ),
+  "github/settings": simpleForm(
+    group("links", [
+      "github_linkback_enabled",
+      "github_linkback_projects",
+      "github_linkback_access_token",
+      "github_permalinks_enabled",
+      "github_pr_status_enabled",
+    ]),
+    group("badges", ["github_badges_enabled", "github_badges_repos"])
+  ),
+  "live/settings": simpleForm(
+    group("who_can_use", [
+      "live_allowed_groups",
+      "live_create_room_allowed_groups",
+      "live_direct_calls_allowed_groups",
+      "live_video_allowed_groups",
+      "live_screen_share_allowed_groups",
+    ]),
+    group("rooms", [
+      "live_max_room_participants",
+      "live_livekit_recording_enabled",
+      "live_subtitles_enabled",
+      "live_chat_enabled",
+    ])
+  ),
+  "zendesk/settings": simpleForm(
+    group("credentials", [
+      "zendesk_url",
+      "zendesk_jobs_api_token",
+      "zendesk_jobs_email",
+    ]),
+    group("who_can_use", ["zendesk_create_ticket_allowed_groups"]),
+    group("sync", [
+      "zendesk_autogenerate_categories",
+      "sync_comments_from_zendesk",
+    ])
+  ),
   "backups/settings": simpleForm(
     group("schedule", [
       "enable_backups",
