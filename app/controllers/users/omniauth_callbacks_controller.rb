@@ -60,8 +60,7 @@ class Users::OmniauthCallbacksController < ApplicationController
 
     if user = @auth_result.user
       unless pre_activation_blocked_message(user)
-        if SiteSetting.enforce_second_factor_on_external_auth &&
-             user.requires_second_factor_for_login?
+        if user.requires_second_factor_for_login?
           unless access_blocked_message(user, before_activation: true)
             start_login_second_factor!(
               flow: SECOND_FACTOR_FLOW,
@@ -322,8 +321,7 @@ class Users::OmniauthCallbacksController < ApplicationController
       return render("failure")
     end
 
-    if SiteSetting.enforce_second_factor_on_external_auth &&
-         current_user.requires_second_factor_for_login?
+    if current_user.requires_second_factor_for_login?
       start_login_second_factor!(
         flow: CONFIRM_SESSION_SECOND_FACTOR_FLOW,
         target_user: current_user,
