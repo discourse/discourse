@@ -18,6 +18,11 @@ RSpec.describe "Admin feature pages at three viewports" do
       "/admin/features/appearance/themes-and-components/themes" => ".admin-feature-item",
       "/admin/features/analytics/reports/reports/signups" => ".admin-report",
       "/admin/features/appearance/branding/logo" => ".admin-logo-form",
+      "/admin/features/analytics/dashboard/highlights" => ".db-section__row-block-title",
+      "/admin/features/community/uploads-and-previews/files" => ".file-size-picker",
+      "/admin/features/developers/mcp-server/access" => ".admin-mcp__access-row",
+      "/admin/features/advanced/problem-checks/checks" => ".admin-feature-item",
+      "/admin/all-settings" => ".admin-all-settings__group",
     }
   end
 

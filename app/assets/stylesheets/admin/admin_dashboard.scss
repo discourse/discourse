@@ -470,6 +470,10 @@ $db-bar-height: var(--space-2);
     }
   }
 
+  &__row-block-title > a {
+    position: relative;
+  }
+
   &__row-block-title,
   &__row-block-title > a {
     color: var(--primary);
