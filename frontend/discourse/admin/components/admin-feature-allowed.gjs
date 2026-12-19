@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
 import { i18n } from "discourse-i18n";
 
 // Spike: renders an embedded page only when the current user has every
@@ -15,9 +16,12 @@ export default class AdminFeatureAllowed extends Component {
     {{#if this.allowed}}
       {{yield}}
     {{else}}
-      <p class="admin-feature-tab__not-allowed">
-        {{i18n "admin.new_navigation.tab.not_allowed"}}
-      </p>
+      <DEmptyState
+        class="admin-feature-tab__not-allowed"
+        @icon="lock"
+        @identifier="admin-feature-not-allowed"
+        @title={{i18n "admin.new_navigation.tab.not_allowed"}}
+      />
     {{/if}}
   </template>
 }
