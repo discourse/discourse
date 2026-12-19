@@ -181,6 +181,9 @@ module("Integration | Component | AdminPluginConfigPage", function (hooks) {
     assert.dom(".admin-feature-item__tab").exists({ count: 2 });
     assert.dom(".admin-plugin-config-page__top-nav-item").doesNotExist();
     assert.dom(".admin-plugin-config-area").hasText("Test content");
+    assert
+      .dom(".admin-feature-tab__page-embed .admin-plugin-config-area")
+      .exists("embedded like core tabs' pages");
   });
 
   test("its settings page marks the feature's Settings tab", async function (assert) {

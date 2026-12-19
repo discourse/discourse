@@ -48,7 +48,13 @@ export default class AdminFeatureShell extends Component {
             <DBreadcrumbsContainer />
           </div>
         {{/if}}
-        {{yield true}}
+        {{#if this.feature.ownPage}}
+          {{! The tab's own page drops its subheader's title and description,
+              as core tabs' embedded pages do (the feature header names it) }}
+          <div class="admin-feature-tab__page-embed">{{yield true}}</div>
+        {{else}}
+          {{yield true}}
+        {{/if}}
       </div>
     {{else}}
       {{yield false}}

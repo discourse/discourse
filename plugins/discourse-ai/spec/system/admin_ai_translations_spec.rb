@@ -71,7 +71,6 @@ describe "Admin AI translations" do
     it "shows translation progress and links to core language settings" do
       expect(translations_page).to have_translations_page
       expect(page).to have_content(I18n.t("js.discourse_ai.translations.title"))
-      expect(page).to have_content(I18n.t("js.discourse_ai.translations.description"))
 
       expect(translations_page).to have_locale_selector
       expect(translations_page).to have_toggle
