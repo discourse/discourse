@@ -19,4 +19,14 @@ RSpec.describe AdminPageVisit do
 
     expect(described_class.order(:id).pluck(:url)).to eq(%w[/admin/b /admin/c])
   end
+
+  it "is deleted with its user, like their favorites" do
+    record("/admin/users")
+    AdminFavoritePage.create!(user: admin, url: "/admin/users", title: "Users")
+
+    admin.destroy!
+
+    expect(described_class.count).to eq(0)
+    expect(AdminFavoritePage.count).to eq(0)
+  end
 end
