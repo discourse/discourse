@@ -8048,6 +8048,15 @@ en:
           setting_count:
             one: "%{count} setting"
             other: "%{count} settings"
+        history:
+          title: "History"
+          page_meta:
+            one: "%{count} visit · %{last}"
+            other: "%{count} visits · %{last}"
+          description: "The admin pages you use most, over the last 30 days. Only you can see this."
+          filter_placeholder: "Filter history"
+          clear: "Clear history"
+          empty: "No pages yet. Pages you open in the admin show up here for 30 days, only for you."
         registry:
           sections:
             appearance:

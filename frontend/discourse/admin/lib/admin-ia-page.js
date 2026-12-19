@@ -5,6 +5,7 @@ import { i18n } from "discourse-i18n";
 const PAGES = {
   adminAllSettings: "admin.new_navigation.all_settings.title",
   adminDashboard: "admin.config.dashboard.title",
+  adminHistory: "admin.new_navigation.history.title",
 };
 
 function params(routeInfo) {
