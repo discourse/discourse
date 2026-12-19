@@ -148,6 +148,7 @@ module AdminRedirects
     "mcp-server/overview" => [],
     "moderation/flags" => [],
     "plugins/settings" => [],
+    "problem-checks/checks" => [],
     "problem-checks/overview" => [],
     "problem-checks/problems" => [],
     "reports/reports" => [],

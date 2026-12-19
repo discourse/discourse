@@ -72,12 +72,6 @@ acceptance("Admin - Problems feature, new navigation on", function (needs) {
 
     assert.dom(".db-site-advice__item").includesText("New advice.");
   });
-
-  test("today's problem checks page still opens the Checks tab's page", async function (assert) {
-    await visit("/admin/problem-checks");
-
-    assert.strictEqual(currentURL(), "/admin/problem-checks");
-  });
 });
 
 acceptance(

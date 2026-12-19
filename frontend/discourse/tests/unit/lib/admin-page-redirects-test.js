@@ -214,6 +214,7 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         "/admin/features/site/tracking-and-seo/robots-txt",
       "/admin/whats-new?scrollTo=enable_new_editor":
         "/admin/features/site/updates/what-s-new?scrollTo=enable_new_editor",
+      "/admin/problem-checks": "/admin/features/advanced/problem-checks/checks",
     };
 
     Object.entries(lists).forEach(([url, target]) =>

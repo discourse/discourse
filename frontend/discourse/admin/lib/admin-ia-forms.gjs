@@ -14,6 +14,7 @@ import AdminFeatureMcp from "discourse/admin/components/admin-feature-mcp";
 import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
 import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
 import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
+import AdminFeatureProblemChecks from "discourse/admin/components/admin-feature-problem-checks";
 import AdminFeatureProblems from "discourse/admin/components/admin-feature-problems";
 import AdminFeatureRobotsTxt from "discourse/admin/components/admin-feature-robots-txt";
 import AdminFeatureSiteTexts from "discourse/admin/components/admin-feature-site-texts";
@@ -122,6 +123,10 @@ const ADMIN_IA_FORMS = {
   "mcp-server/activity": { component: AdminFeatureMcp, embedsPage: true },
   "moderation/flags": { component: AdminFeatureFlags, embedsPage: true },
   "plugins/settings": { component: AdminFeaturePlugins, embedsPage: true },
+  "problem-checks/checks": {
+    component: AdminFeatureProblemChecks,
+    embedsPage: true,
+  },
   "problem-checks/problems": {
     component: AdminFeatureProblems,
     embedsPage: true,
