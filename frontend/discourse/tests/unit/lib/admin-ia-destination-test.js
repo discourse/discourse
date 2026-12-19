@@ -3,6 +3,7 @@ import {
   firstTab,
   leavesAdmin,
   opensElsewhere,
+  showsInPlace,
 } from "discourse/admin/lib/admin-ia-destination";
 
 module("Unit | Lib | admin-ia-destination", function () {
@@ -31,6 +32,22 @@ module("Unit | Lib | admin-ia-destination", function () {
     };
 
     assert.false(opensElsewhere(item, item.tabs[0]));
+  });
+
+  test("a tab that embeds today's page shows it in place", function (assert) {
+    const item = {
+      id: "badges",
+      tabs: [
+        { id: "badges", route: "adminBadges" },
+        { id: "settings", hasSettings: true },
+        { id: "elsewhere", route: "adminUsers" },
+      ],
+    };
+
+    assert.true(showsInPlace(item, item.tabs[0]));
+    assert.false(opensElsewhere(item, item.tabs[0]));
+    assert.true(showsInPlace(item, item.tabs[1]));
+    assert.false(showsInPlace(item, item.tabs[2]));
   });
 
   test("a tab whose page edits its settings opens that page", function (assert) {

@@ -17,7 +17,8 @@ const Overview = <template>
 </template>;
 
 // By `item/tab`. `queryParams`: the tab's query params the page reads, which
-// old URLs may add (AdminRedirects::TAB_QUERY_PARAMS on the server).
+// old URLs may add. The server lists the tabs that embed a page, and their
+// query params, in AdminRedirects::PAGE_TABS; a spec checks they match.
 const ADMIN_IA_FORMS = {
   "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
   "badges/badges": { component: AdminFeatureBadges, embedsPage: true },

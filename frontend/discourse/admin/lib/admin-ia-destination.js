@@ -9,12 +9,14 @@ export function rendersInPlace(tab) {
   return !tab.settingsPage && Boolean(tab.hasSettings);
 }
 
+// The tab shows its settings or a page of its own (an embedded list, an
+// Overview) where it is.
+export function showsInPlace(item, tab) {
+  return rendersInPlace(tab) || Boolean(adminIaForm(item, tab)?.embedsPage);
+}
+
 export function opensElsewhere(item, tab) {
-  return (
-    !rendersInPlace(tab) &&
-    !adminIaForm(item, tab)?.embedsPage &&
-    Boolean(tab.route || tab.href)
-  );
+  return !showsInPlace(item, tab) && Boolean(tab.route || tab.href);
 }
 
 // A feature opens on its first tab, even when that tab is a page elsewhere.

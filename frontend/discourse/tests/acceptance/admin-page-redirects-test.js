@@ -40,8 +40,20 @@ acceptance("Admin - old page URLs, new navigation on", function (needs) {
     );
   });
 
-  test("an in-app transition to an old page follows the map", async function (assert) {
+  test("an old list URL whose feature tab shows the list opens the tab", async function (assert) {
     await visit("/admin/badges");
+
+    assert.strictEqual(currentURL(), "/admin/features/members/badges/badges");
+    assert.dom(".admin-feature-tab").exists();
+
+    await visit("/admin/config/logo");
+    await transitionTo("adminBadges.index");
+
+    assert.strictEqual(currentURL(), "/admin/features/members/badges/badges");
+  });
+
+  test("an in-app transition to an old page follows the map", async function (assert) {
+    await visit("/admin/customize/watched_words/action/block");
     await transitionTo("adminConfig.fonts");
 
     assert.strictEqual(
@@ -58,9 +70,12 @@ acceptance("Admin - old page URLs, new navigation on", function (needs) {
   });
 
   test("an old URL whose feature tab opens today's page stays", async function (assert) {
-    await visit("/admin/badges");
+    await visit("/admin/customize/watched_words/action/block");
 
-    assert.strictEqual(currentURL(), "/admin/badges");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/customize/watched_words/action/block"
+    );
   });
 
   test("an old URL the map sends to a tab that reads its query stays", async function (assert) {
@@ -98,5 +113,10 @@ acceptance("Admin - old page URLs, new navigation off", function (needs) {
     await transitionTo("adminConfig.fonts");
 
     assert.strictEqual(currentURL(), "/admin/config/fonts");
+
+    await visit("/admin/badges");
+
+    assert.strictEqual(currentURL(), "/admin/badges");
+    assert.dom(".admin-feature-tab").doesNotExist();
   });
 });

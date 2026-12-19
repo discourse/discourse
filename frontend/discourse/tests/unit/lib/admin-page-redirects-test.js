@@ -60,6 +60,40 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
     );
   });
 
+  test("follows the map to a feature tab that shows a page in place", function (assert) {
+    const lists = {
+      "/admin/reports": "/admin/features/analytics/reports/reports",
+      "/admin/plugins": "/admin/features/advanced/plugins/settings",
+      "/admin/customize/form-templates":
+        "/admin/features/community/composer/form-templates",
+      "/admin/config/user-fields":
+        "/admin/features/members/user-fields/user-fields",
+      "/admin/config/permalinks":
+        "/admin/features/site/tracking-and-seo/permalinks",
+      "/admin/config/flags": "/admin/features/moderation/moderation/flags",
+      "/admin/badges": "/admin/features/members/badges/badges",
+      "/admin/api/keys": "/admin/features/developers/api-keys/api-keys",
+      "/admin/api/web_hooks": "/admin/features/developers/webhooks/settings",
+      "/admin/config/emoji":
+        "/admin/features/community/emoji-and-reactions/emoji",
+      "/admin/email/templates": "/admin/features/site/email-settings/templates",
+      "/admin/config/mcp": "/admin/features/developers/mcp-server/overview",
+    };
+
+    Object.entries(lists).forEach(([url, target]) =>
+      assert.strictEqual(adminPageRedirectTarget(url, admin), target, url)
+    );
+  });
+
+  test("leaves the form templates page while its tab is hidden", function (assert) {
+    this.owner.lookup("service:site-settings").enable_form_templates = false;
+
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/customize/form-templates", admin),
+      null
+    );
+  });
+
   test("follows the site settings pages to All settings", function (assert) {
     assert.strictEqual(
       adminPageRedirectTarget("/admin/site_settings?dependsOn=x", admin),
@@ -78,7 +112,7 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
 
   test("leaves other old URLs to today's routes", function (assert) {
     // The tab opens today's page.
-    assert.strictEqual(adminPageRedirectTarget("/admin/badges", admin), null);
+    assert.strictEqual(adminPageRedirectTarget("/admin/groups", admin), null);
     // A detail page under a tab.
     assert.strictEqual(
       adminPageRedirectTarget("/admin/users/1/sam", admin),

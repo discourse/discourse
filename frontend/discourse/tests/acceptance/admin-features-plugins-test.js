@@ -43,10 +43,13 @@ acceptance("Admin - Plugins feature, new navigation on", function (needs) {
     assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 
-  test("today's plugins page stays at its URL", async function (assert) {
+  test("today's plugins page URL opens the tab", async function (assert) {
     await visit("/admin/plugins");
 
-    assert.strictEqual(currentURL(), "/admin/plugins");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/advanced/plugins/settings"
+    );
     assert.dom(".admin-plugins-list").exists();
   });
 });

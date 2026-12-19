@@ -65,10 +65,13 @@ acceptance("Admin - Reports feature, new navigation on", function (needs) {
     assert.dom(".admin-reports-list").doesNotIncludeText("Topics");
   });
 
-  test("today's reports page stays at its URL", async function (assert) {
+  test("today's reports page URL opens the tab", async function (assert) {
     await visit("/admin/reports");
 
-    assert.strictEqual(currentURL(), "/admin/reports");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/analytics/reports/reports"
+    );
     assert.dom(".admin-reports-list").includesText("Signups");
   });
 });

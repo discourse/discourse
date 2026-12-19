@@ -79,6 +79,17 @@ RSpec.describe AdminRedirects do
           "from" => "/admin/old-types/:type",
           "to" => "/admin/features/spaces/discussion/categories?type=:type",
         },
+        { "from" => "/admin/groups", "to" => "/admin/features/members/groups/all-groups" },
+        { "from" => "/admin/old-mcp", "to" => "/admin/features/developers/mcp-server/overview" },
+        {
+          "from" => "/admin/old-forms",
+          "to" => "/admin/features/community/composer/form-templates",
+        },
+        { "from" => "/admin/old-flows", "to" => "/admin/features/community/workflows/overview" },
+        {
+          "from" => "/admin/old-flows-list",
+          "to" => "/admin/features/community/workflows/workflows",
+        },
         {
           "from" => "/admin/old-sorted",
           "to" => "/admin/features/spaces/discussion/categories?type=a&sort=b",
@@ -94,8 +105,36 @@ RSpec.describe AdminRedirects do
         "/admin/features/appearance/branding/fonts",
       )
       expect(described_class.page_target_for("/admin/old/nothing")).to be_nil
-      expect(described_class.page_target_for("/admin/api/keys")).to be_nil
+      expect(described_class.page_target_for("/admin/groups")).to be_nil
       expect(described_class.page_target_for("/admin/old-typed")).to be_nil
+    end
+
+    it "has targets for feature tabs that show a page in place" do
+      expect(described_class.page_target_for("/admin/api/keys", "x=1")).to eq(
+        "/admin/features/developers/api-keys/api-keys?x=1",
+      )
+      expect(described_class.page_target_for("/admin/old-mcp")).to eq(
+        "/admin/features/developers/mcp-server/overview",
+      )
+    end
+
+    it "has none for a tab hidden by its setting" do
+      SiteSetting.enable_form_templates = false
+      expect(described_class.page_target_for("/admin/old-forms")).to be_nil
+
+      SiteSetting.enable_form_templates = true
+      expect(described_class.page_target_for("/admin/old-forms")).to eq(
+        "/admin/features/community/composer/form-templates",
+      )
+    end
+
+    it "has targets for a plugin's Overview tab" do
+      allow(described_class).to receive(:plugin_overview_tabs).and_return(["workflows/overview"])
+
+      expect(described_class.page_target_for("/admin/old-flows")).to eq(
+        "/admin/features/community/workflows/overview",
+      )
+      expect(described_class.page_target_for("/admin/old-flows-list")).to be_nil
     end
 
     it "only has targets with a query the tab reads" do
@@ -135,6 +174,43 @@ RSpec.describe AdminRedirects do
       allow(Discourse).to receive(:plugins_sorted_by_name).and_return([plugin])
 
       expect(described_class.settings_page_tabs).to include("ai-helper/settings")
+    end
+  end
+
+  describe ".plugin_overview_tabs" do
+    it "lists the plugin tabs that show their feature's Overview" do
+      path = Rails.root.join("plugins/discourse-workflows/plugin.rb").to_s
+      plugin = Plugin::Instance.new(Plugin::Metadata.parse(File.read(path)), path)
+      allow(Discourse).to receive(:plugins_sorted_by_name).and_return([plugin])
+
+      expect(described_class.plugin_overview_tabs).to eq(["workflows/overview"])
+      expect(described_class.settings_page_tabs).not_to include("workflows/overview")
+    end
+  end
+
+  describe "PAGE_TABS" do
+    it "match the app's tabs that show a page in place, with the query params they read" do
+      forms = File.read(Rails.root.join("frontend/discourse/admin/lib/admin-ia-forms.gjs"))
+      app =
+        forms
+          .scan(/"([\w-]+\/[\w-]+)": \{([^}]*)\}/)
+          .select { |_, body| body.include?("embedsPage: true") }
+          .to_h do |key, body|
+            [key, body[/queryParams: \[([^\]]*)\]/, 1].to_s.scan(/"([^"]+)"/).flatten]
+          end
+
+      registry = File.read(Rails.root.join("frontend/discourse/admin/lib/admin-ia.js"))
+      items = registry.to_enum(:scan, /id: "([^"]+)",\s+icon:/).map { [$~.begin(0), $1] }
+      registry
+        .to_enum(:scan, /id: "([^"]+)",\s+(?:route: "[^"]+",\s+)?overview: true/)
+        .each do
+          position = $~.begin(0)
+          tab = $1
+          item = items.select { |start, _| start < position }.last[1]
+          app["#{item}/#{tab}"] = []
+        end
+
+      expect(described_class::PAGE_TABS).to eq(app.sort.to_h)
     end
   end
 

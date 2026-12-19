@@ -108,17 +108,38 @@ module AdminRedirects
 
   ALL_SETTINGS = "/admin/all-settings"
 
-  # The query params a feature tab's embedded page reads, as the app's
-  # admin-ia-forms declares them.
-  TAB_QUERY_PARAMS = { "discussion/categories" => %w[type] }.freeze
+  # Core feature tabs that show a page of their own in place (an embedded
+  # list or an Overview), with the query params that page reads, which old
+  # URLs may add. The app has them as admin-ia-forms' `embedsPage` forms and
+  # the registry's `overview` tabs; a spec checks they match.
+  PAGE_TABS = {
+    "api-keys/api-keys" => [],
+    "backups/overview" => [],
+    "badges/badges" => [],
+    "composer/form-templates" => [],
+    "discussion/categories" => %w[type],
+    "email-settings/templates" => [],
+    "emoji-and-reactions/emoji" => [],
+    "mcp-server/overview" => [],
+    "moderation/flags" => [],
+    "plugins/settings" => [],
+    "problem-checks/overview" => [],
+    "reports/reports" => [],
+    "tracking-and-seo/permalinks" => [],
+    "user-fields/user-fields" => [],
+    "webhooks/settings" => [],
+  }.freeze
+
+  # Tabs that exist only while a setting is on, as in the app's registry.
+  TAB_SETTINGS = { "composer/form-templates" => :enable_form_templates }.freeze
 
   # The new page an old URL now opens, only while that page is the old page's
-  # home: a feature tab that lists its settings in place, or All settings for
-  # the site settings pages. Other feature tabs open today's page, which a
-  # redirect would bounce straight back to; detail pages under tabs are not
-  # served yet, and a target whose query the tab doesn't read (`?list=`) would
-  # lose the old page's filter. The admin search page waits for its own
-  # replacement.
+  # home: a feature tab that shows its settings or a page in place, or All
+  # settings for the site settings pages. Other feature tabs open today's
+  # page, which a redirect would bounce straight back to; detail pages under
+  # tabs are not served yet, and a target whose query the tab doesn't read
+  # (`?list=`) would lose the old page's filter. The admin search page waits
+  # for its own replacement.
   def self.page_target_for(path, query_string = nil)
     entry, params = entry_for(path)
     return if !entry
@@ -139,16 +160,27 @@ module AdminRedirects
   def self.renders_in_place?(path)
     key = tab_key(path)
     return false if !key
+    return false if TAB_SETTINGS[key] && !SiteSetting.public_send(TAB_SETTINGS[key])
+    return true if PAGE_TABS.key?(key) || plugin_overview_tabs.include?(key)
     SiteSetting.admin_tab_settings.key?(key) && !settings_page_tabs.include?(key)
   end
 
   def self.reads_query?(path, to)
     added = Rack::Utils.parse_query(to.split("?", 2).second).keys
-    (added - TAB_QUERY_PARAMS.fetch(tab_key(path), [])).empty?
+    (added - PAGE_TABS.fetch(tab_key(path), [])).empty?
   end
 
   # Plugin tabs whose own page edits their settings, so they open it instead.
   def self.settings_page_tabs
+    plugin_tabs.filter_map { |key, tab| key if tab[:settings_page] }
+  end
+
+  # Plugin tabs that show their feature's Overview.
+  def self.plugin_overview_tabs
+    plugin_tabs.filter_map { |key, tab| key if tab[:overview] }
+  end
+
+  def self.plugin_tabs
     Discourse
       .plugins_sorted_by_name(enabled_only: false)
       .flat_map do |plugin|
@@ -158,7 +190,7 @@ module AdminRedirects
             (features[:features] || []).flat_map do |feature|
               (feature[:tabs] || []).map { [feature.dig(:item, :id), _1] }
             end
-        tabs.filter_map { |item_id, tab| "#{item_id}/#{tab[:id]}" if tab&.dig(:settings_page) }
+        tabs.filter_map { |item_id, tab| ["#{item_id}/#{tab[:id]}", tab] if tab }
       end
   end
 
