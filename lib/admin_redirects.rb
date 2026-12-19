@@ -149,6 +149,7 @@ module AdminRedirects
     "moderation/flags" => [],
     "plugins/settings" => [],
     "problem-checks/overview" => [],
+    "problem-checks/problems" => [],
     "reports/reports" => [],
     "themes-and-components/components" => %w[filter status],
     "themes-and-components/theme-site-settings" => [],
