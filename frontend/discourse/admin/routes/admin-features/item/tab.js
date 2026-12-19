@@ -9,7 +9,14 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
   @service siteSettingChangeTracker;
 
   queryParams = {
+    asc: { replace: true },
+    created_by_id: { replace: true },
+    created_from: { replace: true },
+    created_through: { replace: true },
+    order: { replace: true },
     type: { replace: true },
+    username: { replace: true },
+    uses_default: { replace: true },
   };
 
   model(params) {

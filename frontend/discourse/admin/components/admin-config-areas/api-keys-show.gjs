@@ -21,6 +21,10 @@ import {
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/lib/admin-detail-routes";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { deepEqual } from "discourse/lib/object";
 import DButton from "discourse/ui-kit/d-button";
@@ -32,13 +36,18 @@ export default class AdminConfigAreasApiKeysShow extends Component {
   @service dialog;
   @service modal;
   @service router;
+  @service siteSettings;
   @service toasts;
 
   @tracked editingDescription = false;
+
   @tracked ipForm = null;
   @tracked savingIpAccess = false;
-
   newDescription = "";
+
+  get listRoute() {
+    return adminPageRoute("adminApiKeys.index", [], this.siteSettings);
+  }
 
   @action
   async revokeKey(key) {
@@ -62,7 +71,11 @@ export default class AdminConfigAreasApiKeysShow extends Component {
   async deleteKey(key) {
     try {
       await key.destroyRecord();
-      this.router.transitionTo("adminApiKeys.index");
+      transitionToAdminPage(
+        this.router,
+        this.siteSettings,
+        "adminApiKeys.index"
+      );
     } catch (error) {
       popupAjaxError(error);
     }
@@ -160,7 +173,11 @@ export default class AdminConfigAreasApiKeysShow extends Component {
   }
 
   <template>
-    <BackButton @label="admin.api_keys.back" @route="adminApiKeys.index" />
+    <BackButton
+      @label="admin.api_keys.back"
+      @models={{this.listRoute.models}}
+      @route={{this.listRoute.route}}
+    />
 
     <div class="api-key api-key-show">
       <AdminFormRow @label="admin.api.key">

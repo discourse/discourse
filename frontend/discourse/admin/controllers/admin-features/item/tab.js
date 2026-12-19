@@ -8,9 +8,25 @@ import { action } from "@ember/object";
  * `@onChangeQueryParams`; each param it uses has to be declared here.
  */
 export default class AdminFeaturesItemTabController extends Controller {
+  @tracked asc = null;
+  @tracked created_by_id = null;
+  @tracked created_from = null;
+  @tracked created_through = null;
+  @tracked order = null;
   @tracked type = null;
+  @tracked username = null;
+  @tracked uses_default = null;
 
-  queryParams = ["type"];
+  queryParams = [
+    "asc",
+    "created_by_id",
+    "created_from",
+    "created_through",
+    "order",
+    "type",
+    "username",
+    "uses_default",
+  ];
 
   get tabQueryParams() {
     return Object.fromEntries(

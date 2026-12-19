@@ -104,6 +104,18 @@ module("Unit | Lib | admin-detail-routes", function () {
       route: "adminFeatures.item.tab",
       models: ["members", "badges", "badges"],
     });
+    assert.deepEqual(adminPageRoute("adminApiKeys.show", [3], siteSettings), {
+      route: "adminApiKey",
+      models: [3],
+    });
+    assert.deepEqual(adminPageRoute("adminApiKeys.new", [], siteSettings), {
+      route: "adminApiKeyNew",
+      models: [],
+    });
+    assert.deepEqual(adminPageRoute("adminApiKeys.index", [], siteSettings), {
+      route: "adminFeatures.item.tab",
+      models: ["developers", "api-keys", "api-keys"],
+    });
     assert.deepEqual(
       adminPageRoute("adminLogs.staffActionLogs", [], siteSettings),
       { route: "adminLogs.staffActionLogs", models: [] },

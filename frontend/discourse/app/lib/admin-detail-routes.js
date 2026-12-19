@@ -47,6 +47,12 @@ const FEATURE_ROUTES = {
   },
   "adminBadges.show": { route: "adminBadge" },
   "adminBadges.award": { route: "adminBadgeAward" },
+  "adminApiKeys.index": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["developers", "api-keys", "api-keys"],
+  },
+  "adminApiKeys.new": { route: "adminApiKeyNew" },
+  "adminApiKeys.show": { route: "adminApiKey" },
 };
 
 /**

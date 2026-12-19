@@ -7,11 +7,11 @@ module("Unit | Controller | admin-features/item/tab", function (hooks) {
   test("hands the tab's query params to its page", function (assert) {
     const controller = this.owner.lookup("controller:admin-features/item/tab");
 
-    assert.deepEqual(controller.tabQueryParams, { type: null });
+    assert.strictEqual(controller.tabQueryParams.type, null);
 
     controller.set("type", "support");
 
-    assert.deepEqual(controller.tabQueryParams, { type: "support" });
+    assert.strictEqual(controller.tabQueryParams.type, "support");
   });
 
   test("changes only the query params the tab declares", function (assert) {

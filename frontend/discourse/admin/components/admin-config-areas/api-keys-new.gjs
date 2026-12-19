@@ -15,6 +15,7 @@ import {
 import { handleApiKeyError } from "discourse/admin/lib/api-keys";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
+import { adminPageRoute } from "discourse/lib/admin-detail-routes";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import DButton from "discourse/ui-kit/d-button";
@@ -46,10 +47,13 @@ function expiryDescription(expiry) {
 export default class AdminConfigAreasApiKeysNew extends Component {
   @service dialog;
   @service router;
+  @service siteSettings;
   @service store;
 
   @tracked loadingScopes = false;
+
   @tracked defaultAllowedIps = [];
+
   @tracked defaultAllowedIpsInvalid = false;
 
   /** @type {Record<string, ApiKeyScopeDefinition[]> | null} */
@@ -67,6 +71,7 @@ export default class AdminConfigAreasApiKeysNew extends Component {
     id,
     name: i18n(`admin.api.expiry.${id}`),
   }));
+
   timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   /** @type {ApiKeyScopeDefinition[] | null} */
@@ -77,6 +82,17 @@ export default class AdminConfigAreasApiKeysNew extends Component {
     if (!this.generatedApiKey) {
       this.#loadScopes();
     }
+  }
+
+  get listRoute() {
+    return adminPageRoute("adminApiKeys.index", [], this.siteSettings);
+  }
+
+  get listRouteModels() {
+    return [
+      ...this.listRoute.models,
+      { queryParams: { username: this.args.username } },
+    ];
   }
 
   @cached
@@ -181,8 +197,9 @@ export default class AdminConfigAreasApiKeysNew extends Component {
   <template>
     <BackButton
       @label="admin.api_keys.back"
+      @models={{this.listRoute.models}}
       @query={{hash username=@username}}
-      @route="adminApiKeys.index"
+      @route={{this.listRoute.route}}
     />
 
     <div class="admin-config-area">
@@ -193,8 +210,8 @@ export default class AdminConfigAreasApiKeysNew extends Component {
               <DButton
                 class="continue btn-default"
                 @label="admin.api_keys.continue"
-                @route="adminApiKeys.index"
-                @routeModels={{hash queryParams=(hash username=@username)}}
+                @route={{this.listRoute.route}}
+                @routeModels={{this.listRouteModels}}
               />
             </GeneratedApiKey>
           {{else}}
@@ -311,8 +328,8 @@ export default class AdminConfigAreasApiKeysNew extends Component {
                   <form.Button
                     class="btn-default"
                     @label="admin.api_keys.cancel"
-                    @route="adminApiKeys.index"
-                    @routeModels={{hash queryParams=(hash username=@username)}}
+                    @route={{this.listRoute.route}}
+                    @routeModels={{this.listRouteModels}}
                   />
                 </form.Actions>
               </Form>

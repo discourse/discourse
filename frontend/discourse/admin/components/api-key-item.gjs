@@ -8,6 +8,10 @@ import {
   handleApiKeyError,
 } from "discourse/admin/lib/api-keys";
 import DMenu from "discourse/float-kit/components/d-menu";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/lib/admin-detail-routes";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
@@ -30,6 +34,11 @@ const IP_ACCESS_ICONS = {
 
 export default class ApiKeyItem extends Component {
   @service router;
+  @service siteSettings;
+
+  get showRoute() {
+    return adminPageRoute("adminApiKeys.show", [], this.siteSettings).route;
+  }
 
   get scopeIcon() {
     return SCOPE_ICONS[this.args.apiKey.scope_mode];
@@ -82,7 +91,12 @@ export default class ApiKeyItem extends Component {
 
   @action
   edit() {
-    this.router.transitionTo("adminApiKeys.show", this.args.apiKey.id);
+    transitionToAdminPage(
+      this.router,
+      this.siteSettings,
+      "adminApiKeys.show",
+      this.args.apiKey.id
+    );
   }
 
   <template>
@@ -92,7 +106,7 @@ export default class ApiKeyItem extends Component {
           <LinkTo
             class="d-table__overview-name key-description"
             @model={{@apiKey.id}}
-            @route="adminApiKeys.show"
+            @route={{this.showRoute}}
           >
             {{@apiKey.shortDescription}}
           </LinkTo>

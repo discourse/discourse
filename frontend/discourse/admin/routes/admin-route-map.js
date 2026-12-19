@@ -543,6 +543,14 @@ export default function () {
       path: "/features/members/badges/badges/:badge_id/award",
       resetNamespace: true,
     });
+    this.route("adminApiKeyNew", {
+      path: "/features/developers/api-keys/api-keys/new",
+      resetNamespace: true,
+    });
+    this.route("adminApiKey", {
+      path: "/features/developers/api-keys/api-keys/:api_key_id",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {
