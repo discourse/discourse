@@ -23,9 +23,11 @@ module("Integration | Component | AdminLogoForm", function (hooks) {
   test("the logo section shows the site's logos and icons", async function (assert) {
     await render(<template><AdminLogoForm @section="logo" /></template>);
 
-    assert.dom(field("logo")).exists();
-    assert.dom(field("favicon")).exists();
-    assert.dom(field("logo_small")).exists();
+    assert.dom(`.admin-logo-form__logos-section ${field("logo")}`).exists();
+    assert
+      .dom(`.admin-logo-form__logos-section ${field("logo_small")}`)
+      .exists();
+    assert.dom(`.admin-logo-form__icons-section ${field("favicon")}`).exists();
     assert.dom(field("mobile_logo")).doesNotExist();
     assert.dom(field("digest_logo")).doesNotExist();
   });
@@ -33,12 +35,14 @@ module("Integration | Component | AdminLogoForm", function (hooks) {
   test("the mobile section shows the mobile logo and app icons", async function (assert) {
     await render(<template><AdminLogoForm @section="mobile" /></template>);
 
-    assert.dom(field("mobile_logo")).exists();
-    assert.dom(field("manifest_icon")).exists();
-    assert.dom(field("manifest_screenshots")).exists();
-    assert.dom(field("apple_touch_icon")).exists();
+    const app = ".admin-logo-form__installed-app-section";
+    assert
+      .dom(`.admin-logo-form__mobile-logo-section ${field("mobile_logo")}`)
+      .exists();
+    assert.dom(`${app} ${field("manifest_icon")}`).exists();
+    assert.dom(`${app} ${field("manifest_screenshots")}`).exists();
+    assert.dom(`${app} ${field("apple_touch_icon")}`).exists();
     assert.dom(field("logo")).doesNotExist();
-    assert.dom(".admin-config-area-card-section").doesNotExist();
   });
 
   test("the email and social section shows the digest and sharing images", async function (assert) {

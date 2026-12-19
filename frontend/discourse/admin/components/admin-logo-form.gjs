@@ -144,205 +144,253 @@ export default class AdminLogoForm extends Component {
         as |form transientData|
       >
         {{#if this.isLogo}}
-          <form.Field
-            @description={{i18n "admin.config.logo.form.logo.description"}}
-            @helpText={{i18n "admin.config.logo.form.logo.help_text"}}
-            @name="logo"
-            @onSet={{fn this.handleUpload "logo"}}
-            @title={{i18n "admin.config.logo.form.logo.title"}}
-            @type="image"
-            as |field|
+          <AdminConfigAreaCardSection
+            class="admin-logo-form__logos-section"
+            @heading={{i18n "admin.new_navigation.settings_form.groups.logos"}}
           >
-            <field.Control @type="branding" />
-          </form.Field>
-          <form.Field
-            @format="full"
-            @name="logo_dark_required"
-            @title={{i18n "admin.config.logo.form.logo_dark.required"}}
-            @type="toggle"
-            as |field|
-          >
-            <field.Control />
-          </form.Field>
-          {{#if transientData.logo_dark_required}}
-            <form.Section>
+            <:content>
               <form.Field
-                @helpText={{i18n "admin.config.logo.form.logo_dark.help_text"}}
-                @name="logo_dark"
-                @onSet={{fn this.handleUpload "logo_dark"}}
-                @title={{i18n "admin.config.logo.form.logo_dark.title"}}
+                @description={{i18n "admin.config.logo.form.logo.description"}}
+                @helpText={{i18n "admin.config.logo.form.logo.help_text"}}
+                @name="logo"
+                @onSet={{fn this.handleUpload "logo"}}
+                @title={{i18n "admin.config.logo.form.logo.title"}}
                 @type="image"
                 as |field|
               >
                 <field.Control @type="branding" />
               </form.Field>
-            </form.Section>
-          {{/if}}
-          <form.Field
-            @description={{i18n
-              "admin.config.logo.form.large_icon.description"
-            }}
-            @helpText={{i18n "admin.config.logo.form.large_icon.help_text"}}
-            @name="large_icon"
-            @onSet={{fn this.handleUpload "large_icon"}}
-            @title={{i18n "admin.config.logo.form.large_icon.title"}}
-            @type="image"
-            as |field|
-          >
-            <field.Control
-              @placeholderUrl={{this.placeholders.large_icon}}
-              @type="branding"
-            />
-          </form.Field>
-          <form.Field
-            @description={{i18n "admin.config.logo.form.favicon.description"}}
-            @name="favicon"
-            @onSet={{fn this.handleUpload "favicon"}}
-            @title={{i18n "admin.config.logo.form.favicon.title"}}
-            @type="image"
-            as |field|
-          >
-            <field.Control
-              @additionalParams={{hash
-                for_site_setting=true
-                site_setting_name="favicon"
-              }}
-              @placeholderUrl={{this.placeholders.favicon}}
-              @type="branding"
-            />
-          </form.Field>
-          <form.Field
-            @description={{i18n
-              "admin.config.logo.form.logo_small.description"
-            }}
-            @helpText={{i18n "admin.config.logo.form.logo_small.help_text"}}
-            @name="logo_small"
-            @onSet={{fn this.handleUpload "logo_small"}}
-            @title={{i18n "admin.config.logo.form.logo_small.title"}}
-            @type="image"
-            as |field|
-          >
-            <field.Control @type="branding" />
-          </form.Field>
-          <form.Field
-            @format="full"
-            @name="logo_small_dark_required"
-            @title={{i18n "admin.config.logo.form.logo_small_dark.required"}}
-            @type="toggle"
-            as |field|
-          >
-            <field.Control />
-          </form.Field>
-          {{#if transientData.logo_small_dark_required}}
-            <form.Section>
               <form.Field
-                @helpText={{i18n
-                  "admin.config.logo.form.logo_small_dark.help_text"
+                @format="full"
+                @name="logo_dark_required"
+                @title={{i18n "admin.config.logo.form.logo_dark.required"}}
+                @type="toggle"
+                as |field|
+              >
+                <field.Control />
+              </form.Field>
+              {{#if transientData.logo_dark_required}}
+                <form.Section>
+                  <form.Field
+                    @helpText={{i18n
+                      "admin.config.logo.form.logo_dark.help_text"
+                    }}
+                    @name="logo_dark"
+                    @onSet={{fn this.handleUpload "logo_dark"}}
+                    @title={{i18n "admin.config.logo.form.logo_dark.title"}}
+                    @type="image"
+                    as |field|
+                  >
+                    <field.Control @type="branding" />
+                  </form.Field>
+                </form.Section>
+              {{/if}}
+              <form.Field
+                @description={{i18n
+                  "admin.config.logo.form.logo_small.description"
                 }}
-                @name="logo_small_dark"
-                @onSet={{fn this.handleUpload "logo_small_dark"}}
-                @title={{i18n "admin.config.logo.form.logo_small_dark.title"}}
+                @helpText={{i18n "admin.config.logo.form.logo_small.help_text"}}
+                @name="logo_small"
+                @onSet={{fn this.handleUpload "logo_small"}}
+                @title={{i18n "admin.config.logo.form.logo_small.title"}}
                 @type="image"
                 as |field|
               >
                 <field.Control @type="branding" />
               </form.Field>
-            </form.Section>
-          {{/if}}
+              <form.Field
+                @format="full"
+                @name="logo_small_dark_required"
+                @title={{i18n
+                  "admin.config.logo.form.logo_small_dark.required"
+                }}
+                @type="toggle"
+                as |field|
+              >
+                <field.Control />
+              </form.Field>
+              {{#if transientData.logo_small_dark_required}}
+                <form.Section>
+                  <form.Field
+                    @helpText={{i18n
+                      "admin.config.logo.form.logo_small_dark.help_text"
+                    }}
+                    @name="logo_small_dark"
+                    @onSet={{fn this.handleUpload "logo_small_dark"}}
+                    @title={{i18n
+                      "admin.config.logo.form.logo_small_dark.title"
+                    }}
+                    @type="image"
+                    as |field|
+                  >
+                    <field.Control @type="branding" />
+                  </form.Field>
+                </form.Section>
+              {{/if}}
+            </:content>
+          </AdminConfigAreaCardSection>
+          <AdminConfigAreaCardSection
+            class="admin-logo-form__icons-section"
+            @heading={{i18n "admin.new_navigation.settings_form.groups.icons"}}
+          >
+            <:content>
+              <form.Field
+                @description={{i18n
+                  "admin.config.logo.form.large_icon.description"
+                }}
+                @helpText={{i18n "admin.config.logo.form.large_icon.help_text"}}
+                @name="large_icon"
+                @onSet={{fn this.handleUpload "large_icon"}}
+                @title={{i18n "admin.config.logo.form.large_icon.title"}}
+                @type="image"
+                as |field|
+              >
+                <field.Control
+                  @placeholderUrl={{this.placeholders.large_icon}}
+                  @type="branding"
+                />
+              </form.Field>
+              <form.Field
+                @description={{i18n
+                  "admin.config.logo.form.favicon.description"
+                }}
+                @name="favicon"
+                @onSet={{fn this.handleUpload "favicon"}}
+                @title={{i18n "admin.config.logo.form.favicon.title"}}
+                @type="image"
+                as |field|
+              >
+                <field.Control
+                  @additionalParams={{hash
+                    for_site_setting=true
+                    site_setting_name="favicon"
+                  }}
+                  @placeholderUrl={{this.placeholders.favicon}}
+                  @type="branding"
+                />
+              </form.Field>
+            </:content>
+          </AdminConfigAreaCardSection>
         {{/if}}
         {{#if this.isMobile}}
-          <form.Field
-            @description={{i18n
-              "admin.config.logo.form.mobile_logo.description"
-            }}
-            @helpText={{i18n "admin.config.logo.form.mobile_logo.help_text"}}
-            @name="mobile_logo"
-            @onSet={{fn this.handleUpload "mobile_logo"}}
-            @title={{i18n "admin.config.logo.form.mobile_logo.title"}}
-            @type="image"
-            as |field|
+          <AdminConfigAreaCardSection
+            class="admin-logo-form__mobile-logo-section"
+            @heading={{i18n "admin.new_navigation.settings_form.groups.logo"}}
           >
-            <field.Control
-              @placeholderUrl={{this.placeholders.mobile_logo}}
-              @type="branding"
-            />
-          </form.Field>
-          <form.Field
-            @format="full"
-            @name="mobile_logo_dark_required"
-            @title={{i18n "admin.config.logo.form.mobile_logo_dark.required"}}
-            @type="toggle"
-            as |field|
-          >
-            <field.Control />
-          </form.Field>
-          {{#if transientData.mobile_logo_dark_required}}
-            <form.Section>
+            <:content>
               <form.Field
-                @helpText={{i18n
-                  "admin.config.logo.form.mobile_logo_dark.help_text"
+                @description={{i18n
+                  "admin.config.logo.form.mobile_logo.description"
                 }}
-                @name="mobile_logo_dark"
-                @onSet={{fn this.handleUpload "mobile_logo_dark"}}
-                @title={{i18n "admin.config.logo.form.mobile_logo_dark.title"}}
+                @helpText={{i18n
+                  "admin.config.logo.form.mobile_logo.help_text"
+                }}
+                @name="mobile_logo"
+                @onSet={{fn this.handleUpload "mobile_logo"}}
+                @title={{i18n "admin.config.logo.form.mobile_logo.title"}}
+                @type="image"
+                as |field|
+              >
+                <field.Control
+                  @placeholderUrl={{this.placeholders.mobile_logo}}
+                  @type="branding"
+                />
+              </form.Field>
+              <form.Field
+                @format="full"
+                @name="mobile_logo_dark_required"
+                @title={{i18n
+                  "admin.config.logo.form.mobile_logo_dark.required"
+                }}
+                @type="toggle"
+                as |field|
+              >
+                <field.Control />
+              </form.Field>
+              {{#if transientData.mobile_logo_dark_required}}
+                <form.Section>
+                  <form.Field
+                    @helpText={{i18n
+                      "admin.config.logo.form.mobile_logo_dark.help_text"
+                    }}
+                    @name="mobile_logo_dark"
+                    @onSet={{fn this.handleUpload "mobile_logo_dark"}}
+                    @title={{i18n
+                      "admin.config.logo.form.mobile_logo_dark.title"
+                    }}
+                    @type="image"
+                    as |field|
+                  >
+                    <field.Control @type="branding" />
+                  </form.Field>
+                </form.Section>
+              {{/if}}
+            </:content>
+          </AdminConfigAreaCardSection>
+          <AdminConfigAreaCardSection
+            class="admin-logo-form__installed-app-section"
+            @heading={{i18n
+              "admin.new_navigation.settings_form.groups.installed_app"
+            }}
+          >
+            <:content>
+              <form.Field
+                @description={{i18n
+                  "admin.config.logo.form.manifest_icon.description"
+                }}
+                @helpText={{i18n
+                  "admin.config.logo.form.manifest_icon.help_text"
+                }}
+                @name="manifest_icon"
+                @onSet={{fn this.handleUpload "manifest_icon"}}
+                @title={{i18n "admin.config.logo.form.manifest_icon.title"}}
                 @type="image"
                 as |field|
               >
                 <field.Control @type="branding" />
               </form.Field>
-            </form.Section>
-          {{/if}}
-          <form.Field
-            @description={{i18n
-              "admin.config.logo.form.manifest_icon.description"
-            }}
-            @helpText={{i18n "admin.config.logo.form.manifest_icon.help_text"}}
-            @name="manifest_icon"
-            @onSet={{fn this.handleUpload "manifest_icon"}}
-            @title={{i18n "admin.config.logo.form.manifest_icon.title"}}
-            @type="image"
-            as |field|
-          >
-            <field.Control @type="branding" />
-          </form.Field>
-          <form.Field
-            @description={{i18n
-              "admin.config.logo.form.manifest_screenshots.description"
-            }}
-            @format="full"
-            @name="manifest_screenshots"
-            @title={{i18n "admin.config.logo.form.manifest_screenshots.title"}}
-            @type="custom"
-            as |field|
-          >
-            <field.Control>
-              <SimpleList
-                id={{field.id}}
-                @allowAny={{true}}
-                @inputDelimiter="|"
-                @onChange={{fn this.updateManifestScreenshots field}}
-                @values={{field.value}}
-              />
-            </field.Control>
-          </form.Field>
-          <form.Field
-            @description={{i18n
-              "admin.config.logo.form.apple_touch_icon.description"
-            }}
-            @helpText={{i18n
-              "admin.config.logo.form.apple_touch_icon.help_text"
-            }}
-            @name="apple_touch_icon"
-            @onSet={{fn this.handleUpload "apple_touch_icon"}}
-            @title={{i18n "admin.config.logo.form.apple_touch_icon.title"}}
-            @type="image"
-            as |field|
-          >
-            <field.Control
-              @placeholderUrl={{this.placeholders.apple_touch_icon}}
-              @type="branding"
-            />
-          </form.Field>
+              <form.Field
+                @description={{i18n
+                  "admin.config.logo.form.manifest_screenshots.description"
+                }}
+                @format="full"
+                @name="manifest_screenshots"
+                @title={{i18n
+                  "admin.config.logo.form.manifest_screenshots.title"
+                }}
+                @type="custom"
+                as |field|
+              >
+                <field.Control>
+                  <SimpleList
+                    id={{field.id}}
+                    @allowAny={{true}}
+                    @inputDelimiter="|"
+                    @onChange={{fn this.updateManifestScreenshots field}}
+                    @values={{field.value}}
+                  />
+                </field.Control>
+              </form.Field>
+              <form.Field
+                @description={{i18n
+                  "admin.config.logo.form.apple_touch_icon.description"
+                }}
+                @helpText={{i18n
+                  "admin.config.logo.form.apple_touch_icon.help_text"
+                }}
+                @name="apple_touch_icon"
+                @onSet={{fn this.handleUpload "apple_touch_icon"}}
+                @title={{i18n "admin.config.logo.form.apple_touch_icon.title"}}
+                @type="image"
+                as |field|
+              >
+                <field.Control
+                  @placeholderUrl={{this.placeholders.apple_touch_icon}}
+                  @type="branding"
+                />
+              </form.Field>
+            </:content>
+          </AdminConfigAreaCardSection>
         {{/if}}
         {{#if this.isEmailAndSocial}}
           <AdminConfigAreaCardSection
