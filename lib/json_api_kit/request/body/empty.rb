@@ -4,6 +4,8 @@ module JsonApiKit
   class Request
     class Body
       class Empty
+        def self.read(_request, resource:) = new
+
         def invalid? = false
 
         def parameters = {}

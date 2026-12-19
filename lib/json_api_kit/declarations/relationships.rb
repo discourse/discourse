@@ -3,7 +3,10 @@
 module JsonApiKit
   module Declarations
     class Relationships
+      include Enumerable
+
       delegate :fetch, to: :relationships
+      delegate :each, to: :values
       delegate :keys, :values, :slice, to: :relationships, private: true
 
       def initialize(relationships)
