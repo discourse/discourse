@@ -10,10 +10,4 @@ export default class AdminDashboardRoute extends DiscourseRoute {
   activate() {
     scrollTop();
   }
-
-  setupController(controller) {
-    super.setupController(...arguments);
-
-    controller.fetchSections();
-  }
 }
