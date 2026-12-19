@@ -90,7 +90,7 @@ class DiscourseSolved::UnacceptAnswer
     DiscourseEvent.trigger(:unaccepted_solution, post)
     MessageBus.publish(
       "/topic/#{topic.id}",
-      { type: :solved_changed },
+      { type: :unaccepted_solution },
       topic.secure_audience_publish_messages,
     )
   end

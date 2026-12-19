@@ -166,8 +166,8 @@ RSpec.describe DiscourseSolved::UnacceptAnswer do
         expect(events).to include(a_hash_including(params: [post]))
       end
 
-      it "broadcasts a topic refresh after unaccepting the solution" do
-        expect(messages.map(&:data)).to eq([{ type: :solved_changed }])
+      it "broadcasts only the unaccepted solution event" do
+        expect(messages.map(&:data)).to eq([{ type: :unaccepted_solution }])
       end
 
       context "when the post is trashed" do

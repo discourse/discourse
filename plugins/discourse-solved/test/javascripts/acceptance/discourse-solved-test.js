@@ -44,13 +44,15 @@ acceptance(`Discourse Solved Plugin`, function (needs) {
     assert.dom(`${ITEM_SELECTOR} ${BODY_SELECTOR}`).doesNotExist();
   });
 
-  test("staff keep their accepted answer after a live topic refresh", async function (assert) {
+  test("staff keep their accepted answer after a live solution update", async function (assert) {
     updateCurrentUser({ admin: true });
     let excerpt = "Staff-visible answer";
     const topicResponse = () =>
       response(postStreamWithAcceptedAnswerExcerpt(excerpt));
     pretender.get("/t/23.json", topicResponse);
-    pretender.get("/t/23", topicResponse);
+    pretender.get("/solution/accepted_answers.json", () =>
+      response(postStreamWithAcceptedAnswerExcerpt(excerpt).accepted_answers)
+    );
     await visit("/t/test-solved/23");
 
     await publishToMessageBus("/topic/23", {
@@ -60,7 +62,7 @@ acceptance(`Discourse Solved Plugin`, function (needs) {
     assert.dom(`${ITEM_SELECTOR} ${CONTENT_SELECTOR}`).hasText(excerpt);
 
     excerpt = "Updated staff-visible answer";
-    await publishToMessageBus("/topic/23", { type: "solved_changed" });
+    await publishToMessageBus("/topic/23", { type: "unaccepted_solution" });
 
     assert.dom(`${ITEM_SELECTOR} ${CONTENT_SELECTOR}`).hasText(excerpt);
   });

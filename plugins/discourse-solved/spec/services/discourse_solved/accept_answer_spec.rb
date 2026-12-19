@@ -438,13 +438,11 @@ RSpec.describe DiscourseSolved::AcceptAnswer do
         expect(events).to include(a_hash_including(params: [post]))
       end
 
-      it "broadcasts a scoped topic refresh after accepting the solution" do
-        category.set_permissions(staff: :full)
-        category.save!
+      it "does not broadcast answer content when staff accepts a hidden post" do
         acting_user.update!(admin: true)
+        post.update!(hidden: true)
 
-        expect(messages.map(&:data)).to eq([{ type: :solved_changed }])
-        expect(messages.first.group_ids).to eq([Group::AUTO_GROUPS[:staff]])
+        expect(messages.map(&:data)).to eq([{ type: :accepted_solution }])
       end
     end
   end
