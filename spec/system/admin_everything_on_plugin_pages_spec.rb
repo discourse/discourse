@@ -79,6 +79,8 @@ RSpec.describe "Plugin admin pages with everything on" do
   end
 
   # parity: everything-on.plugin-pages.description
+  # parity: plugin-chat.incoming-webhooks.instructions
+  # parity: plugin-ai.tools.list.description
   it "keeps a tab's own plugin page description" do
     visit("/admin/plugins/chat/hooks")
     expect(page).to have_no_css(".admin-feature-tab__page-embed .d-page-subheader__title")
