@@ -51,10 +51,12 @@ export default <template>
 
     <div
       class="admin-nav pull-left"
-      {{didInsert @controller.subscribe}}
-      {{willDestroy @controller.unsubscribe}}
+      {{didInsert @controller.state.subscribe}}
+      {{willDestroy @controller.state.unsubscribe}}
     >
-      <AdminWatchedWordsActionNav @items={{@controller.filteredWatchedWords}} />
+      <AdminWatchedWordsActionNav
+        @items={{@controller.state.filteredWatchedWords}}
+      />
     </div>
 
     <div class="admin-detail pull-left watched-words-detail">
