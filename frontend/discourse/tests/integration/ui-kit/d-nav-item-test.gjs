@@ -128,6 +128,24 @@ module("Integration | ui-kit | DNavItem", function (hooks) {
       .hasAttribute("href", "/c/hot", "the link passes @routeParam");
   });
 
+  test("a path item is active only when told", async function (assert) {
+    await render(
+      <template>
+        <DNavItem
+          class="on"
+          @currentWhen={{true}}
+          @label="test_nav_item.label"
+          @path="/a"
+        />
+        <DNavItem class="off" @label="test_nav_item.label" @path="/b" />
+      </template>
+    );
+
+    assert.dom("li.on").hasClass("active");
+    assert.dom("li.on a").hasClass("active");
+    assert.dom("li.off a").doesNotHaveClass("active");
+  });
+
   test("links with a full page load when the session needs a refresh", async function (assert) {
     this.session.set("requiresRefresh", true);
 
