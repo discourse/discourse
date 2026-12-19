@@ -14,6 +14,7 @@ import AdminFeatureMcp from "discourse/admin/components/admin-feature-mcp";
 import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
 import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
 import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
+import AdminFeatureRobotsTxt from "discourse/admin/components/admin-feature-robots-txt";
 import AdminFeatureSiteTexts from "discourse/admin/components/admin-feature-site-texts";
 import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
@@ -127,6 +128,10 @@ const ADMIN_IA_FORMS = {
   },
   "themes-and-components/theme-site-settings": {
     component: ThemeSiteSettings,
+    embedsPage: true,
+  },
+  "tracking-and-seo/robots-txt": {
+    component: AdminFeatureRobotsTxt,
     embedsPage: true,
   },
   "users/all-users": {

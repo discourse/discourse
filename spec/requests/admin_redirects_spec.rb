@@ -126,6 +126,7 @@ RSpec.describe "Old admin URLs" do
             "/admin/features/appearance/themes-and-components/components",
           "/admin/config/customize/theme-site-settings" =>
             "/admin/features/appearance/themes-and-components/theme-site-settings",
+          "/admin/customize/robots" => "/admin/features/site/tracking-and-seo/robots-txt",
           "/admin/customize/colors" => "/admin/features/appearance/branding/color-palettes",
           "/admin/users" => "/admin/features/members/users/all-users",
           "/admin/users/list/active" => "/admin/features/members/users/all-users",
@@ -288,6 +289,7 @@ RSpec.describe "Old admin URLs" do
         /admin/email/server-settings
         /admin/config/customize/components
         /admin/config/customize/theme-site-settings
+        /admin/customize/robots
       ].each do |path|
         get path
         expect(response.status).to eq(200), path

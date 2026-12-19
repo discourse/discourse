@@ -153,6 +153,7 @@ module AdminRedirects
     "themes-and-components/components" => %w[filter status],
     "themes-and-components/theme-site-settings" => [],
     "tracking-and-seo/permalinks" => [],
+    "tracking-and-seo/robots-txt" => [],
     "user-fields/user-fields" => [],
     "users/all-users" => %w[account_type activation asc filter list order username],
     "webhooks/settings" => [],

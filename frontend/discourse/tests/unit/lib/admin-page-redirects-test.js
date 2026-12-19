@@ -210,6 +210,8 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         "/admin/features/appearance/themes-and-components/components",
       "/admin/config/customize/theme-site-settings":
         "/admin/features/appearance/themes-and-components/theme-site-settings",
+      "/admin/customize/robots":
+        "/admin/features/site/tracking-and-seo/robots-txt",
     };
 
     Object.entries(lists).forEach(([url, target]) =>
