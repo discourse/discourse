@@ -8135,6 +8135,7 @@ en:
           back_to_tab: "Back to %{name}"
           no_other_home: "No other home"
           legacy: "Legacy"
+          outside_features: "Other"
           expand_all: "Expand all"
           collapse_all: "Collapse all"
           setting_count:

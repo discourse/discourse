@@ -198,8 +198,14 @@ export default class AdminAllSettings extends Component {
           class="content-body admin-detail admin-all-settings__list form-horizontal settings"
         >
           {{#each this.groups key="nameKey" as |group|}}
-            {{#if (and group.firstInSection group.section)}}
-              <h2 class="admin-all-settings__section">{{group.section}}</h2>
+            {{#if group.firstInSection}}
+              <h2 class="admin-all-settings__section">
+                {{if
+                  group.section
+                  group.section
+                  (i18n "admin.new_navigation.all_settings.outside_features")
+                }}
+              </h2>
             {{/if}}
             <div
               class="admin-all-settings__group {{if group.open '--open'}}"

@@ -43,7 +43,16 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
   test("shows only group headings until one is opened, Legacy last", async function (assert) {
     await render(<template><AdminAllSettings /></template>);
 
-    assert.dom(".admin-all-settings__section").exists({ count: 1 });
+    assert.deepEqual(
+      [...document.querySelectorAll(".admin-all-settings__section")].map((h) =>
+        h.textContent.trim()
+      ),
+      [
+        "Appearance",
+        i18n("admin.new_navigation.all_settings.outside_features"),
+      ],
+      "groups outside the features sit under Other"
+    );
     assert.dom(".admin-all-settings__group").exists({ count: 2 });
     assert
       .dom(".admin-all-settings__group:last-child")
