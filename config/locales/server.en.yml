@@ -1263,6 +1263,16 @@ en:
   admin_quick_start_title: "Admin Guide: Getting Started"
   admin_favorite_pages:
     too_many: "You can star up to %{count} admin pages."
+  admin_feature_summaries:
+    problem_checks:
+      status:
+        clear: "All clear"
+        problems:
+          one: "%{count} problem needs attention"
+          other: "%{count} problems need attention"
+      problems: "Problems"
+      high: "High priority"
+      low: "Low priority"
 
   topic_view_stats:
     invalid_date: "Date is in an invalid format, use YYYY-MM-DD"

@@ -178,6 +178,7 @@ Discourse::Application.routes.draw do
       get "features/registry" => "feature_pages#registry"
       get "features/setup" => "feature_pages#setup", :constraints => AdminConstraint.new
       get "features/explore" => "feature_pages#explore"
+      get "feature-summaries/:feature_id" => "feature_summaries#show"
       get "features/history" => "feature_pages#history"
       post "features/history" => "feature_pages#record_visit"
       delete "features/history" => "feature_pages#clear_history"
