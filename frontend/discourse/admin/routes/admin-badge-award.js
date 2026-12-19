@@ -1,7 +1,8 @@
 import { service } from "@ember/service";
 import Route from "discourse/routes/discourse";
+import { i18n } from "discourse-i18n";
 
-export default class AdminBadgesAwardRoute extends Route {
+export default class AdminBadgeAwardRoute extends Route {
   @service adminBadges;
 
   async model(params) {
@@ -14,5 +15,9 @@ export default class AdminBadgesAwardRoute extends Route {
     return this.adminBadges.badges.find(
       (value) => value.id === parseInt(params.badge_id, 10)
     );
+  }
+
+  titleToken() {
+    return i18n("admin.config.badges.title");
   }
 }

@@ -4,7 +4,7 @@ import { service } from "@ember/service";
 import Badge from "discourse/models/badge";
 import { i18n } from "discourse-i18n";
 
-export default class AdminBadgesShowRoute extends Route {
+export default class AdminBadgeRoute extends Route {
   @service adminBadges;
 
   serialize(model) {
@@ -27,5 +27,9 @@ export default class AdminBadgesShowRoute extends Route {
     return this.adminBadges.badges.find(
       (value) => value.id === parseInt(params.badge_id, 10)
     );
+  }
+
+  titleToken() {
+    return i18n("admin.config.badges.title");
   }
 }

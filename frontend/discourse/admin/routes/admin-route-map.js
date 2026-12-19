@@ -204,6 +204,14 @@ export default function () {
       path: "/features/developers/webhooks/settings/:web_hook_id/edit",
       resetNamespace: true,
     });
+    this.route("adminBadge", {
+      path: "/features/members/badges/badges/:badge_id",
+      resetNamespace: true,
+    });
+    this.route("adminBadgeAward", {
+      path: "/features/members/badges/badges/:badge_id/award",
+      resetNamespace: true,
+    });
     this.route(
       "adminUser",
       {
@@ -237,8 +245,6 @@ export default function () {
       { path: "/badges", resetNamespace: true },
       function () {
         this.route("settings");
-        this.route("award", { path: "/award/:badge_id" });
-        this.route("show", { path: "/:badge_id" });
       }
     );
 

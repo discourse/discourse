@@ -17,7 +17,7 @@ const route = (name, params = {}, parent = null, queryParams = {}) => ({
 // Leaf first, as Ember's RouteInfo parents.
 const DETAIL_PAGES = [
   [["adminUser.index", "adminUser", "adminUsers"], "users/all-users"],
-  [["adminBadges.show", "adminBadges"], "badges/badges"],
+  [["adminBadge"], "badges/badges"],
   [
     [
       "adminCustomizeThemes.show.index",
@@ -87,7 +87,7 @@ module("Unit | Lib | admin IA feature route", function () {
       ),
       undefined
     );
-    assert.strictEqual(embeddedTabUrl(route("adminBadges.show")), undefined);
+    assert.strictEqual(embeddedTabUrl(route("adminBadge")), undefined);
     assert.strictEqual(
       embeddedTabUrl(route("adminApiKeys.index", {}, null, { order: null })),
       "/admin/features/developers/api-keys/api-keys",

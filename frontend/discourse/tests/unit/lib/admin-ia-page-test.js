@@ -81,7 +81,7 @@ module("Unit | Lib | admin IA page", function (hooks) {
     assert.strictEqual(
       (
         await pageForRoute(
-          route("adminBadges.show", { badge_id: 1 }, route("adminBadges"), {
+          route("adminBadge", { badge_id: 1 }, null, {
             name: "Welcome",
           })
         )

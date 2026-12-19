@@ -244,6 +244,8 @@ export const ADMIN_IA_NAV_SECTIONS = [
     id: "members",
     icon: "users",
     routes: [
+      "adminBadge",
+      "adminBadgeAward",
       "adminBadges",
       "adminBadges.settings",
       "adminBotsNew",
@@ -292,7 +294,12 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "badges",
         icon: "certificate",
-        routes: ["adminBadges", "adminBadges.settings"],
+        routes: [
+          "adminBadge",
+          "adminBadgeAward",
+          "adminBadges",
+          "adminBadges.settings",
+        ],
       },
     ],
     moderator: true,

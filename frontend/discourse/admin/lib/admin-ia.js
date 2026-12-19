@@ -489,6 +489,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "badges",
             route: "adminBadges",
+            details: ["adminBadge", "adminBadgeAward"],
           },
           {
             id: "settings",

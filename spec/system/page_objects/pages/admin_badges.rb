@@ -8,7 +8,8 @@ module PageObjects
         path += "/#{badge_id}" if badge_id
         page.visit path
         # The list opens in the Badges feature tab.
-        expect(page).to have_current_path(badge_id ? path : "/admin/features/members/badges/badges")
+        tab = "/admin/features/members/badges/badges"
+        expect(page).to have_current_path(badge_id ? "#{tab}/#{badge_id}" : tab)
         expect(page).to have_css(badge_id ? ".admin-badge-list" : ".admin-badge-groupings")
         self
       end

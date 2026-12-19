@@ -13,14 +13,7 @@ export default class AdminBadgesList extends Component {
   get selectedRoute() {
     const currentRoute = this.router.currentRouteName;
 
-    if (
-      currentRoute?.startsWith("adminBadges.") &&
-      currentRoute !== "adminBadges.index"
-    ) {
-      return currentRoute;
-    } else {
-      return "adminBadges.show";
-    }
+    return currentRoute === "adminBadgeAward" ? currentRoute : "adminBadge";
   }
 
   get searchableProps() {

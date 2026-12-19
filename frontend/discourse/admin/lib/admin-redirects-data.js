@@ -161,6 +161,14 @@ export default [
     to: "/admin/features/members/badges/settings",
   },
   {
+    from: "/admin/badges/award/:badge_id",
+    to: "/admin/features/members/badges/badges/:badge_id/award",
+  },
+  {
+    from: "/admin/badges/:badge_id",
+    to: "/admin/features/members/badges/badges/:badge_id",
+  },
+  {
     from: "/admin/config/about",
     to: "/admin/features/site/about-your-site/general",
   },

@@ -68,8 +68,9 @@ export async function currentAdminPage(router) {
 
 function isOwnPage(found, routeInfo) {
   return (
-    found.route === routeInfo ||
-    (routeInfo.name.endsWith(".index") && found.route === routeInfo.parent)
+    !found.detail &&
+    (found.route === routeInfo ||
+      (routeInfo.name.endsWith(".index") && found.route === routeInfo.parent))
   );
 }
 

@@ -31,7 +31,7 @@ export default class AdminFeatureBadges extends Component {
             class="award-badge"
             @icon="upload"
             @label="admin.badges.mass_award.title"
-            @route="adminBadges.award"
+            @route="adminBadgeAward"
             @routeModels="new"
           />
         </:actions>

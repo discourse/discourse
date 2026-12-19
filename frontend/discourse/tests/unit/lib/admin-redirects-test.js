@@ -162,6 +162,8 @@ const MAIN_ADMIN_URLS = [
   "/admin/api/keys/12",
   "/admin/api/web_hooks/3",
   "/admin/api/web_hooks/3/edit",
+  "/admin/badges/7",
+  "/admin/badges/award/new",
 ];
 
 // Today's detail pages (U1) → the route that opens them under their feature
@@ -176,6 +178,9 @@ const DETAIL_PAGES = {
   "/admin/api/web_hooks/3": "adminWebHook",
   "/admin/api/web_hooks/3/edit": "adminWebHookEdit",
   "/admin/api/web_hooks/new": "adminWebHookNew",
+  "/admin/badges/7": "adminBadge",
+  "/admin/badges/new": "adminBadge",
+  "/admin/badges/award/7": "adminBadgeAward",
 };
 
 // A feature URL names a section, item and tab of the registry as declared

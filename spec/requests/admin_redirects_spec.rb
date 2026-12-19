@@ -46,6 +46,16 @@ RSpec.describe "Old admin URLs" do
       expect(response.status).to eq(200)
     end
 
+    it "redirects a badge's page and its mass award page under the Badges tab" do
+      get "/admin/badges/award/7"
+      expect(response).to redirect_permanently_to("/admin/features/members/badges/badges/7/award")
+
+      get "/admin/api/web_hooks/3/edit"
+      expect(response).to redirect_permanently_to(
+        "/admin/features/developers/webhooks/settings/3/edit",
+      )
+    end
+
     it "redirects moderators too: the new page decides what they see" do
       sign_in(moderator)
       get "/admin/logs/staff_action_logs"

@@ -11,7 +11,7 @@ export default class AdminBadgesShow extends Component {
   @action
   saved(badge, { created }) {
     if (created) {
-      this.router.transitionTo("adminBadges.show", badge.id);
+      this.router.transitionTo("adminBadge", badge.id);
     }
   }
 
