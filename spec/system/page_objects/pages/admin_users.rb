@@ -59,7 +59,7 @@ module PageObjects
         expect(all(".d-breadcrumbs__item").map(&:text)).to eq(
           [
             I18n.t("js.admin_title"),
-            I18n.t("admin_js.admin.new_navigation.registry.sections.people.name"),
+            I18n.t("admin_js.admin.new_navigation.registry.sections.members.name"),
             I18n.t("admin_js.admin.new_navigation.registry.items.users.name"),
           ],
         )
