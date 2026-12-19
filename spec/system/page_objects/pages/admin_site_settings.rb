@@ -66,12 +66,17 @@ module PageObjects
         )
       end
 
+      # A settings row, or a field of a tab's simple form.
+      def setting_selector(setting_name)
+        ".row.setting[data-setting=\"#{setting_name}\"], .admin-settings-form [data-name=\"#{setting_name}\"]"
+      end
+
       def has_setting?(setting_name)
-        has_css?(".row.setting[data-setting=\"#{setting_name}\"]")
+        has_css?(setting_selector(setting_name))
       end
 
       def has_no_setting?(setting_name)
-        has_no_css?(".row.setting[data-setting=\"#{setting_name}\"]")
+        has_no_css?(setting_selector(setting_name))
       end
 
       def find_setting(setting_name, overridden: false)

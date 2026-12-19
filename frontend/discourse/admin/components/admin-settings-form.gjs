@@ -27,7 +27,11 @@ const COMPACT = {
 };
 const FULL = { format: "max" };
 
-const formatFor = (setting) => (COMPACT[setting.type] ?? FULL).format;
+// FormKit sizes a textarea to its content unless it's full width.
+const formatFor = (setting) =>
+  setting.settingSubtype === "textarea"
+    ? "full"
+    : (COMPACT[setting.type] ?? FULL).format;
 const labelFormatFor = (setting) => COMPACT[setting.type]?.labelFormat;
 
 function fieldName(setting) {

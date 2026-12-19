@@ -34,7 +34,7 @@ module PageObjects
       end
 
       def has_setting?(setting_name)
-        has_css?(".row.setting[data-setting=\"#{setting_name}\"]")
+        has_css?(PageObjects::Pages::AdminSiteSettings.new.setting_selector(setting_name))
       end
 
       private

@@ -121,6 +121,128 @@ const simpleForm = (...groups) => ({ simpleForm: true, groups });
 const credentials = (...settings) => simpleForm(group("credentials", settings));
 
 const ADMIN_IA_FORMS = {
+  "api-keys/settings": simpleForm(
+    group("api_keys", [
+      "revoke_api_keys_unused_days",
+      "api_key_default_allowed_ips",
+    ]),
+    group("webhook_events", [
+      "retain_web_hook_events_period_days",
+      "retain_web_hook_events_aggregate_days",
+      "retry_web_hook_events",
+    ])
+  ),
+  "api-keys/user-api-keys": simpleForm(),
+  "badges/settings": simpleForm(),
+  "email-settings/incoming": simpleForm(),
+  "email-settings/settings": simpleForm(
+    group("sender", ["notification_email", "email_site_title", "email_prefix"]),
+    group("sending", [
+      "disable_emails",
+      "max_emails_per_day_per_user",
+      "unsubscribe_via_email",
+    ]),
+    group("digests", ["disable_digest_emails", "digest_topics"]),
+    group("colors", ["email_accent_bg_color", "email_link_color"])
+  ),
+  "groups/settings": simpleForm(),
+  "interface-and-layout/navigation": simpleForm(
+    group("sidebar", [
+      "navigation_menu",
+      "default_navigation_menu_categories",
+      "default_navigation_menu_tags",
+      "default_sidebar_show_count_of_new_items",
+    ]),
+    group("mobile_footer", ["mobile_footer_navigation_tabs"])
+  ),
+  "mcp-server/settings": simpleForm(
+    group("access", [
+      "mcp_oauth_dynamic_client_registration",
+      "mcp_access_token_lifetime_minutes",
+      "mcp_global_rate_limit_per_minute",
+    ])
+  ),
+  "security/settings": simpleForm(
+    group("site_security", [
+      "force_https",
+      "content_security_policy",
+      "cors_origins",
+      "allowed_iframes",
+      "use_admin_ip_allowlist",
+    ]),
+    group("moderators", [
+      "moderators_manage_categories",
+      "moderators_view_emails",
+      "moderators_change_trust_levels",
+    ])
+  ),
+  "single-sign-on/discourseconnect": simpleForm(
+    group("discourse_connect_client", [
+      "enable_discourse_connect",
+      "discourse_connect_url",
+      "discourse_connect_secret",
+      "discourse_connect_overrides_groups",
+    ]),
+    group("discourse_connect_provider", [
+      "enable_discourse_connect_provider",
+      "discourse_connect_provider_secrets",
+    ])
+  ),
+  "spam/settings": simpleForm(
+    group("links", [
+      "add_rel_nofollow_to_user_content",
+      "newuser_spam_host_threshold",
+      "allowed_spam_host_domains",
+    ]),
+    group("new_accounts", [
+      "max_new_accounts_per_registration_ip",
+      "auto_silence_fast_typers_on_first_post",
+    ]),
+    group("flagged_posts", ["hide_post_sensitivity"])
+  ),
+  "tracking-and-seo/crawlers": simpleForm(),
+  "tracking-and-seo/search-engines": simpleForm(
+    group("indexing", [
+      "allow_index_in_robots_txt",
+      "enable_sitemap",
+      "google_site_verification_token",
+      "exclude_rel_nofollow_domains",
+    ])
+  ),
+  "uploads-and-previews/onebox": simpleForm(),
+  "user-defaults/settings": simpleForm(
+    group("email", [
+      "default_email_digest_frequency",
+      "default_email_level",
+      "default_email_messages_level",
+      "default_email_mailing_list_mode",
+    ]),
+    group("privacy", ["default_hide_profile", "default_hide_presence"]),
+    group("tags", ["default_tags_watching", "default_tags_muted"]),
+    group("interface", [
+      "default_other_external_links_in_new_tab",
+      "default_title_count_mode",
+    ])
+  ),
+  "users/settings": simpleForm(
+    group("usernames_and_names", [
+      "min_username_length",
+      "username_change_period",
+      "enable_names",
+      "full_name_requirement",
+    ]),
+    group("accounts", [
+      "min_password_length",
+      "email_editable",
+      "invite_expiry_days",
+      "allow_anonymous_mode",
+    ]),
+    group("profiles", [
+      "enable_user_directory",
+      "hide_user_profiles_from_public",
+      "enable_user_status",
+    ])
+  ),
   "backups/settings": simpleForm(
     group("schedule", [
       "enable_backups",
@@ -233,20 +355,42 @@ const ADMIN_IA_FORMS = {
       "auto_approve_email_domains",
     ])
   ),
-  "social-login/discord": credentials("discord_client_id", "discord_secret"),
+  "social-login/discord": credentials(
+    "enable_discord_logins",
+    "discord_client_id",
+    "discord_secret"
+  ),
   "social-login/facebook": credentials(
+    "enable_facebook_logins",
     "facebook_app_id",
     "facebook_app_secret"
   ),
   "social-login/github": credentials(
+    "enable_github_logins",
     "github_client_id",
     "github_client_secret"
   ),
+  "social-login/google": simpleForm(
+    group("credentials", [
+      "enable_google_oauth2_logins",
+      "google_oauth2_client_id",
+      "google_oauth2_client_secret",
+    ]),
+    group("hosted_domain", [
+      "google_oauth2_hd",
+      "google_oauth2_hd_groups",
+      "google_oauth2_hd_groups_allowed",
+      "google_oauth2_hd_groups_service_account_admin_email",
+      "google_oauth2_hd_groups_service_account_json",
+    ])
+  ),
   "social-login/linkedin": credentials(
+    "enable_linkedin_oidc_logins",
     "linkedin_oidc_client_id",
     "linkedin_oidc_client_secret"
   ),
   "social-login/twitter": credentials(
+    "enable_twitter_logins",
     "twitter_consumer_key",
     "twitter_consumer_secret"
   ),

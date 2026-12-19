@@ -27,7 +27,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
   });
 
   test("shows common settings and links to the rest in All settings", async function (assert) {
-    const item = { id: "email-settings" };
+    const item = { id: "trust-levels" };
     const tab = { id: "settings", name: "Settings", hasSettings: true };
     const settings = {
       common: ["logo"],
@@ -47,10 +47,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert
       .dom(".admin-feature-tab__advanced")
       .hasText(i18n("admin.new_navigation.tab.advanced", { count: 3 }))
-      .hasAttribute(
-        "href",
-        "/admin/all-settings?tab=email-settings%2Fsettings"
-      );
+      .hasAttribute("href", "/admin/all-settings?tab=trust-levels%2Fsettings");
     assert
       .dom(".admin-feature-tab__legacy")
       .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
@@ -100,8 +97,8 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert.dom("[data-setting='enable_badges']").doesNotExist();
-    assert.dom("[data-setting='max_favorite_badges']").exists();
+    assert.dom("[data-name='enable_badges']").doesNotExist();
+    assert.dom("[data-name='max_favorite_badges']").exists();
   });
 
   test("a stub tab says it's coming soon", async function (assert) {
@@ -175,7 +172,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
   });
 
   test("has no filter, and every setting shown needs no link", async function (assert) {
-    const item = { id: "email-settings" };
+    const item = { id: "trust-levels" };
     const tab = { id: "settings", name: "Settings", hasSettings: true };
     const settings = {
       common: Array.from({ length: 12 }, (_, i) => `logo_${i}`),
