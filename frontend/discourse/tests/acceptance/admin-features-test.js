@@ -23,20 +23,58 @@ function featureData(needs) {
 }
 
 acceptance("Admin - features, new navigation off", function (needs) {
+  const permalinkPaths = [];
+
   needs.user({ admin: true });
-  featureData(needs);
+  needs.hooks.beforeEach(() => (permalinkPaths.length = 0));
+  needs.pretender((server, helper) => {
+    server.get("/permalink-check.json", (request) => {
+      permalinkPaths.push(request.queryParams.path);
 
-  test("the feature pages are not found", async function (assert) {
-    await visit("/admin/features/appearance/branding/logo");
+      if (request.queryParams.path === "/admin/features/moved") {
+        return helper.response({
+          found: true,
+          internal: true,
+          target_url: "/faq",
+        });
+      }
 
+      return helper.response({
+        found: false,
+        html: "<div class='page-not-found'>not found</div>",
+      });
+    });
+  });
+
+  test("a feature page URL is handled like any unknown admin URL", async function (assert) {
+    await visit("/admin/no-such-page");
+
+    assert.dom(".page-not-found").exists("an unknown admin URL is not found");
+    assert.dom(".admin-contents").doesNotExist();
+    assert.strictEqual(currentURL(), "/admin/no-such-page");
+
+    await visit("/admin/features/appearance/branding/logo?filter=x");
+
+    assert.dom(".page-not-found").exists("a feature page URL is not found");
+    assert.dom(".admin-contents").doesNotExist();
     assert.dom(".admin-features").doesNotExist();
     assert.dom(".admin-feature-item").doesNotExist();
-    assert.dom(".error-page").exists();
+    assert.dom(".error-page").doesNotExist();
     assert.strictEqual(
       currentURL(),
-      "/admin/features/appearance/branding/logo",
+      "/admin/features/appearance/branding/logo?filter=x",
       "keeps the URL"
     );
+    assert.deepEqual(permalinkPaths, [
+      "/admin/no-such-page",
+      "/admin/features/appearance/branding/logo?filter=x",
+    ]);
+  });
+
+  test("a permalink for a feature page URL still applies", async function (assert) {
+    await visit("/admin/features/moved");
+
+    assert.strictEqual(currentURL(), "/faq");
   });
 });
 
