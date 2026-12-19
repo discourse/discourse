@@ -152,6 +152,7 @@ after_initialize do
 
   register_admin_feature_summary("llms-and-usage", "DiscourseAi::AdminSummaries::LlmsAndUsage")
   register_admin_feature_summary("spam", "DiscourseAi::AdminSummaries::Spam")
+  register_admin_feature_summary("localization", "DiscourseAi::AdminSummaries::Translations")
 
   register_admin_dashboard_section(
     id: "ask_ai",
