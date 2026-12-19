@@ -42,6 +42,54 @@ RSpec.describe TestImpact::Map do
     end
   end
 
+  describe "#runnable_files" do
+    it "keeps unseen specs and rechecks a previously empty file when it changes" do
+      Dir.mktmpdir do |root|
+        empty = File.join(root, "empty_spec.rb")
+        File.write(empty, "")
+        recording = File.join(root, "recording.gz")
+        Zlib::GzipWriter.open(recording) do |gz|
+          gz.puts(
+            JSON.generate(
+              methods: {
+              },
+              empty_specs: {
+                "empty_spec.rb" => Digest::SHA256.file(empty).hexdigest,
+              },
+            ),
+          )
+        end
+        path = File.join(root, "map.gz")
+        described_class.build([recording]).dump(path)
+        map = described_class.load(path)
+        files = %w[empty_spec.rb unseen_spec.rb]
+
+        expect(map.runnable_files(files, root:)).to eq(["unseen_spec.rb"])
+        File.write(empty, 'RSpec.describe("Example") { it("runs") {} }')
+        expect(map.runnable_files(files, root:)).to eq(files)
+      end
+    end
+
+    it "trusts a real example over an empty observation from another worker" do
+      Dir.mktmpdir do |root|
+        file = "active_spec.rb"
+        File.write(File.join(root, file), "")
+        recording = File.join(root, "recording.gz")
+        Zlib::GzipWriter.open(recording) do |gz|
+          gz.puts(JSON.generate(spec: file, files: {}))
+          gz.puts(JSON.generate(methods: {}, empty_specs: { file => Digest::SHA256.hexdigest("") }))
+        end
+        map = described_class.build([recording])
+        expect(map.runnable_files([file], root:)).to eq([file])
+      end
+    end
+
+    it "keeps the full inventory for a map without registration data" do
+      files = %w[spec/new_spec.rb plugins/new/test/unit/new-test.js]
+      expect(described_class.new("specs" => []).runnable_files(files)).to eq(files)
+    end
+  end
+
   let(:site_settings) { <<~YAML }
     posting:
       max_post_length:
@@ -804,6 +852,19 @@ RSpec.describe TestImpact::Job do
       bundled: %w[chat poll],
       exists: ->(path) { path != "spec/deleted_spec.rb" },
     )
+  end
+
+  it "matches the core test loader's helpers exclusion only at the root" do
+    Dir.mktmpdir do |root|
+      helper = "frontend/discourse/tests/helpers/component-test.js"
+      test = "frontend/discourse/tests/integration/helpers/component-test.js"
+      [helper, test].each do |file|
+        path = File.join(root, file)
+        FileUtils.mkdir_p(File.dirname(path))
+        FileUtils.touch(path)
+      end
+      expect(described_class.new("frontend/core").test_files(root)).to eq([test])
+    end
   end
 
   it "includes unseen tests in their own jobs after external checkouts" do

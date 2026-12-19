@@ -157,9 +157,18 @@ a branch, dispatch Tests on that branch with `test_impact_record` enabled.
 A labeled PR recording belongs to the PR's head branch.
 
 After the official plugin and theme checkouts, each job adds test files that
-exist in its checkout but are absent from the recording. This includes files
-that were present but produced no coverage. They can keep a job active even
-on a small change. The usual path limits apply to the combined list.
+exist in its checkout but are absent from the recording. An RSpec worker
+records the content digest of each spec it loaded with no runnable examples.
+Only matching files are omitted from this extra inventory. Direct changes
+still select the spec. Unseen files and runnable files missing coverage stay
+in the list. Rebuild the map if registration conditions such as optional
+services change without a file or image change.
+
+For core QUnit, the recorder associates each module with the file that
+registered it, falling back to source maps when the loader is unknown.
+The inventory follows the build's exclusion of top-level `tests/helpers/`.
+Tests under `tests/integration/helpers/` still count. The usual path limits
+apply to the combined list.
 
 `script/test_impact/ci_select` reads `TEST_IMPACT_BRANCH` and
 `TEST_IMPACT_IMAGE` (a `sha256:` digest) and returns one of three modes.
