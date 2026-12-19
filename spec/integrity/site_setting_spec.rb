@@ -23,6 +23,56 @@ RSpec.describe "site setting integrity checks" do
     include_examples "validating optional setting flags", property: "client"
   end
 
+  # parity: <area>.settings
+  # Areas and categories of the settings pages the new navigation replaces.
+  it "places every visible setting those pages list on a tab" do
+    areas = %w[
+      analytics
+      api_keys
+      authenticators
+      badges
+      categories_and_tags
+      discourseconnect
+      email
+      embedding
+      emojis
+      experimental
+      flags
+      gifs
+      group_permissions
+      interface
+      legal
+      localization
+      login
+      mcp
+      navigation
+      notifications
+      permalinks
+      posts_and_topics
+      reports
+      sharing
+      site_admin
+      stats_and_thresholds
+      trust_levels
+      user_defaults
+      users
+    ]
+    categories = %w[developer files groups onebox rate_limits search security spam]
+
+    unplaced =
+      yaml.flat_map do |category, settings|
+        settings.filter_map do |name, setting|
+          setting = { "default" => setting } if !setting.is_a?(Hash)
+          next if setting["hidden"] || setting["admin_tab"]
+          listed =
+            categories.include?(category) || setting["area"].to_s.split("|").intersect?(areas)
+          name if listed
+        end
+      end
+
+    expect(unplaced).to eq([])
+  end
+
   it "has no duplicate keys" do
     duplicates = DuplicateKeyFinder.new.find_duplicates(site_setting_file)
     expect(duplicates).to be_empty

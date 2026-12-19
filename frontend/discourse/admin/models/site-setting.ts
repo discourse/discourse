@@ -92,6 +92,8 @@ export interface SiteSettingWireRecord extends SettingTypeMetadata {
   section?: string;
   unit?: string;
   field_format?: string;
+  admin_tab?: string;
+  admin_level?: string;
   upload?: {
     original_filename: string;
     human_filesize: string;
