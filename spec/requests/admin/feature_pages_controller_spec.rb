@@ -168,6 +168,51 @@ RSpec.describe Admin::FeaturePagesController do
     end
   end
 
+  describe "#setup" do
+    fab!(:user)
+
+    def needs_setup(viewer, *settings)
+      viewer ? sign_in(viewer) : sign_out
+      get "/admin/features/setup.json", params: { settings: }
+      response.status == 200 ? response.parsed_body["needs_setup"] : response.status
+    end
+
+    context "when the new admin navigation is on" do
+      before { SiteSetting.admin_new_navigation = true }
+
+      it "says which switches that are off their own validation won't turn on" do
+        SiteSetting.enable_badges = false
+
+        reasons =
+          needs_setup(admin, "enable_google_oauth2_logins", "enable_badges", "title", "nope")
+
+        expect(reasons.keys).to eq(["enable_google_oauth2_logins"])
+        expect(reasons["enable_google_oauth2_logins"]).to include("Google OAuth2 client ID")
+      end
+
+      it "is ready once the setting's requirements are met" do
+        SiteSetting.google_oauth2_client_id = "id"
+        SiteSetting.google_oauth2_client_secret = "secret"
+
+        expect(needs_setup(admin, "enable_google_oauth2_logins")).to eq({})
+      end
+
+      it "is for admins only" do
+        expect(needs_setup(moderator, "enable_google_oauth2_logins")).to eq(404)
+        expect(needs_setup(user, "enable_google_oauth2_logins")).to eq(404)
+        expect(needs_setup(nil, "enable_google_oauth2_logins")).to eq(404)
+      end
+    end
+
+    context "when the new admin navigation is off" do
+      it "is not found for anyone" do
+        [admin, moderator, user, nil].each do |viewer|
+          expect(needs_setup(viewer, "enable_google_oauth2_logins")).to eq(404)
+        end
+      end
+    end
+  end
+
   describe "history and favorites" do
     fab!(:user)
 

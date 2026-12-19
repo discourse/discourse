@@ -155,6 +155,9 @@ export function applyDefaultHandlers() {
   pretender.get("/admin/features/favorites.json", () =>
     response({ pages: [] })
   );
+  pretender.get("/admin/features/setup.json", () =>
+    response({ needs_setup: {} })
+  );
 
   pretender.get("/admin/search/all.json", () => {
     return response(cloneJSON(fixturesByUrl["/admin/search/all.json"]));

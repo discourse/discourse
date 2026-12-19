@@ -16,6 +16,24 @@ class Admin::FeaturePagesController < Admin::StaffController
     render json: AdminFeatureData.as_json
   end
 
+  # Which of these feature switches can't be turned on yet, and why: their
+  # setting's own validation refuses `true`, e.g. a login provider without
+  # its credentials.
+  def setup
+    names =
+      Array(params[:settings]).map(&:to_s).select { SiteSetting.has_setting?(_1) }.map(&:to_sym)
+    needs_setup =
+      names.filter_map do |name|
+        next if SiteSetting.type_supervisor.get_type(name) != :bool || SiteSetting.get(name)
+        SiteSetting.type_supervisor.to_db_value(name, true)
+        nil
+      rescue Discourse::InvalidParameters => e
+        [name, e.message.delete_prefix("#{name}: ")]
+      end
+
+    render json: { needs_setup: needs_setup.to_h }
+  end
+
   def history
     visits = AdminPageVisit.where(user: current_user).order(:id).last(AdminPageVisit::MAX_PER_USER)
     render json: { visits: reachable(visits).map(&:as_page_json) }
