@@ -2262,8 +2262,6 @@ RSpec.describe ApplicationController do
             "fontMap",
             "visiblePlugins",
             "upcomingChanges",
-            "adminFeatures",
-            "adminTabSettings",
           ],
         )
       end

@@ -4,6 +4,7 @@ import { service } from "@ember/service";
 import { embeddedTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
 import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
 import { setAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
+import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import DiscourseRoute from "discourse/routes/discourse";
 import { PLATFORM_KEY_MODIFIER } from "discourse/services/keyboard-shortcuts";
 import { i18n } from "discourse-i18n";
@@ -28,8 +29,11 @@ export default class AdminRoute extends DiscourseRoute {
   }
 
   // Before the child routes' models, which read the registry on a first visit.
-  beforeModel() {
+  async beforeModel() {
     setAdminIaRouter(this.router);
+    if (this.#usesNewNavigation) {
+      await loadAdminFeatureData();
+    }
   }
 
   activate() {

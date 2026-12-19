@@ -156,6 +156,12 @@ export function applyDefaultHandlers() {
   });
 
   // Every staff admin page records a visit and loads History + Favorites.
+  pretender.get("/admin/features/registry.json", () =>
+    response({
+      adminFeatures: { features: [], tabs: [], redirects: [] },
+      adminTabSettings: {},
+    })
+  );
   pretender.get("/admin/features/history.json", () => response({ visits: [] }));
   pretender.post("/admin/features/history.json", () => response({}));
   pretender.get("/admin/features/favorites.json", () =>

@@ -1,4 +1,5 @@
 import { waitForPromise } from "@ember/test-waiters";
+import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import { ajax } from "discourse/lib/ajax";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import {
@@ -168,8 +169,11 @@ export function preloadAdminFeatureIndex(context) {
   }
 
   return waitForPromise(
-    import("discourse/admin/lib/admin-ia-actions")
-      .then(({ featureSearchIndex }) => {
+    Promise.all([
+      import("discourse/admin/lib/admin-ia-actions"),
+      loadAdminFeatureData(),
+    ])
+      .then(([{ featureSearchIndex }]) => {
         const index = featureSearchIndex(context.currentUser, context.router);
         context.sessionCache?.set("adminFeatureIndex", index);
         return index;
@@ -253,13 +257,14 @@ export const adminFeatureActionsProvider = {
     }
 
     return waitForPromise(
-      import("discourse/admin/lib/admin-ia-actions").then(
-        async ({ actionItems }) => {
-          const toggles = context.owner.lookup("service:admin-feature-toggles");
-          await toggles.load();
-          return actionItems(term, toggles);
-        }
-      )
+      Promise.all([
+        import("discourse/admin/lib/admin-ia-actions"),
+        loadAdminFeatureData(),
+      ]).then(async ([{ actionItems }]) => {
+        const toggles = context.owner.lookup("service:admin-feature-toggles");
+        await toggles.load();
+        return actionItems(term, toggles);
+      })
     );
   },
 };

@@ -1,5 +1,6 @@
 import { cached } from "@glimmer/tracking";
 import { warn } from "@ember/debug";
+import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import { configNavForPlugin } from "discourse/lib/admin-plugin-config-nav";
 import { adminRouteValid } from "discourse/lib/admin-utilities";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
@@ -474,6 +475,9 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
     if (!currentUser?.staff) {
       return [];
     }
+
+    // Shown outside /admin too; the sections recompute when the data lands.
+    loadAdminFeatureData().catch(() => {});
 
     const extraLinks = Object.values(additionalAdminSidebarSectionLinks).flat();
     const pluginLinks = session.get("safe_mode")

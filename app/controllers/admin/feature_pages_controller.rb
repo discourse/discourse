@@ -3,6 +3,11 @@
 # Spike: History and Favorites for the new admin navigation, for all staff.
 # Moderators only get back pages the server would serve them.
 class Admin::FeaturePagesController < Admin::StaffController
+  # The plugin features and tab settings the navigation reads (AdminFeatureData).
+  def registry
+    render json: AdminFeatureData.as_json
+  end
+
   def history
     visits = AdminPageVisit.where(user: current_user).order(:id).last(AdminPageVisit::MAX_PER_USER)
     render json: { visits: reachable(visits).map(&:as_page_json) }

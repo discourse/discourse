@@ -1,15 +1,51 @@
 // Spike: features plugins add to the admin IA, in config/admin_features.yml
 // or with `api.addAdminFeature`.
 // Lives in the app bundle so the sidebar can place them.
+import { tracked } from "@glimmer/tracking";
 import {
   localizeAdminIaItem,
   localizeAdminIaSection,
 } from "discourse/lib/admin-ia-i18n";
 import { ADMIN_IA_NAV_SECTIONS } from "discourse/lib/admin-ia-sections";
+import { ajax } from "discourse/lib/ajax";
 import PreloadStore from "discourse/lib/preload-store";
 
 let added = { features: [], tabs: [] };
 let preloaded;
+let loading;
+
+// Bumped when the staff feature data arrives, so what reads it (the sidebar)
+// recomputes.
+class FeatureData {
+  @tracked version = 0;
+}
+const featureData = new FeatureData();
+
+/**
+ * Loads what plugins declare for the admin navigation and each tab's
+ * settings (GET /admin/features/registry.json) once, on the first admin page
+ * rather than preloaded on every page. Data already in the PreloadStore
+ * (tests) is kept.
+ *
+ * @returns {Promise<void>}
+ */
+export function loadAdminFeatureData() {
+  if (PreloadStore.get("adminFeatures")) {
+    return Promise.resolve();
+  }
+  loading ??= ajax("/admin/features/registry.json")
+    .then((data) => {
+      for (const key of ["adminFeatures", "adminTabSettings"]) {
+        if (!PreloadStore.get(key)) {
+          PreloadStore.store(key, data[key]);
+        }
+      }
+      preloaded = undefined;
+      featureData.version++;
+    })
+    .finally(() => (loading = undefined));
+  return loading;
+}
 
 // `settings` lists site setting names (shown as common) or is an object of
 // levels: `{ common, advanced, legacy }`.
@@ -58,6 +94,9 @@ const featureTab = ({ section, item, after, before, tab }) => ({
 // Features plugins declare in config/admin_features.yml (preloaded for staff,
 // enabled or not) and those added with the JS API.
 function registered() {
+  // Read so callers recompute once the staff feature data arrives.
+  // eslint-disable-next-line no-unused-expressions
+  featureData.version;
   if (!preloaded) {
     const data = PreloadStore.get("adminFeatures");
     preloaded = {
@@ -83,6 +122,7 @@ export function addAdminFeatureTab(options) {
 export function resetAdminFeatures() {
   added = { features: [], tabs: [] };
   preloaded = undefined;
+  loading = undefined;
 }
 
 export function pluginFeatureTabs(itemId) {

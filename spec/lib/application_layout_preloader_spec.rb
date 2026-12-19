@@ -87,77 +87,8 @@ RSpec.describe ApplicationLayoutPreloader do
           "topicTrackingStateMeta",
           "fontMap",
           "visiblePlugins",
-          "adminFeatures",
-          "adminTabSettings",
         )
       end
-    end
-  end
-
-  describe "admin features" do
-    fab!(:admin)
-    let(:guardian) { admin.guardian }
-    let(:plugin) { Plugin::Instance.new(Plugin::Metadata.parse("# name: sample-plugin")) }
-
-    before do
-      plugin.stubs(:admin_features).returns(
-        features: [
-          { section: "talk-together", item: { id: "chat", toggle_setting: "chat_enabled" } },
-        ],
-        tabs: [{ section: "writing", item: "composer", tab: { id: "polls" } }],
-        redirects: [{ from: "/admin/plugins/sample/old", to: "/admin/features/ai/sample" }],
-      )
-      Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
-    end
-
-    def admin_features = JSON.parse(preloader.preloaded_data["adminFeatures"])
-
-    it "preloads what plugins declare, camelCased (redirects as declared), naming the plugin, for staff" do
-      expect(admin_features).to eq(
-        "features" => [
-          {
-            "section" => "talk-together",
-            "item" => {
-              "plugin" => "sample-plugin",
-              "id" => "chat",
-              "toggleSetting" => "chat_enabled",
-            },
-          },
-        ],
-        "tabs" => [
-          {
-            "section" => "writing",
-            "item" => "composer",
-            "tab" => {
-              "plugin" => "sample-plugin",
-              "id" => "polls",
-            },
-          },
-        ],
-        "redirects" => [
-          {
-            "from" => "/admin/plugins/sample/old",
-            "to" => "/admin/features/ai/sample",
-            "plugin" => "sample-plugin",
-          },
-        ],
-      )
-    end
-
-    it "preloads each tab's settings by level" do
-      tab_settings = JSON.parse(preloader.preloaded_data["adminTabSettings"])
-      expect(tab_settings["about-your-site/general"]["common"]).to include("title")
-    end
-
-    it "skips them for non-staff" do
-      preloader =
-        described_class.new(
-          guardian: Fabricate(:user).guardian,
-          theme_id: nil,
-          theme_target: :desktop,
-          login_method: nil,
-        )
-      expect(preloader.preloaded_data).not_to have_key("adminFeatures")
     end
   end
 

@@ -53,6 +53,12 @@ acceptance("Admin - New bot", function (needs) {
       server.get(`${prefix}/admin/features/favorites.json`, () =>
         helper.response({ pages: [] })
       );
+      server.get(`${prefix}/admin/features/registry.json`, () =>
+        helper.response({
+          adminFeatures: { features: [], tabs: [], redirects: [] },
+          adminTabSettings: {},
+        })
+      );
 
       server.get(`${prefix}/admin/users/bots/new.json`, () =>
         helper.response({

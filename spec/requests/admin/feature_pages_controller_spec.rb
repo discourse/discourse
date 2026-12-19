@@ -6,6 +6,79 @@ RSpec.describe Admin::FeaturePagesController do
 
   before { sign_in(admin) }
 
+  describe "registry" do
+    let(:plugin) { Plugin::Instance.new(Plugin::Metadata.parse("# name: sample-plugin")) }
+
+    before do
+      plugin.stubs(:admin_features).returns(
+        features: [
+          { section: "talk-together", item: { id: "chat", toggle_setting: "chat_enabled" } },
+        ],
+        tabs: [{ section: "writing", item: "composer", tab: { id: "polls" } }],
+        redirects: [{ from: "/admin/plugins/sample/old", to: "/admin/features/ai/sample" }],
+      )
+      Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
+    end
+
+    it "gives what plugins declare, camelCased (redirects as declared), naming the plugin" do
+      get "/admin/features/registry.json"
+
+      expect(response.parsed_body["adminFeatures"]).to eq(
+        "features" => [
+          {
+            "section" => "talk-together",
+            "item" => {
+              "plugin" => "sample-plugin",
+              "id" => "chat",
+              "toggleSetting" => "chat_enabled",
+            },
+          },
+        ],
+        "tabs" => [
+          {
+            "section" => "writing",
+            "item" => "composer",
+            "tab" => {
+              "plugin" => "sample-plugin",
+              "id" => "polls",
+            },
+          },
+        ],
+        "redirects" => [
+          {
+            "from" => "/admin/plugins/sample/old",
+            "to" => "/admin/features/ai/sample",
+            "plugin" => "sample-plugin",
+          },
+        ],
+      )
+      expect(
+        response.parsed_body.dig("adminTabSettings", "about-your-site/general", "common"),
+      ).to include("title")
+    end
+
+    it "is for moderators too, not for other users" do
+      sign_in(moderator)
+      get "/admin/features/registry.json"
+      expect(response.status).to eq(200)
+
+      sign_in(Fabricate(:user))
+      get "/admin/features/registry.json"
+      expect(response.status).to eq(404)
+    end
+
+    it "isn't preloaded on every page" do
+      preloader =
+        ApplicationLayoutPreloader.new(
+          guardian: admin.guardian,
+          theme_id: nil,
+          theme_target: :desktop,
+          login_method: nil,
+        )
+      expect(preloader.preloaded_data.keys).not_to include("adminFeatures", "adminTabSettings")
+    end
+  end
+
   describe "history" do
     fab!(:other_admin, :admin)
 
