@@ -158,6 +158,10 @@ export function applyDefaultHandlers() {
   pretender.get("/admin/features/setup.json", () =>
     response({ needs_setup: {} })
   );
+  pretender.get("/admin/features/explore.json", () =>
+    response({ suggestions: [] })
+  );
+  pretender.get("/admin/version_check.json", () => response({}));
 
   pretender.get("/admin/search/all.json", () => {
     return response(cloneJSON(fixturesByUrl["/admin/search/all.json"]));

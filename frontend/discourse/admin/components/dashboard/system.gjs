@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { LinkTo } from "@ember/routing";
 import { trustHTML } from "@ember/template";
 import DashboardSection from "discourse/admin/components/dashboard/section";
+import { versionStatus } from "discourse/admin/lib/version-status";
 import VersionCheck from "discourse/admin/models/version-check";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import dashIfEmpty from "discourse/helpers/dash-if-empty";
@@ -21,46 +22,7 @@ export default class DashboardSystem extends Component {
   }
 
   get versionStatus() {
-    const check = this.versionCheck;
-
-    if (
-      check.noCheckPerformed ||
-      (check.stale_data && !check.version_check_pending)
-    ) {
-      return {
-        icon: "triangle-exclamation",
-        className: "--critical",
-        message: i18n(`${PREFIX}.update_check_failed`),
-      };
-    }
-
-    if (check.stale_data) {
-      return {
-        icon: "circle-check",
-        className: "--ok",
-        message: i18n("admin.dashboard.version_check_pending"),
-      };
-    }
-
-    if (check.upToDate) {
-      return {
-        icon: "circle-check",
-        className: "--ok",
-        message: check.newerCommitsAvailable
-          ? i18n("admin.dashboard.up_to_date_newer_commits", {
-              count: check.newChangesCount,
-            })
-          : i18n("admin.dashboard.up_to_date"),
-      };
-    }
-
-    return {
-      icon: "triangle-exclamation",
-      className: "--warning",
-      message: check.latest_version
-        ? i18n(`${PREFIX}.update_available`, { version: check.latest_version })
-        : i18n("admin.dashboard.updates_available"),
-    };
+    return versionStatus(this.versionCheck);
   }
 
   get backups() {

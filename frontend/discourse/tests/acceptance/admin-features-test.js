@@ -181,7 +181,7 @@ acceptance("Admin - features, new navigation on", function (needs) {
     assert.deepEqual(breadcrumbLabels(), ["Admin", "All features"]);
   });
 
-  test("core tabs open loaded routes, except pages not built yet", async function (assert) {
+  test("core tabs open loaded routes", async function (assert) {
     await visit("/admin/features");
     const router = this.owner.lookup("service:router");
 
@@ -201,10 +201,8 @@ acceptance("Admin - features, new navigation on", function (needs) {
       )
     );
 
-    assert.deepEqual(missing, ["dashboard/highlights"]);
-    assert
-      .dom(".admin-feature-card[data-feature-id='dashboard']")
-      .doesNotExist();
+    assert.deepEqual(missing, []);
+    assert.dom(".admin-feature-card[data-feature-id='dashboard']").exists();
     assert.dom(".admin-feature-card[data-feature-id='reports']").exists();
   });
 
