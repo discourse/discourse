@@ -45,6 +45,7 @@ export default class GlimmerHeader extends Component {
   @service site;
   @service appEvents;
   @service header;
+  @service mobileTabBar;
 
   appEventsListeners = modifierFn(() => {
     this.appEvents.on(
@@ -68,9 +69,24 @@ export default class GlimmerHeader extends Component {
       return;
     }
 
+    const footerTrigger = document.activeElement?.closest(
+      ".mobile-tab-bar button"
+    );
     let isKeyboardEvent = false;
 
     const handleKeydown = (event) => {
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !event.isComposing &&
+        this.header.hamburgerVisible
+      ) {
+        event.preventDefault();
+        isKeyboardEvent = false;
+        this.#closeCurrentMenu(footerTrigger);
+        return;
+      }
+
       if (event.key) {
         isKeyboardEvent = true;
       }
@@ -93,7 +109,7 @@ export default class GlimmerHeader extends Component {
         ?.contains(event.relatedTarget);
 
       if (!panelBody.contains(event.relatedTarget) && !isFocusInModal) {
-        this.closeCurrentMenu();
+        this.#closeCurrentMenu(footerTrigger);
       }
     };
 
@@ -107,19 +123,6 @@ export default class GlimmerHeader extends Component {
       panelBody.removeEventListener("focusout", focusOutHandler);
     };
   });
-
-  @action
-  closeCurrentMenu() {
-    if (this.search.visible) {
-      this.toggleSearchMenu();
-    } else if (this.header.userVisible) {
-      this.toggleUserMenu();
-      document.getElementById(USER_BUTTON_ID)?.focus();
-    } else if (this.header.hamburgerVisible) {
-      this.toggleHamburger();
-      document.getElementById(HAMBURGER_BUTTON_ID)?.focus();
-    }
-  }
 
   @action
   headerKeyboardTrigger(msg) {
@@ -136,7 +139,11 @@ export default class GlimmerHeader extends Component {
         this.toggleUserMenu();
         break;
       case "hamburger":
-        this.toggleNavigationMenu();
+        if (this.mobileTabBar.enabled) {
+          this.mobileTabBar.toggleMenu();
+        } else {
+          this.toggleNavigationMenu();
+        }
         break;
     }
   }
@@ -212,6 +219,18 @@ export default class GlimmerHeader extends Component {
   toggleBodyScrolling(bool) {
     if (this.site.mobileView) {
       scrollLock(bool);
+    }
+  }
+
+  #closeCurrentMenu(footerTrigger) {
+    if (this.search.visible) {
+      this.toggleSearchMenu();
+    } else if (this.header.userVisible) {
+      this.toggleUserMenu();
+      document.getElementById(USER_BUTTON_ID)?.focus();
+    } else if (this.header.hamburgerVisible) {
+      this.toggleHamburger();
+      (footerTrigger ?? document.getElementById(HAMBURGER_BUTTON_ID))?.focus();
     }
   }
 
