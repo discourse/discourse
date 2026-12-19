@@ -20,6 +20,13 @@ RSpec.describe "Admin feature pages at three viewports" do
       target: "enable_new_default_for_hide_suspension_reasons_and_hide_silencing_reasons",
       last_run_at: 1.hour.ago,
     )
+    if defined?(Chat)
+      Fabricate(
+        :incoming_chat_webhook,
+        name: "A webhook with a long name that posts deploy notices",
+        chat_channel: Fabricate(:chat_channel, name: "deployments-and-releases"),
+      )
+    end
   end
 
   # Path => element that shows the page has rendered.
@@ -46,7 +53,7 @@ RSpec.describe "Admin feature pages at three viewports" do
         pages["/admin/plugins/discourse-ai/ai-llms"] = ".admin-feature-item"
         pages["/admin/plugins/discourse-ai/ai-usage"] = ".ai-usage"
       end
-      pages["/admin/plugins/chat/hooks"] = ".admin-feature-item" if defined?(Chat)
+      pages["/admin/plugins/chat/hooks"] = ".admin-chat-incoming-webhooks-edit" if defined?(Chat)
     end
   end
 
