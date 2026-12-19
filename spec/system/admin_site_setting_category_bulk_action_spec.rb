@@ -12,7 +12,7 @@ describe "Admin Site Setting Category Bulk Action" do
   it "prompts about unsaved settings when navigating away" do
     page.visit("/admin/config/notifications")
 
-    settings_page.fill_setting("max_mentions_per_post", 2)
+    find(".admin-settings-form input[name='max_mentions_per_post']").fill_in(with: 2)
 
     expect(banner).to be_visible
     expect(banner.element).to have_text("You have 1 unsaved change")

@@ -46,12 +46,12 @@ describe "Admin Backups Page" do
     expect(page).to have_css(".admin-settings-form [data-name='enable_backups']")
   end
 
-  it "saves the backup settings with one Save" do
+  it "saves a backup setting from the changes banner" do
     visit("/admin/features/advanced/backups/settings")
     find("input[name='maximum_backups']").fill_in(with: "9")
-    find(".admin-settings-form .form-kit__button").click
+    find(".d-floating-control-bar .btn-primary").click
 
-    expect(page).to have_css(".fk-d-default-toast")
+    expect(page).to have_no_css(".d-floating-control-bar")
     expect(SiteSetting.maximum_backups).to eq(9)
   end
 

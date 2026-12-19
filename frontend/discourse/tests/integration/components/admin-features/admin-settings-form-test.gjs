@@ -11,6 +11,9 @@ const SETTINGS = [
   { setting: "ga_universal_tracking_code", type: "string", value: "" },
 ].map((setting) => ({ ...setting, humanized_name: setting.setting }));
 
+const SAVE = ".d-floating-control-bar .btn-primary";
+const DISCARD = ".d-floating-control-bar .btn-default";
+
 module("Integration | Component | AdminSettingsForm", function (hooks) {
   setupRenderingTest(hooks);
 
@@ -45,7 +48,7 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
       .exists();
   });
 
-  test("saves only the changed settings, in one request", async function (assert) {
+  test("saves the changed settings from the changes banner, in one request", async function (assert) {
     let body;
     pretender.put("/admin/site_settings/bulk_update.json", (request) => {
       body = request.requestBody;
@@ -58,14 +61,27 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
       </template>
     );
     await fillIn("input[name='max_likes_per_day']", "80");
-    await click(".admin-settings-form .form-kit__button[type='submit']");
+    await click(SAVE);
 
     const params = new URLSearchParams(body);
     assert.strictEqual(params.get("settings[max_likes_per_day][value]"), "80");
     assert.false(params.has("settings[allow_restore][value]"));
+    assert.dom(SAVE).doesNotExist("nothing left to save");
   });
 
-  test("keeps the values when the save fails", async function (assert) {
+  test("discarding puts the saved value back in the form", async function (assert) {
+    await render(
+      <template>
+        <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+      </template>
+    );
+    await fillIn("input[name='max_likes_per_day']", "80");
+    await click(DISCARD);
+
+    assert.dom("input[name='max_likes_per_day']").hasValue("50");
+  });
+
+  test("keeps the edit when the save fails", async function (assert) {
     pretender.put("/admin/site_settings/bulk_update.json", () =>
       response(422, { errors: ["max_likes_per_day: too many"] })
     );
@@ -77,7 +93,7 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
       </template>
     );
     await fillIn("input[name='max_likes_per_day']", "80");
-    await click(".admin-settings-form .form-kit__button[type='submit']");
+    await click(SAVE);
 
     assert.dom(".dialog-body").includesText("too many");
     assert.dom("input[name='max_likes_per_day']").hasValue("80");

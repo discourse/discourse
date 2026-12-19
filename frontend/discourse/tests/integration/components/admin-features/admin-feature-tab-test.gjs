@@ -27,7 +27,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
   });
 
   test("shows common settings and links to the rest in All settings", async function (assert) {
-    const item = { id: "interface-and-layout" };
+    const item = { id: "email-settings" };
     const tab = { id: "settings", name: "Settings", hasSettings: true };
     const settings = {
       common: ["logo"],
@@ -49,11 +49,27 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .hasText(i18n("admin.new_navigation.tab.advanced", { count: 3 }))
       .hasAttribute(
         "href",
-        "/admin/all-settings?tab=interface-and-layout%2Fsettings"
+        "/admin/all-settings?tab=email-settings%2Fsettings"
       );
     assert
       .dom(".admin-feature-tab__legacy")
       .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
+  });
+
+  test("a tab with groups shows its settings as a simple form", async function (assert) {
+    const item = { id: "rate-limits" };
+    const tab = { id: "settings", name: "Settings", hasSettings: true };
+    const settings = { common: ["max_likes_per_day", "unique_posts_mins"] };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-settings-form [data-name='max_likes_per_day']").exists();
+    assert.dom(".admin-settings-form [data-name='unique_posts_mins']").exists();
+    assert.dom(".row.setting").doesNotExist();
   });
 
   test("an Overview tab shows the feature's summary", async function (assert) {
@@ -159,7 +175,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
   });
 
   test("has no filter, and every setting shown needs no link", async function (assert) {
-    const item = { id: "interface-and-layout" };
+    const item = { id: "email-settings" };
     const tab = { id: "settings", name: "Settings", hasSettings: true };
     const settings = {
       common: Array.from({ length: 12 }, (_, i) => `logo_${i}`),

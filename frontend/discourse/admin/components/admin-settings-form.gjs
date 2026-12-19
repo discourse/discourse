@@ -1,18 +1,22 @@
 import Component from "@glimmer/component";
 import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
+import { scheduleOnce } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
+import "discourse/admin/lib/setting-field-types";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-site-settings-changes-banner";
+import SettingValidationMessage from "discourse/admin/components/setting-validation-message";
 import SiteSetting, {
   isSettingValueTrue,
 } from "discourse/admin/models/site-setting";
+import Form from "discourse/components/form";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
-import Form from "discourse/form-kit/components/fk/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
-import { i18n } from "discourse-i18n";
 
 // Short values keep a compact control; their label and help text still use
 // the card's width.
@@ -51,23 +55,29 @@ function toWire(setting, value) {
 }
 
 /**
- * A simple form for site settings: the settings in titled cards, one Save
- * that sends every change in one request (all or nothing).
+ * A simple form for site settings: the settings in titled cards. Edits go
+ * through the same change tracker as every settings list, so the "Save N
+ * changes" banner, confirmations, backfill prompts and the leave guard apply.
  *
  * @param {string[]} names - the settings to show, in order
  * @param {{ heading: string, settings: string[] }[]} [groups] - cards by
  *   translation key; settings not in a group go in a last card without a title
  */
 export default class AdminSettingsForm extends Component {
-  @service siteSettings;
-  @service toasts;
+  @service adminSiteSettingStore;
+  @service siteSettingChangeTracker;
 
   @tracked settings = null;
-  @tracked saving = false;
+  formApi = null;
 
   constructor() {
     super(...arguments);
     this.load();
+  }
+
+  @cached
+  get byField() {
+    return new Map(this.settings.map((s) => [fieldName(s), s]));
   }
 
   @cached
@@ -87,8 +97,13 @@ export default class AdminSettingsForm extends Component {
   @cached
   get formData() {
     return Object.fromEntries(
-      this.settings.map((s) => [fieldName(s), fromWire(s, s.value)])
+      this.settings.map((s) => [fieldName(s), fromWire(s, s.pendingValue)])
     );
+  }
+
+  // Saving or discarding from the banner changes the drafts outside the form.
+  get pendingValues() {
+    return this.settings.map((s) => s.buffered.get("value"));
   }
 
   async load() {
@@ -96,45 +111,45 @@ export default class AdminSettingsForm extends Component {
       const result = await ajax("/admin/config/site_settings.json", {
         data: { filter_names: this.args.names },
       });
-      this.settings = result.site_settings.map((s) => SiteSetting.create(s));
+      const settings = result.site_settings.map((s) => SiteSetting.create(s));
+      this.adminSiteSettingStore.register(settings);
+      this.settings = settings;
     } catch (error) {
       popupAjaxError(error);
     }
   }
 
   @action
-  async save(data) {
-    const changed = this.settings.filter(
-      (s) => toWire(s, data[fieldName(s)]) !== toWire(s, s.value)
-    );
-    if (!changed.length) {
+  registerApi(api) {
+    this.formApi = api;
+  }
+
+  @action
+  onSet(name, value) {
+    const setting = this.byField.get(name);
+    const wireValue = toWire(setting, value);
+    if (setting.type === "integer" && wireValue === "") {
       return;
     }
+    setting.buffered.set("value", wireValue);
+    setting.validationMessage = null;
+    if (setting.hasPendingChanges) {
+      this.siteSettingChangeTracker.add(setting);
+    } else {
+      this.siteSettingChangeTracker.remove(setting);
+    }
+  }
 
-    this.saving = true;
-    try {
-      await SiteSetting.bulkUpdate(
-        Object.fromEntries(
-          changed.map((s) => [
-            s.setting,
-            { value: toWire(s, data[fieldName(s)]) },
-          ])
-        )
-      );
-      changed.forEach((s) => {
-        s.value = toWire(s, data[fieldName(s)]);
-        if (s.setting in this.siteSettings) {
-          this.siteSettings[s.setting] = fromWire(s, s.value);
-        }
-      });
-      this.toasts.success({
-        duration: "short",
-        data: { message: i18n("saved") },
-      });
-    } catch (error) {
-      popupAjaxError(error);
-    } finally {
-      this.saving = false;
+  @action
+  syncDrafts() {
+    scheduleOnce("afterRender", this, this.applyDrafts);
+  }
+
+  applyDrafts() {
+    for (const [name, setting] of this.byField) {
+      if (toWire(setting, this.formApi.get(name)) !== setting.pendingValue) {
+        this.formApi.set(name, fromWire(setting, setting.pendingValue));
+      }
     }
   }
 
@@ -143,7 +158,9 @@ export default class AdminSettingsForm extends Component {
       <Form
         class="admin-settings-form"
         @data={{this.formData}}
-        @onSubmit={{this.save}}
+        @onRegisterApi={{this.registerApi}}
+        @onSet={{this.onSet}}
+        {{didUpdate this.syncDrafts this.pendingValues}}
         as |form|
       >
         {{#each this.cards as |card|}}
@@ -160,13 +177,19 @@ export default class AdminSettingsForm extends Component {
                   @labelFormat={{labelFormatFor setting}}
                   @name={{fieldName setting}}
                   @showOptional={{false}}
-                />
+                >
+                  {{#if setting.validationMessage}}
+                    <SettingValidationMessage
+                      @message={{setting.validationMessage}}
+                    />
+                  {{/if}}
+                </SettingDefinitionField>
               {{/each}}
             </:content>
           </AdminConfigAreaCard>
         {{/each}}
-        <form.Submit @disabled={{this.saving}} @label="save" />
       </Form>
     </DConditionalLoadingSpinner>
+    <AdminSiteSettingsChangesBanner />
   </template>
 }

@@ -135,6 +135,60 @@ const ADMIN_IA_FORMS = {
     ]),
     group("restore", ["allow_restore"])
   ),
+  "embed-on-your-site/settings": simpleForm(
+    group("embedded_topics", [
+      "embed_any_origin",
+      "embed_topics_list",
+      "embed_set_canonical_url",
+      "embed_truncate",
+      "embed_full_app",
+    ])
+  ),
+  "emoji-and-reactions/gifs": simpleForm(
+    group("provider", [
+      "klipy_api_key",
+      "klipy_content_filter",
+      "klipy_country",
+      "klipy_locale",
+    ]),
+    group("results", [
+      "klipy_file_detail",
+      "klipy_max_results_limit",
+      "klipy_limit_infinite_search_results",
+    ])
+  ),
+  "interface-and-layout/settings": simpleForm(
+    group("homepage", ["default_homepage", "top_menu", "categories_topics"]),
+    group("header_and_colors", [
+      "short_title",
+      "interface_color_selector",
+      "enable_welcome_banner",
+    ])
+  ),
+  "moderation/settings": simpleForm(
+    group("flags", [
+      "flag_post_allowed_groups",
+      "max_flags_per_day",
+      "num_flaggers_to_close_topic",
+      "auto_respond_to_flag_actions",
+    ]),
+    group("illegal_content", [
+      "allow_all_users_to_flag_illegal_content",
+      "email_address_to_report_illegal_content",
+    ])
+  ),
+  "notifications/settings": simpleForm(
+    group("push_notifications", [
+      "push_notifications_prompt",
+      "enable_desktop_push_notifications",
+      "push_notifications_icon",
+    ]),
+    group("mentions_and_edits", [
+      "max_mentions_per_post",
+      "max_users_notified_per_group_mention",
+      "disable_system_edit_notifications",
+    ])
+  ),
   "rate-limits/settings": simpleForm(
     group("wait_between_posts", [
       "rate_limit_create_topic",
@@ -160,6 +214,25 @@ const ADMIN_IA_FORMS = {
     ]),
     group("logging", ["log_search_queries"])
   ),
+  "sign-up-and-login/settings": simpleForm(
+    group("who_can_join", [
+      "allow_new_registrations",
+      "invite_only",
+      "must_approve_users",
+      "login_required",
+    ]),
+    group("how_people_log_in", [
+      "enable_local_logins",
+      "enable_local_logins_via_email",
+      "allow_passkeys_for_2fa",
+      "enforce_second_factor",
+    ]),
+    group("email_domains", [
+      "blocked_email_domains",
+      "allowed_email_domains",
+      "auto_approve_email_domains",
+    ])
+  ),
   "social-login/discord": credentials("discord_client_id", "discord_secret"),
   "social-login/facebook": credentials(
     "facebook_app_id",
@@ -176,6 +249,26 @@ const ADMIN_IA_FORMS = {
   "social-login/twitter": credentials(
     "twitter_consumer_key",
     "twitter_consumer_secret"
+  ),
+  "uploads-and-previews/files": simpleForm(
+    group("sizes_and_types", [
+      "max_image_size_kb",
+      "max_attachment_size_kb",
+      "authorized_extensions",
+      "authorized_extensions_for_staff",
+    ]),
+    group("images", [
+      "download_remote_images_to_local",
+      "block_hotlinked_media",
+      "strip_image_metadata",
+      "default_avatars",
+    ]),
+    group("storage", [
+      "enable_s3_uploads",
+      "s3_upload_bucket",
+      "s3_cdn_url",
+      "secure_uploads",
+    ])
   ),
   "tracking-and-seo/analytics": simpleForm(
     group("google_analytics", [
