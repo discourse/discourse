@@ -8,7 +8,7 @@
 .admin-features {
   display: flex;
   flex-direction: column;
-  gap: 2em;
+  gap: var(--space-8);
 
   &__note {
     margin: 0;
@@ -18,9 +18,9 @@
   &__section-title {
     display: flex;
     align-items: center;
-    gap: 0.5em;
+    gap: var(--space-2);
     font-size: var(--font-up-1);
-    margin: 0 0 0.75em;
+    margin: 0 0 var(--space-3);
 
     a {
       color: var(--primary);
@@ -31,15 +31,15 @@
 .admin-feature-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
-  gap: 1em;
+  gap: var(--space-4);
 }
 
 .admin-feature-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
-  padding: 1em;
+  gap: var(--space-2);
+  padding: var(--space-4);
   border: 1px solid var(--primary-low);
   border-radius: var(--d-border-radius-large);
   background: var(--secondary);
@@ -57,7 +57,7 @@
   &__header {
     display: flex;
     align-items: center;
-    gap: 0.5em;
+    gap: var(--space-2);
   }
 
   &__icon {
@@ -107,7 +107,7 @@
   &__tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25em;
+    gap: var(--space-1);
     margin: auto 0 0;
     padding: 0;
     list-style: none;
@@ -122,7 +122,7 @@
 
     a {
       display: block;
-      padding: 0.15em 0.5em;
+      padding: 0.15em var(--space-2);
       color: var(--primary-high);
     }
 
@@ -131,7 +131,7 @@
     }
 
     &.--more {
-      padding: 0.15em 0.5em;
+      padding: 0.15em var(--space-2);
       color: var(--primary-high);
     }
   }
@@ -146,7 +146,7 @@
 .admin-feature-tab {
   display: flex;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
 
   &__description {
     margin: 0;
@@ -175,7 +175,7 @@
   }
 
   &__placeholder {
-    padding: 1em;
+    padding: var(--space-4);
     border: 1px dashed var(--primary-low);
     border-radius: var(--d-border-radius);
     color: var(--primary-high);
@@ -189,7 +189,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5em 1em;
+    gap: var(--space-2) var(--space-4);
 
     &:empty {
       display: none;
@@ -215,8 +215,8 @@
 .admin-feature-tile {
   display: flex;
   align-items: center;
-  gap: 0.75em;
-  padding: 0.75em 1em;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--primary-low);
   border-radius: var(--d-border-radius-large);
   background: var(--secondary);
@@ -231,7 +231,7 @@
   &__text {
     display: flex;
     flex-direction: column;
-    gap: 0.25em;
+    gap: var(--space-1);
     min-width: 0;
   }
 
@@ -254,9 +254,9 @@
 .admin-home {
   display: flex;
   flex-direction: column;
-  gap: 2em;
+  gap: var(--space-8);
   max-width: 60em;
-  margin: 2em auto;
+  margin: var(--space-8) auto;
 
   &__greeting {
     margin: 0;
@@ -266,7 +266,7 @@
   &__search {
     justify-content: flex-start;
     width: 100%;
-    padding: 0.75em 1em;
+    padding: var(--space-3) var(--space-4);
     background: var(--secondary);
     border: 1px solid var(--primary-low-mid);
     border-radius: var(--d-input-border-radius);
@@ -277,7 +277,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 1em;
+    gap: var(--space-4);
   }
 
   &__view-all {
@@ -286,19 +286,19 @@
 
   &__group-title {
     font-size: var(--font-up-1);
-    margin: 0 0 0.75em;
+    margin: 0 0 var(--space-3);
   }
 
   &__tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
-    gap: 1em;
+    gap: var(--space-4);
   }
 
   &__widgets {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
-    gap: 1em;
+    gap: var(--space-4);
     align-items: start;
 
     .admin-config-area-card {
@@ -309,7 +309,7 @@
   &__list {
     display: flex;
     flex-direction: column;
-    gap: 0.75em;
+    gap: var(--space-3);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -342,25 +342,25 @@
 .admin-history {
   display: flex;
   flex-direction: column;
-  gap: 1.5em;
+  gap: var(--space-6);
 
   &__controls {
     display: flex;
-    gap: 0.5em;
+    gap: var(--space-2);
     align-items: center;
   }
 
   &__pages {
     display: flex;
     flex-direction: column;
-    gap: 0.5em;
+    gap: var(--space-2);
   }
 }
 
 .admin-recent-changes {
   display: flex;
   flex-direction: column;
-  gap: 1em;
+  gap: var(--space-4);
 
   &__place {
     color: var(--primary-medium);
@@ -387,7 +387,7 @@
 }
 
 .admin-all-settings__section {
-  margin: 1.5em 0 0.25em;
+  margin: var(--space-6) 0 var(--space-1);
   font-size: var(--font-up-1);
 }
 
@@ -395,14 +395,14 @@
   border-bottom: 1px solid var(--content-border-color);
 
   &.--open {
-    padding-bottom: 1em;
+    padding-bottom: var(--space-4);
   }
 }
 
 .admin-all-settings__group-toggle {
   display: flex;
   align-items: center;
-  gap: 0.5em;
+  gap: var(--space-2);
   width: 100%;
   padding: 0.65em 0;
   border: 0;
@@ -416,8 +416,8 @@
 .admin-all-settings__bulk {
   display: flex;
   justify-content: flex-end;
-  gap: 0.5em;
-  margin-top: 0.5em;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .admin-all-settings__group-name {
@@ -433,13 +433,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35em;
-  margin-bottom: 0.5em;
+  margin-bottom: var(--space-2);
 }
 
 .admin-feature-toggle {
   display: flex;
   align-items: center;
-  gap: 0.5em;
+  gap: var(--space-2);
 
   &__state,
   &__setup {
@@ -453,28 +453,28 @@
 
 .admin-favorites-empty-state {
   margin: 0;
-  padding: 0.25em var(--d-sidebar-row-horizontal-padding, 1.25em);
+  padding: var(--space-1) var(--d-sidebar-row-horizontal-padding, 1.25em);
   font-size: var(--font-down-1);
   color: var(--primary-medium);
 
   .d-icon {
-    margin-right: 0.25em;
+    margin-right: var(--space-1);
   }
 }
 
 .admin-feature-item > .admin-plugin-config-page {
-  margin-top: 1em;
+  margin-top: var(--space-4);
 }
 
 .admin-badge-groupings {
   &__list {
     display: flex;
     flex-direction: column;
-    gap: 1em;
+    gap: var(--space-4);
   }
 
   &__grouping {
-    padding: 0.75em 1em;
+    padding: var(--space-3) var(--space-4);
     border: 1px solid var(--primary-low);
     border-radius: var(--d-border-radius);
     background: var(--secondary);
@@ -483,7 +483,7 @@
   &__header {
     display: flex;
     align-items: center;
-    gap: 0.5em;
+    gap: var(--space-2);
   }
 
   &__name {
@@ -504,37 +504,37 @@
   &__badges {
     display: flex;
     flex-direction: column;
-    gap: 0.25em;
+    gap: var(--space-1);
     min-height: 2em;
-    margin-top: 0.5em;
-    padding-left: 1.5em;
+    margin-top: var(--space-2);
+    padding-left: var(--space-6);
   }
 
   &__badge {
     display: flex;
     flex-direction: column;
-    gap: 0.5em;
+    gap: var(--space-2);
   }
 
   &__badge-row {
     display: flex;
     align-items: center;
-    gap: 0.5em;
+    gap: var(--space-2);
   }
 
   &__badge-toggle {
-    padding: 0.25em;
+    padding: var(--space-1);
   }
 
   &__results {
     display: flex;
     flex-direction: column;
-    gap: 0.25em;
+    gap: var(--space-1);
   }
 
   &__form {
-    margin: 0 0 0.5em;
-    padding: 1em;
+    margin: 0 0 var(--space-2);
+    padding: var(--space-4);
     border: 1px solid var(--primary-low);
     border-radius: var(--d-border-radius);
   }
@@ -546,13 +546,13 @@
   }
 
   &__error {
-    margin-top: 1em;
+    margin-top: var(--space-4);
   }
 
   &__actions {
     display: flex;
-    gap: 0.5em;
-    margin-top: 1em;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
   }
 }
 
