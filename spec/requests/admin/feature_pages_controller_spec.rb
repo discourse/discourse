@@ -4,6 +4,63 @@ RSpec.describe Admin::FeaturePagesController do
   fab!(:admin)
   fab!(:moderator)
 
+  describe "#index" do
+    fab!(:user)
+
+    let(:pages) do
+      %w[
+        /admin/features
+        /admin/features/members
+        /admin/features/members/users
+        /admin/features/members/users/all-users
+        /admin/features/members/users/all-users/1/some.one
+      ]
+    end
+
+    def statuses(viewer)
+      viewer ? sign_in(viewer) : sign_out
+      pages.index_with do |path|
+        get path
+        response.status
+      end
+    end
+
+    context "when the new admin navigation is on" do
+      before { SiteSetting.admin_new_navigation = true }
+
+      it "serves the pages to staff only" do
+        expect(statuses(admin)).to eq(pages.index_with(200))
+        expect(statuses(moderator)).to eq(pages.index_with(200))
+        expect(statuses(user)).to eq(pages.index_with(404))
+        expect(statuses(nil)).to eq(pages.index_with(404))
+      end
+
+      it "doesn't serve them as JSON" do
+        sign_in(admin)
+
+        get "/admin/features/members/users.json"
+
+        expect(response.status).to eq(404)
+      end
+    end
+
+    context "when the new admin navigation is off" do
+      it "doesn't serve them, even to admins" do
+        expect(statuses(admin)).to eq(pages.index_with(404))
+        expect(statuses(moderator)).to eq(pages.index_with(404))
+      end
+
+      it "still follows a permalink for the path" do
+        Permalink.create!(url: "/admin/features/members", external_url: "https://example.com/m")
+        sign_in(admin)
+
+        get "/admin/features/members"
+
+        expect(response).to redirect_to("https://example.com/m")
+      end
+    end
+  end
+
   describe "#registry" do
     let(:plugin) { Plugin::Instance.new(Plugin::Metadata.parse("# name: sample-plugin")) }
 
