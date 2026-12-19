@@ -1,6 +1,9 @@
 import { settingHomes } from "discourse/admin/lib/admin-ia-all-settings";
 import { ajax } from "discourse/lib/ajax";
 
+// The staff action log writes this instead of a secret setting's values.
+const FILTERED = "[FILTERED]";
+
 // Spike: site setting changes from the staff action log, newest first. Each
 // names its setting as admins see it (`settingName`) and where it lives
 // (`settingPlace`, e.g. "Discussion › Posting"); the key stays `subject`.
@@ -15,6 +18,11 @@ export async function loadSettingChanges({ subject, limit } = {}) {
 
   const result = await ajax("/admin/logs/staff_action_logs.json", { data });
   return withSettingNames(result.staff_action_logs);
+}
+
+// Whether writing a change's previous value back would restore it.
+export function canRevert(change) {
+  return change.previous_value !== FILTERED;
 }
 
 async function withSettingNames(changes) {

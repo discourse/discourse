@@ -1,7 +1,10 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
-import { loadSettingChanges } from "discourse/admin/lib/admin-setting-changes";
+import {
+  canRevert,
+  loadSettingChanges,
+} from "discourse/admin/lib/admin-setting-changes";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import discourseDebounce from "discourse/lib/debounce";
@@ -120,11 +123,13 @@ export default class AdminRecentChanges extends Component {
                     leaveAgo="true"
                   }}</td>
                 <td class="d-table__cell --controls">
-                  <DButton
-                    class="btn-default btn-small admin-recent-changes__revert"
-                    @action={{fn this.revert change}}
-                    @label="admin.new_navigation.recent_changes.revert"
-                  />
+                  {{#if (canRevert change)}}
+                    <DButton
+                      class="btn-default btn-small admin-recent-changes__revert"
+                      @action={{fn this.revert change}}
+                      @label="admin.new_navigation.recent_changes.revert"
+                    />
+                  {{/if}}
                 </td>
               </tr>
             {{else}}

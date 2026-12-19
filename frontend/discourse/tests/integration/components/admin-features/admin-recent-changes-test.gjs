@@ -50,6 +50,23 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
     assert.strictEqual(reverted, "Old");
   });
 
+  test("can't revert a secret setting, whose values the log hides", async function (assert) {
+    pretender.get("/admin/logs/staff_action_logs.json", () =>
+      response({
+        staff_action_logs: [
+          { ...change, previous_value: "[FILTERED]", new_value: "[FILTERED]" },
+        ],
+      })
+    );
+
+    await render(<template><AdminRecentChanges /></template>);
+
+    assert.dom("[data-change-id='7']").exists();
+    assert
+      .dom("[data-change-id='7'] .admin-recent-changes__revert")
+      .doesNotExist();
+  });
+
   test("says so when there are no changes", async function (assert) {
     pretender.get("/admin/logs/staff_action_logs.json", () =>
       response({ staff_action_logs: [] })
