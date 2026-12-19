@@ -19,6 +19,9 @@ describe "Admin Customize Themes" do
     it "keeps the sidebar link active and lets admins update both color schemes" do
       theme_page.visit(theme)
       expect(sidebar).to have_active_link("admin_ia_section_appearance")
+      expect(page).to have_css(
+        ".admin-detail-page__breadcrumbs .d-breadcrumbs__item a[href='/admin/features/appearance/themes-and-components']",
+      )
 
       light_settings = find(".theme-settings__light-color-scheme")
       dark_settings = find(".theme-settings__dark-color-scheme")
