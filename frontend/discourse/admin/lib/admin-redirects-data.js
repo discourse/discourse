@@ -222,7 +222,7 @@ export default [
   },
   {
     from: "/admin/config/login-and-authentication/authenticators",
-    to: "/admin/features/login-and-authentication/social-login/discord",
+    to: "/admin/features/login-and-authentication/social-login",
   },
   {
     from: "/admin/config/login-and-authentication/discourse-id",
@@ -475,7 +475,7 @@ export default [
   },
   {
     from: "/admin/customize/components",
-    to: "/admin/features/appearance/themes-and-components/themes",
+    to: "/admin/features/appearance/themes-and-components/components",
   },
   { from: "/admin/features/your-site", to: "/admin/features/site" },
   {

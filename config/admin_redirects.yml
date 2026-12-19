@@ -142,7 +142,7 @@ redirects:
 - from: /admin/config/login-and-authentication
   to: /admin/features/login-and-authentication/sign-up-and-login/settings
 - from: /admin/config/login-and-authentication/authenticators
-  to: /admin/features/login-and-authentication/social-login/discord
+  to: /admin/features/login-and-authentication/social-login
 - from: /admin/config/login-and-authentication/discourse-id
   to: /admin/features/login-and-authentication/discourse-id/settings
 - from: /admin/config/login-and-authentication/discourseconnect
@@ -282,7 +282,7 @@ redirects:
 - from: /admin/customize/themes
   to: /admin/features/appearance/themes-and-components/themes
 - from: /admin/customize/components
-  to: /admin/features/appearance/themes-and-components/themes
+  to: /admin/features/appearance/themes-and-components/components
 - from: /admin/features/your-site
   to: /admin/features/site
   note: Section retired; most of its features moved here.

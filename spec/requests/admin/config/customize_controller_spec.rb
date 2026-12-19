@@ -24,7 +24,8 @@ RSpec.describe Admin::Config::CustomizeController do
     it "redirects admins from the old themes, components and theme site settings pages" do
       {
         "/admin/customize/themes" => "/admin/features/appearance/themes-and-components/themes",
-        "/admin/customize/components" => "/admin/features/appearance/themes-and-components/themes",
+        "/admin/customize/components" =>
+          "/admin/features/appearance/themes-and-components/components",
         "/admin/config/customize/theme-site-settings" =>
           "/admin/features/appearance/themes-and-components/theme-site-settings",
       }.each do |path, target|
