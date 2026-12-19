@@ -1,4 +1,5 @@
 // The admin sidebar's entry to the new admin navigation's pages.
+import FavoritesEmptyState from "discourse/components/sidebar/admin/favorites-empty-state";
 import { adminIaGroups } from "discourse/lib/admin-ia-groups";
 import { MODERATION_SECTION } from "discourse/lib/admin-ia-moderation";
 import { adminIaNavSections } from "discourse/lib/admin-ia-plugin-features";
@@ -64,5 +65,43 @@ export function featuresSection({ router, moderator = false }) {
     text: i18n("admin.new_navigation.sidebar.features"),
     collapsedByDefault: false,
     links,
+  };
+}
+
+const REVIEW_URL = "/admin/features/moderation/review";
+const withoutQuery = (url) => url.split(/[?#]/)[0].replace(/\/queue$/, "");
+
+/**
+ * The Favorites section: the pages this staff member starred, in their order,
+ * each removable on hover. Its header action stars the current page.
+ */
+export function favoritesSection(favorites) {
+  return {
+    name: "favorites",
+    text: i18n("admin.new_navigation.sidebar.favorites"),
+    emptyStateComponent: FavoritesEmptyState,
+    collapsedByDefault: false,
+    headerActions: [
+      {
+        id: "add_favorite_page",
+        icon: "star",
+        label: "admin.new_navigation.favorite.add_this_page",
+      },
+    ],
+    links: favorites.pages.map((page) => ({
+      name: `admin_ia_favorite_${page.url}`,
+      href: page.url,
+      text: page.title,
+      icon: page.icon,
+      // Review keeps its pending count as a favorite (seeded for admins).
+      reviewCount: withoutQuery(page.url) === REVIEW_URL,
+      hoverType: "icon",
+      hoverValue: "xmark",
+      hoverTitle: i18n("admin.new_navigation.favorite.remove"),
+      hoverAction: (event, done) => {
+        event.preventDefault();
+        favorites.remove(page.url).finally(done);
+      },
+    })),
   };
 }

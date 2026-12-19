@@ -276,3 +276,14 @@
     font-size: var(--font-down-1);
   }
 }
+
+.admin-favorites-empty-state {
+  margin: 0;
+  padding: 0.25em var(--d-sidebar-row-horizontal-padding, 1.25em);
+  font-size: var(--font-down-1);
+  color: var(--primary-medium);
+
+  .d-icon {
+    margin-right: 0.25em;
+  }
+}
