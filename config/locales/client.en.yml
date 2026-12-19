@@ -7997,6 +7997,13 @@ en:
       new_navigation:
         sidebar:
           features: "Features"
+          favorites: "Favorites"
+        favorite:
+          add: "Favorite"
+          added: "Favorited"
+          add_this_page: "Add this page to Favorites"
+          empty: "Star the page you're on to add it here."
+          remove: "Remove from Favorites"
         features:
           title: "All features"
           filter_placeholder: "Filter features or tabs"

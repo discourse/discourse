@@ -26,6 +26,21 @@ function detailTitle(routeInfo) {
   }
 }
 
+/**
+ * The current admin page as a favorite. Pages the new navigation doesn't know
+ * about are named from the document title.
+ *
+ * @param {Object} router - the router service
+ * @returns {{url: string, title: string, icon: string}}
+ */
+export function currentAdminPage(router) {
+  const page = pageForRoute(router.currentRoute) ?? {
+    title: document.title.split(" - ")[0],
+    icon: "link",
+  };
+  return { ...page, url: router.currentURL };
+}
+
 function isOwnPage(found, routeInfo) {
   return (
     !found.detail &&

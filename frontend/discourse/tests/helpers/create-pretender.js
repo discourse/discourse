@@ -152,6 +152,9 @@ export function applyDefaultHandlers() {
   pretender.get("/admin/plugins", () => response({ plugins: [] }));
   pretender.get("/admin/features/history.json", () => response({ visits: [] }));
   pretender.post("/admin/features/history.json", () => response({}));
+  pretender.get("/admin/features/favorites.json", () =>
+    response({ pages: [] })
+  );
 
   pretender.get("/admin/search/all.json", () => {
     return response(cloneJSON(fixturesByUrl["/admin/search/all.json"]));
