@@ -1,5 +1,6 @@
 import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import { tabSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
@@ -17,6 +18,15 @@ const setting = (name, value = "", def = "") => ({
   type: "string",
   category: "required",
 });
+
+async function transitionTo(...args) {
+  const router = getOwnerWithFallback().lookup("service:router");
+  try {
+    await router.transitionTo(...args);
+  } catch {
+    // A redirected transition is aborted.
+  }
+}
 
 function settingsData(needs) {
   needs.pretender((server, helper) => {
@@ -110,6 +120,47 @@ acceptance("Admin - All settings, new navigation on", function (needs) {
     assert.dom(".admin-all-settings__group").exists({ count: 2 });
   });
 });
+
+acceptance(
+  "Admin - All settings, old URLs, new navigation on",
+  function (needs) {
+    needs.user({ admin: true });
+    needs.settings({ admin_new_navigation: true });
+    settingsData(needs);
+
+    test("the site settings pages open All settings, keeping their filter", async function (assert) {
+      await visit("/admin/site_settings/category/required");
+
+      assert.strictEqual(
+        currentURL(),
+        "/admin/all-settings?filter=category%3Arequired"
+      );
+      assert.dom(".admin-all-settings").exists();
+
+      await transitionTo("adminSiteSettingsCategory", "all_results", {
+        queryParams: { filter: "logo" },
+      });
+
+      assert.strictEqual(currentURL(), "/admin/all-settings?filter=logo");
+    });
+  }
+);
+
+acceptance(
+  "Admin - All settings, old URLs, new navigation off",
+  function (needs) {
+    needs.user({ admin: true });
+
+    test("the site settings pages stay", async function (assert) {
+      await visit("/admin/site_settings/category/required");
+
+      assert.strictEqual(
+        currentURL(),
+        "/admin/site_settings/category/required"
+      );
+    });
+  }
+);
 
 acceptance(
   "Admin - All settings, new navigation on, moderator",

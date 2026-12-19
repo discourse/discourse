@@ -45,6 +45,17 @@ RSpec.describe "Old admin URLs" do
         expect_redirect_to("/admin/features/appearance/branding/fonts")
       end
 
+      it "redirects the site settings pages to All settings" do
+        get "/admin/site_settings/category/required?filter=title"
+        expect_redirect_to("/admin/all-settings?filter=title")
+
+        get "/admin/site_settings/category/plugins"
+        expect_redirect_to("/admin/all-settings?filter=category%3Aplugins")
+
+        get "/admin/search"
+        expect(response.status).to eq(200)
+      end
+
       it "leaves moderators on today's pages, which they may not be served" do
         sign_in(moderator)
 
@@ -115,6 +126,9 @@ RSpec.describe "Old admin URLs" do
       expect(response.status).to eq(200)
 
       get "/admin/reports/dashboard-settings"
+      expect(response.status).to eq(200)
+
+      get "/admin/site_settings/category/required"
       expect(response.status).to eq(200)
     end
 
