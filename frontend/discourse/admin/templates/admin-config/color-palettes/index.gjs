@@ -13,5 +13,5 @@ export default <template>
     </:breadcrumbs>
   </DPageHeader>
 
-  <ColorPalettes @palettes={{@controller}} />
+  <ColorPalettes @palettes={{@controller.palettes}} />
 </template>
