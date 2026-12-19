@@ -120,6 +120,25 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
     assert.dom(".admin-feature-card__badge.--ai").exists();
   });
 
+  test("a placeholder feature says it's coming soon", async function (assert) {
+    const item = {
+      id: "invites",
+      name: "Invites",
+      icon: "paper-plane",
+      tabs: [{ id: "invites", name: "Invites", stub: true }],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureCard @item={{item}} @sectionId="members" />
+      </template>
+    );
+
+    assert
+      .dom(".admin-feature-card__badge.--soon")
+      .hasText(i18n("admin.new_navigation.tab.coming_soon"));
+  });
+
   test("shortcuts point at their canonical item", async function (assert) {
     const item = {
       id: "translation",

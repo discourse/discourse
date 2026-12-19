@@ -71,6 +71,12 @@ export default class AdminFeatureCard extends Component {
     return getURL(`/admin/features/${sectionId}/${item.id}`);
   }
 
+  // Invites and Domain are placeholders until they're built.
+  get comingSoon() {
+    const tabs = this.args.item.tabs ?? [];
+    return tabs.length > 0 && tabs.every((tab) => tab.stub);
+  }
+
   get leavesAdmin() {
     const { item } = this.args;
     return !item.shortcut && !item.sectionCard && leavesAdmin(firstTab(item));
@@ -97,6 +103,11 @@ export default class AdminFeatureCard extends Component {
             href={{this.href}}
           >{{@item.name}}</a>
         </h3>
+        {{#if this.comingSoon}}
+          <span class="admin-feature-card__badge --soon">{{i18n
+              "admin.new_navigation.tab.coming_soon"
+            }}</span>
+        {{/if}}
         {{#if @item.isNew}}
           <span class="admin-feature-card__badge">{{i18n
               "admin.new_navigation.card.new"

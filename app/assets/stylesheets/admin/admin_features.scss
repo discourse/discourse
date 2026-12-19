@@ -105,6 +105,11 @@
       color: var(--tertiary);
     }
 
+    &.--soon {
+      background: var(--primary-very-low);
+      color: var(--primary-medium);
+    }
+
     &.--moderator {
       display: inline-flex;
       align-items: center;
