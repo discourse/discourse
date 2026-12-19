@@ -128,14 +128,14 @@ describe "Admin Flags Page" do
     )
 
     admin_flags_page.click_tab("settings")
-    expect(page.all(".setting-label h3").map(&:text).map(&:downcase)).to eq(
-      [
-        "flag post allowed groups",
-        "allow all users to flag illegal content",
-        "email address to report illegal content",
-        "num flaggers to close topic",
-        "auto respond to flag actions",
-        "max flags per day",
+    expect(page.all(".row.setting", count: 6).map { |row| row["data-setting"] }).to eq(
+      %w[
+        flag_post_allowed_groups
+        allow_all_users_to_flag_illegal_content
+        email_address_to_report_illegal_content
+        num_flaggers_to_close_topic
+        auto_respond_to_flag_actions
+        max_flags_per_day
       ],
     )
   end
