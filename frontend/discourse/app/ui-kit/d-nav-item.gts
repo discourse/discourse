@@ -139,6 +139,7 @@ export default class DNavItem extends Component<DNavItemSignature> {
         >{{this.contents}}</LinkTo>
       {{else if @models.length}}
         <LinkTo
+          class={{if this.active "active"}}
           @current-when={{this.active}}
           @models={{@models}}
           @route={{@route}}
