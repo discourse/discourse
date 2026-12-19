@@ -16,6 +16,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
 import { forceMobile } from "discourse/lib/mobile";
+import { capabilities } from "discourse/services/capabilities";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
 import {
@@ -70,6 +71,106 @@ module(
       assert
         .dom("[role='option']")
         .hasText("Cherry pie", "spaces reach the filter");
+    });
+
+    /**
+     * Holds animation frames until the returned function runs them, so a test can act between the
+     * update that opens the list and the next painted frame.
+     */
+    function holdFrames() {
+      const frames = [];
+      const stub = sinon
+        .stub(window, "requestAnimationFrame")
+        .callsFake((callback) => frames.push(callback));
+      return () => {
+        stub.restore();
+        frames.splice(0).forEach((callback) => callback(performance.now()));
+      };
+    }
+
+    /** Presses a key on the trigger without settling, so the next frame stays held. */
+    function pressOnTrigger(key) {
+      find(".d-select__trigger").dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+      );
+    }
+
+    // VoiceOver in Safari keeps its cursor on the trigger when the field takes focus in the update
+    // that opens the list. Other browsers don't need the wait. iOS shows its keyboard only for
+    // focus taken during the opening gesture, and the mobile modal moves focus itself as it opens.
+    for (const { where, safari, ios, mobile } of [
+      { where: "in Safari", safari: true },
+      { where: "in other browsers", safari: false },
+      { where: "on iOS", safari: true, ios: true },
+      { where: "in the mobile modal", safari: true, mobile: true },
+    ]) {
+      const delayed = where === "in Safari";
+      test(`the search field takes focus ${delayed ? "a painted frame after the list opens" : "at once"} ${where}`, async function (assert) {
+        sinon.stub(capabilities, "isSafari").value(safari);
+        sinon.stub(capabilities, "isIOS").value(Boolean(ios));
+        if (mobile) {
+          forceMobile();
+        }
+        await render(<template><Host @variant="button" /></template>);
+        await focus(".d-select__trigger");
+        const runFrames = holdFrames();
+        pressOnTrigger("Enter");
+        await waitUntil(() => find(".d-select__filter"));
+
+        if (delayed) {
+          assert
+            .dom(".d-select__trigger")
+            .isFocused("the trigger keeps focus until a frame is painted");
+        } else {
+          assert
+            .dom(".d-select__filter")
+            .isFocused("the field takes focus in the opening update");
+        }
+
+        runFrames();
+        await settled();
+        assert
+          .dom(".d-select__filter")
+          .isFocused("the field has focus once the list is shown");
+      });
+    }
+
+    test("in Safari, an arrow pressed before the search field takes focus moves through the list", async function (assert) {
+      sinon.stub(capabilities, "isSafari").value(true);
+      await render(<template><Host @variant="button" /></template>);
+      await focus(".d-select__trigger");
+      const runFrames = holdFrames();
+      pressOnTrigger("Enter");
+      await waitUntil(() => find(".d-select__filter"));
+      pressOnTrigger("ArrowDown");
+      runFrames();
+      await settled();
+
+      assert.dom(".d-select__filter").isFocused();
+      assert
+        .dom("[role='option'].--active")
+        .hasText("Apple", "the arrow reached the list");
+    });
+
+    test("in Safari, focus that leaves before the search field takes it stays where it went", async function (assert) {
+      sinon.stub(capabilities, "isSafari").value(true);
+      await render(
+        <template>
+          <button class="elsewhere" type="button">Elsewhere</button>
+          <Host @variant="button" />
+        </template>
+      );
+      await focus(".d-select__trigger");
+      const runFrames = holdFrames();
+      pressOnTrigger("Enter");
+      await waitUntil(() => find(".d-select__filter"));
+      find(".elsewhere").focus();
+      runFrames();
+      await settled();
+
+      assert
+        .dom(".elsewhere")
+        .isFocused("the delayed focus doesn't pull it back");
     });
 
     // A new search that keeps the count still says it, or the reader can't tell the search ran.
