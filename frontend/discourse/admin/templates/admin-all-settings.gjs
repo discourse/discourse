@@ -1,4 +1,5 @@
 import AdminAllSettings from "discourse/admin/components/admin-all-settings";
+import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favorite";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
@@ -19,6 +20,9 @@ export default <template>
         @path="/admin/all-settings"
       />
     </:breadcrumbs>
+    <:actions as |actions|>
+      <AdminFeatureFavorite @actions={{actions}} />
+    </:actions>
   </DPageHeader>
   <AdminAllSettings
     @initialFilter={{@controller.filter}}

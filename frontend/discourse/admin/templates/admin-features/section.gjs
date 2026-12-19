@@ -1,3 +1,4 @@
+import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favorite";
 import AdminFeatureSectionGrid from "discourse/admin/components/admin-feature-section-grid";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
@@ -15,6 +16,9 @@ export default <template>
         <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
       {{/each}}
     </:breadcrumbs>
+    <:actions as |actions|>
+      <AdminFeatureFavorite @actions={{actions}} />
+    </:actions>
   </DPageHeader>
 
   <div class="admin-features --section">

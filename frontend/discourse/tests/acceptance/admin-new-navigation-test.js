@@ -531,6 +531,15 @@ acceptance("Admin - new navigation (spike)", function (needs) {
       .includesText("Branding › Fonts");
   });
 
+  test("a group's page of cards can be starred too", async function (assert) {
+    await visit("/admin/features/appearance");
+    await click(".admin-feature-favorite");
+
+    assert
+      .dom(".sidebar-section[data-section-name='admin-favorites']")
+      .includesText("Appearance");
+  });
+
   test("any admin page can be added to Favorites and removed again", async function (assert) {
     await visit("/admin/all-settings");
     assert
