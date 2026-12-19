@@ -14,3 +14,5 @@ tabs:
 redirects:
 - from: /admin/features/login-and-security/login-providers/openid-connect
   to: /admin/features/login-and-authentication/single-sign-on/openid-connect
+- from: /admin/config/login-and-authentication/oidc
+  to: /admin/features/login-and-authentication/single-sign-on/openid-connect

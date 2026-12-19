@@ -68,6 +68,18 @@ export default [
     from: "/admin/features/your-site/setup-wizard/design-wizard",
     to: "/admin/features/appearance/setup-wizard",
   },
+  {
+    from: "/admin/customize/email_style/html",
+    to: "/admin/features/site/email-settings/appearance",
+  },
+  {
+    from: "/admin/customize/email_style/:field_name",
+    to: "/admin/features/site/email-settings/appearance?field=:field_name",
+  },
+  {
+    from: "/admin/config/category-management/all",
+    to: "/admin/features/spaces/discussion/categories",
+  },
   { from: "/admin/api", to: "/admin/features/developers/api-keys/api-keys" },
   {
     from: "/admin/api/keys",
