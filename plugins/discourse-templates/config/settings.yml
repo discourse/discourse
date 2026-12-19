@@ -2,20 +2,30 @@ discourse_templates:
   discourse_templates_enabled:
     default: true
     client: true
+    admin_tab: composer/templates
+    admin_level: common
   discourse_templates_categories:
     default: ""
     type: category_list
+    admin_tab: composer/templates
+    admin_level: common
   discourse_templates_max_replies_fetched:
     default: 1000
     hidden: true
   discourse_templates_enable_private_templates:
     default: false
     type: boolean
+    admin_tab: composer/templates
+    admin_level: common
   discourse_templates_groups_allowed_private_templates:
     default: ""
     mandatory_values: "1|2"
     type: group_list
     disallowed_groups: "4"
+    admin_tab: composer/templates
+    admin_level: common
   discourse_templates_private_templates_tags:
     default: ""
     type: tag_list
+    admin_tab: composer/templates
+    admin_level: common

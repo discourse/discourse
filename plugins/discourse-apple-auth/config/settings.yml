@@ -2,18 +2,28 @@ plugins:
   sign_in_with_apple_enabled:
     default: false
     area: "authenticators"
+    admin_tab: social-login/apple
+    admin_level: common
     validator: "AuthProviderCredentialsValidator"
   apple_client_id:
     default: ''
     area: "authenticators"
+    admin_tab: social-login/apple
+    admin_level: common
   apple_team_id:
     default: ''
     area: "authenticators"
+    admin_tab: social-login/apple
+    admin_level: common
   apple_key_id:
     default: ''
     area: "authenticators"
+    admin_tab: social-login/apple
+    admin_level: common
   apple_pem:
     default: ''
     textarea: true
     secret: true
     area: "authenticators"
+    admin_tab: social-login/apple
+    admin_level: common

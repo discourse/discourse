@@ -2,6 +2,8 @@ discourse_solved:
   solved_enabled:
     default: true
     client: true
+    admin_tab: solved/settings
+    admin_level: common
   solved_allow_multiple_solutions:
     default: false
     client: true
@@ -9,14 +11,19 @@ discourse_solved:
   show_who_marked_solved:
     default: false
     client: true
+    admin_tab: solved/settings
+    admin_level: common
   allow_solved_on_all_topics:
     default: false
     client: true
+    admin_tab: solved/settings
+    admin_level: common
   allow_solved_in_groups:
     type: group_list
     default: ""
     allow_any: false
     refresh: true
+    admin_tab: solved/settings
   accept_all_solutions_trust_level:
     default: 4
     client: true
@@ -30,26 +37,35 @@ discourse_solved:
     allow_any: false
     refresh: true
     validator: "AtLeastOneGroupValidator"
+    admin_tab: solved/settings
+    admin_level: common
   empty_box_on_unsolved:
     default: false
     hidden: true
   solved_quote_length:
     default: 700
     client: true
+    admin_tab: solved/settings
   solved_topics_auto_close_hours:
     default: 0
     min: 0
     max: 175200 # 20 years
+    admin_tab: solved/settings
+    admin_level: common
   show_filter_by_solved_status:
     default: false
     client: true
+    admin_tab: solved/settings
+    admin_level: common
   notify_on_staff_accept_solved:
     default: false
     hidden: true
   disable_solved_education_message:
     default: false
+    admin_tab: solved/settings
   accept_solutions_topic_author:
     default: true
+    admin_tab: solved/settings
   solved_add_schema_markup:
     type: enum
     default: "always"
@@ -57,15 +73,20 @@ discourse_solved:
       - "never"
       - "always"
       - "answered only"
+    admin_tab: solved/settings
   prioritize_solved_topics_in_search:
     default: false
+    admin_tab: solved/settings
+    admin_level: common
   enable_solved_tags:
     type: tag_list
     default: ""
     client: true
+    admin_tab: solved/settings
   enable_solved_shared_issues:
     default: true
     client: true
+    admin_tab: solved/settings
   discourse_solved_admin_dashboard_seeded:
     default: false
     hidden: true

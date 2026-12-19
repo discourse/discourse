@@ -2,12 +2,16 @@ plugins:
   lazy_videos_enabled:
     default: true
     client: true
+    admin_tab: composer/formatting
   lazy_youtube_enabled:
     default: true
     client: true
+    admin_tab: composer/formatting
   lazy_vimeo_enabled:
     default: true
     client: true
+    admin_tab: composer/formatting
   lazy_tiktok_enabled:
     default: false
     client: true
+    admin_tab: composer/formatting

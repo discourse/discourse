@@ -20,3 +20,5 @@ boards:
     mandatory_values: "1" # auto group admins
     depends_on:
       - boards_enabled
+    admin_tab: boards/boards
+    admin_level: common
