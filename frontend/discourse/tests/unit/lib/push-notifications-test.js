@@ -31,6 +31,8 @@ module("Unit | Lib | push-notifications", function (hooks) {
   setupTest(hooks);
 
   hooks.beforeEach(function () {
+    // the app boots logged out, which allows reusing a subscription
+    keyValueStore.abandonLocal();
     this.originalHelperContext = helperContext();
     logIn(this.owner);
     this.currentUser = this.owner.lookup("service:current-user");
@@ -179,7 +181,6 @@ module("Unit | Lib | push-notifications", function (hooks) {
 
   test("register names the user it acts for", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "subscribed");
-    keyValueStore.setItem("registered", "true");
     this.pushManager.getSubscription.resolves(
       fakeSubscription("https://push.example.com/expired")
     );
@@ -195,7 +196,6 @@ module("Unit | Lib | push-notifications", function (hooks) {
 
   test("register keeps a subscription the server knows", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "subscribed");
-    keyValueStore.setItem("registered", "true");
     const existing = fakeSubscription("https://push.example.com/existing");
     this.pushManager.getSubscription.resolves(existing);
     pretender.post("/push_notifications/subscribe", (request) => {
@@ -215,14 +215,10 @@ module("Unit | Lib | push-notifications", function (hooks) {
     const existing = fakeSubscription("https://push.example.com/existing");
     this.pushManager.getSubscription.resolves(existing);
 
-    assert.true(await register(this.currentUser, VAPID_KEY));
     logout();
     assert.true(await register(this.currentUser, VAPID_KEY));
 
-    assert.deepEqual(
-      this.subscribed.map((data) => data.known_endpoint),
-      [undefined, undefined]
-    );
+    assert.strictEqual(this.subscribed[0].known_endpoint, undefined);
     assert.true(existing.unsubscribe.notCalled);
     assert.true(this.pushManager.subscribe.notCalled);
 
@@ -237,6 +233,7 @@ module("Unit | Lib | push-notifications", function (hooks) {
     const previousUser = { id: this.currentUser.id + 1 };
     const previous = fakeSubscription("https://push.example.com/previous");
     this.pushManager.getSubscription.resolves(previous);
+    logout();
     assert.true(await register(previousUser, VAPID_KEY));
 
     keyValueStore.setItem(this.choiceKey, "subscribed");
@@ -251,6 +248,7 @@ module("Unit | Lib | push-notifications", function (hooks) {
 
   test("register replaces a new subscription that expired before its first check", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "subscribed");
+    logout();
     await subscribe(() => {}, VAPID_KEY);
     this.pushManager.getSubscription.resolves(this.created);
 
@@ -262,9 +260,19 @@ module("Unit | Lib | push-notifications", function (hooks) {
     );
   });
 
+  test("register replaces an expired subscription when no login has ended", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    const expired = fakeSubscription("https://push.example.com/expired");
+    this.pushManager.getSubscription.resolves(expired);
+
+    assert.true(await register(this.currentUser, VAPID_KEY));
+
+    assert.strictEqual(this.subscribed[0].known_endpoint, expired.endpoint);
+    assert.true(expired.unsubscribe.calledOnce);
+  });
+
   test("register replaces a subscription the server no longer uses", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "subscribed");
-    keyValueStore.setItem("registered", "true");
     const expired = fakeSubscription("https://push.example.com/expired");
     this.pushManager.getSubscription.resolves(expired);
 

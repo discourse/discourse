@@ -3,6 +3,7 @@ import { isTesting } from "discourse/lib/environment";
 import getURL from "discourse/lib/get-url";
 import { helperContext } from "discourse/lib/helpers";
 import {
+  allowSubscriptionReuse,
   keyValueStore as pushNotificationKeyValueStore,
   userSubscriptionKey,
 } from "discourse/lib/push-notifications";
@@ -16,6 +17,7 @@ export default function logout({ redirect } = {}) {
     pushNotificationKeyValueStore.context + userSubscriptionKey(currentUser);
 
   keyValueStore.removeKeys((key) => key !== pushOptInKey);
+  allowSubscriptionReuse();
 
   if (isTesting()) {
     return;

@@ -9,8 +9,8 @@ export function userSubscriptionKey(user) {
   return `subscribed-${user.get("id")}`;
 }
 
-// Set once the server has accepted a subscription during this login.
-const registeredKey = "registered";
+// Set when a login ends, until the server accepts a subscription again.
+const reuseKey = "reuse-subscription";
 
 const LOCK_TIMEOUT = 60000;
 // Settle when the request never reaches the server, instead of hanging.
@@ -21,7 +21,11 @@ async function sendSubscriptionToServer(subscription, options) {
     ...requestOptions,
     data: { subscription: subscription.toJSON(), ...options },
   });
-  return registered !== false;
+  if (registered === false) {
+    return false;
+  }
+  keyValueStore.remove(reuseKey);
+  return true;
 }
 
 export function isPushNotificationsSupported() {
@@ -103,14 +107,11 @@ async function createSubscription(
       await subscription.unsubscribe();
     }
   }
-  if (registered) {
-    keyValueStore.setItem(registeredKey, "true");
-  }
   return registered;
 }
 
-export function forgetRegistration() {
-  keyValueStore.remove(registeredKey);
+export function allowSubscriptionReuse() {
+  keyValueStore.setItem(reuseKey, "true");
 }
 
 // Resolves to false when the user has no working push subscription.
@@ -150,20 +151,19 @@ async function restorePush(user, pushManager, applicationServerKey) {
     subscription = await pushManager.getSubscription();
 
     // Logging out removes the subscription from the server but not from the browser.
-    // The first check after logging in sends it back, as Safari may need a tap to
-    // replace it. After that, one the server doesn't know has expired.
-    const wasRegistered = !!keyValueStore.getItem(registeredKey);
+    // The next login sends it back, as Safari may need a tap to replace it. At any
+    // other time, one the server doesn't know has expired.
+    const canReuse = !!keyValueStore.getItem(reuseKey);
 
     if (
       subscription &&
       !isRevoked(subscription) &&
       !hasOtherServerKey(subscription, applicationServerKey) &&
       (await sendSubscriptionToServer(subscription, {
-        ...(wasRegistered && { known_endpoint: subscription.endpoint }),
+        ...(!canReuse && { known_endpoint: subscription.endpoint }),
         user_id: user.id,
       }))
     ) {
-      keyValueStore.setItem(registeredKey, "true");
       return true;
     }
   } catch (e) {
