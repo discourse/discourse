@@ -125,6 +125,8 @@ redirects:
   to: /admin/features/spaces/discussion/categories
 - from: /admin/config/colors
   to: /admin/features/appearance/branding/color-palettes
+- from: /admin/config/colors/:palette_id
+  to: /admin/features/appearance/branding/color-palettes/:palette_id
 - from: /admin/config/content
   to: /admin/features/spaces/discussion/categories
 - from: /admin/config/content/posts-and-topics
@@ -239,6 +241,8 @@ redirects:
   to: /admin/features/appearance/themes-and-components/themes
 - from: /admin/customize/colors
   to: /admin/features/appearance/branding/color-palettes
+- from: /admin/customize/colors/:palette_id
+  to: /admin/features/appearance/branding/color-palettes/:palette_id
 - from: /admin/customize/email_style
   to: /admin/features/site/email-settings/appearance
 - from: /admin/customize/embedding

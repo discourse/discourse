@@ -242,6 +242,10 @@ export default function () {
       path: "/features/site/email-settings/templates/:id",
       resetNamespace: true,
     });
+    this.route("adminColorPalette", {
+      path: "/features/appearance/branding/color-palettes/:palette_id",
+      resetNamespace: true,
+    });
     this.route(
       "adminUser",
       {
@@ -482,9 +486,7 @@ export default function () {
             path: "/colors",
           },
           function () {
-            this.route("show", {
-              path: "/:palette_id",
-            });
+            this.route("index", { path: "/" });
           }
         );
       }

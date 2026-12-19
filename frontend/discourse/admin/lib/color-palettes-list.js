@@ -203,7 +203,7 @@ export default class ColorPalettesList {
       this.model.push(newColorScheme);
       newColorScheme.set("savingStatus", null);
 
-      this.router.replaceWith("adminConfig.colorPalettes.show", newColorScheme);
+      this.router.replaceWith("adminColorPalette", newColorScheme);
     });
   }
 

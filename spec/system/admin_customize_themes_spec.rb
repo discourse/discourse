@@ -34,7 +34,7 @@ describe "Admin Customize Themes" do
       expect(light_settings).to have_no_css(".submit-light-edit, .cancel-light-edit")
       expect(light_settings).to have_link(
         I18n.t("admin_js.admin.customize.theme.edit_colors"),
-        href: "/admin/config/colors/#{color_scheme.id}",
+        href: "/admin/features/appearance/branding/color-palettes/#{color_scheme.id}",
       )
 
       dark_settings.find(".color-palette-picker").click
@@ -45,7 +45,7 @@ describe "Admin Customize Themes" do
       expect(dark_settings).to have_no_css(".submit-dark-edit, .cancel-dark-edit")
       expect(dark_settings).to have_link(
         I18n.t("admin_js.admin.customize.theme.edit_colors"),
-        href: "/admin/config/colors/#{color_scheme.id}",
+        href: "/admin/features/appearance/branding/color-palettes/#{color_scheme.id}",
       )
     end
 

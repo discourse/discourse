@@ -60,6 +60,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "color-palettes",
             route: "adminConfig.colorPalettes",
+            details: ["adminColorPalette"],
           },
         ],
       },

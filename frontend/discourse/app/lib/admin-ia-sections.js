@@ -6,6 +6,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
     id: "appearance",
     icon: "paintbrush",
     routes: [
+      "adminColorPalette",
       "adminConfig.adminWelcomeBanner",
       "adminConfig.colorPalettes",
       "adminConfig.customize.components",
@@ -37,6 +38,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
         id: "branding",
         icon: "palette",
         routes: [
+          "adminColorPalette",
           "adminConfig.colorPalettes",
           "adminConfig.fonts",
           "adminConfig.logo",

@@ -189,6 +189,10 @@ export default [
     to: "/admin/features/appearance/branding/color-palettes",
   },
   {
+    from: "/admin/config/colors/:palette_id",
+    to: "/admin/features/appearance/branding/color-palettes/:palette_id",
+  },
+  {
     from: "/admin/config/content",
     to: "/admin/features/spaces/discussion/categories",
   },
@@ -412,6 +416,10 @@ export default [
   {
     from: "/admin/customize/colors",
     to: "/admin/features/appearance/branding/color-palettes",
+  },
+  {
+    from: "/admin/customize/colors/:palette_id",
+    to: "/admin/features/appearance/branding/color-palettes/:palette_id",
   },
   {
     from: "/admin/customize/email_style",

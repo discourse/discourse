@@ -3,7 +3,7 @@ import { service } from "@ember/service";
 import ColorScheme from "discourse/admin/models/color-scheme";
 import { ajax } from "discourse/lib/ajax";
 
-export default class AdminConfigColorPalettesShowRoute extends Route {
+export default class AdminColorPaletteRoute extends Route {
   @service router;
 
   async model(params) {

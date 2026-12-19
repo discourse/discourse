@@ -5,7 +5,7 @@ import discourseLater from "discourse/lib/later";
 import { clipboardCopy } from "discourse/lib/utilities";
 import { i18n } from "discourse-i18n";
 
-export default class AdminConfigColorPalettesShowController extends Controller {
+export default class AdminColorPaletteController extends Controller {
   @service dialog;
   @service router;
 
@@ -59,7 +59,7 @@ export default class AdminConfigColorPalettesShowController extends Controller {
         this.get("model.name")
     );
     await newColorScheme.save();
-    this.router.replaceWith("adminConfig.colorPalettes.show", newColorScheme);
+    this.router.replaceWith("adminColorPalette", newColorScheme);
   }
 
   @action
