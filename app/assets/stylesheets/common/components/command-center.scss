@@ -1,3 +1,5 @@
+@use "lib/viewport";
+
 .d-modal.command-center-modal {
   --modal-max-width: 640px;
   overflow: hidden;
@@ -275,6 +277,25 @@
     color: var(--primary-medium);
   }
 
+  &__item-badge-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    padding: 0.1em var(--space-1);
+    border-radius: var(--token-radius-full, 9999px);
+    background-color: var(--primary-low);
+    color: var(--primary-high);
+    font-size: var(--font-down-2);
+    font-weight: 600;
+    line-height: 1.2;
+
+    &.--highlight {
+      background-color: var(--tertiary);
+      color: var(--secondary);
+    }
+  }
+
   &__item-active {
     color: var(--tertiary);
   }
@@ -302,6 +323,59 @@
     padding: var(--space-3) var(--space-4);
     border-top: 1px solid var(--content-border-color);
     background-color: var(--primary-very-low);
+  }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    flex-shrink: 0;
+    padding: var(--space-2) var(--space-4);
+    border-top: 1px solid var(--content-border-color);
+    background-color: var(--primary-very-low);
+    color: var(--primary-medium);
+    font-size: var(--font-down-2);
+  }
+
+  &__footer-prefixes,
+  &__footer-keys {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  &__footer-keys {
+    margin-inline-start: auto;
+
+    @include viewport.until(sm) {
+      display: none;
+    }
+  }
+
+  &__footer-prefix.btn-transparent {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--d-border-radius);
+    color: var(--primary-medium);
+    font-size: var(--font-down-2);
+
+    html.discourse-no-touch &:hover,
+    &:focus-visible {
+      color: var(--primary);
+      background-color: var(--primary-low);
+    }
+  }
+
+  &__footer-hint,
+  &__footer-keypair {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
   }
 
   &__anon-cta-text {

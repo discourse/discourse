@@ -58,7 +58,10 @@ module("Integration | Component | CommandCenter", function (hooks) {
       .doesNotExist("does not render mode chips bar");
     assert
       .dom(".command-center__footer")
-      .doesNotExist("does not render footer hints bar");
+      .exists("renders unobtrusive footer hints bar");
+    assert
+      .dom(".command-center__footer-prefixes")
+      .exists("renders prefix quick-action hints in footer");
     assert
       .dom(".command-center__anon-cta")
       .doesNotExist("hides anonymous sign-up CTA for logged-in users");
@@ -1045,6 +1048,161 @@ module("Integration | Component | CommandCenter", function (hooks) {
         "is-selected",
         "selects link item when pointer moves after re-entry"
       );
+  });
+
+  test("supports dynamic getChildren submenus, ArrowRight/ArrowLeft navigation on empty query, badges, and footer prefix clicks", async function (assert) {
+    let performSpy = sinon.spy();
+
+    registerCommandCenterProvider({
+      id: "submenu-and-badges",
+      modes: ["default"],
+      getItems: () => [
+        {
+          id: "ctx:inbox",
+          label: "Inbox",
+          url: "/my/messages",
+          group: "contextual",
+          badgeCount: 150,
+          badgeHighlight: true,
+        },
+        {
+          id: "action:pick-channel",
+          label: "Search channel",
+          group: "contextual",
+          submenuPlaceholder: "Type to filter channels…",
+          getChildren: async (query) => {
+            await Promise.resolve();
+            return [
+              {
+                id: "ch:general",
+                label: "General",
+                matchAll: query.trim() === "alpha",
+                preserveOrder: true,
+                perform: () => performSpy("general"),
+              },
+              {
+                id: "ch:random",
+                label: "Random",
+                perform: () => performSpy("random"),
+              },
+            ];
+          },
+        },
+      ],
+    });
+
+    await render(<template><CommandCenter /></template>);
+
+    assert
+      .dom('[data-command-id="ctx:inbox"] .command-center__item-badge-count')
+      .hasText("99+", "caps badge count above 99 at 99+");
+    assert
+      .dom('[data-command-id="ctx:inbox"] .command-center__item-badge-count')
+      .hasClass("--highlight", "renders highlight modifier for urgent badges");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowDown");
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowRight");
+
+    await waitUntil(() => find('[data-command-id="ch:general"]'));
+    assert
+      .dom(".command-center__scope-back")
+      .exists(
+        "drills into getChildren submenu via ArrowRight when query empty"
+      );
+    assert
+      .dom(".command-center__input")
+      .hasAttribute(
+        "placeholder",
+        "Type to filter channels…",
+        "applies submenuPlaceholder when entering submenu"
+      );
+
+    await fillIn(".command-center__input", "rand");
+    await waitUntil(() => !find('[data-command-id="ch:general"]'));
+    assert
+      .dom('[data-command-id="ch:random"]')
+      .exists("filters async getChildren items by typed query");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowLeft");
+    assert
+      .dom(".command-center__scope-back")
+      .exists("does not pop submenu with ArrowLeft while query is non-empty");
+
+    await fillIn(".command-center__input", "");
+    await triggerKeyEvent(".command-center__input", "keydown", "ArrowLeft");
+    assert
+      .dom(".command-center__scope-back")
+      .doesNotExist("pops back out of submenu via ArrowLeft on empty query");
+
+    await click(".command-center__footer-prefix");
+    assert
+      .dom(".command-center__input")
+      .hasValue("> ", "clicking first footer prefix populates > filter");
+  });
+
+  test("clears stale async submenu results synchronously when input changes before debounce", async function (assert) {
+    const publicSpy = sinon.spy();
+    const staffSpy = sinon.spy();
+    let resolveStaff;
+
+    registerCommandCenterProvider({
+      id: "stale-submenu-debounce",
+      modes: ["default"],
+      getItems: () => [
+        {
+          id: "topic:move-test",
+          label: "Move to category",
+          group: "contextual",
+          getChildren: async (query) => {
+            if (!query.trim()) {
+              return [
+                { id: "cat:public", label: "Public", perform: publicSpy },
+              ];
+            }
+            await new Promise((resolve) => {
+              resolveStaff = resolve;
+            });
+            return [{ id: "cat:staff", label: "Staff", perform: staffSpy }];
+          },
+        },
+      ],
+    });
+
+    await render(<template><CommandCenter /></template>);
+    await click('[data-command-id="topic:move-test"]');
+    await waitUntil(() => find('[data-command-id="cat:public"]'));
+
+    const input = find(".command-center__input");
+    input.value = "staff";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+
+    assert.true(
+      publicSpy.notCalled,
+      "does not execute stale index-0 submenu result during debounce"
+    );
+
+    await waitUntil(() => !find('[data-command-id="cat:public"]'));
+    assert
+      .dom('[data-command-id="cat:public"]')
+      .doesNotExist(
+        "clears stale submenu items before debounced search resolves"
+      );
+
+    await waitUntil(() => Boolean(resolveStaff));
+    resolveStaff();
+    await waitUntil(() => find('[data-command-id="cat:staff"]'));
+    await triggerKeyEvent(".command-center__input", "keydown", "Enter");
+    assert.true(
+      staffSpy.calledOnce,
+      "executes refreshed result once debounced submenu search resolves"
+    );
   });
 });
 

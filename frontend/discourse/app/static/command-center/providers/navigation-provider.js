@@ -30,6 +30,16 @@ const TOP_MENU_ICONS = {
   read: "check",
 };
 
+const TOP_MENU_SHORTCUTS = {
+  latest: "g l",
+  new: "g n",
+  unread: "g u",
+  unseen: "g y",
+  categories: "g c",
+  top: "g t",
+  bookmarks: "g b",
+};
+
 const PRIMARY_TOP_MENU_ORDER = ["latest", "new", "categories"];
 const PRIMARY_TOP_MENU_SET = new Set(PRIMARY_TOP_MENU_ORDER);
 
@@ -116,7 +126,7 @@ function collectPanelSectionItems(
   }
 }
 
-function addPanelLink(link, sectionTitle, router, items) {
+function addPanelLink(link, sectionTitle, router, items, { currentUser } = {}) {
   if (!link || link.shouldDisplay === false) {
     return;
   }
@@ -139,6 +149,11 @@ function addPanelLink(link, sectionTitle, router, items) {
     ...(link.keywords?.navigation || []),
   ].filter(Boolean);
 
+  const reviewCount =
+    link.name === "review" && currentUser?.reviewable_count > 0
+      ? currentUser.reviewable_count
+      : undefined;
+
   items.push({
     id: `sidebar:${link.name || url}`,
     label: text,
@@ -149,6 +164,7 @@ function addPanelLink(link, sectionTitle, router, items) {
     url,
     group: "navigation",
     modes: ["default"],
+    ...(reviewCount ? { badgeCount: reviewCount, badgeHighlight: true } : {}),
     keywords,
   });
 }
@@ -160,6 +176,7 @@ function collectCoreDiscoveryItems(context) {
       id: "nav:home",
       label: i18n("home"),
       icon: "house",
+      shortcut: "g h",
       url: getURL("/"),
       group: "navigation",
       modes: ["default"],
@@ -238,10 +255,12 @@ function collectCoreDiscoveryItems(context) {
     const helpText = lookupTranslation(helpKey);
     const isPrimary = PRIMARY_TOP_MENU_SET.has(filterType);
 
+    const shortcut = TOP_MENU_SHORTCUTS[filterType];
     const item = {
       id: `nav:${filterType}`,
       label,
       icon: TOP_MENU_ICONS[filterType] || "list",
+      ...(shortcut ? { shortcut } : {}),
       url,
       group: "navigation",
       modes: ["default"],
@@ -416,7 +435,7 @@ function collectSidebarSectionItems(context) {
         instance.teardown?.();
 
         for (const link of allLinks) {
-          addPanelLink(link, sectionData.title, router, items);
+          addPanelLink(link, sectionData.title, router, items, { currentUser });
         }
       } catch {
         // Ignore if community section cannot be constructed in current state.
@@ -466,7 +485,7 @@ function collectSidebarSectionItems(context) {
   return items;
 }
 
-function buildCategoryPrefix(category, parentCategory, context) {
+export function buildCategoryPrefix(category, parentCategory, context) {
   const customPrefix = getCustomCategorySectionLinkPrefix(category.id);
   const prefixBadge = category.read_restricted
     ? getCustomCategoryLockIcon() || "category.restricted"
@@ -626,6 +645,15 @@ export const navigationProvider = {
 
       const existing = itemsByUrl.get(normalized);
       if (existing) {
+        if (!existing.shortcut && item.shortcut) {
+          existing.shortcut = item.shortcut;
+        }
+        if (!existing.badgeCount && item.badgeCount) {
+          existing.badgeCount = item.badgeCount;
+          if (item.badgeHighlight) {
+            existing.badgeHighlight = true;
+          }
+        }
         const extraKeywords = [
           item.label,
           ...(Array.isArray(item.keywords)

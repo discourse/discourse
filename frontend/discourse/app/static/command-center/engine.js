@@ -159,45 +159,72 @@ function readRecentsStore(keyValueStore, currentUser) {
   return keyValueStore?.getObject(recentsStoreKey(currentUser)) || {};
 }
 
-function sanitizePrefixFields(item) {
+function sanitizeBadgeFields(item) {
+  const safeBadgeCount =
+    typeof item.badgeCount === "number" &&
+    Number.isFinite(item.badgeCount) &&
+    item.badgeCount >= 1
+      ? Math.floor(item.badgeCount)
+      : undefined;
+  const safeBadgeHighlight =
+    safeBadgeCount && item.badgeHighlight ? true : undefined;
+
   if (
-    item.prefixType == null &&
-    item.prefixValue == null &&
-    item.prefixColor == null &&
-    item.prefixBadge == null &&
-    item.prefixActive == null
+    item.badgeCount == null &&
+    item.badgeHighlight == null &&
+    safeBadgeCount === undefined
   ) {
     return item;
   }
 
-  const safeColor = sanitizeHexColor(item.prefixColor) || undefined;
+  return {
+    ...item,
+    badgeCount: safeBadgeCount,
+    badgeHighlight: safeBadgeHighlight,
+  };
+}
+
+function sanitizePrefixFields(item) {
+  const withSafeBadges = sanitizeBadgeFields(item);
+  if (
+    withSafeBadges.prefixType == null &&
+    withSafeBadges.prefixValue == null &&
+    withSafeBadges.prefixColor == null &&
+    withSafeBadges.prefixBadge == null &&
+    withSafeBadges.prefixActive == null
+  ) {
+    return withSafeBadges;
+  }
+
+  const safeColor = sanitizeHexColor(withSafeBadges.prefixColor) || undefined;
   const safeBadge =
-    typeof item.prefixBadge === "string" && item.prefixBadge.trim()
-      ? item.prefixBadge.trim()
+    typeof withSafeBadges.prefixBadge === "string" &&
+    withSafeBadges.prefixBadge.trim()
+      ? withSafeBadges.prefixBadge.trim()
       : undefined;
-  const safeActive = item.prefixActive ? true : undefined;
+  const safeActive = withSafeBadges.prefixActive ? true : undefined;
 
   let safeValue = null;
-  if (VALID_PREFIX_TYPES.has(item.prefixType)) {
-    if (item.prefixType === "image") {
-      safeValue = sanitizeImageUrl(item.prefixValue);
-    } else if (item.prefixType === "text") {
+  if (VALID_PREFIX_TYPES.has(withSafeBadges.prefixType)) {
+    if (withSafeBadges.prefixType === "image") {
+      safeValue = sanitizeImageUrl(withSafeBadges.prefixValue);
+    } else if (withSafeBadges.prefixType === "text") {
       if (
-        typeof item.prefixValue === "number" &&
-        Number.isFinite(item.prefixValue)
+        typeof withSafeBadges.prefixValue === "number" &&
+        Number.isFinite(withSafeBadges.prefixValue)
       ) {
-        safeValue = String(item.prefixValue);
+        safeValue = String(withSafeBadges.prefixValue);
       } else if (
-        typeof item.prefixValue === "string" &&
-        item.prefixValue.trim()
+        typeof withSafeBadges.prefixValue === "string" &&
+        withSafeBadges.prefixValue.trim()
       ) {
-        safeValue = item.prefixValue.trim();
+        safeValue = withSafeBadges.prefixValue.trim();
       }
-    } else if (item.prefixType === "square") {
-      const rawColors = Array.isArray(item.prefixValue)
-        ? item.prefixValue
-        : typeof item.prefixValue === "string"
-          ? [item.prefixValue]
+    } else if (withSafeBadges.prefixType === "square") {
+      const rawColors = Array.isArray(withSafeBadges.prefixValue)
+        ? withSafeBadges.prefixValue
+        : typeof withSafeBadges.prefixValue === "string"
+          ? [withSafeBadges.prefixValue]
           : [];
       const validColors = rawColors
         .map((color) => sanitizeHexColor(color))
@@ -207,16 +234,16 @@ function sanitizePrefixFields(item) {
         safeValue = validColors;
       }
     } else if (
-      typeof item.prefixValue === "string" &&
-      item.prefixValue.trim()
+      typeof withSafeBadges.prefixValue === "string" &&
+      withSafeBadges.prefixValue.trim()
     ) {
-      safeValue = item.prefixValue.trim();
+      safeValue = withSafeBadges.prefixValue.trim();
     }
   }
 
   if (!safeValue) {
     return {
-      ...item,
+      ...withSafeBadges,
       prefixType: undefined,
       prefixValue: undefined,
       prefixColor: undefined,
@@ -226,30 +253,45 @@ function sanitizePrefixFields(item) {
   }
 
   return {
-    ...item,
-    prefixType: item.prefixType,
+    ...withSafeBadges,
+    prefixType: withSafeBadges.prefixType,
     prefixValue: safeValue,
     prefixColor: safeColor,
     prefixBadge: safeBadge,
-    prefixActive: item.prefixType === "image" ? safeActive : undefined,
+    prefixActive:
+      withSafeBadges.prefixType === "image" ? safeActive : undefined,
   };
 }
 
-function sanitizeItem(item) {
+// Submenu picks only render inside a submenu, so they must not enter recents.
+function markSubMenuPicks(items) {
+  return items.map((item) => ({
+    ...item,
+    _submenuPick: true,
+    ...(Array.isArray(item.children)
+      ? { children: markSubMenuPicks(item.children) }
+      : {}),
+  }));
+}
+
+export function sanitizeItem(item) {
   if (!item || typeof item !== "object") {
     return null;
   }
 
   const hasChildrenArray = Array.isArray(item.children);
   const sanitizedChildren = hasChildrenArray
-    ? item.children.map(sanitizeItem).filter(Boolean)
+    ? markSubMenuPicks(item.children.map(sanitizeItem).filter(Boolean))
     : item.children;
+
+  const hasGetChildren = typeof item.getChildren === "function";
 
   if (
     hasChildrenArray &&
     sanitizedChildren.length === 0 &&
     item.url == null &&
-    typeof item.perform !== "function"
+    typeof item.perform !== "function" &&
+    !hasGetChildren
   ) {
     return null;
   }
@@ -270,7 +312,7 @@ function sanitizeItem(item) {
 
   const safeUrl = sanitizeCommandUrl(item.url);
   if (!safeUrl) {
-    if (hasPerform || hasValidChildren) {
+    if (hasPerform || hasValidChildren || hasGetChildren) {
       return sanitizePrefixFields({
         ...item,
         url: undefined,
@@ -446,14 +488,23 @@ function emptyQueryItems(scopedItems, scope, store, { isAdmin = false } = {}) {
 
   const recentItems = [];
   for (const recent of (store.recents || []).slice(0, MAX_RECENT_ITEMS)) {
-    const safeUrl = sanitizeCommandUrl(recent.url);
-    if (!safeUrl) {
-      continue;
+    let safeUrl = null;
+    if (recent.url != null) {
+      safeUrl = sanitizeCommandUrl(recent.url);
+      if (!safeUrl) {
+        continue;
+      }
     }
 
     const liveItem =
-      scopedById.get(recent.id) || scopedByUrl.get(normalizeUrl(safeUrl));
-    if (!liveItem || (liveItem.id && prioritizedIds.has(liveItem.id))) {
+      scopedById.get(recent.id) ||
+      (safeUrl ? scopedByUrl.get(normalizeUrl(safeUrl)) : null);
+    if (
+      !liveItem ||
+      (liveItem.id && prioritizedIds.has(liveItem.id)) ||
+      liveItem.group === "contextual" ||
+      liveItem.group === "composer"
+    ) {
       continue;
     }
 
@@ -739,6 +790,7 @@ function formatAsyncProviderItems(
       const match = scoreCommandItem(item, matchQuery);
       items.push({
         ...item,
+        _async: true,
         score:
           (match?.score || 100) +
           frecencyBonus(item.id, store.counts) +
@@ -751,6 +803,7 @@ function formatAsyncProviderItems(
     } else {
       items.push({
         ...item,
+        _async: true,
         labelSegments: [{ text: item.label || "", match: false }],
       });
     }
@@ -1058,6 +1111,79 @@ export function groupItems(
   });
 }
 
+export async function getSubMenuItems(
+  subMenu,
+  { query = "", context, owner, signal } = {}
+) {
+  if (!subMenu || typeof subMenu.getChildren !== "function") {
+    return [];
+  }
+
+  const effectiveContext = context || (owner ? buildContext(owner) : {});
+  const trimmed = query.trim();
+
+  let rawItems;
+  try {
+    rawItems = await Promise.resolve().then(() =>
+      subMenu.getChildren(query, effectiveContext, signal)
+    );
+  } catch {
+    return [];
+  }
+
+  if (signal?.aborted || !Array.isArray(rawItems)) {
+    return [];
+  }
+
+  const formatted = [];
+  for (const rawItem of rawItems) {
+    const item = sanitizeItem(rawItem);
+    if (!item) {
+      continue;
+    }
+
+    const baseItem = {
+      ...item,
+      group: item.group || "actions",
+      _submenuPick: true,
+    };
+
+    if (!trimmed) {
+      formatted.push({
+        ...baseItem,
+        labelSegments: [{ text: baseItem.label || "", match: false }],
+      });
+      continue;
+    }
+
+    const match = scoreCommandItem(baseItem, trimmed);
+    if (!match && !baseItem.matchAll && !baseItem.skipFilter) {
+      continue;
+    }
+
+    formatted.push({
+      ...baseItem,
+      score:
+        baseItem.score ??
+        (match ? match.score : 100) + (baseItem.prioritized ? 20 : 0),
+      matchTier: match ? effectiveMatchTier(baseItem, match.matchTier) : 1,
+      labelSegments: match
+        ? highlightSegments(baseItem.label, match.labelRanges)
+        : [{ text: baseItem.label || "", match: false }],
+    });
+  }
+
+  const shouldSort =
+    trimmed &&
+    formatted.length > 1 &&
+    !formatted.every((item) => item.preserveOrder);
+  if (shouldSort) {
+    formatted.sort((a, b) => (b.score || 0) - (a.score || 0));
+  }
+
+  return formatted;
+}
+
 export function recordSelection(item, keyValueStore, currentUser = null) {
   if (!item?.id || !keyValueStore) {
     return;
@@ -1075,18 +1201,30 @@ export function recordSelection(item, keyValueStore, currentUser = null) {
 
   let recents = store.recents || [];
   const safeUrl = sanitizeCommandUrl(item.url);
-  if (safeUrl && item.group !== "search") {
+  const isRecordableRecent =
+    !item._async &&
+    !item._submenuPick &&
+    item.group !== "search" &&
+    item.group !== "contextual" &&
+    item.group !== "composer" &&
+    (Boolean(safeUrl) || typeof item.perform === "function");
+
+  if (isRecordableRecent) {
     recents = [
       {
         id: item.id,
-        url: safeUrl,
+        ...(safeUrl ? { url: safeUrl } : {}),
         lastUsedAt: now,
       },
-      ...recents.filter(
-        (recent) =>
-          recent.id !== item.id &&
-          normalizeUrl(recent.url) !== normalizeUrl(safeUrl)
-      ),
+      ...recents.filter((recent) => {
+        if (recent.id === item.id) {
+          return false;
+        }
+        if (safeUrl && recent.url) {
+          return normalizeUrl(recent.url) !== normalizeUrl(safeUrl);
+        }
+        return true;
+      }),
     ].slice(0, MAX_RECENT_ITEMS);
   }
 
@@ -1100,13 +1238,26 @@ export function getRecentItems(keyValueStore, currentUser = null) {
   const store = readRecentsStore(keyValueStore, currentUser);
   return (store.recents || [])
     .map((recent) => {
-      const safeUrl = sanitizeCommandUrl(recent.url);
-      if (!safeUrl) {
+      if (recent.url != null) {
+        const safeUrl = sanitizeCommandUrl(recent.url);
+        if (!safeUrl) {
+          return null;
+        }
+        return {
+          ...recent,
+          url: safeUrl,
+          group: "recent",
+          modes: ["default"],
+        };
+      }
+
+      if (typeof recent.id !== "string" || !recent.id) {
         return null;
       }
+
       return {
-        ...recent,
-        url: safeUrl,
+        id: recent.id,
+        lastUsedAt: recent.lastUsedAt,
         group: "recent",
         modes: ["default"],
       };

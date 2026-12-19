@@ -11,11 +11,13 @@ import discourseDebounce from "discourse/lib/debounce";
 import discourseLater from "discourse/lib/later";
 import { emojiUnescape } from "discourse/lib/text";
 import { escapeExpression } from "discourse/lib/utilities";
+import { capabilities } from "discourse/services/capabilities";
 import {
   buildContext,
   executeItem,
   filterStaleAsyncItems,
   getAsyncItems,
+  getSubMenuItems,
   getSyncItems,
   groupItems,
   preloadProviders,
@@ -40,6 +42,11 @@ import { i18n } from "discourse-i18n";
 const ASYNC_DEBOUNCE_DELAY = 100;
 const ANON_ASYNC_DEBOUNCE_DELAY = 400;
 const ORDER_LOCK_DELAY = 200;
+const FOOTER_PREFIXES = [
+  { prefix: "> ", key: ">", labelKey: "command_center.footer.commands" },
+  { prefix: "# ", key: "#", labelKey: "command_center.footer.entities" },
+  { prefix: "@ ", key: "@", labelKey: "command_center.footer.users" },
+];
 const EMOJI_IMG_TAG_REGEX = /(<img\b[^>]*>)/g;
 const EMOJI_SHORTCODE_PREFIX_REGEX = /^:[^\s:]+(?::t\d)?:/;
 const EMOJI_EMOTICON_PREFIX_REGEX = /^:[^\s:]+/;
@@ -71,6 +78,16 @@ function prefixColorStyle(prefixColor) {
 
 function formatEmojiCode(value) {
   return `:${value}:`;
+}
+
+function hasSubmenu(item) {
+  return Boolean(
+    item?.children?.length || typeof item?.getChildren === "function"
+  );
+}
+
+function formatBadgeCount(count) {
+  return count > 99 ? "99+" : String(count);
 }
 
 function squareSwatchStyle(colors) {
@@ -318,6 +335,16 @@ const CommandCenterItemBody = <template>
     {{/if}}
   </span>
   <span class="command-center__item-meta">
+    {{#if @item.badgeCount}}
+      <span
+        class={{dConcatClass
+          "command-center__item-badge-count"
+          (if @item.badgeHighlight "--highlight")
+        }}
+      >
+        {{formatBadgeCount @item.badgeCount}}
+      </span>
+    {{/if}}
     {{#if @item.active}}
       {{dIcon "check" class="command-center__item-active"}}
     {{/if}}
@@ -328,7 +355,7 @@ const CommandCenterItemBody = <template>
         {{/each}}
       </span>
     {{/if}}
-    {{#if @item.children.length}}
+    {{#if (hasSubmenu @item)}}
       {{dIcon "chevron-right" class="command-center__item-arrow"}}
     {{/if}}
   </span>
@@ -345,6 +372,7 @@ export default class CommandCenter extends Component {
   @tracked subMenuStack = [];
   @tracked activeIndex = 0;
   @tracked asyncItems = [];
+  @tracked subMenuItems = [];
   @tracked isLoading = false;
 
   context;
@@ -384,11 +412,22 @@ export default class CommandCenter extends Component {
     return this.subMenuStack[this.subMenuStack.length - 1] || null;
   }
 
+  get hasKeyboard() {
+    return capabilities.hasKeyboard;
+  }
+
+  get showRootFooterHints() {
+    return !this.activeSubMenu && !this.scope;
+  }
+
   get placeholderText() {
     if (this.activeSubMenu) {
-      return i18n("command_center.placeholder_submenu", {
-        title: this.activeSubMenu.label,
-      });
+      return (
+        this.activeSubMenu.placeholder ||
+        i18n("command_center.placeholder_submenu", {
+          title: this.activeSubMenu.label,
+        })
+      );
     }
 
     if (this.scope) {
@@ -409,13 +448,17 @@ export default class CommandCenter extends Component {
   @cached
   get syncItems() {
     if (this.activeSubMenu) {
+      if (typeof this.activeSubMenu.getChildren === "function") {
+        return [];
+      }
+
       const trimmed = this.query.trim();
       const children = this.activeSubMenu.children || [];
 
       if (!trimmed) {
         return children.map((child) => ({
           ...child,
-          group: "actions",
+          group: child.group || "actions",
           labelSegments: [{ text: child.label || "", match: false }],
         }));
       }
@@ -428,7 +471,7 @@ export default class CommandCenter extends Component {
         }
         matched.push({
           ...child,
-          group: "actions",
+          group: child.group || "actions",
           score: match.score,
           labelSegments: highlightSegments(child.label, match.labelRanges),
         });
@@ -448,7 +491,9 @@ export default class CommandCenter extends Component {
   @cached
   get displayData() {
     const combined = this.activeSubMenu
-      ? this.syncItems
+      ? typeof this.activeSubMenu.getChildren === "function"
+        ? this.subMenuItems
+        : this.syncItems
       : [...this.syncItems, ...this.asyncItems];
 
     const groups = groupItems(combined, {
@@ -503,8 +548,24 @@ export default class CommandCenter extends Component {
 
   get emptyMessage() {
     const trimmed = this.query.trim();
-    if (trimmed) {
+    const searchTerm = this.activeSubMenu
+      ? trimmed
+      : trimmed.replace(/^[>#@]\s*/, "");
+
+    if (searchTerm) {
       return i18n("command_center.no_results", { query: trimmed });
+    }
+    if (!this.activeSubMenu && trimmed.startsWith(">")) {
+      return i18n("command_center.placeholder_commands");
+    }
+    if (!this.activeSubMenu && trimmed.startsWith("#")) {
+      return i18n("command_center.placeholder_entities");
+    }
+    if (!this.activeSubMenu && trimmed.startsWith("@")) {
+      return i18n("command_center.placeholder_users");
+    }
+    if (this.activeSubMenu?.placeholder) {
+      return this.activeSubMenu.placeholder;
     }
     return i18n("command_center.no_items");
   }
@@ -531,6 +592,18 @@ export default class CommandCenter extends Component {
   }
 
   @action
+  applyPrefix(prefix) {
+    this.#cancelAsyncSearch();
+    this.#asyncItemsByProvider.clear();
+    this.asyncItems = [];
+    this.query = prefix;
+    this.activeIndex = 0;
+    this.#selectedItemId = null;
+    this.#resetOrderLock();
+    this.#focusInput();
+  }
+
+  @action
   onInput(event) {
     this.query = event.target.value;
     this.activeIndex = 0;
@@ -540,7 +613,12 @@ export default class CommandCenter extends Component {
     if (this.activeSubMenu) {
       this.#asyncItemsByProvider.clear();
       this.asyncItems = [];
-      this.#announceResults();
+      if (typeof this.activeSubMenu.getChildren === "function") {
+        this.subMenuItems = [];
+        this.#scheduleSubMenuSearch();
+      } else {
+        this.#announceResults();
+      }
       return;
     }
 
@@ -615,6 +693,28 @@ export default class CommandCenter extends Component {
       return;
     }
 
+    if (
+      event.key === "ArrowRight" &&
+      this.query === "" &&
+      hasSubmenu(this.activeItem)
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.onSelectItem(this.activeItem, event);
+      return;
+    }
+
+    if (
+      event.key === "ArrowLeft" &&
+      this.query === "" &&
+      this.subMenuStack.length > 0
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.popSubMenu();
+      return;
+    }
+
     if (event.key === "Backspace" && this.query === "") {
       if (this.subMenuStack.length > 0) {
         event.preventDefault();
@@ -643,19 +743,27 @@ export default class CommandCenter extends Component {
       return;
     }
 
-    if (item.children?.length) {
+    if (hasSubmenu(item)) {
       event?.preventDefault?.();
       this.#cancelAsyncSearch();
       this.#asyncItemsByProvider.clear();
-      this.#resetOrderLock();
-      this.subMenuStack = [
-        ...this.subMenuStack,
-        { id: item.id, label: item.label, children: item.children },
-      ];
-      this.query = "";
       this.asyncItems = [];
+      this.subMenuItems = [];
+      this.#resetOrderLock();
+      const nextSubMenu = {
+        id: item.id,
+        label: item.label,
+        children: item.children || null,
+        getChildren: item.getChildren || null,
+        placeholder: item.submenuPlaceholder || null,
+      };
+      this.subMenuStack = [...this.subMenuStack, nextSubMenu];
+      this.query = "";
       this.activeIndex = 0;
       this.#selectedItemId = null;
+      if (typeof nextSubMenu.getChildren === "function") {
+        this.#runSubMenuSearch();
+      }
       this.#focusInput();
       return;
     }
@@ -790,11 +898,14 @@ export default class CommandCenter extends Component {
     this.query = "";
     this.#asyncItemsByProvider.clear();
     this.asyncItems = [];
+    this.subMenuItems = [];
     this.activeIndex = 0;
     this.#selectedItemId = null;
     this.#resetOrderLock();
 
-    if (this.scope === "admin" && !this.activeSubMenu) {
+    if (typeof this.activeSubMenu?.getChildren === "function") {
+      this.#runSubMenuSearch();
+    } else if (this.scope === "admin" && !this.activeSubMenu) {
       this.#runAsyncSearch();
     }
 
@@ -806,12 +917,15 @@ export default class CommandCenter extends Component {
     this.query = "";
     this.#asyncItemsByProvider.clear();
     this.asyncItems = [];
+    this.subMenuItems = [];
     this.activeIndex = 0;
     this.#selectedItemId = null;
     this.#cancelAsyncSearch();
     this.#resetOrderLock();
 
-    if (this.scope === "admin" && !this.activeSubMenu) {
+    if (typeof this.activeSubMenu?.getChildren === "function") {
+      this.#runSubMenuSearch();
+    } else if (this.scope === "admin" && !this.activeSubMenu) {
       this.#runAsyncSearch();
     }
 
@@ -951,6 +1065,52 @@ export default class CommandCenter extends Component {
       if (this.#searchAbortController === controller) {
         this.isLoading = false;
       }
+      this.#announceResults();
+    } finally {
+      if (this.#searchAbortController === controller) {
+        this.isLoading = false;
+      }
+    }
+  }
+
+  #scheduleSubMenuSearch() {
+    this.#cancelAsyncSearch();
+    this.isLoading = true;
+    this.#searchTimer = discourseDebounce(
+      this,
+      this.#runSubMenuSearch,
+      ASYNC_DEBOUNCE_DELAY
+    );
+  }
+
+  async #runSubMenuSearch() {
+    const subMenu = this.activeSubMenu;
+    if (this.isDestroying || typeof subMenu?.getChildren !== "function") {
+      return;
+    }
+
+    this.#searchAbortController?.abort();
+    const controller = new AbortController();
+    this.#searchAbortController = controller;
+    this.isLoading = true;
+
+    try {
+      const items = await getSubMenuItems(subMenu, {
+        query: this.query,
+        context: this.context,
+        signal: controller.signal,
+      });
+
+      if (
+        controller.signal.aborted ||
+        this.isDestroying ||
+        this.activeSubMenu !== subMenu
+      ) {
+        return;
+      }
+
+      this.subMenuItems = items;
+      this.#preserveSelection();
       this.#announceResults();
     } finally {
       if (this.#searchAbortController === controller) {
@@ -1258,6 +1418,50 @@ export default class CommandCenter extends Component {
           <p class="command-center__empty">{{this.emptyMessage}}</p>
         {{/if}}
       </div>
+
+      {{#if (or this.showRootFooterHints this.hasKeyboard)}}
+        <div class="command-center__footer">
+          {{#if this.showRootFooterHints}}
+            <div class="command-center__footer-prefixes">
+              {{#each FOOTER_PREFIXES as |hint|}}
+                <DButton
+                  class="btn-transparent command-center__footer-prefix"
+                  @action={{fn this.applyPrefix hint.prefix}}
+                >
+                  <DShortcut @always={{true}} @keys={{hint.key}} />
+                  <span>{{i18n hint.labelKey}}</span>
+                </DButton>
+              {{/each}}
+            </div>
+          {{/if}}
+
+          {{#if this.hasKeyboard}}
+            <div class="command-center__footer-keys">
+              <span class="command-center__footer-hint">
+                <span class="command-center__footer-keypair">
+                  <DShortcut @keys="up" />
+                  <DShortcut @keys="down" />
+                </span>
+                <span>{{i18n "command_center.footer.navigate"}}</span>
+              </span>
+              <span class="command-center__footer-hint">
+                <DShortcut @keys="enter" />
+                <span>{{i18n "command_center.footer.select"}}</span>
+              </span>
+              <span class="command-center__footer-hint">
+                <DShortcut @keys="esc" />
+                <span>{{i18n
+                    (if
+                      this.activeSubMenu
+                      "command_center.footer.back"
+                      "command_center.footer.close"
+                    )
+                  }}</span>
+              </span>
+            </div>
+          {{/if}}
+        </div>
+      {{/if}}
 
       {{#if this.showAnonCta}}
         <div class="command-center__anon-cta">

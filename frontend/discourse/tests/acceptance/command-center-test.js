@@ -42,6 +42,13 @@ acceptance("Command Center - Disabled", function (needs) {
         "Open command center",
         "command center is hidden from keyboard help modal"
       );
+    await triggerKeyEvent(".keyboard-shortcuts-modal", "keydown", "Escape");
+
+    await visit("/admin");
+    await triggerKeyEvent(document, "keydown", "/", metaModifier);
+    assert
+      .dom(".admin-search-modal")
+      .exists("falls back to legacy Admin Search modal on mod+/ when disabled");
   });
 });
 
@@ -141,7 +148,10 @@ acceptance("Command Center - Enabled", function (needs) {
       .doesNotExist("does not render mode chips bar");
     assert
       .dom(".command-center__footer")
-      .doesNotExist("does not render footer hints bar");
+      .exists("renders footer hints bar at root");
+    assert
+      .dom(".command-center__footer-prefixes")
+      .exists("renders quick prefix buttons in footer");
 
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
     assert
@@ -418,7 +428,7 @@ acceptance("Command Center - Enabled", function (needs) {
       );
   });
 
-  test("opens admin-scoped Command Center from sidebar search while preserving Cmd+/ admin search", async function (assert) {
+  test("opens admin-scoped Command Center from sidebar search and mod+/", async function (assert) {
     await visit("/admin");
     assert
       .dom(".sidebar-search__input")
@@ -451,13 +461,18 @@ acceptance("Command Center - Enabled", function (needs) {
 
     await triggerKeyEvent(document, "keydown", "/", metaModifier);
     assert
-      .dom(".admin-search-modal")
-      .exists("keeps mod+/ opening the existing admin search modal");
-    assert
       .dom(".command-center-modal")
-      .doesNotExist("does not open Command Center via mod+/");
+      .exists(
+        "opens Command Center instead of legacy Admin Search modal via mod+/"
+      );
+    assert
+      .dom(".admin-search-modal")
+      .doesNotExist("does not open legacy Admin Search modal on mod+/");
+    assert
+      .dom(".command-center__scope-label")
+      .hasText("Admin", "pre-scopes mod+/ Command Center to Admin");
 
-    await triggerKeyEvent(".admin-search-modal", "keydown", "Escape");
+    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
     await triggerKeyEvent(document, "keydown", "K", metaModifier);
     await fillIn(".command-center__input", "security");
 
@@ -545,6 +560,45 @@ acceptance("Command Center - Enabled", function (needs) {
         /\| --- \|/,
         "inserts Markdown table into composer editor via popup option"
       );
+  });
+
+  test("renders g* shortcut hints, footer prefix triggers, and topic submenus", async function (assert) {
+    await visit("/latest");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    assert
+      .dom('[data-command-id="nav:latest"] .command-center__item-shortcut')
+      .exists("shows g l shortcut hint on Latest navigation item");
+
+    await click(".command-center__footer-prefix");
+    assert
+      .dom(".command-center__input")
+      .hasValue("> ", "applies > prefix when clicking footer prefix hint");
+    assert
+      .dom('[data-command-id="action:toggle-sidebar"]')
+      .exists("shows command actions in > prefix filter");
+
+    await triggerKeyEvent(".command-center__input", "keydown", "Escape");
+
+    await visit("/t/internationalization-localization/280");
+    await triggerKeyEvent(document, "keydown", "K", metaModifier);
+
+    assert
+      .dom('[data-command-id="topic:move-to-category"]')
+      .exists("shows Move topic to category submenu action on topic page");
+    assert
+      .dom('[data-command-id="topic:jump-to-post"]')
+      .exists("shows Jump to post submenu action on topic page");
+
+    await click('[data-command-id="topic:jump-to-post"]');
+    assert
+      .dom(".command-center__scope-back")
+      .exists("enters Jump to post submenu");
+
+    await fillIn(".command-center__input", "5");
+    assert
+      .dom('[data-command-id="topic:jump-post:5"]')
+      .exists("offers parameterized jump to post #5");
   });
 });
 
