@@ -294,6 +294,7 @@ RSpec.describe "Admin AI agent configuration" do
   it "can navigate the AI plugin with breadcrumbs" do
     visit "/admin/plugins/discourse-ai/ai-agents"
     expect(page).to have_css(".d-breadcrumbs")
+    expect(page).to have_css(".admin-feature-item .admin-feature-item__tab.active")
     # The tab's own page: the trail ends with its feature.
     expect(page).to have_css(".d-breadcrumbs__item", count: 3)
     find(
