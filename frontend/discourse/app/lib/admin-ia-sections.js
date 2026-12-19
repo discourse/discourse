@@ -586,8 +586,10 @@ export const ADMIN_IA_NAV_SECTIONS = [
         id: "problem-checks",
         icon: "heart-pulse",
         routes: ["adminProblemChecks"],
+        moderator: true,
       },
     ],
+    moderator: true,
   },
 ];
 

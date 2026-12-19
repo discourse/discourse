@@ -190,6 +190,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
         ["members", "groups"],
         ["analytics", "reports"],
         ["analytics", "insights"],
+        ["advanced", "problem-checks"],
       ],
       "shortcuts open the feature's home; pinned ones aren't repeated"
     );

@@ -986,12 +986,14 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "problems",
             href: "/admin/problem-checks",
+            moderator: true,
           },
           {
             id: "checks",
             route: "adminProblemChecks",
           },
         ],
+        moderator: true,
       },
     ],
   },

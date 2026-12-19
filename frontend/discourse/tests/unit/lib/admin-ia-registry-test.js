@@ -232,6 +232,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       ["analytics", "dashboard"],
       ["analytics", "reports"],
       ["analytics", "insights"],
+      ["advanced", "problem-checks"],
     ]);
     assert.true(
       findAdminIaSection("moderation").items.some(
@@ -269,6 +270,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
         "updates",
         "dashboard",
         "reports",
+        "problem-checks",
       ]
     );
     assert.true(

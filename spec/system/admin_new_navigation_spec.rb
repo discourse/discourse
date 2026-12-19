@@ -229,5 +229,16 @@ describe "Admin new navigation" do
       expect(page).to have_css(".admin-feature-tab__page-embed .users-list.active")
       expect(page).to have_no_css(section_link("appearance"))
     end
+
+    it "sees what needs attention on Problem checks, without dismissing" do
+      ProblemCheck.stubs(:realtime).returns(stub(run_all: nil))
+      Fabricate(:admin_notice, identifier: "host_names", priority: "low")
+
+      visit "/admin/features/advanced/problem-checks/problems"
+
+      expect(page).to have_css("[data-test-site-advice-problem]", text: "localhost hostname")
+      expect(page).to have_no_css("[data-test-site-advice-ignore]")
+      expect(page).to have_no_css(".admin-feature-item__tab[data-tab-id='checks']")
+    end
   end
 end
