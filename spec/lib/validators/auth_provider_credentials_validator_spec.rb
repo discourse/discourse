@@ -36,6 +36,7 @@ RSpec.describe AuthProviderCredentialsValidator do
       end
 
       describe "when value is true" do
+        # parity: login.social.needs-credentials
         it "is not valid" do
           expect(validator.valid_value?("t")).to eq(false)
 
@@ -55,6 +56,7 @@ RSpec.describe AuthProviderCredentialsValidator do
         SiteSetting.twitter_consumer_secret = ""
       end
 
+      # parity: login.social.needs-credentials.names-missing
       it "is not valid, and should only name the missing credential" do
         expect(validator.valid_value?("t")).to eq(false)
 
