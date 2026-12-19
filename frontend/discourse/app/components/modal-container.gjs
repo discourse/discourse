@@ -1,5 +1,4 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import { cancel } from "@ember/runloop";
@@ -7,14 +6,17 @@ import { service } from "@ember/service";
 import discourseLater from "discourse/lib/later";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DModal from "discourse/ui-kit/d-modal";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import { i18n } from "discourse-i18n";
 
 // Most modals load faster than this, so they open without a loading state first.
 const LOADING_DELAY_MS = 150;
 
 class ModalLoading extends Component {
-  @tracked visible = false;
-
-  timer = discourseLater(() => (this.visible = true), LOADING_DELAY_MS);
+  timer = discourseLater(
+    () => (this.args.activeModal.placeholderShown = true),
+    LOADING_DELAY_MS
+  );
 
   willDestroy() {
     super.willDestroy(...arguments);
@@ -22,7 +24,14 @@ class ModalLoading extends Component {
   }
 
   <template>
-    {{#if this.visible}}
+    {{#if @activeModal.loadError}}
+      <DModal
+        class="d-modal--load-error"
+        @closeModal={{@closeModal}}
+        @flash={{i18n "generic_error"}}
+        @flashType="error"
+      />
+    {{else if @activeModal.placeholderShown}}
       <DModal class="d-modal--loading" @closeModal={{@closeModal}}>
         <DConditionalLoadingSpinner @condition={{true}} />
       </DModal>
@@ -40,7 +49,10 @@ export default class ModalContainer extends Component {
 
   <template>
     <div
-      class="modal-container"
+      class={{dConcatClass
+        "modal-container"
+        (if this.modal.activeModal.placeholderShown "--replaces-placeholder")
+      }}
       {{didInsert this.modal.setContainerElement}}
     ></div>
 
@@ -53,7 +65,10 @@ export default class ModalContainer extends Component {
             @model={{activeModal.opts.model}}
           />
         {{else}}
-          <ModalLoading @closeModal={{this.closeModal}} />
+          <ModalLoading
+            @activeModal={{activeModal}}
+            @closeModal={{this.closeModal}}
+          />
         {{/if}}
       {{/each}}
     {{/if}}
