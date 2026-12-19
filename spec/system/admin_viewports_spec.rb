@@ -76,4 +76,26 @@ RSpec.describe "Admin viewports with everything on" do
       expected(overflowing: %w[/admin /admin/site_settings/category/all_results]),
     )
   end
+
+  context "as a moderator" do
+    fab!(:moderator)
+
+    let(:pages) do
+      {
+        "/admin" => ".db-section.--traffic",
+        "/admin/users/list/active" => ".admin-users-list .users-list",
+        "/admin/reports" => ".admin-reports-list",
+      }
+    end
+
+    before { sign_in(moderator) }
+
+    # Unlike the admin dashboard, the moderator one does not overflow.
+    # parity: everything-on.viewport.moderator
+    it "renders the staff pages at all three sizes without overflow" do
+      [[1280, 832], [390, 844], [744, 1133]].each do |width, height|
+        expect(results_at(width, height)).to eq(expected(overflowing: []))
+      end
+    end
+  end
 end
