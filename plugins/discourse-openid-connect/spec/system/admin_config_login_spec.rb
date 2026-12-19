@@ -17,7 +17,9 @@ describe "Admin Config Login and Authentication OIDC tab" do
     admin_login_page.click_tab("oidc")
     expect(admin_login_page).to have_setting("openid_connect_discovery_document")
     # A simple form of the common settings; the rest are in All settings.
-    expect(page).to have_no_css(".row.setting[data-setting='openid_connect_verbose_logging']")
+    expect(page).to have_no_css(
+      PageObjects::Pages::AdminSiteSettings.new.setting_selector("openid_connect_verbose_logging"),
+    )
   end
 
   it "finds the tab via admin search" do
