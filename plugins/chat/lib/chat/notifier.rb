@@ -33,6 +33,25 @@ module Chat
         (membership.last_read_message_id || 0) >= chat_message_id
       end
 
+      def push_notification_visible?(user, chat_message_id)
+        message = Chat::Message.find_by(id: chat_message_id)
+        message.present? && user.guardian.can_see_chat_message?(message) &&
+          user.guardian.can_see_chat_message_thread?(message)
+      end
+
+      def push_notification_unread?(user, chat_message_id)
+        message = Chat::Message.find_by(id: chat_message_id)
+        return false if message.nil?
+
+        membership =
+          if message.thread_reply?
+            message.thread.membership_for(user)
+          else
+            message.chat_channel&.membership_for(user)
+          end
+        membership.present? && !user_has_seen_message?(membership, message.id)
+      end
+
       def push_notification_tag(type, chat_channel_id)
         "#{Discourse.current_hostname}-chat-#{type}-#{chat_channel_id}"
       end

@@ -1,0 +1,82 @@
+# frozen_string_literal: true
+
+RSpec.describe Jobs::DeliverPushNotification do
+  fab!(:user)
+  fab!(:channel) { Fabricate(:category_channel, threading_enabled: true) }
+  fab!(:message) { Fabricate(:chat_message, chat_channel: channel) }
+  fab!(:membership) { Fabricate(:user_chat_channel_membership, user: user, chat_channel: channel) }
+
+  before do
+    SiteSetting.chat_enabled = true
+    SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:everyone]
+    Fabricate(:bound_push_subscription, user:)
+    user.update!(last_seen_at: Time.zone.now)
+  end
+
+  def schedule_push(chat_message)
+    PostAlerter.push_notification(
+      user,
+      {
+        notification_type: Notification.types[:chat_message],
+        chat_message_id: chat_message.id,
+        post_url: chat_message.url,
+        excerpt: chat_message.message,
+      },
+    )
+    user.update!(last_seen_at: 1.hour.ago)
+    described_class.jobs.last["args"].first.symbolize_keys
+  end
+
+  it "only sends messages that are still unread" do
+    unread_args = schedule_push(message)
+    PushNotificationPusher.expects(:push).once
+    described_class.new.execute(unread_args)
+
+    membership.mark_read!(message.id)
+    described_class.new.execute(unread_args)
+  end
+
+  it "sends a push about a message that was already read, like a mention added in an edit" do
+    membership.mark_read!(message.id)
+    args = schedule_push(message)
+
+    PushNotificationPusher.expects(:push).once
+    described_class.new.execute(args)
+  end
+
+  it "uses the thread's read state for replies" do
+    thread = Fabricate(:chat_thread, channel:)
+    reply = Fabricate(:chat_message, chat_channel: channel, thread:)
+    thread_membership = thread.add(user)
+    args = schedule_push(reply)
+
+    PushNotificationPusher.expects(:push).once
+    membership.mark_read!(reply.id)
+    described_class.new.execute(args)
+
+    thread_membership.mark_read!(reply.id)
+    described_class.new.execute(args)
+  end
+
+  it "drops replies in a thread the user hasn't joined if they stay active, as reading isn't tracked" do
+    thread = Fabricate(:chat_thread, channel:)
+    reply = Fabricate(:chat_message, chat_channel: channel, thread:)
+    args = schedule_push(reply)
+    user.update!(last_seen_at: Time.zone.now)
+
+    PushNotificationPusher.expects(:push).never
+    described_class.new.execute(args)
+  end
+
+  it "skips messages that were deleted or are no longer visible" do
+    args = schedule_push(message)
+    PushNotificationPusher.expects(:push).never
+
+    message.trash!
+    described_class.new.execute(args)
+
+    message.recover!
+    channel.update!(chatable: Fabricate(:private_category, group: Fabricate(:group)))
+    described_class.new.execute(args)
+  end
+end

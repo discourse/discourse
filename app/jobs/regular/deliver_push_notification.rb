@@ -29,6 +29,11 @@ module Jobs
         return
       end
 
+      return if user.suspended? || user.do_not_disturb?
+
+      content = PushNotificationContent.new(user, payload)
+      return if !content.visible? || (args[:skip_if_read] && !content.unread?)
+
       if SiteSetting.content_localization_enabled
         post = Post.includes(:localizations).find_by(id: payload[:post_id]) if payload[:post_id]
         topic = post&.topic || (Topic.find_by(id: payload[:topic_id]) if payload[:topic_id])
