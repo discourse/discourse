@@ -615,7 +615,10 @@ export default <template>
                     (if
                       (not
                         (or
-                          user.admin user.moderator user.second_factor_enabled
+                          user.admin
+                          user.moderator
+                          user.second_factor_enabled
+                          (and @controller.showSuspendedIcon user.suspended)
                         )
                       )
                       "--empty"
@@ -634,6 +637,19 @@ export default <template>
                     {{/if}}
                     {{#if user.second_factor_enabled}}
                       {{dIcon "lock" title="admin.user.second_factor_enabled"}}
+                    {{/if}}
+                    {{#if (and @controller.showSuspendedIcon user.suspended)}}
+                      {{dIcon
+                        "ban"
+                        class="admin-users-list__suspended"
+                        translatedTitle=(if
+                          user.suspendedForever
+                          (i18n "user.suspended_permanently")
+                          (i18n
+                            "user.suspended_notice" date=user.suspendedTillDate
+                          )
+                        )
+                      }}
                     {{/if}}
                   </span>
                   <PluginOutlet
