@@ -215,6 +215,8 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
       "/admin/whats-new?scrollTo=enable_new_editor":
         "/admin/features/site/updates/what-s-new?scrollTo=enable_new_editor",
       "/admin/problem-checks": "/admin/features/advanced/problem-checks/checks",
+      "/admin/config/login-and-authentication/discourse-id":
+        "/admin/features/login-and-authentication/discourse-id/settings",
       "/admin/logs/search_logs?period=weekly&searchType=header":
         "/admin/features/moderation/logs-and-screening/search-logs?period=weekly&searchType=header",
       "/admin/config/upcoming-changes?changeNamesFilter=enable_new_editor":

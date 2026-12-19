@@ -134,6 +134,8 @@ RSpec.describe "Old admin URLs" do
           "/admin/logs/search_logs?period=weekly&searchType=header" =>
             "/admin/features/moderation/logs-and-screening/search-logs?period=weekly&searchType=header",
           "/admin/problem-checks" => "/admin/features/advanced/problem-checks/checks",
+          "/admin/config/login-and-authentication/discourse-id" =>
+            "/admin/features/login-and-authentication/discourse-id/settings",
           "/admin/customize/colors" => "/admin/features/appearance/branding/color-palettes",
           "/admin/users" => "/admin/features/members/users/all-users",
           "/admin/users/list/active" => "/admin/features/members/users/all-users",
@@ -299,6 +301,7 @@ RSpec.describe "Old admin URLs" do
         /admin/customize/robots
         /admin/whats-new
         /admin/problem-checks
+        /admin/config/login-and-authentication/discourse-id
         /admin/config/upcoming-changes
         /admin/logs/search_logs
       ].each do |path|

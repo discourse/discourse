@@ -119,6 +119,7 @@ module AdminRedirects
     "branding/color-palettes" => [],
     "composer/form-templates" => [],
     "discussion/categories" => %w[type],
+    "discourse-id/settings" => [],
     "email-logs/bounced" => [],
     "email-logs/received" => [],
     "email-logs/rejected" => [],
