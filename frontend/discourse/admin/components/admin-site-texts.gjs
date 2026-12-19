@@ -3,12 +3,12 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { trackedArray } from "@ember/reactive/collections";
 import { service } from "@ember/service";
+import AdminPageBreadcrumbs from "discourse/admin/components/admin-page-breadcrumbs";
 import ReseedModal from "discourse/admin/components/modal/reseed";
 import SiteTextSummary from "discourse/admin/components/site-text-summary";
 import SiteTextThemeSelector from "discourse/admin/components/site-text-theme-selector";
 import discourseDebounce from "discourse/lib/debounce";
 import ComboBox from "discourse/select-kit/components/combo-box";
-import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
@@ -244,8 +244,7 @@ export default class AdminSiteTexts extends Component {
       @titleLabel={{i18n "admin.config.site_texts.title"}}
     >
       <:breadcrumbs>
-        <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-        <DBreadcrumbsItem
+        <AdminPageBreadcrumbs
           @label={{i18n "admin.config.site_texts.title"}}
           @path="/admin/customize/site_texts"
         />

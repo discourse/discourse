@@ -3,6 +3,7 @@ import { test } from "qunit";
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 function breadcrumbLabels() {
   return [...document.querySelectorAll(".d-breadcrumbs__item")].map((item) =>
@@ -10,8 +11,15 @@ function breadcrumbLabels() {
   );
 }
 
+function colorPalettes(server, helper) {
+  server.get("/admin/config/colors", () =>
+    helper.response({ palettes: [], extras: {} })
+  );
+}
+
 function featureData(needs) {
   needs.pretender((server, helper) => {
+    colorPalettes(server, helper);
     server.get("/admin/features/registry.json", () =>
       helper.response({
         adminFeatures: { features: [], tabs: [], redirects: [] },
@@ -34,6 +42,7 @@ acceptance("Admin - features, new navigation off", function (needs) {
   needs.user({ admin: true });
   needs.hooks.beforeEach(() => (permalinkPaths.length = 0));
   needs.pretender((server, helper) => {
+    colorPalettes(server, helper);
     server.get("/permalink-check.json", (request) => {
       permalinkPaths.push(request.queryParams.path);
 
@@ -50,6 +59,15 @@ acceptance("Admin - features, new navigation off", function (needs) {
         html: "<div class='page-not-found'>not found</div>",
       });
     });
+  });
+
+  test("today's pages keep their own breadcrumbs", async function (assert) {
+    await visit("/admin/config/colors");
+
+    assert.deepEqual(breadcrumbLabels(), [
+      "Admin",
+      i18n("admin.config.color_palettes.title"),
+    ]);
   });
 
   test("a feature page URL is handled like any unknown admin URL", async function (assert) {
@@ -179,6 +197,17 @@ acceptance("Admin - features, new navigation on", function (needs) {
     await visit("/admin/features");
 
     assert.deepEqual(breadcrumbLabels(), ["Admin", "All features"]);
+  });
+
+  test("today's page a feature tab opens leads with the feature's trail", async function (assert) {
+    await visit("/admin/config/colors");
+
+    assert.deepEqual(breadcrumbLabels(), [
+      "Admin",
+      "Appearance",
+      "Branding",
+      i18n("admin.config.color_palettes.title"),
+    ]);
   });
 
   test("core tabs open loaded routes", async function (assert) {
