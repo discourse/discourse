@@ -127,6 +127,29 @@ module("Integration | Component | Dashboard | System", function (hooks) {
       .hasText(i18n("admin.dashboard.whats_new_in_discourse"));
   });
 
+  test("links to Updates for the version while the new navigation is on", async function (assert) {
+    this.siteSettings.admin_new_navigation = true;
+    const data = {
+      version: {
+        installed_version: "3.6.0",
+        latest_version: "3.7.0",
+        missing_versions_count: 1,
+        updated_at: "2026-12-18T10:00:00Z",
+      },
+      discourse_updated_at: "2026-12-01T10:00:00Z",
+    };
+
+    await render(<template><DashboardSystem @data={{data}} /></template>);
+
+    assert
+      .dom(".db-system__block.--version .db-system__link")
+      .hasText(i18n("admin.dashboard.sections.system.version_in_updates"))
+      .hasAttribute("href", /^\/admin\/features\/[^/]+\/updates$/);
+    assert.dom(".db-system__value").doesNotExist("no version shown");
+    assert.dom(".db-system__footer.--warning").doesNotExist("no update state");
+    assert.dom(".db-system__block.--status").doesNotExist("no last update");
+  });
+
   // parity: extension-points.outlet.admin-upgrade-header
   test("passes the version check to the admin-upgrade-header outlet", async function (assert) {
     withPluginApi((api) =>

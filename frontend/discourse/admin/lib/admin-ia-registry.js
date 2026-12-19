@@ -150,6 +150,14 @@ export function visibleAdminIaSections(user) {
     .filter((section) => section.items.length);
 }
 
+// The page of a feature (not a shortcut to it) the user can see, or null.
+export function adminIaFeaturePath(itemId, user) {
+  const section = visibleAdminIaSections(user).find((s) =>
+    s.items.some((item) => item.id === itemId && !item.shortcut)
+  );
+  return section ? `/admin/features/${section.id}/${itemId}` : null;
+}
+
 // The sections All features lists: moderators reach their features through
 // Moderation only, so admins can point at one place.
 export function listedAdminIaSections(user) {
