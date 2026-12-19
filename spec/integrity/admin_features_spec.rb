@@ -46,11 +46,16 @@ RSpec.describe "Bundled plugins' admin features" do
 
   # A setting without `admin_tab` shows only in All settings' "No other home".
   it "gives every visible setting in a settings file a tab" do
+    # Left out of the navigation on purpose; their settings stay in All settings.
+    left_out = %w[discourse-cakeday discourse-narrative-bot]
+
     homeless =
       [
         Rails.root.join("config/site_settings.yml"),
         *Dir[Rails.root.join("plugins/*/config/settings.yml")],
       ].flat_map do |file|
+        next [] if left_out.include?(File.basename(File.dirname(file, 2)))
+
         YAML
           .safe_load_file(file, aliases: true)
           .values
