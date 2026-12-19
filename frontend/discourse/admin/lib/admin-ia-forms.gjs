@@ -290,12 +290,61 @@ const ADMIN_IA_FORMS = {
   "rss-polling/settings": simpleForm(),
   "security/captcha": simpleForm(),
   "sentiment-analysis/settings": simpleForm(),
-  "single-sign-on/lti": simpleForm(),
-  "single-sign-on/oauth2": simpleForm(),
-  "single-sign-on/openid-connect": simpleForm(),
-  "social-login/amazon": simpleForm(),
-  "social-login/apple": simpleForm(),
-  "social-login/microsoft": simpleForm(),
+  "single-sign-on/lti": simpleForm(
+    group("provider", [
+      "lti_authorization_endpoint",
+      "lti_platform_issuer_id",
+      "lti_platform_public_key",
+      "lti_client_ids",
+    ]),
+    group("accounts", ["lti_email_verified"])
+  ),
+  "single-sign-on/oauth2": simpleForm(
+    group("credentials", ["oauth2_client_id", "oauth2_client_secret"]),
+    group("provider", [
+      "oauth2_authorize_url",
+      "oauth2_token_url",
+      "oauth2_user_json_url",
+      "oauth2_scope",
+    ]),
+    group("login_button", ["oauth2_button_title"])
+  ),
+  "single-sign-on/openid-connect": simpleForm(
+    group("provider", [
+      "openid_connect_discovery_document",
+      "openid_connect_authorize_scope",
+    ]),
+    group("credentials", [
+      "openid_connect_client_id",
+      "openid_connect_client_secret",
+    ])
+  ),
+  "social-login/amazon": simpleForm(
+    group("credentials", [
+      "login_with_amazon_client_id",
+      "login_with_amazon_client_secret",
+      "login_with_amazon_scope",
+    ]),
+    group("accounts", [
+      "login_with_amazon_overrides_email",
+      "login_with_amazon_user_can_connect",
+      "login_with_amazon_user_can_revoke",
+    ])
+  ),
+  "social-login/apple": credentials(
+    "apple_client_id",
+    "apple_team_id",
+    "apple_key_id",
+    "apple_pem"
+  ),
+  "social-login/microsoft": simpleForm(
+    group("credentials", [
+      "microsoft_auth_client_id",
+      "microsoft_auth_client_secret",
+      "microsoft_auth_tenant_id",
+    ]),
+    group("accounts", ["microsoft_auth_email_verified"])
+  ),
   "solved/settings": simpleForm(),
   "subscriptions/settings": simpleForm(),
   "topic-voting/settings": simpleForm(),

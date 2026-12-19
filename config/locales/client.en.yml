@@ -8018,6 +8018,7 @@ en:
             interface: "Interface"
             links: "Links"
             logging: "Logging"
+            login_button: "Login button"
             member_languages: "Members' languages"
             mentions_and_edits: "Mentions and edits"
             mobile_footer: "Mobile footer"
