@@ -38,10 +38,14 @@ module AdminRedirects
 
   # The URL an old admin path (and its query string) now opens, if any.
   def self.target_for(path, query_string = nil)
-    path = normalize(path)
-    entry, params = exact[path], {}
-    entry, params = match_pattern(path.split("/")) if !entry
+    entry, params = entry_for(path)
     build(entry, params, query_string) if entry
+  end
+
+  def self.entry_for(path)
+    path = normalize(path)
+    return exact[path], {} if exact[path]
+    match_pattern(path.split("/"))
   end
 
   def self.normalize(path)
@@ -100,5 +104,61 @@ module AdminRedirects
 
   def self.substitute(value, params)
     params.reduce(value) { |result, (name, actual)| result.gsub(":#{name}", actual) }
+  end
+
+  # The new page an old URL now opens, only while that page is the old page's
+  # home: a feature tab that lists its settings in place. Other feature tabs
+  # open today's page, which a redirect would bounce straight back to; detail
+  # pages under tabs are not served yet, and no tab reads the query a target
+  # adds (`?type=`, `?list=`) yet.
+  def self.page_target_for(path, query_string = nil)
+    entry, params = entry_for(path)
+    return if !entry || entry["to"].include?("?")
+    target = build(entry, params, query_string)
+    target if renders_in_place?(target.split("?", 2).first)
+  end
+
+  def self.renders_in_place?(path)
+    item_id, tab_id = path.match(%r{\A/admin/features/[^/]+/([^/]+)/([^/]+)\z})&.captures
+    return false if !tab_id
+    key = "#{item_id}/#{tab_id}"
+    SiteSetting.admin_tab_settings.key?(key) && !settings_page_tabs.include?(key)
+  end
+
+  # Plugin tabs whose own page edits their settings, so they open it instead.
+  def self.settings_page_tabs
+    Discourse
+      .plugins_sorted_by_name(enabled_only: false)
+      .flat_map do |plugin|
+        features = plugin.admin_features
+        tabs =
+          (features[:tabs] || []).map { [_1[:item], _1[:tab]] } +
+            (features[:features] || []).flat_map do |feature|
+              (feature[:tabs] || []).map { [feature.dig(:item, :id), _1] }
+            end
+        tabs.filter_map { |item_id, tab| "#{item_id}/#{tab[:id]}" if tab&.dig(:settings_page) }
+      end
+  end
+
+  # Routes: with the new admin navigation on for them, admins loading an old
+  # URL's page get a permanent redirect to its new home before the app boots.
+  # JSON and XHR requests are left alone, and so is everyone else: moderators
+  # are not served every old page the map lists.
+  class Constraint
+    def matches?(request)
+      (request.get? || request.head?) && !request.xhr? && request.format.html? &&
+        AdminRedirects.page_target_for(request.path_info).present? &&
+        AdminConstraint.new.matches?(request) &&
+        UpcomingChanges.enabled_for_user?(
+          :admin_new_navigation,
+          CurrentUser.lookup_from_env(request.env),
+        )
+    end
+  end
+
+  def self.call(env)
+    request = ActionDispatch::Request.new(env)
+    target = page_target_for(request.path_info, request.query_string)
+    [301, { "Location" => "#{Discourse.base_path}#{target}", "Cache-Control" => "no-cache" }, []]
   end
 end

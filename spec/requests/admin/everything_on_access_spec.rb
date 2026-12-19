@@ -27,6 +27,11 @@ RSpec.describe "Admin access with everything on" do
     viewer ? sign_in(viewer) : sign_out
     paths.index_with do |path|
       get path
+      # With the new admin navigation on, an old URL whose page is now a
+      # feature tab opens it there (AdminRedirects).
+      if response.status == 301 && response.location == AdminRedirects.page_target_for(path)
+        get response.location
+      end
       response.status
     end
   end

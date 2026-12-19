@@ -1,0 +1,127 @@
+# frozen_string_literal: true
+
+RSpec.describe "Old admin URLs" do
+  fab!(:admin)
+  fab!(:moderator)
+  fab!(:user)
+
+  after { AdminRedirects.reset! }
+
+  def expect_redirect_to(path)
+    expect(response.status).to eq(301)
+    expect(response.location).to eq(path)
+  end
+
+  def stub_plugin_redirects(*redirects)
+    plugin = Plugin::Instance.new(Plugin::Metadata.parse("# name: old-thing"))
+    allow(plugin).to receive(:admin_features).and_return(redirects:)
+    allow(Discourse).to receive(:plugins_sorted_by_name).and_return([plugin])
+    AdminRedirects.reset!
+  end
+
+  context "when the new admin navigation is on" do
+    before { SiteSetting.admin_new_navigation = true }
+
+    context "as staff" do
+      before { sign_in(admin) }
+
+      it "redirects a page load permanently to the tab that lists its settings, with the query string" do
+        get "/admin/config/logo?filter=favicon"
+
+        expect(response.status).to eq(301)
+        expect(response.location).to end_with(
+          "/admin/features/appearance/branding/logo?filter=favicon",
+        )
+        expect(response.headers["Cache-Control"]).to eq("no-cache")
+      end
+
+      it "fills the target from the old path's segments" do
+        stub_plugin_redirects(
+          { from: "/admin/plugins/old-thing/:tab", to: "/admin/features/appearance/branding/:tab" },
+        )
+
+        get "/admin/plugins/old-thing/fonts"
+
+        expect_redirect_to("/admin/features/appearance/branding/fonts")
+      end
+
+      it "leaves moderators on today's pages, which they may not be served" do
+        sign_in(moderator)
+
+        get "/admin/config/logo"
+        expect(response.status).to eq(200)
+
+        get "/admin/api/keys/settings"
+        expect(response.status).to eq(404)
+      end
+
+      it "keeps today's page when the target opens it or is not served yet" do
+        [
+          # The watched words tab opens today's page.
+          "/admin/customize/watched_words/action/block",
+          # The Badges tab opens today's badges page.
+          "/admin/badges",
+          # Detail pages under tabs are not served yet.
+          "/admin/users/#{admin.id}/#{admin.username}",
+          # The Categories tab doesn't filter by type yet.
+          "/admin/config/category-management/support",
+        ].each do |path|
+          expect(AdminRedirects.target_for(path)).to be_present
+          get path
+          expect(response.status).to eq(200), path
+        end
+      end
+
+      it "only redirects to a feature tab the registry lists its settings on" do
+        stub_plugin_redirects(
+          { from: "/admin/plugins/old-thing", to: "/admin/features/appearance/branding/nothing" },
+          { from: "/admin/plugins/old-other", to: "/admin/features/appearance/branding/logo" },
+        )
+
+        get "/admin/plugins/old-thing"
+        expect(response.status).not_to eq(301)
+
+        get "/admin/plugins/old-other"
+        expect_redirect_to("/admin/features/appearance/branding/logo")
+      end
+
+      it "leaves JSON and XHR requests alone" do
+        get "/admin/config/logo.json"
+        expect(response.status).not_to eq(301)
+
+        get "/admin/config/logo", headers: { "X-Requested-With" => "XMLHttpRequest" }
+        expect(response.status).not_to eq(301)
+      end
+    end
+
+    it "shows anyone else what they saw before" do
+      sign_in(user)
+      get "/admin/config/logo"
+      expect(response.status).to eq(404)
+
+      sign_out
+      get "/admin/config/logo"
+      expect(response.status).to eq(404)
+    end
+  end
+
+  context "when the new admin navigation is off" do
+    before { SiteSetting.admin_new_navigation = false }
+
+    it "serves today's pages" do
+      sign_in(admin)
+
+      get "/admin/config/logo"
+      expect(response.status).to eq(200)
+
+      get "/admin/reports/dashboard-settings"
+      expect(response.status).to eq(200)
+    end
+
+    it "shows anyone else what they saw before" do
+      sign_in(user)
+      get "/admin/config/logo"
+      expect(response.status).to eq(404)
+    end
+  end
+end

@@ -68,6 +68,46 @@ RSpec.describe AdminRedirects do
     expect(described_class.target_for("/admin/users/list/")).to be_nil
   end
 
+  describe ".page_target_for" do
+    let(:entries) do
+      [
+        { "from" => "/admin/config/logo", "to" => "/admin/features/appearance/branding/logo" },
+        { "from" => "/admin/api/keys", "to" => "/admin/features/developers/api-keys/api-keys" },
+        { "from" => "/admin/old/:tab", "to" => "/admin/features/appearance/branding/:tab" },
+        { "from" => "/admin/old-typed", "to" => "/admin/features/appearance/branding/logo?x=1" },
+      ]
+    end
+
+    it "only has targets for feature tabs that list their settings in place" do
+      expect(described_class.page_target_for("/admin/config/logo", "filter=x")).to eq(
+        "/admin/features/appearance/branding/logo?filter=x",
+      )
+      expect(described_class.page_target_for("/admin/old/fonts")).to eq(
+        "/admin/features/appearance/branding/fonts",
+      )
+      expect(described_class.page_target_for("/admin/old/nothing")).to be_nil
+      expect(described_class.page_target_for("/admin/api/keys")).to be_nil
+      expect(described_class.page_target_for("/admin/old-typed")).to be_nil
+    end
+
+    it "has none for a tab whose own page edits its settings" do
+      allow(described_class).to receive(:settings_page_tabs).and_return(["branding/fonts"])
+
+      expect(described_class.page_target_for("/admin/old/fonts")).to be_nil
+      expect(described_class.page_target_for("/admin/old/logo")).to be_present
+    end
+  end
+
+  describe ".settings_page_tabs" do
+    it "lists the plugin tabs whose own page edits their settings" do
+      path = Rails.root.join("plugins/discourse-ai/plugin.rb").to_s
+      plugin = Plugin::Instance.new(Plugin::Metadata.parse(File.read(path)), path)
+      allow(Discourse).to receive(:plugins_sorted_by_name).and_return([plugin])
+
+      expect(described_class.settings_page_tabs).to include("ai-helper/settings")
+    end
+  end
+
   describe ".plugin_entries" do
     it "reads the redirects in a plugin's admin_features.yml" do
       path = Rails.root.join("plugins/discourse-oauth2-basic/plugin.rb").to_s
