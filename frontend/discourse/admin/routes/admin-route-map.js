@@ -123,20 +123,13 @@ export default function () {
         { path: "/keys", resetNamespace: true },
         function () {
           this.route("settings");
-          this.route("show", { path: "/:api_key_id" });
-          this.route("new");
         }
       );
 
-      this.route(
-        "adminWebHooks",
-        { path: "/web_hooks", resetNamespace: true },
-        function () {
-          this.route("new");
-          this.route("show", { path: "/:web_hook_id" });
-          this.route("edit", { path: "/:web_hook_id/edit" });
-        }
-      );
+      this.route("adminWebHooks", {
+        path: "/web_hooks",
+        resetNamespace: true,
+      });
     });
 
     this.route(
@@ -189,6 +182,26 @@ export default function () {
     // in the redirect map.
     this.route("adminBotsNew", {
       path: "/features/members/users/all-users/bots/new",
+      resetNamespace: true,
+    });
+    this.route("adminApiKeyNew", {
+      path: "/features/developers/api-keys/api-keys/new",
+      resetNamespace: true,
+    });
+    this.route("adminApiKey", {
+      path: "/features/developers/api-keys/api-keys/:api_key_id",
+      resetNamespace: true,
+    });
+    this.route("adminWebHookNew", {
+      path: "/features/developers/webhooks/settings/new",
+      resetNamespace: true,
+    });
+    this.route("adminWebHook", {
+      path: "/features/developers/webhooks/settings/:web_hook_id",
+      resetNamespace: true,
+    });
+    this.route("adminWebHookEdit", {
+      path: "/features/developers/webhooks/settings/:web_hook_id/edit",
       resetNamespace: true,
     });
     this.route(

@@ -157,7 +157,7 @@ acceptance("Admin - New bot", function (needs) {
           icon: "key",
           label: "admin.api.new_key",
           description: "admin.users.bots.help",
-          route: "adminApiKeys.new",
+          route: "adminApiKeyNew",
         },
       ]);
     });
@@ -185,7 +185,7 @@ acceptance("Admin - New bot", function (needs) {
     await dropdown.selectRowByValue("other");
     assert.strictEqual(
       currentURL(),
-      "/admin/api/keys/new",
+      "/admin/features/developers/api-keys/api-keys/new",
       "opens the registered flow"
     );
 

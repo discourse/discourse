@@ -462,6 +462,8 @@ export const ADMIN_IA_NAV_SECTIONS = [
     id: "developers",
     icon: "code",
     routes: [
+      "adminApiKey",
+      "adminApiKeyNew",
       "adminApiKeys",
       "adminApiKeys.settings",
       "adminConfig.developer.settings",
@@ -478,6 +480,9 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminEmbedding.index",
       "adminEmbedding.postsAndTopics",
       "adminEmbedding.settings",
+      "adminWebHook",
+      "adminWebHookEdit",
+      "adminWebHookNew",
       "adminWebHooks",
     ],
     plugins: ["styleguide"],
@@ -485,12 +490,22 @@ export const ADMIN_IA_NAV_SECTIONS = [
       {
         id: "api-keys",
         icon: "key",
-        routes: ["adminApiKeys", "adminApiKeys.settings"],
+        routes: [
+          "adminApiKey",
+          "adminApiKeyNew",
+          "adminApiKeys",
+          "adminApiKeys.settings",
+        ],
       },
       {
         id: "webhooks",
         icon: "arrows-rotate",
-        routes: ["adminWebHooks"],
+        routes: [
+          "adminWebHook",
+          "adminWebHookEdit",
+          "adminWebHookNew",
+          "adminWebHooks",
+        ],
       },
       {
         id: "mcp-server",

@@ -768,6 +768,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "api-keys",
             route: "adminApiKeys",
+            details: ["adminApiKey", "adminApiKeyNew"],
           },
           {
             id: "user-api-keys",
@@ -788,6 +789,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "settings",
             route: "adminWebHooks",
+            details: ["adminWebHook", "adminWebHookEdit", "adminWebHookNew"],
           },
         ],
       },

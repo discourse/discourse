@@ -1,8 +1,7 @@
-import DBreadcrumbsContainer from "discourse/ui-kit/d-breadcrumbs-container";
+import AdminDetailPage from "discourse/admin/components/admin-detail-page";
 
 export default <template>
-  <div class="d-page-header">
-    <DBreadcrumbsContainer />
-  </div>
-  <section>{{outlet}}</section>
+  <AdminDetailPage>
+    <section>{{outlet}}</section>
+  </AdminDetailPage>
 </template>

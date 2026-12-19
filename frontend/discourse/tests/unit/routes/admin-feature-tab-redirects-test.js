@@ -46,7 +46,7 @@ const REDIRECTS = [
   "adminUsersList.index",
   "adminUsersList.show",
   "adminWatchedWords.index",
-  "adminWebHooks.index",
+  "adminWebHooks",
 ];
 
 // Settings pages that open the tab covering them in the registry.

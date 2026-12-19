@@ -91,6 +91,16 @@ redirects:
   to: /admin/features/developers/api-keys/settings
 - from: /admin/api/web_hooks
   to: /admin/features/developers/webhooks/settings
+- from: /admin/api/keys/new
+  to: /admin/features/developers/api-keys/api-keys/new
+- from: /admin/api/keys/:api_key_id
+  to: /admin/features/developers/api-keys/api-keys/:api_key_id
+- from: /admin/api/web_hooks/new
+  to: /admin/features/developers/webhooks/settings/new
+- from: /admin/api/web_hooks/:web_hook_id
+  to: /admin/features/developers/webhooks/settings/:web_hook_id
+- from: /admin/api/web_hooks/:web_hook_id/edit
+  to: /admin/features/developers/webhooks/settings/:web_hook_id/edit
 - from: /admin/backups
   to: /admin/features/advanced/backups/backups
 - from: /admin/backups/logs

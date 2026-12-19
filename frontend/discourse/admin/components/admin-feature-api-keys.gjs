@@ -102,7 +102,7 @@ export default class AdminFeatureApiKeys extends Component {
       <:actions as |actions|>
         <actions.Primary
           @label="admin.api_keys.add"
-          @route="adminApiKeys.new"
+          @route="adminApiKeyNew"
           @routeModels={{hash queryParams=this.newKeyQueryParams}}
         />
       </:actions>

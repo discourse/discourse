@@ -80,7 +80,7 @@ export default class ApiKeyItem extends Component {
 
   @action
   edit() {
-    this.router.transitionTo("adminApiKeys.show", this.args.apiKey.id);
+    this.router.transitionTo("adminApiKey", this.args.apiKey.id);
   }
 
   <template>
@@ -90,7 +90,7 @@ export default class ApiKeyItem extends Component {
           <LinkTo
             class="d-table__overview-name key-description"
             @model={{@apiKey.id}}
-            @route="adminApiKeys.show"
+            @route="adminApiKey"
           >
             {{@apiKey.shortDescription}}
           </LinkTo>

@@ -121,7 +121,7 @@ const ApiKeysList = <template>
       <AdminConfigAreaEmptyList
         @ctaClass="admin-api_keys__add-api_key"
         @ctaLabel="admin.api_keys.add"
-        @ctaRoute="adminApiKeys.new"
+        @ctaRoute="adminApiKeyNew"
         @emptyLabel="admin.api_keys.no_api_keys"
       />
     {{/if}}

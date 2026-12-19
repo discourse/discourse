@@ -31,7 +31,7 @@ export default class AdminFeatureWebhooks extends Component {
       <:actions as |actions|>
         <actions.Primary
           @label="admin.web_hooks.add"
-          @route="adminWebHooks.new"
+          @route="adminWebHookNew"
         />
       </:actions>
     </DPageSubheader>

@@ -26,8 +26,8 @@ const DETAIL_PAGES = [
     ],
     "themes-and-components/themes",
   ],
-  [["adminApiKeys.show", "adminApiKeys"], "api-keys/api-keys"],
-  [["adminWebHooks.show", "adminWebHooks"], "webhooks/settings"],
+  [["adminApiKey"], "api-keys/api-keys"],
+  [["adminWebHook"], "webhooks/settings"],
 ];
 
 const chain = (names) =>

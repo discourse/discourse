@@ -80,7 +80,7 @@ describe "Admin API Keys Page" do
     expect(ApiKey.exists?(description:)).to eq(false)
     PageObjects::Pages::SecondFactorAuth.new.verify_totp(ROTP::TOTP.new(factor.data).now)
 
-    expect(page).to have_current_path("/admin/api/keys/new")
+    expect(page).to have_current_path("/admin/features/developers/api-keys/api-keys/new")
     expect(api_keys_page).to have_generated_api_key
     expect(api_keys_page).to have_copy_button
     expect(page).to have_css(
@@ -111,7 +111,7 @@ describe "Admin API Keys Page" do
     )
     PageObjects::Pages::SecondFactorAuth.new.verify_totp(ROTP::TOTP.new(factor.data).now)
 
-    expect(page).to have_current_path("/admin/api/keys/#{key.id}")
+    expect(page).to have_current_path("/admin/features/developers/api-keys/api-keys/#{key.id}")
     expect(api_keys_page).to have_no_generated_api_key
     api_keys_page.click_back
     expect(api_keys_page).to have_unrevoked_api_key_listed(key.description)
@@ -213,7 +213,9 @@ describe "Admin API Keys Page" do
 
     click_button I18n.t("admin_js.admin.api_keys.add")
 
-    expect(page).to have_current_path("/admin/api/keys/new?username=#{bot.username}")
+    expect(page).to have_current_path(
+      "/admin/features/developers/api-keys/api-keys/new?username=#{bot.username}",
+    )
     expect(form.field("user_mode")).to have_value("single")
   end
 

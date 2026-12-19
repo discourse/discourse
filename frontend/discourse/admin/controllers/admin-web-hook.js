@@ -1,14 +1,13 @@
 import { tracked } from "@glimmer/tracking";
-import Controller, { inject as controller } from "@ember/controller";
+import Controller from "@ember/controller";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { i18n } from "discourse-i18n";
 
-export default class AdminWebHooksShowController extends Controller {
+export default class AdminWebHookController extends Controller {
   @service dialog;
   @service router;
-  @controller adminWebHooks;
 
   @tracked status;
 
@@ -16,7 +15,7 @@ export default class AdminWebHooksShowController extends Controller {
 
   @action
   edit() {
-    return this.router.transitionTo("adminWebHooks.edit", this.model);
+    return this.router.transitionTo("adminWebHookEdit", this.model);
   }
 
   @action

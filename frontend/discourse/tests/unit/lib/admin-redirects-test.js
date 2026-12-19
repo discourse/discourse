@@ -159,6 +159,9 @@ const MAIN_ADMIN_URLS = [
   "/admin/users/2/sam",
   "/admin/users/2/sam/badges",
   "/admin/users/2/sam/tl3_requirements",
+  "/admin/api/keys/12",
+  "/admin/api/web_hooks/3",
+  "/admin/api/web_hooks/3/edit",
 ];
 
 // Today's detail pages (U1) → the route that opens them under their feature
@@ -168,6 +171,11 @@ const DETAIL_PAGES = {
   "/admin/users/2/sam/badges": "adminUser.badges",
   "/admin/users/2/sam/tl3_requirements": "adminUser.tl3Requirements",
   "/admin/users/bots/new": "adminBotsNew",
+  "/admin/api/keys/12": "adminApiKey",
+  "/admin/api/keys/new": "adminApiKeyNew",
+  "/admin/api/web_hooks/3": "adminWebHook",
+  "/admin/api/web_hooks/3/edit": "adminWebHookEdit",
+  "/admin/api/web_hooks/new": "adminWebHookNew",
 };
 
 // A feature URL names a section, item and tab of the registry as declared
@@ -204,7 +212,7 @@ module("Unit | Lib | admin-redirects", function (hooks) {
       adminRedirectTarget("/admin/api/keys/?username=sam"),
       "/admin/features/developers/api-keys/api-keys?username=sam"
     );
-    assert.strictEqual(adminRedirectTarget("/admin/api/keys/12"), null);
+    assert.strictEqual(adminRedirectTarget("/admin/api/keys/12/x"), null);
   });
 
   test("segments fill the target; the visited filter wins over the category", function (assert) {

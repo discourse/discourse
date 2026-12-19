@@ -2,7 +2,7 @@ import Route from "@ember/routing/route";
 import { ajax } from "discourse/lib/ajax";
 import { userPath } from "discourse/lib/url";
 
-export default class AdminApiKeysNewRoute extends Route {
+export default class AdminApiKeyNewRoute extends Route {
   queryParams = {
     username: { refreshModel: true },
   };
