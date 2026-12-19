@@ -151,6 +151,7 @@ after_initialize do
   ) { DiscourseAi::AiBot::Sources.for_user_ids([object.id]).fetch(object.id, []) }
 
   register_admin_feature_summary("llms-and-usage", "DiscourseAi::AdminSummaries::LlmsAndUsage")
+  register_admin_feature_summary("spam", "DiscourseAi::AdminSummaries::Spam")
 
   register_admin_dashboard_section(
     id: "ask_ai",

@@ -49,6 +49,8 @@ en:
               description: Bring your AI agents into your Discord server.
           tabs:
             spam:
+              overview:
+                name: Overview
               ai_spam_detection:
                 name: AI spam detection
                 description: Catch spam from new members before anyone sees it.

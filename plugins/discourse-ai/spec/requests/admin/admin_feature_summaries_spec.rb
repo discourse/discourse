@@ -1,16 +1,29 @@
 # frozen_string_literal: true
 
-RSpec.describe "AI › LLMs & usage Overview" do
+RSpec.describe "AI feature Overviews" do
   fab!(:admin)
 
-  def summary
-    get "/admin/feature-summaries/llms-and-usage.json"
+  def summary(feature = "llms-and-usage")
+    get "/admin/feature-summaries/#{feature}.json"
     response.parsed_body
   end
 
   before do
     enable_current_plugin
     sign_in(admin)
+  end
+
+  describe "Spam" do
+    it "asks for a model, then counts what AI spam detection caught" do
+      expect(summary("spam")["status"]["state"]).to eq("needs_setup")
+      expect(summary("spam").dig("numbers", 0, "items").pluck("value")).to eq([0, 0, 0, 0])
+
+      AiModerationSetting.create!(setting_type: :spam, llm_model_id: Fabricate(:llm_model).id)
+      SiteSetting.ai_spam_detection_enabled = true
+
+      expect(summary("spam")["status"]["state"]).to eq("on")
+      expect(summary("spam")["checklist"].pluck("complete")).to eq([true, true])
+    end
   end
 
   it "is off until AI is on and has an LLM" do

@@ -257,6 +257,12 @@ features:
 tabs:
 - section: moderation
   item: spam
+  before: settings
+  tab:
+    id: overview
+    overview: true
+- section: moderation
+  item: spam
   after: settings
   tab:
     id: ai-spam-detection
