@@ -13,7 +13,11 @@ function featureData(needs) {
       })
     );
     server.get("/admin/config/site_settings.json", () =>
-      helper.response({ site_settings: [] })
+      helper.response({
+        site_settings: [
+          { setting: "enable_badges", value: true, type: "bool" },
+        ],
+      })
     );
   });
 }
@@ -58,6 +62,25 @@ acceptance("Admin - features, new navigation on", function (needs) {
 
     assert.dom(".d-page-header__title").hasText("Moderation");
     assert.dom(".admin-feature-card[data-feature-id='trust-levels']").exists();
+  });
+
+  test("a feature with an enabling setting can be switched on and off", async function (assert) {
+    await visit("/admin/features/members");
+
+    assert
+      .dom(
+        ".admin-feature-card[data-feature-id='badges'] .admin-feature-toggle[data-setting='enable_badges']"
+      )
+      .exists();
+    assert
+      .dom(".admin-feature-card[data-feature-id='users'] .admin-feature-toggle")
+      .doesNotExist();
+
+    await visit("/admin/features/members/badges/settings");
+
+    assert
+      .dom(".d-page-header .admin-feature-toggle[data-setting='enable_badges']")
+      .exists();
   });
 
   test("a feature opens on its first tab, with its other tabs", async function (assert) {

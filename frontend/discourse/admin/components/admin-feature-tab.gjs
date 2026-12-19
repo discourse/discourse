@@ -1,5 +1,7 @@
 import Component from "@glimmer/component";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
+import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
+import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import { i18n } from "discourse-i18n";
@@ -13,8 +15,16 @@ export default class AdminFeatureTab extends Component {
     return description === this.args.item?.description ? null : description;
   }
 
+  // The feature's and the tab's on/off switches already edit their setting
+  // (and save at once), so the list leaves it out.
   get common() {
-    return this.args.settings.common ?? [];
+    const toggles = [
+      toggleSettingFor(this.args.item?.id),
+      toggleSettingFor(this.args.item?.id, this.args.tab.id),
+    ];
+    return (this.args.settings.common ?? []).filter(
+      (name) => !toggles.includes(name)
+    );
   }
 
   get hasPage() {
@@ -23,6 +33,10 @@ export default class AdminFeatureTab extends Component {
 
   <template>
     <div class="admin-feature-tab" data-tab-id={{@tab.id}}>
+      <AdminFeatureToggle
+        @name={{@tab.name}}
+        @setting={{toggleSettingFor @item.id @tab.id}}
+      />
       {{#if this.description}}
         <p class="admin-feature-tab__description">{{this.description}}</p>
       {{/if}}

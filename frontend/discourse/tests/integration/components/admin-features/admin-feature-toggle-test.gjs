@@ -1,0 +1,89 @@
+import { click, render } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+
+const boolSetting = (setting, value) => ({ setting, value, type: "bool" });
+
+module("Integration | Component | AdminFeatureToggle", function (hooks) {
+  setupRenderingTest(hooks);
+
+  hooks.beforeEach(function () {
+    this.owner.lookup("service:current-user").set("admin", true);
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({ site_settings: [boolSetting("chat_enabled", true)] })
+    );
+  });
+
+  test("switches the feature's setting, asking before turning it off", async function (assert) {
+    pretender.put("/admin/site_settings/chat_enabled", (request) => {
+      assert.step(request.requestBody);
+      return response({});
+    });
+
+    await render(
+      <template>
+        <DialogHolder />
+        <AdminFeatureToggle @name="Chat" @setting="chat_enabled" />
+      </template>
+    );
+    assert.dom(".d-toggle-switch__checkbox").hasAria("checked", "true");
+    assert.dom(".admin-feature-toggle__state").hasText("On");
+
+    await click(".d-toggle-switch__checkbox");
+    assert.dom(".dialog-body").includesText("Turn off Chat?");
+    assert.verifySteps([]);
+
+    await click(".dialog-footer .btn-danger");
+    assert.dom(".d-toggle-switch__checkbox").hasAria("checked", "false");
+    assert.dom(".admin-feature-toggle__state").hasText("Off");
+    assert.verifySteps(["chat_enabled=false"]);
+
+    await click(".d-toggle-switch__checkbox");
+    assert.verifySteps(["chat_enabled=true"], "turns on without asking");
+  });
+
+  test("reverts when the update fails", async function (assert) {
+    pretender.put("/admin/site_settings/chat_enabled", () =>
+      response(422, { errors: ["nope"] })
+    );
+
+    await render(
+      <template>
+        <DialogHolder />
+        <AdminFeatureToggle @name="Chat" @setting="chat_enabled" />
+      </template>
+    );
+    await click(".d-toggle-switch__checkbox");
+    await click(".dialog-footer .btn-danger");
+
+    assert.dom(".d-toggle-switch__checkbox").hasAria("checked", "true");
+  });
+
+  test("renders nothing when the site doesn't have the setting", async function (assert) {
+    await render(
+      <template>
+        <AdminFeatureToggle @name="Solved" @setting="solved_enabled" />
+        <AdminFeatureToggle @name="Branding" />
+      </template>
+    );
+
+    assert.dom(".admin-feature-toggle").doesNotExist();
+  });
+
+  test("renders nothing for moderators, who can't change settings", async function (assert) {
+    this.owner
+      .lookup("service:current-user")
+      .setProperties({ admin: false, moderator: true });
+
+    await render(
+      <template>
+        <AdminFeatureToggle @name="Chat" @setting="chat_enabled" />
+      </template>
+    );
+
+    assert.dom(".admin-feature-toggle").doesNotExist();
+  });
+});

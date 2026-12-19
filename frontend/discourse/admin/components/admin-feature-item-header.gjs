@@ -1,10 +1,12 @@
 import Helper from "@ember/component/helper";
 import { service } from "@ember/service";
 import AdminFeatureModeratorBadge from "discourse/admin/components/admin-feature-moderator-badge";
+import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import {
   leavesAdmin,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
+import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
@@ -41,6 +43,10 @@ const AdminFeatureItemHeader = <template>
     </:breadcrumbs>
     <:actions>
       <AdminFeatureModeratorBadge @item={{@item}} />
+      <AdminFeatureToggle
+        @name={{@item.name}}
+        @setting={{toggleSettingFor @item.id}}
+      />
     </:actions>
     <:tabs>
       {{#each @item.tabs as |tab|}}
