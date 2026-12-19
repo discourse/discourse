@@ -183,6 +183,8 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         "/admin/features/developers/mcp-server/authorizations",
       "/admin/config/mcp/activity":
         "/admin/features/developers/mcp-server/activity",
+      "/admin/logs/screened_urls":
+        "/admin/features/moderation/logs-and-screening/screened-urls",
       "/admin/config/colors":
         "/admin/features/appearance/branding/color-palettes",
     };

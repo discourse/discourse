@@ -15,6 +15,7 @@ import AdminFeatureUserFields from "discourse/admin/components/admin-feature-use
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
 import AdminReports from "discourse/admin/components/admin-reports";
+import AdminScreenedUrls from "discourse/admin/components/admin-screened-urls";
 
 const Overview = <template>
   <AdminFeatureOverview @feature={{@item.id}} />
@@ -63,6 +64,10 @@ const ADMIN_IA_FORMS = {
       "theme_id",
       "untranslated",
     ],
+  },
+  "logs-and-screening/screened-urls": {
+    component: AdminScreenedUrls,
+    embedsPage: true,
   },
   "mcp-server/capabilities": { component: AdminFeatureMcp, embedsPage: true },
   "mcp-server/access": { component: AdminFeatureMcp, embedsPage: true },
