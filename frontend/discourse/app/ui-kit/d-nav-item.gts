@@ -29,6 +29,9 @@ interface DNavItemSignature {
     /** The model of `@route`. It also decides whether the item is active. */
     routeParam?: string;
 
+    /** All the models of `@route`, when it takes more than one. */
+    models?: unknown[];
+
     /**
      * Whether the item is active: a boolean, or a space-separated list of the route
      * names it is active for. A `@path` item is active only when this is `true`.
@@ -58,7 +61,7 @@ export default class DNavItem extends Component<DNavItemSignature> {
   }
 
   get active() {
-    if (!this.args.route) {
+    if (!this.args.route || typeof this.args.currentWhen === "boolean") {
       return this.args.currentWhen === true;
     }
 
@@ -69,9 +72,7 @@ export default class DNavItem extends Component<DNavItemSignature> {
 
     if (isPresent(this.args.currentWhen)) {
       const currentWhen = this.args.currentWhen;
-      if (typeof currentWhen === "boolean") {
-        return currentWhen;
-      } else if (typeof currentWhen === "string") {
+      if (typeof currentWhen === "string") {
         return currentWhen
           .split(" ")
           .some((route) => route === currentRoute.name);
@@ -98,6 +99,10 @@ export default class DNavItem extends Component<DNavItemSignature> {
       return this.router.isActive(this.args.route, this.args.routeParam);
     }
 
+    if (this.args.models?.length) {
+      return this.router.isActive(this.args.route, ...this.args.models);
+    }
+
     return this.router.isActive(this.args.route);
   }
 
@@ -106,9 +111,10 @@ export default class DNavItem extends Component<DNavItemSignature> {
       return null;
     }
     try {
-      const href = this.args.routeParam
-        ? getURL(this.router.urlFor(this.args.route, this.args.routeParam))
-        : getURL(this.router.urlFor(this.args.route));
+      const models = this.args.routeParam
+        ? [this.args.routeParam]
+        : (this.args.models ?? []);
+      const href = getURL(this.router.urlFor(this.args.route, ...models));
 
       const shouldRefresh = applyValueTransformer(
         "full-page-refresh-on-navigation",
@@ -129,6 +135,12 @@ export default class DNavItem extends Component<DNavItemSignature> {
         <LinkTo
           @current-when={{this.active}}
           @model={{@routeParam}}
+          @route={{@route}}
+        >{{this.contents}}</LinkTo>
+      {{else if @models.length}}
+        <LinkTo
+          @current-when={{this.active}}
+          @models={{@models}}
           @route={{@route}}
         >{{this.contents}}</LinkTo>
       {{else if @route}}
