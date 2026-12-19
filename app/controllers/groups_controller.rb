@@ -327,7 +327,8 @@ class GroupsController < ApplicationController
     render json: success_json.merge!(usernames: result[:usernames], emails: result[:emails])
   rescue GroupMemberAdder::EmailsNotAllowed,
          GroupMemberAdder::TooManyUsers,
-         GroupMemberAdder::AlreadyMembers => error
+         GroupMemberAdder::AlreadyMembers,
+         Invite::UserExists => error
     render_json_error(error.message)
   rescue RateLimiter::LimitExceeded => error
     render_json_error(
@@ -475,12 +476,13 @@ class GroupsController < ApplicationController
 
     group_histories =
       GroupHistory
-        .with_filters(group, params[:filters])
+        .with_filters(group, params.permit(filters: GroupHistory.filters)[:filters])
         .preload(:group)
         .limit(page_size)
         .offset(offset * page_size)
 
     render_json_dump(
+      actions: GroupHistory.actions.keys,
       logs:
         serialize_data(
           group_histories,

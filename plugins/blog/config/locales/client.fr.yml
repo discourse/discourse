@@ -27,7 +27,6 @@ fr:
         go_to_editor: Accéder à l'éditeur
         view_blog: Afficher le blog
         open_blog: Ouvrir le blog
-        safe_mode: Ouvrir sans le code personnalisé
         blog_title: Nom du blog
         tagline: Slogan
         accent: Couleur d'accentuation
@@ -157,7 +156,6 @@ fr:
         theme_actions: Actions du thème
         local_edits_badge: Modifications locales
         preset_description: Inclus avec le blog
-        customize: Personnaliser
         customized_theme_name: "%{name} (personnalisé)"
         new_theme_name: Nouveau thème de blog
         start_from: Partir de
@@ -219,7 +217,6 @@ fr:
         last_published: "Dernière publication : %{date}"
         unpublished_notice: La discussion publique reste ouverte
         preview: Aperçu
-        preview_scheduled: Aperçu de la version planifiée
         share_for_review: Créer un lien d'aperçu
         share_for_review_hint: Recueillir des avis privés sur le brouillon
         publish_changes: Publier les modifications
@@ -262,9 +259,7 @@ fr:
         show_diff: Afficher les différences
         hide_diff: Masquer les différences
         diff_error: La modification est trop importante pour afficher les différences. Utilisez plutôt Aperçu.
-        settings: Paramètres de l'article
-        page_settings: Paramètres de la page
-        settings_button: Paramètres
+        settings: Paramètres
         feedback:
           none: Aucun commentaire privé pour l'instant
           show: Afficher les commentaires
@@ -362,16 +357,16 @@ fr:
       load_more: Charger plus
       unpublish_confirm: Retirer cet article du blog ? Le sujet et ses réponses resteront publics dans la communauté. Les copies déjà présentes dans les flux et les moteurs de recherche ne peuvent pas être retirées.
       article_settings:
+        kind: Type
         kind_article: Article
         kind_page: Page
-        search: Moteurs de recherche
-        options: Auteurs et options
+        tab_general: Général
+        tab_seo: Référencement
+        tab_authors: Auteurs
         discard_confirm: Abandonner vos modifications non enregistrées ?
       blog_field: Blog
       blog_field_hint: Tant qu'il n'a pas été publié une première fois, un article peut être déplacé vers un autre blog.
-      path: Chemin de l'article
-      path_hint: Le chemin suit le titre jusqu'à la publication.
-      path_hint_dated: Le chemin suit le titre et la date jusqu'à la publication.
+      path: URL
       excerpt: Extrait
       excerpt_hint: Courte introduction pour les cartes d'articles et les aperçus de recherche.
       cover: Image à la une
@@ -386,8 +381,6 @@ fr:
       meta_description_hint: Le résumé affiché par les moteurs de recherche et les aperçus de lien.
       canonical_url: URL canonique
       canonical_url_hint: L'URL d'origine, si cet article a d'abord été publié ailleurs.
-      date: Date de publication
-      date_hint: Laissez vide pour utiliser la date de première publication. Les dates sont exprimées en UTC.
       featured: Mettre en avant sur la page d'accueil
       save: Enregistrer les paramètres
       unpublish: Annuler la publication

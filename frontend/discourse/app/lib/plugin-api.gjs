@@ -62,6 +62,7 @@ import { registerCodeEditorLanguage } from "discourse/lib/code-editor-languages"
 import {
   registerCommandCenterAction,
   registerCommandCenterProvider,
+  registerCommandCenterUserLink,
 } from "discourse/lib/command-center/registry";
 import { registerComposerAction } from "discourse/lib/composer/actions-registry";
 import { addPopupMenuOption } from "discourse/lib/composer/custom-popup-menu-options";
@@ -129,7 +130,6 @@ import {
   registerCustomCountable as registerUserCategorySectionLinkCountable,
 } from "discourse/lib/sidebar/user/categories-section/category-section-link";
 import { registerCustomTagSectionLinkPrefixIcon } from "discourse/lib/sidebar/user/tags-section/base-tag-section-link";
-import { addUserNavSidebarLink } from "discourse/lib/sidebar/user-nav-sidebar";
 import { consolePrefix } from "discourse/lib/source-identifier";
 import {
   _addTransformerName,
@@ -2947,40 +2947,6 @@ class _PluginApi {
 
   /**
    * EXPERIMENTAL. Do not use.
-   * Adds a link to a section of the user nav sidebar panel.
-   *
-   * The panel replaces the horizontal user navs, and the outlets a plugin adds
-   * its tabs through (`user-main-nav`, `user-activity-bottom`,
-   * `user-notifications-bottom`, `user-preferences-nav`) render markup the
-   * panel cannot read. A plugin with a tab in any of them registers it here as
-   * well to stay reachable once those navs are hidden.
-   *
-   * ```javascript
-   * api.addUserNavSidebarLink("activity", {
-   *   name: "activity-solved",
-   *   route: "userActivity.solved",
-   *   label: "solved.title",
-   *   icon: "square-check",
-   *   displayed: ({ siteSettings }) => siteSettings.solved_enabled,
-   * });
-   * ```
-   *
-   * @param {String} sectionName - The panel section to add the link to: profile,
-   *   activity, notifications, messages, invites or preferences.
-   * @param {Object} link - A link object representing a section link.
-   * @param {string} link.name - The name of the link. Needs to be dasherized and lowercase.
-   * @param {string} link.route - The Ember route name the link points at.
-   * @param {string} link.label - The i18n key for the link's text.
-   * @param {string} [link.icon] - The FontAwesome icon to display for the link.
-   * @param {Array} [link.routeParams] - Extra route models, after the username.
-   * @param {Function} [link.displayed] - Predicate deciding whether to show the link.
-   */
-  addUserNavSidebarLink(sectionName, link) {
-    addUserNavSidebarLink(sectionName, link);
-  }
-
-  /**
-   * EXPERIMENTAL. Do not use.
    * Support for setting a Sidebar panel.
    */
   setSidebarPanel(name) {
@@ -3932,6 +3898,21 @@ class _PluginApi {
    */
   registerCommandCenterAction(action) {
     registerCommandCenterAction(action);
+  }
+
+  /**
+   * Registers a Command Center shortcut to the current user's page.
+   *
+   * @param {"profile"|"activity"|"notifications"|"messages"|"invites"|"preferences"} section
+   * @param {object} link
+   * @param {string} link.name Unique name within the section.
+   * @param {string} link.route Route that takes the current username as its first model.
+   * @param {string} link.label Translation key for the shortcut.
+   * @param {string} [link.icon]
+   * @param {Function} [link.displayed] Receives the Command Center context.
+   */
+  registerCommandCenterUserLink(section, link) {
+    registerCommandCenterUserLink(section, link);
   }
 
   // The module may not have been evaluated yet, and registers itself when it is.

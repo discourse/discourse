@@ -8,9 +8,10 @@ module ::Blog
       files = {
         ThemeImporter::MANIFEST =>
           JSON.pretty_generate(
-            theme.slice("name", *BlogTheme::COLOR_FIELDS).merge(
-              "version" => ThemeImporter::MANIFEST_VERSIONS.last,
-            ),
+            theme
+              .slice(*BlogTheme::MANIFEST_FIELDS)
+              .compact_blank
+              .merge("version" => ThemeImporter::MANIFEST_VERSIONS.last),
           ),
         "blog.css" => theme["css"],
         "blog.js" => theme["javascript"],

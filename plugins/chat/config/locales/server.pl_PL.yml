@@ -449,7 +449,6 @@ pl_PL:
         chat_channel_and_dm: "[%{site_name}] Nowe wiadomości w %{channel} i od %{name}"
         chat_channel_and_dm_improved: "Nowe wiadomości w %{channel} i z %{name}"
       unsubscribe: "To podsumowanie czatu jest wysyłane z %{site_link} kiedy cię nie ma. Zmień swoje %{email_preferences_link}, lub %{unsubscribe_link}, aby zrezygnować z subskrypcji."
-      unsubscribe_no_link: "To podsumowanie czatu jest wysyłane z %{site_link} kiedy cię nie ma. Zmień swoje %{email_preferences_link}."
       view_messages:
         one: "Zobacz wiadomość"
         few: "Zobacz %{count} wiadomości"
@@ -462,10 +461,8 @@ pl_PL:
         other: "Zobacz %{count} wiadomości"
       your_chat_settings: "preferencje wiadomości e-mail czatu"
   unsubscribe:
-    chat_summary:
-      select_title: "Ustaw wiadomości e-mail z podsumowaniem czatu na:"
-      never: Nigdy
-      when_away: Tylko gdy jesteś daleko
+    types:
+      chat_summary: "Nie wysyłaj mi e-maili z podsumowaniem czatu"
   category:
     cannot_delete:
       has_chat_channels: "Nie można usunąć tej kategorii, ponieważ zawiera ona kanały czatu."

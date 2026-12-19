@@ -3,7 +3,7 @@ import {
   getExternalProviders,
 } from "discourse/lib/command-center/registry";
 import getURL from "discourse/lib/get-url";
-import { isUserRoute } from "discourse/lib/sidebar/user-nav-sidebar";
+import { findRoute } from "discourse/lib/mobile-tab-bar";
 import DiscourseURL from "discourse/lib/url";
 import {
   highlightSegments,
@@ -550,10 +550,9 @@ export function buildContext(owner, { composerToolbarEvent = null } = {}) {
   const tag = discovery?.tag || null;
   const noSubcategories = Boolean(discovery?.noSubcategories);
 
-  const user =
-    router?.currentRoute && isUserRoute(router.currentRoute)
-      ? owner.lookup("controller:user")?.model || null
-      : null;
+  const user = findRoute(router?.currentRoute, "user")
+    ? owner.lookup("controller:user")?.model || null
+    : null;
 
   return {
     owner,

@@ -11,10 +11,11 @@ import { isTesting } from "discourse/lib/environment";
 import { resettableTracked } from "discourse/lib/tracked-tools";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";
+import DHorizontalOverflowNav from "discourse/ui-kit/d-horizontal-overflow-nav";
+import DPill from "discourse/ui-kit/d-pill";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
-import { instructionsUrl } from "./ai-review-assessment.gjs";
+import { instructionsUrl, OUTCOME_ICONS } from "./ai-review-assessment.gjs";
 
 const OUTCOMES = ["not_spam", "spam", "other", "uncertain", "waiting"];
 
@@ -75,15 +76,27 @@ export default class AiReviewScanSummary extends Component {
 
   get outcomes() {
     const counts = this.summary?.counts || {};
-    return OUTCOMES.filter(
+    const outcomes = OUTCOMES.filter(
       (k) => k !== "other" || counts.other > 0 || this.args.outcome === k
     ).map((key) => ({
       key,
+      value: key,
       active: this.args.outcome === key,
+      icon: OUTCOME_ICONS[key],
       label: i18n(`discourse_ai.review_scan.count_${key}`, {
         count: counts[key] ?? 0,
       }),
     }));
+
+    return [
+      {
+        key: "all",
+        value: null,
+        active: !outcomes.some((item) => item.active),
+        label: i18n("discourse_ai.review_scan.all"),
+      },
+      ...outcomes,
+    ];
   }
 
   get selectedScoreType() {
@@ -98,6 +111,23 @@ export default class AiReviewScanSummary extends Component {
     return (
       !this.summary?.blocker && this.summary?.total > this.summary?.scanned
     );
+  }
+
+  get scanStatus() {
+    const { scanned, total } = this.summary;
+    if (!total) {
+      return i18n("discourse_ai.review_scan.empty");
+    }
+    if (scanned === total) {
+      return i18n("discourse_ai.review_scan.complete", { count: scanned });
+    }
+    return i18n("discourse_ai.review_scan.progress", { scanned, count: total });
+  }
+
+  get scanLabel() {
+    return this.summary.scanning
+      ? "discourse_ai.review_scan.pause_scan"
+      : "discourse_ai.review_scan.scan_remaining";
   }
 
   @action
@@ -154,100 +184,103 @@ export default class AiReviewScanSummary extends Component {
         <section
           aria-label={{i18n "discourse_ai.review_scan.aria_label"}}
           class="ai-scan-summary"
+          ...attributes
         >
-          <button
-            class="ai-scan-summary__total"
-            title={{i18n "discourse_ai.review_scan.show_all"}}
-            type="button"
-            {{on "click" (fn this.filter (hash outcome=null score_type=null))}}
-          >
-            {{dIcon "discourse-sparkles"}}
-            <span>{{i18n
-                "discourse_ai.review_scan.progress"
-                scanned=this.summary.scanned
-                total=this.summary.total
-              }}</span>
-            <progress
-              aria-hidden="true"
-              class="ai-scan-summary__progress"
-              max={{or this.summary.total 1}}
-              value={{this.summary.scanned}}
-            ></progress>
-          </button>
-
-          <div
-            class={{dConcatClass
-              "ai-scan-summary__filters"
-              (if this.selectedScoreType "--scoped")
-            }}
-          >
-            {{#if this.selectedScoreType}}
-              <span>{{i18n "discourse_ai.review_scan.in_filter"}}</span>
+          <div class="ai-scan-summary__header">
+            <div class="ai-scan-summary__total">
+              <h2 class="ai-scan-summary__title">{{i18n
+                  "discourse_ai.review_scan.title"
+                }}</h2>
+              <div class="ai-scan-summary__details">
+                <span class="ai-scan-summary__status">{{this.scanStatus}}</span>
+                {{#if this.currentUser.admin}}
+                  <DButton
+                    class="btn-transparent btn-small ai-scan-summary__instructions"
+                    @ariaLabel="discourse_ai.review_scan.instructions"
+                    @href={{instructionsUrl}}
+                    @icon="gear"
+                    @title="discourse_ai.review_scan.instructions"
+                  />
+                {{/if}}
+              </div>
+              {{#if this.showScanControl}}
+                <progress
+                  aria-hidden="true"
+                  class="ai-scan-summary__progress"
+                  max={{or this.summary.total 1}}
+                  value={{this.summary.scanned}}
+                ></progress>
+              {{/if}}
+            </div>
+            {{#if (and this.currentUser.admin this.showScanControl)}}
+              <DButton
+                class="btn-default btn-small ai-scan-summary__scan-btn"
+                @action={{this.toggleScan}}
+                @ariaLabel={{this.scanLabel}}
+                @icon={{if this.summary.scanning "pause" "play"}}
+                @isLoading={{this.updatingScan}}
+                @label={{this.scanLabel}}
+                @title={{this.scanLabel}}
+              />
             {{/if}}
-            {{#each this.outcomes as |item|}}
-              <button
-                aria-pressed={{if item.active "true" "false"}}
-                class={{dConcatClass
-                  "ai-scan-summary__filter"
-                  (if item.active "--active")
+            {{#if (and @showReasonFilter this.summary.score_types.length)}}
+              <ComboBox
+                class="ai-scan-summary__reason"
+                @content={{this.summary.score_types}}
+                @onChange={{this.selectScoreType}}
+                @options={{hash
+                  none="review.filters.score_type.all"
+                  filterable=true
                 }}
-                data-outcome={{item.key}}
-                type="button"
-                {{on
-                  "click"
-                  (fn this.filter (hash outcome=(if item.active null item.key)))
-                }}
-              >{{item.label}}</button>
-            {{/each}}
+                @value={{this.selectedScoreType}}
+              />
+            {{/if}}
           </div>
 
-          {{#if this.summary.score_types.length}}
-            <ComboBox
-              class="ai-scan-summary__reason"
-              @content={{this.summary.score_types}}
-              @onChange={{this.selectScoreType}}
-              @options={{hash
-                none="review.filters.score_type.all"
-                filterable=true
-              }}
-              @value={{this.selectedScoreType}}
-            />
-          {{/if}}
-
           {{#if this.summary.blocker}}
-            <span class="ai-scan-summary__blocker" role="status">
-              {{dIcon "triangle-exclamation"}}
-              {{i18n
+            <DPill
+              class="ai-scan-summary__blocker"
+              role="status"
+              @icon="triangle-exclamation"
+              @label={{i18n
                 (concat
                   "discourse_ai.review_scan.blockers." this.summary.blocker
                 )
               }}
-            </span>
+              @type="danger"
+            />
           {{/if}}
 
-          {{#if this.currentUser.admin}}
-            <div class="ai-scan-summary__controls">
-              {{#if this.showScanControl}}
-                <DButton
-                  class="btn-default btn-small ai-scan-summary__scan-btn"
-                  @action={{this.toggleScan}}
-                  @disabled={{this.updatingScan}}
-                  @icon={{if this.summary.scanning "pause" "play"}}
-                  @label={{if
-                    this.summary.scanning
-                    "discourse_ai.review_scan.pause_scan"
-                    "discourse_ai.review_scan.scan_remaining"
-                  }}
-                />
-              {{/if}}
-              <DButton
-                class="btn-flat btn-small ai-scan-summary__instructions"
-                @href={{instructionsUrl}}
-                @icon="gear"
-                @label="discourse_ai.review_scan.instructions"
-              />
-            </div>
-          {{/if}}
+          <div class="ai-scan-summary__filters">
+            {{#if this.selectedScoreType}}
+              <span class="ai-scan-summary__scope">{{i18n
+                  "discourse_ai.review_scan.in_filter"
+                }}</span>
+            {{/if}}
+            <DHorizontalOverflowNav
+              @ariaLabel={{i18n "discourse_ai.review_scan.aria_label"}}
+            >
+              {{#each this.outcomes key="key" as |item|}}
+                <li>
+                  <DButton
+                    class={{dConcatClass
+                      "ai-scan-summary__filter"
+                      (if item.active "active")
+                    }}
+                    data-outcome={{item.key}}
+                    @action={{this.filter}}
+                    @actionParam={{hash
+                      outcome=(if item.active null item.value)
+                    }}
+                    @ariaPressed={{item.active}}
+                    @display="link"
+                    @icon={{item.icon}}
+                    @translatedLabel={{item.label}}
+                  />
+                </li>
+              {{/each}}
+            </DHorizontalOverflowNav>
+          </div>
         </section>
       {{/if}}
     </div>

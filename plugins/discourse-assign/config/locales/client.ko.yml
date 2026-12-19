@@ -43,7 +43,6 @@ ko:
         help: "나에게 토픽 할당"
       assign_mailer:
         never: "알림 받지 않기"
-        different_users: "담당자와 담당자가 다른 사용자 인 경우에만"
         always: "항상"
       reminders_frequency:
         description: "할당 된 주제 알림 수신 빈도"

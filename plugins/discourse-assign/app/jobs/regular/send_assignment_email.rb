@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "email/sender"
-
 module Jobs
   class SendAssignmentEmail < ::Jobs::Base
     def execute(args)
@@ -16,8 +14,8 @@ module Jobs
       return unless guardian.can_see?(topic) && guardian.can_see?(assignment.target)
       return if topic.muted?(assignee)
 
-      message = AssignMailer.send_assignment(assignee.email, topic, assignment.assigned_by_user)
-      Email::Sender.new(message, :assign_message).send
+      message = AssignMailer.send_assignment(assignee, topic, assignment.assigned_by_user)
+      Email::Sender.new(message, :assign_message, assignee).send
     end
   end
 end

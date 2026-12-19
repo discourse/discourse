@@ -47,6 +47,8 @@ export default function makeEngine(
     }
   }
 
+  setupLimitReferenceExpansion(engine);
+
   // top level markdown it notifier
   options.markdownIt = true;
   options.setup = true;
@@ -436,6 +438,128 @@ function literalizeUploadLabels(state) {
 
 function setupLiteralizeUploadLabels(engine) {
   engine.core.ruler.push("literalize_upload_labels", literalizeUploadLabels);
+}
+
+const REFERENCE_EXPANSION_BUDGET_CHARS = 100_000;
+const RAW_REFERENCES = Symbol("rawReferences");
+
+function setupLimitReferenceExpansion(engine) {
+  const originalInlineParse = engine.inline.parse;
+  engine.inline.parse = function (src, md, env, outTokens) {
+    const budget = env?._referenceExpansionBudget;
+    if (!budget) {
+      return originalInlineParse.call(this, src, md, env, outTokens);
+    }
+
+    const prevInImageRule = budget.inImageRule;
+    const prevInImageAlt = budget.inImageAlt;
+    budget.inImageAlt = prevInImageRule;
+    budget.inImageRule = false;
+    try {
+      return originalInlineParse.call(this, src, md, env, outTokens);
+    } finally {
+      budget.inImageAlt = prevInImageAlt;
+      budget.inImageRule = prevInImageRule;
+    }
+  };
+
+  for (const ruleName of ["link", "image"]) {
+    const rule = engine.inline.ruler.__rules__.find((r) => r.name === ruleName);
+    if (!rule) {
+      continue;
+    }
+
+    const original = rule.fn;
+    engine.inline.ruler.at(
+      ruleName,
+      (state, silent) => {
+        const budget = state.env?._referenceExpansionBudget;
+        if (!budget) {
+          return original(state, silent);
+        }
+
+        if (silent) {
+          budget.silentDepth++;
+          try {
+            return original(state, silent);
+          } finally {
+            budget.silentDepth--;
+          }
+        }
+
+        if (ruleName !== "image") {
+          return original(state, silent);
+        }
+
+        const prev = budget.inImageRule;
+        budget.inImageRule = true;
+        try {
+          return original(state, silent);
+        } finally {
+          budget.inImageRule = prev;
+        }
+      },
+      { alt: rule.alt }
+    );
+  }
+
+  engine.core.ruler.before("inline", "limit_reference_expansion", (state) => {
+    const existing = state.env?.references;
+    if (!existing) {
+      return;
+    }
+
+    const references = existing[RAW_REFERENCES] ?? existing;
+    const budget = {
+      remaining: Math.max(state.src.length, REFERENCE_EXPANSION_BUDGET_CHARS),
+      seenLabels: new Set(),
+      costByLabel: new Map(),
+      silentDepth: 0,
+      inImageAlt: false,
+      inImageRule: false,
+    };
+
+    state.env._referenceExpansionBudget = budget;
+    state.env.references = new Proxy(references, {
+      get(target, prop, receiver) {
+        if (prop === RAW_REFERENCES) {
+          return target;
+        }
+
+        if (typeof prop !== "string" || !Object.hasOwn(target, prop)) {
+          return Reflect.get(target, prop, receiver);
+        }
+
+        const ref = target[prop];
+        if (!ref || budget.inImageAlt) {
+          return ref;
+        }
+
+        let cost = budget.costByLabel.get(prop);
+        if (cost === undefined) {
+          cost =
+            (ref.href ? engine.utils.escapeHtml(ref.href).length : 0) +
+            (ref.title ? engine.utils.escapeHtml(ref.title).length : 0);
+          budget.costByLabel.set(prop, cost);
+        }
+
+        const overBudget =
+          budget.seenLabels.has(prop) && cost > budget.remaining;
+
+        if (budget.silentDepth > 0) {
+          return overBudget ? undefined : ref;
+        }
+
+        if (overBudget) {
+          return undefined;
+        }
+
+        budget.seenLabels.add(prop);
+        budget.remaining = Math.max(0, budget.remaining - cost);
+        return ref;
+      },
+    });
+  });
 }
 
 // TODO we may just use a proper ruler from markdown it... this is a basic proxy

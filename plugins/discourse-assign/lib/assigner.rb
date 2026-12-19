@@ -72,7 +72,7 @@ class ::Assigner
     return unless SiteSetting.assigns_by_staff_mention
 
     if post.user && post.topic && post.user.can_assign?(post.topic)
-      return if post.topic.assignment.present? && !force
+      return if !force && post.topic.assignment.present?
 
       # remove quotes, oneboxes and code blocks
       doc = Nokogiri::HTML5.fragment(post.cooked)
@@ -139,12 +139,7 @@ class ::Assigner
     return true if assign_to.is_a?(Group)
     return true if @assigned_by.id == assign_to.id
 
-    assigned_total =
-      Assignment
-        .joins_with_topics
-        .where(topics: { deleted_at: nil })
-        .where(assigned_to_id: assign_to.id, active: true)
-        .count
+    assigned_total = Assignment.active.joins_with_topics.where(assigned_to_id: assign_to.id).count
 
     assigned_total < SiteSetting.max_assigned_topics
   end
@@ -177,8 +172,8 @@ class ::Assigner
          !private_message_allowed_user_ids.include?(assignee.id)
       return false
     end
-    return Guardian.new(assignee).can_see_topic?(@target) if topic_target?
-    return Guardian.new(assignee).can_see_post?(@target) if post_target?
+    return assignee.guardian.can_see_topic?(@target) if topic_target?
+    return assignee.guardian.can_see_post?(@target) if post_target?
 
     raise Discourse::InvalidAccess
   end
@@ -196,7 +191,7 @@ class ::Assigner
     topic.posts.where(post_number: 1).first
   end
 
-  def forbidden_reasons(assign_to:, type:, note:, status:, allow_self_reassign:)
+  def assignee_eligibility_failure(assign_to)
     case
     when assign_to.is_a?(User) && !can_assignee_see_target?(assign_to)
       if topic.private_message?
@@ -212,6 +207,14 @@ class ::Assigner
       end
     when !can_be_assigned?(assign_to)
       assign_to.is_a?(User) ? :forbidden_assign_to : :forbidden_group_assign_to
+    end
+  end
+
+  def forbidden_reasons(assign_to:, type:, note:, status:, allow_self_reassign:)
+    eligibility_failure = assignee_eligibility_failure(assign_to)
+    return eligibility_failure if eligibility_failure
+
+    case
     when note.present? && note.length > SiteSetting.max_post_length
       :assignment_note_too_long
     when !allow_self_reassign && already_assigned?(assign_to, type, note, status)
@@ -254,6 +257,56 @@ class ::Assigner
     end
 
     { success: true }
+  end
+
+  def assigned_to?(assignee)
+    assignee.present? && @target.reload_assignment&.active? && no_assignee_change?(assignee)
+  end
+
+  # Reuse a saved assignment without replacing its note or status.
+  def assign_or_reactivate(assignee)
+    return assign(assignee) unless assignee && no_assignee_change?(assignee)
+
+    assignment = @target.assignment
+    if assignment.active?
+      reason = assignee_eligibility_failure(assignee)
+      return reason ? { success: false, reason: } : { success: true }
+    end
+
+    unless guardian.can_assign?(@target)
+      return { success: false, reason: :forbidden_assigner_not_allowed }
+    end
+
+    reason =
+      forbidden_reasons(
+        assign_to: assignee,
+        type: assignment.assigned_to_type,
+        note: assignment.note,
+        status: assignment.status,
+        allow_self_reassign: false,
+      )
+    return { success: false, reason: } if reason
+
+    assignment.reactivate!
+    { success: true }
+  end
+
+  def can_reassign_on_open?
+    return true unless SiteSetting.reassign_on_open
+
+    Assignment
+      .inactive
+      .where(topic:)
+      .includes(:target, :assigned_to)
+      .find_each
+      .all? do |assignment|
+        next true unless assignment.target
+
+        assignment.assigned_to &&
+          !Assigner.new(assignment.target, @assigned_by).assignee_eligibility_failure(
+            assignment.assigned_to,
+          )
+      end
   end
 
   def assign(
@@ -364,13 +417,7 @@ class ::Assigner
         end
       end
 
-      if SiteSetting.assign_mailer == AssignMailer.levels[:always] ||
-           (
-             SiteSetting.assign_mailer == AssignMailer.levels[:different_users] &&
-               @assigned_by.id != assign_to.id
-           )
-        Jobs.enqueue(:send_assignment_email, assignment_id: assignment.id)
-      end
+      queue_email(assignment) if should_notify
     end
 
     unless skip_small_action_post
@@ -403,6 +450,31 @@ class ::Assigner
     { success: true }
   end
 
+  def any_assignments?
+    Assignment.exists?(topic:)
+  end
+
+  def unassign_all
+    raise Discourse::InvalidAccess unless guardian.can_assign?(topic)
+
+    Assignment.transaction do
+      # Inactive assignments would otherwise return when the topic or reply is restored.
+      assignments = Assignment.where(topic:)
+      assignments.inactive.destroy_all
+      assignments
+        .active
+        .includes(:target, :assigned_to)
+        .find_each do |assignment|
+          if assignment.target && assignment.assigned_to
+            Assigner.new(assignment.target, @assigned_by).unassign
+          else
+            assignment.destroy!
+          end
+        end
+      topic.reset_assignment
+    end
+  end
+
   def unassign(silent: false, deactivate: false, reload_topic: true)
     if assignment = @target.assignment
       deactivate ? assignment.update!(active: false) : assignment.destroy!
@@ -424,23 +496,7 @@ class ::Assigner
       assigned_to = assignment.assigned_to
 
       if SiteSetting.unassign_creates_tracking_post && !silent
-        post_type = SiteSetting.assigns_public ? Post.types[:small_action] : Post.types[:whisper]
-
-        custom_fields = small_action_username_or_name(assigned_to)
-
-        if post_target?
-          custom_fields.merge!("action_code_path" => "/p/#{@target.id}")
-          custom_fields.merge!("action_code_post_id" => @target.id)
-        end
-
-        topic.add_moderator_post(
-          @assigned_by,
-          nil,
-          bump: false,
-          post_type: post_type,
-          custom_fields: custom_fields,
-          action_code: moderator_post_unassign_action_code(assignment),
-        )
+        add_small_action_post(moderator_post_unassign_action_code(assignment), assigned_to, nil)
       end
 
       # Create a webhook event
@@ -502,16 +558,19 @@ class ::Assigner
     Jobs.enqueue(:assign_notification, assignment_id: assignment.id)
   end
 
+  def queue_email(assignment)
+    assignee = assignment.assigned_to
+    level = assignee.user_option.email_level_when_assigned || SiteSetting.assign_mailer
+
+    return if level == AssignMailer.levels[:never]
+    return if level == AssignMailer.levels[:different_users] && assignee == @assigned_by
+
+    Jobs.enqueue(:send_assignment_email, assignment_id: assignment.id)
+  end
+
   def small_action_username_or_name(assign_to)
-    if (assign_to.is_a?(User) && SiteSetting.prioritize_full_name_in_ux) ||
-         !assign_to.try(:username)
-      custom_fields = { "action_code_who" => assign_to.name || assign_to.username }
-    else
-      custom_fields = {
-        "action_code_who" => assign_to.is_a?(User) ? assign_to.username : assign_to.name,
-      }
-    end
-    custom_fields
+    name = assign_to.name if assign_to.is_a?(Group) || SiteSetting.prioritize_full_name_in_ux
+    { "action_code_who" => name || assign_to.username }
   end
 
   def add_small_action_post(action_code, assign_to, text)

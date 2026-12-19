@@ -196,7 +196,7 @@ patchedDependencies:
   babel-plugin-debug-macros@0.3.4: 387f93bad78f3a98b20dc742f4f0b7a165c7e6ebc65cc60356748346c0725c7f
   http-proxy@1.18.1: 3032f3a47f33911d5c278ec6f2d4e0e4afc8f977baea1012613b13de23831c73
   licensee: 566956dc682db703e899e5b01c65b129e434ad9f0848f5b9f62c3c28afd086e9
-  pikaday: ab597bca99e3c8cc091cd804d003516de8a3744472e0a4b881e598a38b51dc83
+  pikaday: df4aa714a0182a00c6f1955754fbca31b6c4080410011c3dcdad4ab356ba9534
   xss@1.0.17: c255740ccc35e471df9a3ace55ec09e2b54dc3a6f9258354311e30c96ff716bf
 
 importers:
@@ -574,7 +574,7 @@ importers:
         version: 4.0.7
       pikaday:
         specifier: ^1.8.2
-        version: 1.8.2(patch_hash=ab597bca99e3c8cc091cd804d003516de8a3744472e0a4b881e598a38b51dc83)
+        version: 1.8.2(patch_hash=df4aa714a0182a00c6f1955754fbca31b6c4080410011c3dcdad4ab356ba9534)
       prosemirror-codemark:
         specifier: ^0.4.2
         version: 0.4.2(prosemirror-inputrules@1.7.0)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.5)
@@ -15148,7 +15148,7 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  pikaday@1.8.2(patch_hash=ab597bca99e3c8cc091cd804d003516de8a3744472e0a4b881e598a38b51dc83): {}
+  pikaday@1.8.2(patch_hash=df4aa714a0182a00c6f1955754fbca31b6c4080410011c3dcdad4ab356ba9534): {}
 
   pkg-dir@4.2.0:
     dependencies:

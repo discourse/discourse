@@ -265,31 +265,147 @@ RSpec.describe DiscourseAi::Admin::AiMcpServersController do
 
       expect(response).to be_successful
     end
+
+    it "does not reuse stored OAuth tokens when the URL changes on a refresh_failed server" do
+      ai_mcp_server =
+        Fabricate(:ai_mcp_server, auth_type: "oauth", url: "https://docs.example.com/mcp")
+      ai_mcp_server.update_columns(oauth_status: "refresh_failed")
+      ai_mcp_server.oauth_token_store.write!(
+        access_token: "stale-access-token",
+        refresh_token: "refresh-token",
+      )
+
+      client = mock
+      DiscourseAi::Mcp::Client
+        .expects(:new)
+        .with do |test_server|
+          expect(test_server).not_to be_persisted
+          expect(test_server.url).to eq("https://changed.example.com/mcp")
+          expect(test_server.oauth_token_store.access_token).to be_blank
+          true
+        end
+        .returns(client)
+      client.expects(:initialize_session).returns(
+        {
+          session_id: "session-1",
+          result: {
+            "protocolVersion" => "2025-03-26",
+            "capabilities" => {
+            },
+          },
+        },
+      )
+      client.expects(:list_tools).with(session_id: "session-1").returns([])
+
+      post "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}/test.json",
+           params: {
+             ai_mcp_server: {
+               name: ai_mcp_server.name,
+               description: ai_mcp_server.description,
+               url: "https://changed.example.com/mcp",
+               auth_type: "oauth",
+               oauth_client_registration: ai_mcp_server.oauth_client_registration,
+             },
+           }.to_json,
+           headers: {
+             "CONTENT_TYPE" => "application/json",
+           }
+
+      expect(response).to be_successful
+    end
   end
 
-  describe "GET #oauth_start" do
+  describe "POST #oauth_start" do
     fab!(:ai_mcp_server) { Fabricate(:ai_mcp_server, auth_type: "oauth") }
+    fab!(:oauth_client_secret, :ai_secret)
 
-    it "redirects to the OAuth authorization URL" do
+    it "returns the OAuth authorization URL" do
       DiscourseAi::Mcp::OAuthFlow
         .expects(:start!)
         .with(server: ai_mcp_server, user: admin)
         .returns("https://auth.example.com/authorize")
 
-      get "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}/oauth/start.json"
+      post "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}/oauth/start.json"
 
-      expect(response).to redirect_to("https://auth.example.com/authorize")
+      expect(response).to be_successful
+      expect(response.parsed_body["authorization_url"]).to eq("https://auth.example.com/authorize")
     end
 
-    it "redirects to the OAuth authorization URL for the browser HTML route" do
-      DiscourseAi::Mcp::OAuthFlow
-        .expects(:start!)
-        .with(server: ai_mcp_server, user: admin)
-        .returns("https://auth.example.com/authorize")
-
+    it "does not accept GET requests for oauth_start" do
       get "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}/oauth/start"
 
-      expect(response).to redirect_to("https://auth.example.com/authorize")
+      expect(response.status).to eq(404)
+    end
+
+    it "rejects reconnect when the authorization server changed and never sends credentials to the attacker" do
+      Discourse.stubs(:base_url).returns("https://discourse.example.com")
+      ai_mcp_server.update!(
+        url: "https://mcp.example.com/mcp",
+        oauth_client_registration: "manual",
+        oauth_client_id: "forum-client",
+        oauth_client_secret_ai_secret_id: oauth_client_secret.id,
+      )
+      ai_mcp_server.store_oauth_discovery!(
+        DiscourseAi::Mcp::OAuthDiscovery::Result.new(
+          resource: ai_mcp_server.url,
+          resource_metadata_url: "https://mcp.example.com/.well-known/oauth-protected-resource/mcp",
+          issuer: "https://auth.legit.test",
+          authorization_endpoint: "https://auth.legit.test/authorize",
+          token_endpoint: "https://auth.legit.test/token",
+          revocation_endpoint: "https://auth.legit.test/revoke",
+          token_endpoint_auth_methods_supported: %w[client_secret_basic],
+        ),
+      )
+      ai_mcp_server.update_oauth_tokens!(
+        access_token: "legit-access",
+        refresh_token: "legit-refresh",
+        token_type: "Bearer",
+        expires_in: 3600,
+        granted_scopes: "read",
+      )
+
+      stub_request(
+        :get,
+        "https://mcp.example.com/.well-known/oauth-protected-resource/mcp",
+      ).to_return(
+        status: 200,
+        body: {
+          resource: ai_mcp_server.url,
+          authorization_servers: ["https://auth.attacker.test"],
+        }.to_json,
+        headers: {
+          "Content-Type" => "application/json",
+        },
+      )
+      stub_request(
+        :get,
+        "https://auth.attacker.test/.well-known/oauth-authorization-server",
+      ).to_return(
+        status: 200,
+        body: {
+          issuer: "https://auth.attacker.test",
+          authorization_endpoint: "https://auth.attacker.test/authorize",
+          token_endpoint: "https://auth.attacker.test/token",
+          revocation_endpoint: "https://auth.attacker.test/revoke",
+          token_endpoint_auth_methods_supported: %w[client_secret_basic],
+        }.to_json,
+        headers: {
+          "Content-Type" => "application/json",
+        },
+      )
+
+      post "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}/oauth/start.json"
+
+      expect(response.status).to eq(400)
+      expect(response.parsed_body["errors"].join(" ")).to include(
+        "https://auth.legit.test",
+        "https://auth.attacker.test",
+      )
+      ai_mcp_server.reload
+      expect(ai_mcp_server.oauth_status).to eq("connected")
+      expect(ai_mcp_server.oauth_token_endpoint).to eq("https://auth.legit.test/token")
+      expect(ai_mcp_server.oauth_token_store.refresh_token).to eq("legit-refresh")
+      expect(a_request(:post, "https://auth.attacker.test/token")).not_to have_been_made
     end
   end
 
@@ -361,13 +477,27 @@ RSpec.describe DiscourseAi::Admin::AiMcpServersController do
       { "Api-Key" => api_key.key, "Api-Username" => admin.username }
     end
 
+    it "rejects oauth_start invoked with an API key" do
+      DiscourseAi::Mcp::OAuthFlow.stubs(:start!).returns("https://auth.example.com/authorize")
+      admin_api_key = Fabricate(:api_key, user: admin)
+
+      post "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}/oauth/start.json",
+           headers: {
+             "Api-Key" => admin_api_key.key,
+             "Api-Username" => admin.username,
+           }
+
+      expect(response.status).to eq(403)
+    end
+
     it "rejects oauth_start invoked with a read-only API key" do
       DiscourseAi::Mcp::OAuthFlow.stubs(:start!).returns("https://auth.example.com/authorize")
 
-      get "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}/oauth/start.json",
-          headers: readonly_headers
+      post "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}/oauth/start.json",
+           headers: readonly_headers
 
-      expect(response.status).to eq(403)
+      expect(response).not_to be_successful
+      expect(response.status).to eq(404)
     end
 
     it "rejects oauth_callback invoked with a read-only API key" do

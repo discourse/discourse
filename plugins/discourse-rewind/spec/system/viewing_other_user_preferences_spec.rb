@@ -5,7 +5,6 @@ describe "DiscourseRewind | viewing another user's preferences" do
   fab!(:other_user) { Fabricate(:user, created_at: DateTime.parse("2020-01-01")) }
 
   let(:rewind_page) { PageObjects::Pages::Rewind.new }
-  let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
 
   before do
     SiteSetting.discourse_rewind_enabled = true
@@ -26,16 +25,6 @@ describe "DiscourseRewind | viewing another user's preferences" do
     page.refresh
 
     expect(rewind_page).to have_rewind_preference_disabled
-  end
-
-  it "lists the rewind preferences in the user nav sidebar of the user's admin page" do
-    SiteSetting.navigation_menu = "sidebar"
-    SiteSetting.sidebar_user_navigation = true
-
-    PageObjects::Pages::AdminUser.new.visit(other_user)
-    sidebar.click_section_header("user-nav-preferences")
-
-    expect(sidebar).to have_section_link(I18n.t("js.discourse_rewind.title"))
   end
 
   context "when the viewer's account is less than one month old" do

@@ -71,7 +71,7 @@ module DiscourseAi
       end
 
       def ensure_can_see_suggestions
-        raise Discourse::InvalidAccess unless ReviewQueue.enabled_for?(current_user)
+        raise Discourse::InvalidAccess unless ReviewQueue.enabled? && guardian.can_see_review_queue?
       end
     end
   end

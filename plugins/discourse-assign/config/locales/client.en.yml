@@ -91,7 +91,7 @@ en:
         help: "Assign topic to yourself"
       assign_mailer:
         never: "Never"
-        different_users: "Only if assigner and assignee are different users"
+        different_users: "Only when assigned by someone else"
         always: "Always"
       reminders_frequency:
         description: "Frequency for receiving assigned topics reminders"
@@ -108,6 +108,8 @@ en:
               assignable_levels:
                 title: "Who can assign this group"
     user:
+      email_level_when_assigned:
+        label: "Email me when I am assigned a topic or post"
       notification_level_when_assigned:
         label: "When assigned"
         watch_topic: "Watch topic"

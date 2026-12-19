@@ -213,7 +213,7 @@ export default class EditCategoryTabsController extends Controller {
   @action
   initFormData() {
     const data = getProperties(this.model, ...SIMPLIFIED_FIELD_LIST);
-    data.description_mode ??= "topic";
+    data.description_mode ??= this.model.isNew ? "simple" : "topic";
 
     if (!this.model.styleType) {
       data.style_type = "icon";
@@ -292,6 +292,19 @@ export default class EditCategoryTabsController extends Controller {
     this.selectedTab = tab;
   }
 
+  @action
+  navigateToTab(tab) {
+    if (this.selectedTab === tab) {
+      return;
+    }
+
+    this.selectedTab = tab;
+    const slug = this.parentParams?.slug;
+    DiscourseURL.routeTo(
+      getURL(slug ? `/c/${slug}/edit/${tab}` : `/new-category/${tab}`)
+    );
+  }
+
   /**
    * Runs all registered validators, then performs built-in validation for
    * the category name and style, including controls absent from the current tab.
@@ -324,14 +337,24 @@ export default class EditCategoryTabsController extends Controller {
       });
     }
 
-    // The popover's controls can be unmounted when the form is submitted.
     for (const error of categoryStyleErrors(data)) {
+      if (
+        error.field === "color" &&
+        !hasGeneralTabErrors &&
+        (this.selectedTab === "images" || data.style_type === "emoji")
+      ) {
+        this.showAdvancedTabs = true;
+        this.navigateToTab("images");
+        addError("color", error);
+        continue;
+      }
+
       hasGeneralTabErrors = true;
       addError("style_type", error);
     }
 
     if (hasGeneralTabErrors) {
-      this.selectedTab = "general";
+      this.navigateToTab("general");
     }
   }
 
@@ -577,16 +600,7 @@ export default class EditCategoryTabsController extends Controller {
       return;
     }
 
-    next(() => {
-      this.selectedTab = "general";
-      if (this.router.currentRouteName?.startsWith("newCategory")) {
-        DiscourseURL.routeTo(getURL("/new-category/general"));
-      } else if (this.parentParams?.slug) {
-        DiscourseURL.routeTo(
-          getURL(`/c/${this.parentParams.slug}/edit/general`)
-        );
-      }
-    });
+    next(() => this.navigateToTab("general"));
   }
 
   #removeDeselectedTypeSettings(data, selectedIds) {

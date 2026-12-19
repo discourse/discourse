@@ -33,7 +33,6 @@ cs:
         edit: Upravit
         activate: Aktivace
         preview: Náhled
-        customize: Přizpůsobení
         import: Import
         export: Export
         active: Aktivní
@@ -48,7 +47,7 @@ cs:
           body: tělo
           author: autor
           tags: štítky
-        settings_button: Nastavení
+        settings: Nastavení
       review:
         create: Vytvořit odkaz
         copy: Kopírovat
@@ -72,7 +71,11 @@ cs:
       pages: Stránek
       preview: Náhled
       article_settings:
+        kind: Typ
         kind_page: Stránka
+        tab_general: Obecné
+        tab_seo: SEO
+      path: URL
       author: Autor
       unpublish: Zrušit publikování
       appearance_link: Vzhled

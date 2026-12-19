@@ -2302,26 +2302,40 @@ gl:
       bumped_at: "Últimas: %{date}"
       deleted: "Eliminouse o tema"
       slow_mode_update:
-        select: "Os usuarios só poden publicar neste tema unha vez cada:"
-        description: "Para promover unha discusión reflexiva en discusións rápidas ou polémicas, os usuarios deben esperar antes de publicar de novo neste tema."
         enable: "Activar"
         update: "Actualizar"
-        remove: "Desactivar"
-        hours: "Horas:"
-        minutes: "Minutos:"
-        seconds: "Segundos:"
+        hours: "horas"
+        minutes: "minutos"
         durations:
           10_minutes: "10 minutos"
           15_minutes: "15 minutos"
           30_minutes: "30 Minutos"
-          45_minutes: "45 minutos"
           1_hour: "1 hora"
           2_hours: "2 Horas"
           4_hours: "4 horas"
           8_hours: "8 horas"
           12_hours: "12 horas"
           24_hours: "24 horas"
-          custom: "Duración personalizada"
+        ends_options:
+          later_today: "Hoxe, máis tarde"
+          tomorrow: "Mañá"
+          next_week: "A vindeira semana"
+          next_month: "O vindeiro mes"
+      slow_mode_notice:
+        edit: "Editar"
+        units:
+          minute:
+            one: "minuto"
+            other: "%{count} minutos"
+          hour:
+            one: "hora"
+            other: "%{count} horas"
+          hours_label:
+            one: "%{count} hora"
+            other: "%{count} horas"
+          minutes_label:
+            one: "%{count} minuto"
+            other: "%{count} minutos"
       topic_status_update:
         title: "Temporizador do tema"
         save: "Estabelecer temporizador"
@@ -2778,15 +2792,7 @@ gl:
           edit_post: "Editar publicación"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Amosar o resultado coas adicións e eliminacións inseridas"
-            button: "HTML"
-          side_by_side:
-            title: "Amosar o resultado coas diferenzas comparadas"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Amosar a fonte crúa coas diferenzas comparadas"
-            button: "En bruto"
+          raw: "En bruto"
       raw_email:
         displays:
           raw:
@@ -2855,8 +2861,6 @@ gl:
       save_error: Produciuse un erro gardando a categoría.
       validations:
         icon_required: "Seleccionar unha icona."
-      description_mode:
-        simple: "Modo simple"
       description: "Descrición"
       background_color: "Cor"
       color_validations:
@@ -4520,7 +4524,6 @@ gl:
           details: "Detalles"
           previous_value: "Anterior"
           new_value: "Novo"
-          show: "Amosar"
           modal_title: "Detalles"
           no_previous: "Non hai ningún valor previo."
           deleted: "Non hai ningún valor. O rexistro foi eliminado."
@@ -4711,9 +4714,12 @@ gl:
               key: "máximo"
             type:
               key: "tipo"
-        localizations:
-          title: "Traducións"
-          unknown_source_language: "Descoñecido"
+        tabs:
+          translations: "Traducións"
+        translations:
+          kinds:
+            description: "Descrición"
+          preview: "Visualizar"
       impersonate:
         title: "Suplantar"
         help: "Usar esta ferramenta para suplantar unha conta de usuario co obxecto de detectar e corrixir erros. Deberá saír da sesión ao rematar."
@@ -5020,6 +5026,7 @@ gl:
         save: "gardar"
         cancel: "cancelar"
       site_settings:
+        no_category: "Sen categoría"
         nav_title: "Configuración"
         no_results: "Non se atoparon resultados."
         sections:

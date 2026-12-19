@@ -308,25 +308,18 @@ RSpec.describe "Markdown endpoints" do
     SiteSetting.tagging_enabled = true
     topic.tags << Fabricate(:tag)
 
-    ["/t/#{topic.slug}/#{topic.id}.md", "/t/#{topic.slug}/#{topic.id}/1.md"].each do |path|
-      get path
+    [["", "Page"], ["/1", "Showing post"]].each do |suffix, label|
+      get "/t/#{topic.slug}/#{topic.id}#{suffix}.md"
 
       expect(response).to have_http_status(:ok)
       heading, metadata = response.body.split("\n\n", 3)
       expect(heading).to eq("# #{topic.title}")
       rows = metadata.lines.map(&:chomp)
       expect(rows.map { |row| row[/\A\*\*(.+):\*\*/, 1] }).to eq(
-        [
-          "URL",
-          "Category",
-          "Tags",
-          "Created",
-          "Posts on this page",
-          path.end_with?("/1.md") ? "Showing post" : "Page",
-        ],
+        ["URL", "Category", "Tags", "Created", "Posts on this page", label],
       )
       expect(rows[0...-1]).to all(end_with("\\"))
-      expect(rows.last).to eq(path.end_with?("/1.md") ? "**Showing post:** 1" : "**Page:** 1")
+      expect(rows.last).to eq("**#{label}:** 1")
       expect(rows.first).to eq("**URL:** <#{topic.url}>\\")
       rendered_metadata = Nokogiri::HTML5.fragment(PrettyText.cook(metadata))
       expect(rendered_metadata.at_css("a")["href"]).to eq(topic.url)

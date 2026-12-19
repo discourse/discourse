@@ -164,19 +164,17 @@ it:
     discourse_ai:
       title: "IA"
       review_assessment:
-        custom_instructions: "Istruzioni personalizzate"
+        show_details: "Dettagli"
+        action: "Azione"
         outcome_not_spam: "Non è spam"
         outcome_spam: "Spam"
+        outcome_inappropriate: "Inappropriato"
       review_bulk:
         refresh: "Aggiorna"
-        columns:
-          user: "Utente"
-          reason: "Motivo"
-          created: "Creato"
-          status: "Stato"
       dsa_classification:
         suggest: "Suggerisci con l'IA"
       review_scan:
+        all: "Tutte"
         pagination:
           previous: "Precedente"
           next: "Avanti"
@@ -695,7 +693,6 @@ it:
         views:
           list: "Elenco"
         activity:
-          views: "Visualizzazioni"
           posts: "Messaggi"
           topics: "Argomenti"
           negative: "Negativo"

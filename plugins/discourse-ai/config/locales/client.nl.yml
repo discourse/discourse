@@ -240,19 +240,17 @@ nl:
     discourse_ai:
       title: "AI"
       review_assessment:
-        custom_instructions: "Aangepaste instructies"
+        show_details: "Details"
+        action: "Actie"
         outcome_not_spam: "Geen spam"
         outcome_spam: "Spam"
+        outcome_inappropriate: "Ongepast"
       review_bulk:
         refresh: "Vernieuwen"
-        columns:
-          user: "Gebruiker"
-          reason: "Reden"
-          created: "Gemaakt"
-          status: "Status"
       dsa_classification:
         suggest: "Voorstellen met AI"
       review_scan:
+        all: "Alles"
         pagination:
           previous: "Vorige"
           next: "Volgende"
@@ -918,7 +916,6 @@ nl:
         views:
           list: "Lijst"
         activity:
-          views: "Weergaven"
           posts: "Berichten"
           topics: "Topics"
           negative: "Negatief"

@@ -90,10 +90,7 @@ class DiscourseSolved::UnacceptAnswer
     DiscourseEvent.trigger(:unaccepted_solution, post, acting_user: guardian.user)
     MessageBus.publish(
       "/topic/#{topic.id}",
-      {
-        type: :unaccepted_solution,
-        accepted_answers: DiscourseSolved::AcceptedAnswersHelper.serialize(topic.reload, guardian),
-      },
+      { type: :unaccepted_solution },
       topic.secure_audience_publish_messages,
     )
   end

@@ -94,14 +94,14 @@ id:
     discourse_ai:
       title: "AI"
       review_assessment:
+        show_details: "Detil"
+        action: "Aksi"
         outcome_spam: "Spam"
+        outcome_inappropriate: "Tidak pantas"
       review_bulk:
         refresh: "Segarkan"
-        columns:
-          user: "Pengguna"
-          reason: "Alasan"
-          created: "Dibuat"
-          status: "Status"
+      review_scan:
+        all: "Semua"
       copied: "Disalin"
       ai_decoded_transcript:
         type: "Tipe"

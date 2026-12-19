@@ -32,7 +32,6 @@ fi:
         edit: Muokkaa
         activate: Aktivoi
         preview: Esikatselu
-        customize: Mukauta
         customized_theme_name: "%{name} (mukautettu)"
         import: Tuo
         export: Vie
@@ -48,7 +47,7 @@ fi:
           body: leipäteksti
           author: käyttäjä
           tags: tunnisteet
-        settings_button: Asetukset
+        settings: Asetukset
       review:
         create: Luo linkki
         copy: Kopioi
@@ -72,7 +71,11 @@ fi:
       pages: Sivut
       preview: Esikatselu
       article_settings:
+        kind: Tyyppi
         kind_page: Sivu
+        tab_general: Yleistä
+        tab_seo: SEO
+      path: URL
       author: Käyttäjä
       unpublish: Peru julkaisu
       appearance_link: Ulkoasu

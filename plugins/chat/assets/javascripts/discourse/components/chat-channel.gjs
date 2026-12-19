@@ -345,12 +345,14 @@ export default class ChatChannel extends Component {
     }
 
     this.messagesManager.clear();
+    this.args.channel.messageListMeta = null;
 
     const result = await this.messagesLoader.load(findArgs);
     if (!result || !this.#canApplyMessages()) {
       return;
     }
 
+    this.args.channel.messageListMeta = result.meta;
     this.messagesManager.messages = this.processMessages(
       this.args.channel,
       result

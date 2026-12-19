@@ -1864,7 +1864,18 @@ th:
       slow_mode_update:
         enable: "เปิดใช้งาน"
         update: "อัปเดต"
-        remove: "ปิดใช้งาน"
+        ends_options:
+          later_today: "ภายหลังในวันนี้"
+          tomorrow: "พรุ่งนี้"
+          next_week: "สัปดาห์หน้า"
+          next_month: "เดือนหน้า"
+      slow_mode_notice:
+        edit: "แก้ไข"
+        units:
+          hour:
+            other: "%{count} ชั่วโมง"
+          hours_label:
+            other: "%{count} ชั่วโมง"
       topic_status_update:
         num_of_hours: "จำนวนชั่วโมง:"
         num_of_days: "จำนวนวัน:"
@@ -2193,12 +2204,6 @@ th:
         controls:
           edit_post: "แก้ไขโพสต์"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong> / %{total}"
-        displays:
-          inline:
-            button: "HTML"
-          side_by_side:
-            title: "HTML"
-            button: "HTML"
       raw_email:
         displays:
           text_part:
@@ -2238,8 +2243,6 @@ th:
       save_error: มีข้อผิดพลาดในการบันทึกหมวดหมู่
       validations:
         icon_required: "เลือกไอคอน."
-      description_mode:
-        simple: "โหมดอย่างง่าย"
       description: "รายละเอียด"
       background_color: "สี"
       styles:
@@ -3338,7 +3341,6 @@ th:
           details: "รายละเอียด"
           previous_value: "ก่อนหน้า"
           new_value: "ใหม่"
-          show: "แสดง"
           modal_title: "รายละเอียด"
           deleted: "ไม่มีค่าใหม่ การบันทึกถูกลบ"
           api_key_allowed_ips_none: "ไม่มี"
@@ -3444,8 +3446,10 @@ th:
               key: "ต้องการ"
             type:
               key: "ชนิด"
-        localizations:
-          unknown_source_language: "ไม่ทราบ"
+        translations:
+          kinds:
+            description: "รายละเอียด"
+          preview: "แสดงตัวอย่าง"
       impersonate:
         not_found: "ไม่พบผู้ใช้นั้น"
       bot_roles:

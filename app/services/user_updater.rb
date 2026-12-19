@@ -78,6 +78,10 @@ class UserUpdater
     { user_notification_schedule: attrs }
   end.call
 
+  def self.editable_options
+    OPTION_ATTR | DiscoursePluginRegistry.editable_user_options.to_a
+  end
+
   def initialize(actor, user)
     @user = user
     @user_guardian = Guardian.new(user)
@@ -200,7 +204,7 @@ class UserUpdater
         attributes[:text_size]
     end
 
-    OPTION_ATTR.each do |attribute|
+    self.class.editable_options.each do |attribute|
       if attributes.key?(attribute)
         save_options = true
 

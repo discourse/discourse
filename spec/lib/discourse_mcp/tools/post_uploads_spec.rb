@@ -97,7 +97,7 @@ RSpec.describe DiscourseMcp::Tools::ReadPostUpload do
 
   it "returns a video as a link plus its thumbnail" do
     video = Fabricate(:video_upload)
-    thumbnail = Fabricate(:image_upload, original_filename: "#{video.sha1}.png").reload
+    thumbnail = Fabricate(:video_thumbnail, upload: video).thumbnail_upload.reload
     UploadReference.create!(target: post, upload: video)
     UploadReference.create!(target: post, upload: thumbnail)
 

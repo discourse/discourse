@@ -143,6 +143,14 @@
     min-width: 0;
   }
 
+  &__activity-link.btn {
+    font-size: var(--font-down-1);
+    padding: 0.35em 0.55em;
+    min-height: auto;
+    line-height: var(--line-height-small);
+    white-space: nowrap;
+  }
+
   .nested-sort-selector {
     display: flex;
     align-items: center;
@@ -317,7 +325,7 @@
   &__floating-actions {
     position: sticky;
     bottom: 0;
-    z-index: z("header") - 2; // below header, above page content and footer-nav
+    z-index: z("timeline");
     display: flex;
     align-items: center;
     justify-content: flex-end;

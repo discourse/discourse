@@ -132,7 +132,7 @@ export default class FKControlColor extends FKBaseControl {
               <div class="form-kit__control-color-swatches" role="group">
                 <div class="form-kit__control-color-swatches-label">
                   {{i18n "form_kit.color.available_presets"}}
-                  {{#if this.currentUser.admin}}
+                  {{#if (and this.currentUser.admin (not @hideEditPresets))}}
                     <a
                       class="form-kit__control-color-edit-presets"
                       href={{getUrl

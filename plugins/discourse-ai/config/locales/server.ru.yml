@@ -212,7 +212,8 @@ ru:
     ai_translation_enabled: "Включать функцию AI-перевода"
     ai_reviewable_action_suggestions_enabled: "Генерировать предложения действий для ожидающих элементов очереди проверки."
     ai_reviewable_action_decision_model: "Модель получает ожидающие элементы, включая личный контент, на который поступили жалобы. Для ответов она также может получать общедоступные фрагменты из той же темы. Эти фрагменты могут сохраняться в журналах аудита ИИ. Оставьте пустым, чтобы отключить."
-    ai_reviewable_action_min_confidence: "При значении 0.90 для любого вердикта нужна уверенность 90%. Штраф должен отдельно соответствовать тому же минимуму."
+    ai_reviewable_detection_min_confidence: "Насколько ИИ должен быть уверен в наличии или отсутствии указанной проблемы. Например, 0.85 означает уверенность в 85%."
+    ai_reviewable_action_min_confidence: "Насколько ИИ должен быть уверен в конкретном действии модерации, прежде чем рекомендовать его."
     ai_reviewable_action_custom_instructions: "Для будущих проверок. Пример: участники часто вставляют переведённые черновики. Быстрый набор текста сам по себе не является спамом."
     ai_dsa_classification_decision_model: "Выберите модель, которая будет предлагать правила сообщества и категории при классификации по DSA. Оставьте пустым, чтобы отключить предложения."
     ai_translation_locale_detector_decision_model: "Модель принятия решений, определяющая язык контента перед переводом. Контент, язык которого она не может уверенно определить, передаётся агенту определения языка. Оставьте пустым, чтобы определять все языки с помощью агента."
@@ -450,14 +451,33 @@ ru:
         create_category: "Создать категорию"
         create_tag: "Создать тег"
         delete_category: "Удаление категории"
+        get_review_queue_count: "Подсчитать элементы в очереди проверки"
+        get_reviewable: "Получить элемент очереди проверки"
+        get_post_revision: "Получить редакцию сообщения"
+        get_user_moderation_summary: "Получить сводку модерации пользователя"
         edit_category: "Обновить категорию"
         edit_tag: "Обновить тег"
         find_category: "Найти категории"
         get_category: "Получить настройки категории"
+        get_user: "Получить пользователя"
+        get_user_summary: "Получить сводку по пользователю"
+        list_user_posts: "Список сообщений пользователя"
+        get_setup_guide: "Получить руководство по настройке сайта"
         get_source_version: "Получить версию исходного кода"
+        read_source: "Прочитать исходный код"
+        search_source: "Искать в исходном коде"
+        list_webhooks: "Список вебхуков"
+        get_webhook: "Получить вебхук"
+        list_webhook_deliveries: "Список доставок вебхука"
         list_authoring_guides: "Показать список руководств по созданию"
         read_authoring_guide: "Прочитать руководство по созданию"
+        list_themes: "Список тем оформления"
+        get_theme: "Получить тему оформления"
         list_categories: "Вывод списка категорий"
+        get_post_replies: "Получить ответы на сообщение"
+        get_topic_view_stats: "Получить статистику просмотров темы"
+        list_latest_posts: "Показать список последних сообщений"
+        list_topics: "Список тем"
         list_tags: "Вывод списка тегов"
         set_category_permissions: "Задать права доступа к категории"
       presets:
@@ -533,8 +553,10 @@ ru:
         repeated_tool_list_cursor: "MCP-сервер повторно отправил курсор пагинации списка инструментов."
         failure_limit: "Из-за повторяющихся сбоев MCP дальнейшие вызовы в рамках этого хода остановлены. Объясни ошибку и то, что осталось невыполненным; не сообщай об успехе и не повторяй попытку."
         oauth_authorization_required: "Перед использованием этого MCP-сервера необходима авторизация OAuth. Подключите его к серверу %{issuer} в интерфейсе администратора."
+        oauth_authorization_server_changed: "Сервер авторизации OAuth изменился: был %{previous_issuer}, теперь %{discovered_issuer}. Отключите этот MCP-сервер и проверьте учётные данные клиента OAuth, прежде чем подключаться к новому серверу авторизации."
         oauth_discovery_failed: "Не удалось получить параметры авторизации OAuth для этого сервера MCP."
         oauth_discovery_failed_with_status: "Не удалось получить конфигурацию OAuth: статус %{status}."
+        oauth_discovery_missing: "Отсутствуют конечные точки авторизации OAuth. Переподключите этот MCP-сервер."
         oauth_not_configured: "OAuth не настроен для этого сервера MCP."
         oauth_refresh_token_missing: "Отсутствует токен обновления OAuth. Переподключите этот сервер MCP."
         oauth_save_before_connect: "Сохраните сервер MCP перед проверкой подключения OAuth."
@@ -1041,6 +1063,34 @@ ru:
           max_invocations:
             name: "Максимальное количество вызовов"
             description: "Максимальное количество запусков этого инструмента за один ход агента; оставьте поле пустым, чтобы не ограничивать"
+        discourse_get_post_replies:
+          read_private:
+            name: "Читать приватные темы"
+            description: "Включать ответы, которые может видеть запрашивающий пользователь. Агент может использовать закрытые результаты в общих разговорах."
+        discourse_get_user:
+          read_private:
+            name: "Читать закрытые данные"
+            description: "Включать профили, которые может видеть запрашивающий пользователь. Агент может использовать закрытые результаты в общих разговорах."
+        discourse_get_user_summary:
+          read_private:
+            name: "Читать закрытые данные"
+            description: "Включать активность, которую может видеть запрашивающий пользователь. Агент может использовать закрытые результаты в общих разговорах."
+        discourse_list_user_posts:
+          read_private:
+            name: "Читать закрытые данные"
+            description: "Включать сообщения, которые может видеть запрашивающий пользователь. Агент может использовать закрытые результаты в общих разговорах."
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "Читать приватные темы"
+            description: "Включать количество просмотров тем, доступных запрашивающему. Агент может использовать приватные результаты в общих разговорах."
+        discourse_list_latest_posts:
+          read_private:
+            name: "Читать личные темы"
+            description: "Включать сообщения из категорий, доступных запрашивающему пользователю. Агент может использовать закрытые результаты в общих разговорах."
+        discourse_topic_list:
+          read_private:
+            name: "Читать закрытые данные"
+            description: "Включать темы, которые может видеть запрашивающий пользователь. Агент может использовать закрытые результаты в общих разговорах."
         search:
           search_private:
             name: "Поиск по приватным темам"
@@ -1083,6 +1133,8 @@ ru:
         theme_app_handoff: "Проверка способов создания тем с помощью ИИ-приложения"
         connect_ai_app: "Проверка способа подключения ИИ-приложения"
         install_popular_theme: "Установить тему"
+        discourse_list_themes: "Список тем оформления"
+        discourse_get_theme: "Получить тему"
         enable_mcp_theme_access: "Разрешить ИИ-приложениям создавать темы"
         load_discourse_website_page: "Загрузить страницу с сайта Discourse"
         read_artifact: "Прочитать веб-артефакт"
@@ -1120,7 +1172,14 @@ ru:
         set_slow_mode: "Установить замедленный режим"
         move_posts: "Переместить сообщения"
         grant_badge: "Выдать награду"
+        discourse_get_user: "Получить пользователя"
+        discourse_get_user_summary: "Получить сводку пользователя"
+        discourse_list_user_posts: "Вывести сообщения пользователя"
         list_reviewables: "Показать очередь проверки"
+        discourse_get_review_queue_count: "Подсчитать элементы в очереди проверки"
+        discourse_get_reviewable: "Получить элемент из очереди проверки"
+        discourse_get_post_revision: "Получить редакцию сообщения"
+        discourse_get_user_moderation_summary: "Получить сводку модерации пользователя"
         perform_reviewable_action: "Действие в очереди проверки"
         add_reviewable_note: "Добавить заметку в очередь проверки"
         assign: "Назначить тему"
@@ -1134,6 +1193,10 @@ ru:
         google: "Искать в Google"
         read: "Прочитать тему"
         read_post: "Прочитать сообщение"
+        discourse_get_post_replies: "Получить ответы на сообщение"
+        discourse_get_topic_view_stats: "Получить статистику просмотров темы"
+        discourse_list_latest_posts: "Вывести список последних сообщений"
+        discourse_topic_list: "Вывести темы"
         setting_context: "Поиск контекста настроек сайта"
         schema: "Найти схему базы данных"
         search_settings: "Поиск настроек сайта"
@@ -1141,7 +1204,13 @@ ru:
         read_site_setting: "Прочитать настройку сайта"
         list_upcoming_changes: "Показать список предстоящих изменений"
         list_mcp_activity: "Показать активность AI-агентов"
+        discourse_get_setup_guide: "Получить руководство по настройке сайта"
         discourse_source_version: "Получить версию исходного кода"
+        discourse_read_source: "Прочитать исходный код"
+        discourse_search_source: "Искать в исходном коде"
+        discourse_list_webhooks: "Вывести вебхуки"
+        discourse_get_webhook: "Получить вебхук"
+        discourse_list_webhook_events: "Вывести доставки вебхука"
         discourse_list_authoring_guides: "Получить список руководств по созданию контента"
         discourse_read_authoring_guide: "Прочитать руководство по созданию контента"
         change_site_setting: "Изменить настройку сайта"
@@ -1163,6 +1232,8 @@ ru:
         theme_app_handoff: "Объясняет, как создавать темы с помощью ИИ-приложения через MCP-сервер"
         connect_ai_app: "Объясняет, как подключить собственное ИИ-приложение к этому сайту через MCP-сервер"
         install_popular_theme: "Устанавливает готовую тему, поддерживаемую Discourse, не публикуя её"
+        discourse_list_themes: "Выводит список тем и компонентов тем этого сайта"
+        discourse_get_theme: "Читает код, настройки и переводы темы"
         enable_mcp_theme_access: "Позволяет ИИ-приложениям создавать темы через MCP-сервер"
         load_discourse_website_page: "Загрузка указанной страницы с официального сайта Discourse"
         read_artifact: "Прочитать веб-артефакт с помощью AI-бота"
@@ -1197,10 +1268,17 @@ ru:
         delete_category: "Удаляет пустую категорию"
         change_topic_category: "Переместить тему в другую категорию"
         set_topic_timer: "Установить таймер, чтобы закрыть, открыть, удалить или поднять тему"
-        set_slow_mode: "Включить или отключить медленный режим для темы"
+        set_slow_mode: "Включает или отключает замедленный режим в теме, при необходимости ограничивая круг тех, кто может отвечать, и показывая уведомление"
         move_posts: "Переместить сообщения в новую или существующую тему"
         grant_badge: "Назначение награды пользователю"
+        discourse_get_user: "Читает профиль пользователя"
+        discourse_get_user_summary: "Читает сводку активности пользователя"
+        discourse_list_user_posts: "Выводит список тем и ответов пользователя"
         list_reviewables: "Выводить список ожидающих элементов очереди проверки с необязательной фильтрацией"
+        discourse_get_review_queue_count: "Подсчитывать ожидающие элементы в очереди проверки"
+        discourse_get_reviewable: "Читать один элемент из очереди проверки"
+        discourse_get_post_revision: "Читать одну редакцию сообщения"
+        discourse_get_user_moderation_summary: "Читать историю модерации пользователя"
         perform_reviewable_action: "Выполнить действие с элементом очереди проверки"
         add_reviewable_note: "Добавить заметку к элементу очереди проверки"
         assign: "Назначить или отменить назначение темы пользователю или группе."
@@ -1216,6 +1294,10 @@ ru:
         google: "Поиск в Google по запросу"
         read: "Читать общедоступную тему на форуме"
         read_post: "Чтение одного конкретного сообщения на форуме"
+        discourse_get_post_replies: "Получить ответы на сообщение или сообщения, на которые оно отвечает"
+        discourse_get_topic_view_stats: "Получить количество просмотров темы по дням"
+        discourse_list_latest_posts: "Вывод списка новейших сообщений на форуме"
+        discourse_topic_list: "Выводит список последних тем на форуме"
         setting_context: "Поиск контекста настроек сайта"
         schema: "Найти схему базы данных"
         search_settings: "Поиск по настройкам сайта"
@@ -1223,7 +1305,13 @@ ru:
         read_site_setting: "Прочитать текущее значение настройки сайта"
         list_upcoming_changes: "Выводит список доступных предстоящих изменений и их статус развёртывания"
         list_mcp_activity: "Показать список AI-агентов, подключённых через MCP, и их недавние действия"
+        discourse_get_setup_guide: "Получить руководство по настройке этого сайта с его текущими настройками"
         discourse_source_version: "Сообщает версию Discourse и редакцию Git этого сайта"
+        discourse_read_source: "Прочитать файл исходного кода в установленной копии Discourse этого сайта"
+        discourse_search_source: "Найти текст в файлах исходного кода Discourse этого сайта"
+        discourse_list_webhooks: "Выводит список вебхуков этого сайта"
+        discourse_get_webhook: "Читает один из вебхуков этого сайта"
+        discourse_list_webhook_events: "Выводит список последних доставок вебхука"
         discourse_list_authoring_guides: "Получает список навыков создания контента и руководств для разработчиков на сайте"
         discourse_read_authoring_guide: "Читает навык создания контента или руководство для разработчиков"
         change_site_setting: "Изменить значение настройки сайта"
@@ -1275,13 +1363,24 @@ ru:
         set_slow_mode: "Установка медленного режима для темы %{topic_id} (%{slow_mode_seconds}с)"
         move_posts: "Перемещение сообщений %{post_ids} из темы %{topic_id}"
         grant_badge: "Присвоение значка '%{badge_name}' пользователю %{username}"
+        discourse_get_user: "Прочитан профиль пользователя %{username}"
+        discourse_get_user_summary: "Прочитана сводка активности пользователя %{username}"
+        discourse_list_user_posts: "Получен список сообщений пользователя %{username}"
         list_reviewables: "Получение списка элементов очереди проверки (тип: %{type})"
+        discourse_get_review_queue_count: "Подсчитаны элементы в очереди проверки"
+        discourse_get_reviewable: "Прочитан элемент очереди проверки %{reviewable_id}"
+        discourse_get_post_revision: "Прочитана редакция сообщения %{post_id}"
+        discourse_get_user_moderation_summary: "Прочитана история модерации пользователя %{username}"
         perform_reviewable_action: "Выполнение действия %{action} с проверяемым элементом %{reviewable_id}"
         add_reviewable_note: "Добавление заметки к проверяемому элементу %{reviewable_id}"
         assign: "Назначение темы %{topic_id} (назначено: %{assigned})"
         mark_as_solved: "Отмечаю сообщение %{post_id} как решенное (решено: %{solved})"
         read: "Чтение: <a href='%{url}'>%{title}</a>"
         read_post: "Чтение сообщения: <a href='%{url}'>%{title}</a>"
+        discourse_get_post_replies: "Получены ответы вокруг сообщения %{post_id}"
+        discourse_get_topic_view_stats: "Получено количество просмотров по дням для темы %{topic_id}"
+        discourse_list_latest_posts: "Выведен список новейших сообщений"
+        discourse_topic_list: "Получен список последних тем"
         time: "Время по часовому поясу %{timezone} — %{time}"
         summarize: "Получена сводка: <a href='%{url}'>%{title}</a>"
         set_topic_summary: "Задание итоговой краткой сводки по теме"
@@ -1348,9 +1447,17 @@ ru:
           many: "Найдено %{count} пунктов назначения"
           other: "Найдено %{count} пункта назначения"
         read_site_setting: "Чтение настройки сайта %{setting_name}"
+        discourse_get_setup_guide: "Прочитать руководство по настройке сайта"
         discourse_source_version: "Проверена версия Discourse на сайте"
+        discourse_read_source: "Прочитан файл исходного кода: %{path}"
+        discourse_search_source: "Выполнен поиск в исходном коде по запросу '%{query}'"
+        discourse_list_webhooks: "Получен список вебхуков сайта"
+        discourse_get_webhook: "Прочитан вебхук %{webhook_id}"
+        discourse_list_webhook_events: "Получен список доставок вебхука %{webhook_id}"
         discourse_list_authoring_guides: "Получен список руководств по созданию контента"
         discourse_read_authoring_guide: "Прочитано руководство по созданию контента: %{path}"
+        discourse_list_themes: "Получен список тем сайта"
+        discourse_get_theme: "Чтение темы %{theme_id}"
         list_upcoming_changes: "Получение списка предстоящих изменений"
         list_mcp_activity:
           one: "Просмотр активности ИИ-агентов за последний %{count} день"
@@ -1530,6 +1637,9 @@ ru:
           not_found: "Тема не найдена."
           not_allowed: "Вам не разрешено устанавливать медленный режим в этой теме."
           no_reason: "Для установки медленного режима требуется причина."
+          invalid_groups: "Неизвестные или недоступные группы: %{groups}."
+          invalid_duration: "Продолжительность в часах должна быть положительным целым числом."
+          failed: "Не удалось обновить замедленный режим."
         success: "Медленный режим успешно обновлен."
       move_posts:
         errors:
@@ -1564,6 +1674,9 @@ ru:
           no_reason: "Чтобы пометить или снять отметку с сообщения как решенную, требуется указать причину."
           action_failed: "Не удалось обновить статус \"решено\"."
         success: "Статус \"Решено\" успешно обновлен."
+      review_queue:
+        errors:
+          not_allowed: "Эта информация о проверке недоступна запрашивающему."
       list_reviewables:
         errors:
           not_allowed: "Вы не можете просматривать очередь проверки"
@@ -1609,12 +1722,26 @@ ru:
       list_mcp_activity:
         errors:
           not_allowed: "Просматривать активность ИИ-агентов могут только администраторы."
+      mcp_tool:
+        invalid_arguments: "Недопустимые аргументы инструмента: %{problems}"
+      get_setup_guide:
+        errors:
+          not_allowed: "Читать руководство по настройке сайта могут только администраторы."
       get_source_version:
         errors:
           not_allowed: "Проверять версию исходного кода сайта могут только администраторы."
+      source:
+        errors:
+          not_allowed: "Читать исходный код сайта могут только администраторы."
+      webhooks:
+        errors:
+          not_allowed: "Просматривать вебхуки сайта могут только администраторы."
       authoring_guides:
         errors:
           not_allowed: "Читать руководства по созданию контента на сайте могут только администраторы."
+      themes:
+        errors:
+          not_allowed: "Просматривать темы сайта могут только администраторы."
       list_upcoming_changes:
         errors:
           not_allowed: "Просматривать предстоящие изменения могут только администраторы."

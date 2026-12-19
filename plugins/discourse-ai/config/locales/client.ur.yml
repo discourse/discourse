@@ -67,17 +67,16 @@ ur:
     discourse_ai:
       title: "مصنوعی ذہانت"
       review_assessment:
+        show_details: "تفصیلات"
+        action: "عمل"
         outcome_spam: "سپَیم"
+        outcome_inappropriate: "نامناسب"
       review_bulk:
         refresh: "تازہ کریں"
-        columns:
-          user: "رکن"
-          reason: "وجہ"
-          created: "بنایا گیا"
-          status: "حیثیت"
         status:
           applying: "لاگو ہو رہا ہے…"
       review_scan:
+        all: "تمام"
         pagination:
           previous: "پچھلی"
           next: "اگلا"
@@ -383,7 +382,6 @@ ur:
         promote_to_tag:
           tag_name: "ٹیگ کا نام"
         activity:
-          views: "مشاهدات"
           posts: "دھاگے"
           topics: "موضوعات"
           neutral: "نیوٹرل"

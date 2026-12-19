@@ -31,7 +31,6 @@ da:
         edit: Rediger
         activate: Aktiver
         preview: Forhåndsvisning
-        customize: Tilpasning
         import: Importer
         export: Eksporter
         active: Aktiv
@@ -46,7 +45,7 @@ da:
           body: brødtekst
           author: forfatter
           tags: mærker
-        settings_button: Indstillinger
+        settings: Indstillinger
       review:
         create: Opret link
         copy: Kopier
@@ -70,7 +69,11 @@ da:
       pages: Sider
       preview: Forhåndsvisning
       article_settings:
+        kind: Type
         kind_page: Side
+        tab_general: Overordnet
+        tab_seo: SEO
+      path: URL
       author: Forfatter
       unpublish: Fjern udgivelsen
       appearance_link: Udseende

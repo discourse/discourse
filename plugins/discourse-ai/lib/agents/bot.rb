@@ -651,7 +651,7 @@ module DiscourseAi
           ReviewableAiToolAction.needs_review!(
             target: tool_action,
             created_by: @bot_user,
-            reviewable_by_moderator: true,
+            reviewable_by_moderator: tool.class.reviewable_by_moderator?,
             payload: {
               agent_name: @agent.class.name,
               reason: tool.parameters[:reason],
@@ -659,6 +659,7 @@ module DiscourseAi
               chat_message_id: context.message_id,
               context_post_ids: context.context_post_ids,
               visibility_user_id: context.guardian&.user&.id || context.user&.id,
+              whisper: !!context.whisper_reply,
             },
           )
 

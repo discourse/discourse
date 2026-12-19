@@ -176,6 +176,10 @@ export default class MobileTabBar extends Service {
     return this.header.hamburgerVisible;
   }
 
+  get openMenuPanelKey() {
+    return this.isMenuOpen ? this.sidebarState.currentPanelKey : null;
+  }
+
   get #configuredKeys() {
     const setting = this.siteSettings.mobile_footer_navigation_tabs;
     return setting == null || setting === AUTOMATIC_MOBILE_FOOTER_TABS
@@ -310,13 +314,13 @@ export default class MobileTabBar extends Service {
   }
 
   @bind
-  toggleMenu() {
-    if (this.isMenuOpen) {
+  toggleMenu(panelKey = MAIN_PANEL) {
+    if (this.openMenuPanelKey === panelKey) {
       this.closeMenu();
       return;
     }
 
-    this.sidebarState.setPanel(MAIN_PANEL);
+    this.sidebarState.setPanel(panelKey);
     this.sidebarState.setSeparatedMode();
     this.sidebarState.hideSwitchPanelButtons();
     this.header.userVisible = false;

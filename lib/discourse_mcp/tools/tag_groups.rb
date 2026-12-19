@@ -149,15 +149,20 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        limit = arguments.fetch("limit", 100)
-        results =
-          TagGroupSearch.search(
-            request_context.guardian,
+        ToolHelpers.text_and_structured(
+          search!(
+            guardian: request_context.guardian,
             q: arguments["q"],
             names: arguments["names"],
-            limit:,
-          )
-        ToolHelpers.text_and_structured(results:, limit:, truncated: results.length == limit)
+            limit: arguments["limit"],
+          ),
+        )
+      end
+
+      def self.search!(guardian:, q: nil, names: nil, limit: nil)
+        limit ||= 100
+        results = TagGroupSearch.search(guardian, q:, names:, limit:)
+        { results:, limit:, truncated: results.length == limit }
       end
     end
 
@@ -176,19 +181,29 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_staff!
-        limit = arguments.fetch("limit", 100)
+        ToolHelpers.text_and_structured(
+          list!(
+            guardian: request_context.guardian,
+            limit: arguments["limit"],
+            offset: arguments["offset"],
+          ),
+        )
+      end
+
+      def self.list!(guardian:, limit: nil, offset: nil)
+        guardian.ensure_is_staff!
+        limit ||= 100
         groups =
           TagGroup
             .order(:name, :id)
-            .offset(arguments.fetch("offset", 0))
+            .offset(offset || 0)
             .limit(limit + 1)
             .preload(:parent_tag, :base_tags, :tag_group_permissions)
             .to_a
-        ToolHelpers.text_and_structured(
+        {
           tag_groups: groups.first(limit).map { |group| TagGroupSupport.json(group) },
           has_more: groups.length > limit,
-        )
+        }
       end
     end
 
@@ -198,10 +213,16 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition.object(tag_group: TagGroupSupport::GROUP_SCHEMA)
 
       def self.call(arguments:, request_context:)
-        request_context.guardian.ensure_is_staff!
-        group = TagGroup.find_by(id: arguments.fetch("tag_group_id"))
+        ToolHelpers.text_and_structured(
+          read!(arguments.fetch("tag_group_id"), guardian: request_context.guardian),
+        )
+      end
+
+      def self.read!(tag_group_id, guardian:)
+        guardian.ensure_is_staff!
+        group = TagGroup.find_by(id: tag_group_id)
         raise ToolError, I18n.t("mcp.errors.tag_group_not_found") unless group
-        ToolHelpers.text_and_structured(tag_group: TagGroupSupport.json(group))
+        { tag_group: TagGroupSupport.json(group) }
       end
     end
 
