@@ -22,6 +22,7 @@ module("Integration | Component | AdminPluginsListItem", function (hooks) {
     };
   }
 
+  // parity: plugins.list.settings-link
   test("settings link route", async function (assert) {
     this.currentUser.admin = true;
     const store = getOwner(this).lookup("service:store");
@@ -48,6 +49,7 @@ module("Integration | Component | AdminPluginsListItem", function (hooks) {
       .hasAttribute("href", "/admin/plugins/discourse-test-plugin");
   });
 
+  // parity: plugins.list.name-link-legacy
   test("name links to the plugin's own route when it predates the show route", async function (assert) {
     this.currentUser.admin = true;
     const store = getOwner(this).lookup("service:store");
@@ -75,6 +77,7 @@ module("Integration | Component | AdminPluginsListItem", function (hooks) {
       );
   });
 
+  // parity: plugins.list.settings-link.visibility
   test("settings link show or hide", async function (assert) {
     this.currentUser.admin = true;
     const store = getOwner(this).lookup("service:store");
@@ -93,6 +96,7 @@ module("Integration | Component | AdminPluginsListItem", function (hooks) {
     assert.dom(".admin-plugins-list__settings a").doesNotExist();
   });
 
+  // parity: plugins.list.settings-link.disabled
   test("settings link disabled if only the enabled setting exists", async function (assert) {
     this.currentUser.admin = true;
     const store = getOwner(this).lookup("service:store");

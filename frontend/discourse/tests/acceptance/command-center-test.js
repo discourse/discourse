@@ -418,6 +418,7 @@ acceptance("Command Center - Enabled", function (needs) {
       );
   });
 
+  // parity: everything-on.command-center.admin-sidebar-search
   test("opens admin-scoped Command Center from sidebar search while preserving Cmd+/ admin search", async function (assert) {
     await visit("/admin");
     assert

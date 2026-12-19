@@ -26,6 +26,7 @@ RSpec.describe DiscourseSubscriptions::Admin::CouponsController do
     describe "#index" do
       before { SiteSetting.discourse_subscriptions_public_key = "public-key" }
 
+      # parity: plugin-subscriptions.coupons.list.unconfigured
       it "returns nothing when Stripe is not configured" do
         SiteSetting.discourse_subscriptions_public_key = ""
 
@@ -35,6 +36,7 @@ RSpec.describe DiscourseSubscriptions::Admin::CouponsController do
         expect(response.parsed_body).to be_nil
       end
 
+      # parity: plugin-subscriptions.coupons.list.json
       it "returns a list of promo codes" do
         ::Stripe::PromotionCode
           .expects(:list)
@@ -59,6 +61,7 @@ RSpec.describe DiscourseSubscriptions::Admin::CouponsController do
     end
 
     describe "#create" do
+      # parity: plugin-subscriptions.coupons.create.amount-off
       it "creates a coupon with an amount off" do
         ::Stripe::Coupon
           .expects(:create)
@@ -81,6 +84,7 @@ RSpec.describe DiscourseSubscriptions::Admin::CouponsController do
         expect(response.parsed_body["coupon"]["amount_off"]).to eq(2000)
       end
 
+      # parity: plugin-subscriptions.coupons.create.percent-off
       it "creates a coupon with a percent off" do
         ::Stripe::Coupon
           .expects(:create)

@@ -9,6 +9,7 @@ RSpec.describe Admin::PermalinksController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: permalinks.search.json
       it "filters url" do
         Fabricate(:permalink, url: "/forum/23", topic_id: 1)
         Fabricate(:permalink, url: "/forum/98", topic_id: 1)
@@ -50,6 +51,7 @@ RSpec.describe Admin::PermalinksController do
     end
 
     shared_examples "permalinks inaccessible" do
+      # parity: permalinks.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/permalinks.json", params: { filter: "topic" }
 
@@ -75,6 +77,7 @@ RSpec.describe Admin::PermalinksController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: permalinks.create.targets
       it "works for topics" do
         topic = Fabricate(:topic)
 

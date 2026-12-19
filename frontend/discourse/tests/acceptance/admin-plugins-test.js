@@ -73,6 +73,8 @@ acceptance("Admin - Plugins", function (needs) {
     );
   });
 
+  // parity: plugins.list
+  // parity: plugins.toggle
   test("shows plugin list and can toggle state", async function (assert) {
     await visit("/admin/plugins");
 
@@ -108,6 +110,7 @@ acceptance("Admin - Plugins", function (needs) {
       .hasAria("checked", "false", "displays the plugin as enabled");
   });
 
+  // parity: plugins.show.settings.horizontal
   test("renders horizontal FormKit rows for a plugin that opts in", async function (assert) {
     await visit("/admin/plugins/horizontal-test-plugin/settings");
 
@@ -116,6 +119,7 @@ acceptance("Admin - Plugins", function (needs) {
       .exists("renders the setting in a horizontal FormKit row");
   });
 
+  // parity: plugins.show.settings
   test("renders the standard layout for a plugin using the default", async function (assert) {
     await visit("/admin/plugins/some-test-plugin/settings");
 

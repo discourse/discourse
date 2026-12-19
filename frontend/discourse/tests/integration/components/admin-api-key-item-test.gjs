@@ -6,6 +6,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 module("Integration | Component | ApiKeyItem", function (hooks) {
   setupRenderingTest(hooks);
 
+  // parity: api-keys.item.scope-modes
   test("global scope mode", async function (assert) {
     const apiKey = {
       scope_mode: "global",
@@ -21,6 +22,7 @@ module("Integration | Component | ApiKeyItem", function (hooks) {
       .hasText("Any", "shows any IP access");
   });
 
+  // parity: api-keys.item.scope-modes
   test("read-only scope mode", async function (assert) {
     const apiKey = {
       scope_mode: "read_only",
@@ -36,6 +38,7 @@ module("Integration | Component | ApiKeyItem", function (hooks) {
       .hasText("Restricted", "shows restricted IP access");
   });
 
+  // parity: api-keys.item.scope-modes
   test("granular scope mode", async function (assert) {
     const apiKey = {
       scope_mode: "granular",
@@ -51,6 +54,7 @@ module("Integration | Component | ApiKeyItem", function (hooks) {
       .hasText("Blocked", "shows blocked IP access");
   });
 
+  // parity: api-keys.item.unrecognized-ip
   test("unrecognized IP access", async function (assert) {
     const apiKey = {
       scope_mode: "global",

@@ -9,6 +9,7 @@ describe "Admin Site Texts Page" do
 
   after { I18n.reload! }
 
+  # parity: site-texts.search
   it "lets an admin search client and server texts in the default locale" do
     site_texts_page.visit
     site_texts_page.search("skip to main content")
@@ -45,6 +46,7 @@ describe "Admin Site Texts Page" do
     expect(page.all(".d-modal label span").map(&:text)).to eq(["Uncategorized"])
   end
 
+  # parity: site-texts.search.locale
   it "can search for text using the selected locale" do
     site_texts_page.visit
     site_texts_page.select_locale("it")
@@ -62,6 +64,7 @@ describe "Admin Site Texts Page" do
     )
   end
 
+  # parity: site-texts.filter.overridden
   it "can show only overridden translations" do
     site_texts_page.visit
     site_texts_page.search("skip")
@@ -83,6 +86,7 @@ describe "Admin Site Texts Page" do
     expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
   end
 
+  # parity: site-texts.filter.outdated
   it "can show only outddated translations" do
     site_texts_page.visit
     site_texts_page.search("skip")
@@ -105,6 +109,7 @@ describe "Admin Site Texts Page" do
     expect(site_texts_page).to have_translation_key("js.skip_to_main_content")
   end
 
+  # parity: site-texts.edit
   it "can edit a translation string" do
     site_texts_page.visit
     site_texts_page.search("skip to main content")
@@ -116,6 +121,7 @@ describe "Admin Site Texts Page" do
     expect(TranslationOverride.exists?(translation_key: "js.skip_to_main_content")).to eq(true)
   end
 
+  # parity: site-texts.component-translation
   it "can filter, edit, and revert a component translation in the selected language" do
     theme = Fabricate(:theme, component: true, enabled: false)
     duplicate = Fabricate(:theme, component: true, name: theme.name)
@@ -168,6 +174,7 @@ describe "Admin Site Texts Page" do
     expect(page).to have_current_path("/admin/customize/site_texts?locale=it&q=resource_intro")
   end
 
+  # parity: site-texts.load-more
   it "can load more results" do
     site_texts_page.visit
     site_texts_page.search("e")

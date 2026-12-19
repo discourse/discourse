@@ -11,6 +11,7 @@ describe "Admin Site Setting Requires Confirmation" do
     sign_in(admin)
   end
 
+  # parity: all-settings.requires-confirmation.explains-password-change-cancel-confirm
   it "explains the password change and lets the admin cancel or confirm it with either submission method" do
     settings_page.visit("min_password_length")
     settings_page.change_number_setting("min_password_length", 12)
@@ -36,6 +37,7 @@ describe "Admin Site Setting Requires Confirmation" do
     expect(settings_page).to have_overridden_setting("min_password_length", value: 12)
   end
 
+  # parity: all-settings.requires-confirmation.warns-users-removed-languages-will
   it "warns that users of removed languages will use the site default" do
     SiteSetting.allowed_user_locales = "fr|ja"
     settings_page.visit("allowed_user_locales")
@@ -61,6 +63,7 @@ describe "Admin Site Setting Requires Confirmation" do
   end
 
   context "with simple_on_enable confirmation type" do
+    # parity: all-settings.requires-confirmation.confirmation-enabling-setting
     it "shows confirmation when enabling the setting" do
       settings_page.visit("can_permanently_delete")
       settings_page.toggle_bool_setting("can_permanently_delete")
@@ -72,6 +75,7 @@ describe "Admin Site Setting Requires Confirmation" do
       )
     end
 
+    # parity: all-settings.requires-confirmation.not-show-confirmation-disabling-setting
     it "does not show confirmation when disabling the setting" do
       SiteSetting.can_permanently_delete = true
       settings_page.visit("can_permanently_delete")
@@ -79,6 +83,7 @@ describe "Admin Site Setting Requires Confirmation" do
       expect(dialog).to be_closed
     end
 
+    # parity: all-settings.requires-confirmation.explains-effect-enabling-mcp-server
     it "explains the effect of enabling the MCP server" do
       SiteSetting.mcp_server_enabled = false
       settings_page.visit("mcp_server_enabled")
@@ -99,6 +104,7 @@ describe "Admin Site Setting Requires Confirmation" do
   end
 
   context "with simple_on_disable confirmation type" do
+    # parity: all-settings.requires-confirmation.confirmation-disabling-setting-but-not
     it "shows confirmation when disabling the setting but not when enabling it" do
       settings_page.visit("content_security_policy")
       settings_page.toggle_bool_setting("content_security_policy")

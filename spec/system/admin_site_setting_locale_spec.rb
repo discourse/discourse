@@ -12,6 +12,7 @@ describe "Admin Site Setting Locales" do
   end
 
   context "for locale enum" do
+    # parity: all-settings.locale.selection-different-locale
     it "allows selection of a different locale" do
       settings_page.visit
 
@@ -26,6 +27,7 @@ describe "Admin Site Setting Locales" do
   end
 
   context "for locale lists" do
+    # parity: all-settings.locale.adding-removing-locales
     it "allows adding and removing locales" do
       SiteSetting.content_localization_supported_locales = "ja"
       sign_in(admin)

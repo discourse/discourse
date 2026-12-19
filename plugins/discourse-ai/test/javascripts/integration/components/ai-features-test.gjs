@@ -122,6 +122,7 @@ module("Integration | Component | AiFeatures", function (hooks) {
       );
   });
 
+  // parity: plugin-ai.features.list.status-filter
   test("lists modules collapsed with a status filter", async function (assert) {
     const features = [
       ...aiFeaturesPayload({ id: 1, name: "GPT-5" }).ai_features,
@@ -175,6 +176,7 @@ module("Integration | Component | AiFeatures", function (hooks) {
     assert.dom(".ai-features-feature-row[data-feature-name='bot']").exists();
   });
 
+  // parity: plugin-ai.features.list.search
   test("search reveals matching features even after their module was collapsed", async function (assert) {
     const features = aiFeaturesPayload({ id: 1, name: "GPT-5" }).ai_features;
     await render(<template><AiFeatures @features={{features}} /></template>);

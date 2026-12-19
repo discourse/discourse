@@ -3,11 +3,13 @@
 RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
   before { SiteSetting.discourse_subscriptions_enabled = true }
 
+  # parity: plugin-subscriptions.access.admin-only
   it "is a subclass of AdminController" do
     expect(DiscourseSubscriptions::Admin::ProductsController < ::Admin::AdminController).to eq(true)
   end
 
   context "when unauthenticated" do
+    # parity: plugin-subscriptions.access.anon
     it "does not list the products" do
       ::Stripe::Product.expects(:list).never
       get "/s/admin/products.json"
@@ -39,6 +41,17 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
     end
   end
 
+  context "when signed in as a moderator" do
+    before { sign_in(Fabricate(:moderator)) }
+
+    # parity: plugin-subscriptions.access.moderator
+    it "does not list the products for moderators" do
+      ::Stripe::Product.expects(:list).never
+      get "/s/admin/products.json"
+      expect(response.status).to eq(404)
+    end
+  end
+
   context "when authenticated" do
     let(:admin) { Fabricate(:admin) }
 
@@ -48,6 +61,7 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
     end
 
     describe "index" do
+      # parity: plugin-subscriptions.products.list.json
       it "gets the empty products" do
         SiteSetting.discourse_subscriptions_public_key = "public-key"
         get "/s/admin/products.json"
@@ -64,6 +78,7 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
         post "/s/admin/products.json", params: {}
       end
 
+      # parity: plugin-subscriptions.products.create.json
       it "has a name" do
         ::Stripe::Product.expects(:create).with(
           has_entry(:name, "Jesse Pinkman"),
@@ -121,6 +136,7 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
     end
 
     describe "show" do
+      # parity: plugin-subscriptions.products.show.json
       it "retrieves the product" do
         ::Stripe::Product.expects(:retrieve).with(
           "prod_walterwhite",
@@ -131,6 +147,7 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
     end
 
     describe "update" do
+      # parity: plugin-subscriptions.products.update.json
       it "updates the product" do
         ::Stripe::Product.expects(:update).with(
           "prod_walterwhite",
@@ -142,6 +159,7 @@ RSpec.describe DiscourseSubscriptions::Admin::ProductsController do
     end
 
     describe "delete" do
+      # parity: plugin-subscriptions.products.delete.json
       it "deletes the product" do
         ::Stripe::Product.expects(:delete).with(
           "prod_walterwhite",

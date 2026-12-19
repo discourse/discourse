@@ -17,6 +17,7 @@ describe Patreon::PatreonAdminController do
       Patreon.set("rewards", rewards)
     end
 
+    # parity: plugin-patreon.filters.list.json
     it "returns the Patreon groups" do
       get "/patreon/list.json"
 
@@ -25,6 +26,7 @@ describe Patreon::PatreonAdminController do
       expect(result["rewards"].count).to eq(2)
     end
 
+    # parity: plugin-patreon.filters.unconfigured.json
     it "reports that it is unconfigured when the creator tokens are missing" do
       SiteSetting.patreon_creator_access_token = ""
 
@@ -41,6 +43,7 @@ describe Patreon::PatreonAdminController do
       expect(rewards.count).to eq(2)
     end
 
+    # parity: plugin-patreon.filters.edit
     it "updates an existing filter" do
       ids = %w[1 2]
 
@@ -49,6 +52,7 @@ describe Patreon::PatreonAdminController do
       expect(Patreon.get("filters")[group1.id.to_s]).to eq(ids)
     end
 
+    # parity: plugin-patreon.filters.delete.json
     it "deletes a filter" do
       expect { delete "/patreon/list.json", params: { group_id: group1.id } }.to change {
         Patreon.get("filters").count
@@ -61,6 +65,7 @@ describe Patreon::PatreonAdminController do
       post "/patreon/sync_groups.json"
     end
 
+    # parity: plugin-patreon.filters.update-data.job
     it "enqueues the patron and group synchronization job" do
       expect_enqueued_with(job: :patreon_sync_patrons_to_groups) do
         post "/patreon/update_data.json"

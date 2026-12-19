@@ -10,6 +10,7 @@ describe "Admin Emoji Bulk Import" do
 
   before { sign_in(current_user) }
 
+  # parity: emoji.import.happy-path
   it "imports emojis from the sample ZIP and shows them in the list" do
     emojis_page.visit_import_page
 
@@ -23,6 +24,7 @@ describe "Admin Emoji Bulk Import" do
     expect(emojis_page).to have_emoji_listed("discourse")
   end
 
+  # parity: emoji.import.reimport-conflict
   it "can re-import without error when emoji already exists (conflict resolution)" do
     emojis_page.visit_import_page
     emojis_page.upload_zip(sample_zip)

@@ -18,6 +18,7 @@ RSpec.describe "Manage bot chat discovery" do
     SiteSetting.enable_names = false
   end
 
+  # parity: plugin-chat.settings.bot-discoverability
   it "lets admins choose whether members can find a bot when starting a chat" do
     sign_in(admin)
     visit "/admin/users/bots/new"

@@ -9,6 +9,7 @@ RSpec.describe "Manage workflow variables" do
 
   before { sign_in(admin) }
 
+  # parity: plugin-workflows.variables.manage.add-variable-empty-state
   it "lets an admin add a variable from the empty state" do
     variables_page.visit_manage(workflow.id)
     variables_page.click_add_variable_empty_state
@@ -36,6 +37,7 @@ RSpec.describe "Manage workflow variables" do
       )
     end
 
+    # parity: plugin-workflows.variables.manage.add-another-variable-add-variable
     it "lets an admin add another variable via the Add variable button" do
       variables_page.visit_manage(workflow.id)
       variables_page.click_add_variable
@@ -51,6 +53,7 @@ RSpec.describe "Manage workflow variables" do
       expect(variables_page).to have_variable(new_variable)
     end
 
+    # parity: plugin-workflows.variables.manage.edit-variable-key
     it "lets an admin edit a variable's key" do
       variables_page.visit_manage(workflow.id)
       variables_page.click_edit(variable)
@@ -69,6 +72,7 @@ RSpec.describe "Manage workflow variables" do
       expect(variables_page).to have_variable(variable.reload)
     end
 
+    # parity: plugin-workflows.variables.manage.keeps-variable-cancel-deletes-after
     it "keeps a variable on cancel and deletes it after confirmation" do
       variables_page.visit_manage(workflow.id)
       variables_page.click_delete(variable)

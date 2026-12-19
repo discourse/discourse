@@ -18,6 +18,8 @@ RSpec.describe "Admin AI features configuration" do
     sign_in(admin)
   end
 
+  # parity: plugin-ai.features.list.filter
+  # parity: plugin-ai.features.edit
   it "lets admins filter modules, see who can use topic summaries, and open summarization settings" do
     all_modules = DiscourseAi::Configuration::Module.all.select(&:visible?)
     configured_count = all_modules.count(&:enabled?)
@@ -136,6 +138,7 @@ RSpec.describe "Admin AI features configuration" do
     expect(form).to have_no_enabled_field_with_name("ai_discover_enabled")
   end
 
+  # parity: plugin-ai.features.toggle
   it "lets admins enable and disable modules and features from the list" do
     ai_features_page.visit
     ai_features_page.expand_module("summarization")
@@ -160,6 +163,7 @@ RSpec.describe "Admin AI features configuration" do
     ).to be_disabled
   end
 
+  # parity: plugin-ai.features.setup-links
   it "takes admins to Spam, Translation, and Post Illustrator setup" do
     ai_features_page.visit
     ai_features_page.click_set_up_module("spam")
@@ -200,6 +204,18 @@ RSpec.describe "Admin AI features configuration" do
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-translations")
   end
 
+  # parity: plugin-ai.settings
+  it "lists the plugin's site settings on its Settings tab" do
+    visit "/admin/plugins/discourse-ai/ai-features"
+    find(
+      ".admin-plugin-config-page__top-nav-item a",
+      text: I18n.t("admin_js.admin.plugins.change_settings_short"),
+    ).click
+
+    expect(page).to have_current_path("/admin/plugins/discourse-ai/settings")
+    expect(PageObjects::Pages::AdminSiteSettings.new).to have_setting("discourse_ai_enabled")
+  end
+
   it "renders group_list settings as group selectors" do
     SiteSetting.ai_bot_enabled = true
     SiteSetting.ai_bot_allowed_groups = "#{group_1.id}|#{group_2.id}"
@@ -234,6 +250,7 @@ RSpec.describe "Admin AI features configuration" do
     expect(field.component).to have_content("Test LLM Beta")
   end
 
+  # parity: plugin-ai.features.edit.save
   it "configures review queue suggestions from the AI features page" do
     model = Fabricate(:decision_model)
     ai_features_page.visit
@@ -417,6 +434,7 @@ RSpec.describe "Admin AI features configuration" do
       end
     end
 
+    # parity: plugin-ai.features.external
     it "shows registered external modules and links to where their features can be tried" do
       ai_features_page.visit
       ai_features_page.expand_module("test_external")

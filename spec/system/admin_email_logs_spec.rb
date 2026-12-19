@@ -11,6 +11,8 @@ RSpec.describe "Admin viewing email logs" do
     fab!(:rejected_incoming_email)
     fab!(:rejected_incoming_email_2, :rejected_incoming_email)
 
+    # parity: email.logs.rejected
+    # parity: email.logs.rejected.details
     it "allows an admin to view a list of rejected email logs and their details" do
       admin_email_logs_page.visit_rejected
 
@@ -44,6 +46,8 @@ RSpec.describe "Admin viewing email logs" do
     fab!(:incoming_email) { Fabricate(:incoming_email, post: post_1) }
     fab!(:incoming_email_2) { Fabricate(:incoming_email, post: post_2) }
 
+    # parity: email.logs.received
+    # parity: email.logs.received.details
     it "allows an admin to view a list of received email logs and their details" do
       admin_email_logs_page.visit_received
 
@@ -63,6 +67,7 @@ RSpec.describe "Admin viewing email logs" do
     end
     fab!(:bounced_email_log_2) { Fabricate(:email_log, bounced: true, email_type: "digest") }
 
+    # parity: email.logs.bounced
     it "lists bounced emails and omits the details button for a bounce without a key" do
       admin_email_logs_page.visit_bounced
 
@@ -90,6 +95,7 @@ RSpec.describe "Admin viewing email logs" do
         Fabricate(:incoming_email, to_addresses: bounce_address, error: "550 5.1.1 User unknown")
       end
 
+      # parity: email.logs.bounced.details
       it "displays info button and opens modal with bounce details" do
         admin_email_logs_page.visit_bounced
 
@@ -127,6 +133,7 @@ RSpec.describe "Admin viewing email logs" do
       )
     end
 
+    # parity: email.logs.skipped
     it "allows an admin to view a list of skipped email logs" do
       admin_email_logs_page.visit_skipped
 
@@ -185,6 +192,7 @@ RSpec.describe "Admin viewing email logs" do
       )
     end
 
+    # parity: email.logs.sent
     it "allows an admin to view a list of sent email logs" do
       admin_email_logs_page.visit_sent
 

@@ -213,6 +213,7 @@ RSpec.describe Admin::ThemesController do
         end
       end
 
+      # parity: themes.install.git
       it "can import a theme from Git" do
         RemoteTheme.stubs(:import_theme).returns(Fabricate(:theme))
         post "/admin/themes/import.json",
@@ -630,6 +631,7 @@ RSpec.describe Admin::ThemesController do
       end
     end
 
+    # parity: themes.access.admin
     it "allows themes and components to be edited" do
       sign_in(admin)
       theme = Fabricate(:theme, name: "Awesome Theme")
@@ -643,6 +645,7 @@ RSpec.describe Admin::ThemesController do
     end
 
     shared_examples "themes inaccessible" do
+      # parity: themes.access.admin-only
       it "denies access with a 404 response" do
         get "/admin/themes.json"
 
@@ -668,6 +671,7 @@ RSpec.describe Admin::ThemesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: themes.create
       it "creates a theme and theme fields" do
         post "/admin/themes.json",
              params: {
@@ -901,6 +905,7 @@ RSpec.describe Admin::ThemesController do
         ).to eq("Updated resources")
       end
 
+      # parity: themes.list.set-default
       it "can change default theme" do
         SiteSetting.default_theme_id = -1
 
@@ -953,6 +958,7 @@ RSpec.describe Admin::ThemesController do
         end
       end
 
+      # parity: themes.show.save
       it "updates a theme" do
         theme.set_field(target: :common, name: :scss, value: ".body{color: black;}")
         theme.save
@@ -1359,6 +1365,7 @@ RSpec.describe Admin::ThemesController do
         expect(response.status).to eq(404)
       end
 
+      # parity: themes.show.delete
       it "deletes the field's javascript cache" do
         theme.set_field(
           target: :common,
@@ -1451,6 +1458,7 @@ RSpec.describe Admin::ThemesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: themes.settings.save
       it "updates a theme setting" do
         put "/admin/themes/#{theme.id}/setting.json", params: { name: "bg", value: "green" }
 
@@ -1675,6 +1683,7 @@ RSpec.describe Admin::ThemesController do
     context "when logged in as an admin" do
       before { sign_in(admin) }
 
+      # parity: themes.translations
       it "updates a theme translation" do
         put "/admin/themes/#{theme.id}.json",
             params: {
@@ -1828,6 +1837,7 @@ RSpec.describe Admin::ThemesController do
 
     before { sign_in(admin) }
 
+    # parity: themes.list.bulk-delete
     it "destroys all selected the themes" do
       expect do
         delete "/admin/themes/bulk_destroy.json", params: { theme_ids: theme_ids }
@@ -1835,6 +1845,7 @@ RSpec.describe Admin::ThemesController do
       expect(response.status).to eq(204)
     end
 
+    # parity: themes.list.bulk-delete
     it "does not destroy any themes if any of them is a system theme" do
       theme.update_columns(id: -10)
       expect do

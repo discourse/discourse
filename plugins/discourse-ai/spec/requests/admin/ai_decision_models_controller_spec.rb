@@ -275,6 +275,7 @@ RSpec.describe DiscourseAi::Admin::AiDecisionModelsController do
   describe "#destroy" do
     fab!(:decision_model)
 
+    # parity: plugin-ai.decision-models.delete
     it "deletes the decision model and logs the staff action" do
       decision_model.update!(custom_headers: valid_attrs[:custom_headers])
       delete "/admin/plugins/discourse-ai/ai-decision-models/#{decision_model.id}.json"

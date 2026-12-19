@@ -10,6 +10,7 @@ RSpec.describe Admin::WebHooksController do
     context "when logged in as admin" do
       before { sign_in(admin) }
 
+      # parity: webhooks.create
       it "creates a webhook" do
         post "/admin/api/web_hooks.json",
              params: {
@@ -38,6 +39,7 @@ RSpec.describe Admin::WebHooksController do
         ).to eq(1)
       end
 
+      # parity: webhooks.tag-filter.json
       it "creates a webhook with tag_ids" do
         tag1 = Fabricate(:tag)
         tag2 = Fabricate(:tag)
@@ -114,6 +116,7 @@ RSpec.describe Admin::WebHooksController do
         expect(webhook.tags).to contain_exactly(tag1)
       end
 
+      # parity: webhooks.create.validation
       it "returns error when field is not filled correctly" do
         post "/admin/api/web_hooks.json",
              params: {
@@ -137,6 +140,7 @@ RSpec.describe Admin::WebHooksController do
     end
 
     shared_examples "webhook creation not allowed" do
+      # parity: webhooks.access.admin-only
       it "prevents creation with a 404 response" do
         post "/admin/api/web_hooks.json",
              params: {
@@ -176,6 +180,7 @@ RSpec.describe Admin::WebHooksController do
     context "when logged in as admin" do
       before { sign_in(admin) }
 
+      # parity: webhooks.update.logged
       it "logs webhook update" do
         put "/admin/api/web_hooks/#{web_hook.id}.json",
             params: {
@@ -231,6 +236,7 @@ RSpec.describe Admin::WebHooksController do
     context "when logged in as admin" do
       before { sign_in(admin) }
 
+      # parity: webhooks.delete.logged
       it "logs webhook destroy" do
         delete "/admin/api/web_hooks/#{web_hook.id}.json",
                params: {
@@ -287,6 +293,7 @@ RSpec.describe Admin::WebHooksController do
     end
 
     context "when status is 'successful'" do
+      # parity: webhooks.events.filter.json
       it "lists the successfully delivered webhook events" do
         get "/admin/api/web_hook_events/#{web_hook.id}.json", params: { status: "successful" }
         expect(response.parsed_body["web_hook_events"].map { |c| c["id"] }).to eq(
@@ -318,6 +325,7 @@ RSpec.describe Admin::WebHooksController do
     context "when logged in as admin" do
       before { sign_in(admin) }
 
+      # parity: webhooks.ping
       it "enqueues the ping event" do
         expect do post "/admin/api/web_hooks/#{web_hook.id}/ping.json" end.to change {
           Jobs::EmitWebHookEvent.jobs.size
@@ -361,6 +369,7 @@ RSpec.describe Admin::WebHooksController do
 
     before { sign_in(admin) }
 
+    # parity: webhooks.events.redeliver
     it "emits the web hook and updates the response headers and body" do
       stub_request(:post, web_hook.payload_url).with(
         body: "abc",
@@ -396,6 +405,7 @@ RSpec.describe Admin::WebHooksController do
       expect(parsed_event["response_body"]).to eq("efg")
     end
 
+    # parity: webhooks.events.redeliver.internal-ip
     it "doesn't emit the web hook if the payload URL resolves to an internal IP" do
       FinalDestination::TestHelper.stub_to_fail do
         post "/admin/api/web_hooks/#{web_hook.id}/events/#{web_hook_event.id}/redeliver.json"
@@ -462,6 +472,7 @@ RSpec.describe Admin::WebHooksController do
 
     before { sign_in(admin) }
 
+    # parity: webhooks.events.redeliver-failed
     it "stores failed events" do
       post "/admin/api/web_hooks/#{web_hook.id}/events/failed_redeliver.json",
            params: {

@@ -9,6 +9,7 @@ describe "AI Tool List Editor Dropdown" do
     sign_in(admin)
   end
 
+  # parity: plugin-ai.tools.list.presets
   it "organizes image generation presets by provider and lets the admin return to the main menu" do
     visit "/admin/plugins/discourse-ai/ai-tools"
     expect(page).to have_content("Tools")
@@ -126,6 +127,7 @@ describe "AI Tool List Editor Dropdown" do
     expect(tool_menu).to have_css(".btn[data-option='empty_tool']")
   end
 
+  # parity: plugin-ai.tools.mcp-server.new
   it "displays credential name after creating a new secret and saving an MCP server" do
     DiscourseAi::Mcp::ToolRegistry.stubs(:tool_definitions_for).returns([])
 

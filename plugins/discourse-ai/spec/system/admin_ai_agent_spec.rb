@@ -52,6 +52,7 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent_editor_page).to have_no_forced_tools
   end
 
+  # parity: plugin-ai.agents.new
   it "allows creation of a agent" do
     visit "/admin/plugins/discourse-ai/ai-agents"
 
@@ -137,6 +138,7 @@ RSpec.describe "Admin AI agent configuration" do
     expect(parent.reload.subagent_ids).to eq([])
   end
 
+  # parity: plugin-ai.agents.system-readonly
   it "prevents deletion or editing of system agents" do
     visit "/admin/plugins/discourse-ai/ai-agents/#{DiscourseAi::Agents::Agent.system_agents.values.first}/edit"
     expect(page).not_to have_selector(".ai-agent-editor__delete")
@@ -167,6 +169,8 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent_editor_page).to have_form_field_value("name", "")
   end
 
+  # parity: plugin-ai.agents.list.search
+  # parity: plugin-ai.agents.duplicate
   it "starts a duplicate from the searchable agent list" do
     source_agent = Fabricate(:ai_agent, name: "猫 Translator", enabled: true)
     other_agent = Fabricate(:ai_agent, name: "Unrelated custom agent")
@@ -271,6 +275,7 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent_editor_page).to have_floating_actions
   end
 
+  # parity: plugin-ai.agents.edit
   it "lets admins change priority without losing a draft name" do
     agent = Fabricate(:ai_agent, priority: false)
     updated_name = "Update agent 1"
@@ -283,6 +288,7 @@ RSpec.describe "Admin AI agent configuration" do
     expect(agent_editor_page).to have_form_field_value("name", updated_name)
   end
 
+  # parity: plugin-ai.nav.breadcrumbs
   it "can navigate the AI plugin with breadcrumbs" do
     visit "/admin/plugins/discourse-ai/ai-agents"
     expect(page).to have_css(".d-breadcrumbs")
@@ -291,6 +297,7 @@ RSpec.describe "Admin AI agent configuration" do
     expect(page).to have_current_path("/admin/plugins")
   end
 
+  # parity: plugin-ai.agents.legacy-redirect
   it "redirects legacy ai-personas routes to ai-agents" do
     agent = Fabricate(:ai_agent)
 

@@ -10,6 +10,7 @@ describe Admin::McpClientsController do
   end
 
   describe "#index" do
+    # parity: mcp.clients.list.json
     it "paginates clients" do
       older_client = create_client(client_id: "older-client", name: "Older client")
       newer_client = create_client(client_id: "newer-client", name: "Newer client")
@@ -151,6 +152,7 @@ describe Admin::McpClientsController do
       expect(client.reload.name).to eq("Renamed client")
     end
 
+    # parity: mcp.clients.access.moderator
     it "rejects moderators" do
       sign_in(Fabricate(:moderator))
 

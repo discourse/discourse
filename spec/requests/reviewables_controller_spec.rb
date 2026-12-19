@@ -12,6 +12,7 @@ RSpec.describe ReviewablesController do
       expect(response.code).to eq("403")
     end
 
+    # parity: review.settings.access.non-admin
     it "denies settings" do
       get "/review/settings.json"
       expect(response.code).to eq("403")
@@ -31,8 +32,22 @@ RSpec.describe ReviewablesController do
   context "when regular user" do
     before { sign_in(Fabricate(:user)) }
 
+    # parity: review.settings.access.non-admin
     it "does not allow settings" do
       get "/review/settings.json"
+      expect(response.code).to eq("403")
+    end
+  end
+
+  context "when moderator" do
+    before { sign_in(Fabricate(:moderator)) }
+
+    # parity: review.settings.access.moderator
+    it "does not allow viewing or updating settings" do
+      get "/review/settings.json"
+      expect(response.code).to eq("403")
+
+      put "/review/settings.json", params: { reviewable_priorities: { 8 => 10 } }
       expect(response.code).to eq("403")
     end
   end
@@ -1583,6 +1598,7 @@ RSpec.describe ReviewablesController do
     end
 
     describe "#settings" do
+      # parity: review.settings.json
       it "renders the settings as JSON" do
         get "/review/settings.json"
         expect(response.code).to eq("200")
@@ -1591,6 +1607,7 @@ RSpec.describe ReviewablesController do
         expect(json["reviewable_score_types"]).to be_present
       end
 
+      # parity: review.settings.update
       it "allows the settings to be updated" do
         put "/review/settings.json",
             params: {
