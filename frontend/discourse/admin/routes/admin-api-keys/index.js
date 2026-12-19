@@ -1,4 +1,4 @@
-import normalizeApiKeyFilters from "discourse/admin/lib/normalize-api-key-filters";
+import { apiKeyListParams } from "discourse/admin/lib/api-keys-list";
 import DiscourseRoute from "discourse/routes/discourse";
 import { i18n } from "discourse-i18n";
 
@@ -17,21 +17,8 @@ export default class AdminApiKeysIndexRoute extends DiscourseRoute {
     return i18n("admin.config.api_keys.title");
   }
 
-  model({ order, asc, ...filters }) {
-    const params = normalizeApiKeyFilters(filters);
-
-    if (order === "created_at" || order === "last_used_at") {
-      params.order = order;
-    }
-
-    if (asc === true || asc === "true") {
-      params.asc = true;
-    }
-
-    return this.store.findAll(
-      "api-key",
-      Object.keys(params).length ? params : undefined
-    );
+  model(params) {
+    return this.store.findAll("api-key", apiKeyListParams(params));
   }
 
   resetController(controller, isExiting) {
