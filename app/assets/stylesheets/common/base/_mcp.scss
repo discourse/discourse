@@ -70,8 +70,16 @@
     }
 
     .--controls {
-      width: 1%;
-      white-space: nowrap;
+      @include viewport.from(md) {
+        width: 1%;
+        white-space: nowrap;
+      }
+
+      // Below md each row is a card; Edit and Delete sit side by side at its foot.
+      @include viewport.until(md) {
+        position: static;
+        display: inline-block;
+      }
     }
 
     .d-table__overview-name {

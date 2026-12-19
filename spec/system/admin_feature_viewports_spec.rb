@@ -24,6 +24,7 @@ RSpec.describe "Admin feature pages at three viewports" do
       "/admin/features/developers/mcp-server/access" => ".admin-mcp__access-row",
       "/admin/features/advanced/problem-checks/checks" => ".admin-feature-item",
       "/admin/all-settings" => ".admin-all-settings__group",
+      "/admin/plugins/discourse-ai/ai-llms" => ".admin-feature-item",
     }
   end
 
@@ -52,13 +53,16 @@ RSpec.describe "Admin feature pages at three viewports" do
     expect(overflowing_pages(744, 1133)).to eq([])
   end
 
-  it "fits the window at phone size for moderators" do
+  it "fits the window for moderators at all three sizes" do
     moderator_pages = {
       "/admin" => ".admin-home",
       "/admin/features/members/users/all-users" => ".admin-feature-users__lists",
+      "/admin/features/analytics/reports/reports" => ".admin-feature-item",
       "/admin/features/advanced/problem-checks/overview" => ".admin-feature-item",
     }
 
-    expect(overflowing_pages(390, 844, user: moderator, paths: moderator_pages)).to eq([])
+    [[1280, 832], [390, 844], [744, 1133]].each do |width, height|
+      expect(overflowing_pages(width, height, user: moderator, paths: moderator_pages)).to eq([])
+    end
   end
 end
