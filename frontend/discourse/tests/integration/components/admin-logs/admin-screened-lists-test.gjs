@@ -65,6 +65,8 @@ module("Integration | Component | Admin screened lists", function (hooks) {
     assert.verifySteps(["all", "10.0"]);
   });
 
+  // parity: logs.screened-ips.edit
+  // parity: logs.screened-ips.delete
   test("AdminScreenedIpAddresses edits and deletes a row from its menu", async function (assert) {
     pretender.get("/admin/logs/screened_ip_addresses.json", () =>
       response([
@@ -88,12 +90,25 @@ module("Integration | Component | Admin screened lists", function (hooks) {
     );
     await click(".screened-ip-menu");
     await click(".screened-ip-edit");
+    await fillIn(".screened-ip-addresses td.ip_address input", "10.0.0.9");
+    await click(".screened-ip-addresses .btn-flat");
+    assert
+      .dom(".screened-ip-addresses td.ip_address")
+      .hasText("10.0.0.1", "Cancel restores the address");
+
+    await click(".screened-ip-menu");
+    await click(".screened-ip-edit");
     await fillIn(".screened-ip-addresses td.ip_address input", "10.0.0.2");
     await click(".screened-ip-save");
     assert.dom(".screened-ip-addresses td.ip_address").hasText("10.0.0.2");
 
     await click(".screened-ip-menu");
     await click(".screened-ip-delete");
+    assert.dom(".dialog-body").hasText(
+      i18n("admin.logs.screened_ips.delete_confirm", {
+        ip_address: "10.0.0.2",
+      })
+    );
     await click(".dialog-footer .btn-primary");
     assert.dom(".admin-screened-ip-addresses__empty").exists();
     assert.verifySteps(["10.0.0.2", "deleted"]);
