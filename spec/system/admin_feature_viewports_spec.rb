@@ -8,6 +8,14 @@ RSpec.describe "Admin feature pages at three viewports" do
   fab!(:admin)
   fab!(:moderator)
 
+  before do
+    %w[
+      rails_env
+      content_security_policy_disabled
+      email_polling_errored_recently
+    ].each { |identifier| Fabricate(:problem_check_tracker, identifier:, last_run_at: 1.hour.ago) }
+  end
+
   # Path => element that shows the page has rendered.
   let(:pages) do
     {
@@ -22,7 +30,7 @@ RSpec.describe "Admin feature pages at three viewports" do
       "/admin/features/analytics/dashboard/highlights" => ".db-section__row-block-title",
       "/admin/features/community/uploads-and-previews/files" => ".file-size-picker",
       "/admin/features/developers/mcp-server/access" => ".admin-mcp__access-row",
-      "/admin/features/advanced/problem-checks/checks" => ".admin-feature-item",
+      "/admin/features/advanced/problem-checks/checks" => ".admin-problem-checks__items tbody tr",
       "/admin/all-settings" => ".admin-all-settings__group",
     }.tap do |pages|
       # Core CI runs without plugins.
