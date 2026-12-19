@@ -17,6 +17,7 @@ import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugin
 import AdminFeatureProblemChecks from "discourse/admin/components/admin-feature-problem-checks";
 import AdminFeatureProblems from "discourse/admin/components/admin-feature-problems";
 import AdminFeatureRobotsTxt from "discourse/admin/components/admin-feature-robots-txt";
+import AdminFeatureSearchLogs from "discourse/admin/components/admin-feature-search-logs";
 import AdminFeatureSiteTexts from "discourse/admin/components/admin-feature-site-texts";
 import AdminFeatureUpcomingChanges from "discourse/admin/components/admin-feature-upcoming-changes";
 import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
@@ -101,6 +102,11 @@ const ADMIN_IA_FORMS = {
       "theme_id",
       "untranslated",
     ],
+  },
+  "logs-and-screening/search-logs": {
+    component: AdminFeatureSearchLogs,
+    embedsPage: true,
+    queryParams: ["period", "searchType"],
   },
   "logs-and-screening/screened-emails": {
     component: allowedIf(["can_see_emails"], AdminScreenedEmails),

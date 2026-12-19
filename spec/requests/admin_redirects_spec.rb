@@ -131,6 +131,8 @@ RSpec.describe "Old admin URLs" do
             "/admin/features/site/updates/what-s-new?scrollTo=enable_new_editor",
           "/admin/config/upcoming-changes?changeNamesFilter=enable_new_editor" =>
             "/admin/features/site/updates/upcoming-changes?changeNamesFilter=enable_new_editor",
+          "/admin/logs/search_logs?period=weekly&searchType=header" =>
+            "/admin/features/moderation/logs-and-screening/search-logs?period=weekly&searchType=header",
           "/admin/problem-checks" => "/admin/features/advanced/problem-checks/checks",
           "/admin/customize/colors" => "/admin/features/appearance/branding/color-palettes",
           "/admin/users" => "/admin/features/members/users/all-users",
@@ -298,6 +300,7 @@ RSpec.describe "Old admin URLs" do
         /admin/whats-new
         /admin/problem-checks
         /admin/config/upcoming-changes
+        /admin/logs/search_logs
       ].each do |path|
         get path
         expect(response.status).to eq(200), path

@@ -24,8 +24,10 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked order = null;
   @tracked outdated = null;
   @tracked overridden = null;
+  @tracked period = null;
   @tracked q = null;
   @tracked scrollTo = null;
+  @tracked searchType = null;
   @tracked sort = null;
   @tracked status = null;
   @tracked theme_id = null;
@@ -51,8 +53,10 @@ export default class AdminFeaturesItemTabController extends Controller {
     "order",
     "outdated",
     "overridden",
+    "period",
     "q",
     "scrollTo",
+    "searchType",
     "sort",
     "status",
     "theme_id",
