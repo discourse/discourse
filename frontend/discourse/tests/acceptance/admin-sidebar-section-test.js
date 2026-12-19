@@ -295,6 +295,122 @@ acceptance("Admin Sidebar - Optional links off", function (needs) {
   });
 });
 
+function featureRegistry(needs, requests = []) {
+  needs.pretender((server, helper) => {
+    server.get("/admin/features/registry.json", () => {
+      requests.push("registry");
+      return helper.response({
+        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminTabSettings: {},
+      });
+    });
+    server.get("/admin/config/site_settings.json", () =>
+      helper.response({ site_settings: [] })
+    );
+  });
+}
+
+const FEATURES_SECTION = ".sidebar-section[data-section-name='admin-features']";
+
+acceptance("Admin Sidebar - Features, new navigation off", function (needs) {
+  const requests = [];
+
+  needs.user({ admin: true });
+  featureRegistry(needs, requests);
+
+  test("there is no Features section", async function (assert) {
+    await visit("/admin");
+
+    assert.dom(FEATURES_SECTION).doesNotExist();
+    assert.dom(".sidebar-section[data-section-name='admin-root']").exists();
+    assert.deepEqual(requests, [], "the feature data is not loaded");
+  });
+});
+
+acceptance("Admin Sidebar - Features, new navigation on", function (needs) {
+  needs.user({ admin: true });
+  needs.settings({ admin_new_navigation: true });
+  featureRegistry(needs);
+
+  test("the Features section follows the top links and opens each group", async function (assert) {
+    await visit("/admin");
+
+    const names = [...document.querySelectorAll(".sidebar-section")].map(
+      (section) => section.dataset.sectionName
+    );
+    assert.strictEqual(
+      names.indexOf("admin-features"),
+      names.indexOf("admin-root") + 1
+    );
+    assert
+      .dom(`${FEATURES_SECTION} .sidebar-section-header`)
+      .hasText("Features");
+    for (const group of ["appearance", "community", "members"]) {
+      assert
+        .dom(
+          `${FEATURES_SECTION} .sidebar-section-link[data-link-name='admin_ia_section_${group}']`
+        )
+        .exists();
+    }
+
+    assert
+      .dom(
+        `${FEATURES_SECTION} .sidebar-section-link[data-link-name='admin_ia_section_members']`
+      )
+      .hasAttribute("href", "/admin/features/members");
+
+    await click(
+      `${FEATURES_SECTION} .sidebar-section-link[data-link-name='admin_ia_section_members']`
+    );
+    assert.dom(".admin-feature-card").exists("opens the group page");
+  });
+
+  test("a group's link is active on the pages of its sections and features", async function (assert) {
+    await visit("/admin/features/appearance/branding/fonts");
+
+    assert
+      .dom(
+        `${FEATURES_SECTION} .sidebar-section-link[data-link-name='admin_ia_section_appearance']`
+      )
+      .hasClass("active");
+
+    await visit("/admin/features/moderation");
+
+    assert
+      .dom(
+        `${FEATURES_SECTION} .sidebar-section-link[data-link-name='admin_ia_section_community']`
+      )
+      .hasClass("active");
+    assert
+      .dom(
+        `${FEATURES_SECTION} .sidebar-section-link[data-link-name='admin_ia_section_appearance']`
+      )
+      .doesNotHaveClass("active");
+  });
+});
+
+acceptance(
+  "Admin Sidebar - Features, new navigation on, moderator",
+  function (needs) {
+    needs.user({ admin: false, moderator: true });
+    needs.settings({ admin_new_navigation: true });
+    featureRegistry(needs);
+
+    test("moderators get Moderation only", async function (assert) {
+      await visit("/admin");
+
+      assert
+        .dom(`${FEATURES_SECTION} .sidebar-section-link`)
+        .exists({ count: 1 });
+      assert
+        .dom(
+          `${FEATURES_SECTION} .sidebar-section-link[data-link-name='admin_ia_section_moderation']`
+        )
+        .exists();
+    });
+  }
+);
+
 acceptance("Admin Sidebar - Sections - Plugin API", function (needs) {
   needs.user({
     admin: true,

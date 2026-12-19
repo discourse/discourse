@@ -7995,6 +7995,8 @@ en:
           other: '%{count} results for "%{filter}"'
 
       new_navigation:
+        sidebar:
+          features: "Features"
         features:
           title: "All features"
           filter_placeholder: "Filter features or tabs"

@@ -1,10 +1,12 @@
 import { cached } from "@glimmer/tracking";
 import { warn } from "@ember/debug";
+import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import { configNavForPlugin } from "discourse/lib/admin-plugin-config-nav";
 import { adminRouteValid } from "discourse/lib/admin-utilities";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import getURL from "discourse/lib/get-url";
 import PreloadStore from "discourse/lib/preload-store";
+import { featuresSection } from "discourse/lib/sidebar/admin-new-navigation";
 import BaseCustomSidebarPanel from "discourse/lib/sidebar/base-custom-sidebar-panel";
 import BaseCustomSidebarSection from "discourse/lib/sidebar/base-custom-sidebar-section";
 import BaseCustomSidebarSectionLink from "discourse/lib/sidebar/base-custom-sidebar-section-link";
@@ -111,6 +113,9 @@ class SidebarAdminSectionLink extends BaseCustomSidebarSectionLink {
         return this.router.currentRoute.name;
       }
     }
+    if (typeof this.adminSidebarNavLink.currentWhen === "function") {
+      return this.adminSidebarNavLink.currentWhen();
+    }
     if (this.adminSidebarNavLink.currentWhen) {
       return this.adminSidebarNavLink.currentWhen;
     }
@@ -213,6 +218,9 @@ function defineAdminSection(
     }
 
     get collapsedByDefault() {
+      if (this.adminNavSectionData.collapsedByDefault !== undefined) {
+        return this.adminNavSectionData.collapsedByDefault;
+      }
       return this.adminNavSectionData.name !== "root";
     }
 
@@ -497,7 +505,19 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
       }
     }
 
-    return this.adminNavManager.filteredNavMap.map((section) => {
+    const navMap = this.adminNavManager.filteredNavMap.slice();
+    if (siteSettings.admin_new_navigation && currentUser?.staff) {
+      // Plugin features; the section recomputes when they land.
+      loadAdminFeatureData().catch(() => {});
+      const afterRoot = navMap.findIndex((section) => section.name === "root");
+      navMap.splice(
+        afterRoot + 1,
+        0,
+        featuresSection({ router, moderator: !currentUser.admin })
+      );
+    }
+
+    return navMap.map((section) => {
       section.links.forEach((link) => {
         if (link.keywords) {
           this.adminSidebarStateManager.setLinkKeywords(
