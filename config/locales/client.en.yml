@@ -9154,7 +9154,7 @@ en:
           move_down: "Move down"
       groups:
         new:
-          title: "New Group"
+          title: "New group"
           create: "Create"
           name:
             too_short: "Group name is too short"
@@ -10793,7 +10793,7 @@ en:
           one: "This change removes %{count} translation (%{languages}). Translations of removed fields, removed choices, and renamed choices cannot be kept. Save anyway?"
           other: "This change removes %{count} translations (%{languages}). Translations of removed fields, removed choices, and renamed choices cannot be kept. Save anyway?"
         help: "Create a form template structure that can be used to create new topics."
-        new_template: "New Template"
+        new_template: "New template"
         list_table:
           headings:
             name: "Name"
