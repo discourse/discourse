@@ -189,7 +189,7 @@ class DiscourseSolved::AcceptAnswer
     DiscourseEvent.trigger(:accepted_solution, post, acting_user: guardian.user)
     MessageBus.publish(
       "/topic/#{topic.id}",
-      { type: :solved_changed },
+      { type: :accepted_solution },
       topic.secure_audience_publish_messages,
     )
   end

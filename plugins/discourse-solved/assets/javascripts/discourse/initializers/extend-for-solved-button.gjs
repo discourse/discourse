@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { ajax } from "discourse/lib/ajax";
 import { helperContext } from "discourse/lib/helpers";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import Category from "discourse/models/category";
@@ -175,12 +176,13 @@ function handleMessages(api) {
     const topic = controller.model;
 
     if (topic) {
-      await topic.reload();
-      setAcceptedSolutions(topic, topic.accepted_answers);
+      const acceptedAnswers = await ajax("/solution/accepted_answers.json", {
+        data: { topic_id: topic.id },
+      });
+      setAcceptedSolutions(topic, acceptedAnswers);
     }
   };
 
-  api.registerCustomPostMessageCallback("solved_changed", callback);
   api.registerCustomPostMessageCallback("accepted_solution", callback);
   api.registerCustomPostMessageCallback("unaccepted_solution", callback);
 

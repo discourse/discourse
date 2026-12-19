@@ -21,6 +21,26 @@ RSpec.describe DiscourseSolved::AnswerController do
     topic.update!(user_id: user.id)
   end
 
+  describe "#show" do
+    it "returns accepted answers using the current viewer's permissions" do
+      solved_topic = Fabricate(:solved_topic, topic:)
+      Fabricate(:topic_answer, solved_topic:, post: solution_post, accepter: staff_user)
+      solution_post.update!(hidden: true)
+
+      get "/solution/accepted_answers.json", params: { topic_id: topic.id }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).to be_nil
+
+      sign_in(staff_user)
+      get "/solution/accepted_answers.json", params: { topic_id: topic.id }
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.first).to include(
+        "id" => solution_post.id,
+        "cooked" => solution_post.cooked,
+      )
+    end
+  end
+
   describe "#accept" do
     context "with default rate limiting" do
       it "applies rate limits to regular users" do
