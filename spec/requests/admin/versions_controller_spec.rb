@@ -13,6 +13,8 @@ RSpec.describe Admin::VersionsController do
 
   describe "#show" do
     shared_examples "version info accessible" do
+      # parity: updates.version-check.latest
+      # parity: updates.version-check.access.moderator
       it "returns the currently available version" do
         get "/admin/version_check.json"
         expect(response.status).to eq(200)
@@ -20,6 +22,7 @@ RSpec.describe Admin::VersionsController do
         expect(json["latest_version"]).to eq("1.2.33")
       end
 
+      # parity: updates.version-check.installed
       it "returns the installed version" do
         get "/admin/version_check.json"
         json = response.parsed_body
@@ -52,6 +55,7 @@ RSpec.describe Admin::VersionsController do
     context "when logged in as a non-staff user" do
       before { sign_in(user) }
 
+      # parity: updates.version-check.access.non-staff
       it "denies access with a 404 response" do
         get "/admin/version_check.json"
 

@@ -991,6 +991,84 @@ module("Integration | Component | SiteSetting", function (hooks) {
       );
   });
 
+  // parity: settings.form-kit-rows.row
+  test("horizontal rows render the setting as a FormKit row saved on its own", async function (assert) {
+    const setting = SiteSetting.create({
+      setting: "test_int",
+      value: "5",
+      default: "5",
+      type: "integer",
+      humanized_name: "Test int",
+      description: "A number",
+    });
+    const body = captureSave("test_int");
+
+    await render(
+      <template>
+        <SiteSettingComponent @formKitRows={{true}} @setting={{setting}} />
+      </template>
+    );
+
+    assert.dom("[data-setting='test_int'] form.form-kit").exists();
+    assert.dom(".setting-label h3").doesNotExist();
+    assert.dom(".form-kit__container-title").hasText("Test int");
+    assert.dom(".setting-controls").doesNotExist("no controls while clean");
+
+    await fillIn("input[type='number']", "7");
+    assert.dom(".setting-controls__ok").exists();
+
+    await click(".setting-controls__ok");
+    assert.deepEqual(body, { test_int: "7" });
+    assert.dom(".setting-controls__ok").doesNotExist("saved");
+    assert.dom(".setting-controls__undo").exists("reset to default offered");
+  });
+
+  // parity: settings.form-kit-rows.cancel
+  test("horizontal rows restore the saved value on cancel", async function (assert) {
+    const setting = SiteSetting.create({
+      setting: "test_int",
+      value: "5",
+      default: "5",
+      type: "integer",
+    });
+
+    await render(
+      <template>
+        <SiteSettingComponent @formKitRows={{true}} @setting={{setting}} />
+      </template>
+    );
+
+    await fillIn("input[type='number']", "9");
+    await click(".setting-controls__cancel");
+
+    assert.dom("input[type='number']").hasValue("5");
+    assert.dom(".setting-controls").doesNotExist();
+  });
+
+  // parity: settings.form-kit-rows.legacy-fallback
+  test("horizontal rows fall back to the classic row for settings edited in a modal", async function (assert) {
+    const setting = SiteSetting.create({
+      setting: "test_json",
+      value: "[]",
+      default: "[]",
+      type: "string",
+      json_schema: { type: "array" },
+    });
+
+    await render(
+      <template>
+        <SiteSettingComponent @formKitRows={{true}} @setting={{setting}} />
+      </template>
+    );
+
+    assert.dom("[data-setting='test_json'] form.form-kit").doesNotExist();
+    assert.dom("[data-setting='test_json'] .setting-label h3").exists();
+    assert
+      .dom("[data-setting='test_json'] .setting-value-edit-button")
+      .exists();
+  });
+
+  // parity: settings.form-kit-rows.history
   test("horizontal rows show history after the first successful save and after saving a reset", async function (assert) {
     const setting = SiteSetting.create({
       setting: "test_int",
