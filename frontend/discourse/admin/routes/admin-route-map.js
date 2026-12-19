@@ -475,6 +475,10 @@ export default function () {
     );
 
     this.route("adminMenu", { path: "/menu", resetNamespace: true });
+    this.route("adminAllSettings", {
+      path: "/all-settings",
+      resetNamespace: true,
+    });
 
     this.route(
       "adminFeatures",

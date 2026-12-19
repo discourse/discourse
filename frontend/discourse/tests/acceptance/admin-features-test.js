@@ -201,10 +201,7 @@ acceptance("Admin - features, new navigation on", function (needs) {
       )
     );
 
-    assert.deepEqual(missing, [
-      "dashboard/highlights",
-      "all-settings/settings",
-    ]);
+    assert.deepEqual(missing, ["dashboard/highlights"]);
     assert
       .dom(".admin-feature-card[data-feature-id='dashboard']")
       .doesNotExist();
