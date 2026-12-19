@@ -481,6 +481,28 @@ acceptance("Admin - MCP", function (needs) {
       .exists("the incomplete setup checklist is visible");
   });
 
+  // parity: mcp.index.overview.facts
+  // parity: mcp.index.overview.status
+  test("the overview shows the endpoint, status, catalog and activity", async function (assert) {
+    await visit("/admin/config/mcp");
+
+    assert
+      .dom(".admin-mcp__endpoint code")
+      .hasText("https://forum.example.com/mcp");
+    assert
+      .dom(".admin-mcp__endpoint .btn")
+      .exists("the endpoint can be copied");
+    assert
+      .dom(".admin-mcp__endpoint-card .admin-mcp__summary-list")
+      .includesText("2026-07-28")
+      .includesText(i18n("admin.config.mcp.values.server_status.disabled"));
+    assert
+      .dom(".admin-mcp__overview-grid")
+      .includesText(i18n("admin.config.mcp.overview.tools"))
+      .includesText(i18n("admin.config.mcp.overview.schema_size"))
+      .includesText(i18n("admin.config.mcp.overview.errors"));
+  });
+
   // parity: mcp.clients.edit
   test("corrects a registered OAuth client", async function (assert) {
     const redirectUris = [
