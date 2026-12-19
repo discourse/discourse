@@ -56,7 +56,8 @@ describe "Configure subscriptions plugin", allow_network: ["js.stripe.com"] do
   it "takes the admin to the settings tab when arriving from another plugin's page" do
     visit("/admin/plugins/poll/settings")
 
-    find(".sidebar-section-link[data-link-name='admin_ia_feature_plugins']").click
+    find(".sidebar-section-link[data-link-name='admin_ia_section_advanced']").click
+    find(".admin-feature-card[data-feature-id='plugins'] .admin-feature-card__link").click
     find("tr[data-plugin-name='discourse-subscriptions'] a.admin-plugins-list__name").click
 
     expect(page).to have_current_path("/admin/plugins/discourse-subscriptions/settings")

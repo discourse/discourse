@@ -5,19 +5,20 @@ describe "Admin new navigation" do
   let(:settings_page) { PageObjects::Pages::AdminSiteSettings.new }
 
   def section_link(id) = ".sidebar-section-link[data-link-name='admin_ia_section_#{id}']"
-  def feature_link(id) = ".sidebar-section-link[data-link-name='admin_ia_feature_#{id}']"
+  def card_link(id) = ".admin-feature-card[data-feature-id='#{id}'] .admin-feature-card__link"
 
   before { sign_in(admin) }
 
-  it "finds a feature from the sidebar and changes one of its settings" do
+  it "finds a feature through Features and changes one of its settings" do
     visit "/admin"
-    find(feature_link("about-your-site")).click
+    find(section_link("site")).click
+    find(card_link("about-your-site")).click
     find(".admin-feature-item__tab[data-tab-id='legal'] a").click
 
     settings_page.submit_setting_with_keyboard("tos_url", "https://example.com/tos")
 
     expect(page).to have_current_path("/admin/features/site/about-your-site/legal")
-    expect(page).to have_css("#{feature_link("about-your-site")}.active")
+    expect(page).to have_css("#{section_link("site")}.active")
     try_until_success { expect(SiteSetting.tos_url).to eq("https://example.com/tos") }
   end
 
@@ -30,7 +31,7 @@ describe "Admin new navigation" do
     expect(page).to have_css(".admin-all-settings__tab", text: "About your site")
     expect(page).to have_css("[data-setting='site_contact_group_name']")
     expect(page).to have_no_css("[data-setting='tos_url']")
-    expect(page).to have_css("#{feature_link("about-your-site")}.active")
+    expect(page).to have_css("#{section_link("site")}.active")
 
     find(".admin-all-settings__back").click
     expect(page).to have_current_path("/admin/features/site/about-your-site/general")
@@ -38,9 +39,7 @@ describe "Admin new navigation" do
 
   it "embeds today's page in the feature's tab" do
     visit "/admin/features/appearance"
-    find(
-      ".admin-feature-card[data-feature-id='themes-and-components'] .admin-feature-card__link",
-    ).click
+    find(card_link("themes-and-components")).click
 
     expect(page).to have_current_path("/admin/features/appearance/themes-and-components/themes")
     expect(page).to have_css(".admin-feature-tab__page-embed .themes-cards-container")
@@ -55,7 +54,7 @@ describe "Admin new navigation" do
 
     expect(page).to have_current_path("/admin/users/#{user.id}/#{user.username}")
     expect(page).to have_css(".display-row.username")
-    expect(page).to have_css("#{feature_link("users")}.active")
+    expect(page).to have_css("#{section_link("members")}.active")
     expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/members']")
 
     page.go_back
@@ -74,7 +73,7 @@ describe "Admin new navigation" do
 
     expect(page).to have_css(".edit-site-text__key")
     expect(page).to have_current_path(%r{\A/admin/customize/site_texts/})
-    expect(page).to have_css("#{feature_link("localization")}.active")
+    expect(page).to have_css("#{section_link("site")}.active")
     expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/site/localization']")
   end
 

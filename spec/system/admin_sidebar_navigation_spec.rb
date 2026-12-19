@@ -56,7 +56,7 @@ describe "Admin | Sidebar Navigation" do
     end
   end
 
-  it "shows a panel header, the pinned links and the feature groups, which can be collapsed" do
+  it "shows a panel header, the pinned links and the Features section, which can be collapsed" do
     visit("/admin")
     expect(sidebar).to have_panel_header
 
@@ -68,17 +68,17 @@ describe "Admin | Sidebar Navigation" do
         admin_ia_favorite_/admin/features/members/groups
       ],
     )
-    expect(link_names("ia_group_community")).to include(
-      "admin_ia_section_moderation",
-      "admin_ia_section_spaces",
-      "admin_ia_feature_composer",
+    expect(link_names("features")).to include(
+      "admin_ia_section_appearance",
+      "admin_ia_section_community",
+      "admin_ia_section_advanced",
     )
 
     sidebar.toggle_all_sections
-    expect(sidebar).to have_section_collapsed("admin-ia_group_community")
+    expect(sidebar).to have_section_collapsed("admin-features")
 
     sidebar.toggle_all_sections
-    expect(sidebar).to have_section_expanded("admin-ia_group_community")
+    expect(sidebar).to have_section_expanded("admin-features")
   end
 
   context "when on mobile" do
@@ -101,20 +101,20 @@ describe "Admin | Sidebar Navigation" do
     end
   end
 
-  it "highlights Themes & components on its pages" do
+  it "highlights Appearance on Themes & components' pages" do
     %w[themes components theme-site-settings].each do |page_name|
       visit("/admin/config/customize/#{page_name}")
 
       expect(page).to have_current_path(
         "/admin/features/appearance/themes-and-components/#{page_name}",
       )
-      expect(page).to have_css(active_link("admin_ia_feature_themes-and-components"))
+      expect(page).to have_css(active_link("admin_ia_section_appearance"))
     end
   end
 
-  it "highlights All settings on its page" do
+  it "highlights Advanced on All settings" do
     visit("/admin/all-settings")
-    expect(page).to have_css(active_link("admin_ia_feature_all-settings"))
+    expect(page).to have_css(active_link("admin_ia_section_advanced"))
   end
 
   it "does not show the button to customize sidebar sections, that is only supported in the main panel" do
