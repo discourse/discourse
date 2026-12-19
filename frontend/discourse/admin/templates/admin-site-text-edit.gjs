@@ -4,7 +4,6 @@ import AdminInterpolationKeys from "discourse/admin/components/admin-interpolati
 import BackButton from "discourse/components/back-button";
 import withEventValue from "discourse/helpers/with-event-value";
 import getURL from "discourse/lib/get-url";
-import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DButton from "discourse/ui-kit/d-button";
 import DExpandingTextArea from "discourse/ui-kit/d-expanding-text-area";
 import DPageHeader from "discourse/ui-kit/d-page-header";
@@ -19,15 +18,7 @@ export default <template>
         @hideTabs={{true}}
         @shouldDisplay={{true}}
         @titleLabel={{i18n "admin.site_text.edit_title"}}
-      >
-        <:breadcrumbs>
-          <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-          <DBreadcrumbsItem
-            @label={{i18n "admin.config.site_texts.title"}}
-            @path="/admin/customize/site_texts"
-          />
-        </:breadcrumbs>
-      </DPageHeader>
+      />
       {{#if @controller.backUrl}}
         <a
           class="btn btn-transparent back-button go-back"

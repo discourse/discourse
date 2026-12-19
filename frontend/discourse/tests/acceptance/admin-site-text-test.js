@@ -10,6 +10,17 @@ acceptance("Admin - Site Texts", function (needs) {
     default_locale: "en",
   });
 
+  // parity: site-texts.edit.breadcrumbs
+  test("the editor shows one breadcrumb trail, ending with the feature", async function (assert) {
+    await visit("/admin/customize/site_texts/site.test?locale=en");
+
+    assert.dom(".d-breadcrumbs").exists({ count: 1 });
+    assert.dom(".d-breadcrumbs__item").exists({ count: 3 });
+    assert
+      .dom(".d-breadcrumbs__item:last-child a")
+      .hasAttribute("href", "/admin/features/site/localization");
+  });
+
   test("search for a key", async function (assert) {
     await visit("/admin/customize/site_texts");
 
