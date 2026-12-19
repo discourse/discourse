@@ -19,6 +19,7 @@ import AdminFeatureSiteTexts from "discourse/admin/components/admin-feature-site
 import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
+import AdminFeatureWhatsNew from "discourse/admin/components/admin-feature-whats-new";
 import AdminReports from "discourse/admin/components/admin-reports";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
@@ -133,6 +134,11 @@ const ADMIN_IA_FORMS = {
   "tracking-and-seo/robots-txt": {
     component: AdminFeatureRobotsTxt,
     embedsPage: true,
+  },
+  "updates/what-s-new": {
+    component: AdminFeatureWhatsNew,
+    embedsPage: true,
+    queryParams: ["scrollTo"],
   },
   "users/all-users": {
     component: AdminFeatureUsers,

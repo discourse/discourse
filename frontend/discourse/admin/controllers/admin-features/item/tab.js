@@ -22,6 +22,7 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked outdated = null;
   @tracked overridden = null;
   @tracked q = null;
+  @tracked scrollTo = null;
   @tracked status = null;
   @tracked theme_id = null;
   @tracked type = null;
@@ -44,6 +45,7 @@ export default class AdminFeaturesItemTabController extends Controller {
     "outdated",
     "overridden",
     "q",
+    "scrollTo",
     "status",
     "theme_id",
     "type",

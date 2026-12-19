@@ -212,6 +212,8 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         "/admin/features/appearance/themes-and-components/theme-site-settings",
       "/admin/customize/robots":
         "/admin/features/site/tracking-and-seo/robots-txt",
+      "/admin/whats-new?scrollTo=enable_new_editor":
+        "/admin/features/site/updates/what-s-new?scrollTo=enable_new_editor",
     };
 
     Object.entries(lists).forEach(([url, target]) =>

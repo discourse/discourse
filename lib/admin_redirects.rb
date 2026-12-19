@@ -154,6 +154,7 @@ module AdminRedirects
     "themes-and-components/theme-site-settings" => [],
     "tracking-and-seo/permalinks" => [],
     "tracking-and-seo/robots-txt" => [],
+    "updates/what-s-new" => %w[scrollTo],
     "user-fields/user-fields" => [],
     "users/all-users" => %w[account_type activation asc filter list order username],
     "webhooks/settings" => [],
