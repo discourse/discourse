@@ -56,23 +56,11 @@ export function hasPushChoice(user) {
   return keyValueStore.getItem(userSubscriptionKey(user)) === "subscribed";
 }
 
-// Some browsers issue endpoints on the reserved .invalid TLD, which can never
-// receive a push and which the server ignores.
-function isRevoked(subscription) {
-  try {
-    const { hostname } = new URL(subscription.endpoint);
-    return hostname === "invalid" || hostname.endsWith(".invalid");
-  } catch {
-    return false;
-  }
-}
-
 function parseServerKey(applicationServerKey) {
   return new Uint8Array(applicationServerKey.split("|"));
 }
 
-// Push services reject messages signed with another key, and browsers refuse to
-// subscribe with a new key until the old subscription is gone.
+// Browsers refuse to subscribe with a new key until the old subscription is gone.
 function hasOtherServerKey(subscription, applicationServerKey) {
   const currentKey = subscription.options?.applicationServerKey;
   return (
@@ -96,7 +84,6 @@ async function createSubscription(
   try {
     registered =
       isWanted() &&
-      !isRevoked(subscription) &&
       (await sendSubscriptionToServer(subscription, {
         send_confirmation: sendConfirmation,
         user_id: userId,
@@ -128,10 +115,6 @@ export async function register(user, applicationServerKey) {
   const restore = () => restorePush(user, pushManager, applicationServerKey);
 
   // Tabs opening together would otherwise replace each other's subscription.
-  if (!navigator.locks) {
-    return restore();
-  }
-
   try {
     return await navigator.locks.request(
       "discourse-push-subscription",
@@ -139,7 +122,7 @@ export async function register(user, applicationServerKey) {
       restore
     );
   } catch {
-    // a stuck tab must not keep the others from restoring push
+    // locks can be missing, or held by a stuck tab
     return restore();
   }
 }
@@ -150,14 +133,12 @@ async function restorePush(user, pushManager, applicationServerKey) {
   try {
     subscription = await pushManager.getSubscription();
 
-    // Logging out removes the subscription from the server but not from the browser.
-    // The next login sends it back, as Safari may need a tap to replace it. At any
-    // other time, one the server doesn't know has expired.
+    // Logging out only removes the subscription from the server. The next login
+    // sends it back, as Safari may need a tap to replace it.
     const canReuse = !!keyValueStore.getItem(reuseKey);
 
     if (
       subscription &&
-      !isRevoked(subscription) &&
       !hasOtherServerKey(subscription, applicationServerKey) &&
       (await sendSubscriptionToServer(subscription, {
         ...(!canReuse && { known_endpoint: subscription.endpoint }),

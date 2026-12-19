@@ -246,31 +246,6 @@ module("Unit | Lib | push-notifications", function (hooks) {
     );
   });
 
-  test("register replaces a new subscription that expired before its first check", async function (assert) {
-    keyValueStore.setItem(this.choiceKey, "subscribed");
-    logout();
-    await subscribe(() => {}, VAPID_KEY);
-    this.pushManager.getSubscription.resolves(this.created);
-
-    await register(this.currentUser, VAPID_KEY);
-
-    assert.strictEqual(
-      this.subscribed[1].known_endpoint,
-      this.created.endpoint
-    );
-  });
-
-  test("register replaces an expired subscription when no login has ended", async function (assert) {
-    keyValueStore.setItem(this.choiceKey, "subscribed");
-    const expired = fakeSubscription("https://push.example.com/expired");
-    this.pushManager.getSubscription.resolves(expired);
-
-    assert.true(await register(this.currentUser, VAPID_KEY));
-
-    assert.strictEqual(this.subscribed[0].known_endpoint, expired.endpoint);
-    assert.true(expired.unsubscribe.calledOnce);
-  });
-
   test("register replaces a subscription the server no longer uses", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "subscribed");
     const expired = fakeSubscription("https://push.example.com/expired");
@@ -278,25 +253,11 @@ module("Unit | Lib | push-notifications", function (hooks) {
 
     assert.true(await register(this.currentUser, VAPID_KEY));
 
-    assert.true(expired.unsubscribe.calledOnce);
+    assert.strictEqual(this.subscribed[0].known_endpoint, expired.endpoint);
     assert.true(expired.unsubscribe.calledBefore(this.pushManager.subscribe));
     assert.deepEqual(
       this.subscribed.map((data) => data.subscription.endpoint),
       [expired.endpoint, this.created.endpoint]
-    );
-  });
-
-  test("register replaces a revoked subscription without sending it", async function (assert) {
-    keyValueStore.setItem(this.choiceKey, "subscribed");
-    const revoked = fakeSubscription("https://permanently-removed.invalid/abc");
-    this.pushManager.getSubscription.resolves(revoked);
-
-    assert.true(await register(this.currentUser, VAPID_KEY));
-
-    assert.true(revoked.unsubscribe.calledOnce);
-    assert.deepEqual(
-      this.subscribed.map((data) => data.subscription.endpoint),
-      [this.created.endpoint]
     );
   });
 
@@ -378,16 +339,6 @@ module("Unit | Lib | push-notifications", function (hooks) {
     assert.false(await subscribe(callback, VAPID_KEY));
     assert.true(callback.calledOnce);
     assert.true(this.created.unsubscribe.calledOnce);
-  });
-
-  test("subscribe fails on a revoked endpoint", async function (assert) {
-    const revoked = fakeSubscription("https://permanently-removed.invalid/abc");
-    this.pushManager.subscribe.resolves(revoked);
-
-    assert.false(await subscribe(() => {}, VAPID_KEY));
-
-    assert.true(revoked.unsubscribe.calledOnce);
-    assert.strictEqual(this.subscribed.length, 0);
   });
 
   test("opting out works when no service worker controls the page", async function (assert) {

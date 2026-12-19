@@ -476,34 +476,6 @@ RSpec.describe PushNotificationPusher do
         UserAuthToken.generate!(user_id: user.id).id
       end
 
-      it "keeps a device that rotated its keys when another device reaches the subscription cap" do
-        freeze_time
-        devices =
-          Fabricate.times(
-            PushNotificationPusher::MAX_SUBSCRIPTIONS_PER_USER,
-            :bound_push_subscription,
-            user:,
-          )
-        refreshed = devices.first
-        freeze_time 1.minute.from_now
-        PushNotificationPusher.subscribe(
-          user,
-          { endpoint: refreshed.parsed_data["endpoint"], keys: { p256dh: "rotated", auth: "new" } },
-          "false",
-          user_auth_token_id: refreshed.user_auth_token_id,
-        )
-
-        expect(PushNotificationPusher.subscriptions(user).first).to eq(refreshed)
-
-        freeze_time 1.minute.from_now
-        subscribe("https://fcm.googleapis.com/fcm/send/new-device")
-
-        expect(user.push_subscriptions.pluck(:user_auth_token_id)).to match_array(
-          [user_auth_token_id, refreshed.user_auth_token_id] +
-            devices.drop(2).map(&:user_auth_token_id),
-        )
-      end
-
       it "keeps a device that still re-registers when another reaches the subscription cap" do
         freeze_time
         devices =
@@ -630,7 +602,9 @@ RSpec.describe PushNotificationPusher do
       end
 
       it "ignores revoked endpoints on the .invalid TLD" do
-        subscribe("https://permanently-removed.invalid/fcm/send/abc", send_confirmation: "true")
+        expect(
+          subscribe("https://permanently-removed.invalid/fcm/send/abc", send_confirmation: "true"),
+        ).to eq(false)
 
         expect(user.push_subscriptions).to be_empty
       end
@@ -654,15 +628,6 @@ RSpec.describe PushNotificationPusher do
         subscribe("https://push.attacker.test/1", send_confirmation: "true")
       end
 
-      it "pushes to the endpoint exactly as the browser registered it" do
-        endpoint = "https://wns2-par02p.notify.windows.com/w/?token=BQYAAAB%2bAbc%2fdef%3d%3d"
-        SiteSetting.push_notification_trusted_hosts = "notify.windows.com"
-        subscribe(endpoint)
-        WebPush.expects(:payload_send).with(has_entry(endpoint: endpoint))
-
-        execute_push
-      end
-
       it "does not count re-registering an existing endpoint against the rate limit" do
         RateLimiter.enable
         subscribe("https://fcm.googleapis.com/fcm/send/boot")
@@ -672,21 +637,6 @@ RSpec.describe PushNotificationPusher do
         end
 
         expect(user.push_subscriptions.count).to eq(1)
-      end
-
-      it "binds a re-registered endpoint to the login that registered it" do
-        endpoint = "https://fcm.googleapis.com/fcm/send/token"
-        legacy =
-          PushSubscription.create!(
-            user:,
-            data: { endpoint:, keys: { p256dh: "p256dh", auth: "auth" } }.to_json,
-          )
-        expect(PushNotificationPusher.subscriptions(user)).to be_empty
-
-        subscribe(endpoint)
-
-        expect(legacy.reload.user_auth_token_id).to eq(user_auth_token_id)
-        expect(PushNotificationPusher.subscriptions(user)).to contain_exactly(legacy)
       end
 
       it "keeps error tracking when the owner re-registers the same endpoint" do

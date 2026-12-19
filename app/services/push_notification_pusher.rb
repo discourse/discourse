@@ -126,9 +126,8 @@ class PushNotificationPusher
     user.push_subscriptions.clear
   end
 
-  # Returns whether the subscription is registered. With `known_endpoint`, it is only
-  # registered if the user still has that endpoint, so a browser cannot bring back one
-  # that expired or was turned off.
+  # With `known_endpoint`, only registers if the user still has it, so a browser can't
+  # bring back one that expired or was turned off.
   def self.subscribe(user, push_params, send_confirmation, user_auth_token_id:, known_endpoint: nil)
     endpoint = push_params[:endpoint]
     PushSubscription.validate_endpoint!(endpoint)
@@ -219,10 +218,7 @@ class PushNotificationPusher
   end
 
   def self.unsubscribe(user, subscription)
-    endpoint = subscription[:endpoint]
-    return if !endpoint.is_a?(String) || endpoint.blank?
-
-    user.push_subscriptions.with_endpoint(endpoint).delete_all
+    user.push_subscriptions.with_endpoint(subscription[:endpoint]).delete_all
   end
 
   def self.get_badge
