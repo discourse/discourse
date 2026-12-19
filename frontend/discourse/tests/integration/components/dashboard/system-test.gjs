@@ -7,6 +7,7 @@ import { i18n } from "discourse-i18n";
 module("Integration | Component | Dashboard | System", function (hooks) {
   setupRenderingTest(hooks, { stubRouter: true });
 
+  // parity: dashboard.system.storage.manage-backups
   test("uses local storage for capacity and renders a full disk bar", async function (assert) {
     const data = {
       version: {
@@ -41,6 +42,9 @@ module("Integration | Component | Dashboard | System", function (hooks) {
     assert
       .dom(".db-system__block.--storage .db-bar-fill")
       .hasAttribute("style", /width:\s*100(?:\.0)?%/, "fills the storage bar");
+    assert
+      .dom(".db-system__block.--storage .db-system__link")
+      .hasAttribute("href", "/admin/backups", "Manage backups opens Backups");
   });
 
   // parity: dashboard.system.version
