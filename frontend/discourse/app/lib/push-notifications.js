@@ -9,8 +9,8 @@ export function userSubscriptionKey(user) {
   return `subscribed-${user.get("id")}`;
 }
 
-// Holds the user whose subscription the server accepted during this login.
-const registeredUserKey = "registered-user";
+// Set once the server has accepted a subscription during this login.
+const registeredKey = "registered";
 
 const LOCK_TIMEOUT = 60000;
 // Settle when the request never reaches the server, instead of hanging.
@@ -103,11 +103,14 @@ async function createSubscription(
       await subscription.unsubscribe();
     }
   }
+  if (registered) {
+    keyValueStore.setItem(registeredKey, "true");
+  }
   return registered;
 }
 
 export function forgetRegistration() {
-  keyValueStore.remove(registeredUserKey);
+  keyValueStore.remove(registeredKey);
 }
 
 // Resolves to false when the user has no working push subscription.
@@ -149,8 +152,7 @@ async function restorePush(user, pushManager, applicationServerKey) {
     // Logging out removes the subscription from the server but not from the browser.
     // The first check after logging in sends it back, as Safari may need a tap to
     // replace it. After that, one the server doesn't know has expired.
-    const wasRegistered =
-      String(keyValueStore.getItem(registeredUserKey)) === String(user.id);
+    const wasRegistered = !!keyValueStore.getItem(registeredKey);
 
     if (
       subscription &&
@@ -161,7 +163,7 @@ async function restorePush(user, pushManager, applicationServerKey) {
         user_id: user.id,
       }))
     ) {
-      keyValueStore.setItem(registeredUserKey, user.id);
+      keyValueStore.setItem(registeredKey, "true");
       return true;
     }
   } catch (e) {

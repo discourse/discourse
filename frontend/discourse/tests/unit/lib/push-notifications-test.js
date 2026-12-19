@@ -179,7 +179,7 @@ module("Unit | Lib | push-notifications", function (hooks) {
 
   test("register names the user it acts for", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "subscribed");
-    keyValueStore.setItem("registered-user", this.currentUser.id);
+    keyValueStore.setItem("registered", "true");
     this.pushManager.getSubscription.resolves(
       fakeSubscription("https://push.example.com/expired")
     );
@@ -195,7 +195,7 @@ module("Unit | Lib | push-notifications", function (hooks) {
 
   test("register keeps a subscription the server knows", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "subscribed");
-    keyValueStore.setItem("registered-user", this.currentUser.id);
+    keyValueStore.setItem("registered", "true");
     const existing = fakeSubscription("https://push.example.com/existing");
     this.pushManager.getSubscription.resolves(existing);
     pretender.post("/push_notifications/subscribe", (request) => {
@@ -233,9 +233,38 @@ module("Unit | Lib | push-notifications", function (hooks) {
     );
   });
 
+  test("register replaces the subscription of a user who never logged out", async function (assert) {
+    const previousUser = { id: this.currentUser.id + 1 };
+    const previous = fakeSubscription("https://push.example.com/previous");
+    this.pushManager.getSubscription.resolves(previous);
+    assert.true(await register(previousUser, VAPID_KEY));
+
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    assert.true(await register(this.currentUser, VAPID_KEY));
+
+    assert.true(previous.unsubscribe.calledOnce);
+    assert.strictEqual(
+      this.subscribed.at(-1).subscription.endpoint,
+      this.created.endpoint
+    );
+  });
+
+  test("register replaces a new subscription that expired before its first check", async function (assert) {
+    keyValueStore.setItem(this.choiceKey, "subscribed");
+    await subscribe(() => {}, VAPID_KEY);
+    this.pushManager.getSubscription.resolves(this.created);
+
+    await register(this.currentUser, VAPID_KEY);
+
+    assert.strictEqual(
+      this.subscribed[1].known_endpoint,
+      this.created.endpoint
+    );
+  });
+
   test("register replaces a subscription the server no longer uses", async function (assert) {
     keyValueStore.setItem(this.choiceKey, "subscribed");
-    keyValueStore.setItem("registered-user", this.currentUser.id);
+    keyValueStore.setItem("registered", "true");
     const expired = fakeSubscription("https://push.example.com/expired");
     this.pushManager.getSubscription.resolves(expired);
 
