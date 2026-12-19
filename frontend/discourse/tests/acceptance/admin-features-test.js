@@ -4,6 +4,12 @@ import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
+function breadcrumbLabels() {
+  return [...document.querySelectorAll(".d-breadcrumbs__item")].map((item) =>
+    item.textContent.trim()
+  );
+}
+
 function featureData(needs) {
   needs.pretender((server, helper) => {
     server.get("/admin/features/registry.json", () =>
@@ -151,6 +157,28 @@ acceptance("Admin - features, new navigation on", function (needs) {
     assert
       .dom(".d-breadcrumbs__item:nth-child(2) a")
       .hasAttribute("href", "/admin/features/appearance");
+  });
+
+  test("feature pages register their trail once", async function (assert) {
+    await visit("/admin/features/appearance/branding/fonts");
+
+    assert.deepEqual(breadcrumbLabels(), ["Admin", "Appearance", "Branding"]);
+
+    await click(".admin-feature-item__tab[data-tab-id='logo'] a");
+
+    assert.deepEqual(
+      breadcrumbLabels(),
+      ["Admin", "Appearance", "Branding"],
+      "switching tabs keeps one trail"
+    );
+
+    await visit("/admin/features/appearance");
+
+    assert.deepEqual(breadcrumbLabels(), ["Admin", "Appearance"]);
+
+    await visit("/admin/features");
+
+    assert.deepEqual(breadcrumbLabels(), ["Admin", "All features"]);
   });
 
   test("core tabs open loaded routes, except pages not built yet", async function (assert) {
