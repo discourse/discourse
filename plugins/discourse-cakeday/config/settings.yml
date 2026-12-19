@@ -2,12 +2,16 @@ plugins:
   cakeday_enabled:
     default: false
     client: true
+    admin_tab: users/settings
   cakeday_emoji:
     default: 'cake'
     client: true
+    admin_tab: users/settings
   cakeday_birthday_enabled:
     default: false
     client: true
+    admin_tab: users/settings
   cakeday_birthday_emoji:
     default: 'birthday'
     client: true
+    admin_tab: users/settings

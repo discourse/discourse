@@ -176,6 +176,7 @@ const ADMIN_IA_FORMS = {
   ),
   "localization/languages": simpleForm(
     group("member_languages", [
+      "default_locale",
       "allowed_user_locales",
       "set_locale_from_accept_language_header",
       "support_mixed_text_direction",

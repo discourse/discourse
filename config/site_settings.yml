@@ -4969,7 +4969,9 @@ uncategorized:
     area: "site_admin"
     admin_tab: about-your-site/site-admin
     admin_level: common
-  send_welcome_message: true
+  send_welcome_message:
+    default: true
+    admin_tab: users/settings
 
   suppress_uncategorized_badge:
     client: true
@@ -4991,6 +4993,7 @@ uncategorized:
       ja: "none"
       zh_CN: "none"
       zh_TW: "none"
+    admin_tab: localization/languages
 
   permalink_normalizations:
     default: ""
@@ -5011,7 +5014,9 @@ uncategorized:
     default: 1
     area: "users"
     admin_tab: users/settings
-  staff_like_weight: 3
+  staff_like_weight:
+    default: 3
+    admin_tab: discussion/posting
   topic_view_duration_hours:
     default: 8
     area: "stats_and_thresholds"
@@ -5207,10 +5212,12 @@ uncategorized:
     type: "topic"
     default: ""
     client: true
+    admin_tab: moderation/settings
 
   notify_about_reviewable_item_after:
     type: float
     default: 48
+    admin_tab: moderation/settings
 
   use_site_small_logo_as_system_avatar:
     default: true
@@ -5367,15 +5374,18 @@ uncategorized:
   auto_handle_queued_age:
     default: 60
     min: 0
+    admin_tab: moderation/settings
 
   penalty_step_hours:
     default: "24|72|168|720"
     type: "list"
     list_type: "compact"
+    admin_tab: moderation/settings
 
   penalty_include_post_message:
     default: false
     client: true
+    admin_tab: moderation/settings
 
   svg_icon_subset:
     default: ""
@@ -5438,6 +5448,7 @@ uncategorized:
   suggest_weekends_in_date_pickers:
     client: true
     default: true
+    admin_tab: interface-and-layout/settings
 
   show_bottom_topic_map:
     client: true

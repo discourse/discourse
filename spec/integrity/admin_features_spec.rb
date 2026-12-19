@@ -43,4 +43,24 @@ RSpec.describe "Bundled plugins' admin features" do
 
     expect(linking).to match_array(exceptions)
   end
+
+  # A setting without `admin_tab` shows only in All settings' "No other home".
+  it "gives every visible setting in a settings file a tab" do
+    homeless =
+      [
+        Rails.root.join("config/site_settings.yml"),
+        *Dir[Rails.root.join("plugins/*/config/settings.yml")],
+      ].flat_map do |file|
+        YAML
+          .safe_load_file(file, aliases: true)
+          .values
+          .flat_map(&:to_a)
+          .filter_map do |name, opts|
+            opts = { "default" => opts } if !opts.is_a?(Hash)
+            name if !opts["hidden"] && !opts["admin_tab"]
+          end
+      end
+
+    expect(homeless).to eq([])
+  end
 end

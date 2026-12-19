@@ -889,6 +889,8 @@ discourse_ai:
     default: 0.85
     min: 0
     max: 1
+    admin_tab: review-queue-suggestions/settings
+    admin_level: common
   ai_reviewable_action_min_confidence:
     area: "ai-features/review_queue"
     admin_tab: review-queue-suggestions/settings
