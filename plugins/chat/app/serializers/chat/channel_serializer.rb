@@ -111,7 +111,10 @@ module Chat
     end
 
     def include_last_message?
-      scope.can_preview_chat_channel?(object)
+      scope.can_join_chat_channel?(
+        object,
+        post_allowed_category_ids: @opts[:post_allowed_category_ids],
+      ) || scope.can_preview_anonymous_public_chat_channel?(object)
     end
 
     def current_user_membership
