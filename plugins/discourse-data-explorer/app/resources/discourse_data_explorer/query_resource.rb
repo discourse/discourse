@@ -7,20 +7,22 @@ module DiscourseDataExplorer
     scope { Query.where(hidden: false).includes(:tags) }
 
     attribute :name, :string, writable: true
-    attribute :description, :string, writable: true
-    attribute :created_at
-    attribute :last_run_at
-    attribute(:tags, :array, writable: true) { it.tag_names }
-    attribute(:automatic_tags) { Query.automatic_tag_names(it.id) }
+    attribute :description, :string, writable: true, nullable: true
+    attribute :created_at, :datetime
+    attribute :last_run_at, :datetime, nullable: true
+    attribute(:tags, :array, element_type: :string, writable: true) { it.tag_names }
+    attribute(:automatic_tags, :array, element_type: :string) { Query.automatic_tag_names(it.id) }
     attribute :sql, :string, writable: true, readable: :is_admin?.to_proc
-    attribute(:param_info) { it.params.uniq(&:identifier).map(&:to_hash) }
-    attribute(:is_default) { it.id.negative? }
+    attribute(:param_info, :array, element_type: :hash) do
+      it.params.uniq(&:identifier).map(&:to_hash)
+    end
+    attribute(:is_default, :boolean) { it.id.negative? }
 
-    attribute :dashboard_mountable, readable: :is_admin?.to_proc do |query|
+    attribute :dashboard_mountable, :boolean, readable: :is_admin?.to_proc do |query|
       AdminDashboardReportProvider.mountable?(query)
     end
 
-    attribute :dashboard_mounted, readable: :is_admin?.to_proc do |query|
+    attribute :dashboard_mounted, :boolean, readable: :is_admin?.to_proc do |query|
       query.dashboard_report.present?
     end
 
