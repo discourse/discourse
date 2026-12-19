@@ -1,16 +1,16 @@
-import { LinkTo } from "@ember/routing";
 import AdminDetailPage from "discourse/admin/components/admin-detail-page";
 import WebhookEvents from "discourse/admin/components/webhook-events";
+import BackButton from "discourse/components/back-button";
 import DButton from "discourse/ui-kit/d-button";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
 export default <template>
   <AdminDetailPage @className="admin-web-hooks">
-    <LinkTo class="go-back" @route="adminWebHooks">
-      {{dIcon "arrow-left"}}
-      {{i18n "admin.web_hooks.back"}}
-    </LinkTo>
+    <BackButton
+      class="go-back"
+      @label="admin.web_hooks.back"
+      @route="adminWebHooks"
+    />
 
     <div class="admin-webhooks__summary">
       <h1>

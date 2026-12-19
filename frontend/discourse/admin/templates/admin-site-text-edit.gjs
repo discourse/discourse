@@ -1,7 +1,7 @@
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
-import { LinkTo } from "@ember/routing";
 import AdminDetailPage from "discourse/admin/components/admin-detail-page";
 import AdminInterpolationKeys from "discourse/admin/components/admin-interpolation-keys";
+import BackButton from "discourse/components/back-button";
 import withEventValue from "discourse/helpers/with-event-value";
 import getURL from "discourse/lib/get-url";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
@@ -29,20 +29,21 @@ export default <template>
         </:breadcrumbs>
       </DPageHeader>
       {{#if @controller.backUrl}}
-        <a class="go-back" href={{getURL @controller.backUrl}}>
-          {{dIcon "arrow-left"}}
+        <a
+          class="btn btn-transparent back-button go-back"
+          href={{getURL @controller.backUrl}}
+        >
+          {{dIcon "chevron-left"}}
           {{i18n "admin.site_text.go_back"}}
         </a>
       {{else}}
-        <LinkTo
+        <BackButton
           class="go-back"
+          @label="admin.site_text.go_back"
           @models={{array "site" "localization" "site-texts"}}
           @query={{hash locale=@controller.locale theme_id=@controller.themeId}}
           @route="adminFeatures.item.tab"
-        >
-          {{dIcon "arrow-left"}}
-          {{i18n "admin.site_text.go_back"}}
-        </LinkTo>
+        />
       {{/if}}
       <code class="edit-site-text__key">{{@controller.siteText.id}}</code>
 
