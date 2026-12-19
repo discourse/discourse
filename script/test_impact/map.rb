@@ -241,6 +241,10 @@ module TestImpact
       changes = pair_conversions(changes)
       changes.each do |change|
         path = change.new_path || change.old_path
+        paths = [change.old_path, change.new_path].compact.uniq
+        # A whole-file reader depends on the edit even when another test
+        # recorded executable ranges in the same file.
+        paths.each { |name| ids.merge(@indexes["reads"][name] || []) }
         if path.end_with?("_spec.rb") || QUNIT_TEST.match?(path)
           specs << change.new_path if change.new_path
           next
@@ -250,11 +254,9 @@ module TestImpact
              (lines = source.call(change.old_path))
           reached = gems_reached(gems_changed(lines.lines, change.hunks, change.added))
           reached ? ids.merge(reached) : unmapped << path
-          ids.merge(@indexes["reads"][path] || [])
           next
         end
 
-        paths = [change.old_path, change.new_path].compact.uniq
         paths.each do |name|
           next if NOT_RUN.match?(name)
           next unless (plugin = name[PLUGIN, 1])
@@ -291,20 +293,16 @@ module TestImpact
               keys_reached(lines, change.hunks, old[LOCALE_FILE, 1])
             end
           reached ? ids.merge(reached) : unmapped << path
-          # Specs that read the file whole, not only the settings or keys in it.
-          ids.merge(@indexes["reads"][old] || [])
           next
         end
 
         file = old && @files[old]
         if css_source && (callers = css_selection(change, css_source))
           ids.merge(callers)
-          ids.merge(@indexes["reads"][path] || [])
           next
         end
         if STYLE.match?(path) || missing_browser_coverage?(path, file)
           paths.each do |name|
-            ids.merge(@indexes["reads"][name] || [])
             # Maps predating the graph cannot narrow browser coverage by plugin.
             plugin = @data.key?("plugin_consumers") ? name[PLUGIN, 1] : nil
             tests = plugin_tests(plugin, browser: true)
@@ -329,12 +327,7 @@ module TestImpact
         renamed = !file && change.new_path != old && @files[change.new_path]
         file ||= renamed
         if !file
-          readers = @indexes["reads"][old]
-          if readers
-            ids.merge(readers)
-          elsif change.new_path && !NOT_RUN.match?(path)
-            unmapped << path
-          end
+          unmapped << path if !@indexes["reads"][old] && change.new_path && !NOT_RUN.match?(path)
           next
         end
         # A rename or mode change: the constant's path is what moved.

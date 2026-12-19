@@ -586,6 +586,34 @@ RSpec.describe TestImpact::Map do
       expect(selection.specs).to eq(%w[spec/block_spec.rb spec/double_spec.rb])
     end
 
+    it "includes whole-file readers alongside range callers and on both sides of a rename" do
+      path = "plugins/one/assets/javascripts/item.js"
+      moved = "plugins/one/assets/javascripts/moved.js"
+      recorded =
+        described_class.new(
+          "specs" => %w[
+            plugins/one/test/item-test.js
+            plugins/two/spec/read_spec.rb
+            spec/moved_spec.rb
+          ],
+          "reads" => {
+            path => [1],
+            moved => [2],
+          },
+          "files" => {
+            path => {
+              "methods" => [[1, 4]],
+              "ranges" => [[1, 4, [0]]],
+            },
+          },
+        )
+      edit = TestImpact::Diff.parse(diff(path, "@@ -2 +2 @@"))
+      rename = TestImpact::Diff.parse("diff --git a/#{path} b/#{moved}\n")
+
+      expect(recorded.select(edit).specs).to match_array(recorded.specs.first(2))
+      expect(recorded.select(rename).specs).to match_array(recorded.specs)
+    end
+
     it "selects the specs that ran the innermost function a hunk falls in" do
       inner = select(diff("frontend/discourse/app/thing.js", "@@ -6 +6 @@"))
       outer = select(diff("frontend/discourse/app/thing.js", "@@ -15 +15 @@"))
