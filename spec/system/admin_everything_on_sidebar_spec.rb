@@ -86,7 +86,11 @@ RSpec.describe "Admin sidebar with everything on" do
         .to_h do |location|
           visit("/admin/plugins/#{location}")
           expect(page).to have_current_path(%r{\A/admin/plugins/#{location}/})
-          expect(page).to have_css(".admin-plugin-config-page .d-page-header__title")
+          # A plugin page a feature tab opens shows the feature's header instead of its own.
+          expect(page).to have_css(".admin-plugin-config-page")
+          expect(page).to have_css(
+            ".admin-plugin-config-page .d-page-header__title, .admin-feature-item .d-page-header__title",
+          )
           [location, page.current_path.delete_prefix("/admin/plugins/#{location}/")]
         end
 
