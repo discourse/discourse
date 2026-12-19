@@ -84,7 +84,7 @@ RSpec.describe Admin::FeaturePagesController do
     context "when the new admin navigation is on" do
       before { SiteSetting.admin_new_navigation = true }
 
-      it "gives what plugins declare, camelCased (redirects as declared), naming the plugin" do
+      it "gives what plugins declare, camelCased (redirects as declared), naming the plugin, and the Overviews moderators see" do
         sign_in(admin)
 
         get "/admin/features/registry.json"
@@ -118,6 +118,7 @@ RSpec.describe Admin::FeaturePagesController do
               "plugin" => "sample-plugin",
             },
           ],
+          "moderatorOverviews" => ["problem-checks"],
         )
         expect(
           response.parsed_body.dig("adminTabSettings", "about-your-site/general", "common"),
