@@ -430,6 +430,79 @@ RSpec.describe TestImpact::Map do
       )
     end
 
+    it "keeps owned tests and the foreign specs that reach each integration through a cycle" do
+      Dir.mktmpdir("test-impact") do |dir|
+        %w[one two three].each { |name| FileUtils.mkdir_p("#{dir}/plugins/#{name}") }
+        File.write("#{dir}/plugins/one/plugin.rb", "module One\nend")
+        File.write(
+          "#{dir}/plugins/two/plugin.rb",
+          "module Two\nend\nOne::Client.call\nThree::Client.call",
+        )
+        File.write("#{dir}/plugins/three/plugin.rb", "module Three\nend\nTwo::Client.call")
+        entry = "plugins/two/plugin.rb"
+        recording = File.join(dir, "worker.gz")
+        Zlib::GzipWriter.open(recording) do |gz|
+          gz.puts(JSON.generate(TestImpact::PluginDependencies.scan(dir)))
+          gz.puts(
+            JSON.generate(
+              spec: "plugins/one/spec/source_spec.rb",
+              files: {
+                "plugins/one/plugin.rb" => [[1, 1]],
+              },
+            ),
+          )
+          gz.puts(JSON.generate(spec: "plugins/two/spec/owned_spec.rb", files: {}))
+          gz.puts(JSON.generate(spec: "plugins/three/spec/owned_spec.rb", files: {}))
+          gz.puts(JSON.generate(spec: "spec/reader_spec.rb", files: {}, reads: [entry]))
+          [1, 3, 4].each do |line|
+            gz.puts(
+              JSON.generate(spec: "spec/line_#{line}_spec.rb", files: { entry => [[line, line]] }),
+            )
+          end
+        end
+
+        map = described_class.build([recording])
+        changes = TestImpact::Diff.parse(diff("plugins/one/plugin.rb", "@@ -1 +1 @@"))
+        result = map.select(changes)
+        expect(result.unmapped).to be_empty
+        expect(result.specs).to contain_exactly(
+          "plugins/one/spec/source_spec.rb",
+          "plugins/two/spec/owned_spec.rb",
+          "plugins/three/spec/owned_spec.rb",
+          "spec/reader_spec.rb",
+          "spec/line_3_spec.rb",
+          "spec/line_4_spec.rb",
+        )
+      end
+    end
+
+    it "keeps foreign backend callers when reference locations are unavailable" do
+      legacy =
+        described_class.new(
+          "specs" => %w[plugins/two/spec/owned_spec.rb spec/foreign_spec.rb],
+          "plugin_consumers" => {
+            "one" => ["two"],
+          },
+          "files" => {
+            "plugins/one/plugin.rb" => {
+              "methods" => [],
+              "ranges" => [[1, 1, [0]]],
+            },
+            "plugins/two/plugin.rb" => {
+              "ranges" => [[1, 2, [1]]],
+            },
+          },
+        )
+      changes = TestImpact::Diff.parse(diff("plugins/one/plugin.rb", "@@ -1 +1 @@"))
+
+      result = legacy.select(changes)
+      expect(result.unmapped).to be_empty
+      expect(result.specs).to contain_exactly(
+        "plugins/two/spec/owned_spec.rb",
+        "spec/foreign_spec.rb",
+      )
+    end
+
     it "adds backend consumers without pulling the provider back in through a cycle" do
       expect(changed("plugins/one/lib/item.rb").specs).to contain_exactly(
         "spec/system/page_spec.rb",
