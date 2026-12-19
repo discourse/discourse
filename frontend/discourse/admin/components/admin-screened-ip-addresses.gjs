@@ -4,6 +4,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import ScreenedIpAddressForm from "discourse/admin/components/screened-ip-address-form";
 import ScreenedIpAddress from "discourse/admin/models/screened-ip-address";
+import DMenu from "discourse/float-kit/components/d-menu";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
@@ -12,6 +13,7 @@ import { outputExportResult } from "discourse/lib/export-result";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
+import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DTextField from "discourse/ui-kit/d-text-field";
@@ -54,6 +56,12 @@ export default class AdminScreenedIpAddresses extends Component {
       this.savedIpAddress = record.get("ip_address");
     }
     record.set("editing", true);
+  }
+
+  @action
+  editFromMenu(record, closeMenu) {
+    closeMenu();
+    this.edit(record);
   }
 
   @action
@@ -178,27 +186,31 @@ export default class AdminScreenedIpAddresses extends Component {
 
     <DConditionalLoadingSpinner @condition={{this.loading}}>
       {{#if this.model.length}}
-        <table class="admin-logs-table screened-ip-addresses grid">
-          <thead class="heading-container">
-            <th class="col heading first ip_address">{{i18n
-                "admin.logs.ip_address"
-              }}</th>
-            <th class="col heading action">{{i18n "admin.logs.action"}}</th>
-            <th class="col heading match_count">{{i18n
-                "admin.logs.match_count"
-              }}</th>
-            <th class="col heading created_at">{{i18n
-                "admin.logs.created_at"
-              }}</th>
-            <th class="col heading last_match_at">{{i18n
-                "admin.logs.last_match_at"
-              }}</th>
-            <th class="col heading actions"></th>
+        <table class="d-table screened-ip-addresses">
+          <thead class="d-table__header">
+            <tr class="d-table__row">
+              <th class="d-table__header-cell ip_address">{{i18n
+                  "admin.logs.ip_address"
+                }}</th>
+              <th class="d-table__header-cell action">{{i18n
+                  "admin.logs.action"
+                }}</th>
+              <th class="d-table__header-cell match_count">{{i18n
+                  "admin.logs.match_count"
+                }}</th>
+              <th class="d-table__header-cell created_at">{{i18n
+                  "admin.logs.created_at"
+                }}</th>
+              <th class="d-table__header-cell last_match_at">{{i18n
+                  "admin.logs.last_match_at"
+                }}</th>
+              <th class="d-table__header-cell"></th>
+            </tr>
           </thead>
-          <tbody>
+          <tbody class="d-table__body">
             {{#each this.model as |item|}}
-              <tr class="admin-list-item">
-                <td class="col first ip_address">
+              <tr class="d-table__row admin-list-item">
+                <td class="d-table__cell --overview ip_address">
                   {{#if item.editing}}
                     <DTextField
                       @autofocus="autofocus"
@@ -206,7 +218,7 @@ export default class AdminScreenedIpAddresses extends Component {
                     />
                   {{else}}
                     <a
-                      class="inline-editable-field"
+                      class="d-table__overview-name inline-editable-field"
                       href
                       {{on "click" (fn this.edit item)}}
                     >
@@ -218,67 +230,93 @@ export default class AdminScreenedIpAddresses extends Component {
                     </a>
                   {{/if}}
                 </td>
-                <td class="col action">
-                  {{#if item.isBlocked}}
-                    {{dIcon "ban"}}
-                  {{else}}
-                    {{dIcon "check"}}
-                  {{/if}}
-                  {{item.actionName}}
+                <td class="d-table__cell --detail action">
+                  <div class="d-table__mobile-label">{{i18n
+                      "admin.logs.action"
+                    }}</div>
+                  <span>
+                    {{dIcon (if item.isBlocked "ban" "check")}}
+                    {{item.actionName}}
+                  </span>
                 </td>
-                <td class="col match_count">
-                  <div class="label">{{i18n "admin.logs.match_count"}}</div>
+                <td class="d-table__cell --detail match_count">
+                  <div class="d-table__mobile-label">{{i18n
+                      "admin.logs.match_count"
+                    }}</div>
                   {{item.match_count}}
                 </td>
-                <td class="col created_at">
-                  <div class="label">{{i18n "admin.logs.created_at"}}</div>
+                <td class="d-table__cell --detail created_at">
+                  <div class="d-table__mobile-label">{{i18n
+                      "admin.logs.created_at"
+                    }}</div>
                   {{dAgeWithTooltip item.created_at}}
                 </td>
-                <td class="col last_match_at">
+                <td class="d-table__cell --detail last_match_at">
                   {{#if item.last_match_at}}
-                    <div class="label">{{i18n "admin.logs.last_match_at"}}</div>
+                    <div class="d-table__mobile-label">{{i18n
+                        "admin.logs.last_match_at"
+                      }}</div>
                     {{dAgeWithTooltip item.last_match_at}}
                   {{/if}}
                 </td>
-                <td class="col actions">
-                  {{#if item.editing}}
-                    <DButton
-                      class="btn-default"
-                      @action={{fn this.save item}}
-                      @label="admin.logs.save"
-                    />
-                    <DButton
-                      class="btn-flat"
-                      @action={{fn this.cancel item}}
-                      @translatedLabel={{i18n "cancel"}}
-                    />
-                  {{else}}
-                    <DButton
-                      class="btn-default btn-danger"
-                      @action={{fn this.destroyRecord item}}
-                      @icon="trash-can"
-                    />
-                    <DButton
-                      class="btn-default"
-                      @action={{fn this.edit item}}
-                      @icon="pencil"
-                    />
-                    {{#if item.isBlocked}}
+                <td class="d-table__cell --controls">
+                  <div class="d-table__cell-actions">
+                    {{#if item.editing}}
                       <DButton
-                        class="btn-default"
-                        @action={{fn this.allow item}}
-                        @icon="check"
-                        @label="admin.logs.screened_ips.actions.do_nothing"
+                        class="btn-default btn-small screened-ip-save"
+                        @action={{fn this.save item}}
+                        @label="admin.logs.save"
+                      />
+                      <DButton
+                        class="btn-flat btn-small"
+                        @action={{fn this.cancel item}}
+                        @translatedLabel={{i18n "cancel"}}
                       />
                     {{else}}
-                      <DButton
-                        class="btn-default"
-                        @action={{fn this.block item}}
-                        @icon="ban"
-                        @label="admin.logs.screened_ips.actions.block"
-                      />
+                      {{#if item.isBlocked}}
+                        <DButton
+                          class="btn-default btn-small"
+                          @action={{fn this.allow item}}
+                          @icon="check"
+                          @label="admin.logs.screened_ips.actions.do_nothing"
+                        />
+                      {{else}}
+                        <DButton
+                          class="btn-default btn-small"
+                          @action={{fn this.block item}}
+                          @icon="ban"
+                          @label="admin.logs.screened_ips.actions.block"
+                        />
+                      {{/if}}
+                      <DMenu
+                        class="btn-default btn-small screened-ip-menu"
+                        @icon="ellipsis-vertical"
+                        @identifier="screened-ip-menu"
+                        @title={{i18n "more_options"}}
+                      >
+                        <:content as |menu|>
+                          <DDropdownMenu as |dropdown|>
+                            <dropdown.item>
+                              <DButton
+                                class="btn-transparent screened-ip-edit"
+                                @action={{fn this.editFromMenu item menu.close}}
+                                @icon="pencil"
+                                @label="edit"
+                              />
+                            </dropdown.item>
+                            <dropdown.item>
+                              <DButton
+                                class="btn-transparent --danger screened-ip-delete"
+                                @action={{fn this.destroyRecord item}}
+                                @icon="trash-can"
+                                @label="delete"
+                              />
+                            </dropdown.item>
+                          </DDropdownMenu>
+                        </:content>
+                      </DMenu>
                     {{/if}}
-                  {{/if}}
+                  </div>
                 </td>
               </tr>
             {{/each}}

@@ -202,59 +202,14 @@
   }
 }
 
-table.screened-ip-addresses {
-  td.ip_address {
-    min-width: 150px;
-    overflow-wrap: break-word;
-
-    input {
-      width: 80%;
-    }
-  }
-
-  td.actions {
-    text-align: right;
-  }
+.screened-ip-addresses td.ip_address input {
+  width: 100%;
 }
 
-@media screen and (width >= 550px) {
-  table.screened-ip-addresses tr {
-    grid-template-columns: repeat(5, 1fr) auto;
-  }
-}
-
-@media screen and (width <= 549px) {
-  table.screened-ip-addresses tr {
-    td.actions {
-      grid-row: 3;
-      grid-column-start: -1;
-      grid-column-end: -4;
-      text-align: right;
-      margin-top: 0.5em;
-    }
-
-    td.created_at {
-      grid-row: 1;
-      grid-column-start: 3;
-      text-align: right;
-    }
-
-    td.last_match_at {
-      grid-row: 2;
-      grid-column-start: 3;
-      text-align: right;
-    }
-
-    td.match_count {
-      grid-row: 2;
-      grid-column-start: 2;
-    }
-  }
-}
-
-// Screened URLs and emails
+// Screened lists: long addresses wrap
 .screened-urls td.domain,
 .screened-emails td.email,
+.screened-ip-addresses td.ip_address,
 .screened-emails td.ip_address {
   overflow-wrap: anywhere;
 }
