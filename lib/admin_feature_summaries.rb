@@ -14,7 +14,10 @@
 #
 # Moderators see a summary only where the summary class says so (`moderator?`).
 module AdminFeatureSummaries
-  CORE = { "problem-checks" => "AdminFeatureSummaries::ProblemChecks" }
+  CORE = {
+    "backups" => "AdminFeatureSummaries::Backups",
+    "problem-checks" => "AdminFeatureSummaries::ProblemChecks",
+  }
 
   # Plugins register theirs with `register_admin_feature_summary`. A
   # disabled plugin's feature still has one: it says the feature is off.

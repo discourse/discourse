@@ -1264,6 +1264,24 @@ en:
   admin_favorite_pages:
     too_many: "You can star up to %{count} admin pages."
   admin_feature_summaries:
+    backups:
+      status:
+        "off": "Backups are turned off"
+        running: "A backup or restore is running"
+        automatic:
+          one: "Automatic backups every day"
+          other: "Automatic backups every %{count} days"
+        manual: "Manual backups only"
+        storage_error: "Couldn't read the backups: %{message}"
+      location: "Stored in"
+      locations:
+        local: "Local storage"
+        s3: "Amazon S3"
+      storage: "Storage"
+      count: "Backups"
+      used: "Space used"
+      free: "Free space"
+      settings: "Backup settings"
     problem_checks:
       status:
         clear: "All clear"
