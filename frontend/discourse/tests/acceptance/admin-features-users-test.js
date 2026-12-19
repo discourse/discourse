@@ -3,7 +3,7 @@ import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 const TAB_URL = "/admin/features/members/users/all-users";
-const LISTS = ["active", "new", "staff", "bots"];
+const LISTS = ["active", "new", "staff", "bots", "member"];
 
 function usersLists(needs, requests) {
   needs.pretender((server, helper) => {
@@ -87,6 +87,21 @@ acceptance("Admin - All users tab, new navigation on", function (needs) {
     assert.strictEqual(requests.at(-1).filter, "sam");
     assert.strictEqual(requests.at(-1).order, "created");
     assert.strictEqual(requests.at(-1).asc, "true");
+  });
+
+  test("a list only linked to, like a trust level's, is offered while open", async function (assert) {
+    await visit("/admin/users/list/member");
+
+    assert.strictEqual(currentURL(), `${TAB_URL}?list=member`);
+    assert.deepEqual(usernames(), ["member_user"]);
+    assert.dom(".admin-feature-users__list").hasValue("member");
+
+    await select(".admin-feature-users__list", "staff");
+
+    assert.strictEqual(currentURL(), `${TAB_URL}?list=staff`);
+    assert
+      .dom(".admin-feature-users__list option[value='member']")
+      .doesNotExist("it isn't offered once another list is open");
   });
 
   test("sorting writes the order to the tab's query params", async function (assert) {

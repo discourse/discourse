@@ -20,6 +20,19 @@ const LISTS = [
   "bots",
 ];
 
+// Lists today's pages also show, only linked to (e.g. a trust level's users
+// from the TL3 requirements page). The tab offers one while it's open.
+const OTHER_LISTS = [
+  "pending",
+  "newuser",
+  "basic",
+  "member",
+  "regular",
+  "leader",
+  "admins",
+  "moderators",
+];
+
 // One list, from the tab's query params when it opens.
 class UsersListInTab extends Component {
   usersList = new UsersList(getOwner(this), {
@@ -43,11 +56,23 @@ export default class AdminFeatureUsers extends Component {
   @service currentUser;
   @service router;
 
-  lists = LISTS.map((id) => ({ id, name: i18n(`admin.users.nav.${id}`) }));
+  get lists() {
+    const lists = LISTS.map((id) => ({
+      id,
+      name: i18n(`admin.users.nav.${id}`),
+    }));
+    if (OTHER_LISTS.includes(this.list)) {
+      lists.push({
+        id: this.list,
+        name: i18n(`admin.users.titles.${this.list}`),
+      });
+    }
+    return lists;
+  }
 
   get list() {
     const list = this.args.queryParams?.list;
-    return LISTS.includes(list) ? list : "active";
+    return LISTS.includes(list) || OTHER_LISTS.includes(list) ? list : "active";
   }
 
   @action
