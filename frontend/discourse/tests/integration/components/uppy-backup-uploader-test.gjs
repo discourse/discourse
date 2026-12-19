@@ -3,8 +3,8 @@ import { trackedArray } from "@ember/reactive/collections";
 import { render, triggerEvent, waitUntil } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import AdminBackupsFiles from "discourse/admin/components/admin-backups-files";
 import UppyBackupUploader from "discourse/admin/components/uppy-backup-uploader";
-import BackupsIndex from "discourse/admin/templates/admin/backups/index";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { createFile } from "discourse/tests/helpers/qunit-helpers";
@@ -26,9 +26,7 @@ module("Integration | Component | UppyBackupUploader", function (hooks) {
       return response({});
     });
 
-    const { uppyUpload } = getOwner(this).lookup(
-      "controller:admin.backups.index"
-    );
+    const { uppyUpload } = getOwner(this).lookup("service:admin-backups");
 
     await render(
       <template><UppyBackupUploader @uppyUpload={{uppyUpload}} /></template>
@@ -69,7 +67,6 @@ module("Integration | Component | UppyBackupUploader", function (hooks) {
     );
   });
 
-  // parity: backups.upload.refresh-list
   test("refreshes the list after a remote upload", async function (assert) {
     this.siteSettings.backup_location = "s3";
     pretender.post("/admin/backups/upload.json", () => response({}));
@@ -77,12 +74,9 @@ module("Integration | Component | UppyBackupUploader", function (hooks) {
       response([{ filename: "backup.tar.gz", size: 1024 }])
     );
 
-    const controller = getOwner(this).lookup("controller:admin.backups.index");
-    controller.model = trackedArray();
+    getOwner(this).lookup("service:admin-backups").backups = trackedArray();
 
-    await render(
-      <template><BackupsIndex @controller={{controller}} /></template>
-    );
+    await render(<template><AdminBackupsFiles /></template>);
     await triggerEvent(".hidden-upload-field", "change", {
       files: [createFile("backup.tar.gz", "application/gzip")],
     });
