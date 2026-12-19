@@ -131,7 +131,7 @@ export default class AdminFeatureOverview extends Component {
                         class="admin-feature-overview__step
                           {{if step.complete '--complete'}}"
                       >
-                        {{dIcon (if step.complete "circle-check" "circle")}}
+                        {{dIcon (if step.complete "circle-check" "far-circle")}}
                         {{#if step.url}}
                           <a href={{getURL step.url}}>{{step.label}}</a>
                         {{else}}

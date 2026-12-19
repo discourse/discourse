@@ -4,6 +4,8 @@ module AdminFeatureSummaries
   # Developers › MCP server: the endpoint, what it exposes, who uses it and
   # what's left to set up.
   class McpServer < Base
+    TAB_URL = "/admin/features/developers/mcp-server"
+
     def as_json(*)
       enabled = SiteSetting.mcp_server_enabled
       exposed = exposed_primitives
@@ -11,10 +13,8 @@ module AdminFeatureSummaries
       schema_bytes = exposed.sum { JSON.generate(_1.input_schema).bytesize }
 
       {
-        status: {
-          state: enabled ? "on" : "off",
-          label: t("mcp_server.status.#{enabled ? "available" : "disabled"}"),
-        },
+        # Off needs no pill: the header's switch already says so.
+        status: (enabled ? { state: "on", label: t("mcp_server.status.available") } : nil),
         facts: [
           { label: t("mcp_server.endpoint"), value: DiscourseMcp.resource_url, copy: true },
           { label: t("mcp_server.protocol"), value: DiscourseMcp::PROTOCOL_VERSION },
@@ -55,11 +55,23 @@ module AdminFeatureSummaries
           },
         ],
         checklist: [
-          { label: I18n.t("mcp.admin.site_enabled"), complete: enabled },
-          { label: I18n.t("mcp.admin.primitives_enabled"), complete: exposed.present? },
-          { label: I18n.t("mcp.admin.client_registered"), complete: clients.positive? },
+          {
+            label: I18n.t("mcp.admin.site_enabled"),
+            complete: enabled,
+            url: "#{TAB_URL}/settings",
+          },
+          {
+            label: I18n.t("mcp.admin.primitives_enabled"),
+            complete: exposed.present?,
+            url: "#{TAB_URL}/capabilities",
+          },
+          {
+            label: I18n.t("mcp.admin.client_registered"),
+            complete: clients.positive?,
+            url: "#{TAB_URL}/oauth-clients",
+          },
         ],
-      }
+      }.compact
     end
 
     private

@@ -1268,7 +1268,6 @@ en:
     mcp_server:
       status:
         available: "Available"
-        disabled: "Turned off"
       endpoint: "Server endpoint"
       protocol: "Protocol version"
       server_version: "Server version"

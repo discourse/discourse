@@ -113,6 +113,9 @@ module("Integration | Component | AdminFeatureOverview", function (hooks) {
     assert
       .dom(".admin-feature-overview__step:not(.--complete) a")
       .hasAttribute("href", "/admin/clients");
+    assert
+      .dom(".admin-feature-overview__step:not(.--complete) .d-icon-far-circle")
+      .exists("an open to-do, not a bullet");
   });
 
   test("says when it can't load, and tries again", async function (assert) {
