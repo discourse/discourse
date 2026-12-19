@@ -62,4 +62,10 @@ acceptance("Admin - history, new navigation on", function (needs) {
       ]
     );
   });
+
+  test("does not record the History page itself", async function (assert) {
+    await visit("/admin/history");
+
+    assert.deepEqual(requests, ["GET"]);
+  });
 });

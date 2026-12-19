@@ -185,6 +185,7 @@ Discourse::Application.routes.draw do
       delete "features/favorites" => "feature_pages#remove_favorite"
       constraints ->(request) { request.format.html? } do
         get "all-settings" => "feature_pages#index"
+        get "history" => "feature_pages#index"
         get "features" => "feature_pages#index"
         get "features/:section_id" => "feature_pages#index"
         get "features/:section_id/:item_id" => "feature_pages#index"

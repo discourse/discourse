@@ -45,7 +45,11 @@ export default class AdminRoute extends DiscourseRoute {
     }
   };
 
+  // The History page lists the others, so it isn't one of them.
   #recordVisit = () => {
+    if (this.router.currentRouteName === "adminHistory") {
+      return;
+    }
     const page = pageForRoute(this.router.currentRoute);
     if (page && !this.isDestroying) {
       this.adminFeaturesHistory.record({

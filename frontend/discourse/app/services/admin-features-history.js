@@ -2,6 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
 import { canOpenAdminPage } from "discourse/lib/admin-ia-moderation";
 import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 
 const URL = "/admin/features/history.json";
 const MAX_VISITS = 500;
@@ -40,6 +41,17 @@ export default class AdminFeaturesHistory extends Service {
       await ajax(URL, { type: "POST", data: { url, title, icon } });
     } catch {
       this.visits = previous;
+    }
+  }
+
+  async clear() {
+    const previous = this.visits;
+    this.visits = [];
+    try {
+      await ajax(URL, { type: "DELETE" });
+    } catch (error) {
+      this.visits = previous;
+      popupAjaxError(error);
     }
   }
 }

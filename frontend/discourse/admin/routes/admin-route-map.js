@@ -479,6 +479,7 @@ export default function () {
       path: "/all-settings",
       resetNamespace: true,
     });
+    this.route("adminHistory", { path: "/history", resetNamespace: true });
 
     this.route(
       "adminFeatures",
