@@ -564,16 +564,23 @@ export default class DSelectInteraction {
   }
 
   /**
-   * Focuses the control when a wrapping label forwards its activation to the trigger's label
-   * sink, so a caption behaves the way it does over a native field.
+   * Answers a click on the trigger's label sink the way a label answers over a native control.
    *
-   * The click is stopped short of the trigger root, which would otherwise read it as a trigger
-   * press and open the overlay — a caption should put the user in the field, not in the list.
-   * The caret is placed after the label rather than selecting it: overtype is what a keyboard
-   * focus earns, and this is a pointer.
+   * A button trigger whose panel is closed lets the click go on to the root, which opens the
+   * panel, as a label activates a native button. VoiceOver in Safari presses a button by clicking
+   * the first form control inside it, which is this sink, so this is also how its press opens the
+   * list. Everywhere else the click stops short of the root and the control takes focus: a caption
+   * puts the user in a field or on a select, not in the list. The caret is placed after the label
+   * rather than selecting it: overtype is what a keyboard focus earns, and this is a pointer.
    */
   @action
   focusFromLabel(event: MouseEvent): void {
+    if (
+      this.#presenter.triggerRootRole === "button" &&
+      !this.filterInput?.isConnected
+    ) {
+      return;
+    }
     event.stopPropagation();
     if (this.#presenter.isLocked) {
       return;

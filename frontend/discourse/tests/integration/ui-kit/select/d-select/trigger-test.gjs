@@ -13,6 +13,7 @@ import {
   render,
   settled,
   setupOnerror,
+  triggerEvent,
   triggerKeyEvent,
   waitFor,
 } from "@ember/test-helpers";
@@ -298,12 +299,13 @@ module(
     });
 
     // Taking the label association is only half the job: having taken it, the sink owes the
-    // field the behaviour a label normally provides.
-    // The button and static variants have no inner input, so the controller is the trigger.
-    test("a surrounding label focuses the controller without opening the panel", async function (assert) {
+    // field the behaviour a label normally provides. A label focuses a text field or a native
+    // select without opening anything. The static variant has no inner input, so the controller
+    // is the trigger.
+    test("a surrounding label focuses a typeahead or static controller without opening the panel", async function (assert) {
       for (const { variant, focused } of [
         { variant: undefined, focused: ".d-select__input" },
-        { variant: "button", focused: ".d-select__trigger" },
+        { variant: "static", focused: ".d-select__trigger" },
       ]) {
         const name = variant ?? "typeahead";
         await render(
@@ -326,6 +328,62 @@ module(
           .doesNotExist(
             `${name}: clicking the caption does not open the panel`
           );
+      }
+    });
+
+    // On a phone the static trigger opens a modal and keeps no inner controller, so only its
+    // role tells it apart from a button trigger here.
+    test("on a phone, a surrounding label focuses a static trigger without opening the modal", async function (assert) {
+      forceMobile();
+      await render(
+        <template>
+          <label class="field-label">
+            <span class="field-text">Choice</span>
+            <FrameHost @value={{1}} @variant="static" />
+          </label>
+        </template>
+      );
+
+      await click(".field-text");
+      assert.dom(".d-select__trigger").isFocused("the trigger takes focus");
+      assert
+        .dom("[role='listbox']")
+        .doesNotExist("clicking the caption does not open the modal");
+    });
+
+    // A label activates a native button, so it opens a button trigger. VoiceOver in Safari presses
+    // a button by clicking the first form control inside it, which is the sink, so that press
+    // must open the panel too.
+    test("a surrounding label or a press on the sink opens a button trigger", async function (assert) {
+      for (const { name, press } of [
+        { name: "the caption", press: () => click(".field-text") },
+        {
+          name: "a press on the sink",
+          // The events WebKit sends the control it presses, without the focus `click` adds.
+          press: async () => {
+            for (const type of [
+              "pointerdown",
+              "mousedown",
+              "pointerup",
+              "mouseup",
+              "click",
+            ]) {
+              await triggerEvent(".d-select__label-sink", type);
+            }
+          },
+        },
+      ]) {
+        await render(
+          <template>
+            <label class="field-label">
+              <span class="field-text">Choice</span>
+              <FrameHost @value={{1}} @variant="button" />
+            </label>
+          </template>
+        );
+
+        await press();
+        assert.dom("[role='listbox']").exists(`${name} opens the panel`);
       }
     });
 
