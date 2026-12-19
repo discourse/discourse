@@ -2,7 +2,7 @@ import { i18n } from "discourse-i18n";
 
 const AdminConfigAreasAboutYourOrganization = <template>
   <@form.Field
-    @format="large"
+    @format="max"
     @name="companyName"
     @title={{i18n "admin.config_areas.about.company_name"}}
     @type="input"
@@ -14,7 +14,7 @@ const AdminConfigAreasAboutYourOrganization = <template>
   </@form.Field>
 
   <@form.Field
-    @format="large"
+    @format="max"
     @name="companyURL"
     @title={{i18n "admin.config_areas.about.company_url"}}
     @type="input-url"

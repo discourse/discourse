@@ -48,6 +48,21 @@
   &__content {
     margin-top: 0.5rem;
   }
+
+  // Cards that group the fields of one form: full width, FormKit's spacing.
+  .form-kit > & {
+    align-self: stretch;
+  }
+
+  .form-kit &__content:has(> .form-kit__field) {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5em;
+
+    > .admin-config-area-card__description {
+      margin: 0;
+    }
+  }
 }
 
 .admin-config-page {
@@ -111,11 +126,6 @@
 }
 
 .admin-config-area-about {
-  // The cards share one form, whose items otherwise size to their content.
-  &__form > .admin-config-area-card {
-    align-self: stretch;
-  }
-
   &__locale-form {
     margin: 0;
     width: 100%;

@@ -8,7 +8,7 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
 
   <template>
     <@form.Field
-      @format="large"
+      @format="max"
       @name="aboutPageExtraGroups"
       @title={{i18n "admin.config_areas.about.extra_groups.groups"}}
       @type="custom"
@@ -27,7 +27,8 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
       @description={{i18n
         "admin.config_areas.about.extra_groups.initial_members_description"
       }}
-      @format="large"
+      @format="small"
+      @labelFormat="max"
       @name="aboutPageExtraGroupsInitialMembers"
       @title={{i18n "admin.config_areas.about.extra_groups.initial_members"}}
       @type="input-number"
@@ -38,7 +39,7 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
     </@form.Field>
 
     <@form.Field
-      @format="large"
+      @format="medium"
       @name="aboutPageExtraGroupsOrder"
       @title={{i18n "admin.config_areas.about.extra_groups.order"}}
       @type="select"
@@ -55,7 +56,7 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
     </@form.Field>
 
     <@form.Field
-      @format="large"
+      @format="max"
       @name="aboutPageExtraGroupsShowDescription"
       @title={{i18n "admin.config_areas.about.extra_groups.show_description"}}
       @type="checkbox"

@@ -10,7 +10,7 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
 
   <template>
     <@form.Field
-      @format="large"
+      @format="max"
       @name="name"
       @title={{i18n "admin.config_areas.about.community_name"}}
       @type="input"
@@ -25,7 +25,7 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
     </@form.Field>
 
     <@form.Field
-      @format="large"
+      @format="max"
       @name="summary"
       @title={{i18n "admin.config_areas.about.community_summary"}}
       @type="input"
@@ -35,6 +35,7 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
     </@form.Field>
 
     <@form.Field
+      @format="max"
       @name="extendedDescription"
       @title={{i18n "admin.config_areas.about.community_description"}}
       @type="composer"
@@ -46,7 +47,7 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
     {{#if @isDefaultLocale}}
       <@form.Field
         @description={{i18n "admin.config_areas.about.community_title_help"}}
-        @format="large"
+        @format="max"
         @name="communityTitle"
         @title={{i18n "admin.config_areas.about.community_title"}}
         @type="input"
@@ -56,6 +57,7 @@ export default class AdminConfigAreasAboutGeneralSettings extends Component {
       </@form.Field>
 
       <@form.Field
+        @format="max"
         @helpText={{i18n "admin.config_areas.about.banner_image_help"}}
         @name="aboutBannerImage"
         @onSet={{this.setImage}}

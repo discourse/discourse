@@ -21,7 +21,7 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
   <template>
     <@form.Field
       @description={{i18n "admin.config_areas.about.community_owner_help"}}
-      @format="large"
+      @format="max"
       @name="communityOwner"
       @title={{i18n "admin.config_areas.about.community_owner"}}
       @type="input"
@@ -36,7 +36,7 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
 
     <@form.Field
       @description={{i18n "admin.config_areas.about.contact_email_help"}}
-      @format="large"
+      @format="max"
       @name="contactEmail"
       @title={{i18n "admin.config_areas.about.contact_email"}}
       @type="input-email"
@@ -51,7 +51,7 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
 
     <@form.Field
       @description={{i18n "admin.config_areas.about.contact_url_help"}}
-      @format="large"
+      @format="max"
       @name="contactURL"
       @title={{i18n "admin.config_areas.about.contact_url"}}
       @type="input-url"
@@ -64,7 +64,7 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
 
     <@form.Field
       @description={{i18n "admin.config_areas.about.site_contact_name_help"}}
-      @format="large"
+      @format="max"
       @name="contactUsername"
       @onSet={{this.setContactUsername}}
       @title={{i18n "admin.config_areas.about.site_contact_name"}}
@@ -82,7 +82,7 @@ export default class AdminConfigAreasAboutContactInformation extends Component {
 
     <@form.Field
       @description={{i18n "admin.config_areas.about.site_contact_group_help"}}
-      @format="large"
+      @format="max"
       @name="contactGroupName"
       @onSet={{this.setContactGroup}}
       @title={{i18n "admin.config_areas.about.site_contact_group"}}
