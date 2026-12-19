@@ -1,8 +1,10 @@
 import Controller from "@ember/controller";
-import EmailAdvancedTestState from "discourse/admin/lib/email-advanced-test-state";
+import { service } from "@ember/service";
 
-// The controller outlives the page, so the pasted email and its result are
-// still there when the admin comes back.
 export default class AdminEmailAdvancedTestController extends Controller {
-  state = new EmailAdvancedTestState();
+  @service adminEmailAdvancedTest;
+
+  get state() {
+    return this.adminEmailAdvancedTest.state;
+  }
 }

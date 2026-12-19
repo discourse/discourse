@@ -3,6 +3,7 @@ import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-ke
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
 import AdminFeatureColorPalettes from "discourse/admin/components/admin-feature-color-palettes";
+import AdminFeatureEmailAdvancedTest from "discourse/admin/components/admin-feature-email-advanced-test";
 import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
 import AdminFeatureEmoji from "discourse/admin/components/admin-feature-emoji";
 import AdminFeatureFlags from "discourse/admin/components/admin-feature-flags";
@@ -56,6 +57,10 @@ const ADMIN_IA_FORMS = {
   "email-logs/bounced": { component: EmailLogsBounced, embedsPage: true },
   "email-logs/received": { component: EmailLogsReceived, embedsPage: true },
   "email-logs/rejected": { component: EmailLogsRejected, embedsPage: true },
+  "email-settings/advanced-test": {
+    component: AdminFeatureEmailAdvancedTest,
+    embedsPage: true,
+  },
   "email-settings/templates": {
     component: AdminFeatureEmailTemplates,
     embedsPage: true,

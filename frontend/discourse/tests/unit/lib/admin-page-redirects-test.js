@@ -198,6 +198,8 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         "/admin/features/advanced/email-logs/received",
       "/admin/email-logs/rejected":
         "/admin/features/advanced/email-logs/rejected",
+      "/admin/email/advanced-test":
+        "/admin/features/site/email-settings/advanced-test",
       "/admin/config/colors":
         "/admin/features/appearance/branding/color-palettes",
     };
