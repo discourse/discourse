@@ -1,5 +1,6 @@
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
 import AdminFeatureOverview from "discourse/admin/components/admin-feature-overview";
+import AdminReports from "discourse/admin/components/admin-reports";
 
 const Overview = <template>
   <AdminFeatureOverview @feature={{@item.id}} />
@@ -13,6 +14,7 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
     queryParams: ["type"],
   },
+  "reports/reports": { component: AdminReports, embedsPage: true },
 };
 
 /**
