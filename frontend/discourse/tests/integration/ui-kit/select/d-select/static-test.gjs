@@ -72,6 +72,30 @@ module(
         .hasText("Cherry pie", "spaces reach the filter");
     });
 
+    // A new search that keeps the count still says it, or the reader can't tell the search ran.
+    test("a new search with an unchanged count says the count again", async function (assert) {
+      const announce = sinon.spy(
+        getOwner(this).lookup("service:a11y"),
+        "announce"
+      );
+      await render(<template><Host @variant="button" /></template>);
+      await click(".d-select__trigger");
+      await fillIn(".d-select__filter", "b");
+
+      announce.resetHistory();
+
+      await fillIn(".d-select__filter", "ba");
+
+      assert
+        .dom("[role='option'].--active")
+        .doesNotExist("no row holds the cursor to report the set");
+      assert.strictEqual(
+        announce.withArgs(sinon.match(/result/), "polite").callCount,
+        1,
+        "the second search says its count, the same as the first's"
+      );
+    });
+
     test("the trigger is a disclosure button that Enter, Space, a letter and click open", async function (assert) {
       await render(<template><Host @variant="button" /></template>);
 
