@@ -526,9 +526,20 @@ after_initialize do
     next if chat_channel.nil?
 
     PresenceChannel::Config.new.tap do |config|
-      config.allowed_group_ids = chat_channel.allowed_group_ids
       config.allowed_user_ids = chat_channel.allowed_user_ids
-      config.public = !chat_channel.read_restricted?
+
+      if chat_channel.category_channel? && chat_channel.read_restricted?
+        config.allowed_group_ids = chat_channel.allowed_group_ids
+        config.publish_group_ids =
+          chat_channel.allowed_group_ids.map do |group_id|
+            Chat.restricted_category_message_bus_audience_id(group_id)
+          end
+        config.required_group_ids = Chat.message_bus_allowed_group_ids
+      elsif chat_channel.category_channel? && Chat.anonymous_public_channel_access_allowed?
+        config.public = true
+      elsif chat_channel.category_channel?
+        config.allowed_group_ids = Chat.message_bus_allowed_group_ids
+      end
     end
   end
 

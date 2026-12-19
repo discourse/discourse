@@ -44,6 +44,17 @@ module DiscourseMcp
                 .where.not(notification_type: Notification.types[:group_message_summary])
                 .left_joins(:topic)
                 .where("topics.id IS NULL OR topics.archetype <> ?", Archetype.private_message)
+                .where(<<~SQL, Archetype.private_message)
+                  notifications.topic_id IS NOT NULL
+                  OR notifications.data::json ->> 'original_post_id' IS NULL
+                  OR EXISTS (
+                    SELECT 1
+                    FROM posts
+                    JOIN topics post_topics ON post_topics.id = posts.topic_id
+                    WHERE posts.id = (notifications.data::json ->> 'original_post_id')::bigint
+                      AND post_topics.archetype <> ?
+                  )
+                SQL
             end
         notifications = page.notifications
         notifications = filter_reviewable_mentions(notifications, private_messages:, moderation:)
@@ -52,8 +63,31 @@ module DiscourseMcp
           notifications.map do |notification|
             NotificationSerializer.new(notification, scope: guardian, root: false).as_json
           end
+        rebase_topic_titles(serialized, guardian) if !private_messages
         { notifications: serialized }
       end
+
+      def self.rebase_topic_titles(notifications, guardian)
+        rows =
+          notifications.select do |notification|
+            notification[:topic_id].nil? && notification[:data].key?("topic_title")
+          end
+        posts =
+          Post
+            .includes(topic: :category)
+            .where(id: rows.map { |notification| notification[:data][:original_post_id] })
+            .index_by(&:id)
+
+        rows.each do |notification|
+          data = notification[:data]
+          topic = posts[data[:original_post_id].to_i]&.topic
+          data.delete("topic_title")
+          if topic && !topic.private_message? && guardian.can_see?(topic)
+            data["topic_title"] = topic.title
+          end
+        end
+      end
+      private_class_method :rebase_topic_titles
 
       # Applied to the relation so chat notifications never consume the caller's
       # page, and later pages cannot reveal them either.

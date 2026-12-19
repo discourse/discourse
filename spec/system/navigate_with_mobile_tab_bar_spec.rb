@@ -21,6 +21,8 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
   end
 
   it "takes the user back to where they left each section" do
+    SiteSetting.mobile_footer_navigation_tabs = "main|admin"
+
     visit("/latest")
 
     expect(tab_bar).to have_tabs("main", "admin")
@@ -82,6 +84,19 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     tab_bar.click_create_action("Drafts (1)")
 
     expect(page).to have_current_path("/u/#{current_user.username}/activity/drafts")
+  end
+
+  it "keeps the selected filter in view when the filters overflow" do
+    SiteSetting.top_menu = "latest|new|hot|categories|top|read|posted|bookmarks"
+
+    visit("/latest")
+    PageObjects::Pages::Discovery.new.nav_item("bookmarks").click
+
+    expect(tab_bar).to have_visible_active_filter("bookmarks")
+    page.refresh
+    expect(tab_bar).to have_visible_active_filter("bookmarks")
+
+    resize_window(width: 320) { expect(tab_bar).to have_visible_active_filter("bookmarks") }
   end
 
   it "holds the topic list's views and less frequent actions beside the tab bar" do
@@ -297,6 +312,10 @@ RSpec.describe "Navigate with mobile tab bar", mobile: true do
     page.execute_script("window.scrollTo(0, 500)")
 
     expect(page).to have_css(".mobile-tab-bar.--views-tucked")
+
+    find(".mobile-tab-bar__menu").send_keys(%i[shift tab])
+    expect(page).to have_css(".mobile-tab-bar__views :focus-visible")
+    expect(find(".mobile-tab-bar__views")).to match_style("opacity" => "1")
 
     page.execute_script("window.scrollTo(0, 200)")
 

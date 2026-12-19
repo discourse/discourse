@@ -5,6 +5,7 @@ describe GroupMemberAdder do
   fab!(:owner, :user)
   fab!(:user)
   fab!(:user_1, :user)
+  fab!(:inviting_owner) { Fabricate(:user, trust_level: TrustLevel[2], refresh_auto_groups: true) }
   fab!(:group)
 
   before { group.add_owner(owner) }
@@ -46,6 +47,31 @@ describe GroupMemberAdder do
       }.to raise_error(Discourse::InvalidAccess)
     end
 
+    it "invites unknown addresses without re-adding a member removed during a silenced request" do
+      group.add_owner(inviting_owner)
+      inviting_owner.update!(silenced_till: 1.year.from_now)
+
+      group.add(user)
+      stale_members = group.users.where(id: user.id).load
+      group.remove(user)
+      group.users.stubs(:where).with(id: [user.id]).returns(stale_members)
+
+      result =
+        described_class.add(
+          inviting_owner.guardian,
+          group,
+          usernames: user.username,
+          emails: "newcomer@example.com",
+          notify_users: true,
+        )
+
+      expect(group.reload.users).not_to include(user)
+      expect(result[:emails]).to eq(["newcomer@example.com"])
+      expect(
+        Invite.find_by(email: "newcomer@example.com", invited_by: inviting_owner),
+      ).to be_present
+    end
+
     it "refuses when every selected user is already a member" do
       group.add(user)
 
@@ -74,6 +100,17 @@ describe GroupMemberAdder do
       expect(result[:usernames]).to eq([user.username])
       expect(result[:emails]).to be_empty
       expect(group.reload.users).to include(user)
+    end
+
+    it "invites staged addresses without resolving the account for a group owner" do
+      owner.update!(trust_level: TrustLevel[2])
+      Group.refresh_automatic_groups_for_user!(owner)
+      staged_user = Fabricate(:staged)
+
+      result = described_class.add(owner.guardian, group, emails: staged_user.email)
+
+      expect(result[:usernames]).to be_empty
+      expect(Invite.find_by!(email: staged_user.email, invited_by: owner).groups).to eq([group])
     end
 
     it "invites unknown email addresses to the forum with the group preassigned" do

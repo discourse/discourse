@@ -26,6 +26,7 @@ module DiscourseAi
                     :temporal_context,
                     :user_language,
                     :bypass_response_format,
+                    :skip_forced_tools,
                     :mcp_state,
                     :guardian,
                     :forum_read_guardian,
@@ -80,6 +81,7 @@ module DiscourseAi
         inferred_concepts: [],
         format_dates: false,
         bypass_response_format: false,
+        skip_forced_tools: false,
         guardian: nil,
         forum_read_guardian: nil,
         server_owned_tools: true,
@@ -116,6 +118,7 @@ module DiscourseAi
         @cancel_manager = cancel_manager
 
         @bypass_response_format = bypass_response_format
+        @skip_forced_tools = skip_forced_tools
         @mcp_state = {}
 
         @guardian = guardian
