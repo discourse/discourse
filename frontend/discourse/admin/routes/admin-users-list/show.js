@@ -1,4 +1,5 @@
-import { USER_ACCOUNT_TYPES } from "discourse/admin/lib/user-account-types";
+import { getOwner } from "@ember/owner";
+import UsersList from "discourse/admin/lib/users-list";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export default class AdminUsersListShowRoute extends DiscourseRoute {
@@ -9,27 +10,12 @@ export default class AdminUsersListShowRoute extends DiscourseRoute {
   setupController(controller, model, transition) {
     super.setupController(...arguments);
 
-    const query = transition.to.params.filter;
-    const { queryParams } = transition.to;
-    const filter = queryParams.filter ?? queryParams.username;
-    const accountType = queryParams.account_type;
-
-    controller.setProperties({
-      order: queryParams.order,
-      asc: queryParams.asc,
-      listFilter: filter,
-      initialFilter: filter,
-      query,
-      accountType:
-        query === "staff" &&
-        Object.values(USER_ACCOUNT_TYPES).includes(accountType)
-          ? accountType
-          : USER_ACCOUNT_TYPES.HUMAN,
-      activation: query === "new" ? queryParams.activation : null,
-      bulkSelectedUsersMap: {},
-      displayBulkActions: false,
-    });
-
-    controller.resetFilters();
+    // One list for every visit, so shown emails and bulk select stay on when
+    // another list opens.
+    controller.list ??= new UsersList(getOwner(this));
+    controller.list.setup(
+      transition.to.params.filter,
+      transition.to.queryParams
+    );
   }
 }

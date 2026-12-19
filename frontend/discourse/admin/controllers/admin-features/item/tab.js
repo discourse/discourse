@@ -8,10 +8,14 @@ import { action } from "@ember/object";
  * `@onChangeQueryParams`; each param it uses has to be declared here.
  */
 export default class AdminFeaturesItemTabController extends Controller {
+  @tracked account_type = null;
+  @tracked activation = null;
   @tracked asc = null;
   @tracked created_by_id = null;
   @tracked created_from = null;
   @tracked created_through = null;
+  @tracked filter = null;
+  @tracked list = null;
   @tracked locale = null;
   @tracked onlySelectedLocale = null;
   @tracked order = null;
@@ -25,10 +29,14 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked uses_default = null;
 
   queryParams = [
+    "account_type",
+    "activation",
     "asc",
     "created_by_id",
     "created_from",
     "created_through",
+    "filter",
+    "list",
     "locale",
     "onlySelectedLocale",
     "order",

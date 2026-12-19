@@ -794,6 +794,7 @@ acceptance("Admin - New bot - moderator", function (needs) {
 });
 
 const BOT_NEW_URL = "/admin/features/members/users/all-users/bots/new";
+const BOTS_TAB_URL = "/admin/features/members/users/all-users?list=bots";
 
 function newBotUnderUsersTab(needs) {
   needs.pretender((server, helper) => {
@@ -849,6 +850,13 @@ acceptance("Admin - New bot, new navigation on", function (needs) {
 
   test("New bot opens the page under the Users tab, and back is Bots", async function (assert) {
     await visit("/admin/users/list/bots");
+
+    assert.strictEqual(
+      currentURL(),
+      BOTS_TAB_URL,
+      "today's list opens the tab"
+    );
+
     await click(NEW_BOT_BUTTON);
 
     assert.strictEqual(currentURL(), BOT_NEW_URL);
@@ -863,11 +871,28 @@ acceptance("Admin - New bot, new navigation on", function (needs) {
       .exists({ count: 1 }, "a single breadcrumb trail");
     assert
       .dom(".back-button")
-      .hasAttribute("href", "/admin/users/list/bots", "back links to Bots");
+      .hasAttribute("href", BOTS_TAB_URL, "back links to Bots");
 
     await click(".back-button");
 
-    assert.strictEqual(currentURL(), "/admin/users/list/bots");
+    assert.strictEqual(currentURL(), BOTS_TAB_URL);
+  });
+
+  test("back keeps the Bots search, and no other filter", async function (assert) {
+    await visit(`${BOTS_TAB_URL}&username=old_bot&order=created`);
+    await click(NEW_BOT_BUTTON);
+
+    assert
+      .dom(".back-button")
+      .hasAttribute(
+        "href",
+        `${BOTS_TAB_URL}&username=old_bot`,
+        "back keeps the search"
+      );
+
+    await click(".back-button");
+
+    assert.strictEqual(currentURL(), `${BOTS_TAB_URL}&username=old_bot`);
   });
 
   test("the bot flows menu opens the page under the Users tab", async function (assert) {
@@ -897,14 +922,14 @@ acceptance("Admin - New bot, new navigation on", function (needs) {
     await visit(BOT_NEW_URL);
     await click(".admin-bot-form__cancel");
 
-    assert.strictEqual(currentURL(), "/admin/users/list/bots");
+    assert.strictEqual(currentURL(), BOTS_TAB_URL);
   });
 
-  test("today's URL still opens today's page", async function (assert) {
+  test("today's URL opens the page under the Users tab", async function (assert) {
     await visit("/admin/users/bots/new");
 
-    assert.strictEqual(currentURL(), "/admin/users/bots/new");
+    assert.strictEqual(currentURL(), BOT_NEW_URL);
     assert.dom(FORM).exists();
-    assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+    assert.dom(".admin-detail-page__breadcrumbs").exists();
   });
 });

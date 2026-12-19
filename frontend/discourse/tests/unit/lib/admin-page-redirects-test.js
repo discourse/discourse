@@ -14,8 +14,7 @@ import PreloadStore from "discourse/lib/preload-store";
 // while that page isn't served under the tab, and whether the old URL
 // redirects there (by default, while the page is served).
 const OLD_DETAIL_URLS = {
-  // The Users tab opens today's list, so the old URL stays on today's page.
-  "/admin/users/bots/new": ["adminBotsNew", "adminBotNew", false],
+  "/admin/users/bots/new": ["adminBotsNew", "adminBotNew"],
   "/admin/users/2/sam": ["adminUser.index", null],
   "/admin/users/2/sam/badges": ["adminUser.badges", null],
   "/admin/users/2/sam/tl3_requirements": ["adminUser.tl3Requirements", null],
@@ -105,6 +104,10 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         admin
       ),
       "/admin/features/spaces/discussion/categories?type=support"
+    );
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/users/list/bots?username=sam", admin),
+      "/admin/features/members/users/all-users?list=bots&username=sam"
     );
 
     PreloadStore.store("adminFeatures", {
@@ -271,11 +274,6 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
     // A detail page under a tab.
     assert.strictEqual(
       adminPageRedirectTarget("/admin/users/1/sam", admin),
-      null
-    );
-    // The target adds a query no tab reads yet.
-    assert.strictEqual(
-      adminPageRedirectTarget("/admin/users/list/new", admin),
       null
     );
     // Not in the map.

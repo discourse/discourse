@@ -89,10 +89,13 @@ acceptance("Admin - old page URLs, new navigation on", function (needs) {
     );
   });
 
-  test("an old URL the map sends to a tab that reads its query stays", async function (assert) {
+  test("an old URL the map sends to a tab that reads its query opens it with the query", async function (assert) {
     await visit("/admin/users/list/new");
 
-    assert.strictEqual(currentURL(), "/admin/users/list/new");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/members/users/all-users?list=new"
+    );
   });
 });
 

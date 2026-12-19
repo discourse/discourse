@@ -11,6 +11,7 @@ import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-per
 import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
 import AdminFeatureSiteTexts from "discourse/admin/components/admin-feature-site-texts";
 import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
+import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
 import AdminReports from "discourse/admin/components/admin-reports";
 
@@ -65,6 +66,19 @@ const ADMIN_IA_FORMS = {
   "moderation/flags": { component: AdminFeatureFlags, embedsPage: true },
   "plugins/settings": { component: AdminFeaturePlugins, embedsPage: true },
   "reports/reports": { component: AdminReports, embedsPage: true },
+  "users/all-users": {
+    component: AdminFeatureUsers,
+    embedsPage: true,
+    queryParams: [
+      "account_type",
+      "activation",
+      "asc",
+      "filter",
+      "list",
+      "order",
+      "username",
+    ],
+  },
   "user-fields/user-fields": {
     component: AdminFeatureUserFields,
     embedsPage: true,

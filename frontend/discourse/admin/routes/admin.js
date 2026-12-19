@@ -1,4 +1,5 @@
 import { tracked } from "@glimmer/tracking";
+import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import AdminSearchModal from "discourse/admin/components/modal/admin-search";
 import { pageForRoute } from "discourse/admin/lib/admin-ia-page";
@@ -43,7 +44,9 @@ export default class AdminRoute extends DiscourseRoute {
     const target =
       url && adminPageRedirectTarget(url, this.currentUser, this.router);
     if (target) {
-      this.router.transitionTo(target);
+      // After the old route's own query param changes, which may refresh it
+      // and would take the tab's query params from the old URL.
+      schedule("actions", this.router, "transitionTo", target);
     }
   };
 

@@ -137,6 +137,7 @@ module AdminRedirects
     "reports/reports" => [],
     "tracking-and-seo/permalinks" => [],
     "user-fields/user-fields" => [],
+    "users/all-users" => %w[account_type activation asc filter list order username],
     "webhooks/settings" => [],
   }.freeze
 

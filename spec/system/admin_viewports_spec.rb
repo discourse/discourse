@@ -9,12 +9,12 @@ RSpec.describe "Admin viewports with everything on" do
   fab!(:admin)
 
   # Path => element that shows the page has rendered. With the new admin navigation on,
-  # today's dashboard is at /admin/dashboard (/admin is Home) and the old site settings
-  # URL opens All settings (AdminRedirects).
+  # today's dashboard is at /admin/dashboard (/admin is Home), and the old users list and
+  # site settings URLs open the All users tab and All settings (AdminRedirects).
   let(:pages) do
     pages = {
       "/admin/dashboard" => ".db-section.--traffic",
-      "/admin/users/list/active" => ".admin-users-list .users-list",
+      "/admin/users/list/active" => ".admin-feature-users .users-list",
       "/admin/site_settings/category/all_results" => ".admin-all-settings__group",
       "/admin/config/customize/themes" => ".themes-cards-container",
     }

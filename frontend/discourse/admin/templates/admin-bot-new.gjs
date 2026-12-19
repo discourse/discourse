@@ -7,8 +7,9 @@ export default <template>
   <AdminDetailPage @className="admin-bot-new">
     <BackButton
       @label="admin.users.bots.back"
-      @model="bots"
-      @route="adminUsersList.show"
+      @models={{array "members" "users" "all-users"}}
+      @query={{@model.backQuery}}
+      @route="adminFeatures.item.tab"
     />
     <div class="admin-config-area">
       <div class="admin-config-area__primary-content">

@@ -62,6 +62,9 @@ RSpec.describe "Old admin URLs" do
         get "/admin/config/logo"
         expect(response.status).to eq(200)
 
+        get "/admin/users/list/staff"
+        expect(response.status).to eq(200)
+
         get "/admin/api/keys/settings"
         expect(response.status).to eq(404)
       end
@@ -90,6 +93,11 @@ RSpec.describe "Old admin URLs" do
             "/admin/features/site/localization/site-texts?q=Test&locale=en",
           "/admin/config/colors" => "/admin/features/appearance/branding/color-palettes",
           "/admin/customize/colors" => "/admin/features/appearance/branding/color-palettes",
+          "/admin/users" => "/admin/features/members/users/all-users",
+          "/admin/users/list/active" => "/admin/features/members/users/all-users",
+          "/admin/users/list/bots?username=sam" =>
+            "/admin/features/members/users/all-users?list=bots&username=sam",
+          "/admin/users/list/staff" => "/admin/features/members/users/all-users?list=staff",
         }.each do |path, target|
           get path
           expect(response.status).to eq(301), path
@@ -118,6 +126,7 @@ RSpec.describe "Old admin URLs" do
             "/admin/features/site/localization/site-texts/js.topic.title?locale=en",
           "/admin/config/colors/1" => "/admin/features/appearance/branding/color-palettes/1",
           "/admin/customize/colors/1" => "/admin/features/appearance/branding/color-palettes/1",
+          "/admin/users/bots/new" => "/admin/features/members/users/all-users/bots/new",
         }.each do |path, target|
           get path
           expect(response.status).to eq(301), path
@@ -143,8 +152,6 @@ RSpec.describe "Old admin URLs" do
           "/admin/groups",
           # Detail pages under tabs are not served yet.
           "/admin/users/#{admin.id}/#{admin.username}",
-          # The Users tab opens today's list, so its new bot page isn't home yet.
-          "/admin/users/bots/new",
           # The MCP server's Access tab opens today's page.
           "/admin/config/mcp/access/new",
         ].each do |path|

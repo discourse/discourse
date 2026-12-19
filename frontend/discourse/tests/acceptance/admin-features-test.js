@@ -413,8 +413,8 @@ acceptance("Admin - features, new navigation on, moderator", function (needs) {
       )
       .hasAttribute(
         "href",
-        "/admin/users/list/active",
-        "the first tab is today's list"
+        "/admin/features/members/users",
+        "the first tab lists users in place"
       );
   });
 
