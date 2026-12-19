@@ -4,12 +4,25 @@ import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import WebhookStatus from "discourse/admin/components/webhook-status";
 import DMenu from "discourse/float-kit/components/d-menu";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/lib/admin-detail-routes";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import { i18n } from "discourse-i18n";
 
 export default class WebhookItem extends Component {
   @service router;
+  @service siteSettings;
+
+  get showRoute() {
+    return adminPageRoute("adminWebHooks.show", [], this.siteSettings).route;
+  }
+
+  get editRoute() {
+    return adminPageRoute("adminWebHooks.edit", [], this.siteSettings).route;
+  }
 
   @action
   onRegisterApi(api) {
@@ -18,18 +31,28 @@ export default class WebhookItem extends Component {
 
   @action
   edit() {
-    this.router.transitionTo("adminWebHooks.edit", this.args.webhook);
+    transitionToAdminPage(
+      this.router,
+      this.siteSettings,
+      "adminWebHooks.edit",
+      this.args.webhook
+    );
   }
 
   @action
   events() {
-    this.router.transitionTo("adminWebHooks.show", this.args.webhook);
+    transitionToAdminPage(
+      this.router,
+      this.siteSettings,
+      "adminWebHooks.show",
+      this.args.webhook
+    );
   }
 
   <template>
     <tr class="d-table__row">
       <td class="d-table__cell --overview key">
-        <LinkTo @model={{@webhook}} @route="adminWebHooks.show">
+        <LinkTo @model={{@webhook}} @route={{this.showRoute}}>
           <WebhookStatus
             @deliveryStatuses={{@deliveryStatuses}}
             @webhook={{@webhook}}
@@ -37,7 +60,7 @@ export default class WebhookItem extends Component {
         </LinkTo>
       </td>
       <td class="d-table__cell --detail key-url">
-        <LinkTo @model={{@webhook}} @route="adminWebHooks.edit">
+        <LinkTo @model={{@webhook}} @route={{this.editRoute}}>
           {{@webhook.payload_url}}
         </LinkTo>
       </td>

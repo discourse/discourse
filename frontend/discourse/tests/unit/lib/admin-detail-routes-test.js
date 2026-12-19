@@ -116,6 +116,22 @@ module("Unit | Lib | admin-detail-routes", function () {
       route: "adminFeatures.item.tab",
       models: ["developers", "api-keys", "api-keys"],
     });
+    assert.deepEqual(adminPageRoute("adminWebHooks.show", [1], siteSettings), {
+      route: "adminWebHook",
+      models: [1],
+    });
+    assert.deepEqual(adminPageRoute("adminWebHooks.edit", [1], siteSettings), {
+      route: "adminWebHookEdit",
+      models: [1],
+    });
+    assert.deepEqual(adminPageRoute("adminWebHooks.new", [], siteSettings), {
+      route: "adminWebHookNew",
+      models: [],
+    });
+    assert.deepEqual(adminPageRoute("adminWebHooks", [], siteSettings), {
+      route: "adminFeatures.item.tab",
+      models: ["developers", "webhooks", "settings"],
+    });
     assert.deepEqual(
       adminPageRoute("adminLogs.staffActionLogs", [], siteSettings),
       { route: "adminLogs.staffActionLogs", models: [] },

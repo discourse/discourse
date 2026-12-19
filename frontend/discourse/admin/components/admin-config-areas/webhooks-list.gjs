@@ -3,6 +3,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import WebhookItem from "discourse/admin/components/webhook-item";
+import { adminPageRoute } from "discourse/lib/admin-detail-routes";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -11,6 +12,11 @@ import { i18n } from "discourse-i18n";
 
 export default class AdminConfigAreasWebhooksList extends Component {
   @service dialog;
+  @service siteSettings;
+
+  get newRoute() {
+    return adminPageRoute("adminWebHooks.new", [], this.siteSettings).route;
+  }
 
   @action
   destroyWebhook(webhook) {
@@ -72,7 +78,7 @@ export default class AdminConfigAreasWebhooksList extends Component {
         <AdminConfigAreaEmptyList
           @ctaClass="admin-web_hooks__add-web_hook"
           @ctaLabel="admin.web_hooks.add"
-          @ctaRoute="adminWebHooks.new"
+          @ctaRoute={{this.newRoute}}
           @emptyLabel="admin.web_hooks.none"
         />
       {{/if}}

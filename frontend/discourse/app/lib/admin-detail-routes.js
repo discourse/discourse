@@ -53,6 +53,17 @@ const FEATURE_ROUTES = {
   },
   "adminApiKeys.new": { route: "adminApiKeyNew" },
   "adminApiKeys.show": { route: "adminApiKey" },
+  adminWebHooks: {
+    route: FEATURE_TAB_ROUTE,
+    models: ["developers", "webhooks", "settings"],
+  },
+  "adminWebHooks.index": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["developers", "webhooks", "settings"],
+  },
+  "adminWebHooks.new": { route: "adminWebHookNew" },
+  "adminWebHooks.show": { route: "adminWebHook" },
+  "adminWebHooks.edit": { route: "adminWebHookEdit" },
 };
 
 /**

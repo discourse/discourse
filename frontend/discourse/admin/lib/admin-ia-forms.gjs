@@ -7,6 +7,7 @@ import AdminFeatureOverview from "discourse/admin/components/admin-feature-overv
 import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-permalinks";
 import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
 import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
+import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
 import AdminReports from "discourse/admin/components/admin-reports";
 
 const Overview = <template>
@@ -38,6 +39,7 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureUserFields,
     embedsPage: true,
   },
+  "webhooks/settings": { component: AdminFeatureWebhooks, embedsPage: true },
 };
 
 /**

@@ -551,6 +551,18 @@ export default function () {
       path: "/features/developers/api-keys/api-keys/:api_key_id",
       resetNamespace: true,
     });
+    this.route("adminWebHookNew", {
+      path: "/features/developers/webhooks/settings/new",
+      resetNamespace: true,
+    });
+    this.route("adminWebHook", {
+      path: "/features/developers/webhooks/settings/:web_hook_id",
+      resetNamespace: true,
+    });
+    this.route("adminWebHookEdit", {
+      path: "/features/developers/webhooks/settings/:web_hook_id/edit",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {
