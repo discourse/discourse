@@ -309,7 +309,6 @@ Discourse::Application.routes.draw do
               :defaults => {
                 email_type: "digest",
               }
-          get "preview-digest" => "email#preview_redirect"
           get "preview-types" => "email#preview_types"
           post "send-preview" => "email#send_preview"
           post "send-digest" => "email#send_preview", :defaults => { email_type: "digest" }

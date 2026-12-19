@@ -283,8 +283,8 @@ RSpec.describe Admin::EmailController do
     end
   end
 
-  describe "#preview_redirect" do
-    it "redirects legacy page loads while preserving the query string and subfolder" do
+  describe "legacy preview-digest page loads" do
+    it "follow the redirect map, keeping the query string and subfolder" do
       sign_in(admin)
 
       get "/admin/email/preview-digest",
