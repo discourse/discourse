@@ -145,6 +145,20 @@ module(
       );
     });
 
+    test("on: lists today's pages until the features load", function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+      const context = buildContext(this.owner);
+
+      const ids = getSyncItems({
+        query: "backups",
+        scope: "admin",
+        context,
+      }).map((item) => item.id);
+
+      assert.true(ids.includes("admin:page:admin_backups"));
+      assert.false(ids.some((id) => id.startsWith("admin:feature:")));
+    });
+
     test("on: settings open in All settings, named by their tab", async function (assert) {
       this.siteSettings.admin_new_navigation = true;
 
