@@ -5,7 +5,6 @@ import {
   leavesAdmin,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
-import { featureTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
@@ -17,13 +16,9 @@ function singlePage(tabs) {
   return (tabs ?? []).length < 2;
 }
 
-function tabUrl(section, item, tab) {
-  return featureTabUrl({ section, item, tab });
-}
-
 // Outside the feature's own route (`@section` given: the header frames a page
-// a tab opens), in-place tabs link by URL; a route link would merge in that
-// page's query params; `@activeTabId` marks the tab owning the framed page.
+// a tab opens), in-place tabs link with all three models; `@activeTabId` marks
+// the tab owning the framed page.
 const AdminFeatureItemHeader = <template>
   <DPageHeader
     @descriptionLabel={{@item.description}}
@@ -69,7 +64,8 @@ const AdminFeatureItemHeader = <template>
             data-tab-id={{tab.id}}
             @currentWhen={{eq tab.id @activeTabId}}
             @i18nLabel={{tab.name}}
-            @path={{tabUrl @section @item tab}}
+            @models={{array @section.id @item.id tab.id}}
+            @route="adminFeatures.item.tab"
           />
         {{else}}
           <DNavItem
