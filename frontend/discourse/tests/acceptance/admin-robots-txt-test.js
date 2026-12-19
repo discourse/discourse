@@ -14,12 +14,11 @@ acceptance("Admin | Robots.txt", function (needs) {
     server.get("/admin/customize/robots", () =>
       helper.response({ robots_txt: "User-agent: *", overridden })
     );
-    // The page saves to a path relative to the document.
-    server.put("*path", (request) => {
+    server.put("/admin/customize/robots.json", (request) => {
       requests.push(["PUT", request.requestBody]);
       return helper.response({ robots_txt: "Disallow: /", overridden: true });
     });
-    server.delete("*path", () => {
+    server.delete("/admin/customize/robots.json", () => {
       requests.push(["DELETE"]);
       return helper.response({ robots_txt: "User-agent: *" });
     });
