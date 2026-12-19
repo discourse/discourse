@@ -10730,7 +10730,6 @@ en:
         title: "Watched words"
         description: "Watched words are moderation tools that can perform multiple different actions including blocking, censoring, linking, or flagging posts containing certain words"
         search: "search"
-        clear_filter: "Clear"
         show_words:
           one: "show %{count} word"
           other: "show %{count} words"

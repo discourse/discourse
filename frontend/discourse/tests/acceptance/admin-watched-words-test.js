@@ -46,6 +46,14 @@ acceptance("Admin - Watched Words", function (needs) {
       .dom(".watched-words-list .watched-word")
       .doesNotExist("Clearing the filter hides words again.");
 
+    await fillIn(".admin-controls .controls input[type=text]", "li");
+    await click(".admin-controls .filter-input-clear-btn");
+
+    assert
+      .dom(".admin-controls .controls input[type=text]")
+      .hasValue("", "the clear button empties the filter");
+    assert.dom(".watched-words-list .watched-word").doesNotExist();
+
     await click(".show-words-checkbox");
 
     assert

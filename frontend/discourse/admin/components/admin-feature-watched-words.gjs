@@ -5,9 +5,9 @@ import { service } from "@ember/service";
 import AdminWatchedWordsAction from "discourse/admin/components/admin-watched-words-action";
 import WatchedWord from "discourse/admin/models/watched-word";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
-import DTextField from "discourse/ui-kit/d-text-field";
+import DFilterInput from "discourse/ui-kit/d-filter-input";
+import { i18n } from "discourse-i18n";
 
 // Spike: each Moderation › Watched words tab is one action's words
 // (AdminWatchedWordsAction); the tabs are the action list. The search
@@ -49,6 +49,11 @@ export default class AdminFeatureWatchedWords extends Component {
   }
 
   @action
+  updateFilter(event) {
+    this.state.filter = event.target.value;
+    this.filterChanged(this.state.filter);
+  }
+
   filterChanged(filter) {
     this.args.onChangeQueryParams?.({ filter: filter || null });
   }
@@ -57,19 +62,15 @@ export default class AdminFeatureWatchedWords extends Component {
     <DConditionalLoadingSpinner @condition={{not this.loaded}}>
       <div class="admin-controls">
         <div class="controls">
-          <div class="inline-form">
-            <DTextField
-              class="no-blur"
-              @onChange={{this.filterChanged}}
-              @placeholderKey="admin.watched_words.search"
-              @value={{this.state.filter}}
-            />
-            <DButton
-              class="btn-default"
-              @action={{this.clearFilter}}
-              @label="admin.watched_words.clear_filter"
-            />
-          </div>
+          <DFilterInput
+            class="no-blur"
+            placeholder={{i18n "admin.watched_words.search"}}
+            @containerClass="admin-nav-filter"
+            @filterAction={{this.updateFilter}}
+            @icons={{hash left="magnifying-glass"}}
+            @onClearInput={{this.clearFilter}}
+            @value={{this.state.filter}}
+          />
         </div>
       </div>
       <div class="watched-words-detail">
