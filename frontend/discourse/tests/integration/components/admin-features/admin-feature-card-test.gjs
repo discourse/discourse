@@ -95,6 +95,9 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
     );
 
     assert.dom(".admin-feature-card__link").hasAttribute("href", "/logs");
+    assert
+      .dom(".admin-feature-card__shortcut")
+      .exists("its arrow says it leaves the admin");
   });
 
   test("the AI badge marks AI features outside the AI page", async function (assert) {

@@ -4,6 +4,7 @@ import AdminFeatureModeratorBadge from "discourse/admin/components/admin-feature
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import {
   firstTab,
+  leavesAdmin,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
@@ -70,6 +71,11 @@ export default class AdminFeatureCard extends Component {
     return getURL(`/admin/features/${sectionId}/${item.id}`);
   }
 
+  get leavesAdmin() {
+    const { item } = this.args;
+    return !item.shortcut && !item.sectionCard && leavesAdmin(firstTab(item));
+  }
+
   get tabs() {
     return this.args.item.sectionCard
       ? this.args.item.features
@@ -104,7 +110,7 @@ export default class AdminFeatureCard extends Component {
         {{#unless @hideModeratorBadge}}
           <AdminFeatureModeratorBadge @item={{@item}} />
         {{/unless}}
-        {{#if @item.shortcut}}
+        {{#if (or @item.shortcut this.leavesAdmin)}}
           <span class="admin-feature-card__shortcut">{{dIcon
               "arrow-right"
             }}</span>

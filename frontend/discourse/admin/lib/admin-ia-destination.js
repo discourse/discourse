@@ -30,3 +30,9 @@ export function jumpsOut(item, tab) {
 export function firstTab(item) {
   return item.tabs[0];
 }
+
+// A tab whose page is outside the admin (/logs, /sidekiq, /wizard): its link
+// says so with an arrow, like shortcuts.
+export function leavesAdmin(tab) {
+  return Boolean(tab?.href) && !tab.href.startsWith("/admin");
+}

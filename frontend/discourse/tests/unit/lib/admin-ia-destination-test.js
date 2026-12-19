@@ -2,6 +2,7 @@ import { module, test } from "qunit";
 import {
   firstTab,
   jumpsOut,
+  leavesAdmin,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
 
@@ -47,5 +48,13 @@ module("Unit | Lib | admin-ia-destination", function () {
 
     assert.true(opensElsewhere(item, editor));
     assert.false(jumpsOut(item, editor), "no Manage button");
+  });
+
+  test("a tab whose page is outside the admin says so", function (assert) {
+    assert.true(leavesAdmin({ id: "error-logs", href: "/logs" }));
+    assert.false(leavesAdmin({ id: "keys", href: "/admin/api/keys" }));
+    assert.false(
+      leavesAdmin({ id: "flags", route: "adminConfig.flags.index" })
+    );
   });
 });

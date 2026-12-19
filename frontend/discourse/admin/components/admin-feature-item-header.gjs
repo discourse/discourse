@@ -3,7 +3,10 @@ import { service } from "@ember/service";
 import AdminFeatureFavorite from "discourse/admin/components/admin-feature-favorite";
 import AdminFeatureModeratorBadge from "discourse/admin/components/admin-feature-moderator-badge";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
-import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
+import {
+  leavesAdmin,
+  opensElsewhere,
+} from "discourse/admin/lib/admin-ia-destination";
 import { featureTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
@@ -67,6 +70,7 @@ const AdminFeatureItemHeader = <template>
             data-tab-id={{tab.id}}
             @currentWhen={{eq tab.id @activeTabId}}
             @i18nLabel={{tab.name}}
+            @icon={{if (leavesAdmin tab) "arrow-right"}}
             @path={{elsewhereHref tab}}
           />
         {{else if @section}}
