@@ -8085,6 +8085,17 @@ en:
           filter_placeholder: "Filter history"
           clear: "Clear history"
           empty: "No pages yet. Pages you open in the admin show up here for 30 days, only for you."
+        recent_changes:
+          title: "Recent changes"
+          description: "Site setting changes from the staff action log. Revert writes the previous value back and logs it."
+          filter_placeholder: "Filter by setting"
+          setting: "Setting"
+          change: "Change"
+          by: "By"
+          when: "When"
+          revert: "Revert"
+          reverted: "Reverted %{setting}"
+          empty: "No setting changes found."
         registry:
           sections:
             appearance:

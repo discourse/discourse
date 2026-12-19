@@ -126,6 +126,7 @@ function otherPages(user) {
   const pages = [["history", "/admin/history", "clock-rotate-left"]];
   if (user?.admin) {
     pages.push(
+      ["recent_changes", "/admin/recent-changes", "list-check"],
       ["features", "/admin/features", "table-cells"],
       ["all_settings", "/admin/all-settings", "sliders"]
     );

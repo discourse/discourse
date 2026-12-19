@@ -453,3 +453,29 @@
     gap: 0.5em;
   }
 }
+
+.admin-recent-changes {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+
+  &__filter {
+    max-width: 24em;
+  }
+
+  &__place {
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
+
+  &__values {
+    del {
+      color: var(--danger);
+    }
+
+    ins {
+      color: var(--success);
+      text-decoration: none;
+    }
+  }
+}

@@ -6,6 +6,7 @@ const PAGES = {
   adminAllSettings: "admin.new_navigation.all_settings.title",
   adminDashboard: "admin.config.dashboard.title",
   adminHistory: "admin.new_navigation.history.title",
+  adminRecentChanges: "admin.new_navigation.recent_changes.title",
 };
 
 function params(routeInfo) {
