@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { service } from "@ember/service";
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
-import { recentPages } from "discourse/lib/admin-features-pages";
+import { recentPages } from "discourse/admin/lib/admin-features-pages";
 import { relativeAge } from "discourse/lib/formatter";
 import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";

@@ -3,7 +3,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminBadgeForm from "discourse/admin/components/admin-badge-form";
 import AdminBadgesList from "discourse/admin/components/admin-badges-list";
-import { transitionToAdminPage } from "discourse/lib/admin-detail-routes";
+import { transitionToAdminPage } from "discourse/admin/lib/admin-detail-routes";
 
 export default class AdminBadgesShow extends Component {
   @service adminBadges;

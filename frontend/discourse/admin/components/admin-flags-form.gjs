@@ -3,12 +3,12 @@ import { cached } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
-import BackButton from "discourse/components/back-button";
-import Form from "discourse/components/form";
 import {
   adminPageRoute,
   transitionToAdminPage,
-} from "discourse/lib/admin-detail-routes";
+} from "discourse/admin/lib/admin-detail-routes";
+import BackButton from "discourse/components/back-button";
+import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";

@@ -4,15 +4,15 @@ import { concat } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import WebhookEventChooser from "discourse/admin/components/webhook-event-chooser";
+import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/admin/lib/admin-detail-routes";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import GroupSelector from "discourse/components/group-selector";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
-import {
-  adminPageRoute,
-  transitionToAdminPage,
-} from "discourse/lib/admin-detail-routes";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { autoTrackedArray } from "discourse/lib/tracked-tools";
 import CategorySelector from "discourse/select-kit/components/category-selector";

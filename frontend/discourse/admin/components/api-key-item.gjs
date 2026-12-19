@@ -4,14 +4,14 @@ import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/admin/lib/admin-detail-routes";
+import {
   formatApiKeyExpiry,
   handleApiKeyError,
 } from "discourse/admin/lib/api-keys";
 import DMenu from "discourse/float-kit/components/d-menu";
-import {
-  adminPageRoute,
-  transitionToAdminPage,
-} from "discourse/lib/admin-detail-routes";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";

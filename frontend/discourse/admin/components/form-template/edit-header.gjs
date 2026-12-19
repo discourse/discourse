@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 import BackButton from "discourse/components/back-button";
-import { adminPageRoute } from "discourse/lib/admin-detail-routes";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 

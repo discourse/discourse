@@ -5,12 +5,12 @@ import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import { SYSTEM_FLAG_IDS } from "discourse/admin/lib/constants";
-import DMenu from "discourse/float-kit/components/d-menu";
 import {
   adminPageRoute,
   transitionToAdminPage,
-} from "discourse/lib/admin-detail-routes";
+} from "discourse/admin/lib/admin-detail-routes";
+import { SYSTEM_FLAG_IDS } from "discourse/admin/lib/constants";
+import DMenu from "discourse/float-kit/components/d-menu";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";

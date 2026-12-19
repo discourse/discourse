@@ -5,7 +5,7 @@ import { service } from "@ember/service";
 import {
   adminPageRoute,
   transitionToAdminPage,
-} from "discourse/lib/admin-detail-routes";
+} from "discourse/admin/lib/admin-detail-routes";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { i18n } from "discourse-i18n";
 

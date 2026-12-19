@@ -3,7 +3,6 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import Wrapper from "discourse/components/form-template-field/wrapper";
-import { transitionToAdminPage } from "discourse/lib/admin-detail-routes";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
@@ -35,7 +34,10 @@ export default class CustomizeFormTemplateViewModal extends Component {
   }
 
   @action
-  editTemplate() {
+  async editTemplate() {
+    // the admin bundle is loaded whenever this modal opens
+    const { transitionToAdminPage } =
+      await import("discourse/admin/lib/admin-detail-routes");
     transitionToAdminPage(
       this.router,
       this.siteSettings,

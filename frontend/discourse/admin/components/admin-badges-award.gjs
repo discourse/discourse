@@ -5,7 +5,7 @@ import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import AdminBadgesList from "discourse/admin/components/admin-badges-list";
-import { adminPageRoute } from "discourse/lib/admin-detail-routes";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";

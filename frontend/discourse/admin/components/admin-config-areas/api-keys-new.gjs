@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import ApiKeyIpFields from "discourse/admin/components/api-key-ip-fields";
 import ApiKeyScopeFields from "discourse/admin/components/api-key-scope-fields";
 import GeneratedApiKey from "discourse/admin/components/generated-api-key";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 import { allowedIpsFor, ipFormData } from "discourse/admin/lib/api-key-ips";
 import {
   buildScopesFormData,
@@ -15,7 +16,6 @@ import {
 import { handleApiKeyError } from "discourse/admin/lib/api-keys";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
-import { adminPageRoute } from "discourse/lib/admin-detail-routes";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import DButton from "discourse/ui-kit/d-button";

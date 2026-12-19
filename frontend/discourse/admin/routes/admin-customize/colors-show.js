@@ -1,6 +1,6 @@
 import Route from "@ember/routing/route";
 import { service } from "@ember/service";
-import { adminPageRoute } from "discourse/lib/admin-detail-routes";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 
 export default class AdminCustomizeColorsShowRoute extends Route {
   @service router;

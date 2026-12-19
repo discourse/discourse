@@ -10,6 +10,10 @@ import ApiKeyIpFields from "discourse/admin/components/api-key-ip-fields";
 import ApiKeyIpSummary from "discourse/admin/components/api-key-ip-summary";
 import ApiKeyUrlsModal from "discourse/admin/components/modal/api-key-urls";
 import {
+  adminPageRoute,
+  transitionToAdminPage,
+} from "discourse/admin/lib/admin-detail-routes";
+import {
   allowedIpsFor,
   ipAccess,
   ipFormData,
@@ -21,10 +25,6 @@ import {
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import DTooltip from "discourse/float-kit/components/d-tooltip";
-import {
-  adminPageRoute,
-  transitionToAdminPage,
-} from "discourse/lib/admin-detail-routes";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { deepEqual } from "discourse/lib/object";
 import DButton from "discourse/ui-kit/d-button";

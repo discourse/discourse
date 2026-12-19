@@ -1,8 +1,8 @@
 import Component from "@glimmer/component";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 import PluginOutlet from "discourse/components/plugin-outlet";
-import { adminPageRoute } from "discourse/lib/admin-detail-routes";
 import { arraySortedByProperties } from "discourse/lib/array-tools";
 import DButton from "discourse/ui-kit/d-button";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";

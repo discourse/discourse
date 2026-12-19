@@ -3,11 +3,11 @@ import EmberObject, { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import EmojiUploader from "discourse/admin/components/emoji-uploader";
-import BackButton from "discourse/components/back-button";
 import {
   adminPageRoute,
   transitionToAdminPage,
-} from "discourse/lib/admin-detail-routes";
+} from "discourse/admin/lib/admin-detail-routes";
+import BackButton from "discourse/components/back-button";
 
 export default class AdminConfigAreasEmojisNew extends Component {
   @service router;

@@ -3,7 +3,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import WebhookItem from "discourse/admin/components/webhook-item";
-import { adminPageRoute } from "discourse/lib/admin-detail-routes";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { removeValueFromArray } from "discourse/lib/array-tools";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";

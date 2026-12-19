@@ -3,11 +3,11 @@ import { tracked } from "@glimmer/tracking";
 import { concat, get } from "@ember/helper";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import BackButton from "discourse/components/back-button";
 import {
   adminPageRoute,
   transitionToAdminPage,
-} from "discourse/lib/admin-detail-routes";
+} from "discourse/admin/lib/admin-detail-routes";
+import BackButton from "discourse/components/back-button";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";

@@ -3,13 +3,13 @@ import { action } from "@ember/object";
 import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import { USER_FIELD_FLAGS } from "discourse/admin/lib/constants";
-import UserField from "discourse/admin/models/user-field";
-import DMenu from "discourse/float-kit/components/d-menu";
 import {
   adminPageRoute,
   transitionToAdminPage,
-} from "discourse/lib/admin-detail-routes";
+} from "discourse/admin/lib/admin-detail-routes";
+import { USER_FIELD_FLAGS } from "discourse/admin/lib/constants";
+import UserField from "discourse/admin/models/user-field";
+import DMenu from "discourse/float-kit/components/d-menu";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import { i18n } from "discourse-i18n";

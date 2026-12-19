@@ -7,7 +7,7 @@ import AdminPageBreadcrumbs from "discourse/admin/components/admin-page-breadcru
 import ReseedModal from "discourse/admin/components/modal/reseed";
 import SiteTextSummary from "discourse/admin/components/site-text-summary";
 import SiteTextThemeSelector from "discourse/admin/components/site-text-theme-selector";
-import { adminPageRoute } from "discourse/lib/admin-detail-routes";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 import discourseDebounce from "discourse/lib/debounce";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DButton from "discourse/ui-kit/d-button";

@@ -2,7 +2,7 @@ import { module, test } from "qunit";
 import {
   adminPageRoute,
   transitionToAdminPage,
-} from "discourse/lib/admin-detail-routes";
+} from "discourse/admin/lib/admin-detail-routes";
 
 module("Unit | Lib | admin-detail-routes", function () {
   test("keeps today's routes while the new navigation is off", function (assert) {
