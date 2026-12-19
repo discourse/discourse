@@ -116,6 +116,7 @@ RSpec.describe "Old admin URLs" do
           "/admin/email-logs/received" => "/admin/features/advanced/email-logs/received",
           "/admin/email-logs/rejected" => "/admin/features/advanced/email-logs/rejected",
           "/admin/email/advanced-test" => "/admin/features/site/email-settings/advanced-test",
+          "/admin/email/server-settings" => "/admin/features/site/email-settings/server",
           "/admin/customize/site_texts?q=Test&locale=en" =>
             "/admin/features/site/localization/site-texts?q=Test&locale=en",
           "/admin/config/colors" => "/admin/features/appearance/branding/color-palettes",
@@ -278,6 +279,7 @@ RSpec.describe "Old admin URLs" do
         /admin/email-logs
         /admin/email-logs/bounced
         /admin/email/advanced-test
+        /admin/email/server-settings
       ].each do |path|
         get path
         expect(response.status).to eq(200), path

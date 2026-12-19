@@ -125,6 +125,7 @@ module AdminRedirects
     "email-logs/sent" => [],
     "email-logs/skipped" => [],
     "email-settings/advanced-test" => [],
+    "email-settings/server" => [],
     "email-settings/templates" => [],
     "emoji-and-reactions/emoji" => [],
     "localization/site-texts" => %w[
