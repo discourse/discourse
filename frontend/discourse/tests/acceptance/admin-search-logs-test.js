@@ -8,10 +8,8 @@ acceptance("Admin - Search Logs", function (needs) {
   test("show search logs", async function (assert) {
     await visit("/admin/logs/search_logs");
 
-    assert.dom("table.search-logs-list.grid").exists("has the div class");
-
     assert
-      .dom(".search-logs-list .admin-list-item .col")
+      .dom(".search-logs-list.d-table .admin-list-item .d-table__cell")
       .exists("has a list of search logs");
 
     await click(".term a");
