@@ -52,14 +52,10 @@ export default function () {
       function () {
         this.route("colors");
         this.route("colors-show", { path: "/colors/:scheme_id" });
-        this.route(
-          "adminSiteText",
-          { path: "/site_texts", resetNamespace: true },
-          function () {
-            // Today's URL, which the themes route would otherwise take.
-            this.route("edit", { path: "/:id" });
-          }
-        );
+        this.route("adminSiteText", {
+          path: "/site_texts",
+          resetNamespace: true,
+        });
         this.route(
           "adminEmbedding",
           {
@@ -71,9 +67,6 @@ export default function () {
             this.route("settings");
             this.route("postsAndTopics", { path: "/posts_and_topics" });
             this.route("crawlers");
-            // Today's host URLs, which the themes route would otherwise take.
-            this.route("new");
-            this.route("edit", { path: "/:id" });
           }
         );
         this.route("adminCustomizeRobotsTxt", {
@@ -92,10 +85,6 @@ export default function () {
           { path: "/form-templates", resetNamespace: true },
           function () {
             this.route("index", { path: "/" });
-            // Today's URLs, which the themes route would otherwise take.
-            this.route("new");
-            this.route("edit", { path: "/:id" });
-            this.route("translations", { path: "/:id/translations" });
           }
         );
         this.route(
