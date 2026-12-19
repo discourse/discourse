@@ -252,7 +252,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     resetAdminRedirects();
   });
 
-  test("all categories open the Categories tab; a category type stays", function (assert) {
+  test("all categories open the Categories tab; a category type filters it", function (assert) {
     const name = "adminConfig.categoryManagement.type";
 
     assert.strictEqual(
@@ -261,7 +261,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     );
     assert.strictEqual(
       open(this.owner, name, { params: { category_type_id: "support" } }),
-      undefined
+      "/admin/features/spaces/discussion/categories?type=support"
     );
   });
 

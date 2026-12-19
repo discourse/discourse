@@ -26,6 +26,14 @@ RSpec.describe "Old admin URLs" do
       expect(response.location).to end_with("/admin/all-settings?filter=category%3Arequired")
     end
 
+    it "redirects a category type's list to the Categories tab filtered to it" do
+      get "/admin/config/category-management/support"
+
+      expect(response).to redirect_permanently_to(
+        "/admin/features/spaces/discussion/categories?type=support",
+      )
+    end
+
     it "redirects a feature that became another feature's tab" do
       get "/admin/features/appearance/welcome-banner/settings"
 

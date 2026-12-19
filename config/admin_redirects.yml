@@ -123,6 +123,9 @@ redirects:
   to: /admin/features/spaces/discussion/categories
 - from: /admin/config/category-management/settings
   to: /admin/features/spaces/discussion/categories
+- from: /admin/config/category-management/:category_type_id
+  to: /admin/features/spaces/discussion/categories?type=:category_type_id
+  note: A category type's list (e.g. Support, Documentation) is the Categories tab filtered to it.
 - from: /admin/config/colors
   to: /admin/features/appearance/branding/color-palettes
 - from: /admin/config/colors/:palette_id

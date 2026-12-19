@@ -10,11 +10,8 @@ import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-ro
 import PreloadStore from "discourse/lib/preload-store";
 
 // Redirect routes whose page stays for the URLs the map doesn't list (a
-// third-party login provider, a category type).
-const STAYS_UNLESS_LISTED = [
-  "adminConfig.login.plugin-tab",
-  "adminConfig.categoryManagement.type",
-];
+// third-party login provider).
+const STAYS_UNLESS_LISTED = ["adminConfig.login.plugin-tab"];
 
 // Admin URLs on main before the new navigation: every path of its admin
 // route map, with sample values for the segments that pick a page.

@@ -185,6 +185,10 @@ export default [
     to: "/admin/features/spaces/discussion/categories",
   },
   {
+    from: "/admin/config/category-management/:category_type_id",
+    to: "/admin/features/spaces/discussion/categories?type=:category_type_id",
+  },
+  {
     from: "/admin/config/colors",
     to: "/admin/features/appearance/branding/color-palettes",
   },
