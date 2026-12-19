@@ -1,0 +1,18 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+features:
+- section: spaces
+  after: discussion
+  item:
+    id: chat
+    icon: comment
+    current_href: /admin/plugins/chat
+    plugin: chat
+    toggle_setting: chat_enabled
+  tabs:
+  - id: settings
+  - id: incoming-webhooks
+    route: adminPlugins.show.discourse-chat-incoming-webhooks
+    route_models:
+    - chat
+    plugin: chat

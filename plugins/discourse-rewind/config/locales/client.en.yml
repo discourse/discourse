@@ -1,6 +1,16 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            rewind:
+              name: Rewind
+              description: A yearly recap that shows each member their year in your community.
+          tabs:
+            rewind:
+              settings:
+                name: Settings
       site_settings:
         categories:
           discourse_rewind: "Discourse Rewind"

@@ -1,6 +1,18 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            gamification:
+              name: Gamification
+              description: See who is most active and celebrate top contributors on leaderboards.
+          tabs:
+            gamification:
+              leaderboards:
+                name: Leaderboards
+              settings:
+                name: Settings
       api:
         scopes:
           descriptions:

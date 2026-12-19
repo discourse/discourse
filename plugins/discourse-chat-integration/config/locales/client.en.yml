@@ -1,6 +1,18 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            chat_integrations:
+              name: Chat integrations
+              description: Send updates to Slack, Teams, Telegram and more.
+          tabs:
+            chat_integrations:
+              providers:
+                name: Providers
+              settings:
+                name: Settings
       site_settings:
         categories:
           chat_integration: "Chat Integrations"

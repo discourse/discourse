@@ -1,0 +1,18 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+features:
+- section: integrations
+  after: github
+  item:
+    id: patreon
+    icon: patreon
+    current_href: /admin/plugins/discourse-patreon
+    plugin: discourse-patreon
+    toggle_setting: patreon_enabled
+  tabs:
+  - id: filters
+    route: adminPlugins.show.patreon-filters
+    route_models:
+    - discourse-patreon
+    plugin: discourse-patreon
+  - id: settings

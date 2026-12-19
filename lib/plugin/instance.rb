@@ -768,6 +768,17 @@ class Plugin::Instance
     File.dirname(path)
   end
 
+  # The features and tabs this plugin adds to the admin navigation, from
+  # config/admin_features.yml. Read whether or not the plugin is enabled, so a
+  # disabled feature can be switched back on.
+  def admin_features
+    @admin_features ||=
+      begin
+        file = File.join(directory, "config", "admin_features.yml")
+        File.exist?(file) ? YAML.safe_load_file(file, symbolize_names: true) : {}
+      end
+  end
+
   def auto_generated_path
     File.dirname(path) << "/auto_generated"
   end

@@ -84,6 +84,20 @@ TEXT
 
   # NOTE: sample_plugin_site_settings.yml is always loaded in tests in site_setting.rb
 
+  describe "#admin_features" do
+    it "reads config/admin_features.yml" do
+      plugin = Plugin::Instance.new(nil, "#{Rails.root.join("plugins/poll/plugin.rb")}")
+      expect(plugin.admin_features[:tabs].first).to include(
+        item: "composer",
+        tab: include(id: "polls"),
+      )
+    end
+
+    it "is empty without one" do
+      expect(Plugin::Instance.new(nil, "/tmp/nothing/plugin.rb").admin_features).to eq({})
+    end
+  end
+
   describe ".humanized_name" do
     before do
       TranslationOverride.upsert!(

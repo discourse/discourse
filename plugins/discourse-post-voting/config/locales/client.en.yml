@@ -1,6 +1,16 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            post_voting:
+              name: Post voting
+              description: Q&A-style topics where the best answers rise to the top.
+          tabs:
+            post_voting:
+              settings:
+                name: Settings
       site_settings:
         categories:
           discourse_post_voting: "Discourse Post Voting"

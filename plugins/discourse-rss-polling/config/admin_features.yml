@@ -1,0 +1,18 @@
+# This plugin's features and tabs in the admin navigation, read by
+# Plugin::Instance#admin_features.
+features:
+- section: integrations
+  after: zendesk
+  item:
+    id: rss-polling
+    icon: rss
+    current_href: /admin/plugins/discourse-rss-polling
+    plugin: discourse-rss-polling
+    toggle_setting: rss_polling_enabled
+  tabs:
+  - id: feeds
+    route: adminPlugins.show.discourse-rss-polling-feeds
+    route_models:
+    - discourse-rss-polling
+    plugin: discourse-rss-polling
+  - id: settings

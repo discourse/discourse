@@ -1,6 +1,16 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          items:
+            solved:
+              name: Solved
+              description: Mark the reply that answered a question, so the next person finds it fast.
+          tabs:
+            solved:
+              settings:
+                name: Settings
       site_settings:
         categories:
           discourse_solved: "Discourse Solved"

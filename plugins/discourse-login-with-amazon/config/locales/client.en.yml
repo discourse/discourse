@@ -1,6 +1,13 @@
 en:
   admin_js:
     admin:
+      new_navigation:
+        registry:
+          tabs:
+            social_login:
+              amazon:
+                name: Amazon
+                description: Sign in with an Amazon account.
       site_settings:
         categories:
           discourse_login_with_amazon: "Discourse Login with Amazon"
