@@ -231,6 +231,25 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".admin-feature-tab__legacy").doesNotExist();
   });
 
+  test("a simple form also shows the settings placed on its form", async function (assert) {
+    const item = { id: "uploads-and-previews" };
+    const tab = { id: "onebox", name: "Onebox", hasSettings: true };
+    const settings = {
+      common: ["blocked_onebox_domains"],
+      form: ["facebook_app_access_token"],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-settings-form [data-name='facebook_app_access_token']")
+      .exists();
+  });
+
   test("Discussion's Advanced tab leads with the heat presets", async function (assert) {
     const item = { id: "discussion" };
     const tab = { id: "advanced", name: "Advanced", advanced: true };

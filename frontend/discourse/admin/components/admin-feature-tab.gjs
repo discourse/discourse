@@ -53,6 +53,11 @@ export default class AdminFeatureTab extends Component {
     );
   }
 
+  // A simple form also shows the settings placed on the tab's form.
+  get formNames() {
+    return [...this.common, ...(this.args.settings.form ?? [])];
+  }
+
   get legacyCount() {
     return this.args.settings.legacy?.length ?? 0;
   }
@@ -109,7 +114,7 @@ export default class AdminFeatureTab extends Component {
         {{#if this.form.simpleForm}}
           <AdminSettingsForm
             @groups={{this.form.groups}}
-            @names={{this.common}}
+            @names={{this.formNames}}
           />
         {{else}}
           <AdminAreaSettings
