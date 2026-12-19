@@ -199,6 +199,10 @@ module("Unit | Lib | admin-detail-routes", function () {
       models: [2],
     });
     assert.deepEqual(
+      adminPageRoute("adminUser.tl3Requirements", [2], siteSettings),
+      { route: "adminUserTl3Requirements", models: [2] }
+    );
+    assert.deepEqual(
       adminPageRoute("adminUsersList.show", ["bots"], siteSettings),
       { route: "adminUsersList.show", models: ["bots"] },
       "today's list is left to the redirect, which keeps its list"

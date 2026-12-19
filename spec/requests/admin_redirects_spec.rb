@@ -128,6 +128,8 @@ RSpec.describe "Old admin URLs" do
           "/admin/customize/colors/1" => "/admin/features/appearance/branding/color-palettes/1",
           "/admin/users/bots/new" => "/admin/features/members/users/all-users/bots/new",
           "/admin/users/5/sam" => "/admin/features/members/users/all-users/5/sam",
+          "/admin/users/5/sam/tl3_requirements" =>
+            "/admin/features/members/users/all-users/5/sam/tl3_requirements",
         }.each do |path, target|
           get path
           expect(response.status).to eq(301), path

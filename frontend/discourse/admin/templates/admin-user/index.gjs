@@ -594,7 +594,7 @@ export default <template>
           {{#if @controller.model.tl3Requirements}}
             <LinkTo
               @model={{@controller.model}}
-              @route="adminUser.tl3Requirements"
+              @route={{@controller.tl3RequirementsRoute}}
             >
               {{i18n "admin.user.trust_level_3_requirements"}}
             </LinkTo>

@@ -92,6 +92,7 @@ const FEATURE_ROUTES = {
   adminBotsNew: { route: "adminBotNew" },
   adminUser: { route: "adminUserPage" },
   "adminUser.index": { route: "adminUserPage" },
+  "adminUser.tl3Requirements": { route: "adminUserTl3Requirements" },
 };
 
 /**

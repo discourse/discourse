@@ -205,6 +205,18 @@ acceptance("Admin - User page, new navigation off", function (needs) {
     assert.dom(".admin-user__details").doesNotExist();
   });
 
+  test("today's TL3 requirements page links to today's user page", async function (assert) {
+    await visit("/admin/users/1/eviltrout/tl3_requirements");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/users/1/eviltrout/tl3_requirements"
+    );
+    assert
+      .dom(".admin-controls .nav-pills li:nth-child(1) a")
+      .hasAttribute("href", "/admin/users/1/eviltrout");
+  });
+
   test("the users list links to today's user page", async function (assert) {
     await visit("/admin/users/list/active");
     await click(".users-list .admin-users-list__username");
@@ -238,6 +250,21 @@ acceptance("Admin - User page, new navigation on", function (needs) {
     assert
       .dom(".d-breadcrumbs")
       .exists({ count: 1 }, "a single breadcrumb trail");
+  });
+
+  test("TL3 requirements open under the tab, and back is the user's page", async function (assert) {
+    await visit("/admin/users/1/eviltrout/tl3_requirements");
+
+    assert.strictEqual(currentURL(), `${USER_URL}/tl3_requirements`);
+    assert.dom(".admin-user-tl3-requirements .tl3-requirements").exists();
+    assert.deepEqual(crumbs(), ["Admin", "Members", "Users", "All users"]);
+    assert
+      .dom(".admin-controls .nav-pills li:nth-child(1) a")
+      .hasAttribute("href", USER_URL, "back is the user's page under the tab");
+
+    await click(".admin-controls .nav-pills li:nth-child(1) a");
+
+    assert.strictEqual(currentURL(), USER_URL);
   });
 
   test("today's user URL opens the page under the tab; its badges stay", async function (assert) {

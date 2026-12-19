@@ -52,6 +52,11 @@ export default class AdminUserIndexController extends Controller {
     return adminPageRoute("adminUser", [], this.siteSettings).route;
   }
 
+  get tl3RequirementsRoute() {
+    return adminPageRoute("adminUser.tl3Requirements", [], this.siteSettings)
+      .route;
+  }
+
   get apiKeyQueryParams() {
     return {
       username: this.model.username,

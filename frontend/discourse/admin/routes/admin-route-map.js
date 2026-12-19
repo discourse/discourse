@@ -591,6 +591,10 @@ export default function () {
       path: "/features/members/users/all-users/:user_id/:username",
       resetNamespace: true,
     });
+    this.route("adminUserTl3Requirements", {
+      path: "/features/members/users/all-users/:user_id/:username/tl3_requirements",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {

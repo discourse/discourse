@@ -17,7 +17,10 @@ const OLD_DETAIL_URLS = {
   "/admin/users/bots/new": ["adminBotsNew", "adminBotNew"],
   "/admin/users/2/sam": ["adminUser.index", "adminUserPage"],
   "/admin/users/2/sam/badges": ["adminUser.badges", null],
-  "/admin/users/2/sam/tl3_requirements": ["adminUser.tl3Requirements", null],
+  "/admin/users/2/sam/tl3_requirements": [
+    "adminUser.tl3Requirements",
+    "adminUserTl3Requirements",
+  ],
   "/admin/api/keys/new": ["adminApiKeys.new", "adminApiKeyNew"],
   "/admin/api/keys/12": ["adminApiKeys.show", "adminApiKey"],
   "/admin/api/web_hooks/new": ["adminWebHooks.new", "adminWebHookNew"],

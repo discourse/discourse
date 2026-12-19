@@ -436,6 +436,7 @@ export const ADMIN_IA_SECTIONS = [
             details: [
               "adminUser",
               "adminUserPage",
+              "adminUserTl3Requirements",
               "adminBotsNew",
               "adminBotNew",
             ],
