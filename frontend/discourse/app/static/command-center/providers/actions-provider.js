@@ -1386,11 +1386,18 @@ function buildGlobalActions(context) {
             keywords: [entry.value, langLabel],
             perform: async () => {
               if (currentUser) {
+                const previousLocale = currentUser.locale;
                 currentUser.set("locale", entry.value);
-                await ajax(`/u/${currentUser.username}.json`, {
-                  type: "PUT",
-                  data: { locale: entry.value },
-                });
+                try {
+                  await ajax(`/u/${currentUser.username}.json`, {
+                    type: "PUT",
+                    data: { locale: entry.value },
+                  });
+                } catch (error) {
+                  currentUser.set("locale", previousLocale);
+                  popupAjaxError(error);
+                  return;
+                }
               } else {
                 cookie(LOCALE_COOKIE, entry.value, {
                   path: getURL("/"),
@@ -1509,7 +1516,12 @@ function buildGlobalActions(context) {
         modes: ["default", "commands"],
         keywords: ["anonymous", "anon", "incognito", "switch"],
         perform: async () => {
-          await ajax(userPath("toggle-anon"), { type: "POST" });
+          try {
+            await ajax(userPath("toggle-anon"), { type: "POST" });
+          } catch (error) {
+            popupAjaxError(error);
+            return;
+          }
           window.location.reload();
         },
       });

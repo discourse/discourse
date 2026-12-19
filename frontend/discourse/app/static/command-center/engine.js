@@ -263,6 +263,17 @@ function sanitizePrefixFields(item) {
   };
 }
 
+// Submenu picks only render inside a submenu, so they must not enter recents.
+function markSubMenuPicks(items) {
+  return items.map((item) => ({
+    ...item,
+    _submenuPick: true,
+    ...(Array.isArray(item.children)
+      ? { children: markSubMenuPicks(item.children) }
+      : {}),
+  }));
+}
+
 export function sanitizeItem(item) {
   if (!item || typeof item !== "object") {
     return null;
@@ -270,7 +281,7 @@ export function sanitizeItem(item) {
 
   const hasChildrenArray = Array.isArray(item.children);
   const sanitizedChildren = hasChildrenArray
-    ? item.children.map(sanitizeItem).filter(Boolean)
+    ? markSubMenuPicks(item.children.map(sanitizeItem).filter(Boolean))
     : item.children;
 
   const hasGetChildren = typeof item.getChildren === "function";
@@ -1134,7 +1145,7 @@ export async function getSubMenuItems(
     const baseItem = {
       ...item,
       group: item.group || "actions",
-      _dynamicSubMenu: true,
+      _submenuPick: true,
     };
 
     if (!trimmed) {
@@ -1192,7 +1203,7 @@ export function recordSelection(item, keyValueStore, currentUser = null) {
   const safeUrl = sanitizeCommandUrl(item.url);
   const isRecordableRecent =
     !item._async &&
-    !item._dynamicSubMenu &&
+    !item._submenuPick &&
     item.group !== "search" &&
     item.group !== "contextual" &&
     item.group !== "composer" &&

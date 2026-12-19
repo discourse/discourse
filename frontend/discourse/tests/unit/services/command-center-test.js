@@ -3111,7 +3111,7 @@ module("Unit | Service | command-center", function (hooks) {
     });
     const subMenuItem = makeItem("sub:1", "Submenu choice", "actions", {
       url: "/sub/1",
-      _dynamicSubMenu: true,
+      _submenuPick: true,
     });
     const contextualItem = makeItem(
       "topic:reply",
@@ -3154,6 +3154,56 @@ module("Unit | Service | command-center", function (hooks) {
       parsed.counts["action:toggle-sidebar"]?.count,
       1,
       "tracks frecency count for sync action selections"
+    );
+  });
+
+  test("does not record static submenu picks in recents", function (assert) {
+    const keyValueStore = this.owner.lookup("service:key-value-store");
+
+    const parent = sanitizeItem({
+      id: "action:switch-language",
+      label: "Switch language",
+      children: [
+        {
+          id: "action:language:en",
+          label: "English",
+          perform: () => {},
+        },
+        {
+          id: "action:language:de",
+          label: "Deutsch",
+          children: [
+            {
+              id: "action:language:de-formal",
+              label: "Deutsch (formal)",
+              perform: () => {},
+            },
+          ],
+        },
+      ],
+    });
+
+    assert.strictEqual(
+      parent._submenuPick,
+      undefined,
+      "parent submenu action is not flagged"
+    );
+    assert.true(
+      parent.children.every((child) => child._submenuPick),
+      "static children are flagged as submenu picks"
+    );
+    assert.true(
+      parent.children[1].children.every((child) => child._submenuPick),
+      "nested static children are flagged as submenu picks"
+    );
+
+    recordSelection(parent.children[0], keyValueStore);
+    recordSelection(parent.children[1].children[0], keyValueStore);
+
+    assert.deepEqual(
+      getRecentItems(keyValueStore).map((item) => item.id),
+      [],
+      "submenu picks do not enter recents"
     );
   });
 
