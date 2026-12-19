@@ -54,7 +54,7 @@
     align-self: stretch;
   }
 
-  .form-kit &__content:has(> .form-kit__field) {
+  .form-kit &__content:has(> .form-kit__field, > .form-kit__object) {
     display: flex;
     flex-direction: column;
     gap: 1.5em;

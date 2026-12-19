@@ -133,21 +133,23 @@ export default class AdminConfigAreasAboutTranslatableGeneralSettings extends Co
         @form={{@form}}
         @isDefaultLocale={{true}}
       />
+    {{else if this.loading}}
+      <DConditionalLoadingSpinner @condition={{true}} />
     {{else}}
-      <DConditionalLoadingSpinner @condition={{this.loading}}>
-        <@form.Object @name={{TRANSLATION}} as |translation|>
-          <AdminConfigAreasAboutGeneralSettings
-            @form={{translation}}
-            @isDefaultLocale={{false}}
-          />
-        </@form.Object>
+      <@form.Object @name={{TRANSLATION}} as |translation|>
+        <AdminConfigAreasAboutGeneralSettings
+          @form={{translation}}
+          @isDefaultLocale={{false}}
+        />
+      </@form.Object>
+      <@form.Actions>
         <DButton
           class="btn-primary admin-config-area-about__save-translation"
           @action={{this.saveTranslation}}
           @disabled={{this.saving}}
           @label="admin.config_areas.about.update"
         />
-      </DConditionalLoadingSpinner>
+      </@form.Actions>
     {{/if}}
   </template>
 }
