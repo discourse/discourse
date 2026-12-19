@@ -289,12 +289,6 @@
     margin: 0 0 var(--space-3);
   }
 
-  &__tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
-    gap: var(--space-4);
-  }
-
   &__widgets {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));

@@ -181,7 +181,7 @@ export default class AdminHome extends Component {
                 "admin.new_navigation.home.view_all"
               }}</a>
           </div>
-          <div class="admin-home__tiles">
+          <div class="admin-feature-grid">
             {{#each this.recent as |page|}}
               <AdminFeatureTile @page={{page}} />
             {{/each}}
@@ -194,7 +194,7 @@ export default class AdminHome extends Component {
           <h2 class="admin-home__group-title">{{i18n
               "admin.new_navigation.home.explore"
             }}</h2>
-          <div class="admin-home__tiles">
+          <div class="admin-feature-grid">
             {{#each this.explore as |page|}}
               <AdminFeatureTile @page={{page}} />
             {{/each}}
