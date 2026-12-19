@@ -252,20 +252,24 @@ module TestImpact
     end
 
     def reset
-      result = Coverage.result(stop: false, clear: true)
       # Boot (plugin activation, initializers) and the suite hooks run before
       # every spec but are recorded for none. Boot ends at the first spec
       # file loaded after this hooks in, the suite hooks at the first reset.
       if !@running
+        result = Coverage.result(stop: false, clear: true)
         @running = true
         @boot = (@boot || {}).merge(boot_methods(result)) { |_, a, b| (a | b).sort }
         @boot_gems.merge(gems_ran(result))
+      else
+        Coverage.resume
       end
       @notes.each_value(&:clear)
       @started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     end
 
     def record(spec)
+      # Ignore work between groups without building a second whole-process snapshot.
+      Coverage.suspend
       spec = spec.delete_prefix("./")
       files = collect_files
       @loaded.delete(spec)&.each { |kind, values| @notes[kind].merge(values) }
