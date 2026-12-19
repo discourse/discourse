@@ -741,7 +741,7 @@ export default class NestedTreeMinimap extends Component {
       return;
     }
 
-    const { endpoint, viewport, prev, next } = this.#railControls;
+    const { endpoint, viewport, prev, next, viewToggle } = this.#railControls;
 
     if (endpoint) {
       this.#applyIfChanged(endpoint, "label", this.positionLabel, (label) => {
@@ -776,6 +776,12 @@ export default class NestedTreeMinimap extends Component {
     if (next) {
       this.#applyIfChanged(next, "enabled", this.canStepNext, (enabled) => {
         next.disabled = !enabled;
+      });
+    }
+
+    if (viewToggle) {
+      this.#applyIfChanged(viewToggle, "atOp", this.#atOp, (atOp) => {
+        viewToggle.hidden = atOp;
       });
     }
   }
@@ -1585,9 +1591,9 @@ export default class NestedTreeMinimap extends Component {
             />
           {{/if}}
         </div>
-        {{#unless this.atOp}}
+        <div {{this.setupRailControl "viewToggle"}}>
           <NestedViewToggle @topic={{@topic}} />
-        {{/unless}}
+        </div>
       </aside>
     {{/if}}
   </template>
