@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { concat } from "@ember/helper";
 import { service } from "@ember/service";
+import Description from "discourse/admin/components/site-settings/description";
 import Form from "discourse/components/form";
 import { i18n } from "discourse-i18n";
 
@@ -98,7 +99,6 @@ export default class AdminHeatPresets extends Component {
         <div class="setting-value">
           <Form @data={{this.data}} as |form|>
             <form.Field
-              @description={{i18n "admin.new_navigation.heat.description"}}
               @format="large"
               @name="preset"
               @onSet={{this.choose}}
@@ -116,6 +116,9 @@ export default class AdminHeatPresets extends Component {
               </field.Control>
             </form.Field>
           </Form>
+          <Description
+            @description={{i18n "admin.new_navigation.heat.description"}}
+          />
         </div>
       </div>
     {{/if}}

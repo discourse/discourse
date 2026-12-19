@@ -145,10 +145,14 @@
   flex-shrink: 0;
 }
 
+// Every kind of tab content (description, embedded page, simple form,
+// settings list) sits in this one layout, which owns the spacing around it.
 .admin-feature-tab {
+  --admin-feature-tab-spacing: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--admin-feature-tab-spacing);
+  padding-top: var(--admin-feature-tab-spacing);
 
   &__description {
     margin: 0;
@@ -348,18 +352,6 @@
     color: var(--primary-medium);
     font-size: var(--font-down-1);
   }
-}
-
-// Settings span the tab (or All settings) like the rest of its content.
-.admin-feature-tab .admin-detail,
-.admin-all-settings .admin-detail {
-  float: none;
-  width: 100%;
-}
-
-.admin-all-settings .admin-detail {
-  border-left: 0;
-  padding-left: 0;
 }
 
 .admin-all-settings__section {
@@ -663,14 +655,8 @@
 }
 
 // Same readable width as today's config pages (e.g. About).
-.admin-settings-form,
-.admin-heat-presets {
+.admin-settings-form {
   max-width: var(--admin-content-max-width);
-}
-
-// Below Posting's simple form, as wide as its cards.
-.admin-heat-presets {
-  box-sizing: border-box;
 }
 
 .admin-settings-form__depends-on {

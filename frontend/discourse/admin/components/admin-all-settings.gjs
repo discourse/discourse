@@ -194,9 +194,7 @@ export default class AdminAllSettings extends Component {
             />
           </div>
         {{/if}}
-        <section
-          class="content-body admin-detail admin-all-settings__list form-horizontal settings"
-        >
+        <section class="admin-all-settings__list form-horizontal settings">
           {{#each this.groups key="nameKey" as |group|}}
             {{#if group.firstInSection}}
               <h2 class="admin-all-settings__section">

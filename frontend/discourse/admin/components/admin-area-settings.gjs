@@ -124,7 +124,7 @@ export default class AdminAreaSettings extends Component {
     {{/if}}
 
     <div
-      class="content-body admin-config-area__settings admin-detail pull-left"
+      class="admin-config-area__settings"
       {{didUpdate this.reloadSettings @plugin}}
       {{didUpdate this.reloadSettings @area}}
       {{didUpdate this.reloadSettings @names}}
@@ -136,7 +136,7 @@ export default class AdminAreaSettings extends Component {
           @initialFilter={{this.filter}}
           @onFilterChanged={{this.adminSettingsFilterChangedCallback}}
           @settings={{this.settings}}
-        />
+        >{{yield}}</AdminFilteredSiteSettings>
       {{else}}
         <DConditionalLoadingSpinner @condition={{this.loading}}>
           <AdminConfigAreaEmptyList

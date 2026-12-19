@@ -36,6 +36,7 @@ export default class AdminFeatureTab extends Component {
     return this.form?.embedsPage ? this.form.component : null;
   }
 
+  // A purpose-built form that isn't a page leads the tab's settings list.
   get inlineForm() {
     return this.form?.embedsPage ? null : this.form?.component;
   }
@@ -104,10 +105,6 @@ export default class AdminFeatureTab extends Component {
         />
       {{/if}}
 
-      {{#if this.inlineForm}}
-        <this.inlineForm />
-      {{/if}}
-
       {{#if this.common.length}}
         {{#if this.form.simpleForm}}
           <AdminSettingsForm
@@ -120,7 +117,11 @@ export default class AdminFeatureTab extends Component {
             @hideFilter={{true}}
             @names={{this.common}}
             @showBreadcrumb={{false}}
-          />
+          >
+            {{#if this.inlineForm}}
+              <this.inlineForm />
+            {{/if}}
+          </AdminAreaSettings>
         {{/if}}
       {{/if}}
 

@@ -8483,7 +8483,7 @@ en:
             discussion:
               posting:
                 name: "Posting"
-                description: "Posting rules and limits, sharing, and the stats and thresholds that decide what's popular."
+                description: "Posting rules and limits, mentions, edits and sharing."
               categories:
                 name: "Categories"
                 description: "Create, arrange and secure categories."

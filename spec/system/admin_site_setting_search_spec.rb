@@ -19,7 +19,7 @@ describe "Admin Site Setting Search" do
 
     overridden_setting_count = SiteSetting.all_settings(only_overridden: true).length
     settings_page.toggle_only_show_overridden
-    assert_selector(".admin-detail .row.setting.overridden", count: overridden_setting_count)
+    assert_selector(".settings .row.setting.overridden", count: overridden_setting_count)
     settings_page.toggle_only_show_overridden
     expect(settings_page).to have_n_results(0)
   end

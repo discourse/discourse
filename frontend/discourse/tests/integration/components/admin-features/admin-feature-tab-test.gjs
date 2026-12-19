@@ -215,7 +215,9 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert.dom(".admin-heat-presets + .admin-config-area__settings").exists();
+    assert
+      .dom(".admin-filtered-site-settings > .admin-heat-presets:first-child")
+      .exists();
     assert.dom(".row.setting[data-setting='topic_views_heat_low']").exists();
   });
 

@@ -88,6 +88,7 @@ export default class AdminFilteredSiteSettings extends Component {
 
       <DConditionalLoadingSpinner @condition={{this.loading}}>
         <section class="admin-filtered-site-settings form-horizontal settings">
+          {{yield}}
           {{#each this.visibleGroups key="nameKey" as |group|}}
             {{#if group.titled}}
               <div class="form-kit__section-header">

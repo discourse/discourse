@@ -80,9 +80,7 @@ module PageObjects
       end
 
       def find_setting(setting_name, overridden: false)
-        find(
-          ".admin-detail #{setting_row_selector(setting_name)}#{overridden ? ".overridden" : ""}",
-        )
+        find(".settings #{setting_row_selector(setting_name)}#{overridden ? ".overridden" : ""}")
       end
 
       def fill_setting(setting_name, value)
@@ -129,7 +127,7 @@ module PageObjects
       end
 
       def select_from_emoji_list(setting_name, text = "", save_changes = true)
-        setting = find(".admin-detail .row.setting[data-setting='#{setting_name}']")
+        setting = find(".settings .row.setting[data-setting='#{setting_name}']")
         setting.find(".setting-value .value-list > .value button").click
         find(".emoji-picker .emoji[title='#{text}']").click
         save_setting(setting) if save_changes
@@ -159,7 +157,7 @@ module PageObjects
 
       def values_in_list(setting_name)
         vals = []
-        setting = find(".admin-detail .row.setting[data-setting='#{setting_name}']")
+        setting = find(".settings .row.setting[data-setting='#{setting_name}']")
         setting
           .all(:css, ".setting-value .values .value .value-input span")
           .map { |e| vals << e.text }
@@ -190,11 +188,11 @@ module PageObjects
       end
 
       def has_n_results?(count)
-        has_css?(".admin-detail .row.setting", count: count)
+        has_css?(".settings .row.setting", count: count)
       end
 
       def has_greater_than_n_results?(count)
-        assert_selector(".admin-detail .row.setting", minimum: count)
+        assert_selector(".settings .row.setting", minimum: count)
       end
 
       def error_message(setting_name)
