@@ -10,9 +10,13 @@ describe "AI Tool List Editor Dropdown" do
   end
 
   # parity: plugin-ai.tools.list.presets
+  # parity: plugin-ai.tools.list.description
   it "organizes image generation presets by provider and lets the admin return to the main menu" do
     visit "/admin/plugins/discourse-ai/ai-tools"
     expect(page).to have_content("Tools")
+    expect(page).to have_css(
+      ".d-page-subheader__learn-more a[href='https://meta.discourse.org/t/ai-bot-custom-tools/314103']",
+    )
 
     find(".ai-tool-list-editor__new-button").click
     tool_menu = PageObjects::Components::DMenu.new(find(".ai-tool-list-editor__new-button"))

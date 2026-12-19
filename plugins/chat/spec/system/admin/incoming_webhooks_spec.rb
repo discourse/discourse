@@ -14,6 +14,7 @@ describe "Admin Chat Incoming Webhooks" do
   end
 
   # parity: plugin-chat.incoming-webhooks.filters-channels-title-creates-webhook
+  # parity: plugin-chat.incoming-webhooks.instructions
   it "filters channels by title and creates a webhook for the selected channel" do
     # The chooser only shows the filter when it has at least ten options.
     other_channel = Fabricate(:chat_channel, chatable: chat_channel_1.chatable)
@@ -21,6 +22,7 @@ describe "Admin Chat Incoming Webhooks" do
 
     admin_incoming_webhooks_page.visit
     expect(d_page_header).to be_visible
+    expect(page).to have_css(".d-page-subheader__description", text: "/hooks/:key/slack")
 
     admin_incoming_webhooks_page.click_new
     expect(d_page_header).to be_hidden
