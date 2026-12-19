@@ -1,0 +1,59 @@
+// While the new admin navigation is on, today's admin list pages are their
+// feature tabs and their detail pages (new, edit) live under the tab's URL,
+// on routes of their own (U1). Today's routes keep their names and URLs, so
+// links and transitions between these pages go through `adminPageRoute`.
+// With the navigation off it returns today's route unchanged.
+const FEATURE_TAB_ROUTE = "adminFeatures.item.tab";
+
+const FEATURE_ROUTES = {
+  "adminCustomizeFormTemplates.index": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["community", "composer", "form-templates"],
+  },
+  "adminCustomizeFormTemplates.new": { route: "adminFormTemplateNew" },
+  "adminCustomizeFormTemplates.edit": { route: "adminFormTemplateEdit" },
+  "adminCustomizeFormTemplates.translations": {
+    route: "adminFormTemplateTranslations",
+  },
+};
+
+/**
+ * The route to link to for one of today's admin pages: its page under a
+ * feature tab while the new admin navigation is on, else today's.
+ *
+ * @param {string} routeName - Today's route name.
+ * @param {Array} models - Today's route models (dynamic segments).
+ * @param {object} siteSettings - The site settings service.
+ * @returns {{ route: string, models: Array }}
+ */
+export function adminPageRoute(routeName, models, siteSettings) {
+  const target =
+    siteSettings?.admin_new_navigation && FEATURE_ROUTES[routeName];
+  if (!target) {
+    return { route: routeName, models };
+  }
+  return { route: target.route, models: [...(target.models ?? []), ...models] };
+}
+
+/**
+ * Transitions to one of today's admin pages, or to its page under a feature
+ * tab while the new admin navigation is on (see `adminPageRoute`).
+ *
+ * @param {object} router - The router service.
+ * @param {object} siteSettings - The site settings service.
+ * @param {string} routeName - Today's route name.
+ * @param {...*} models - Today's route models.
+ */
+export function transitionToAdminPage(
+  router,
+  siteSettings,
+  routeName,
+  ...models
+) {
+  const { route, models: targetModels } = adminPageRoute(
+    routeName,
+    models,
+    siteSettings
+  );
+  return router.transitionTo(route, ...targetModels);
+}

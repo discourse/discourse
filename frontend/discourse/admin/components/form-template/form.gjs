@@ -8,6 +8,7 @@ import FormTemplate from "discourse/admin/models/form-template";
 import CodeEditor from "discourse/components/code-editor";
 import Form from "discourse/components/form";
 import FormTemplateFormPreview from "discourse/components/modal/form-template-form-preview";
+import { transitionToAdminPage } from "discourse/lib/admin-detail-routes";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import DTextField from "discourse/ui-kit/d-text-field";
@@ -20,6 +21,7 @@ export default class FormTemplateForm extends Component {
   @service dialog;
   @service languageNameLookup;
   @service modal;
+  @service siteSettings;
   @service toasts;
 
   @tracked formSubmitted = false;
@@ -193,7 +195,7 @@ export default class FormTemplateForm extends Component {
   @action
   onCancel() {
     this.#leaving = true;
-    this.router.transitionTo("adminCustomizeFormTemplates.index");
+    this.#toList();
   }
 
   @action
@@ -204,7 +206,7 @@ export default class FormTemplateForm extends Component {
         FormTemplate.deleteTemplate(this.args.model.id)
           .then(() => {
             this.#leaving = true;
-            this.router.transitionTo("adminCustomizeFormTemplates.index");
+            this.#toList();
           })
           .catch(popupAjaxError);
       },
@@ -247,6 +249,14 @@ export default class FormTemplateForm extends Component {
       .catch(popupAjaxError);
   }
 
+  #toList() {
+    transitionToAdminPage(
+      this.router,
+      this.siteSettings,
+      "adminCustomizeFormTemplates.index"
+    );
+  }
+
   #save(postData) {
     this.formSubmitted = true;
     FormTemplate.createOrUpdateTemplate(postData)
@@ -261,7 +271,9 @@ export default class FormTemplateForm extends Component {
           set(this.args.model, "name", postData.name);
         } else {
           this.#leaving = true;
-          this.router.transitionTo(
+          transitionToAdminPage(
+            this.router,
+            this.siteSettings,
             "adminCustomizeFormTemplates.edit",
             form_template.id
           );

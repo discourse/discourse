@@ -1,4 +1,4 @@
-import { currentURL, visit } from "@ember/test-helpers";
+import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
@@ -14,6 +14,22 @@ function formTemplates(needs) {
         form_templates: [
           { id: 1, name: "Bug report", template: "", is_editable: true },
         ],
+      })
+    );
+    server.get("/admin/customize/form-templates/1.json", () =>
+      helper.response({
+        form_template: {
+          id: 1,
+          name: "Bug report",
+          template: "- type: input\n  id: summary",
+          is_editable: true,
+        },
+      })
+    );
+    server.get("/permalink-check.json", () =>
+      helper.response({
+        found: false,
+        html: "<div class='page-not-found'>not found</div>",
       })
     );
     server.get("/admin/features/registry.json", () =>
@@ -45,6 +61,30 @@ acceptance(
         .includesText("General", "lists the categories using it");
       assert.dom(".admin-feature-tab").doesNotExist();
     });
+
+    test("a template's pages stay at today's URLs", async function (assert) {
+      await visit("/admin/customize/form-templates");
+      await click(".btn-edit-template");
+
+      assert.strictEqual(currentURL(), "/admin/customize/form-templates/1");
+      assert.dom(".edit-form-template .form-templates__form").exists();
+      assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
+
+      await click(".back-button");
+
+      assert.strictEqual(currentURL(), "/admin/customize/form-templates");
+
+      await click(".form-templates .btn-primary");
+
+      assert.strictEqual(currentURL(), "/admin/customize/form-templates/new");
+    });
+
+    test("the pages under the feature tab are not found", async function (assert) {
+      await visit("/admin/features/community/composer/form-templates/1");
+
+      assert.dom(".page-not-found").exists();
+      assert.dom(".edit-form-template").doesNotExist();
+    });
   }
 );
 
@@ -66,6 +106,71 @@ acceptance(
         .dom(".admin-feature-tab .form-templates__table .admin-list-item")
         .exists({ count: 1 });
       assert.dom(".admin-feature-tab__page").doesNotExist();
+    });
+  }
+);
+
+acceptance(
+  "Admin - Form templates feature, detail pages under the tab",
+  function (needs) {
+    needs.user({ admin: true });
+    needs.settings({ admin_new_navigation: true, enable_form_templates: true });
+    formTemplates(needs);
+
+    test("editing a template opens its page under the tab", async function (assert) {
+      await visit("/admin/features/community/composer/form-templates");
+      await click(".btn-edit-template");
+
+      assert.strictEqual(
+        currentURL(),
+        "/admin/features/community/composer/form-templates/1"
+      );
+      assert.dom(".edit-form-template .form-templates__form").exists();
+      assert.deepEqual(
+        [
+          ...document.querySelectorAll(
+            ".admin-detail-page__breadcrumbs .d-breadcrumbs__item"
+          ),
+        ].map((item) => item.textContent.trim()),
+        ["Admin", "Community", "Composer", "Form templates"],
+        "the feature's trail leads to the tab"
+      );
+
+      await click(".back-button");
+
+      assert.strictEqual(
+        currentURL(),
+        "/admin/features/community/composer/form-templates",
+        "back is the tab"
+      );
+    });
+
+    test("leaving a template's page returns to the tab", async function (assert) {
+      await visit("/admin/features/community/composer/form-templates/1");
+      await click(".form-templates__form .footer-buttons .btn-default");
+
+      assert.strictEqual(
+        currentURL(),
+        "/admin/features/community/composer/form-templates"
+      );
+    });
+
+    test("a new template opens under the tab", async function (assert) {
+      await visit("/admin/features/community/composer/form-templates");
+      await click(".d-page-subheader .btn-primary");
+
+      assert.strictEqual(
+        currentURL(),
+        "/admin/features/community/composer/form-templates/new"
+      );
+      assert.dom(".new-form-template .form-templates__form").exists();
+    });
+
+    test("today's URLs still open today's pages", async function (assert) {
+      await visit("/admin/customize/form-templates/1");
+
+      assert.strictEqual(currentURL(), "/admin/customize/form-templates/1");
+      assert.dom(".edit-form-template .form-templates__form").exists();
     });
   }
 );

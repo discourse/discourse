@@ -496,6 +496,21 @@ export default function () {
         });
       }
     );
+
+    // Detail pages under a feature tab, while the new admin navigation is on
+    // (U1). Today's routes for them stay; see lib/admin-detail-routes.
+    this.route("adminFormTemplateNew", {
+      path: "/features/community/composer/form-templates/new",
+      resetNamespace: true,
+    });
+    this.route("adminFormTemplateEdit", {
+      path: "/features/community/composer/form-templates/:id",
+      resetNamespace: true,
+    });
+    this.route("adminFormTemplateTranslations", {
+      path: "/features/community/composer/form-templates/:id/translations",
+      resetNamespace: true,
+    });
   });
 
   this.route("newCategory", { path: "/new-category" }, function () {

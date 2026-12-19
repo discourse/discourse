@@ -485,6 +485,11 @@
   }
 }
 
+// A detail page under a feature tab leads with the feature's breadcrumbs.
+.admin-detail-page__breadcrumbs {
+  margin-bottom: var(--space-4);
+}
+
 .admin-feature-overview {
   &__error {
     display: flex;

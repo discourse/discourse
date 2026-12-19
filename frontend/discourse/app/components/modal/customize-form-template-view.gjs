@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import Wrapper from "discourse/components/form-template-field/wrapper";
+import { transitionToAdminPage } from "discourse/lib/admin-detail-routes";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
@@ -16,6 +17,7 @@ import { i18n } from "discourse-i18n";
 export default class CustomizeFormTemplateViewModal extends Component {
   @service router;
   @service dialog;
+  @service siteSettings;
 
   @tracked showPreview = false;
 
@@ -34,7 +36,9 @@ export default class CustomizeFormTemplateViewModal extends Component {
 
   @action
   editTemplate() {
-    this.router.transitionTo(
+    transitionToAdminPage(
+      this.router,
+      this.siteSettings,
       "adminCustomizeFormTemplates.edit",
       this.args.model.id
     );

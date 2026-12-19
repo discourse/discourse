@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import CustomizeFormTemplateView from "discourse/components/modal/customize-form-template-view";
+import { transitionToAdminPage } from "discourse/lib/admin-detail-routes";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
@@ -12,6 +13,7 @@ export default class FormTemplateRowItem extends Component {
   @service router;
   @service dialog;
   @service site;
+  @service siteSettings;
 
   get activeCategories() {
     return this.site.categories?.filter((c) =>
@@ -21,7 +23,9 @@ export default class FormTemplateRowItem extends Component {
 
   @action
   editTemplate() {
-    this.router.transitionTo(
+    transitionToAdminPage(
+      this.router,
+      this.siteSettings,
       "adminCustomizeFormTemplates.edit",
       this.args.template.id
     );

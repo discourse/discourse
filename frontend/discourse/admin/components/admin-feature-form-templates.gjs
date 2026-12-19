@@ -10,7 +10,8 @@ import { i18n } from "discourse-i18n";
 
 /**
  * Today's form templates list (/admin/customize/form-templates) in the Form
- * templates feature tab. Creating and editing a template open today's pages.
+ * templates feature tab. Creating and editing a template open their pages
+ * under the tab.
  */
 export default class AdminFeatureFormTemplates extends Component {
   @tracked templates = null;
@@ -42,7 +43,7 @@ export default class AdminFeatureFormTemplates extends Component {
         <actions.Primary
           @icon="plus"
           @label="admin.form_templates.new_template"
-          @route="adminCustomizeFormTemplates.new"
+          @route="adminFormTemplateNew"
         />
       </:actions>
     </DPageSubheader>

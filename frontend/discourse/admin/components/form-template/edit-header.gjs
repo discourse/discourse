@@ -1,16 +1,34 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import BackButton from "discourse/components/back-button";
+import { adminPageRoute } from "discourse/lib/admin-detail-routes";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 
 export default class FormTemplateEditHeader extends Component {
   @service siteSettings;
 
+  get listRoute() {
+    return this.#route("adminCustomizeFormTemplates.index");
+  }
+
+  get editRoute() {
+    return this.#route("adminCustomizeFormTemplates.edit").route;
+  }
+
+  get translationsRoute() {
+    return this.#route("adminCustomizeFormTemplates.translations").route;
+  }
+
+  #route(name) {
+    return adminPageRoute(name, [], this.siteSettings);
+  }
+
   <template>
     <BackButton
       @label="admin.form_templates.back"
-      @route="adminCustomizeFormTemplates.index"
+      @models={{this.listRoute.models}}
+      @route={{this.listRoute.route}}
     />
     {{#if @template.id}}
       <DPageHeader
@@ -27,13 +45,13 @@ export default class FormTemplateEditHeader extends Component {
           <DNavItem
             class="form-templates__tab-template"
             @label="admin.form_templates.tabs.template"
-            @route="adminCustomizeFormTemplates.edit"
+            @route={{this.editRoute}}
             @routeParam={{@template.id}}
           />
           <DNavItem
             class="form-templates__tab-translations"
             @label="admin.form_templates.tabs.translations"
-            @route="adminCustomizeFormTemplates.translations"
+            @route={{this.translationsRoute}}
             @routeParam={{@template.id}}
           />
         </:tabs>
