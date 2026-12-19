@@ -937,6 +937,10 @@ export const ADMIN_IA_SECTIONS = [
         currentHref: "/admin/backups",
         tabs: [
           {
+            id: "overview",
+            href: "/admin/backups",
+          },
+          {
             id: "backups",
             route: "admin.backups",
           },
@@ -984,6 +988,11 @@ export const ADMIN_IA_SECTIONS = [
         icon: "heart-pulse",
         currentHref: "/admin/problem-checks",
         tabs: [
+          {
+            id: "overview",
+            href: "/admin/problem-checks",
+            moderator: true,
+          },
           {
             id: "problems",
             href: "/admin/problem-checks",

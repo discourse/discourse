@@ -14,7 +14,11 @@
 #
 # Moderators see a summary only where they can see the feature (`moderator`).
 module AdminFeatureSummaries
-  CORE = { "mcp-server" => "AdminFeatureSummaries::McpServer" }
+  CORE = {
+    "mcp-server" => "AdminFeatureSummaries::McpServer",
+    "backups" => "AdminFeatureSummaries::Backups",
+    "problem-checks" => "AdminFeatureSummaries::ProblemChecks",
+  }
 
   def self.register(feature, class_name)
     plugin_summaries[feature.to_s] = class_name

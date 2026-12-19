@@ -1283,6 +1283,33 @@ en:
       authorizations: "Authorizations"
       tokens: "Active tokens"
       errors: "Errors in the last 24 hours"
+    backups:
+      status:
+        "off": "Backups are turned off"
+        running: "A backup or restore is running"
+        automatic:
+          one: "Automatic backups every day"
+          other: "Automatic backups every %{count} days"
+        manual: "Manual backups only"
+        storage_error: "Couldn't read the backups: %{message}"
+      location: "Stored in"
+      locations:
+        local: "Local storage"
+        s3: "Amazon S3"
+      storage: "Storage"
+      count: "Backups"
+      used: "Space used"
+      free: "Free space"
+      settings: "Backup settings"
+    problem_checks:
+      status:
+        clear: "All clear"
+        problems:
+          one: "%{count} problem needs attention"
+          other: "%{count} problems need attention"
+      problems: "Problems"
+      high: "High priority"
+      low: "Low priority"
 
   topic_view_stats:
     invalid_date: "Date is in an invalid format, use YYYY-MM-DD"

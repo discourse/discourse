@@ -100,4 +100,60 @@ RSpec.describe Admin::FeatureSummariesController do
       expect(clients_count).to eq(0)
     end
   end
+
+  describe "Backups" do
+    before { sign_in(admin) }
+
+    it "says whether backups run, where they go and lists the latest" do
+      SiteSetting.backup_frequency = 3
+      store = BackupRestore::BackupStore.create
+      store.stubs(:files).returns(
+        [BackupFile.new(filename: "site-2026.tar.gz", size: 2048, last_modified: 1.day.ago)],
+      )
+      store.stubs(:stats).returns(used_bytes: 2048, free_bytes: nil, count: 1)
+      BackupRestore::BackupStore.stubs(:create).returns(store)
+
+      expect(summary("backups")).to include(
+        "status" => {
+          "state" => "on",
+          "label" => I18n.t("admin_feature_summaries.backups.status.automatic", count: 3),
+        },
+        "facts" => [
+          {
+            "label" => I18n.t("admin_feature_summaries.backups.location"),
+            "value" => I18n.t("admin_feature_summaries.backups.locations.local"),
+          },
+        ],
+      )
+      expect(summary("backups").dig("numbers", 0, "items").pluck("formatted")).to eq([nil, "2 KB"])
+      expect(summary("backups").dig("activity", "items", 0, "label")).to eq("site-2026.tar.gz")
+    end
+
+    it "says when backups are off" do
+      SiteSetting.enable_backups = false
+
+      expect(summary("backups").dig("status", "state")).to eq("off")
+    end
+  end
+
+  describe "Problem checks" do
+    it "counts problems by priority, for moderators too" do
+      Fabricate(:admin_notice, identifier: "one", priority: "high")
+      Fabricate(:admin_notice, identifier: "two", priority: "low")
+      Fabricate(:admin_notice, identifier: "three", priority: "low")
+      sign_in(moderator)
+
+      expect(summary("problem-checks")["status"]).to eq(
+        "state" => "error",
+        "label" => I18n.t("admin_feature_summaries.problem_checks.status.problems", count: 3),
+      )
+      expect(summary("problem-checks").dig("numbers", 0, "items").pluck("value")).to eq([1, 2])
+    end
+
+    it "is all clear without problems" do
+      sign_in(admin)
+
+      expect(summary("problem-checks").dig("status", "state")).to eq("on")
+    end
+  end
 end

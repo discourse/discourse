@@ -8579,6 +8579,8 @@ en:
               settings:
                 name: "Settings"
             backups:
+              overview:
+                name: "Overview"
               backups:
                 name: "Backups"
               logs:
@@ -8597,6 +8599,8 @@ en:
               rejected:
                 name: "Rejected"
             problem_checks:
+              overview:
+                name: "Overview"
               problems:
                 name: "Problems"
               checks:

@@ -282,6 +282,11 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   "reports/reports": { component: AdminReports, embedsPage: true },
+  "problem-checks/overview": {
+    component: overview("problem-checks"),
+    embedsPage: true,
+  },
+  "backups/overview": { component: overview("backups"), embedsPage: true },
   "problem-checks/problems": {
     component: AdminFeatureProblems,
     embedsPage: true,
