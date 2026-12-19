@@ -111,8 +111,6 @@ export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRo
   setupController(controller, model, transition) {
     super.setupController(...arguments);
 
-    controller.set("settings", model.feature_settings);
-
     const from = transition.from;
     // Saving refreshes the editor without changing where Back should go.
     if (

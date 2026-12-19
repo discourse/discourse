@@ -36,6 +36,24 @@ RSpec.describe "Admin AI features configuration" do
     )
   end
 
+  it "hops straight from one module editor to another" do
+    visit "/admin/plugins/discourse-ai/ai-features/summarization/edit"
+    expect(page).to have_css("[data-module-name='summarization'] .ai-feature-editor")
+    crumbs = all(".d-breadcrumbs__item").map(&:text)
+
+    %w[embeddings automation_triage summarization].each do |module_name|
+      page.execute_script(<<~JS, module_name)
+        window.Discourse.__container__
+          .lookup("service:router")
+          .transitionTo("adminPlugins.show.discourse-ai-features.edit", arguments[0]);
+      JS
+      expect(page).to have_css(".admin-ai-features-edit[data-module-name='#{module_name}']")
+    end
+
+    expect(page).to have_css("[data-module-name='summarization'] .ai-feature-editor")
+    expect(all(".d-breadcrumbs__item").map(&:text)).to eq(crumbs)
+  end
+
   it "lets admins filter modules, see who can use topic summaries, and open summarization settings" do
     all_modules = DiscourseAi::Configuration::Module.all.select(&:visible?)
     configured_count = all_modules.count(&:enabled?)
