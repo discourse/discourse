@@ -278,3 +278,18 @@ the full baseline. The comparison covers per-spec Ruby ranges and lookup
 indexes. It does not validate global boot metadata, external plugin
 revisions or browser coverage. `reused_seconds` sums recorded group times
 across workers and cannot predict wall-clock savings.
+
+### Comparing replacement and conservative merging
+
+The report keeps two comparisons against the same full recording. `drift`
+uses only newly observed dependencies for each refreshed spec.
+`merged_drift` also retains its previously observed Ruby ranges and file
+reads when their paths are tracked at HEAD and unchanged since the previous
+map. Both sides of a rename are excluded. Lookup names without source paths
+come only from the refresh. A missing spec recording stays missing.
+
+Compare missing and stale counts in both results. A merge can recover
+coverage missed during isolated execution, but it can also preserve
+dependencies the spec no longer has. A new spec has no history to restore.
+Each shadow run starts from a full map so retained edges cannot accumulate
+across runs.

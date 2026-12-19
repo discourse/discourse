@@ -163,7 +163,10 @@ module TestImpact
 
     def specs_covering(paths)
       ids = Set.new
-      paths.each { |path| @files.dig(path, "ranges")&.each { |_, _, callers| ids.merge(callers) } }
+      paths.each do |path|
+        ids.merge(@indexes["reads"][path] || [])
+        @files.dig(path, "ranges")&.each { |_, _, callers| ids.merge(callers) }
+      end
       ids.map { |id| @specs.fetch(id) }
     end
 

@@ -77,6 +77,55 @@ RSpec.describe TestImpact::Incremental do
     expect(result[:drift]).to eq(two => { missing: counts, stale: counts })
   end
 
+  it "recovers missing ranges and reads without dropping newly observed dependencies" do
+    previous =
+      recording(one => {}, two => { files: { source => [[20, 25]] }, reads: ["data.json"] })
+    trial = described_class.new(previous, [one, two])
+    fresh = recording(two => { files: { source => [[30, 35]] } })
+    full =
+      recording(
+        one => {
+        },
+        two => {
+          files: {
+            source => [[20, 25], [30, 35]],
+          },
+          reads: ["data.json"],
+        },
+      )
+    change = TestImpact::Diff::Change.new(old_path: two, new_path: two, hunks: [[1, 1]])
+    refresh = trial.plan([change], source: ->(_) {})
+    result = trial.compare(refresh, full, refreshed: fresh, tracked: [source, "data.json"])
+
+    expect(result[:drift][two][:missing]).to eq("files" => 1, "reads" => 1)
+    expect(result[:merged_drift]).to be_empty
+  end
+
+  it "reports excess retained ranges without carrying over previous lookup names" do
+    full = recording(one => {}, two => {}, new_spec => {})
+    result = trial.compare(plan(two), full, tracked: [source])
+
+    expect(result[:drift]).to be_empty
+    expect(result[:merged_drift][two][:stale]).to eq("files" => 1)
+  end
+
+  it "excludes changed, deleted, renamed and untracked dependencies from the merge" do
+    files = [source, "deleted.rb", "old.rb", "new.rb", "external.rb"]
+    previous =
+      recording(one => {}, two => { files: files.to_h { |path| [path, [[20, 25]]] }, reads: files })
+    trial = described_class.new(previous, [one, two])
+    changes =
+      [[source, source], ["deleted.rb", nil], %w[old.rb new.rb]].map do |old_path, new_path|
+        TestImpact::Diff::Change.new(old_path:, new_path:, hunks: [])
+      end
+    refresh = trial.plan(changes, source: ->(_) {})
+    full = recording(one => {}, two => {})
+    result = trial.compare(refresh, full, tracked: [source, "new.rb"])
+
+    expect(refresh[:refresh]).to eq([two])
+    expect(result[:merged_drift]).to be_empty
+  end
+
   it "reports absent full recordings separately from files missing in the candidate" do
     result = trial.compare(plan, recording(one => {}))
     expect(result).to include(extra: [two], unrecorded: [two, new_spec], missing: [])
@@ -94,5 +143,6 @@ RSpec.describe TestImpact::Incremental do
     result = trial.compare(plan(two), full, refreshed: subset)
     expect(result).to include(comparison: "independent", missing: [new_spec])
     expect(result[:drift]).to eq(two => { missing: {}, stale: { "tables" => 1 } })
+    expect(result[:merged_drift]).to eq(result[:drift])
   end
 end
