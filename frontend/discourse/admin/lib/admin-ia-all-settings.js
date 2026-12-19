@@ -62,8 +62,8 @@ export function tabFilter(key) {
         item.tabs.flatMap((t) => Object.values(tabSettings(item, t)).flat())
       );
       const url = `/admin/features/${section.id}/${item.id}`;
-      // "Back" returns to the Advanced tab that links here.
-      const tab = item.tabs.find((t) => t.advanced) ?? item.tabs[0];
+      // "Back" returns to the feature's first tab.
+      const tab = item.tabs[0];
       return { name, names, section, item, tab, url };
     }
     const tab = item?.tabs?.find((t) => t.id === tabId);

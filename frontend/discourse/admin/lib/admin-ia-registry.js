@@ -236,13 +236,6 @@ export function tabSettings(item, tab) {
   return nonEmptyLevels({ common, legacy });
 }
 
-// Every setting of a feature, all levels: the count All settings shows for it.
-export function featureSettingsCount(item) {
-  return (item?.tabs ?? []).flatMap((tab) =>
-    Object.values(ownTabSettings(item, tab)).flat()
-  ).length;
-}
-
 const nonEmptyLevels = (levels) =>
   Object.fromEntries(
     Object.entries(levels).filter(([, names]) => names?.length)

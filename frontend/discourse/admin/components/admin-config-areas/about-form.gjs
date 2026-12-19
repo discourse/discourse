@@ -375,7 +375,6 @@ export default class AdminConfigAreasAboutForm extends Component {
             >
               <AdminConfigAreaCard
                 class="admin-config-area-about__general-settings-section"
-                @collapsable={{true}}
                 @heading="admin.config_areas.about.general_settings"
               >
                 <:content>
@@ -388,7 +387,6 @@ export default class AdminConfigAreasAboutForm extends Component {
               {{#if this.isDefaultLocale}}
                 <AdminConfigAreaCard
                   class="admin-config-area-about__contact-information-section"
-                  @collapsable={{true}}
                   @heading="admin.config_areas.about.contact_information"
                 >
                   <:content>
@@ -397,7 +395,6 @@ export default class AdminConfigAreasAboutForm extends Component {
                 </AdminConfigAreaCard>
                 <AdminConfigAreaCard
                   class="admin-config-area-about__your-organization-section"
-                  @collapsable={{true}}
                   @description="admin.config_areas.about.your_organization_description"
                   @heading="admin.config_areas.about.your_organization"
                 >
@@ -407,7 +404,6 @@ export default class AdminConfigAreasAboutForm extends Component {
                 </AdminConfigAreaCard>
                 <AdminConfigAreaCard
                   class="admin-config-area-about__extra-groups-section"
-                  @collapsable={{true}}
                   @description="admin.config_areas.about.extra_groups.description"
                   @heading="admin.config_areas.about.extra_groups.heading"
                 >

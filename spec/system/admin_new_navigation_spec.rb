@@ -41,7 +41,7 @@ describe "Admin new navigation" do
     expect(page).to have_css(".row.setting[data-setting='svg_icon_subset']")
     expect(page).to have_no_css("[data-setting='global_notice']")
 
-    find(".admin-feature-tab__advanced").click
+    visit "/admin/all-settings?tab=about-your-site"
 
     expect(page).to have_css(".admin-all-settings__tab", text: "About your site")
     expect(page).to have_css(
@@ -51,7 +51,7 @@ describe "Admin new navigation" do
     expect(page).to have_css("#{section_link("site")}.active")
 
     find(".admin-all-settings__back").click
-    expect(page).to have_current_path("/admin/features/site/about-your-site/advanced")
+    expect(page).to have_current_path("/admin/features/site/about-your-site/general")
   end
 
   it "opens a feature with runtime state on its Overview" do

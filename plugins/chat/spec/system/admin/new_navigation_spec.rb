@@ -14,7 +14,7 @@ describe "Chat in the new admin navigation" do
     expect(page).to have_css("[data-setting='chat_enabled']")
     expect(page).to have_no_css("[data-setting='chat_preferred_index']")
 
-    find(".admin-feature-tab__advanced").click
+    visit "/admin/all-settings?tab=chat"
     expect(page).to have_css("[data-setting='chat_preferred_index']")
   end
 end

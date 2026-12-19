@@ -233,8 +233,6 @@ export default class AdminLogoForm extends Component {
 
         <AdminConfigAreaCardSection
           class="admin-logo-form__mobile-section"
-          @collapsable={{true}}
-          @collapsed={{true}}
           @heading={{i18n "admin.config.logo.form.mobile"}}
         >
 
@@ -341,8 +339,6 @@ export default class AdminLogoForm extends Component {
         </AdminConfigAreaCardSection>
         <AdminConfigAreaCardSection
           class="admin-logo-form__email-section"
-          @collapsable={{true}}
-          @collapsed={{true}}
           @heading={{i18n "admin.config.logo.form.email"}}
         >
           <:content>
@@ -366,8 +362,6 @@ export default class AdminLogoForm extends Component {
         </AdminConfigAreaCardSection>
         <AdminConfigAreaCardSection
           class="admin-logo-form__social-media-section"
-          @collapsable={{true}}
-          @collapsed={{true}}
           @heading={{i18n "admin.config.logo.form.social_media"}}
         >
           <:content>

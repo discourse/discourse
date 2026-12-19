@@ -81,7 +81,6 @@ describe "Admin Logo Page" do
 
     it "can upload images and dark versions" do
       logo_page.visit
-      logo_page.form.expand_mobile_section
 
       expect(logo_page.form).to have_no_form_field(:mobile_logo_dark)
       logo_page.form.toggle_dark_mode(:mobile_logo_dark_required)
@@ -97,7 +96,6 @@ describe "Admin Logo Page" do
       expect(logo_page.form).to have_saved_successfully
 
       logo_page.visit
-      logo_page.form.expand_mobile_section
 
       expect(logo_page.form).to have_form_field(:mobile_logo_dark)
 
@@ -110,7 +108,6 @@ describe "Admin Logo Page" do
       mobile_section_logos.each { |image_type| SiteSetting.send("#{image_type}=", image_upload) }
 
       logo_page.visit
-      logo_page.form.expand_mobile_section
 
       mobile_section_logos.each do |image_type|
         expect(logo_page.form.image_uploader(image_type)).to have_uploaded_image
@@ -130,7 +127,6 @@ describe "Admin Logo Page" do
 
     it "can upload images" do
       logo_page.visit
-      logo_page.form.expand_email_section
 
       email_section_logos.each { |image_type| logo_page.form.upload_image(image_type, image_file) }
 
@@ -142,7 +138,6 @@ describe "Admin Logo Page" do
       expect(logo_page.form).to have_saved_successfully
 
       logo_page.visit
-      logo_page.form.expand_email_section
 
       email_section_logos.each do |image_type|
         expect(logo_page.form.image_uploader(image_type)).to have_uploaded_image
@@ -153,7 +148,6 @@ describe "Admin Logo Page" do
       email_section_logos.each { |image_type| SiteSetting.send("#{image_type}=", image_upload) }
 
       logo_page.visit
-      logo_page.form.expand_email_section
 
       email_section_logos.each do |image_type|
         expect(logo_page.form.image_uploader(image_type)).to have_uploaded_image
@@ -173,7 +167,6 @@ describe "Admin Logo Page" do
 
     it "can upload images" do
       logo_page.visit
-      logo_page.form.expand_social_media_section
 
       social_media_section_logos.each do |image_type|
         logo_page.form.upload_image(image_type, image_file)
@@ -187,7 +180,6 @@ describe "Admin Logo Page" do
       expect(logo_page.form).to have_saved_successfully
 
       logo_page.visit
-      logo_page.form.expand_social_media_section
 
       social_media_section_logos.each do |image_type|
         expect(logo_page.form.image_uploader(image_type)).to have_uploaded_image
@@ -200,7 +192,6 @@ describe "Admin Logo Page" do
       end
 
       logo_page.visit
-      logo_page.form.expand_social_media_section
 
       social_media_section_logos.each do |image_type|
         expect(logo_page.form.image_uploader(image_type)).to have_uploaded_image

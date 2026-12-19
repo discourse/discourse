@@ -8054,9 +8054,6 @@ en:
           coming_soon: "Coming soon"
           coming_soon_body: "This page is planned for the new admin but isn't built yet."
           not_allowed: "You don't have access to this page."
-          advanced:
-            one: "See its %{count} setting in All settings"
-            other: "See all %{count} settings in All settings"
           legacy_hidden:
             one: "%{count} legacy setting is hidden. Search All settings to find it."
             other: "%{count} legacy settings are hidden. Search All settings to find them."
@@ -8525,7 +8522,6 @@ en:
                 name: "Site admin"
               advanced:
                 name: "Advanced"
-                description: "Less common settings that the other tabs don't show."
             domain:
               domain:
                 name: "Domain"

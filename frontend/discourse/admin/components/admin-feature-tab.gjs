@@ -3,9 +3,7 @@ import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
-import { featureSettingsCount } from "discourse/admin/lib/admin-ia-registry";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
-import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import { i18n } from "discourse-i18n";
@@ -13,9 +11,9 @@ import { i18n } from "discourse-i18n";
 // Spike: one tab of a feature page is a form: a purpose-built one, the tab's
 // common settings as a simple form (grouped cards, one Save) where the tab
 // defines its groups, or else as FormKit rows. An Advanced tab lists the
-// feature's other settings as a dense list. "All settings" links to the bare
-// settings UI (All settings, filtered to this tab, or to the feature from its
-// Advanced tab). Legacy settings are only counted.
+// feature's other settings as a dense list. Tabs don't link to All settings
+// (it's in the sidebar and the command center). Legacy settings are only
+// counted.
 // Functionality that isn't a setting (lists, editors, logs) is today's page,
 // embedded above the settings, or a button that opens it.
 
@@ -24,8 +22,8 @@ export default class AdminFeatureTab extends Component {
     return adminIaForm(this.args.item, this.args.tab);
   }
 
-  get key() {
-    return `${this.args.item?.id}/${this.args.tab.id}`;
+  get toggleSetting() {
+    return toggleSettingFor(this.args.item?.id, this.args.tab.id);
   }
 
   // The feature's header already shows its description.
@@ -48,43 +46,14 @@ export default class AdminFeatureTab extends Component {
     if (this.form?.ownsSettings) {
       return [];
     }
-    const toggles = [
-      toggleSettingFor(this.args.item?.id),
-      toggleSettingFor(this.args.item?.id, this.args.tab.id),
-    ];
+    const toggles = [toggleSettingFor(this.args.item?.id), this.toggleSetting];
     return (this.args.settings.common ?? []).filter(
       (name) => !toggles.includes(name)
     );
   }
 
-  get featureHasAdvancedTab() {
-    return this.args.item?.tabs?.some((tab) => tab.advanced);
-  }
-
-  get settingsCount() {
-    if (this.args.tab.advanced) {
-      return featureSettingsCount(this.args.item);
-    }
-    const { common, advanced, form } = this.args.settings;
-    return [common, advanced, form].flat().filter(Boolean).length;
-  }
-
-  // Worth leaving the tab for only when it shows part of its settings. In a
-  // feature with an Advanced tab, that tab is the way out.
-  get showAdvanced() {
-    if (this.featureHasAdvancedTab) {
-      return this.args.tab.advanced;
-    }
-    return this.settingsCount > this.common.length || this.legacyCount > 0;
-  }
-
   get legacyCount() {
     return this.args.settings.legacy?.length ?? 0;
-  }
-
-  get advancedHref() {
-    const key = this.args.tab.advanced ? this.args.item.id : this.key;
-    return getURL(`/admin/all-settings?tab=${encodeURIComponent(key)}`);
   }
 
   get hasPage() {
@@ -96,27 +65,17 @@ export default class AdminFeatureTab extends Component {
 
   <template>
     <div class="admin-feature-tab" data-tab-id={{@tab.id}}>
-      <div class="admin-feature-tab__bar">
-        <AdminFeatureToggle
-          @name={{@tab.name}}
-          @setting={{toggleSettingFor @item.id @tab.id}}
-        />
-        {{#if this.showAdvanced}}
-          <DButton
-            class="btn-flat btn-small admin-feature-tab__advanced"
-            @href={{this.advancedHref}}
-            @icon="sliders"
-            @translatedLabel={{i18n
-              "admin.new_navigation.tab.advanced"
-              count=this.settingsCount
-            }}
+      {{#if this.toggleSetting}}
+        <div class="admin-feature-tab__bar">
+          <AdminFeatureToggle
+            @name={{@tab.name}}
+            @setting={{this.toggleSetting}}
           />
-        {{/if}}
-      </div>
+        </div>
+      {{/if}}
       {{#if this.description}}
         <p class="admin-feature-tab__description">{{this.description}}</p>
       {{/if}}
-
       {{#if @tab.stub}}
         <DEmptyState
           @body={{i18n "admin.new_navigation.tab.coming_soon_body"}}

@@ -31,7 +31,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     );
   });
 
-  test("shows common settings and links to the rest in All settings", async function (assert) {
+  test("shows common settings, without a link to All settings", async function (assert) {
     const item = { id: "trust-levels" };
     const tab = { id: "settings", name: "Settings", hasSettings: true };
     const settings = {
@@ -49,10 +49,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
 
     assert.dom("[data-setting='logo']").exists();
     assert.dom("[data-setting='logo_small']").doesNotExist();
-    assert
-      .dom(".admin-feature-tab__advanced")
-      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 3 }))
-      .hasAttribute("href", "/admin/all-settings?tab=trust-levels%2Fsettings");
+    assert.dom("a[href*='/admin/all-settings']").doesNotExist();
     assert
       .dom(".admin-feature-tab__legacy")
       .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
@@ -191,7 +188,6 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
 
     assert.dom("[data-setting='logo_11']").exists();
     assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
-    assert.dom(".admin-feature-tab__advanced").doesNotExist();
   });
 
   test("renders nothing extra for a tab without settings", async function (assert) {
@@ -202,7 +198,6 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     );
 
     assert.dom(".admin-feature-tab__page").doesNotExist();
-    assert.dom(".admin-feature-tab__advanced").doesNotExist();
     assert.dom(".admin-feature-tab__legacy").doesNotExist();
   });
 
@@ -249,9 +244,6 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom("[data-setting='apple_client_id']").exists();
     assert.dom("[data-setting='enable_apple_login']").doesNotExist();
     assert.dom(".admin-feature-tab__page").doesNotExist();
-    assert
-      .dom(".admin-feature-tab__advanced")
-      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 2 }));
   });
 
   test("an Advanced tab lists the feature's other settings as a dense list", async function (assert) {
@@ -277,28 +269,10 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".row.setting[data-setting='svg_icon_subset']").exists();
     assert.dom(".row.setting .setting-label").exists("classic rows");
     assert.dom(".admin-settings-form").doesNotExist();
-    assert
-      .dom(".admin-feature-tab__advanced")
-      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 5 }))
-      .hasAttribute("href", "/admin/all-settings?tab=about-your-site");
+    assert.dom(".admin-feature-tab__description").doesNotExist();
     assert
       .dom(".admin-feature-tab__legacy")
       .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
-  });
-
-  test("the other tabs of a feature with an Advanced tab don't link to All settings", async function (assert) {
-    const item = findAdminIaItem("site", "about-your-site");
-    const tab = item.tabs.find((t) => t.id === "legal");
-    const settings = { common: ["tos_url"] };
-
-    await render(
-      <template>
-        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
-      </template>
-    );
-
-    assert.dom(".admin-settings-form [data-name='tos_url']").exists();
-    assert.dom(".admin-feature-tab__advanced").doesNotExist();
   });
 
   test("embeds today's page above the common settings", async function (assert) {

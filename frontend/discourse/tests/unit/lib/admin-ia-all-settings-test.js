@@ -132,7 +132,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     const feature = tabFilter("branding");
     assert.strictEqual(feature.name, "Appearance › Branding");
     assert.strictEqual(feature.tab.id, "logo", "back to its first tab");
-    assert.strictEqual(tabFilter("about-your-site").tab.id, "advanced");
+    assert.strictEqual(tabFilter("about-your-site").tab.id, "general");
     assert.deepEqual([...feature.names], ["logo_small", "logo", "digest_logo"]);
   });
 });
