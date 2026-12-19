@@ -37,6 +37,19 @@ RSpec.describe ReviewablesController do
     end
   end
 
+  context "when moderator" do
+    before { sign_in(Fabricate(:moderator)) }
+
+    # parity: review.settings.access.moderator
+    it "does not allow viewing or updating settings" do
+      get "/review/settings.json"
+      expect(response.code).to eq("403")
+
+      put "/review/settings.json", params: { reviewable_priorities: { 8 => 10 } }
+      expect(response.code).to eq("403")
+    end
+  end
+
   context "when logged in" do
     fab!(:admin)
 
