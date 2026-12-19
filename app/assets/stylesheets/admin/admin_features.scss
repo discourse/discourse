@@ -407,6 +407,11 @@
     white-space: nowrap;
   }
 
+  &__change-value {
+    color: var(--success);
+    text-decoration: none;
+  }
+
   &__list-meta,
   &__list-empty {
     font-size: var(--font-down-1);

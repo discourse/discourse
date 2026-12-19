@@ -50,7 +50,7 @@ module("Integration | Component | AdminHome", function (hooks) {
 
   hooks.afterEach(() => resetAdminFeatures());
 
-  test("shows search, Recent, Explore, Updates and Support in order", async function (assert) {
+  test("shows search, Recent, Explore, Recent changes, Updates and Support in order", async function (assert) {
     this.owner.lookup("service:admin-features-history").visits = [
       visit("/admin/features/appearance", 1),
     ];
@@ -63,6 +63,7 @@ module("Integration | Component | AdminHome", function (hooks) {
       ".admin-home__search",
       "[data-group='recent']",
       "[data-group='explore']",
+      ".admin-home__recent-changes",
       ".admin-home__updates",
       ".admin-home__support",
     ];
@@ -72,7 +73,7 @@ module("Integration | Component | AdminHome", function (hooks) {
       rendered.map((el) =>
         blocks.findIndex((selector) => el.matches(selector))
       ),
-      [0, 1, 2, 3, 4]
+      [0, 1, 2, 3, 4, 5]
     );
   });
 
@@ -196,6 +197,86 @@ module("Integration | Component | AdminHome", function (hooks) {
     assert
       .dom(".admin-home__updates .admin-home__view-all")
       .hasAttribute("href", `/admin/features/${sectionOf("updates")}/updates`);
+  });
+
+  test("lists the latest setting changes by name and place, linking to all of them", async function (assert) {
+    addAdminFeature({
+      section: "appearance",
+      item: { id: "shiny", name: "Shiny" },
+      tabs: [
+        { id: "looks", name: "Looks", settings: ["shiny_title"] },
+        { id: "other", name: "Other", settings: ["logo"] },
+      ],
+    });
+    pretender.get("/admin/logs/staff_action_logs.json", ({ queryParams }) => {
+      assert.step(`${queryParams.action_name} ${queryParams.limit}`);
+      return response({
+        staff_action_logs: [
+          {
+            id: 7,
+            subject: "shiny_title",
+            new_value: "New title",
+            acting_user: { username: "sam" },
+            created_at: "2026-12-16T10:00:00Z",
+          },
+        ],
+      });
+    });
+    pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
+      assert.step(
+        `names ${[queryParams["filter_names[]"] ?? queryParams.filter_names].flat()}`
+      );
+      return response({
+        site_settings: [
+          { setting: "shiny_title", humanized_name: "Site title" },
+        ],
+      });
+    });
+
+    await render(<template><AdminHome /></template>);
+
+    assert.verifySteps(["change_site_setting 5", "names shiny_title"]);
+    assert
+      .dom(
+        ".admin-home__recent-changes [data-change-id='7'] .admin-home__list-title"
+      )
+      .hasText("Site title New title")
+      .hasAttribute("title", "shiny_title", "keeps the key at hand");
+    assert
+      .dom(
+        ".admin-home__recent-changes [data-change-id='7'] .admin-home__list-meta"
+      )
+      .includesText("Shiny › Looks · sam");
+    assert
+      .dom(".admin-home__recent-changes .admin-home__view-all")
+      .hasAttribute("href", "/admin/recent-changes");
+  });
+
+  test("Recent changes is empty when the log can't load", async function (assert) {
+    pretender.get("/admin/logs/staff_action_logs.json", () =>
+      response(500, {})
+    );
+
+    await render(<template><AdminHome /></template>);
+
+    assert
+      .dom(".admin-home__recent-changes .admin-home__list-empty")
+      .hasText(i18n("admin.new_navigation.home.recent_changes_empty"));
+    assert.dom(".admin-home__updates").exists();
+  });
+
+  test("moderators get no setting changes, which they can't see", async function (assert) {
+    asModerator(this.owner);
+    pretender.get("/admin/logs/staff_action_logs.json", () => {
+      assert.step("staff action logs");
+      return response({ staff_action_logs: [] });
+    });
+
+    await render(<template><AdminHome /></template>);
+
+    assert.dom(".admin-home__recent-changes").doesNotExist();
+    assert.dom(".admin-home__updates").exists();
+    assert.verifySteps([]);
   });
 
   test("lists the newest updates, linking to Updates", async function (assert) {

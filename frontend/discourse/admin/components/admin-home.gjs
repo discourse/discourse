@@ -7,6 +7,7 @@ import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import { historyPages } from "discourse/admin/components/admin-history";
 import { explorePages } from "discourse/admin/lib/admin-ia-explore";
 import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { loadSettingChanges } from "discourse/admin/lib/admin-setting-changes";
 import { versionStatus } from "discourse/admin/lib/version-status";
 import VersionCheck from "discourse/admin/models/version-check";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -21,6 +22,7 @@ import { i18n } from "discourse-i18n";
 
 const COMMUNITY_SUPPORT_URL = "https://meta.discourse.org";
 const UPDATES_LIMIT = 5;
+const CHANGES_LIMIT = 5;
 const RECENT_LIMIT = 6;
 const EXPLORE_LIMIT = 4;
 
@@ -64,11 +66,13 @@ export default class AdminHome extends Component {
   @service currentUser;
   @service modal;
 
+  @tracked changes = [];
   @tracked newFeatures = [];
   @tracked suggestions = [];
   @tracked versionCheck = null;
 
   historyUrl = getURL("/admin/history");
+  recentChangesUrl = getURL("/admin/recent-changes");
   updatesUrl = featureUrl(this.currentUser, "updates");
   // Hosting can give Support tabs; otherwise point at community support.
   supportUrl = featureUrl(this.currentUser, "support");
@@ -77,8 +81,16 @@ export default class AdminHome extends Component {
     super(...arguments);
     this.adminFeaturesHistory.load();
     this.#loadSuggestions();
+    if (this.showsChanges) {
+      this.#loadChanges();
+    }
     this.#loadNewFeatures();
     this.#loadVersion();
+  }
+
+  // Only admins see setting changes in the staff action log.
+  get showsChanges() {
+    return this.currentUser.admin;
   }
 
   get recent() {
@@ -135,6 +147,14 @@ export default class AdminHome extends Component {
     }
   }
 
+  async #loadChanges() {
+    try {
+      this.changes = await loadSettingChanges({ limit: CHANGES_LIMIT });
+    } catch {
+      // Recent changes says there's nothing to show; the page still works.
+    }
+  }
+
   async #loadNewFeatures() {
     try {
       const result = await ajax("/admin/whats-new.json");
@@ -188,6 +208,52 @@ export default class AdminHome extends Component {
       {{/if}}
 
       <div class="admin-home__widgets">
+        {{#if this.showsChanges}}
+          <AdminConfigAreaCard
+            class="admin-home__recent-changes"
+            @heading="admin.new_navigation.home.recent_changes"
+          >
+            <:headerAction>
+              <a
+                class="admin-home__view-all"
+                href={{this.recentChangesUrl}}
+              >{{i18n "admin.new_navigation.home.view_all"}}</a>
+            </:headerAction>
+            <:content>
+              <ul class="admin-home__list">
+                {{#each this.changes as |change|}}
+                  <li
+                    class="admin-home__list-item"
+                    data-change-id={{change.id}}
+                  >
+                    <span
+                      class="admin-home__list-title"
+                      title={{change.subject}}
+                    >
+                      {{change.settingName}}
+                      <ins
+                        class="admin-home__change-value"
+                      >{{change.new_value}}</ins>
+                    </span>
+                    <span class="admin-home__list-meta">
+                      {{#if change.settingPlace}}
+                        {{change.settingPlace}}
+                        ·
+                      {{/if}}
+                      {{change.acting_user.username}}
+                      {{dFormatDate change.created_at leaveAgo="true"}}
+                    </span>
+                  </li>
+                {{else}}
+                  <li class="admin-home__list-empty">{{i18n
+                      "admin.new_navigation.home.recent_changes_empty"
+                    }}</li>
+                {{/each}}
+              </ul>
+            </:content>
+          </AdminConfigAreaCard>
+        {{/if}}
+
         <AdminConfigAreaCard
           class="admin-home__updates"
           @heading="admin.new_navigation.home.updates"
