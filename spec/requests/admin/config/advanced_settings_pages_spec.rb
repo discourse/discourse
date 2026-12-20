@@ -31,7 +31,7 @@ RSpec.describe "Admin advanced settings pages" do
   it "redirects staff from the developer settings page but lists its settings to admins only" do
     expect_admin_settings_page(
       "/admin/config/developer",
-      "/admin/features/developers/developer/settings",
+      "/admin/features/developers/debug",
       categories: "developer",
     )
   end
