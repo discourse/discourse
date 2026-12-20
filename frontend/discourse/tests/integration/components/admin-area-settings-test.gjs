@@ -122,7 +122,7 @@ module("Integration | Component | AdminAreaSettings", function (hooks) {
 
       assert.deepEqual(
         findAll(
-          ".admin-filtered-site-settings > .form-kit__section-header, .admin-filtered-site-settings > [data-setting]"
+          ".admin-filtered-site-settings > [data-subheading], .admin-filtered-site-settings > [data-setting]"
         ).map(
           (element) => element.dataset.setting ?? element.textContent.trim()
         ),
@@ -140,7 +140,7 @@ module("Integration | Component | AdminAreaSettings", function (hooks) {
 
       await fillIn("#setting-filter", "ungrouped");
       assert
-        .dom(".form-kit__section-title")
+        .dom("[data-subheading]")
         .doesNotExist("section headings are hidden while filtering");
     } finally {
       sections.restore();
@@ -162,7 +162,7 @@ module("Integration | Component | AdminAreaSettings", function (hooks) {
       .dom(".admin-filtered-site-settings > [data-setting]")
       .exists({ count: 2 }, "both settings render");
     assert
-      .dom(".form-kit__section-title")
+      .dom("[data-subheading]")
       .doesNotExist("the list has no section heading");
   });
 

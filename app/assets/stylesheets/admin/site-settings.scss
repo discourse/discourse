@@ -11,6 +11,14 @@
   padding-bottom: 1em;
 }
 
+.admin-site-settings-list__subheading {
+  margin: var(--space-4) 0 var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--content-border-color);
+  color: var(--primary-high);
+  font-size: var(--font-0);
+}
+
 .admin-theme-site-settings-row {
   &__setting {
     .setting-label {

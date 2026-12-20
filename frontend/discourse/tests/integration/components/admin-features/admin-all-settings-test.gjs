@@ -19,8 +19,8 @@ const setting = (name, value = "", def = "") => ({
 const group = (key) => `[data-group='${key}']`;
 const toggle = (key) => `${group(key)} .admin-all-settings__group-toggle`;
 const subheadings = () =>
-  [...document.querySelectorAll(".admin-all-settings__subheading")].map((h) =>
-    h.textContent.trim()
+  [...document.querySelectorAll(".admin-site-settings-list__subheading")].map(
+    (h) => h.textContent.trim()
   );
 
 module("Integration | Component | AdminAllSettings", function (hooks) {

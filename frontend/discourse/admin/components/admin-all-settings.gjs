@@ -5,7 +5,7 @@ import { cancel } from "@ember/runloop";
 import { service } from "@ember/service";
 import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-site-settings-changes-banner";
 import AdminSiteSettingsFilterControls from "discourse/admin/components/admin-site-settings-filter-controls";
-import SiteSettingComponent from "discourse/admin/components/site-setting";
+import AdminSiteSettingsList from "discourse/admin/components/admin-site-settings-list";
 import {
   groupAllSettings,
   settingHomes,
@@ -227,17 +227,7 @@ export default class AdminAllSettings extends Component {
                 </span>
               </button>
               {{#if group.open}}
-                {{#each group.subheadings key="key" as |subheading|}}
-                  {{#if subheading.name}}
-                    <h3
-                      class="admin-all-settings__subheading"
-                      data-subheading={{subheading.key}}
-                    >{{subheading.name}}</h3>
-                  {{/if}}
-                  {{#each subheading.siteSettings as |setting|}}
-                    <SiteSettingComponent @setting={{setting}} />
-                  {{/each}}
-                {{/each}}
+                <AdminSiteSettingsList @groups={{group.subheadings}} />
               {{/if}}
             </div>
           {{else}}

@@ -5,7 +5,7 @@ import { cancel } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import AdminSiteSettingsFilterControls from "discourse/admin/components/admin-site-settings-filter-controls";
-import SiteSetting from "discourse/admin/components/site-setting";
+import AdminSiteSettingsList from "discourse/admin/components/admin-site-settings-list";
 import SiteSettingFilter from "discourse/admin/lib/site-setting-filter";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import discourseDebounce from "discourse/lib/debounce";
@@ -30,8 +30,11 @@ export default class AdminFilteredSiteSettings extends Component {
   get visibleGroups() {
     return (this.matchedGroups ?? [])
       .map((group) => ({
-        ...group,
-        titled: group.nameKey !== "all_results" && !this.isFiltering,
+        key: group.nameKey,
+        name:
+          group.nameKey !== "all_results" && !this.isFiltering
+            ? group.name
+            : null,
         siteSettings: group.siteSettings.filter((setting) =>
           this.adminSiteSettingStore.isVisible(setting, this.activeFilter)
         ),
@@ -89,19 +92,10 @@ export default class AdminFilteredSiteSettings extends Component {
       <DConditionalLoadingSpinner @condition={{this.loading}}>
         <section class="admin-filtered-site-settings form-horizontal settings">
           {{yield}}
-          {{#each this.visibleGroups key="nameKey" as |group|}}
-            {{#if group.titled}}
-              <div class="form-kit__section-header">
-                <h2 class="form-kit__section-title">
-                  {{group.name}}
-                </h2>
-              </div>
-            {{/if}}
-
-            {{#each group.siteSettings as |setting|}}
-              <SiteSetting @formKitRows={{@formKitRows}} @setting={{setting}} />
-            {{/each}}
-          {{/each}}
+          <AdminSiteSettingsList
+            @formKitRows={{@formKitRows}}
+            @groups={{this.visibleGroups}}
+          />
 
           {{#if this.noResults}}
             {{i18n "admin.site_settings.no_results"}}
