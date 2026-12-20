@@ -14,12 +14,9 @@ import SettingValidationMessage from "discourse/admin/components/setting-validat
 import SiteSettingRow from "discourse/admin/components/site-setting";
 import SiteSettingNotices from "discourse/admin/components/site-settings/notices";
 import SiteSettingJobStatus from "discourse/admin/components/site-settings/setting-job-status";
-import SiteSetting, {
-  isSettingValueTrue,
-} from "discourse/admin/models/site-setting";
+import { isSettingValueTrue } from "discourse/admin/models/site-setting";
 import Form from "discourse/components/form";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
-import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -193,16 +190,14 @@ export default class AdminSettingsForm extends Component {
   }
 
   async load() {
-    const request = (this.#loading = ajax("/admin/config/site_settings.json", {
-      data: { filter_names: this.loadedNames },
+    const request = (this.#loading = this.adminSiteSettingStore.load({
+      filter_names: this.loadedNames,
     }));
     try {
-      const result = await request;
+      const settings = await request;
       if (request !== this.#loading) {
         return;
       }
-      const settings = result.site_settings.map((s) => SiteSetting.create(s));
-      this.adminSiteSettingStore.register(settings);
       this.settings = settings;
     } catch (error) {
       popupAjaxError(error);

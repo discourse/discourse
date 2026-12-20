@@ -6,8 +6,6 @@ import { service } from "@ember/service";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import AdminFilteredSiteSettings from "discourse/admin/components/admin-filtered-site-settings";
 import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-site-settings-changes-banner";
-import SiteSetting from "discourse/admin/models/site-setting";
-import { ajax } from "discourse/lib/ajax";
 import { bind } from "discourse/lib/decorators";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
@@ -50,18 +48,12 @@ export default class AdminAreaSettings extends Component {
   async #loadSettings() {
     this.loading = true;
     try {
-      const result = await ajax("/admin/config/site_settings.json", {
-        data: {
-          filter_area: this.args.area,
-          plugin: this.args.plugin,
-          categories: this.args.categories,
-          filter_names: this.args.names,
-        },
+      const siteSettings = await this.adminSiteSettingStore.load({
+        filter_area: this.args.area,
+        plugin: this.args.plugin,
+        categories: this.args.categories,
+        filter_names: this.args.names,
       });
-      const siteSettings = result.site_settings.map((setting) =>
-        SiteSetting.create(setting)
-      );
-      this.adminSiteSettingStore.register(siteSettings);
       if (this.args.plugin && !this.args.area) {
         this.settings = this.#groupBySection(siteSettings);
       } else {

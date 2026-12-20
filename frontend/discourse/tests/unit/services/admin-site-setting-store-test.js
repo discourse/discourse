@@ -2,6 +2,7 @@ import { getOwner } from "@ember/owner";
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import SiteSetting from "discourse/admin/models/site-setting";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 function build(attrs) {
   return SiteSetting.create({
@@ -17,6 +18,24 @@ module("Unit | Service | admin-site-setting-store", function (hooks) {
 
   hooks.beforeEach(function () {
     this.store = getOwner(this).lookup("service:admin-site-setting-store");
+  });
+
+  test("load fetches settings by filter and registers them", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", (request) => {
+      const { queryParams } = request;
+      assert.deepEqual(
+        [queryParams["filter_names[]"] ?? queryParams.filter_names].flat(),
+        ["title"]
+      );
+      return response({
+        site_settings: [{ setting: "title", value: "Hi", type: "string" }],
+      });
+    });
+
+    const [title] = await this.store.load({ filter_names: ["title"] });
+
+    assert.true(title instanceof SiteSetting);
+    assert.strictEqual(this.store.get("title"), title);
   });
 
   test("list dependencies require at least one choice", function (assert) {

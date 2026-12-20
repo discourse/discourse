@@ -1,6 +1,9 @@
 import { trackedMap, trackedSet } from "@ember/reactive/collections";
 import Service, { service } from "@ember/service";
-import { isSettingValueTrue } from "discourse/admin/models/site-setting";
+import SiteSetting, {
+  isSettingValueTrue,
+} from "discourse/admin/models/site-setting";
+import { ajax } from "discourse/lib/ajax";
 
 function normalize(value) {
   return (value ?? "").toLowerCase().replace(/_/g, " ").trim();
@@ -15,6 +18,17 @@ export default class AdminSiteSettingStore extends Service {
 
   invalidateCache() {
     this.cacheVersion++;
+  }
+
+  // Loads settings by the config endpoint's filters (`filter_names`,
+  // `filter_area`, `plugin`, `categories`) and registers them.
+  async load(filters) {
+    const result = await ajax("/admin/config/site_settings.json", {
+      data: filters,
+    });
+    const settings = result.site_settings.map((s) => SiteSetting.create(s));
+    this.register(settings);
+    return settings;
   }
 
   register(settings) {
