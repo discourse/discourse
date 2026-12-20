@@ -1,5 +1,23 @@
 import DiscourseRecommended from "@discourse/lint-configs/eslint";
 
+// Admin modules that initial-load code already imports statically, so further
+// imports of them add nothing to the initial load.
+const INITIAL_LOAD_ADMIN_MODULES = [
+  // reviewable/item, reviewable/user: staff scrub a rejected user.
+  "components/modal/scrub-rejected-user",
+  // reviewable/ip-lookup: the accounts that share an IP.
+  "components/ip-lookup-accounts-table",
+  "models/admin-user",
+  // admin-onboarding/banner: saves site settings.
+  "models/site-setting",
+  // design-wizard: fonts and color schemes.
+  "lib/constants",
+  "lib/color-scheme-manager",
+  // plugin-api: plugins register dashboard sections and report renderers at boot.
+  "lib/admin-dashboard-sections",
+  "lib/admin-report-related-items",
+];
+
 export default [
   ...DiscourseRecommended,
   {
@@ -84,6 +102,23 @@ export default [
         {
           selector: "Program",
           message: "Write this module in TypeScript (.ts or .gts).",
+        },
+      ],
+    },
+  },
+  {
+    files: ["frontend/discourse/app/**/*.{js,gjs,ts,gts}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: `^discourse/admin/(?!(${INITIAL_LOAD_ADMIN_MODULES.join("|")})$)`,
+              message:
+                "A static import moves this admin module, and everything it imports, into the initial load. Use `loadAdminModule` (discourse/lib/load-admin-module) instead.",
+            },
+          ],
         },
       ],
     },
