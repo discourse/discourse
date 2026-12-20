@@ -139,6 +139,18 @@ acceptance("Admin - Plugins", function (needs) {
       .dom('[data-setting="test_plugin_text"] .setting-label')
       .exists("renders the setting in the standard layout");
   });
+
+  // parity: plugins.show.settings.breadcrumbs
+  test("a plugin's settings page sits under Admin › Plugins › plugin name", async function (assert) {
+    await visit("/admin/plugins/some-test-plugin/settings");
+
+    assert.deepEqual(
+      [...document.querySelectorAll(".d-breadcrumbs__item")].map((item) =>
+        item.textContent.trim()
+      ),
+      ["Admin", "Plugins", "Some test plugin", "Settings"]
+    );
+  });
 });
 
 acceptance("Admin - Plugins - settings of two plugins", function (needs) {
