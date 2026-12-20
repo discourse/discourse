@@ -1222,8 +1222,10 @@ export function showsSimpleForm(item, tab) {
   if (tab.advanced) {
     return false;
   }
+  // A purpose-built form keeps the dense list under it: one that leads the
+  // list, or a page that saves on its own (a second Save would compete).
   const form = adminIaForm(item, tab);
-  return form ? Boolean(form.simpleForm) : true;
+  return !form || Boolean(form.simpleForm || (form.embedsPage && !form.isForm));
 }
 
 export function adminIaForm(item, tab) {

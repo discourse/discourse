@@ -26,9 +26,13 @@ module("Unit | Lib | admin IA forms", function () {
       showsSimpleForm(...tab("polls", "advanced", { advanced: true })),
       "the Advanced tab is the dense list"
     );
+    assert.true(
+      showsSimpleForm(...tab("emoji-and-reactions", "emoji")),
+      "under a page of its own, e.g. the custom emoji list"
+    );
     assert.false(
       showsSimpleForm(...tab("review", "settings")),
-      "a purpose-built page keeps the list under it"
+      "a purpose-built form that saves on its own keeps the list under it"
     );
   });
 

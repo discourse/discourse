@@ -449,7 +449,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".row.setting").exists({ count: 2 });
   });
 
-  test("embeds today's page above the common settings", async function (assert) {
+  test("embeds today's page above the common settings, as a simple form", async function (assert) {
     const item = { id: "emoji-and-reactions" };
     const tab = {
       id: "emoji",
@@ -470,7 +470,8 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
 
     assert.dom(".admin-feature-tab__page-embed").includesText("party_parrot");
     assert.dom(".admin-feature-tab__page-embed").doesNotHaveClass("--form");
-    assert.dom("[data-setting='emoji_set']").exists();
+    assert.dom(".admin-settings-form [data-name='emoji_set']").exists();
+    assert.dom(".row.setting").doesNotExist();
     assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 
