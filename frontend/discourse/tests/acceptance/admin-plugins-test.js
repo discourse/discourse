@@ -140,3 +140,46 @@ acceptance("Admin - Plugins", function (needs) {
       .exists("renders the setting in the standard layout");
   });
 });
+
+acceptance("Admin - Plugins - settings of two plugins", function (needs) {
+  needs.user();
+
+  needs.pretender((server, helper) => {
+    ["alpha", "beta"].forEach((name) => {
+      server.get(`/admin/plugins/${name}-plugin.json`, () =>
+        helper.response({
+          id: `${name}-plugin`,
+          name: `${name}-plugin`,
+          humanized_name: `${name} plugin`,
+          has_settings: true,
+        })
+      );
+    });
+
+    server.get("/admin/config/site_settings.json", (request) => {
+      const prefix = request.queryParams.plugin.replace("-plugin", "");
+      return helper.response({
+        site_settings: [
+          {
+            setting: `${prefix}_text`,
+            description: "A text setting",
+            type: "string",
+            value: "",
+            default: "",
+            category: "plugins",
+          },
+        ],
+      });
+    });
+  });
+
+  // parity: plugins.show.settings.switch-plugin
+  test("going from one plugin's settings to another's shows the second plugin's settings", async function (assert) {
+    await visit("/admin/plugins/alpha-plugin/settings");
+    assert.dom('[data-setting="alpha_text"]').exists();
+
+    await visit("/admin/plugins/beta-plugin/settings");
+    assert.dom('[data-setting="beta_text"]').exists();
+    assert.dom('[data-setting="alpha_text"]').doesNotExist();
+  });
+});
