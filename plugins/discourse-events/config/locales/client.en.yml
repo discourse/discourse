@@ -631,6 +631,9 @@ en:
         recurring_topic_mode_reset_on_successor:
           label: "Use site default after the next occurrence"
           description: "The next successor topic will inherit the site-wide recurring topic behavior instead of carrying forward this Event’s override."
+        recurring_topic_mode_notify_on_site_default_change:
+          label: "Notify me when the site default changes"
+          description: "Receive a notification when the site-wide recurring topic behavior changes while this Event has a temporary override."
         recurrence:
           label: "Recurrence"
           none: "No recurrence"

@@ -15,6 +15,7 @@ module DiscourseEvents
         :recurrence,
         :"recurring-topic-mode",
         :"recurring-topic-mode-reset-on-successor",
+        :"recurring-topic-mode-notify-on-site-default-change",
         :"recurrence-until",
         :timezone,
         :"show-local-time",

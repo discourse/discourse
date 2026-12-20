@@ -290,6 +290,10 @@ export function buildParams(startsAt, endsAt, event, siteSettings) {
     params.recurringTopicModeResetOnSuccessor = true;
   }
 
+  if (event.recurringTopicModeNotifyOnSiteDefaultChange === false) {
+    params.recurringTopicModeNotifyOnSiteDefaultChange = false;
+  }
+
   if (event.recurrenceUntil) {
     params.recurrenceUntil = eventDateInTimezone(
       event.recurrenceUntil,
@@ -464,6 +468,7 @@ export function defaultEventState() {
     recurrence: null,
     recurringTopicMode: null,
     recurringTopicModeResetOnSuccessor: false,
+    recurringTopicModeNotifyOnSiteDefaultChange: true,
     recurrenceUntil: null,
     showLocalTime: false,
     chatEnabled: false,
@@ -508,6 +513,8 @@ export function parseEventAttrs(
     recurringTopicMode: attrs.recurringTopicMode || null,
     recurringTopicModeResetOnSuccessor:
       attrs.recurringTopicModeResetOnSuccessor === "true",
+    recurringTopicModeNotifyOnSiteDefaultChange:
+      attrs.recurringTopicModeNotifyOnSiteDefaultChange !== "false",
     recurrenceUntil: attrs.recurrenceUntil || null,
     showLocalTime: attrs.showLocalTime === "true",
     chatEnabled: attrs.chatEnabled === "true",
@@ -539,6 +546,8 @@ export function stateToEventInput(state) {
     recurringTopicMode: state.recurringTopicMode,
     recurringTopicModeResetOnSuccessor:
       state.recurringTopicModeResetOnSuccessor,
+    recurringTopicModeNotifyOnSiteDefaultChange:
+      state.recurringTopicModeNotifyOnSiteDefaultChange,
     recurrenceUntil: state.recurrenceUntil,
     showLocalTime: state.showLocalTime,
     minimal: state.minimal,

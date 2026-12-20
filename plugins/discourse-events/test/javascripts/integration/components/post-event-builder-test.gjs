@@ -306,6 +306,146 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
     );
   });
 
+  test("persistent overrides always show notification enabled and locked on", async function (assert) {
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+
+    const event = eventWith({
+      recurrence: "every_week",
+      recurring_topic_mode: "reuse_topic",
+      recurring_topic_mode_notify_on_site_default_change: true,
+      recurring_topic_mode_overridden_by_id: this.user.id,
+    });
+
+    await renderAdvanced(event);
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+      )
+      .isChecked("persistent overrides always notify their owner");
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+      )
+      .isDisabled("persistent override notifications cannot be disabled");
+  });
+
+  test("the override owner can opt out for a temporary override", async function (assert) {
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+    this.user.set(
+      "can_reset_discourse_post_event_recurring_topic_mode_on_successor",
+      true
+    );
+
+    const event = eventWith({
+      recurrence: "every_week",
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_reset_on_successor: true,
+      recurring_topic_mode_notify_on_site_default_change: true,
+      recurring_topic_mode_overridden_by_id: this.user.id,
+    });
+
+    await renderAdvanced(event);
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+      )
+      .isChecked();
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+      )
+      .isNotDisabled("the recorded override owner may change the preference");
+
+    await click(
+      '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+    );
+
+    assert.false(
+      event.recurringTopicModeNotifyOnSiteDefaultChange,
+      "the owner's opt-out is stored on the Event"
+    );
+  });
+
+  test("another editor cannot change a temporary override notification preference", async function (assert) {
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+    this.user.set(
+      "can_reset_discourse_post_event_recurring_topic_mode_on_successor",
+      true
+    );
+
+    const event = eventWith({
+      recurrence: "every_week",
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_reset_on_successor: true,
+      recurring_topic_mode_notify_on_site_default_change: true,
+      recurring_topic_mode_overridden_by_id: 999,
+    });
+
+    await renderAdvanced(event);
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+      )
+      .isChecked();
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+      )
+      .isDisabled("only the recorded override owner may opt out");
+  });
+
+  test("making a temporary override persistent forces notifications back on", async function (assert) {
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+    this.user.set(
+      "can_reset_discourse_post_event_recurring_topic_mode_on_successor",
+      true
+    );
+
+    const event = eventWith({
+      recurrence: "every_week",
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_reset_on_successor: true,
+      recurring_topic_mode_notify_on_site_default_change: false,
+      recurring_topic_mode_overridden_by_id: this.user.id,
+    });
+
+    await renderAdvanced(event);
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeNotifyOnSiteDefaultChange"] input[type="checkbox"]'
+      )
+      .isNotChecked();
+
+    await click(
+      '[data-name="recurringTopicModeResetOnSuccessor"] input[type="checkbox"]'
+    );
+
+    assert.false(event.recurringTopicModeResetOnSuccessor);
+    assert.true(
+      event.recurringTopicModeNotifyOnSiteDefaultChange,
+      "persistent overrides are forced back to notifying"
+    );
+  });
+
   test("users outside the reset groups cannot change reset-on-successor", async function (assert) {
     this.user.set(
       "can_override_discourse_post_event_recurring_topic_mode",

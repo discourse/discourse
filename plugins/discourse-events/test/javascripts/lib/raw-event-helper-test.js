@@ -148,6 +148,32 @@ module("Unit | Lib | raw-event-helper", function (hooks) {
     );
   });
 
+  test("recurring topic mode notification opt-out round trips through event state", function (assert) {
+    const parsed = parseEventBlock(
+      '[event start="2027-01-07 19:00" recurrence="every_week" recurringTopicMode="create_next_topic" recurringTopicModeResetOnSuccessor="true" recurringTopicModeNotifyOnSiteDefaultChange="false"]\n[/event]'
+    );
+    const state = parseEventAttrs(parsed.attrs);
+    const event = stateToEventInput(state);
+
+    const params = buildParams(
+      "2027-01-07T19:00:00",
+      "2027-01-07T20:00:00",
+      event,
+      { discourse_post_event_allowed_custom_fields: "" }
+    );
+
+    assert.false(state.recurringTopicModeNotifyOnSiteDefaultChange);
+    assert.false(event.recurringTopicModeNotifyOnSiteDefaultChange);
+    assert.false(params.recurringTopicModeNotifyOnSiteDefaultChange);
+
+    const raw = buildEventBlock(params, "");
+    assert.strictEqual(
+      parseEventBlock(raw).attrs.recurringTopicModeNotifyOnSiteDefaultChange,
+      "false",
+      "serialized BBCode preserves an explicit notification opt-out"
+    );
+  });
+
   test("removeEvent", function (assert) {
     assert.strictEqual(
       removeEvent('[event start="2024-01-01"]\nDescription\n[/event]'),

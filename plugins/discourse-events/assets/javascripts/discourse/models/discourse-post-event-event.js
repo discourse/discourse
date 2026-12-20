@@ -108,6 +108,8 @@ export default class DiscoursePostEventEvent {
   @tracked recurrence;
   @tracked recurringTopicMode;
   @tracked recurringTopicModeResetOnSuccessor;
+  @tracked recurringTopicModeNotifyOnSiteDefaultChange;
+  @tracked recurringTopicModeOverriddenById;
   @tracked recurrenceAnchorStartsAt;
   @tracked customFields;
   @tracked channel;
@@ -163,6 +165,10 @@ export default class DiscoursePostEventEvent {
     this.recurringTopicMode = args.recurring_topic_mode;
     this.recurringTopicModeResetOnSuccessor =
       args.recurring_topic_mode_reset_on_successor;
+    this.recurringTopicModeNotifyOnSiteDefaultChange =
+      args.recurring_topic_mode_notify_on_site_default_change ?? true;
+    this.recurringTopicModeOverriddenById =
+      args.recurring_topic_mode_overridden_by_id;
     this.recurrenceAnchorStartsAt = args.recurrence_anchor_starts_at;
     this.recurrenceUntil = args.recurrence_until;
     this.canUpdateAttendance = args.can_update_attendance;
@@ -311,6 +317,10 @@ export default class DiscoursePostEventEvent {
     this.recurringTopicMode = event.recurringTopicMode;
     this.recurringTopicModeResetOnSuccessor =
       event.recurringTopicModeResetOnSuccessor;
+    this.recurringTopicModeNotifyOnSiteDefaultChange =
+      event.recurringTopicModeNotifyOnSiteDefaultChange ?? true;
+    this.recurringTopicModeOverriddenById =
+      event.recurringTopicModeOverriddenById;
     this.recurrenceAnchorStartsAt = event.recurrenceAnchorStartsAt;
     this.recurrenceUntil = event.recurrenceUntil;
     this.canUpdateAttendance = event.canUpdateAttendance;

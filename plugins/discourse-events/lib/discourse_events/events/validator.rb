@@ -73,6 +73,13 @@ module DiscourseEvents
           return
         end
 
+        if !can_change_recurring_topic_mode_notification_preference?(extracted_event)
+          add_error(
+            "acting_user_not_allowed_to_change_recurring_topic_mode_notification_preference",
+          )
+          return
+        end
+
         if !can_establish_recurrence?(extracted_event, attributes)
           add_error("acting_user_not_allowed_to_establish_recurring_topic")
           return
@@ -179,6 +186,17 @@ module DiscourseEvents
           add_error("recurring_topic_mode_reset_requires_create_next_topic")
         end
 
+        recurring_topic_mode_notify_on_site_default_change =
+          extracted_event[:"recurring-topic-mode-notify-on-site-default-change"]
+
+        if recurring_topic_mode_notify_on_site_default_change.present? &&
+             !%w[true false].include?(recurring_topic_mode_notify_on_site_default_change)
+          add_error("invalid_recurring_topic_mode_notify_on_site_default_change")
+        elsif recurring_topic_mode_notify_on_site_default_change == "false" &&
+              recurring_topic_mode_reset_on_successor != "true"
+          add_error("recurring_topic_mode_notification_opt_out_requires_reset_on_successor")
+        end
+
         add_error("invalid_url") if !Parser.valid_url?(extracted_event[:url])
         add_error("invalid_recording_url") if !Parser.valid_web_url?(extracted_event[:recording])
       end
@@ -223,6 +241,35 @@ module DiscourseEvents
         return true if proposed_reset == existing_reset
 
         @authorization_user.guardian.can_reset_discourse_post_event_recurring_topic_mode_on_successor?
+      end
+
+      def can_change_recurring_topic_mode_notification_preference?(event)
+        return true if @authorization_user.is_system_user?
+
+        existing = @post.event
+        existing_preference =
+          (
+            if existing&.recurring_topic_mode_notify_on_site_default_change.nil?
+              true
+            else
+              existing.recurring_topic_mode_notify_on_site_default_change
+            end
+          )
+
+        proposed_preference =
+          event[:"recurring-topic-mode-notify-on-site-default-change"] != "false"
+
+        # Ownership only matters when this preference itself changes.
+        return true if proposed_preference == existing_preference
+
+        proposed_mode = event[:"recurring-topic-mode"].presence
+        existing_mode = existing&.recurring_topic_mode.presence
+
+        # Establishing or changing the override makes this actor the new
+        # provenance owner in the same save.
+        return true if proposed_mode != existing_mode
+
+        existing&.recurring_topic_mode_overridden_by_id == @authorization_user.id
       end
 
       def can_establish_recurrence?(event, attributes)

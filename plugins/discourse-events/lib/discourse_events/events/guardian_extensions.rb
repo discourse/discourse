@@ -86,7 +86,7 @@ module DiscourseEvents
         return false if !can_override_discourse_post_event_recurring_topic_mode?
 
         user.in_any_groups?(
-          SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups_map,
+          SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups_map,
         )
       end
 

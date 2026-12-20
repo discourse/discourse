@@ -346,6 +346,15 @@ module DiscourseEvents
           rendering_user_id:,
           generated_length_overhead:,
         )
+
+        successor_event = context[:successor_post].event
+        if successor_event.recurring_topic_mode.present?
+          successor_event.update_column(
+            :recurring_topic_mode_overridden_by_id,
+            event.recurring_topic_mode_overridden_by_id,
+          )
+        end
+
         context[:successor_topic] = context[:successor_post].topic
       end
 

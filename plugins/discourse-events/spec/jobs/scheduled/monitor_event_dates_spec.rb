@@ -420,6 +420,37 @@ describe Jobs::DiscourseCalendar::MonitorEventDates do
         expect(event.event_dates.pending.count).to eq(1)
       end
 
+      it "preserves override provenance on a persistent successor" do
+        SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+
+        post, _starts_at, ends_at = create_overridden_recurring_event(mode: "create_next_topic")
+        original_topic = post.topic
+        event = post.reload.event
+        override_owner = Fabricate(:user)
+
+        event.update_column(:recurring_topic_mode_overridden_by_id, override_owner.id)
+
+        event_date = event.event_dates.pending.sole
+        freeze_time(ends_at + 1.hour)
+
+        expect { job.finish(event_date) }.to change(Topic, :count).by(1)
+
+        successor =
+          Topic
+            .where(title: "Per-Event recurring topic mode create_next_topic")
+            .where.not(id: original_topic.id)
+            .sole
+
+        successor_event = successor.first_post.reload.event
+
+        expect(successor_event).to have_attributes(
+          recurring_topic_mode: "create_next_topic",
+          recurring_topic_mode_overridden_by_id: override_owner.id,
+        )
+
+        expect(post.reload.event.recurring_topic_mode_overridden_by_id).to eq(override_owner.id)
+      end
+
       it "creates a successor when an Event overrides a reuse site default" do
         SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
 
@@ -453,7 +484,7 @@ describe Jobs::DiscourseCalendar::MonitorEventDates do
 
       it "inherits a create-next site default and can create another successor" do
         SiteSetting.discourse_post_event_recurring_topic_mode = "create_next_topic"
-        SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+        SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
           Group::AUTO_GROUPS[:trust_level_0].to_s
 
         post, _starts_at, ends_at = create_overridden_recurring_event(mode: "create_next_topic")
@@ -511,7 +542,7 @@ describe Jobs::DiscourseCalendar::MonitorEventDates do
 
       it "returns the successor to the site default when requested" do
         SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
-        SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+        SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
           Group::AUTO_GROUPS[:trust_level_0].to_s
 
         post, _starts_at, ends_at = create_overridden_recurring_event(mode: "create_next_topic")

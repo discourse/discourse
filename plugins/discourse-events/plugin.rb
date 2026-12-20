@@ -15,6 +15,7 @@ require_relative "lib/discourse_events/configuration/event_custom_fields_validat
 require_relative "lib/discourse_events/configuration/first_day_of_week"
 require_relative "lib/discourse_events/configuration/upcoming_events_default_view"
 require_relative "lib/discourse_events/configuration/recurring_topic_mode"
+require_relative "lib/discourse_events/site_setting_extension"
 
 enabled_site_setting :discourse_events_enabled
 
@@ -249,6 +250,8 @@ register_html_builder("server:before-head-close", &event_schema_markup)
 register_html_builder("server:before-head-close-crawler", &event_schema_markup)
 
 after_initialize do
+  reloadable_patch { SiteSetting.singleton_class.prepend DiscourseEvents::SiteSettingExtension }
+
   reloadable_patch { UserOption.prepend DiscourseEvents::UserOptionExtension }
   register_editable_user_option(:event_reminder_preference)
   add_to_serializer(:user_option, :event_reminder_preference) { object.event_reminder_preference }

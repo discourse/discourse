@@ -56,13 +56,14 @@ export default class PostEventBuilder extends Component {
   @tracked previousMaxAttendees = this.event.maxAttendees || null;
   @tracked attendanceMode = this.#initAttendanceMode();
   @tracked urlRevealed = !!this.event.url;
-
   // FormKit clones @data once on mount and treats it as immutable. Reading
   // tracked event properties from a getter would invalidate this on every
   // mirror-write and reinitialize the form (losing focus mid-keystroke).
   // Snapshot once at construction; refresh only when toggleAdvanced enters
   // the advanced screen.
   @tracked formData = this.#snapshotFormData();
+
+  initialRecurringTopicMode = this.event.recurringTopicMode;
 
   get showTime() {
     return !this.allDay;
@@ -249,6 +250,18 @@ export default class PostEventBuilder extends Component {
     );
   }
 
+  get showRecurringTopicModeNotificationPreference() {
+    return !!this.event.recurrence && !!this.event.recurringTopicMode;
+  }
+
+  get canChangeRecurringTopicModeNotificationPreference() {
+    return (
+      !!this.event.recurringTopicModeResetOnSuccessor &&
+      (this.event.recurringTopicMode !== this.initialRecurringTopicMode ||
+        this.event.recurringTopicModeOverriddenById === this.currentUser?.id)
+    );
+  }
+
   get showChat() {
     // As of June 2025, chat channel creation is only available to admins and moderators
     return (
@@ -286,6 +299,8 @@ export default class PostEventBuilder extends Component {
       recurringTopicMode: this.event.recurringTopicMode ?? null,
       recurringTopicModeResetOnSuccessor:
         !!this.event.recurringTopicModeResetOnSuccessor,
+      recurringTopicModeNotifyOnSiteDefaultChange:
+        this.event.recurringTopicModeNotifyOnSiteDefaultChange !== false,
       recurrenceUntil: this.event.recurrenceUntil ?? null,
       showLocalTime: !!this.event.showLocalTime,
       chatEnabled: !!this.event.chatEnabled,
@@ -400,6 +415,22 @@ export default class PostEventBuilder extends Component {
     if (recurringTopicMode !== "create_next_topic") {
       set("recurringTopicModeResetOnSuccessor", false);
       this.event.recurringTopicModeResetOnSuccessor = false;
+
+      set("recurringTopicModeNotifyOnSiteDefaultChange", true);
+      this.event.recurringTopicModeNotifyOnSiteDefaultChange = true;
+    }
+  }
+
+  @action
+  handleRecurringTopicModeResetOnSuccessorChange(value, { set }) {
+    this.syncFieldToEvent("recurringTopicModeResetOnSuccessor", value, { set });
+
+    if (!value) {
+      this.syncFieldToEvent(
+        "recurringTopicModeNotifyOnSiteDefaultChange",
+        true,
+        { set }
+      );
     }
   }
 
@@ -474,6 +505,8 @@ export default class PostEventBuilder extends Component {
     this.event.recurringTopicMode = state.recurringTopicMode;
     this.event.recurringTopicModeResetOnSuccessor =
       state.recurringTopicModeResetOnSuccessor;
+    this.event.recurringTopicModeNotifyOnSiteDefaultChange =
+      state.recurringTopicModeNotifyOnSiteDefaultChange;
     this.event.recurrenceUntil = state.recurrenceUntil;
     this.event.reminders = state.reminders;
     this.event.rawInvitees = state.allowedGroups
@@ -771,6 +804,8 @@ export default class PostEventBuilder extends Component {
       recurringTopicMode: this.event.recurringTopicMode ?? null,
       recurringTopicModeResetOnSuccessor:
         !!this.event.recurringTopicModeResetOnSuccessor,
+      recurringTopicModeNotifyOnSiteDefaultChange:
+        this.event.recurringTopicModeNotifyOnSiteDefaultChange !== false,
       imageUpload: this.event.imageUpload?.url ?? null,
       timezone: this.event.timezone ?? null,
       reminders: (this.event.reminders ?? []).map((r) => ({ ...r })),
@@ -1421,12 +1456,33 @@ export default class PostEventBuilder extends Component {
                       }}
                       @format="full"
                       @name="recurringTopicModeResetOnSuccessor"
-                      @onSet={{fn
-                        this.syncFieldToEvent
-                        "recurringTopicModeResetOnSuccessor"
-                      }}
+                      @onSet={{this.handleRecurringTopicModeResetOnSuccessorChange}}
                       @title={{i18n
                         "discourse_post_event.builder_modal.recurring_topic_mode_reset_on_successor.label"
+                      }}
+                      @type="checkbox"
+                      as |field|
+                    >
+                      <field.Control />
+                    </form.Field>
+                  {{/if}}
+
+                  {{#if this.showRecurringTopicModeNotificationPreference}}
+                    <form.Field
+                      @description={{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode_notify_on_site_default_change.description"
+                      }}
+                      @disabled={{not
+                        this.canChangeRecurringTopicModeNotificationPreference
+                      }}
+                      @format="full"
+                      @name="recurringTopicModeNotifyOnSiteDefaultChange"
+                      @onSet={{fn
+                        this.syncFieldToEvent
+                        "recurringTopicModeNotifyOnSiteDefaultChange"
+                      }}
+                      @title={{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode_notify_on_site_default_change.label"
                       }}
                       @type="checkbox"
                       as |field|

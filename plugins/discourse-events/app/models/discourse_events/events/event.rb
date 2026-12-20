@@ -41,6 +41,7 @@ module DiscourseEvents
       has_many :hosts, through: :event_hosts, source: :user
       belongs_to :post, foreign_key: :id
       belongs_to :image_upload, class_name: "Upload", optional: true
+      belongs_to :recurring_topic_mode_overridden_by, class_name: "User", optional: true
       has_many :upload_references, as: :target, dependent: :destroy
 
       scope :visible, -> { where(deleted_at: nil) }

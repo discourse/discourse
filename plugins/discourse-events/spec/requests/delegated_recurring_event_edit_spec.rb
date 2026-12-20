@@ -204,6 +204,108 @@ RSpec.describe "Delegated recurring Event editing" do
     expect(source_post.raw).to eq(reuse_raw)
   end
 
+  it "records the editor who establishes a recurring topic mode override" do
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    reuse_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="reuse_topic"',
+      )
+
+    submit_edit(editor, reuse_raw)
+
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event).to have_attributes(
+      recurring_topic_mode: "reuse_topic",
+      recurring_topic_mode_overridden_by_id: editor.id,
+    )
+  end
+
+  it "records the editor who changes an existing recurring topic mode override" do
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    reuse_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="reuse_topic"',
+      )
+
+    submit_edit(editor, reuse_raw)
+    expect(response).to have_http_status(:ok)
+
+    source_post.reload.event.update_column(:recurring_topic_mode_overridden_by_id, editor.id)
+
+    create_next_raw =
+      source_post.raw.sub(
+        'recurringTopicMode="reuse_topic"',
+        'recurringTopicMode="create_next_topic"',
+      )
+
+    submit_edit(author, create_next_raw)
+
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event).to have_attributes(
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_overridden_by_id: author.id,
+    )
+  end
+
+  it "clears recurring topic mode provenance when the override is removed" do
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    reuse_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="reuse_topic"',
+      )
+
+    submit_edit(editor, reuse_raw)
+    expect(response).to have_http_status(:ok)
+
+    source_post.reload.event.update_column(:recurring_topic_mode_overridden_by_id, editor.id)
+
+    inherited_raw = source_post.raw.sub(' recurringTopicMode="reuse_topic"', "")
+
+    submit_edit(editor, inherited_raw)
+
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event).to have_attributes(
+      recurring_topic_mode: nil,
+      recurring_topic_mode_overridden_by_id: nil,
+    )
+  end
+
+  it "preserves recurring topic mode provenance during an ordinary Event edit" do
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    reuse_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="reuse_topic"',
+      )
+
+    submit_edit(editor, reuse_raw)
+    expect(response).to have_http_status(:ok)
+
+    source_post.reload.event.update_column(:recurring_topic_mode_overridden_by_id, editor.id)
+
+    edited_raw =
+      source_post.raw.sub("Shared meeting notes.", "Author-updated shared meeting notes.")
+
+    submit_edit(author, edited_raw)
+
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event).to have_attributes(
+      recurring_topic_mode: "reuse_topic",
+      recurring_topic_mode_overridden_by_id: editor.id,
+    )
+  end
+
   it "rejects adding a per-Event recurring topic mode override without override permission" do
     SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
       Group::AUTO_GROUPS[:admins].to_s
@@ -296,10 +398,122 @@ RSpec.describe "Delegated recurring Event editing" do
     expect(source_post.raw).to include("Updated shared meeting notes.")
   end
 
-  it "rejects changing reset-on-successor without reset permission" do
+  it "defaults a temporary override to notifying on site-default changes" do
     SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
-    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
-      Group::AUTO_GROUPS[:admins].to_s
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    create_next_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="create_next_topic" recurringTopicModeResetOnSuccessor="true"',
+      )
+
+    submit_edit(editor, create_next_raw)
+
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event).to have_attributes(
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_reset_on_successor: true,
+      recurring_topic_mode_notify_on_site_default_change: true,
+    )
+  end
+
+  it "allows a temporary override to opt out of site-default change notifications" do
+    SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    create_next_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="create_next_topic" recurringTopicModeResetOnSuccessor="true" recurringTopicModeNotifyOnSiteDefaultChange="false"',
+      )
+
+    submit_edit(editor, create_next_raw)
+
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event.recurring_topic_mode_notify_on_site_default_change).to eq(false)
+  end
+
+  it "rejects notification opt-out for a persistent override" do
+    SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    create_next_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="create_next_topic" recurringTopicModeNotifyOnSiteDefaultChange="false"',
+      )
+
+    submit_edit(editor, create_next_raw)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(source_post.reload.event).to be_nil
+  end
+
+  it "rejects changing the notification preference by someone other than the override owner" do
+    SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    create_next_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="create_next_topic" recurringTopicModeResetOnSuccessor="true"',
+      )
+
+    submit_edit(editor, create_next_raw)
+    expect(response).to have_http_status(:ok)
+
+    event = source_post.reload.event
+    expect(event.recurring_topic_mode_overridden_by_id).to eq(editor.id)
+    expect(event.recurring_topic_mode_notify_on_site_default_change).to eq(true)
+
+    opted_out_raw =
+      source_post.raw.sub(
+        ' recurringTopicModeResetOnSuccessor="true"',
+        ' recurringTopicModeResetOnSuccessor="true" recurringTopicModeNotifyOnSiteDefaultChange="false"',
+      )
+
+    submit_edit(author, opted_out_raw)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(source_post.reload.event.recurring_topic_mode_notify_on_site_default_change).to eq(true)
+  end
+
+  it "allows the recorded override owner to change the notification preference" do
+    SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    create_next_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="create_next_topic" recurringTopicModeResetOnSuccessor="true"',
+      )
+
+    submit_edit(editor, create_next_raw)
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event.recurring_topic_mode_overridden_by_id).to eq(editor.id)
+
+    opted_out_raw =
+      source_post.raw.sub(
+        ' recurringTopicModeResetOnSuccessor="true"',
+        ' recurringTopicModeResetOnSuccessor="true" recurringTopicModeNotifyOnSiteDefaultChange="false"',
+      )
+
+    submit_edit(editor, opted_out_raw)
+
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event.recurring_topic_mode_notify_on_site_default_change).to eq(false)
+  end
+
+  it "allows members of the override group to enable reset-on-successor" do
+    SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
 
     create_next_raw =
       event_raw.sub(
@@ -318,12 +532,12 @@ RSpec.describe "Delegated recurring Event editing" do
 
     submit_edit(editor, reset_raw)
 
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(source_post.reload.event.recurring_topic_mode_reset_on_successor).to eq(false)
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event.recurring_topic_mode_reset_on_successor).to eq(true)
   end
 
   it "rejects reset-on-successor without an explicit create-next override" do
-    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
       Group::AUTO_GROUPS[:trust_level_0].to_s
 
     reset_raw =
@@ -340,7 +554,7 @@ RSpec.describe "Delegated recurring Event editing" do
 
   it "allows configured groups to reset an explicit override on the successor" do
     SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
-    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
       Group::AUTO_GROUPS[:trust_level_0].to_s
 
     reset_raw =
@@ -358,7 +572,7 @@ RSpec.describe "Delegated recurring Event editing" do
 
   it "preserves reset-on-successor during ordinary edits after reset permission is lost" do
     SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
-    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
       Group::AUTO_GROUPS[:trust_level_0].to_s
 
     reset_raw =
@@ -370,7 +584,7 @@ RSpec.describe "Delegated recurring Event editing" do
     submit_edit(editor, reset_raw)
     expect(response).to have_http_status(:ok)
 
-    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
       Group::AUTO_GROUPS[:admins].to_s
 
     edited_raw =
@@ -388,7 +602,7 @@ RSpec.describe "Delegated recurring Event editing" do
 
   it "rejects removing reset-on-successor after reset permission is lost" do
     SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
-    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
       Group::AUTO_GROUPS[:trust_level_0].to_s
 
     reset_raw =
@@ -402,7 +616,7 @@ RSpec.describe "Delegated recurring Event editing" do
 
     persisted_raw = source_post.reload.raw
 
-    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
       Group::AUTO_GROUPS[:admins].to_s
 
     removed_raw = persisted_raw.sub(' recurringTopicModeResetOnSuccessor="true"', "")
@@ -416,7 +630,7 @@ RSpec.describe "Delegated recurring Event editing" do
 
   it "preserves reset-on-successor while recurrence is disabled and re-enabled" do
     SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
-    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+    SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups =
       Group::AUTO_GROUPS[:trust_level_0].to_s
 
     reset_raw =

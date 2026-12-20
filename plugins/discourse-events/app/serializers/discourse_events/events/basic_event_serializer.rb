@@ -9,6 +9,8 @@ module DiscourseEvents
                  :recurrence,
                  :recurring_topic_mode,
                  :recurring_topic_mode_reset_on_successor,
+                 :recurring_topic_mode_notify_on_site_default_change,
+                 :recurring_topic_mode_overridden_by_id,
                  :recurrence_until,
                  :recurrence_anchor_starts_at,
                  :starts_at,
