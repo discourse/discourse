@@ -1,11 +1,15 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import {
   acceptance,
   publishToMessageBus,
 } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
+const BACKUPS_TAB = "/admin/features/advanced/backups/backups";
 const LOGS_TAB = "/admin/features/advanced/backups/logs";
+const SETTINGS_TAB = "/admin/features/advanced/backups/settings";
 const EMBED = ".admin-feature-tab__page-embed";
 
 function backups(needs) {
@@ -61,6 +65,20 @@ acceptance("Admin - Backups feature, new navigation off", function (needs) {
     assert.dom(".page-not-found").exists();
     assert.dom(".admin-backups-logs").doesNotExist();
   });
+
+  test("the backups stay at /admin/backups, and the Backups tab is not found", async function (assert) {
+    await visit("/admin/backups");
+
+    assert.strictEqual(currentURL(), "/admin/backups");
+    assert.dom(".admin-backups-list").exists();
+    assert
+      .dom(".backup-message a")
+      .hasAttribute("href", "/admin/backups/settings?filter=allow_restore");
+
+    await visit(BACKUPS_TAB);
+
+    assert.dom(".page-not-found").exists();
+  });
 });
 
 acceptance("Admin - Backups feature, new navigation on", function (needs) {
@@ -94,15 +112,58 @@ acceptance("Admin - Backups feature, new navigation on", function (needs) {
     assert.dom(`${EMBED} .admin-backups-logs`).exists();
   });
 
-  test("the Backups tab still opens /admin/backups, where starting a backup opens the Logs tab", async function (assert) {
-    await visit("/admin/features/advanced/backups/backups");
+  test("the Backups tab shows today's backups and operations in place", async function (assert) {
+    await visit(BACKUPS_TAB);
 
-    assert.strictEqual(currentURL(), "/admin/backups");
+    assert.strictEqual(currentURL(), BACKUPS_TAB);
+    assert.dom(".admin-feature-tab__legacy").doesNotExist();
+    assert.dom(`${EMBED} .admin-backups-list`).exists();
+    assert
+      .dom(`${EMBED} .admin-backups-list tbody td`)
+      .hasText(i18n("admin.backups.none"), "today's no backups row");
+    assert.dom(`${EMBED} .admin-backups__start`).exists();
+    assert.dom(`${EMBED} .d-page-subheader__title`).doesNotExist();
+    assert
+      .dom(`${EMBED} .backup-message a`)
+      .hasAttribute(
+        "href",
+        SETTINGS_TAB,
+        "allow restore opens the Settings tab"
+      );
 
     await click(".admin-backups__start");
     await click(".start-backup-modal .btn-primary");
 
     assert.true(started(), "the backup started");
     assert.strictEqual(currentURL(), LOGS_TAB);
+  });
+
+  test("/admin/backups opens the Backups tab", async function (assert) {
+    await visit("/admin/backups");
+
+    assert.strictEqual(currentURL(), BACKUPS_TAB);
+    assert.dom(`${EMBED} .admin-backups-list`).exists();
+  });
+
+  test("the Backups tab keeps today's downloader and before-backup-list outlets", async function (assert) {
+    withPluginApi((api) => {
+      api.renderInOutlet(
+        "downloader",
+        <template>
+          <span class="test-downloader">Downloader</span>
+        </template>
+      );
+      api.renderInOutlet(
+        "before-backup-list",
+        <template>
+          <span class="test-before-list">Before</span>
+        </template>
+      );
+    });
+
+    await visit(BACKUPS_TAB);
+
+    assert.dom(`${EMBED} .d-page-subheader .test-downloader`).exists();
+    assert.dom(`${EMBED} .test-before-list`).exists();
   });
 });

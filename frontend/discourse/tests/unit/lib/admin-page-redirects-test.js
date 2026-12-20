@@ -167,6 +167,7 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
       "/admin/dashboard?range=custom&start_date=2026-03-01&end_date=2026-03-31":
         "/admin/features/analytics/dashboard/highlights?range=custom&start_date=2026-03-01&end_date=2026-03-31",
       "/admin/plugins": "/admin/features/advanced/plugins/settings",
+      "/admin/backups": "/admin/features/advanced/backups/backups",
       "/admin/backups/logs": "/admin/features/advanced/backups/logs",
       "/admin/customize/form-templates":
         "/admin/features/community/composer/form-templates",

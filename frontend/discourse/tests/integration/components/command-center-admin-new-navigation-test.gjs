@@ -50,14 +50,16 @@ module(
       this.siteSettings.admin_new_navigation = true;
 
       await render(
-        <template><CommandCenter @initialQuery="backups" /></template>
+        <template><CommandCenter @initialQuery="error logs" /></template>
       );
 
       assert
-        .dom('[data-command-id="admin:feature:advanced/backups"]')
+        .dom(
+          '[data-command-id="admin:feature:developers/developer/error-logs"]'
+        )
         .exists("the feature tab, without typing again");
       assert
-        .dom('[data-command-id="admin:page:admin_backups"]')
+        .dom('[data-command-id="admin:page:admin_logs_error_logs"]')
         .doesNotExist("not today's page the tab opens");
     });
 

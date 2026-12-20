@@ -1,8 +1,10 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import AdminBackupsActions from "discourse/admin/components/admin-backups-actions";
 import UppyBackupUploader from "discourse/admin/components/uppy-backup-uploader";
 import humanSize from "discourse/admin/helpers/human-size";
+import PluginOutlet from "discourse/components/plugin-outlet";
 import DMenu from "discourse/float-kit/components/d-menu";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
@@ -11,6 +13,11 @@ import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
+/**
+ * Today's backup files list. `@embedded` (the Advanced › Backups › Backups
+ * tab): no title, with the backup operations and the `downloader` outlet
+ * beside the upload button, as today's page has them in its header.
+ */
 export default class AdminBackupsFiles extends Component {
   @service adminBackups;
   @service siteSettings;
@@ -20,7 +27,10 @@ export default class AdminBackupsFiles extends Component {
   }
 
   get restoreSettingsUrl() {
-    return getURL("/admin/backups/settings?filter=allow_restore");
+    return getURL(
+      this.args.restoreSettingsUrl ??
+        "/admin/backups/settings?filter=allow_restore"
+    );
   }
 
   get restoreTitle() {
@@ -41,8 +51,19 @@ export default class AdminBackupsFiles extends Component {
   }
 
   <template>
-    <DPageSubheader @titleLabel={{i18n "admin.backups.files_title"}}>
+    <DPageSubheader
+      @titleLabel={{unless @embedded (i18n "admin.backups.files_title")}}
+    >
       <:actions as |actions|>
+        {{#if @embedded}}
+          {{#if this.siteSettings.enable_backups}}
+            <AdminBackupsActions
+              @actions={{actions}}
+              @backups={{this.status}}
+            />
+          {{/if}}
+          <PluginOutlet @name="downloader" />
+        {{/if}}
         <actions.Wrapped as |wrapped|>
           {{#if this.siteSettings.enable_backups}}
             <UppyBackupUploader

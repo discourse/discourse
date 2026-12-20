@@ -88,7 +88,10 @@ RSpec.describe AdminRedirects do
           "from" => "/admin/customize/themes",
           "to" => "/admin/features/appearance/themes-and-components/themes",
         },
-        { "from" => "/admin/old-backups", "to" => "/admin/features/advanced/backups/backups" },
+        {
+          "from" => "/admin/old-all-settings",
+          "to" => "/admin/features/advanced/all-settings/settings",
+        },
         { "from" => "/admin/old-mcp", "to" => "/admin/features/developers/mcp-server/overview" },
         {
           "from" => "/admin/old-mcp/:id",
@@ -127,7 +130,7 @@ RSpec.describe AdminRedirects do
         "/admin/features/appearance/branding/fonts",
       )
       expect(described_class.page_target_for("/admin/old/nothing")).to be_nil
-      expect(described_class.page_target_for("/admin/old-backups")).to be_nil
+      expect(described_class.page_target_for("/admin/old-all-settings")).to be_nil
       expect(described_class.page_target_for("/admin/old-typed")).to be_nil
     end
 

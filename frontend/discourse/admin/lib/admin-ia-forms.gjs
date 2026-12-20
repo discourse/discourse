@@ -1,6 +1,7 @@
 import Components from "discourse/admin/components/admin-config-areas/components";
 import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
 import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
+import AdminFeatureBackupsFiles from "discourse/admin/components/admin-feature-backups-files";
 import AdminFeatureBackupsLogs from "discourse/admin/components/admin-feature-backups-logs";
 import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges";
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
@@ -65,6 +66,7 @@ const allowedIf = (permissions, Page) => <template>
 // query params, in AdminRedirects::PAGE_TABS; a spec checks they match.
 const ADMIN_IA_FORMS = {
   "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
+  "backups/backups": { component: AdminFeatureBackupsFiles, embedsPage: true },
   "backups/logs": { component: AdminFeatureBackupsLogs, embedsPage: true },
   "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
   "branding/color-palettes": {

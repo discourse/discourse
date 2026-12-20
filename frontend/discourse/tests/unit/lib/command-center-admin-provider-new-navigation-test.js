@@ -125,8 +125,13 @@ module(
         find(backups, "admin:feature:advanced/backups")?.url,
         "/admin/features/advanced/backups"
       );
+      const errorLogs = await search(this.owner, "error logs");
       assert.strictEqual(
-        find(backups, "admin:page:admin_backups"),
+        find(errorLogs, "admin:feature:developers/developer/error-logs")?.url,
+        "/logs"
+      );
+      assert.strictEqual(
+        find(errorLogs, "admin:page:admin_logs_error_logs"),
         undefined,
         "drops today's page a feature tab opens"
       );

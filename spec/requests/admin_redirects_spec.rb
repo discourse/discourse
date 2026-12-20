@@ -100,6 +100,7 @@ RSpec.describe "Old admin URLs" do
           "/admin/dashboard?end_date=2026-03-31&range=custom&start_date=2026-03-01" =>
             "/admin/features/analytics/dashboard/highlights?end_date=2026-03-31&range=custom&start_date=2026-03-01",
           "/admin/plugins" => "/admin/features/advanced/plugins/settings",
+          "/admin/backups" => "/admin/features/advanced/backups/backups",
           "/admin/backups/logs" => "/admin/features/advanced/backups/logs",
           "/admin/customize/form-templates" => "/admin/features/community/composer/form-templates",
           "/admin/config/user-fields" => "/admin/features/members/user-fields/user-fields",
@@ -265,8 +266,8 @@ RSpec.describe "Old admin URLs" do
 
       it "keeps today's page when the target opens it or is not served yet" do
         [
-          # The Advanced › Backups › Backups tab opens today's page.
-          "/admin/backups",
+          # All settings isn't the admin search page's replacement yet.
+          "/admin/search",
         ].each do |path|
           expect(AdminRedirects.target_for(path)).to be_present
           get path

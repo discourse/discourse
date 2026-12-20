@@ -120,8 +120,8 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       requested = true;
       return response({});
     });
-    const item = { id: "backups" };
-    const tab = { id: "backups", name: "Backups", route: "admin.backups" };
+    const item = { id: "all-settings" };
+    const tab = { id: "settings", name: "Settings", route: "adminAllSettings" };
     const settings = {};
 
     await render(

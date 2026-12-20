@@ -307,19 +307,14 @@ acceptance("Admin - features, new navigation on", function (needs) {
     assert.deepEqual(breadcrumbLabels(), ["Admin", "All features"]);
   });
 
-  test("today's page a feature tab opens leads with the feature's trail", async function (assert) {
-    pretender.get("/admin/backups/status.json", () =>
-      response({
-        is_operation_running: false,
-        can_rollback: false,
-        allow_restore: false,
-      })
+  test("All settings, the one tab that opens a page of its own, keeps that page's trail", async function (assert) {
+    pretender.get("/admin/site_settings.json", () =>
+      response({ site_settings: [] })
     );
-    pretender.get("/admin/backups.json", () => response([]));
 
-    await visit("/admin/backups");
+    await visit("/admin/all-settings");
 
-    assert.deepEqual(breadcrumbLabels(), ["Admin", "Advanced", "Backups"]);
+    assert.deepEqual(breadcrumbLabels(), ["Admin", "All settings"]);
   });
 
   test("today's page with child routes leads with their feature's trail", async function (assert) {

@@ -34,7 +34,14 @@ acceptance("Command Center - Admin, new navigation on", function (needs) {
     assert
       .dom('[data-command-id="admin:feature:advanced/backups"]')
       .hasAttribute("href", "/admin/features/advanced/backups");
-    assert.dom('[data-command-id="admin:page:admin_backups"]').doesNotExist();
+
+    await fillIn(".command-center__input", "error logs");
+    assert
+      .dom('[data-command-id="admin:feature:developers/developer/error-logs"]')
+      .hasAttribute("href", "/logs");
+    assert
+      .dom('[data-command-id="admin:page:admin_logs_error_logs"]')
+      .doesNotExist();
 
     await fillIn(".command-center__input", "history");
     assert
