@@ -34,7 +34,8 @@ RSpec.describe "Admin feature pages at three viewports" do
     {
       "/admin" => ".admin-home",
       "/admin/features/members/users/all-users" => ".admin-feature-users__lists",
-      "/admin/features/moderation/moderation/settings" => ".admin-settings-form .form-kit__field",
+      "/admin/features/moderation/flags-and-moderation/settings" =>
+        ".admin-settings-form .form-kit__field",
       "/admin/features/login-and-authentication/social-login/google" =>
         ".admin-settings-form .form-kit__field",
       "/admin/features/appearance/themes-and-components/themes" => ".admin-feature-item",

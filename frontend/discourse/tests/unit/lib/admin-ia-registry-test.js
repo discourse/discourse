@@ -397,7 +397,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       [
         "review",
         "logs-and-screening",
-        "moderation",
+        "flags-and-moderation",
         "watched-words",
         "trust-levels",
         "spam",

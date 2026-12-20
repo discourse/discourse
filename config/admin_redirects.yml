@@ -9,8 +9,7 @@
 # filter_words: query params that become words of the target's `filter`.
 # note: why the target is only a next-best match.
 #
-# Spike: the app reads a copy (admin-redirects-data.js); change both.
-# spec/lib/admin_redirects_spec.rb checks they match.
+# Spike: the app reads them from the served admin map (`redirects`).
 redirects:
 - from: /admin/site_settings
   to: /admin/all-settings
@@ -45,6 +44,15 @@ redirects:
 - from: /admin/search
   to: /admin/all-settings
   note: The full-page admin search is replaced by the command center; All settings searches settings.
+- from: /admin/features/moderation/moderation
+  to: /admin/features/moderation/flags-and-moderation
+  note: The feature's id no longer clashes with the Moderation section's.
+- from: /admin/features/moderation/moderation/flags/new
+  to: /admin/features/moderation/flags-and-moderation/flags/new
+- from: /admin/features/moderation/moderation/flags/:flag_id
+  to: /admin/features/moderation/flags-and-moderation/flags/:flag_id
+- from: /admin/features/moderation/moderation/:tab
+  to: /admin/features/moderation/flags-and-moderation/:tab
 - from: /admin/features/login-and-security/login-and-authentication
   to: /admin/features/login-and-authentication
   note: Its tabs became features of the Login & authentication section.
@@ -169,13 +177,13 @@ redirects:
 - from: /admin/config/files
   to: /admin/features/community/uploads-and-previews/files
 - from: /admin/config/flags
-  to: /admin/features/moderation/moderation/flags
+  to: /admin/features/moderation/flags-and-moderation/flags
 - from: /admin/config/flags/settings
-  to: /admin/features/moderation/moderation/settings
+  to: /admin/features/moderation/flags-and-moderation/settings
 - from: /admin/config/flags/new
-  to: /admin/features/moderation/moderation/flags/new
+  to: /admin/features/moderation/flags-and-moderation/flags/new
 - from: /admin/config/flags/:flag_id
-  to: /admin/features/moderation/moderation/flags/:flag_id
+  to: /admin/features/moderation/flags-and-moderation/flags/:flag_id
 - from: /admin/config/fonts
   to: /admin/features/appearance/branding/fonts
 - from: /admin/config/gifs

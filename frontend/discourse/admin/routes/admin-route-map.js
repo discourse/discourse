@@ -233,11 +233,11 @@ export default function () {
       resetNamespace: true,
     });
     this.route("adminFlagNew", {
-      path: "/features/moderation/moderation/flags/new",
+      path: "/features/moderation/flags-and-moderation/flags/new",
       resetNamespace: true,
     });
     this.route("adminFlag", {
-      path: "/features/moderation/moderation/flags/:flag_id",
+      path: "/features/moderation/flags-and-moderation/flags/:flag_id",
       resetNamespace: true,
     });
     this.route("adminPermalinkNew", {

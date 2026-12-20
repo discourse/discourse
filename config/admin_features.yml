@@ -199,7 +199,7 @@ features:
         moderator: true
   - section: moderation
     item:
-      id: moderation
+      id: flags-and-moderation
       icon: gavel
     tabs:
       - id: flags

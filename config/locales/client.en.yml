@@ -8274,7 +8274,7 @@ en:
             logs_and_screening:
               name: "Logs & screening"
               description: "Staff action logs, and emails, IPs and URLs you've screened out."
-            moderation:
+            flags_and_moderation:
               name: "Flags & penalties"
               description: "Flags, silencing, suspensions and who can moderate."
             watched_words:
@@ -8449,7 +8449,7 @@ en:
                 name: "Screened URLs"
               search_logs:
                 name: "Search logs"
-            moderation:
+            flags_and_moderation:
               flags:
                 name: "Flags"
               settings:

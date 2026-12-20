@@ -186,7 +186,7 @@ describe "Admin Flags Page" do
     admin_flags_page.visit.click_edit_flag("custom_colliding")
     admin_flag_form_page.fill_in_description("edited description").click_save
 
-    expect(page).to have_current_path("/admin/features/moderation/moderation/flags")
+    expect(page).to have_current_path("/admin/features/moderation/flags-and-moderation/flags")
     admin_flags_page.click_delete_flag("custom_colliding").confirm_delete
 
     expect(admin_flags_page).to have_no_flag("custom_colliding")

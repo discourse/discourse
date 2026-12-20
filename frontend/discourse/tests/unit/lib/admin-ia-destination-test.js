@@ -9,7 +9,7 @@ import {
 module("Unit | Lib | admin-ia-destination", function () {
   test("tabs with an embedded page render in place", function (assert) {
     const item = {
-      id: "moderation",
+      id: "flags-and-moderation",
       tabs: [
         { id: "elsewhere", route: "adminUsers" },
         { id: "flags", route: "adminConfig.flags.index" },

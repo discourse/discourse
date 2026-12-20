@@ -3693,18 +3693,18 @@ trust:
     refresh: true
     disallowed_groups: "4"
     area: "flags|group_permissions"
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
     admin_level: common
   allow_all_users_to_flag_illegal_content:
     default: false
     area: "flags"
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
     admin_level: common
     client: true
   email_address_to_report_illegal_content:
     default: ""
     area: "flags"
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
     admin_level: common
     client: true
   post_links_allowed_groups:
@@ -4246,18 +4246,18 @@ spam:
     enum: "ReviewableSensitivitySetting"
     default: 3
     area: "flags"
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
   num_users_to_silence_new_user:
     default: 3
     area: "flags"
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
   notify_mods_when_user_silenced:
     default: false
     admin_tab: spam/settings
   flag_sockpuppets:
     default: false
     area: "flags"
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
   newuser_spam_host_threshold:
     default: 3
     admin_tab: spam/settings
@@ -4290,7 +4290,7 @@ spam:
   num_flaggers_to_close_topic:
     default: 5
     area: "flags"
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
     admin_level: common
   auto_close_topic_sensitivity:
     type: enum
@@ -4304,7 +4304,7 @@ spam:
   auto_respond_to_flag_actions:
     default: true
     area: "flags"
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
     admin_level: common
   min_first_post_typing_time:
     default: 3000
@@ -4332,7 +4332,7 @@ spam:
   high_trust_flaggers_auto_hide_posts:
     default: true
     area: "flags"
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
   cooldown_hours_until_reflag:
     default: 24
     min: 0
@@ -4427,7 +4427,7 @@ rate_limits:
   max_flags_per_day:
     default: 20
     area: "flags"
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
     admin_level: common
   max_edits_per_day:
     default: 30
@@ -4478,15 +4478,15 @@ rate_limits:
   tl2_additional_flags_per_day_multiplier:
     default: 1.5
     area: "flags"
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
   tl3_additional_flags_per_day_multiplier:
     default: 2
     area: "flags"
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
   tl4_additional_flags_per_day_multiplier:
     default: 3
     area: "flags"
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
   alert_admins_if_errors_per_minute:
     client: true
     default: 0
@@ -5221,12 +5221,12 @@ uncategorized:
     type: "topic"
     default: ""
     client: true
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
 
   notify_about_reviewable_item_after:
     type: float
     default: 48
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
 
   use_site_small_logo_as_system_avatar:
     default: true
@@ -5383,18 +5383,18 @@ uncategorized:
   auto_handle_queued_age:
     default: 60
     min: 0
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
 
   penalty_step_hours:
     default: "24|72|168|720"
     type: "list"
     list_type: "compact"
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
 
   penalty_include_post_message:
     default: false
     client: true
-    admin_tab: moderation/settings
+    admin_tab: flags-and-moderation/settings
 
   svg_icon_subset:
     default: ""

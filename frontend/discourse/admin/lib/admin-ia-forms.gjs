@@ -293,7 +293,10 @@ const ADMIN_IA_FORMS = {
       { component: mcp(tab), embedsPage: true },
     ])
   ),
-  "moderation/flags": { component: AdminFeatureFlags, embedsPage: true },
+  "flags-and-moderation/flags": {
+    component: AdminFeatureFlags,
+    embedsPage: true,
+  },
   "themes-and-components/components": {
     component: Components,
     embedsPage: true,
