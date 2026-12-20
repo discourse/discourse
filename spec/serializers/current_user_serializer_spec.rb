@@ -591,6 +591,20 @@ RSpec.describe CurrentUserSerializer do
     end
   end
 
+  describe "#can_run_setup_wizard" do
+    fab!(:admin)
+
+    let(:admin_serializer) { described_class.new(admin, scope: Guardian.new(admin), root: false) }
+
+    it "is included for admins only while the wizard is enabled" do
+      expect(serializer.as_json).not_to have_key(:can_run_setup_wizard)
+      expect(admin_serializer.as_json[:can_run_setup_wizard]).to eq(true)
+
+      SiteSetting.wizard_enabled = false
+      expect(admin_serializer.as_json).not_to have_key(:can_run_setup_wizard)
+    end
+  end
+
   describe "#can_run_design_wizard" do
     fab!(:admin)
 

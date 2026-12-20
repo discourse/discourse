@@ -91,6 +91,7 @@ const TAB_SETTINGS = {
 
 // Tabs for what the current user is offered, like today's buttons.
 const TAB_USER_FLAGS = {
+  "setup-wizard/setup-wizard": "can_run_setup_wizard",
   "setup-wizard/design-wizard": "can_run_design_wizard",
 };
 

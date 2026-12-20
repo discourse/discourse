@@ -541,5 +541,20 @@ module(
       currentUser.set("can_run_design_wizard", true);
       assert.true(tabIds().includes("design-wizard"));
     });
+
+    test("Setup wizard shows only while the wizard is enabled", function (assert) {
+      const item = () => findAdminIaItem("appearance", "setup-wizard");
+      const currentUser = logIn(this.owner);
+      currentUser.set("can_run_design_wizard", false);
+
+      currentUser.set("can_run_setup_wizard", true);
+      assert.deepEqual(
+        item().tabs.map((tab) => tab.id),
+        ["setup-wizard"]
+      );
+
+      currentUser.set("can_run_setup_wizard", false);
+      assert.strictEqual(item(), undefined, "no tab left, so no tile");
+    });
   }
 );
