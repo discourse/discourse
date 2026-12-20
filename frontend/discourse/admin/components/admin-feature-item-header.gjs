@@ -16,6 +16,12 @@ function singlePage(tabs) {
   return (tabs ?? []).length < 2;
 }
 
+// The tab below owns the page's primary action (Add, New draft…), so a
+// plugin's header actions show as secondary buttons.
+function secondaryActions(actions) {
+  return { ...actions, Primary: actions.Default };
+}
+
 // Outside the feature's own route (`@section` given: the header frames a page
 // a tab opens), in-place tabs link with all three models; `@activeTabId` marks
 // the tab owning the framed page. Without `@breadcrumbs` the header shows the
@@ -48,7 +54,7 @@ const AdminFeatureItemHeader = <template>
     </:title>
     <:actions as |actions|>
       {{#if @headerActionComponent}}
-        <@headerActionComponent @actions={{actions}} />
+        <@headerActionComponent @actions={{secondaryActions actions}} />
       {{/if}}
       <AdminFeatureFavorite @actions={{actions}} />
       <AdminFeatureToggle

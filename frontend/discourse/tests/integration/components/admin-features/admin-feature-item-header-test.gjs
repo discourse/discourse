@@ -50,4 +50,25 @@ module("Integration | Component | AdminFeatureItemHeader", function (hooks) {
       .dom(".admin-feature-item__tab[data-tab-id='list']")
       .doesNotHaveClass("active");
   });
+
+  test("a plugin's header actions are secondary: the tab owns the primary one", async function (assert) {
+    const item = { id: "chat", name: "Chat", tabs: [] };
+    const PluginActions = <template>
+      <@actions.Primary class="plugin-action" @label="chat.title" />
+    </template>;
+
+    await render(
+      <template>
+        <AdminFeatureItemHeader
+          @headerActionComponent={{PluginActions}}
+          @item={{item}}
+        />
+      </template>
+    );
+
+    assert
+      .dom(".plugin-action")
+      .hasClass("btn-default")
+      .doesNotHaveClass("btn-primary");
+  });
 });
