@@ -3,7 +3,6 @@ import { cached } from "@glimmer/tracking";
 import { Input } from "@ember/component";
 import { action } from "@ember/object";
 import { trackedArray } from "@ember/reactive/collections";
-import { service } from "@ember/service";
 import {
   addUniqueValueToArray,
   removeValueFromArray,
@@ -13,23 +12,12 @@ import { makeArray } from "discourse/lib/helpers";
 import { resettableTracked } from "discourse/lib/tracked-tools";
 import { splitString } from "discourse/lib/utilities";
 import ComboBox from "discourse/select-kit/components/combo-box";
-import DButton from "discourse/ui-kit/d-button";
 import DReorderableList from "discourse/ui-kit/d-reorderable-list";
 
 const INDEX_KEY = "@index";
 const identity = (value) => value;
 
-/**
- * Renders its rows through the shared reorderable list when
- * `enable_new_reordering_controls` is on, and through the legacy rows
- * otherwise. The branch lives here so every caller follows the change.
- *
- * TODO (ui-kit-reorderable-list-cleanup) delete the legacy arm and the
- * members marked for it once the change ships.
- */
 export default class ValueList extends Component {
-  @service siteSettings;
-
   @resettableTracked choices = this.args.choices;
 
   /** @returns {string[]} */
@@ -54,11 +42,6 @@ export default class ValueList extends Component {
 
   get filteredChoices() {
     return makeArray(this.choices).filter((i) => !this.collection.includes(i));
-  }
-
-  // TODO (ui-kit-reorderable-list-cleanup) delete with the legacy arm below.
-  get showUpDownButtons() {
-    return this.collection.length - 1 ? true : false;
   }
 
   @action
@@ -105,24 +88,6 @@ export default class ValueList extends Component {
     this.#saveValues();
   }
 
-  // TODO (ui-kit-reorderable-list-cleanup) delete with the legacy arm below.
-  @action
-  shift(operation, index) {
-    let futureIndex = index + operation;
-
-    if (futureIndex > this.collection.length - 1) {
-      futureIndex = 0;
-    } else if (futureIndex < 0) {
-      futureIndex = this.collection.length - 1;
-    }
-
-    const shiftedValue = this.collection[index];
-    this.collection.splice(index, 1);
-    this.collection.splice(futureIndex, 0, shiftedValue);
-
-    this.#saveValues();
-  }
-
   #saveValues() {
     this.args.onChange?.([...this.collection]);
   }
@@ -130,60 +95,26 @@ export default class ValueList extends Component {
   <template>
     <div class="value-list" ...attributes>
       {{#if this.collection}}
-        {{#if this.siteSettings.enable_new_reordering_controls}}
-          <DReorderableList
-            class="values"
-            @items={{this.collection}}
-            @itemTag="div"
-            @key={{INDEX_KEY}}
-            @label={{this.valueLabel}}
-            @onMove={{this.handleMove}}
-            @onRemove={{this.removeValue}}
-            @rowClass="value"
-            @tag="div"
-          >
-            <:row as |value controls|>
-              <Input
-                class="value-input"
-                title={{value}}
-                @value={{value}}
-                {{on "focusout" (fn this.changeValue controls.index)}}
-              />
-            </:row>
-          </DReorderableList>
-        {{else}}
-          <div class="values">
-            {{#each this.collection as |value index|}}
-              <div class="value" data-index={{index}}>
-                <DButton
-                  class="btn-default remove-value-btn btn-small"
-                  @action={{fn this.removeValue value}}
-                  @icon="xmark"
-                />
-
-                <Input
-                  class="value-input"
-                  title={{value}}
-                  @value={{value}}
-                  {{on "focusout" (fn this.changeValue index)}}
-                />
-
-                {{#if this.showUpDownButtons}}
-                  <DButton
-                    class="btn-default shift-up-value-btn btn-small"
-                    @action={{fn this.shift -1 index}}
-                    @icon="arrow-up"
-                  />
-                  <DButton
-                    class="btn-default shift-down-value-btn btn-small"
-                    @action={{fn this.shift 1 index}}
-                    @icon="arrow-down"
-                  />
-                {{/if}}
-              </div>
-            {{/each}}
-          </div>
-        {{/if}}
+        <DReorderableList
+          class="values"
+          @items={{this.collection}}
+          @itemTag="div"
+          @key={{INDEX_KEY}}
+          @label={{this.valueLabel}}
+          @onMove={{this.handleMove}}
+          @onRemove={{this.removeValue}}
+          @rowClass="value"
+          @tag="div"
+        >
+          <:row as |value controls|>
+            <Input
+              class="value-input"
+              title={{value}}
+              @value={{value}}
+              {{on "focusout" (fn this.changeValue controls.index)}}
+            />
+          </:row>
+        </DReorderableList>
       {{/if}}
 
       <ComboBox

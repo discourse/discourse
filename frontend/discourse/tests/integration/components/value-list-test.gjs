@@ -2,6 +2,7 @@ import { tracked } from "@glimmer/tracking";
 import { blur, click, fillIn, render, rerender } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ValueList from "discourse/admin/components/value-list";
+import DMenus from "discourse/float-kit/components/d-menus";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 
@@ -18,9 +19,14 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await render(
       <template>
+        <DMenus />
         <ValueList @onChange={{this.onChange}} @values={{this.values}} />
       </template>
     );
+
+    assert
+      .dom(".d-reorderable-list__handle")
+      .exists("the reorderable arm rendered");
 
     await selectKit().expand();
     await selectKit().fillInFilter("eviltrout");
@@ -42,14 +48,20 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await render(
       <template>
+        <DMenus />
         <ValueList @onChange={{this.onChange}} @values={{this.values}} />
       </template>
     );
 
-    await fillIn(".values .value[data-index='1'] .value-input", "jarek");
-    await blur(".values .value[data-index='1'] .value-input");
+    await fillIn(
+      ".values .value[data-reorderable-key='1'] .value-input",
+      "jarek"
+    );
+    await blur(".values .value[data-reorderable-key='1'] .value-input");
 
-    assert.dom(".values .value[data-index='1'] .value-input").hasValue("jarek");
+    assert
+      .dom(".values .value[data-reorderable-key='1'] .value-input")
+      .hasValue("jarek");
     assert.deepEqual(
       this.changes,
       [["vinkas", "jarek"]],
@@ -62,11 +74,14 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await render(
       <template>
+        <DMenus />
         <ValueList @onChange={{this.onChange}} @values={{this.values}} />
       </template>
     );
 
-    await click(".values .value[data-index='0'] .remove-value-btn");
+    await click(
+      ".values .value[data-reorderable-key='0'] .d-reorderable-list__remove"
+    );
 
     assert
       .dom(".values .value")
@@ -91,6 +106,7 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await render(
       <template>
+        <DMenus />
         <ValueList
           @choices={{this.choices}}
           @onChange={{this.onChange}}
@@ -118,6 +134,7 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await render(
       <template>
+        <DMenus />
         <ValueList
           @inputType="array"
           @onChange={{this.onChange}}
@@ -146,6 +163,7 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await render(
       <template>
+        <DMenus />
         <ValueList
           @inputDelimiter="|"
           @onChange={{this.onChange}}
