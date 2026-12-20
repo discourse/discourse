@@ -1,11 +1,11 @@
 import { tracked } from "@glimmer/tracking";
-import { run } from "@ember/runloop";
 import {
   click,
   fillIn,
   find,
   focus,
   render,
+  rerender,
   settled,
   triggerEvent,
   triggerKeyEvent,
@@ -131,8 +131,9 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
         <div id="second"></div>
       </template>
     );
-    run(() => (containerId.value = "second"));
-    run(() => (containerId.value = "first"));
+    containerId.value = "second";
+    await rerender();
+    containerId.value = "first";
     await settled();
 
     assert.dom(".pika-single").exists({ count: 1 });
