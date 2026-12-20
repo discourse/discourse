@@ -63,6 +63,11 @@ module DiscourseEvents
           end
         end
 
+        if !can_override_recurring_topic_mode?(extracted_event)
+          add_error("acting_user_not_allowed_to_override_recurring_topic_mode")
+          return
+        end
+
         if !can_establish_recurrence?(extracted_event, attributes)
           add_error("acting_user_not_allowed_to_establish_recurring_topic")
           return
@@ -147,6 +152,17 @@ module DiscourseEvents
           add_error("invalid_recurrence", recurrences: RRuleConfigurator::RECURRENCES.join(", "))
         end
 
+        recurring_topic_mode = extracted_event[:"recurring-topic-mode"]
+        if recurring_topic_mode.present? &&
+             !DiscourseEvents::Configuration::RecurringTopicMode.valid_value?(recurring_topic_mode)
+          modes =
+            DiscourseEvents::Configuration::RecurringTopicMode
+              .values
+              .map { |mode| mode[:value] }
+              .join(", ")
+          add_error("invalid_recurring_topic_mode", modes:)
+        end
+
         add_error("invalid_url") if !Parser.valid_url?(extracted_event[:url])
         add_error("invalid_recording_url") if !Parser.valid_web_url?(extracted_event[:recording])
       end
@@ -169,25 +185,50 @@ module DiscourseEvents
         @post.errors.add(:base, I18n.t("discourse_post_event.errors.models.event.#{key}", **args))
       end
 
+      def can_override_recurring_topic_mode?(event)
+        return true if @authorization_user.is_system_user?
+
+        proposed_mode = event[:"recurring-topic-mode"].presence
+        existing_mode = @post.event&.recurring_topic_mode.presence
+
+        # Permission is only needed when this specific setting changes.
+        return true if proposed_mode == existing_mode
+
+        @authorization_user.guardian.can_override_discourse_post_event_recurring_topic_mode?
+      end
+
       def can_establish_recurrence?(event, attributes)
-        return true if SiteSetting.discourse_post_event_recurring_topic_mode != "create_next_topic"
+        proposed_recurring_topic_mode =
+          event[:"recurring-topic-mode"].presence ||
+            SiteSetting.discourse_post_event_recurring_topic_mode
+
+        return true if proposed_recurring_topic_mode != "create_next_topic"
         return true if event[:recurrence].blank?
         return true if @authorization_user.is_system_user?
 
         existing = @post.event
 
         if existing&.recurrence.present?
-          # Established series retain their authorization while active,
-          # including while their final occurrence awaits completion.
-          return true if !existing.expired? || existing.event_dates.pending.exists?
+          existing_recurring_topic_mode = existing.effective_recurring_topic_mode
+
+          # Established successor-topic series retain their authorization while
+          # active, including while their final occurrence awaits completion.
+          # Switching an existing reuse-topic series to successor topics is a
+          # new authorization boundary and must be checked below.
+          if existing_recurring_topic_mode == "create_next_topic" &&
+               (!existing.expired? || existing.event_dates.pending.exists?)
+            return true
+          end
 
           # Editing historical content must not require topic-create
-          # permission, but changing a completed series' schedule does.
+          # permission, but changing a completed series' schedule or changing
+          # it from reuse-topic to successor-topic behaviour does.
           proposed_start = parse_date { attributes.starts_at }
           proposed_end = parse_date { attributes.ends_at }
           proposed_until = parse_date { attributes.recurrence_until }
 
-          if existing.recurrence == event[:recurrence] &&
+          if existing_recurring_topic_mode == proposed_recurring_topic_mode &&
+               existing.recurrence == event[:recurrence] &&
                existing.original_starts_at == proposed_start &&
                existing.original_ends_at == proposed_end &&
                existing.recurrence_until == proposed_until &&

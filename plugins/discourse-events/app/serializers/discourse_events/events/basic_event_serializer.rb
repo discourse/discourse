@@ -7,6 +7,7 @@ module DiscourseEvents
                  :category_id,
                  :name,
                  :recurrence,
+                 :recurring_topic_mode,
                  :recurrence_until,
                  :recurrence_anchor_starts_at,
                  :starts_at,

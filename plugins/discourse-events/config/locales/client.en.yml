@@ -621,6 +621,13 @@ en:
             after: "after"
         recurrence_until:
           label: "Until (includes this date)"
+        recurring_topic_mode:
+          label: "Recurring topic behavior"
+          description: "Choose whether this recurring event follows the site default, stays in this topic, or creates a new topic for each occurrence."
+          use_site_default: "Use site default (%{mode})"
+          readonly: "Current behavior: %{mode}"
+          reuse_topic: "Reuse this topic"
+          create_next_topic: "Create a new topic for each occurrence"
         recurrence:
           label: "Recurrence"
           none: "No recurrence"

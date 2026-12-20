@@ -203,6 +203,39 @@ export default class PostEventBuilder extends Component {
     return this.event.reminders?.length >= MAX_REMINDERS;
   }
 
+  get siteDefaultRecurringTopicMode() {
+    return (
+      this.siteSettings.discourse_post_event_recurring_topic_mode ||
+      "reuse_topic"
+    );
+  }
+
+  get effectiveRecurringTopicMode() {
+    return this.event.recurringTopicMode || this.siteDefaultRecurringTopicMode;
+  }
+
+  get effectiveRecurringTopicModeLabel() {
+    return i18n(
+      `discourse_post_event.builder_modal.recurring_topic_mode.${this.effectiveRecurringTopicMode}`
+    );
+  }
+
+  get siteDefaultRecurringTopicModeLabel() {
+    return i18n(
+      "discourse_post_event.builder_modal.recurring_topic_mode.use_site_default",
+      {
+        mode: i18n(
+          `discourse_post_event.builder_modal.recurring_topic_mode.${this.siteDefaultRecurringTopicMode}`
+        ),
+      }
+    );
+  }
+
+  get canOverrideRecurringTopicMode() {
+    return !!this.currentUser
+      ?.can_override_discourse_post_event_recurring_topic_mode;
+  }
+
   get showChat() {
     // As of June 2025, chat channel creation is only available to admins and moderators
     return (
@@ -237,6 +270,7 @@ export default class PostEventBuilder extends Component {
       endsAt: this.endsAt,
       reminders: this.event.reminders ?? [],
       recurrence: this.event.recurrence ?? null,
+      recurringTopicMode: this.event.recurringTopicMode ?? null,
       recurrenceUntil: this.event.recurrenceUntil ?? null,
       showLocalTime: !!this.event.showLocalTime,
       chatEnabled: !!this.event.chatEnabled,
@@ -343,6 +377,13 @@ export default class PostEventBuilder extends Component {
   }
 
   @action
+  handleRecurringTopicModeChange(value, { set }) {
+    const recurringTopicMode = value || null;
+    set("recurringTopicMode", recurringTopicMode);
+    this.event.recurringTopicMode = recurringTopicMode;
+  }
+
+  @action
   handleImageChange(value, { set }) {
     set("imageUpload", value?.url ?? null);
     this.event.imageUpload = value ?? null;
@@ -410,6 +451,7 @@ export default class PostEventBuilder extends Component {
     this.event.url = state.url;
     this.event.recordingUrl = state.recording;
     this.event.recurrence = state.recurrence;
+    this.event.recurringTopicMode = state.recurringTopicMode;
     this.event.recurrenceUntil = state.recurrenceUntil;
     this.event.reminders = state.reminders;
     this.event.rawInvitees = state.allowedGroups
@@ -704,6 +746,7 @@ export default class PostEventBuilder extends Component {
       rawInvitees: this.event.rawInvitees ?? [],
       hosts: (this.event.hosts ?? []).map((host) => host.username),
       recurrence: this.event.recurrence ?? null,
+      recurringTopicMode: this.event.recurringTopicMode ?? null,
       imageUpload: this.event.imageUpload?.url ?? null,
       timezone: this.event.timezone ?? null,
       reminders: (this.event.reminders ?? []).map((r) => ({ ...r })),
@@ -1301,6 +1344,51 @@ export default class PostEventBuilder extends Component {
                       @onChange={{this.setRecurrenceUntil}}
                     />
                   </form.Container>
+
+                  {{#if this.canOverrideRecurringTopicMode}}
+                    <form.Field
+                      @description={{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode.description"
+                      }}
+                      @format="full"
+                      @name="recurringTopicMode"
+                      @onSet={{this.handleRecurringTopicModeChange}}
+                      @title={{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode.label"
+                      }}
+                      @type="select"
+                      as |field|
+                    >
+                      <field.Control as |select|>
+                        <select.Option @value="">
+                          {{this.siteDefaultRecurringTopicModeLabel}}
+                        </select.Option>
+                        <select.Option @value="reuse_topic">
+                          {{i18n
+                            "discourse_post_event.builder_modal.recurring_topic_mode.reuse_topic"
+                          }}
+                        </select.Option>
+                        <select.Option @value="create_next_topic">
+                          {{i18n
+                            "discourse_post_event.builder_modal.recurring_topic_mode.create_next_topic"
+                          }}
+                        </select.Option>
+                      </field.Control>
+                    </form.Field>
+                  {{else}}
+                    <form.Container
+                      class="recurring-topic-mode-readonly"
+                      @format="full"
+                      @title={{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode.label"
+                      }}
+                    >
+                      {{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode.readonly"
+                        mode=this.effectiveRecurringTopicModeLabel
+                      }}
+                    </form.Container>
+                  {{/if}}
                 {{/if}}
 
                 {{#if this.showChat}}

@@ -57,6 +57,14 @@ describe DiscourseEvents::Events::Parser do
     expect(events[0][:"recurrence-until"]).to eq("2025-06-21 23:59")
   end
 
+  it "parses recurringTopicMode" do
+    events =
+      parser.extract_events(
+        build_post(user, '[event start="foo" recurringTopicMode="reuse_topic"]\n[/event]'),
+      )
+    expect(events[0][:"recurring-topic-mode"]).to eq("reuse_topic")
+  end
+
   it "works with escaped string" do
     events =
       parser.extract_events(

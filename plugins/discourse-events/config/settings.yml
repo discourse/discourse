@@ -88,9 +88,17 @@ discourse_events:
     default: true
     client: true
   discourse_post_event_recurring_topic_mode:
+    client: true
     type: enum
     enum: "DiscourseEvents::Configuration::RecurringTopicMode"
     default: reuse_topic
+  discourse_post_event_recurring_topic_mode_override_allowed_groups:
+    type: group_list
+    list_type: compact
+    default: "1"
+    allow_any: false
+    refresh: true
+    mandatory_values: "1" # admins
   use_local_event_date:
     default: false
     client: true

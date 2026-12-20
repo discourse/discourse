@@ -230,6 +230,96 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
     );
   });
 
+  test("authorized users can override recurring topic behavior and return to the site default", async function (assert) {
+    this.siteSettings.discourse_post_event_recurring_topic_mode =
+      "create_next_topic";
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+
+    const event = eventWith({
+      recurrence: "every_week",
+      recurring_topic_mode: "reuse_topic",
+    });
+
+    await renderAdvanced(event);
+
+    assert
+      .dom('[data-name="recurringTopicMode"] select')
+      .hasValue("reuse_topic");
+    assert
+      .dom('[data-name="recurringTopicMode"] select')
+      .includesText(
+        "Use site default (Create a new topic for each occurrence)",
+        "the inherited option explains the current site default"
+      );
+
+    await formKit().field("recurringTopicMode").select("create_next_topic");
+
+    assert.strictEqual(
+      event.recurringTopicMode,
+      "create_next_topic",
+      "an explicit override is stored on the Event"
+    );
+
+    await formKit().field("recurringTopicMode").select("");
+
+    assert.strictEqual(
+      event.recurringTopicMode,
+      null,
+      "returning to the site default removes the explicit override"
+    );
+  });
+
+  test("users without override permission see the effective inherited recurring topic behavior", async function (assert) {
+    this.siteSettings.discourse_post_event_recurring_topic_mode =
+      "create_next_topic";
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      false
+    );
+
+    await renderAdvanced(
+      eventWith({
+        recurrence: "every_week",
+      })
+    );
+
+    assert
+      .dom('[data-name="recurringTopicMode"]')
+      .doesNotExist("there is no editable selector");
+    assert
+      .dom(".recurring-topic-mode-readonly")
+      .includesText(
+        "Create a new topic for each occurrence",
+        "the effective site-default behavior is still visible"
+      );
+  });
+
+  test("users without override permission see an existing explicit recurring topic override", async function (assert) {
+    this.siteSettings.discourse_post_event_recurring_topic_mode =
+      "create_next_topic";
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      false
+    );
+
+    await renderAdvanced(
+      eventWith({
+        recurrence: "every_week",
+        recurring_topic_mode: "reuse_topic",
+      })
+    );
+
+    assert
+      .dom(".recurring-topic-mode-readonly")
+      .includesText(
+        "Reuse this topic",
+        "the displayed behavior comes from the Event override, not the site default"
+      );
+  });
+
   test("recurrence end keeps the picked day in the event timezone", async function (assert) {
     await renderAdvanced(
       eventWith({

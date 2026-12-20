@@ -19,6 +19,14 @@ module DiscourseEvents
         can_create_discourse_post_event? && can_edit_post?(event.post)
       end
 
+      def can_override_discourse_post_event_recurring_topic_mode?
+        return false if anonymous?
+
+        user.in_any_groups?(
+          SiteSetting.discourse_post_event_recurring_topic_mode_override_allowed_groups_map,
+        )
+      end
+
       def can_see_livestream_event?(event)
         event&.livestream? && event.deleted_at.nil? && can_see?(event.post)
       end

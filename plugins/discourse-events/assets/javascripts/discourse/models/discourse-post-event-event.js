@@ -106,6 +106,7 @@ export default class DiscoursePostEventEvent {
   @tracked atCapacity;
   @tracked recurrenceUntil;
   @tracked recurrence;
+  @tracked recurringTopicMode;
   @tracked recurrenceAnchorStartsAt;
   @tracked customFields;
   @tracked channel;
@@ -158,6 +159,7 @@ export default class DiscoursePostEventEvent {
     this.maxAttendees = args.max_attendees;
     this.atCapacity = args.at_capacity;
     this.recurrence = args.recurrence;
+    this.recurringTopicMode = args.recurring_topic_mode;
     this.recurrenceAnchorStartsAt = args.recurrence_anchor_starts_at;
     this.recurrenceUntil = args.recurrence_until;
     this.canUpdateAttendance = args.can_update_attendance;
@@ -303,6 +305,7 @@ export default class DiscoursePostEventEvent {
     this.maxAttendees = event.maxAttendees;
     this.atCapacity = event.atCapacity;
     this.recurrence = event.recurrence;
+    this.recurringTopicMode = event.recurringTopicMode;
     this.recurrenceAnchorStartsAt = event.recurrenceAnchorStartsAt;
     this.recurrenceUntil = event.recurrenceUntil;
     this.canUpdateAttendance = event.canUpdateAttendance;

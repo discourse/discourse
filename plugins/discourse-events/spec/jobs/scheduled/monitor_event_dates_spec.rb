@@ -378,6 +378,80 @@ describe Jobs::DiscourseCalendar::MonitorEventDates do
       expect(TopicTrackingState).to have_received(:publish_latest).with(past_event.post.topic)
     end
 
+    context "with a per-Event recurring topic mode override" do
+      fab!(:override_author) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
+      fab!(:override_category, :category)
+
+      before do
+        SiteSetting.discourse_events_enabled = true
+        SiteSetting.discourse_post_event_enabled = true
+      end
+
+      def create_overridden_recurring_event(mode:)
+        starts_at = 7.days.after.change(sec: 0)
+        ends_at = starts_at + 1.hour
+        title = "Per-Event recurring topic mode #{mode}"
+
+        post =
+          PostCreator.create!(override_author, title:, category: override_category.id, raw: <<~RAW)
+              [event start="#{starts_at.utc.strftime("%Y-%m-%d %H:%M")}" end="#{ends_at.utc.strftime("%Y-%m-%d %H:%M")}" status="public" timezone="UTC" recurrence="every_week" recurringTopicMode="#{mode}"]
+              Meeting notes.
+              [/event]
+            RAW
+
+        [post, starts_at, ends_at]
+      end
+
+      it "reuses the Topic when an Event overrides a create-next site default" do
+        SiteSetting.discourse_post_event_recurring_topic_mode = "create_next_topic"
+
+        post, _starts_at, ends_at = create_overridden_recurring_event(mode: "reuse_topic")
+        event = post.reload.event
+        event_date = event.event_dates.pending.sole
+
+        freeze_time(ends_at + 1.hour)
+
+        expect { job.finish(event_date) }.not_to change(Topic, :count)
+
+        event.reload
+        expect(event.recurring_topic_mode).to eq("reuse_topic")
+        expect(event.recurrence).to eq("every_week")
+        expect(event_date.reload.finished_at).to be_present
+        expect(event.event_dates.pending.count).to eq(1)
+      end
+
+      it "creates a successor when an Event overrides a reuse site default" do
+        SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+
+        post, _starts_at, ends_at = create_overridden_recurring_event(mode: "create_next_topic")
+        original_topic = post.topic
+        event_date = post.reload.event.event_dates.pending.sole
+
+        freeze_time(ends_at + 1.hour)
+
+        expect { job.finish(event_date) }.to change(Topic, :count).by(1)
+
+        successor =
+          Topic
+            .where(title: "Per-Event recurring topic mode create_next_topic")
+            .where.not(id: original_topic.id)
+            .sole
+
+        successor_event = successor.first_post.reload.event
+
+        expect(successor_event.recurrence).to eq("every_week")
+        expect(successor_event.recurring_topic_mode).to eq("create_next_topic")
+
+        archived_post = post.reload
+        expect(archived_post.event.recurring_topic_mode).to eq("create_next_topic")
+        expect(archived_post.raw).to match(
+          /\srecurring(?:TopicMode|-topic-mode)="create_next_topic"/,
+        )
+
+        expect(event_date.reload.finished_at).to be_present
+      end
+    end
+
     context "when recurring topic mode is create_next_topic" do
       fab!(:event_author) { Fabricate(:user, admin: true, refresh_auto_groups: true) }
       fab!(:event_category, :category)

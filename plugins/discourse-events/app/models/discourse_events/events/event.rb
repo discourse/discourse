@@ -503,6 +503,10 @@ module DiscourseEvents
         recurrence.present?
       end
 
+      def effective_recurring_topic_mode
+        recurring_topic_mode.presence || SiteSetting.discourse_post_event_recurring_topic_mode
+      end
+
       # Unlike `expired?`, also false for a series whose cutoff falls after its
       # last occurrence.
       def occurrences_remaining?(after: Time.current)
