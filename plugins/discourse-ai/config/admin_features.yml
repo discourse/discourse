@@ -304,6 +304,7 @@ tabs:
   tab:
     id: ai-spam-detection
     ai: true
+    settings_page: true
     route: adminPlugins.show.discourse-ai-spam
     route_models:
     - discourse-ai
