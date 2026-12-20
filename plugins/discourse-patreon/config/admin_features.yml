@@ -6,7 +6,7 @@ features:
   after: github
   item:
     id: patreon
-    icon: patreon
+    icon: fab-patreon
     current_href: /admin/plugins/discourse-patreon
     plugin: discourse-patreon
     toggle_setting: patreon_enabled

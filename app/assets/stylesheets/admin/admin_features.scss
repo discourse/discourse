@@ -149,6 +149,13 @@
 
 // Every kind of tab content (description, embedded page, simple form,
 // settings list) sits in this one layout, which owns the spacing around it.
+// Developer › Debug: one card per tool, spaced like the tab's sections.
+.admin-feature-debug {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .admin-feature-tab {
   --admin-feature-tab-spacing: var(--space-4);
   display: flex;

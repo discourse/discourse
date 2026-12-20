@@ -287,7 +287,7 @@ features:
   after: sentiment-analysis
   item:
     id: discord-integration
-    icon: discord
+    icon: fab-discord
     current_href: /admin/all-settings?filter=discord
     shortcut: true
     canonical_item: discord-integration
@@ -297,7 +297,7 @@ features:
   after: chat-integrations
   item:
     id: discord-integration
-    icon: discord
+    icon: fab-discord
     current_href: /admin/all-settings?filter=discord
     ai: true
     plugin: discourse-ai
