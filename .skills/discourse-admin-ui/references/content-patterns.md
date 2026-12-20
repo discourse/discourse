@@ -127,6 +127,8 @@ When an empty list can be resolved by creating a record, use `AdminConfigAreaEmp
 />
 ```
 
+The CTA is then the list's only add action: pass `@hideActions={{not this.records.length}}` to the `DPageSubheader` above it (or wrap individual add actions in `{{#if}}` when other actions remain).
+
 Do not show an empty-list CTA for filtered search results. In that case show a no-results message and a way to clear/reset filters.
 
 ## Third-level new/edit routes

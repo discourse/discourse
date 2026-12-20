@@ -34,6 +34,12 @@ interface DPageSubheaderSignature {
 
     /** A URL linked after the description. */
     learnMoreUrl?: string;
+
+    /**
+     * Skips the actions block, including the mobile menu. A subheader left
+     * with nothing to show renders nothing.
+     */
+    hideActions?: boolean;
   };
 
   Blocks: {
@@ -63,70 +69,74 @@ export default class DPageSubheader extends Component<DPageSubheaderSignature> {
   }
 
   <template>
-    <div class="d-page-subheader">
-      {{#if (or @titleLabel (has-block "actions"))}}
-        <div class="d-page-subheader__title-row">
-          {{#if @titleLabel}}
-            <this.titleTag class="d-page-subheader__title">
-              {{#if @titleUrl}}
-                <a class="d-page-subheader__title-link" href={{@titleUrl}}>
-                  {{@titleLabel}}
-                </a>
-              {{else}}
-                {{@titleLabel}}
+    {{#let (and (has-block "actions") (not @hideActions)) as |showsActions|}}
+      {{#if (or @titleLabel showsActions @descriptionLabel)}}
+        <div class="d-page-subheader">
+          {{#if (or @titleLabel showsActions)}}
+            <div class="d-page-subheader__title-row">
+              {{#if @titleLabel}}
+                <this.titleTag class="d-page-subheader__title">
+                  {{#if @titleUrl}}
+                    <a class="d-page-subheader__title-link" href={{@titleUrl}}>
+                      {{@titleLabel}}
+                    </a>
+                  {{else}}
+                    {{@titleLabel}}
+                  {{/if}}
+                </this.titleTag>
               {{/if}}
-            </this.titleTag>
-          {{/if}}
-          {{#if (has-block "actions")}}
-            <div class="d-page-subheader__actions">
-              {{#if this.site.mobileView}}
-                <DMenu
-                  class="btn-small btn-default"
-                  @icon="ellipsis-vertical"
-                  @identifier="d-page-subheader-mobile-actions"
-                  @title={{i18n "more_options"}}
-                >
-                  <:content>
-                    <DDropdownMenu class="d-page-subheader__mobile-actions">
-                      {{yield
-                        (hash
-                          Primary=DefaultActionListItem
-                          Default=DefaultActionListItem
-                          Danger=DangerActionListItem
-                          Wrapped=WrappedActionListItem
-                        )
-                        to="actions"
-                      }}
-                    </DDropdownMenu>
-                  </:content>
-                </DMenu>
-              {{else}}
-                {{yield
-                  (hash
-                    Primary=PrimaryButton
-                    Default=DefaultButton
-                    Danger=DangerButton
-                    Wrapped=WrappedButton
-                  )
-                  to="actions"
-                }}
+              {{#if showsActions}}
+                <div class="d-page-subheader__actions">
+                  {{#if this.site.mobileView}}
+                    <DMenu
+                      class="btn-small btn-default"
+                      @icon="ellipsis-vertical"
+                      @identifier="d-page-subheader-mobile-actions"
+                      @title={{i18n "more_options"}}
+                    >
+                      <:content>
+                        <DDropdownMenu class="d-page-subheader__mobile-actions">
+                          {{yield
+                            (hash
+                              Primary=DefaultActionListItem
+                              Default=DefaultActionListItem
+                              Danger=DangerActionListItem
+                              Wrapped=WrappedActionListItem
+                            )
+                            to="actions"
+                          }}
+                        </DDropdownMenu>
+                      </:content>
+                    </DMenu>
+                  {{else}}
+                    {{yield
+                      (hash
+                        Primary=PrimaryButton
+                        Default=DefaultButton
+                        Danger=DangerButton
+                        Wrapped=WrappedButton
+                      )
+                      to="actions"
+                    }}
+                  {{/if}}
+                </div>
               {{/if}}
             </div>
           {{/if}}
+
+          {{#if @descriptionLabel}}
+            <p class="d-page-subheader__description">
+              {{trustHTML @descriptionLabel}}
+              {{#if @learnMoreUrl}}
+                <span class="d-page-subheader__learn-more">
+                  {{trustHTML
+                    (i18n "learn_more_with_link" url=@learnMoreUrl)
+                  }}</span>
+              {{/if}}
+            </p>
+          {{/if}}
         </div>
       {{/if}}
-
-      {{#if @descriptionLabel}}
-        <p class="d-page-subheader__description">
-          {{trustHTML @descriptionLabel}}
-          {{#if @learnMoreUrl}}
-            <span class="d-page-subheader__learn-more">
-              {{trustHTML
-                (i18n "learn_more_with_link" url=@learnMoreUrl)
-              }}</span>
-          {{/if}}
-        </p>
-      {{/if}}
-    </div>
+    {{/let}}
   </template>
 }

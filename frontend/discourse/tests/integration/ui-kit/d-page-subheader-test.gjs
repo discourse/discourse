@@ -50,6 +50,35 @@ module("Integration | ui-kit | DPageSubheader", function (hooks) {
     assert.dom(".d-page-subheader__title-row .btn-primary").hasText("Add");
   });
 
+  test("@hideActions keeps the title", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader @hideActions={{true}} @titleLabel="Title">
+          <:actions as |actions|>
+            <actions.Primary @translatedLabel="Add" />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader__title").hasText("Title");
+    assert.dom(".d-page-subheader__actions").doesNotExist();
+  });
+
+  test("renders nothing with only hidden actions", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader @hideActions={{true}}>
+          <:actions as |actions|>
+            <actions.Primary @translatedLabel="Add" />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader").doesNotExist();
+  });
+
   test("the title is an h2 by default", async function (assert) {
     await render(<template><DPageSubheader @titleLabel="Title" /></template>);
 
@@ -306,5 +335,19 @@ module("Integration | ui-kit | DPageSubheader | Mobile", function (hooks) {
     assert
       .dom(".dropdown-menu.d-page-subheader__mobile-actions .new-badge")
       .exists();
+  });
+
+  test("@hideActions skips the dropdown", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader @hideActions={{true}} @titleLabel="Title">
+          <:actions as |actions|>
+            <actions.Primary @translatedLabel="Add" />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader-mobile-actions-trigger").doesNotExist();
   });
 });
