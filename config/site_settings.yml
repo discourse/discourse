@@ -918,7 +918,7 @@ login:
     validator: "EnableDiscourseIdValidator"
     area: "authenticators"
     admin_tab: discourse-id/settings
-    admin_level: common
+    admin_level: form
   discourse_id_client_id:
     default: ""
     hidden: true
