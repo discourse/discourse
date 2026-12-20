@@ -12,6 +12,8 @@ module AdminNavigationPreload
   def initialize_application_layout_preloader
     super
     return if !guardian.is_staff? || !request.get? || request.xhr? || request.format&.json?
-    AdminFeatureData.as_json.each { |key, value| store_preloaded(key, MultiJson.dump(value)) }
+    AdminFeatureData
+      .as_json(guardian)
+      .each { |key, value| store_preloaded(key, MultiJson.dump(value)) }
   end
 end

@@ -5,7 +5,7 @@
 class Admin::FeaturePagesController < Admin::StaffController
   # The plugin features and tab settings the navigation reads (AdminFeatureData).
   def registry
-    render json: AdminFeatureData.as_json
+    render json: AdminFeatureData.as_json(guardian)
   end
 
   def history
