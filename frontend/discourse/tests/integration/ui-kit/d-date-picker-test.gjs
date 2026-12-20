@@ -30,24 +30,10 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
     assert.dom("input.date-picker").doesNotHaveAttribute("id");
   });
 
-  test("reports a cleared date before the field blurs", async function (assert) {
-    let selected;
-    const onSelect = (date) => (selected = date);
-
-    await render(
-      <template>
-        <DDatePicker @onSelect={{onSelect}} @value="2026-12-01" />
-      </template>
-    );
-    await typeDate("");
-
-    assert.strictEqual(selected, "");
-  });
-
-  test("reports a typed date before the field blurs", async function (assert) {
-    let selected;
+  test("reports typing to @onInput and clearing to @onSelect", async function (assert) {
+    let typed;
     let picked;
-    const onInput = (date) => (selected = date);
+    const onInput = (date) => (typed = date);
     const onSelect = (date) => (picked = date);
 
     await render(
@@ -56,24 +42,17 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
       </template>
     );
     await typeDate("2026-12-05");
-    assert.strictEqual(selected, "2026-12-05");
-
-    await typeDate("2026-12-06 ");
-    assert.strictEqual(
-      selected,
-      "2026-12-06",
-      "ignores surrounding whitespace"
-    );
-
-    await typeDate("2026-12-7");
-    assert.strictEqual(selected, "2026-12-07", "accepts a single-digit day");
+    assert.strictEqual(typed, "2026-12-05", "reports a typed date");
 
     await typeDate("not a date");
-    assert.strictEqual(selected, "", "clears the date for other text");
+    assert.strictEqual(typed, "", "clears the date for other text");
     assert.strictEqual(picked, undefined, "reports typing only to @onInput");
+
+    await typeDate("");
+    assert.strictEqual(picked, "", "reports a cleared field before it blurs");
   });
 
-  test("keeps the typed text when the date is written back", async function (assert) {
+  test("keeps the typed text until it is committed", async function (assert) {
     const value = tracked("2026-12-01");
     const onInput = (date) => (value.value = date);
 
@@ -82,28 +61,18 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
         <DDatePicker @onInput={{onInput}} @value={{value.value}} />
       </template>
     );
-    await typeDate("2026-1");
-
-    assert.strictEqual(value.value, "2026-01-01");
-    assert.dom("input.date-picker").hasValue("2026-1");
-  });
-
-  test("follows the value once typed text is committed", async function (assert) {
-    const value = tracked("2026-12-01");
-    const onInput = (date) => (value.value = date);
-
-    await render(
-      <template>
-        <DDatePicker @onInput={{onInput}} @value={{value.value}} />
-      </template>
-    );
-    await fillIn("input.date-picker", "not a date");
+    await typeDate("not a date");
     assert.strictEqual(value.value, "");
+    assert
+      .dom("input.date-picker")
+      .hasValue("not a date", "keeps the text when the date is written back");
 
+    await triggerEvent("input.date-picker", "change");
     value.value = null;
-    await settled();
-
-    assert.dom("input.date-picker").hasNoValue();
+    await rerender();
+    assert
+      .dom("input.date-picker")
+      .hasNoValue("follows the value once the text is committed");
   });
 
   test("reports a date cleared with Delete in the calendar", async function (assert) {

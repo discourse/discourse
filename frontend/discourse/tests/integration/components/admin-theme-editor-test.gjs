@@ -85,29 +85,7 @@ module("Integration | Component | AdminThemeEditor", function (hooks) {
     assert.strictEqual(codeEditorValue(".code-editor"), "a { color: blue; }");
   });
 
-  test("keeps showing the starter code when edited back to it", async function (assert) {
-    const theme = createTheme(this.owner, []);
-
-    await render(
-      <template>
-        <AdminThemeEditor
-          @currentTargetName="common"
-          @fieldName="js"
-          @theme={{theme}}
-        />
-      </template>
-    );
-    await waitFor(".code-editor .codemirror-editor");
-    const starter = codeEditorValue(".code-editor");
-
-    await fillInCodeEditor(".code-editor", "x");
-    await fillInCodeEditor(".code-editor", starter);
-
-    assert.strictEqual(codeEditorValue(".code-editor"), starter);
-    assert.strictEqual(theme.getField("common", "js"), "");
-  });
-
-  test("keeps an emptied JS field empty while editing it", async function (assert) {
+  test("maps the JS starter code to an empty field", async function (assert) {
     const theme = createTheme(this.owner, [
       { target: "common", name: "scss", value: "a {}" },
     ]);
@@ -123,10 +101,8 @@ module("Integration | Component | AdminThemeEditor", function (hooks) {
       </template>
     );
     await waitFor(".code-editor .codemirror-editor");
-    assert.true(
-      codeEditorValue(".code-editor").includes("apiInitializer"),
-      "offers the starter code"
-    );
+    const starter = codeEditorValue(".code-editor");
+    assert.true(starter.includes("apiInitializer"), "offers the starter code");
 
     await fillInCodeEditor(".code-editor", "");
     assert.strictEqual(codeEditorValue(".code-editor"), "", "stays empty");
@@ -135,9 +111,23 @@ module("Integration | Component | AdminThemeEditor", function (hooks) {
     await settled();
     state.fieldName = "js";
     await settled();
-    assert.true(
-      codeEditorValue(".code-editor").includes("apiInitializer"),
+    assert.strictEqual(
+      codeEditorValue(".code-editor"),
+      starter,
       "offers the starter code again when reopened"
+    );
+
+    await fillInCodeEditor(".code-editor", "x");
+    await fillInCodeEditor(".code-editor", starter);
+    assert.strictEqual(
+      codeEditorValue(".code-editor"),
+      starter,
+      "keeps showing the starter code when edited back to it"
+    );
+    assert.strictEqual(
+      theme.getField("common", "js"),
+      "",
+      "stores it as empty"
     );
   });
 });
