@@ -63,6 +63,19 @@ module(
         .doesNotExist("not today's page the tab opens");
     });
 
+    test("on: lists the tab, not today's page it shows in place", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+
+      await render(
+        <template><CommandCenter @initialQuery="backups" /></template>
+      );
+
+      assert
+        .dom('[data-command-id="admin:feature:advanced/backups/backups"]')
+        .exists();
+      assert.dom('[data-command-id="admin:page:admin_backups"]').doesNotExist();
+    });
+
     test("off: lists today's pages", async function (assert) {
       this.siteSettings.admin_new_navigation = false;
 

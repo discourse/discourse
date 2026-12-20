@@ -4,6 +4,8 @@ import {
   addAdminFeature,
   resetAdminFeatures,
 } from "discourse/admin/lib/admin-ia-plugin-features";
+import { adminPageRedirectTarget } from "discourse/admin/lib/admin-page-redirects";
+import { withoutPrefix } from "discourse/lib/get-url";
 import PreloadStore from "discourse/lib/preload-store";
 import {
   addAdminSidebarSectionLink,
@@ -15,7 +17,10 @@ import {
   getSyncItems,
   preloadProviders,
 } from "discourse/static/command-center/engine";
-import { resetAdminProviderCache } from "discourse/static/command-center/providers/admin-provider";
+import {
+  adminNavProvider,
+  resetAdminProviderCache,
+} from "discourse/static/command-center/providers/admin-provider";
 import adminSearchFixtures from "discourse/tests/fixtures/admin-search-fixtures";
 import { tabSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -159,6 +164,53 @@ module(
         )?.url,
         "/admin/recent-changes"
       );
+    });
+
+    async function todaysPages(owner) {
+      const context = buildContext(owner);
+      await preloadProviders(context);
+      return adminNavProvider
+        .getItems("", context)
+        .filter((item) => item.id.startsWith("admin:page:"));
+    }
+
+    test("on: drops today's pages a feature tab shows in place", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+
+      const backups = await search(this.owner, "backups");
+
+      assert.strictEqual(
+        find(backups, "admin:feature:advanced/backups/backups")?.url,
+        "/admin/features/advanced/backups/backups"
+      );
+      assert.strictEqual(
+        find(backups, "admin:page:admin_backups"),
+        undefined,
+        "not today's page, which opens the tab"
+      );
+    });
+
+    test("on: lists no today's page that opens a feature tab", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+      const currentUser = this.owner.lookup("service:current-user");
+      const router = this.owner.lookup("service:router");
+
+      const opensTab = (await todaysPages(this.owner))
+        .filter((page) =>
+          adminPageRedirectTarget(withoutPrefix(page.url), currentUser, router)
+        )
+        .map((page) => page.url);
+
+      assert.deepEqual(opensTab, []);
+    });
+
+    test("on: moderators keep today's pages, which old URLs still open for them", async function (assert) {
+      this.siteSettings.admin_new_navigation = true;
+      updateCurrentUser({ id: 2, admin: false, moderator: true });
+
+      const urls = (await todaysPages(this.owner)).map((page) => page.url);
+
+      assert.true(urls.includes("/admin/customize/watched_words"));
     });
 
     function addOtherPages() {

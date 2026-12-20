@@ -1,5 +1,6 @@
 import { waitForPromise } from "@ember/test-waiters";
 import { ajax } from "discourse/lib/ajax";
+import { withoutPrefix } from "discourse/lib/get-url";
 import loadAdminModule from "discourse/lib/load-admin-module";
 import { getAdditionalAdminSidebarSectionLinks } from "discourse/lib/sidebar/admin-sidebar";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
@@ -16,8 +17,10 @@ import { i18n } from "discourse-i18n";
 
 let pendingAdminRequest = null;
 let pendingAdminUserId = null;
-// The new navigation's sidebar sections, loaded with the feature index.
+// The new navigation's sidebar sections and old URL redirects, loaded with the
+// feature index.
 let adminNewNavigation = null;
+let adminPageRedirects = null;
 
 // The new navigation lives in the admin bundle, so it's loaded on demand.
 function loadAdminFeatureData() {
@@ -211,10 +214,12 @@ export function preloadAdminFeatureIndex(context) {
     Promise.all([
       loadAdminModule("lib/admin-ia-actions"),
       loadAdminModule("lib/sidebar/admin-new-navigation"),
+      loadAdminModule("lib/admin-page-redirects"),
       loadAdminFeatureData(),
     ])
-      .then(([{ featureSearchIndex }, navigation]) => {
+      .then(([{ featureSearchIndex }, navigation, redirects]) => {
         adminNewNavigation = navigation;
+        adminPageRedirects = redirects;
         const index = featureSearchIndex(context.currentUser, context.router);
         context.sessionCache?.set("adminFeatureIndex", index);
         return index;
@@ -249,8 +254,21 @@ function otherPages(context) {
     : [];
 }
 
+// Admins opening an old URL whose page a feature tab shows in place land on
+// the tab, which is listed already.
+function opensFeatureTab(page, context) {
+  return Boolean(
+    context.currentUser.admin &&
+    adminPageRedirects?.adminPageRedirectTarget(
+      withoutPrefix(page.url),
+      context.currentUser,
+      context.router
+    )
+  );
+}
+
 // Feature pages and Other first; today's pages stay listed (as in the sidebar)
-// unless one of those already opens them.
+// unless one of those already opens them or shows them in place.
 function adminPages(context) {
   const todaysPages = buildAdminNavIndex(context).pages;
   if (!newNavigation(context)) {
@@ -270,7 +288,9 @@ function adminPages(context) {
   const listedUrls = new Set(listed.map((page) => page.url));
   const pages = [
     ...listed,
-    ...withHome(todaysPages).filter((page) => !listedUrls.has(page.url)),
+    ...withHome(todaysPages).filter(
+      (page) => !listedUrls.has(page.url) && !opensFeatureTab(page, context)
+    ),
   ];
   context.sessionCache?.set("adminFeaturePages", { index, pages });
   return pages;
