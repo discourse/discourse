@@ -1,5 +1,5 @@
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
-import { toggleSettingFor } from "discourse/lib/admin-ia-plugin-features";
+import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
 import { i18n } from "discourse-i18n";
 
 function featureForSetting(setting) {

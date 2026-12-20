@@ -4,8 +4,6 @@
 // sidebar can render it.
 import { localizeAdminIaSection } from "discourse/lib/admin-ia-i18n";
 import {
-  adminIaCardToggles,
-  adminIaCoreSections,
   adminIaData,
   adminIaNavCoreSections,
   resetAdminIaCore,
@@ -62,43 +60,6 @@ export function moderatorOverview(itemId) {
   return (PreloadStore.get("adminFeatures")?.moderatorOverviews ?? []).includes(
     itemId
   );
-}
-
-const allItems = () =>
-  adminIaCoreSections().flatMap((section) => section.items);
-
-/**
- * The site setting that switches a feature (or one of its tabs) on and off:
- * `toggle_setting` in config/admin_features.yml, core's or a plugin's.
- * Settings a site doesn't have (plugin not installed) are skipped at
- * runtime, so a feature only gets a toggle where it can be switched.
- *
- * @param {string} itemId
- * @param {string} [tabId]
- * @returns {string|undefined}
- */
-export function toggleSettingFor(itemId, tabId) {
-  const items = allItems().filter((item) => item.id === itemId);
-  if (!tabId) {
-    return items.find((item) => item.toggleSetting)?.toggleSetting;
-  }
-  return items
-    .flatMap((item) => item.tabs)
-    .find((tab) => tab.id === tabId && tab.toggleSetting)?.toggleSetting;
-}
-
-// Every setting that switches a feature, a tab or a card (`card_toggles`) on
-// and off.
-export function allToggleSettings() {
-  return [
-    ...new Set(
-      allItems()
-        .flatMap((item) => [item, ...item.tabs])
-        .map((entry) => entry.toggleSetting)
-        .concat(adminIaCardToggles())
-        .filter(Boolean)
-    ),
-  ];
 }
 
 // The sidebar's sections, with their features (core items that only plugins

@@ -21,21 +21,6 @@ module("Unit | Lib | admin-ia-destination", function () {
     assert.strictEqual(firstTab(item).id, "elsewhere");
   });
 
-  test("a login provider's settings page renders in its tab", function (assert) {
-    const item = { id: "login-providers" };
-    const provider = {
-      id: "oauth2",
-      hasSettings: true,
-      route: "adminConfig.login.plugin-tab",
-      routeModels: ["oauth2"],
-    };
-    const other = { id: "tags", hasSettings: true, href: "/tag_groups" };
-
-    assert.false(jumpsOut(item, provider), "no Manage button");
-    assert.false(opensElsewhere(item, provider));
-    assert.true(jumpsOut(item, other));
-  });
-
   test("a tab that replaces today's page has no Manage button", function (assert) {
     const item = { id: "ads" };
     const dfp = {

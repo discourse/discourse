@@ -4,7 +4,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { currentFeatureTrail } from "discourse/admin/components/admin-feature-breadcrumbs";
 import { isSettingValueTrue } from "discourse/admin/models/site-setting";
-import { toggleSettingFor } from "discourse/lib/admin-ia-plugin-features";
+import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
 import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
 import AiMissingChoicesFields from "../../../../components/ai-missing-choices-fields.gjs";

@@ -282,7 +282,16 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
 
   test("Setup wizard's tab opens the wizard from a card", async function (assert) {
     const item = { id: "setup-wizard" };
-    const tab = { id: "setup-wizard", name: "Setup wizard", href: "/wizard" };
+    const tab = {
+      id: "setup-wizard",
+      name: "Setup wizard",
+      href: "/wizard",
+      linkCard: {
+        href: "/wizard",
+        description: "admin.new_navigation.setup_wizard.description",
+        label: "admin.new_navigation.setup_wizard.open",
+      },
+    };
 
     await render(
       <template>
@@ -290,7 +299,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert.dom(".admin-feature-setup-wizard a").hasAttribute("href", "/wizard");
+    assert.dom(".admin-feature-link-card a").hasAttribute("href", "/wizard");
     assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 
@@ -358,37 +367,6 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .dom(".admin-filtered-site-settings > .admin-heat-presets:first-child")
       .exists();
     assert.dom(".row.setting[data-setting='topic_views_heat_low']").exists();
-  });
-
-  test("a form that embeds today's page replaces the common settings and the page link", async function (assert) {
-    const item = { id: "login-providers" };
-    const tab = {
-      id: "apple",
-      name: "Apple",
-      hasSettings: true,
-      route: "adminConfig.login.plugin-tab",
-      routeModels: ["apple"],
-    };
-    const settings = {
-      common: ["enable_apple_login"],
-      advanced: ["apple_verbose_logging"],
-    };
-    let area;
-    pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
-      area = queryParams.filter_area;
-      return response({ site_settings: [setting("apple_client_id")] });
-    });
-
-    await render(
-      <template>
-        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
-      </template>
-    );
-
-    assert.strictEqual(area, "apple");
-    assert.dom("[data-setting='apple_client_id']").exists();
-    assert.dom("[data-setting='enable_apple_login']").doesNotExist();
-    assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 
   test("an Advanced tab lists the feature's other settings as a dense list", async function (assert) {

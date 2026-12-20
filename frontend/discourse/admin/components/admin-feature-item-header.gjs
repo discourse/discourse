@@ -5,7 +5,7 @@ import {
   leavesAdmin,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
-import { toggleSettingFor } from "discourse/lib/admin-ia-plugin-features";
+import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
 import DBreadcrumbsItem from "discourse/ui-kit/d-breadcrumbs-item";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import DPageHeader from "discourse/ui-kit/d-page-header";

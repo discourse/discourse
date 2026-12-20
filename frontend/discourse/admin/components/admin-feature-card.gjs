@@ -7,7 +7,7 @@ import {
   leavesAdmin,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
-import { toggleSettingFor } from "discourse/lib/admin-ia-plugin-features";
+import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
 import getURL from "discourse/lib/get-url";
 import DPill from "discourse/ui-kit/d-pill";
 import dIcon from "discourse/ui-kit/helpers/d-icon";

@@ -193,6 +193,11 @@
           "id": "setup-wizard",
           "href": "/wizard",
           "requiresUser": "can_run_setup_wizard",
+          "linkCard": {
+            "href": "/wizard",
+            "description": "admin.new_navigation.setup_wizard.description",
+            "label": "admin.new_navigation.setup_wizard.open"
+          },
           "hasSettings": false
         },
         {

@@ -10,7 +10,6 @@
 // tab's query params.
 // `isForm`: the embedded page is a purpose-built form, as wide as a simple
 // form (today's config pages keep forms at the content width).
-import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import AdminConfigAreasAboutContactInformation from "discourse/admin/components/admin-config-area-cards/about/contact-information";
 import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
@@ -75,14 +74,6 @@ import ThemeSiteSettings from "discourse/admin/components/theme-site-settings";
 import { adminFeatureTabComponent } from "discourse/lib/admin-feature-tab-components";
 import DButton from "discourse/ui-kit/d-button";
 
-const areaForm = (area) => <template>
-  <AdminAreaSettings
-    @area={{area}}
-    @hideFilter={{true}}
-    @showBreadcrumb={{false}}
-  />
-</template>;
-
 // Today's routes check these permissions; a tab renders the page only for
 // users who have them.
 const allowedIf = (permissions, Page) => <template>
@@ -143,8 +134,6 @@ const WATCHED_WORD_ACTIONS = [
   "silence",
 ];
 
-const LOGIN_PROVIDER_ROUTE = "adminConfig.login.plugin-tab";
-
 // A simple form: the tab's settings in titled cards with one Save. A group
 // (`groups:` on the tab in admin_features.yml) can describe its card, and
 // render its settings with its own component, named by `component:`.
@@ -197,29 +186,19 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   "discussion/tags": { component: AdminFeatureTagGroups, embedsPage: true },
-  // The wizard is outside the admin; its tab says what it is and opens it,
-  // as Debug's cards do.
-  "setup-wizard/setup-wizard": {
+  // Opens over the page rather than at a URL, in the card a `link_card:`
+  // tab shows.
+  "setup-wizard/design-wizard": {
     component: <template>
       <AdminConfigAreaCard
-        class="admin-feature-setup-wizard"
-        @description="admin.new_navigation.setup_wizard.description"
-        @heading="admin.new_navigation.registry.tabs.setup_wizard.setup_wizard.name"
+        class="admin-feature-link-card"
+        @heading="admin.new_navigation.registry.tabs.setup_wizard.design_wizard.name"
       >
-        <:content>
-          <DButton
-            class="btn-default"
-            @href="/wizard"
-            @label="admin.new_navigation.setup_wizard.open"
-          />
-        </:content>
+        <:content><AdminDesignWizardLaunch /></:content>
       </AdminConfigAreaCard>
     </template>,
     embedsPage: true,
-  },
-  "setup-wizard/design-wizard": {
-    component: AdminDesignWizardLaunch,
-    embedsPage: true,
+    isForm: true,
   },
   "dashboard/highlights": {
     component: AdminFeatureDashboard,
@@ -379,8 +358,6 @@ const ADMIN_IA_FORMS = {
   ),
 };
 
-// A login provider's settings page (a plugin's, at
-// /admin/config/login-and-authentication/<area>) renders in its tab.
 const declaredForms = new Map();
 
 // A tab's form as its feature declares it in admin_features.yml (`groups`: a
@@ -405,7 +382,7 @@ function declaredForm(key, tab) {
   ) {
     return cached.form;
   }
-  const name = `admin.new_navigation.registry.tabs.${key.replace("/", ".")}.name`;
+  const name = `admin.new_navigation.registry.tabs.${key.replaceAll("-", "_").replace("/", ".")}.name`;
   const form = {
     ...(groups && { simpleForm: true, groups: groups.map(group) }),
     ...(setting && upcomingChange(setting, name)),
@@ -448,23 +425,6 @@ const linkCard = (heading, { href, description, label }) => ({
   simpleForm: true,
 });
 
-const loginProviderForms = new Map();
-
-function loginProviderForm(tab) {
-  const area = tab.route === LOGIN_PROVIDER_ROUTE && tab.routeModels?.[0];
-  if (!area) {
-    return;
-  }
-  if (!loginProviderForms.has(area)) {
-    loginProviderForms.set(area, {
-      component: areaForm(area),
-      embedsPage: true,
-      ownsSettings: true,
-    });
-  }
-  return loginProviderForms.get(area);
-}
-
 // The tab renders or replaces today's page, so it has no Manage button and
 // today's URL opens it.
 export function replacesPage(form) {
@@ -489,7 +449,5 @@ export function adminIaForm(item, tab) {
     return { component: overview(item.id), embedsPage: true };
   }
   const key = `${item?.id}/${tab.id}`;
-  return (
-    ADMIN_IA_FORMS[key] ?? declaredForm(key, tab) ?? loginProviderForm(tab)
-  );
+  return ADMIN_IA_FORMS[key] ?? declaredForm(key, tab);
 }

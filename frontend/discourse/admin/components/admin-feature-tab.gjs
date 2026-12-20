@@ -9,7 +9,7 @@ import {
 } from "discourse/admin/lib/admin-ia-forms";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
-import { toggleSettingFor } from "discourse/lib/admin-ia-plugin-features";
+import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
 import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
