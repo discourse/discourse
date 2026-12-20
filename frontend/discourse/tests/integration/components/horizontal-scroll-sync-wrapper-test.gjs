@@ -66,5 +66,26 @@ module(
 
       assert.dom(fake).hasStyle({ height: "0px" });
     });
+
+    test("the top scrollbar shows once short content grows past the viewport", async function (assert) {
+      await render(
+        <template>
+          <div style="width: 300px">
+            <HorizontalScrollSyncWrapper>
+              <div class="grows" style="width: 1000px; height: 50px"></div>
+            </HorizontalScrollSyncWrapper>
+          </div>
+        </template>
+      );
+      const fake = document.querySelector(
+        ".horizontal-scroll-sync__fake-content"
+      );
+      await waitUntil(() => fake.style.height === "0px", { timeout: 1000 });
+
+      document.querySelector(".grows").style.height = "5000px";
+      await waitUntil(() => fake.style.height === "12px", { timeout: 1000 });
+
+      assert.dom(fake).hasStyle({ height: "12px" });
+    });
   }
 );
