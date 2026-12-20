@@ -40,31 +40,32 @@ interface DHorizontalOverflowNavSignature {
  */
 export default class DHorizontalOverflowNav extends Component<DHorizontalOverflowNavSignature> {
   /**
-   * Reveals the active item once, centered in the strip. When no active
-   * item exists on mount, as in a portal-filled list, it watches the list
-   * and reveals the first one that appears.
+   * Reveals the active item, centered in the strip on mount. When no active
+   * item exists on mount, as in a portal-filled list, it reveals the first
+   * one that appears. A nav that stays mounted while its items change (the
+   * same header across pages) brings each new active item into view.
    */
   revealActive = modifier(
     (list: HTMLElement, [strip]: [strip: DOverflowControlsBag]) => {
+      let revealed: HTMLElement | null = null;
+
       const reveal = () => {
         const active = list.querySelector<HTMLElement>(ACTIVE_ITEM);
-        if (!active) {
-          return false;
+        if (!active || active === revealed) {
+          return;
         }
-        strip.reveal(active, { align: "center" });
-        return true;
+        strip.reveal(active, { align: revealed ? "nearest" : "center" });
+        revealed = active;
       };
 
-      if (reveal()) {
-        return;
-      }
+      reveal();
 
-      const observer = new MutationObserver(() => {
-        if (reveal()) {
-          observer.disconnect();
-        }
+      const observer = new MutationObserver(reveal);
+      observer.observe(list, {
+        attributeFilter: ["class"],
+        childList: true,
+        subtree: true,
       });
-      observer.observe(list, { childList: true, subtree: true });
 
       return () => observer.disconnect();
     }
