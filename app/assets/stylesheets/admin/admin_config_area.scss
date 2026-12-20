@@ -152,6 +152,23 @@
   }
 }
 
+// An empty list's call to action adds the first record, so the section's
+// own add action above it would repeat it.
+.d-page-subheader:has(~ * .admin-config-area-empty-list__cta-button) {
+  .d-page-subheader__actions > .btn-primary {
+    display: none;
+  }
+
+  .d-page-subheader__title-row:not(
+    :has(
+      .d-page-subheader__title,
+      .d-page-subheader__actions > :not(.btn-primary)
+    )
+  ) {
+    display: none;
+  }
+}
+
 .admin-config-area-card-section {
   display: flex;
   flex-wrap: nowrap;
