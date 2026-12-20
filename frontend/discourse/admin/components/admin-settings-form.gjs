@@ -124,6 +124,8 @@ export default class AdminSettingsForm extends Component {
     setting.depends_behavior !== "hidden" &&
     !this.adminSiteSettingStore.dependenciesSatisfied(setting);
 
+  #loading = null;
+
   constructor() {
     super(...arguments);
     this.load();
@@ -136,6 +138,12 @@ export default class AdminSettingsForm extends Component {
 
   get groups() {
     return this.args.groups ?? [];
+  }
+
+  // The shell keeps the form when the tab moves to another feature's (one
+  // plugin's settings to another's), so new names load new settings.
+  get namesKey() {
+    return this.loadedNames.join(",");
   }
 
   get loadedNames() {
@@ -185,16 +193,26 @@ export default class AdminSettingsForm extends Component {
   }
 
   async load() {
+    const request = (this.#loading = ajax("/admin/config/site_settings.json", {
+      data: { filter_names: this.loadedNames },
+    }));
     try {
-      const result = await ajax("/admin/config/site_settings.json", {
-        data: { filter_names: this.loadedNames },
-      });
+      const result = await request;
+      if (request !== this.#loading) {
+        return;
+      }
       const settings = result.site_settings.map((s) => SiteSetting.create(s));
       this.adminSiteSettingStore.register(settings);
       this.settings = settings;
     } catch (error) {
       popupAjaxError(error);
     }
+  }
+
+  @action
+  reload() {
+    this.settings = null;
+    this.load();
   }
 
   @action
@@ -246,6 +264,7 @@ export default class AdminSettingsForm extends Component {
         @onSet={{this.onSet}}
         @validateOn="change"
         {{didUpdate this.syncDrafts this.pendingValues}}
+        {{didUpdate this.reload this.namesKey}}
         as |form data|
       >
         {{#each this.cards as |card|}}

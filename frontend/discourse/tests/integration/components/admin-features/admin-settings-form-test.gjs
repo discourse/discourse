@@ -1,4 +1,12 @@
-import { click, fillIn, find, render, select } from "@ember/test-helpers";
+import { tracked } from "@glimmer/tracking";
+import {
+  click,
+  fillIn,
+  find,
+  render,
+  select,
+  settled,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
 import AdminConfigAreasAboutTranslatableGeneralSettings from "discourse/admin/components/admin-config-area-cards/about/translatable-general-settings";
@@ -67,6 +75,29 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
         ".admin-settings-form__card:last-of-type [data-name='allow_restore']"
       )
       .exists();
+  });
+
+  test("loads the new settings when it moves to another tab's", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
+      const requested = [
+        queryParams["filter_names[]"] ?? queryParams.filter_names,
+      ].flat();
+      return response({
+        site_settings: SETTINGS.filter(({ setting }) =>
+          requested.includes(setting)
+        ),
+      });
+    });
+    const names = tracked(["max_likes_per_day"]);
+    await render(
+      <template><AdminSettingsForm @names={{names.value}} /></template>
+    );
+
+    names.value = ["allow_restore"];
+    await settled();
+
+    assert.dom("[data-name='allow_restore']").exists();
+    assert.dom("[data-name='max_likes_per_day']").doesNotExist();
   });
 
   test("a setting edited in its own editor keeps its row and Edit button", async function (assert) {
