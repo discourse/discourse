@@ -26,12 +26,8 @@ abort "ci_select: --map, --base, --job and --out are required" if options.size <
 # fetched when the checkout doesn't have it.
 def translator(map, base)
   identity = ->(_path, hunks) { hunks }
-  raise "missing recording commit" unless map.commit&.match?(/\A[0-9a-f]{40}\z/)
+  map.ensure_commit!
   return identity if map.commit == base
-  if !system("git", "cat-file", "-e", "#{map.commit}^{commit}", err: File::NULL) &&
-       !system("git", "fetch", "--quiet", "--depth=1", "origin", map.commit)
-    raise "cannot fetch the recording commit"
-  end
   TestImpact::Diff.translator(base, map.commit)
 end
 

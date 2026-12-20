@@ -4,12 +4,29 @@ require "tmpdir"
 require_relative "map"
 
 module TestImpact
-  # Shadow only. Never write a mixed recording to the CI map cache.
+  # The recording plan is a simulation. Only additive coverage goes into the CI map.
   class Incremental
     def initialize(previous, inventory)
       @previous = previous
       job = Job.new("backend/plugins")
       @inventory = inventory.select { |path| job.runs?(path, []) }.sort
+    end
+
+    def retained_coverage(full, branch:, image:)
+      @previous.check_environment!(branch:, image:)
+      full.check_environment!(branch:, image:)
+      @previous.ensure_commit!
+      commits = [@previous.commit, full.commit]
+      raise "missing recording commit" unless full.commit
+
+      tracked = git("ls-tree", "-rz", "--name-only", full.commit).split("\0").to_set
+      tracked.subtract(git("diff", "--no-renames", "--name-only", "-z", *commits).split("\0"))
+      previous = @previous.backend_coverage(@inventory)
+      current = full.backend_coverage(previous.keys)
+      current.each_with_object({}) do |(spec, edges), retained|
+        extra = retainable(previous.fetch(spec) - edges, tracked)
+        retained[spec] = extra if extra.any?
+      end
     end
 
     def checkout_plan(branch:, image:)
@@ -83,10 +100,7 @@ module TestImpact
         difference = drift_for(expected, observed)
         drift[spec] = difference if difference
         if fresh.key?(spec) && previous.key?(spec)
-          retained =
-            previous[spec].select do |kind, path|
-              (kind == "files" || kind == "reads") && unchanged.include?(path)
-            end
+          retained = retainable(previous[spec], unchanged)
           difference = drift_for(expected, observed | retained)
         end
         merged_drift[spec] = difference if difference
@@ -105,6 +119,10 @@ module TestImpact
     end
 
     private
+
+    def retainable(edges, unchanged)
+      edges.select { |kind, path| (kind == "files" || kind == "reads") && unchanged.include?(path) }
+    end
 
     def fallback(reason)
       { mode: "full", reason:, refresh: @inventory, reuse: [] }
@@ -132,7 +150,7 @@ if $PROGRAM_NAME == __FILE__
   end
   inventory = TestImpact::Job.new("backend/plugins").test_files
   environment = { branch: ENV["TEST_IMPACT_BRANCH"], image: ENV["TEST_IMPACT_IMAGE"] }
-  previous = TestImpact::Map.load(previous_path) if File.file?(previous_path)
+  previous = TestImpact::Map.load(previous_path, retained: false) if File.file?(previous_path)
   trial = TestImpact::Incremental.new(previous, inventory)
   result = trial.checkout_plan(**environment)
   if full_path && result[:mode] == "incremental"
