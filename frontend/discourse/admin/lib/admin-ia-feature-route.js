@@ -1,7 +1,7 @@
 // Spike: today's admin routes → the feature tab that owns them, for the
 // admin navigation. A tab's detail pages (`details`) have URLs under the
 // tab's; their breadcrumbs lead with the feature (AdminFeatureBreadcrumbs).
-import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
+import { adminIaForm, replacesPage } from "discourse/admin/lib/admin-ia-forms";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 
 function routeInfos(routeInfo) {
@@ -154,7 +154,7 @@ export function embeddedTabUrl(routeInfo, sections = adminIaSections()) {
   }
   return eachTab(sections, (section, item, tab) => {
     const form = !item.shortcut && adminIaForm(item, tab);
-    if (!form?.embedsPage) {
+    if (!replacesPage(form)) {
       return;
     }
     const url = featureTabUrl({ section, item, tab });

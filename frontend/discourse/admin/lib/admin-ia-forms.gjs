@@ -1,6 +1,7 @@
 // Spike: purpose-built forms and embedded pages for a tab, by `item/tab`.
 // `embedsPage`: today's page is rendered in the tab, replacing its "open
-// today's page" button. `ownsSettings`: the form shows the tab's settings, so
+// today's page" button. `replacesPage`: the tab stands in for today's page
+// without rendering it (no button; today's URL opens the tab). `ownsSettings`: the form shows the tab's settings, so
 // the common settings list is hidden. Every setting stays reachable from the
 // tab's link to All settings. `pageRoutes`: more of today's routes the tab
 // embeds, mapped to the tab's query params.
@@ -599,9 +600,9 @@ const ADMIN_IA_FORMS = {
     ],
     "adsense_nth_post_code"
   ),
-  // The plugin renders today's DFP category page as a card after the settings
-  // (admin-feature-tab-after-settings), so the tab embeds it: today's URL
-  // opens the tab, which has no Manage button. Its new/edit pages stay today's.
+  // The plugin renders today's DFP category list as a card after the settings
+  // (admin-feature-tab-after-settings), so the tab replaces that page. Its
+  // new/edit pages stay today's.
   "ads/dfp-gam": {
     ...adNetwork(
       ["dfp_publisher_id", "dfp_publisher_id_mobile", "dfp_exclude_groups"],
@@ -615,7 +616,7 @@ const ADMIN_IA_FORMS = {
       ],
       "dfp_nth_post_code"
     ),
-    embedsPage: true,
+    replacesPage: true,
     pageRoutes: { "adminPlugins.show.dfpSettings.index": () => ({}) },
   },
   "ads/amazon": adNetwork(
@@ -1169,6 +1170,12 @@ function loginProviderForm(tab) {
     });
   }
   return loginProviderForms.get(area);
+}
+
+// The tab renders or replaces today's page, so it has no Manage button and
+// today's URL opens it.
+export function replacesPage(form) {
+  return Boolean(form?.embedsPage || form?.replacesPage);
 }
 
 export function adminIaForm(item, tab) {

@@ -36,6 +36,19 @@ module("Unit | Lib | admin-ia-destination", function () {
     assert.true(jumpsOut(item, other));
   });
 
+  test("a tab that replaces today's page has no Manage button", function (assert) {
+    const item = { id: "ads" };
+    const dfp = {
+      id: "dfp-gam",
+      hasSettings: true,
+      route: "adminPlugins.show.dfpSettings",
+      routeModels: ["discourse-adplugin"],
+    };
+
+    assert.false(jumpsOut(item, dfp));
+    assert.false(opensElsewhere(item, dfp));
+  });
+
   test("a tab whose page edits its settings opens that page", function (assert) {
     const item = { id: "summaries" };
     const editor = {

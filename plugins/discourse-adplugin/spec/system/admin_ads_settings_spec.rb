@@ -11,6 +11,7 @@ describe "Admin Ads settings" do
   it "saves an ad network's setting from its tab, with a card per ad slot" do
     visit("/admin/features/monetization/ads/dfp-gam")
     expect(page).to have_css("[data-group='post_bottom'] [data-name='dfp_nth_post_code']")
+    expect(page).to have_no_css(".admin-feature-tab__page")
 
     find("[data-group='ad_network_setup'] input[name='dfp_publisher_id']").fill_in(with: "1234")
     find(".d-floating-control-bar .btn-primary").click

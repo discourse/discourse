@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
-import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
+import { adminIaForm, replacesPage } from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -66,7 +66,7 @@ export default class AdminFeatureTab extends Component {
 
   get hasPage() {
     return (
-      !this.form?.embedsPage &&
+      !replacesPage(this.form) &&
       Boolean(this.args.tab.route || this.args.tab.href)
     );
   }
