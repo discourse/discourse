@@ -182,7 +182,7 @@ const adNetwork = (setup, fields, nthPost) =>
     )
   );
 
-const ADMIN_IA_FORMS = {
+export const ADMIN_IA_FORMS = {
   "about-your-site/community": simpleForm(
     group(
       "about",

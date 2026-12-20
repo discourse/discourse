@@ -128,6 +128,16 @@ function withoutUnloadedTabs(item) {
     : item;
 }
 
+// An Overview comes first and the Advanced list last, wherever a plugin
+// places them (post 116, post 104).
+function inTabOrder(item) {
+  if (!item.tabs) {
+    return item;
+  }
+  const rank = (tab) => (tab.overview ? 0 : tab.advanced ? 2 : 1);
+  return { ...item, tabs: item.tabs.toSorted((a, b) => rank(a) - rank(b)) };
+}
+
 // Every feature whose tabs leave settings out gets an Advanced tab, last,
 // listing them as a dense list (About your site's is in the registry).
 function withAdvancedTab(item) {
@@ -163,6 +173,7 @@ export function adminIaSections() {
       .map(withOverviewAccess)
       .map(withoutUnloadedTabs)
       .filter((item) => item.shortcut || item.tabs.length)
+      .map(inTabOrder)
       .map(withAdvancedTab);
 
     return {

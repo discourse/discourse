@@ -191,6 +191,27 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
   });
 
+  test("an Overview comes first and Advanced last, wherever a plugin puts them", function (assert) {
+    addAdminFeature({
+      ...polls(),
+      tabs: [
+        { id: "advanced", name: "Advanced", advanced: true },
+        ...polls().tabs,
+      ],
+    });
+    addAdminFeatureTab({
+      section: "spaces",
+      item: "polls",
+      after: "settings",
+      tab: { id: "overview", overview: true },
+    });
+
+    assert.deepEqual(
+      findAdminIaItem("spaces", "polls").tabs.map((tab) => tab.id),
+      ["overview", "settings", "reports", "advanced"]
+    );
+  });
+
   test("a plugin tab joins another plugin's feature", function (assert) {
     addAdminFeature(polls());
     addAdminFeatureTab({
