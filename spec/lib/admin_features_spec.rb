@@ -14,7 +14,7 @@ RSpec.describe AdminFeatures do
   it "sends core's sections, groups, hidden features and features, camelCased" do
     json = described_class.core_json
 
-    expect(json.keys).to eq(%w[sections groups hidden cardToggles features])
+    expect(json.keys).to eq(%w[sections groups hidden cardToggles features redirects])
     expect(json["features"].first).to include("section" => "appearance")
     expect(json["features"].flat_map { _1["tabs"] }).to include(
       include("id" => "logo", "hasSettings" => true),

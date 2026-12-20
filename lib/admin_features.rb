@@ -15,10 +15,13 @@ module AdminFeatures
     @core ||= load(CORE_FILE)
   end
 
-  # Core's map as the admin client reads it.
+  # Core's map as the admin client reads it, with core's redirects
+  # (config/admin_redirects.yml, keys as declared) for links to old URLs the
+  # app follows in place.
   def self.core_json
     core
       .slice(:sections, :groups, :hidden, :card_toggles, :features)
       .deep_transform_keys { _1.to_s.camelize(:lower) }
+      .merge("redirects" => AdminRedirects.core_entries)
   end
 end

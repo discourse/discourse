@@ -1,18 +1,17 @@
 // Old admin URLs and where their pages live now (lib/admin_redirects.rb on
 // the server, which answers page loads with a permanent redirect). The app
 // uses the same entries for links to old URLs it follows in place: core's
-// from config/admin_redirects.yml (copied in admin-redirects-data.js),
-// plugins' from the `redirects` of their config/admin_features.yml
-// (preloaded with the admin features).
-import CORE_REDIRECTS from "discourse/admin/lib/admin-redirects-data";
+// from config/admin_redirects.yml, plugins' from the `redirects` of their
+// config/admin_features.yml, both sent with the admin navigation.
 import PreloadStore from "discourse/lib/preload-store";
 
 let exact;
 let patterns;
+let loadedFrom;
 
 export function adminRedirectEntries() {
   return [
-    ...CORE_REDIRECTS,
+    ...(PreloadStore.get("adminIa")?.redirects ?? []),
     ...(PreloadStore.get("adminFeatures")?.redirects ?? []),
   ];
 }
@@ -26,9 +25,12 @@ function normalize(path) {
 }
 
 function load() {
-  if (exact) {
+  // Rebuilt when the admin navigation's data arrives or changes.
+  const source = PreloadStore.get("adminIa");
+  if (exact && loadedFrom === source) {
     return;
   }
+  loadedFrom = source;
   exact = new Map();
   patterns = [];
   for (const entry of adminRedirectEntries()) {
