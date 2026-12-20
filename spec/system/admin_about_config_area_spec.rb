@@ -348,4 +348,14 @@ describe "Admin About Config Area Page" do
 
     expect(config_area).to have_no_language_toolbar
   end
+
+  # parity: about.pbc.header-links
+  it "links to the public About page and the guide from its header" do
+    config_area.visit
+
+    expect(page).to have_css(".d-page-header a[href='/about']")
+    expect(page).to have_css(
+      ".d-page-header a[href='https://meta.discourse.org/t/understanding-and-customizing-the-about-page/332161']",
+    )
+  end
 end

@@ -663,6 +663,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert.strictEqual(body.test_upload, "");
   });
 
+  // parity: settings.pbc.uploaded-image-list-row
   test("an uploaded image list setting saves the images kept in its modal", async function (assert) {
     const body = captureSave("selectable_avatars");
     const modal = getOwner(this).lookup("service:modal");
@@ -1113,6 +1114,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert.dom(historyLink).exists("the history link remains at the default");
   });
 
+  // parity: settings.pbc.job-status
   test("Shows update status for default_categories_* site settings", async function (assert) {
     await renderSetting({
       setting: "default_categories_test",
@@ -1140,6 +1142,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert.dom(".desc.site-setting").hasTextContaining("Update completed");
   });
 
+  // parity: settings.pbc.job-status
   test("Shows update status for default_tags_* site settings", async function (assert) {
     await renderSetting({
       setting: "default_tags_test",
@@ -1295,6 +1298,7 @@ module(
   function (hooks) {
     setupRenderingTest(hooks);
 
+    // parity: settings.pbc.themeable-row
     test("disables input for themeable site settings", async function (assert) {
       this.site = this.container.lookup("service:site");
       this.site.set("user_themes", [
@@ -1314,6 +1318,7 @@ module(
         .doesNotExist("save button is not shown");
     });
 
+    // parity: settings.pbc.themeable-row
     test("shows warning text for themeable site settings", async function (assert) {
       this.site = this.container.lookup("service:site");
       this.site.set("user_themes", [
@@ -1347,6 +1352,7 @@ module(
       assert.dom(".setting-theme-warning__text").includesHtml(expectedText);
     });
 
+    // parity: settings.pbc.depends-on-links
     test("shows notice for settings that depend on another setting", async function (assert) {
       await renderSetting({
         setting: "dependent_setting",
@@ -1390,6 +1396,7 @@ module(
         );
     });
 
+    // parity: settings.pbc.depends-on-links
     test("links upcoming change dependencies to the Upcoming Changes page", async function (assert) {
       this.siteSettings.currentUserUpcomingChanges = { upcoming_parent: false };
 

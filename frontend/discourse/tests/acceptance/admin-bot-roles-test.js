@@ -57,6 +57,7 @@ acceptance("Admin - Bot roles", function (needs) {
     );
   });
 
+  // parity: users.pbc.bot-roles
   test("refreshes the role rows after an immediate moderator grant", async function (assert) {
     await visit("/admin/users/-10/helper_bot");
     await click(`${moderator} .bot-role-actions__grant`);
@@ -77,6 +78,7 @@ acceptance("Admin - Bot roles", function (needs) {
       .exists("the admin role is independent");
   });
 
+  // parity: users.pbc.bot-roles
   test("shows an overdue role with only revoke and disables revoke while it is pending", async function (assert) {
     pretender.get("/admin/users/-10.json", () => [
       200,
@@ -142,6 +144,7 @@ acceptance("Admin - Bot roles", function (needs) {
     await revoking;
   });
 
+  // parity: logs.pbc.bot-role-key-audit-link
   test("ignores blank audit filters and keeps the username filter", async function (assert) {
     const queries = [];
     pretender.get("/admin/api/keys", (request) => {

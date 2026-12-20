@@ -370,6 +370,7 @@ describe "Viewing reviewable item" do
       user.activate
     end
 
+    # parity: review.pbc.scrub-user-modal
     it "Allow to delete and scrub user" do
       reviewable = ReviewableUser.find_by_target_id(user.id)
 
