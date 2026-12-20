@@ -46,6 +46,36 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
     assert.verifySteps(["chat_enabled=true"], "turns on without asking");
   });
 
+  test("turning it off names the settings that won't apply", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({
+        site_settings: [
+          {
+            ...boolSetting("chat_enabled", true),
+            dependents: [
+              { setting: "chat_a", humanized_name: "Chat A" },
+              { setting: "chat_b", humanized_name: "Chat B" },
+            ],
+          },
+        ],
+      })
+    );
+
+    await render(
+      <template>
+        <DialogHolder />
+        <AdminFeatureToggle @name="Chat" @setting="chat_enabled" />
+      </template>
+    );
+    await click(".d-toggle-switch__checkbox");
+
+    assert
+      .dom(".dialog-body")
+      .includesText(
+        "Chat A and Chat B won't apply until this is back on. Their values are kept."
+      );
+  });
+
   test("needs setup while the setting can't be turned on yet", async function (assert) {
     pretender.get("/admin/config/site_settings.json", () =>
       response({ site_settings: [boolSetting("oauth2_enabled", false)] })

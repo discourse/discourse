@@ -4,6 +4,7 @@ import { allToggleSettings } from "discourse/admin/lib/admin-ia-toggles";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
+import { humanizeList } from "discourse/lib/text";
 import { i18n } from "discourse-i18n";
 
 // Spike: current values of the settings that switch features on and off,
@@ -17,6 +18,9 @@ export default class AdminFeatureToggles extends Service {
   @tracked values = {};
   @tracked needsSetupReasons = {};
 
+  // The settings each switch's setting leaves out of effect when it's off.
+  dependents = {};
+
   #loading;
 
   load() {
@@ -24,10 +28,18 @@ export default class AdminFeatureToggles extends Service {
       data: { filter_names: allToggleSettings() },
     })
       .then((result) => {
+        const bools = result.site_settings.filter((s) => s.type === "bool");
         this.values = Object.fromEntries(
-          result.site_settings
-            .filter((s) => s.type === "bool")
-            .map((s) => [s.setting, String(s.value) === "true"])
+          bools.map((s) => [s.setting, String(s.value) === "true"])
+        );
+        this.dependents = Object.fromEntries(
+          bools.map((s) => [
+            s.setting,
+            (s.dependents ?? []).filter(
+              (d) =>
+                !d.depends_on_values || d.depends_on_values.includes("true")
+            ),
+          ])
         );
         return this.#loadNeedsSetup();
       })
@@ -62,11 +74,23 @@ export default class AdminFeatureToggles extends Service {
       return this.#set(setting, true);
     }
     this.dialog.confirm({
-      message: i18n("admin.new_navigation.toggle.confirm_off", { name }),
+      message: this.#confirmOffMessage(setting, name),
       confirmButtonClass: "btn-danger",
       confirmButtonLabel: "admin.new_navigation.toggle.turn_off",
       didConfirm: () => this.#set(setting, false),
     });
+  }
+
+  #confirmOffMessage(setting, name) {
+    const message = i18n("admin.new_navigation.toggle.confirm_off", { name });
+    const dependents = this.dependents[setting] ?? [];
+    if (!dependents.length) {
+      return message;
+    }
+    return `${message} ${i18n("admin.site_settings.dependents_notice", {
+      count: dependents.length,
+      dependentLinks: humanizeList(dependents.map((d) => d.humanized_name)),
+    })}`;
   }
 
   async #loadNeedsSetup() {
