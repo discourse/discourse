@@ -12,6 +12,15 @@ module EverythingOnHelper
     Discourse.plugins.select { |plugin| BUNDLED_PLUGIN_DIRS.include?(plugin.directory_name) }
   end
 
+  # Core's and bundled plugins' upcoming changes (a cloned plugin's stay off with its plugin).
+  def bundled_upcoming_changes
+    bundled = bundled_plugins.map(&:name)
+    SiteSetting.upcoming_change_site_settings.select do |name|
+      plugin = SiteSetting.plugins[name]
+      plugin.nil? || bundled.include?(plugin)
+    end
+  end
+
   def enable_everything
     Discourse.authenticators.each do |authenticator|
       authenticator.missing_settings.each { |name| try_set(name, "stub-#{name}") }
@@ -19,7 +28,7 @@ module EverythingOnHelper
 
     plugin_settings = bundled_plugins.filter_map(&:enabled_site_setting).uniq
     upcoming_changes =
-      SiteSetting.upcoming_change_site_settings.select do |name|
+      bundled_upcoming_changes.select do |name|
         UpcomingChanges.change_status(name).to_s != "conceptual" &&
           SiteSetting.type_supervisor.get_type(name) == :bool
       end
