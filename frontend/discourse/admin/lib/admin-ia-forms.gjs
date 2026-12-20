@@ -157,8 +157,6 @@ const group = (
   required,
 });
 const simpleForm = (...groups) => ({ simpleForm: true, groups });
-// The tab's settings as today's dense list rather than a simple form.
-const denseList = () => ({ denseList: true });
 const credentials = (...settings) => simpleForm(group("credentials", settings));
 
 // An ad network's tab: its setup, then a card per ad slot (the slots House ads
@@ -186,19 +184,6 @@ const adNetwork = (setup, fields, nthPost) =>
   );
 
 export const ADMIN_IA_FORMS = {
-  // Settings tabs that keep today's dense list (to decide one by one).
-  "ai-helper/settings": denseList(),
-  "automation/automations": denseList(),
-  "bot/settings": denseList(),
-  "concepts/settings": denseList(),
-  "discord-integration/settings": denseList(),
-  "embeddings/settings": denseList(),
-  "image-caption/settings": denseList(),
-  "localization/ai-translation": denseList(),
-  "review-queue-suggestions/settings": denseList(),
-  "search/ai-search": denseList(),
-  "sentiment-and-emotion/settings": denseList(),
-  "summaries/settings": denseList(),
   "about-your-site/community": simpleForm(
     group(
       "about",
@@ -1210,8 +1195,8 @@ export function replacesPage(form) {
   return Boolean(form?.embedsPage || form?.replacesPage);
 }
 
-// A tab shows its settings as a simple form unless its form says otherwise
-// (a purpose-built form or page, or a dense list); the Advanced tab is the
+// A tab shows its settings as a simple form unless its form is a
+// purpose-built one (its page keeps them as a list); the Advanced tab is the
 // dense list.
 export function showsSimpleForm(item, tab) {
   if (tab.advanced) {

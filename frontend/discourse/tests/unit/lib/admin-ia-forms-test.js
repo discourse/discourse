@@ -23,10 +23,6 @@ module("Unit | Lib | admin IA forms", function () {
       "grouped in cards"
     );
     assert.false(
-      showsSimpleForm(...tab("summaries", "settings")),
-      "kept as today's dense list"
-    );
-    assert.false(
       showsSimpleForm(...tab("polls", "advanced", { advanced: true })),
       "the Advanced tab is the dense list"
     );
