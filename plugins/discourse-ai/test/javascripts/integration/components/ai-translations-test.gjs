@@ -624,13 +624,12 @@ module("Integration | Component | AiTranslations", function (hooks) {
   test("keeps the switch accessible in the mobile header actions", async function (assert) {
     forceMobile();
     await render(<template><AiTranslations @model={{this.model}} /></template>);
-    await click(".d-page-subheader__actions .btn");
     assert
-      .dom(".d-page-subheader__mobile-actions li [role='switch']")
+      .dom(".d-page-subheader__actions [role='switch']")
       .hasAttribute(
         "aria-checked",
         "true",
-        "the mobile action menu contains the current enabled state"
+        "a lone switch stays in the header, not in a menu"
       );
     assert
       .dom(".d-toggle-switch__checkbox-label")

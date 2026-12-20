@@ -30,6 +30,12 @@ export interface DPageActionButtonArgs {
 
   /** The label, already translated. */
   translatedLabel?: string;
+
+  /**
+   * Shows only the icon, with the label as the title and the accessible
+   * name. A button without an icon keeps its label.
+   */
+  iconOnly?: boolean;
 }
 
 interface DPageActionButtonSignature {
@@ -66,20 +72,25 @@ interface WrappedActionListItemSignature {
 }
 
 export const DPageActionButton: TOC<DPageActionButtonSignature> = <template>
-  <DButton
-    class="d-page-action-button btn-small"
-    ...attributes
-    @action={{@action}}
-    @disabled={{@disabled}}
-    @href={{@href}}
-    @icon={{@icon}}
-    @isLoading={{@isLoading}}
-    @label={{@label}}
-    @route={{@route}}
-    @routeModels={{@routeModels}}
-    @title={{@title}}
-    @translatedLabel={{@translatedLabel}}
-  />
+  {{#let (and @iconOnly @icon) as |bare|}}
+    <DButton
+      class="d-page-action-button btn-small"
+      ...attributes
+      @action={{@action}}
+      @ariaLabel={{if bare @label}}
+      @disabled={{@disabled}}
+      @href={{@href}}
+      @icon={{@icon}}
+      @isLoading={{@isLoading}}
+      @label={{unless bare @label}}
+      @route={{@route}}
+      @routeModels={{@routeModels}}
+      @title={{if bare (or @title @label) @title}}
+      @translatedAriaLabel={{if bare @translatedLabel}}
+      @translatedLabel={{unless bare @translatedLabel}}
+      @translatedTitle={{if bare @translatedLabel}}
+    />
+  {{/let}}
 </template>;
 
 /**
@@ -105,6 +116,7 @@ export const PrimaryButton: TOC<DPageActionButtonSignature> = <template>
     @disabled={{@disabled}}
     @href={{@href}}
     @icon={{@icon}}
+    @iconOnly={{@iconOnly}}
     @isLoading={{@isLoading}}
     @label={{@label}}
     @route={{@route}}
@@ -121,6 +133,7 @@ export const DangerButton: TOC<DPageActionListItemSignature> = <template>
     @action={{@action}}
     @href={{@href}}
     @icon={{@icon}}
+    @iconOnly={{@iconOnly}}
     @isLoading={{@isLoading}}
     @label={{@label}}
     @route={{@route}}
@@ -137,6 +150,7 @@ export const DefaultButton: TOC<DPageActionListItemSignature> = <template>
     @action={{@action}}
     @href={{@href}}
     @icon={{@icon}}
+    @iconOnly={{@iconOnly}}
     @isLoading={{@isLoading}}
     @label={{@label}}
     @route={{@route}}

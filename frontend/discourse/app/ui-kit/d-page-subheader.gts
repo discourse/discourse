@@ -1,20 +1,8 @@
 import Component from "@glimmer/component";
 import { assert } from "@ember/debug";
-import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import DMenu from "discourse/float-kit/components/d-menu";
-import type Site from "discourse/models/site";
-import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
-import {
-  DangerActionListItem,
-  DangerButton,
-  DefaultActionListItem,
-  DefaultButton,
-  type DPageActions,
-  PrimaryButton,
-  WrappedActionListItem,
-  WrappedButton,
-} from "discourse/ui-kit/d-page-action-button";
+import type { DPageActions } from "discourse/ui-kit/d-page-action-button";
+import DPageActionsBar from "discourse/ui-kit/d-page-actions";
 import dElement from "discourse/ui-kit/helpers/d-element";
 import { i18n } from "discourse-i18n";
 
@@ -43,14 +31,12 @@ interface DPageSubheaderSignature {
   };
 
   Blocks: {
-    /** The actions. On mobile, they collapse into a menu. */
+    /** The actions. On mobile, two or more collapse into a menu. */
     actions: [actions: DPageActions];
   };
 }
 
 export default class DPageSubheader extends Component<DPageSubheaderSignature> {
-  @service declare site: Site;
-
   /**
    * The element the title renders as. A subheader nested under another heading
    * needs to continue that heading structure rather than restart it at `h2`.
@@ -86,40 +72,15 @@ export default class DPageSubheader extends Component<DPageSubheaderSignature> {
                 </this.titleTag>
               {{/if}}
               {{#if showsActions}}
-                <div class="d-page-subheader__actions">
-                  {{#if this.site.mobileView}}
-                    <DMenu
-                      class="btn-small btn-default"
-                      @icon="ellipsis-vertical"
-                      @identifier="d-page-subheader-mobile-actions"
-                      @title={{i18n "more_options"}}
-                    >
-                      <:content>
-                        <DDropdownMenu class="d-page-subheader__mobile-actions">
-                          {{yield
-                            (hash
-                              Primary=DefaultActionListItem
-                              Default=DefaultActionListItem
-                              Danger=DangerActionListItem
-                              Wrapped=WrappedActionListItem
-                            )
-                            to="actions"
-                          }}
-                        </DDropdownMenu>
-                      </:content>
-                    </DMenu>
-                  {{else}}
-                    {{yield
-                      (hash
-                        Primary=PrimaryButton
-                        Default=DefaultButton
-                        Danger=DangerButton
-                        Wrapped=WrappedButton
-                      )
-                      to="actions"
-                    }}
-                  {{/if}}
-                </div>
+                <DPageActionsBar
+                  class="d-page-subheader__actions"
+                  @identifier="d-page-subheader-mobile-actions"
+                  @menuClass="d-page-subheader__mobile-actions"
+                  @mobile="menu"
+                  as |actions|
+                >
+                  {{yield actions to="actions"}}
+                </DPageActionsBar>
               {{/if}}
             </div>
           {{/if}}

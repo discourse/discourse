@@ -337,6 +337,23 @@ module("Integration | ui-kit | DPageSubheader | Mobile", function (hooks) {
       .exists();
   });
 
+  test("a single action stays a button on mobile", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Primary class="new-badge" @label="admin.badges.new" />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader-mobile-actions-trigger").doesNotExist();
+    assert
+      .dom(".d-page-subheader__actions .new-badge")
+      .hasText(i18n("admin.badges.new"));
+  });
+
   test("@hideActions skips the dropdown", async function (assert) {
     await render(
       <template>

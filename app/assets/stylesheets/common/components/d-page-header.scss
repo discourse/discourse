@@ -53,6 +53,18 @@ $mobile-breakpoint: 700px;
         }
       }
     }
+
+    // Icon-only actions sit in a row and wrap when they don't fit.
+    .d-page-header__actions.--icons-only {
+      flex-direction: row;
+      gap: var(--space-2);
+
+      button,
+      a.btn {
+        width: auto;
+        margin: 0;
+      }
+    }
   }
 
   .d-nav-submenu {
