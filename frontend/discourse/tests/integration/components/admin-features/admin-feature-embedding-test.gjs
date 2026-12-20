@@ -7,6 +7,7 @@ import pretender, {
   response,
 } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
+import { i18n } from "discourse-i18n";
 
 module("Integration | Component | AdminFeatureEmbedding", function (hooks) {
   setupRenderingTest(hooks);
@@ -52,6 +53,7 @@ module("Integration | Component | AdminFeatureEmbedding", function (hooks) {
     assert.dom(".d-page-subheader").doesNotExist();
   });
 
+  // parity: embedding.crawlers.description
   test("edits today's crawler settings in the Crawlers tab", async function (assert) {
     await render(
       <template><AdminFeatureEmbedding @page="crawlers" /></template>
@@ -62,6 +64,12 @@ module("Integration | Component | AdminFeatureEmbedding", function (hooks) {
     assert
       .dom(".admin-embedding .admin-config-area-card__title")
       .hasText("Content extraction", "its fields sit in a card");
+    assert
+      .dom(".admin-embedding .admin-config-area-card__description")
+      .hasText(
+        i18n("admin.embedding.crawlers_description"),
+        "the card explains the crawler settings as today's page does"
+      );
     assert.dom(".admin-embedding__header-add-host").doesNotExist();
   });
 
