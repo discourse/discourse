@@ -89,11 +89,19 @@ const TAB_SETTINGS = {
   "composer/form-templates": "enable_form_templates",
 };
 
+// Tabs for what the current user is offered, like today's buttons.
+const TAB_USER_FLAGS = {
+  "setup-wizard/design-wizard": "can_run_design_wizard",
+};
+
 function tabEnabled(item, tab) {
-  const setting = TAB_SETTINGS[`${item.id}/${tab.id}`];
+  const key = `${item.id}/${tab.id}`;
+  const owner = getOwnerWithFallback();
+  const setting = TAB_SETTINGS[key];
+  const flag = TAB_USER_FLAGS[key];
   return (
-    !setting ||
-    Boolean(getOwnerWithFallback().lookup("service:site-settings")[setting])
+    (!setting || Boolean(owner.lookup("service:site-settings")[setting])) &&
+    (!flag || Boolean(owner.lookup("service:current-user")?.[flag]))
   );
 }
 

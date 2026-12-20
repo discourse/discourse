@@ -3,19 +3,17 @@ import { action } from "@ember/object";
 import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isPresent } from "@ember/utils";
+import AdminDesignWizardLaunch from "discourse/admin/components/admin-design-wizard-launch";
 import InstallThemeModal from "discourse/admin/components/modal/install-theme";
 import ThemesGrid from "discourse/admin/components/themes-grid";
 import { THEMES } from "discourse/admin/models/theme";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import DiscourseURL from "discourse/lib/url";
-import DButton from "discourse/ui-kit/d-button";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
 export default class AdminConfigAreasThemes extends Component {
-  @service currentUser;
-  @service designWizard;
   @service modal;
   @service router;
   @service toasts;
@@ -78,11 +76,6 @@ export default class AdminConfigAreasThemes extends Component {
   }
 
   @action
-  launchDesignWizard() {
-    this.designWizard.launch({ returnUrl: this.router.currentURL });
-  }
-
-  @action
   clearParams() {
     this.router.transitionTo(this.router.currentRouteName, {
       queryParams: { repoUrl: null, repoName: null },
@@ -105,18 +98,6 @@ export default class AdminConfigAreasThemes extends Component {
     </DPageSubheader>
     <ThemesGrid @openInstallModal={{this.installModal}} @themes={{@themes}} />
 
-    {{#if this.currentUser.can_run_design_wizard}}
-      <div class="admin-config-area-themes__design-wizard">
-        <DButton
-          class="btn-default admin-config-area-themes__design-wizard-button"
-          @action={{this.launchDesignWizard}}
-          @icon="wand-magic"
-          @label="design_wizard.launch"
-        />
-        <span class="admin-config-area-themes__design-wizard-description">
-          {{i18n "design_wizard.launch_description"}}
-        </span>
-      </div>
-    {{/if}}
+    <AdminDesignWizardLaunch />
   </template>
 }

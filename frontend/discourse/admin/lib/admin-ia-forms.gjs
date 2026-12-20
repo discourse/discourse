@@ -10,6 +10,7 @@ import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-c
 import AdminConfigAreasAboutTranslatableGeneralSettings from "discourse/admin/components/admin-config-area-cards/about/translatable-general-settings";
 import AdminConfigAreasAboutYourOrganization from "discourse/admin/components/admin-config-area-cards/about/your-organization";
 import Components from "discourse/admin/components/admin-config-areas/components";
+import AdminDesignWizardLaunch from "discourse/admin/components/admin-design-wizard-launch";
 import AdminEmailAdvancedTest from "discourse/admin/components/admin-email-advanced-test";
 import AdminEmailServerSettings from "discourse/admin/components/admin-email-server-settings";
 import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
@@ -950,6 +951,10 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   "discussion/tags": { component: AdminFeatureTagGroups, embedsPage: true },
+  "setup-wizard/design-wizard": {
+    component: AdminDesignWizardLaunch,
+    embedsPage: true,
+  },
   "dashboard/highlights": {
     component: AdminFeatureDashboard,
     embedsPage: true,

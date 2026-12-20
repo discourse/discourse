@@ -10,7 +10,6 @@ const OUTSIDE_ADMIN = [
   "developer/background-jobs",
   "developer/error-logs",
   "developer/safe-mode",
-  "setup-wizard/design-wizard",
   "setup-wizard/setup-wizard",
 ];
 

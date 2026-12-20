@@ -28,6 +28,7 @@ import {
   newNavigationSections,
   unplacedPluginLinks,
 } from "discourse/lib/sidebar/admin-new-navigation";
+import { logIn } from "discourse/tests/helpers/qunit-helpers";
 
 const polls = (section = "spaces") => ({
   section,
@@ -413,7 +414,6 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       findAdminIaItem(section, item).tabs.map((tab) => tab.id);
 
     assert.deepEqual(tabIds("analytics", "dashboard"), ["highlights"]);
-    assert.deepEqual(tabIds("appearance", "setup-wizard"), ["setup-wizard"]);
     assert.deepEqual(
       tabIds("members", "badges"),
       ["badges", "settings"],
@@ -528,6 +528,18 @@ module(
 
       siteSettings.enable_form_templates = true;
       assert.true(tabIds().includes("form-templates"));
+    });
+
+    test("Design wizard shows only where the wizard is offered", function (assert) {
+      const tabIds = () =>
+        findAdminIaItem("appearance", "setup-wizard").tabs.map((tab) => tab.id);
+      const currentUser = logIn(this.owner);
+
+      currentUser.set("can_run_design_wizard", false);
+      assert.false(tabIds().includes("design-wizard"));
+
+      currentUser.set("can_run_design_wizard", true);
+      assert.true(tabIds().includes("design-wizard"));
     });
   }
 );
