@@ -431,6 +431,11 @@ export default class AdminMcp extends Component {
     return Boolean(this.authorizationNextCursor);
   }
 
+  // The period is always set; only a search or an outcome narrows it.
+  get isActivityFiltered() {
+    return Boolean(this.activityFilter) || this.activityOutcome !== "all";
+  }
+
   get activityOutcomes() {
     return ["all", "success", "error", "rate_limited"];
   }
@@ -1897,7 +1902,11 @@ export default class AdminMcp extends Component {
               <tr class="d-table__row"><td
                   class="d-table__cell"
                   colspan="6"
-                >{{i18n "admin.config.mcp.authorizations.empty"}}</td></tr>
+                >{{if
+                    this.authorizationFilter
+                    (i18n "admin.config.mcp.authorizations.empty")
+                    (i18n "admin.config.mcp.authorizations.none")
+                  }}</td></tr>
             {{/each}}
           </tbody>
         </table>
@@ -2025,8 +2034,10 @@ export default class AdminMcp extends Component {
                   >{{i18n "admin.config.mcp.activity.request_id"}}</div><code
                   >{{event.request_id}}</code></td></tr>{{else}}<tr
                 class="d-table__row"
-              ><td class="d-table__cell" colspan="6">{{i18n
-                    "admin.config.mcp.activity.empty"
+              ><td class="d-table__cell" colspan="6">{{if
+                    this.isActivityFiltered
+                    (i18n "admin.config.mcp.activity.empty")
+                    (i18n "admin.config.mcp.activity.none")
                   }}</td></tr>{{/each}}</tbody>
         </table>
       </DLoadMore>

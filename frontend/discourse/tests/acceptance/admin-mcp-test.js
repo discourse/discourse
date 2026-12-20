@@ -1110,9 +1110,20 @@ acceptance("Admin - MCP", function (needs) {
     assert
       .dom(".admin-mcp__activity-table")
       .includesText(
-        i18n("admin.config.mcp.activity.empty"),
-        "the empty state is shown"
+        i18n("admin.config.mcp.activity.none"),
+        "the empty state doesn't blame a filter nobody set"
       );
+
+    await fillIn(".admin-mcp__activity-filters input", "nothing");
+
+    await waitUntil(() =>
+      document
+        .querySelector(".admin-mcp__activity-table")
+        ?.textContent.includes(i18n("admin.config.mcp.activity.empty"))
+    );
+    assert
+      .dom(".admin-mcp__activity-table")
+      .includesText(i18n("admin.config.mcp.activity.empty"), "a search does");
   });
 
   test("filters on the server and automatically loads the next filtered page", async function (assert) {

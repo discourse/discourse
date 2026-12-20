@@ -57,7 +57,7 @@ en:
       adplugin:
         house_ads:
           title: "House Ads"
-          new: "New"
+          new: "Add house ad"
           settings: "Settings"
           new_name: "New House Ad"
           save: "Save"

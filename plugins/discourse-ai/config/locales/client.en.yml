@@ -1788,7 +1788,7 @@ en:
         no_tools: "You have not created any tools yet"
         name: "Name"
         name_help: "Shown when you choose tools in Discourse."
-        new: "New tool"
+        new: "Add tool"
         tool_name: "Tool name"
         tool_name_help: "Agents use this identifier to call the tool."
         tool_name_taken: "“%{name}” is already in use. Enter a different tool name."
@@ -2152,7 +2152,7 @@ en:
 
       mcp_servers:
         short_title: "MCP servers"
-        new: "New MCP server"
+        new: "Add MCP server"
         name: "Name"
         description: "Description"
         url: "URL"
