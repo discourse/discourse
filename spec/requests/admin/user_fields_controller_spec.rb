@@ -91,6 +91,23 @@ RSpec.describe Admin::UserFieldsController do
 
         expect(UserFieldOption.count).to eq(3)
       end
+
+      # parity: user-fields.create.invalid
+      it "returns the validation errors when the description is missing" do
+        expect do
+          post "/admin/config/user_fields.json",
+               params: {
+                 user_field: {
+                   name: "hello",
+                   field_type: "text",
+                   requirement: "on_signup",
+                 },
+               }
+        end.not_to change { UserField.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq(["Description can't be blank"])
+      end
     end
 
     shared_examples "user field creation not allowed" do

@@ -53,6 +53,21 @@ RSpec.describe DiscourseGamification::AdminGamificationLeaderboardController do
       job_data = Jobs::RecalculateLeaderboardScores.jobs.first["args"].first
       expect(job_data).to include("leaderboard_id" => response.parsed_body["id"])
     end
+
+    # parity: plugin-gamification.leaderboards.create.invalid
+    it "returns the validation errors when the name is reserved" do
+      expect do
+        post "/admin/plugins/gamification/leaderboard.json",
+             params: {
+               name: "new",
+               created_by_id: admin.id,
+             }
+      end.not_to change { DiscourseGamification::GamificationLeaderboard.count }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"]).to eq(["Name new is reserved."])
+      expect(Jobs::RecalculateLeaderboardScores.jobs).to be_empty
+    end
   end
 
   describe "#update" do

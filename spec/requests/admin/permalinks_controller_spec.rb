@@ -197,6 +197,26 @@ RSpec.describe Admin::PermalinksController do
           user_id: user.id,
         )
       end
+
+      # parity: permalinks.create.invalid
+      it "returns the validation errors when the URL is taken" do
+        topic = Fabricate(:topic)
+        Fabricate(:permalink, url: "/topics/771", topic_id: topic.id)
+
+        expect do
+          post "/admin/permalinks.json",
+               params: {
+                 permalink: {
+                   url: "/topics/771",
+                   permalink_type: "topic",
+                   permalink_type_value: topic.id,
+                 },
+               }
+        end.not_to change { Permalink.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq(["Url has already been taken"])
+      end
     end
 
     shared_examples "permalink creation not allowed" do

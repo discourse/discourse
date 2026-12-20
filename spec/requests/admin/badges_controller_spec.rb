@@ -168,6 +168,19 @@ RSpec.describe Admin::BadgesController do
           ).exists?,
         ).to eq(true)
       end
+
+      # parity: badges.create.invalid
+      it "returns the validation errors when the name is taken" do
+        Fabricate(:badge, name: "Taken")
+
+        expect do
+          post "/admin/badges.json", params: { name: "Taken", badge_type_id: BadgeType::Bronze }
+        end.not_to change { Badge.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq(["Name has already been taken"])
+        expect(UserHistory.where(action: UserHistory.actions[:create_badge]).exists?).to eq(false)
+      end
     end
 
     shared_examples "badge creation not allowed" do
@@ -445,6 +458,18 @@ RSpec.describe Admin::BadgesController do
         expect(badge.query).to eq(sql)
         expect(badge.image_upload.id).to eq(image.id)
         expect(badge.icon).to eq("fa-rocket")
+      end
+
+      # parity: badges.edit.invalid
+      it "returns the validation errors when the new name is taken" do
+        Fabricate(:badge, name: "Taken")
+
+        put "/admin/badges/#{badge.id}.json", params: { name: "Taken" }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq(["Name has already been taken"])
+        expect(badge.reload.name).not_to eq("Taken")
+        expect(Jobs::BulkUserTitleUpdate.jobs).to be_empty
       end
 
       context "when there is a user with a title granted using the badge" do
