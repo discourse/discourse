@@ -2,9 +2,9 @@ import Component from "@glimmer/component";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
+import { adminTabKind } from "discourse/admin/lib/admin-ia-destination";
 import {
   adminIaForm,
-  replacesPage,
   showsSimpleForm,
 } from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
@@ -73,11 +73,8 @@ export default class AdminFeatureTab extends Component {
     return this.args.settings.legacy?.length ?? 0;
   }
 
-  get hasPage() {
-    return (
-      !replacesPage(this.form) &&
-      Boolean(this.args.tab.route || this.args.tab.href)
-    );
+  get kind() {
+    return adminTabKind(this.args.item, this.args.tab);
   }
 
   <template>
@@ -93,7 +90,7 @@ export default class AdminFeatureTab extends Component {
       {{#if this.description}}
         <p class="admin-feature-tab__description">{{this.description}}</p>
       {{/if}}
-      {{#if @tab.stub}}
+      {{#if (eq this.kind "stub")}}
         <DEmptyState
           @body={{i18n "admin.new_navigation.tab.coming_soon_body"}}
           @icon={{@item.icon}}
@@ -112,7 +109,7 @@ export default class AdminFeatureTab extends Component {
             @queryParams={{@queryParams}}
           />
         </div>
-      {{else if this.hasPage}}
+      {{else if (eq this.kind "link")}}
         <DButton
           class="btn-default admin-feature-tab__page"
           @href={{@tab.href}}

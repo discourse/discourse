@@ -1,7 +1,11 @@
 // Spike: where a feature tab takes you. Tabs with settings or an embedded
 // page render in place; the rest open the admin page that has that
 // functionality today.
-import { adminIaForm, replacesPage } from "discourse/admin/lib/admin-ia-forms";
+import {
+  adminIaForm,
+  replacesPage,
+  showsSimpleForm,
+} from "discourse/admin/lib/admin-ia-forms";
 
 // `settingsPage`: the tab's page is where its settings are edited (a plugin's
 // own editor), so the tab opens it instead of listing them.
@@ -24,6 +28,39 @@ export function jumpsOut(item, tab) {
     !replacesPage(adminIaForm(item, tab)) &&
     Boolean(tab.route || tab.href)
   );
+}
+
+/**
+ * What a tab is, of the kinds the team agreed (posts 104, 116): `overview`,
+ * `ui` (a purpose-built page, embedded or its own), `form` (a purpose-built
+ * form), `simple_form` or `dense_list` (the Advanced tab). `stub` (coming
+ * soon) and `link` (a button to today's page) are kept while any remain.
+ *
+ * @param {Object} item
+ * @param {Object} tab
+ * @returns {"overview"|"ui"|"form"|"simple_form"|"dense_list"|"stub"|"link"}
+ */
+export function adminTabKind(item, tab) {
+  if (tab.stub) {
+    return "stub";
+  }
+  if (tab.overview) {
+    return "overview";
+  }
+  if (tab.advanced) {
+    return "dense_list";
+  }
+  if (opensElsewhere(item, tab)) {
+    return "ui";
+  }
+  if (jumpsOut(item, tab)) {
+    return "link";
+  }
+  const form = adminIaForm(item, tab);
+  if (form?.component) {
+    return form.embedsPage && !form.isForm ? "ui" : "form";
+  }
+  return showsSimpleForm(item, tab) ? "simple_form" : "dense_list";
 }
 
 // A feature opens on its first tab, even when that tab is a page elsewhere.
