@@ -1418,6 +1418,74 @@ module(
         );
     });
 
+    test("a dependent whose parent is off is muted but editable", async function (assert) {
+      const parent = SiteSetting.create({
+        setting: "parent_setting",
+        value: "false",
+        type: "bool",
+      });
+      const child = SiteSetting.create({
+        setting: "dependent_setting",
+        value: "1",
+        type: "integer",
+        depends_on: ["parent_setting"],
+        depends_on_humanized_names: ["Parent setting"],
+      });
+      this.owner
+        .lookup("service:admin-site-setting-store")
+        .register([parent, child]);
+
+      await render(
+        <template><SiteSettingComponent @setting={{child}} /></template>
+      );
+
+      assert
+        .dom("[data-setting='dependent_setting']")
+        .hasClass("--not-in-effect");
+      assert.dom("input[type='number']").isNotDisabled();
+      assert
+        .dom(".setting-depends-on-notice__text")
+        .hasText("Not in effect: needs Parent setting, which is off.");
+      assert
+        .dom(".setting-depends-on-notice__text a")
+        .hasAttribute(
+          "href",
+          "/admin/site_settings/category/all_results?filter=parent_setting"
+        );
+    });
+
+    test("turning a parent off names the dependents that won't apply", async function (assert) {
+      await renderSetting({
+        setting: "parent_setting",
+        value: "true",
+        type: "bool",
+        dependents: [
+          { setting: "child_one", humanized_name: "Child one" },
+          {
+            setting: "child_two",
+            humanized_name: "Child two",
+            depends_on_values: ["false"],
+          },
+        ],
+      });
+
+      assert.dom(".setting-dependents-notice").doesNotExist();
+
+      await click("input[type='checkbox']");
+
+      assert
+        .dom(".setting-dependents-notice__text")
+        .hasText(
+          "Child one won't apply until this is back on. Its value is kept."
+        );
+      assert
+        .dom(".setting-dependents-notice__text a")
+        .hasAttribute(
+          "href",
+          "/admin/site_settings/category/all_results?filter=child_one"
+        );
+    });
+
     test("does not show the depends_on notice when setting has no dependencies", async function (assert) {
       await renderSetting({
         setting: "plain_setting",

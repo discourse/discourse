@@ -11694,6 +11694,15 @@ en:
         depends_on_values_notice:
           one: "This setting only applies when %{dependencyLinks} is set to a compatible value."
           other: "This setting only applies when %{dependencyLinks} are set to compatible values."
+        depends_on_unmet_notice:
+          one: "Not in effect: needs %{dependencyLinks}, which is off."
+          other: "Not in effect: needs %{dependencyLinks}, which are off."
+        depends_on_values_unmet_notice:
+          one: "Not in effect: needs a compatible value for %{dependencyLinks}."
+          other: "Not in effect: needs compatible values for %{dependencyLinks}."
+        dependents_notice:
+          one: "%{dependentLinks} won't apply until this is back on. Its value is kept."
+          other: "%{dependentLinks} won't apply until this is back on. Their values are kept."
         discard:
           one: "Discard change"
           other: "Discard changes"

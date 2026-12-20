@@ -44,6 +44,7 @@ export default class SettingDefinitionField extends Component {
 
   <template>
     <@form.Field
+      ...attributes
       @description={{this.description}}
       @disabled={{@disabled}}
       @format={{this.format}}

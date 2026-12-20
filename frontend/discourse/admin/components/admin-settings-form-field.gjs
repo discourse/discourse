@@ -76,6 +76,7 @@ export default class AdminSettingsFormField extends Component {
       <SiteSettingRow @setting={{@setting}} />
     {{else if this.isShown}}
       <SettingDefinitionField
+        class={{if this.showsDependsOn "--not-in-effect"}}
         @definition={{@setting.definition}}
         @disabled={{isDisabled @setting}}
         @form={{@form}}

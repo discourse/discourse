@@ -303,6 +303,14 @@ export default class SiteSettingComponent extends Component {
     return this.setting.locked || this.isDisabledByDependency;
   }
 
+  // Shown and editable while it doesn't apply, so it's muted instead.
+  get isNotInEffect() {
+    return (
+      this.setting.depends_behavior !== "hidden" &&
+      !this.adminSiteSettingStore.dependenciesSatisfied(this.setting)
+    );
+  }
+
   get isDisabledByDependency() {
     if (this.setting.depends_behavior !== "hidden") {
       return false;
@@ -570,7 +578,8 @@ export default class SiteSettingComponent extends Component {
           {{this.typeClass}}
           {{if this.overridden 'overridden'}}
           {{if this.isDisabled 'disabled'}}
-          {{if this.isDisabledByDependency 'disabled-by-dependency'}}"
+          {{if this.isDisabledByDependency 'disabled-by-dependency'}}
+          {{if this.isNotInEffect '--not-in-effect'}}"
         data-setting={{this.setting.setting}}
         ...attributes
       >
@@ -660,6 +669,7 @@ export default class SiteSettingComponent extends Component {
           {{if this.overridden 'overridden'}}
           {{if this.isDisabled 'disabled'}}
           {{if this.isDisabledByDependency 'disabled-by-dependency'}}
+          {{if this.isNotInEffect '--not-in-effect'}}
           {{if @inline 'inline-dependent-setting'}}
           {{if this.linkableSetting 'linkable'}}"
         data-setting={{this.setting.setting}}

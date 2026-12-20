@@ -307,6 +307,59 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
     assert.dom(".setting-depends-on-notice").doesNotExist();
   });
 
+  test("turning a parent off names its dependents and mutes the shown ones", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({
+        site_settings: [
+          {
+            setting: "enable_form_templates",
+            type: "bool",
+            value: "true",
+            dependents: [
+              { setting: "show_preview", humanized_name: "Show preview" },
+              { setting: "max_length", humanized_name: "Max length" },
+            ],
+          },
+          {
+            setting: "show_preview",
+            type: "string",
+            value: "on",
+            depends_on: ["enable_form_templates"],
+            depends_on_humanized_names: ["Enable form templates"],
+          },
+        ].map((setting) => ({ ...setting, humanized_name: setting.setting })),
+      })
+    );
+    const names = ["enable_form_templates", "show_preview"];
+
+    await render(<template><AdminSettingsForm @names={{names}} /></template>);
+
+    assert.dom(".setting-dependents-notice").doesNotExist();
+    assert.dom("[data-name='show_preview']").hasNoClass("--not-in-effect");
+
+    await click("[data-name='enable_form_templates'] input");
+
+    assert
+      .dom("[data-name='enable_form_templates'] .setting-dependents-notice")
+      .hasText(
+        "Show preview and Max length won't apply until this is back on. Their values are kept."
+      );
+    assert
+      .dom(".setting-dependents-notice a:last-of-type")
+      .hasAttribute(
+        "href",
+        "/admin/site_settings/category/all_results?filter=max_length"
+      );
+    assert
+      .dom("[data-name='show_preview']")
+      .hasClass("--not-in-effect")
+      .doesNotHaveAttribute("data-disabled");
+    assert
+      .dom("[data-name='show_preview'] .setting-depends-on-notice")
+      .hasText("Not in effect: needs Enable form templates, which is off.");
+    assert.dom("[data-name='show_preview'] input").isNotDisabled();
+  });
+
   module("notices from the settings list", function () {
     const renderOne = async (setting) => {
       pretender.get("/admin/config/site_settings.json", () =>

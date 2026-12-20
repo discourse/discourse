@@ -294,3 +294,19 @@
     padding-block: 0.25em;
   }
 }
+
+.setting.--not-in-effect,
+.form-kit__field.--not-in-effect {
+  .setting-label h3,
+  .form-kit__container-title,
+  .form-kit__control-checkbox-label {
+    color: var(--primary-medium);
+  }
+
+  .form-kit__control-input,
+  .form-kit__control-textarea,
+  .select-kit-header {
+    color: var(--primary-medium);
+    background: var(--d-input-bg-color--disabled);
+  }
+}

@@ -65,6 +65,17 @@ RSpec.describe Admin::Config::SiteSettingsController do
         expect(response.parsed_body["site_settings"].pluck("has_history")).to eq([nil, nil])
       end
 
+      it "lists the settings that depend on a setting" do
+        get "/admin/config/site_settings.json", params: { filter_names: ["enable_form_templates"] }
+
+        expect(response.parsed_body["site_settings"].first["dependents"]).to include(
+          {
+            "setting" => "max_form_template_title_length",
+            "humanized_name" => "Max form template title length",
+          },
+        )
+      end
+
       it "returns the default locale when asked for by name" do
         get "/admin/config/site_settings.json",
             params: {
