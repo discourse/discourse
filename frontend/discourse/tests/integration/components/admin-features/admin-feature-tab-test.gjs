@@ -396,7 +396,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
 
     assert.dom(".row.setting").exists({ count: 1 });
     assert.dom(".row.setting[data-setting='svg_icon_subset']").exists();
-    assert.dom(".row.setting .setting-label").exists("classic rows");
+    assert.dom(".row.setting .form-kit.--horizontal").exists("FormKit rows");
     assert.dom(".admin-settings-form").doesNotExist();
     assert.dom(".admin-feature-tab__description").doesNotExist();
     assert

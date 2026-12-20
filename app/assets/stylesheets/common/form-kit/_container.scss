@@ -61,6 +61,13 @@
         height: var(--space-2);
         border-radius: 100%;
         background-color: var(--highlight-high);
+
+        @include viewport.until(sm) {
+          position: static;
+          display: inline-block;
+          margin: 0 var(--space-1) 0 0;
+          vertical-align: middle;
+        }
       }
     }
   }

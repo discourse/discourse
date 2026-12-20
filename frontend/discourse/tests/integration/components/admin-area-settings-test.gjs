@@ -79,10 +79,10 @@ module("Integration | Component | AdminAreaSettings", function (hooks) {
     );
 
     assert.dom(".admin-site-settings-filter-controls").exists();
-    assert.dom(".setting-label").exists({ count: 2 });
+    assert.dom("[data-setting]").exists({ count: 2 });
 
     await fillIn("#setting-filter", "num");
-    assert.dom(".setting-label").exists({ count: 1 });
+    assert.dom("[data-setting]").exists({ count: 1 });
   });
 
   test("groups unsectioned plugin settings under Other at the bottom", async function (assert) {

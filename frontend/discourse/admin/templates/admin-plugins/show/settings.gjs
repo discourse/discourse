@@ -41,7 +41,6 @@ export default class AdminPluginsShowSettings extends Component {
     <AdminAreaSettings
       @adminSettingsFilterChangedCallback={{@controller.adminSettingsFilterChangedCallback}}
       @filter={{@controller.filter}}
-      @formKitRows={{@model.plugin.useHorizontalSettingsForm}}
       @hideFilter={{this.inFeature}}
       @path="/admin/plugins/{{@model.plugin.name}}/settings"
       @plugin={{@model.plugin.id}}

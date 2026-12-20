@@ -90,7 +90,7 @@ module PageObjects
 
       def toggle_setting(setting_name, text = "")
         setting = find_setting(setting_name)
-        setting.find(".setting-value span", text: text).click
+        setting.find(".form-kit__field span", text: text).click
         save_setting(setting)
       end
 
@@ -101,7 +101,7 @@ module PageObjects
       end
 
       def bool_setting_checkbox(setting_name)
-        find_setting(setting_name).find(".setting-value input[type=checkbox]", visible: :all)
+        find_setting(setting_name).find(".form-kit__field input[type=checkbox]", visible: :all)
       end
 
       def secret_setting_input(setting_name)
@@ -128,7 +128,7 @@ module PageObjects
 
       def select_from_emoji_list(setting_name, text = "", save_changes = true)
         setting = find(".settings .row.setting[data-setting='#{setting_name}']")
-        setting.find(".setting-value .value-list > .value button").click
+        setting.find(".value-list > .value button").click
         find(".emoji-picker .emoji[title='#{text}']").click
         save_setting(setting) if save_changes
       end
@@ -141,7 +141,7 @@ module PageObjects
 
       def has_overridden_setting?(setting_name, value: nil)
         setting_field = find_setting(setting_name, overridden: true)
-        return setting_field.find(".setting-value input").value == value.to_s if value
+        return setting_field.find(".form-kit__field input").value == value.to_s if value
         true
       end
 
@@ -158,9 +158,7 @@ module PageObjects
       def values_in_list(setting_name)
         vals = []
         setting = find(".settings .row.setting[data-setting='#{setting_name}']")
-        setting
-          .all(:css, ".setting-value .values .value .value-input span")
-          .map { |e| vals << e.text }
+        setting.all(:css, ".values .value .value-input span").map { |e| vals << e.text }
         vals
       end
 
@@ -197,7 +195,7 @@ module PageObjects
 
       def error_message(setting_name)
         setting = find_setting(setting_name)
-        setting.find(".setting-value .validation-error").text
+        setting.find(".validation-error").text
       end
 
       def has_theme_warning?(setting_name, theme_name, theme_id)

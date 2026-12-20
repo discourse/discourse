@@ -109,20 +109,16 @@ acceptance("Admin - Plugins", function (needs) {
       .hasAria("checked", "false", "displays the plugin as enabled");
   });
 
-  test("renders horizontal FormKit rows for a plugin that opts in", async function (assert) {
+  test("renders horizontal FormKit rows for every plugin", async function (assert) {
     await visit("/admin/plugins/horizontal-test-plugin/settings");
-
     assert
       .dom('[data-setting="test_plugin_text"] .form-kit.--horizontal')
-      .exists("renders the setting in a horizontal FormKit row");
-  });
+      .exists();
 
-  test("renders the standard layout for a plugin using the default", async function (assert) {
     await visit("/admin/plugins/some-test-plugin/settings");
-
     assert
-      .dom('[data-setting="test_plugin_text"] .setting-label')
-      .exists("renders the setting in the standard layout");
+      .dom('[data-setting="test_plugin_text"] .form-kit.--horizontal')
+      .exists();
     assert.dom(".admin-site-settings-filter-controls__input").exists();
   });
 });

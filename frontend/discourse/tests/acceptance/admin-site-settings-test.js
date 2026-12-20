@@ -50,10 +50,29 @@ acceptance("Admin - All settings", function (needs) {
   });
 
   test("links to staff action log", async function (assert) {
+    pretender.get("/admin/site_settings.json", () => [
+      200,
+      { "Content-Type": "application/json" },
+      JSON.stringify({
+        site_settings: [
+          {
+            setting: "title",
+            humanized_name: "Title",
+            description: "The name of this site.",
+            default: "",
+            value: "My site",
+            category: "required",
+            type: "string",
+            has_history: true,
+          },
+        ],
+      }),
+    ]);
+
     await visit("/admin/all-settings?filter=title");
 
     assert
-      .dom(".row.setting .setting-label h3 a")
+      .dom(".row.setting .staff-action-log-link")
       .hasAttribute(
         "href",
         "/admin/logs/staff_action_logs?filters=%7B%22subject%22%3A%22title%22%2C%22action_name%22%3A%22change_site_setting%22%7D&force_refresh=true",
@@ -177,12 +196,12 @@ acceptance("Admin - All settings", function (needs) {
       .doesNotExist("dependent setting does not render its own controls");
     assert
       .dom(
-        '[data-setting="highlight_scope"] > .setting-controls .setting-controls__undo'
+        '[data-setting="highlight_scope"] .form-kit__actions .setting-controls .setting-controls__undo'
       )
       .exists("parent setting renders controls for an overridden dependent");
 
     await click(
-      '[data-setting="highlight_scope"] > .setting-controls .setting-controls__undo'
+      '[data-setting="highlight_scope"] .form-kit__actions .setting-controls .setting-controls__undo'
     );
 
     assert
@@ -344,7 +363,7 @@ acceptance("Admin - All settings", function (needs) {
     );
 
     await click(
-      '[data-setting="highlight_scope"] > .setting-controls .btn-success'
+      '[data-setting="highlight_scope"] .form-kit__actions .setting-controls .btn-success'
     );
 
     assert.deepEqual(

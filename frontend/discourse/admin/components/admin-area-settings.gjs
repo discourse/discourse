@@ -123,7 +123,6 @@ export default class AdminAreaSettings extends Component {
     >
       {{#if this.showSettings}}
         <AdminFilteredSiteSettings
-          @formKitRows={{@formKitRows}}
           @hideFilter={{@hideFilter}}
           @initialFilter={{this.filter}}
           @onFilterChanged={{this.adminSettingsFilterChangedCallback}}

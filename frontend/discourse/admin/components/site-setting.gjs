@@ -215,6 +215,13 @@ export default class SiteSettingComponent extends Component {
     return this.groupedOverridden && this.canUpdate && !this.args.inline;
   }
 
+  // Text and list values get the row's width instead of FormKit's medium input.
+  get horizontalFormat() {
+    if (this.typeClass === "string" || this.typeClass.endsWith("list")) {
+      return "max";
+    }
+  }
+
   get horizontalHistoryFilter() {
     if (this.setting.get("has_history") && !this.showSaveControls) {
       return this.staffLogFilter;
@@ -581,6 +588,7 @@ export default class SiteSettingComponent extends Component {
             @definition={{this.definition}}
             @disabled={{this.isDisabled}}
             @form={{form}}
+            @format={{this.horizontalFormat}}
             @name={{this.fieldName}}
             @showOptional={{false}}
           >
