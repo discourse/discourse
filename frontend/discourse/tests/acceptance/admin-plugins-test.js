@@ -73,6 +73,18 @@ acceptance("Admin - Plugins", function (needs) {
     );
   });
 
+  // parity: plugins.list.howto-link
+  test("links to how to install plugins", async function (assert) {
+    await visit("/admin/plugins");
+
+    assert
+      .dom(".admin-plugins-howto")
+      .hasAttribute(
+        "href",
+        "https://meta.discourse.org/t/install-a-plugin/19157"
+      );
+  });
+
   // parity: plugins.list
   // parity: plugins.toggle
   test("shows plugin list and can toggle state", async function (assert) {

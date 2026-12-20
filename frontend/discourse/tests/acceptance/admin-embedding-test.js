@@ -2,6 +2,7 @@ import { visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 acceptance("Admin | Embedding | Crawlers", function (needs) {
   let saved;
@@ -21,6 +22,15 @@ acceptance("Admin | Embedding | Crawlers", function (needs) {
       saved = helper.parsePostData(request.requestBody).embedding;
       return helper.response({ embedding });
     });
+  });
+
+  // parity: embedding.crawlers.description
+  test("explains what the crawler settings are for", async function (assert) {
+    await visit("/admin/customize/embedding/crawlers");
+
+    assert
+      .dom(".d-page-subheader__description")
+      .hasText(i18n("admin.embedding.crawlers_description"));
   });
 
   // parity: embedding.crawlers

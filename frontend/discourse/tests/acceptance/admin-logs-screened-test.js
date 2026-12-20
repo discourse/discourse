@@ -139,6 +139,25 @@ acceptance("Admin - Logs - Screened", function (needs) {
     assert.deepEqual(ipRequests, ["DELETE"]);
   });
 
+  // parity: logs.screened.descriptions
+  test("each screened list explains what it does", async function (assert) {
+    for (const [path, key] of [
+      ["screened_emails", "screened_emails"],
+      ["screened_ip_addresses", "screened_ips"],
+      ["screened_urls", "screened_urls"],
+    ]) {
+      await visit(`/admin/logs/${path}`);
+      assert
+        .dom(".d-page-subheader__description")
+        .hasText(
+          i18n(
+            `admin.config.staff_action_logs.sub_pages.${key}.header_description`
+          ),
+          `${path} has its description`
+        );
+    }
+  });
+
   // parity: logs.screened-urls.list
   test("lists screened URLs grouped by domain", async function (assert) {
     await visit("/admin/logs/screened_urls");
