@@ -353,6 +353,20 @@ RSpec.describe DiscourseAi::Admin::AiToolsController do
       expect(ai_tool.reload.name).to eq("Updated Tool")
     end
 
+    # parity: plugin-ai.tools.update.invalid
+    it "returns model errors for a blank summary and keeps the tool" do
+      put "/admin/plugins/discourse-ai/ai-tools/#{ai_tool.id}.json",
+          params: {
+            ai_tool: {
+              summary: "",
+            },
+          }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body["errors"]).to be_present
+      expect(ai_tool.reload.summary).to eq("Test tool summary")
+    end
+
     it "keeps existing array choices and item types when updating another parameter" do
       parameter = {
         "name" => "topics",

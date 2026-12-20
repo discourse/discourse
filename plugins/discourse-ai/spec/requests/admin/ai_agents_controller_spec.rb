@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "rotp"
+
 RSpec.describe DiscourseAi::Admin::AiAgentsController do
   fab!(:admin)
   fab!(:admin_2, :admin)
@@ -167,6 +169,36 @@ RSpec.describe DiscourseAi::Admin::AiAgentsController do
 
       expect(response).to have_http_status(:created)
       expect(bot.api_keys.sole).to be_global
+    end
+
+    # parity: plugin-ai.agents.generate-api-key.intent-mismatch
+    it "refuses a 2FA-confirmed key when the agent's bot changed after the challenge" do
+      factor = Fabricate(:user_second_factor_totp, user: admin)
+      bot, other = Array.new(2) { Fabricate(:bot, interactive_bot: true) }
+      agent = Fabricate(:ai_agent, external_bot: true, user: bot)
+      [bot, other].each do |b|
+        b.grant_admin!
+        b.bot_role_grants.create!(role: :admin, timeframe: "forever", granted_by: admin)
+      end
+      path = "/admin/plugins/discourse-ai/ai-agents/#{agent.id}/api-key.json"
+
+      post path, xhr: true
+      expect(response).to have_http_status(:forbidden)
+      nonce = response.parsed_body.fetch("second_factor_challenge_nonce")
+      post "/session/2fa.json",
+           params: {
+             nonce:,
+             second_factor_method: UserSecondFactor.methods[:totp],
+             second_factor_token: ROTP::TOTP.new(factor.data).now,
+           }
+      expect(response).to have_http_status(:ok)
+      agent.update_columns(user_id: other.id)
+
+      expect do post path, params: { second_factor_nonce: nonce }, xhr: true end.not_to change(
+        ApiKey,
+        :count,
+      )
+      expect(response).to have_http_status(:forbidden)
     end
 
     it "provisions a trusted interactive bot and saves the agent configuration without an API key" do
