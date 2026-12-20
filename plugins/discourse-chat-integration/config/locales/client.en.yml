@@ -27,7 +27,6 @@ en:
         providers_description: "Configure chat provider integrations"
       add_provider: "Add provider"
       more_providers: "More"
-      confirm_setup_provider: "Are you sure you want to enable the %{provider} provider? It can be turned off later in its settings."
       setup_provider_modal:
         title: "Setup %{provider} provider"
         setup_instructions: "Please provide the following details to setup the %{provider} provider. %{additionalInstructions}"

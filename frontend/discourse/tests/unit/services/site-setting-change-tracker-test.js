@@ -205,6 +205,20 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
     );
   });
 
+  test("save announces the saved values", async function (assert) {
+    pretender.put("/admin/site_settings/bulk_update.json", () =>
+      response({ success: "OK" })
+    );
+    const saved = sinon.spy();
+    this.tracker.appEvents.on("site-settings:saved", saved);
+
+    this.tracker.add(stubHandle());
+    await this.tracker.save();
+    this.tracker.appEvents.off("site-settings:saved", saved);
+
+    assert.true(saved.calledOnceWith({ title: "new" }));
+  });
+
   test("discard rolls every dirty setting back", function (assert) {
     const title = stubHandle();
     const description = stubHandle({

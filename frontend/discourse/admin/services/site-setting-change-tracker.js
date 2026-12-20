@@ -14,6 +14,7 @@ import SiteSettingDefaultCategoriesModal from "../components/modal/site-setting-
 
 export default class SiteSettingChangeTracker extends Service {
   @service adminFeatureToggles;
+  @service appEvents;
   @service dialog;
   @service modal;
   @service session;
@@ -114,6 +115,14 @@ export default class SiteSettingChangeTracker extends Service {
       if (Object.keys(refreshParams).length > 0) {
         this.refreshPage(refreshParams);
       }
+
+      // Lets a page react to what was saved, e.g. leave a feature switched off.
+      this.appEvents.trigger(
+        "site-settings:saved",
+        Object.fromEntries(
+          [...values].map(([setting, value]) => [setting.setting, value])
+        )
+      );
     } catch (error) {
       popupAjaxError(error);
     } finally {

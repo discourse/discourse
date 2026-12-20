@@ -57,6 +57,7 @@ RSpec.describe "Chat Controller", type: :request do
           "name" => "dummy",
           "id" => "dummy",
           "channel_parameters" => [],
+          "enabled_setting" => "dummy_provider_enabled",
           "site_settings" => ["dummy_provider_enabled"],
         )
       end

@@ -26,6 +26,7 @@ class DiscourseChatIntegration::ChatController < ApplicationController
                 []
               end
             ),
+          enabled_setting: provider_klass::PROVIDER_ENABLED_SETTING.to_s,
           site_settings: provider_site_settings(provider_klass),
         }
       end
