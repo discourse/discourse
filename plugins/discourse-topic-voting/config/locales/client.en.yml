@@ -6,7 +6,7 @@ en:
         registry:
           items:
             topic_voting:
-              name: Topic Voting
+              name: Topic voting
               description: Let members vote on ideas and feature requests in the categories you choose.
           tabs:
             topic_voting:

@@ -15,7 +15,7 @@ en:
               name: LLMs & usage
               description: The language models your AI features use, and what they cost.
             ai_helper:
-              name: AI Helper
+              name: AI helper
               description: Help members proofread, translate and improve what they write.
             automated_reports:
               name: Automated reports
