@@ -967,6 +967,9 @@ html.design-wizard-floating {
   display: flex;
   gap: var(--space-3);
   align-items: center;
+}
+
+.admin-config-area-themes__design-wizard {
   padding-block: var(--space-4);
   margin-top: var(--space-4);
   border-block: 1px solid var(--content-border-color);

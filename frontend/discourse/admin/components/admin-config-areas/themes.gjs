@@ -98,6 +98,6 @@ export default class AdminConfigAreasThemes extends Component {
     </DPageSubheader>
     <ThemesGrid @openInstallModal={{this.installModal}} @themes={{@themes}} />
 
-    <AdminDesignWizardLaunch />
+    <AdminDesignWizardLaunch class="admin-config-area-themes__design-wizard" />
   </template>
 }

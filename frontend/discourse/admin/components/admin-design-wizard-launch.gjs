@@ -18,7 +18,7 @@ export default class AdminDesignWizardLaunch extends Component {
 
   <template>
     {{#if this.currentUser.can_run_design_wizard}}
-      <div class="admin-design-wizard-launch">
+      <div class="admin-design-wizard-launch" ...attributes>
         <DButton
           class="btn-default admin-design-wizard-launch__button"
           @action={{this.launch}}
