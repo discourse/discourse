@@ -1,0 +1,70 @@
+import { render, settled, waitUntil } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import HorizontalScrollSyncWrapper from "discourse/components/horizontal-scroll-sync-wrapper";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+
+const nextFrame = () =>
+  new Promise((resolve) => requestAnimationFrame(resolve));
+
+module(
+  "Integration | Component | HorizontalScrollSyncWrapper",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    test("the top scrollbar takes no room when nothing overflows", async function (assert) {
+      await render(
+        <template>
+          <div style="width: 300px">
+            <HorizontalScrollSyncWrapper>
+              <div style="width: 100px; height: 5000px"></div>
+            </HorizontalScrollSyncWrapper>
+          </div>
+        </template>
+      );
+
+      assert
+        .dom(".horizontal-scroll-sync__fake-content")
+        .hasStyle({ height: "0px" });
+    });
+
+    test("the top scrollbar shows when the content is wider", async function (assert) {
+      await render(
+        <template>
+          <div style="width: 300px">
+            <HorizontalScrollSyncWrapper>
+              <div style="width: 1000px; height: 5000px"></div>
+            </HorizontalScrollSyncWrapper>
+          </div>
+        </template>
+      );
+
+      assert
+        .dom(".horizontal-scroll-sync__fake-content")
+        .hasStyle({ height: "12px", width: "1000px" });
+    });
+
+    test("the top scrollbar hides when the content's own scrollbar is in view", async function (assert) {
+      await render(
+        <template>
+          <div style="width: 300px">
+            <HorizontalScrollSyncWrapper>
+              <div style="width: 1000px; height: 50px"></div>
+            </HorizontalScrollSyncWrapper>
+          </div>
+        </template>
+      );
+      const fake = document.querySelector(
+        ".horizontal-scroll-sync__fake-content"
+      );
+      await waitUntil(() => fake.style.height === "0px", { timeout: 1000 });
+
+      // a resize syncs the width again without bringing the scrollbar back
+      document.querySelector(".horizontal-scroll-sync__content").style.width =
+        "280px";
+      await nextFrame();
+      await settled();
+
+      assert.dom(fake).hasStyle({ height: "0px" });
+    });
+  }
+);

@@ -203,6 +203,13 @@
         padding-top: 0;
       }
 
+      // A scroll-sync wrapper's top scrollbar comes first; its content leads.
+      #{$first}.horizontal-scroll-sync__container
+        > .horizontal-scroll-sync__content
+        > :first-child {
+        margin-top: 0;
+      }
+
       $first: "#{$first} > :first-child";
     }
   }

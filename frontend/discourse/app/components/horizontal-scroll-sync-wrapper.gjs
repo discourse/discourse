@@ -9,6 +9,7 @@ export default class HorizontalScrollSyncWrapper extends Component {
   fakeScrollContent;
   intersectionObserver;
   lastScrollLeft = 0;
+  bottomVisible = false;
 
   setup = modifier((containerElement) => {
     // Always use the content wrapper as the scrollable element
@@ -84,12 +85,9 @@ export default class HorizontalScrollSyncWrapper extends Component {
     this.intersectionObserver = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry.boundingClientRect.bottom < entry.rootBounds.height) {
-          // bottom is visible, hide the top scrollbar
-          this.fakeScrollContent.style.height = "0";
-        } else {
-          this.syncScrollWidth();
-        }
+        this.bottomVisible =
+          entry.boundingClientRect.bottom < entry.rootBounds.height;
+        this.syncScrollWidth();
       },
       {
         root: null, // viewport
@@ -103,8 +101,12 @@ export default class HorizontalScrollSyncWrapper extends Component {
   @bind
   syncScrollWidth() {
     if (this.scrollableElement && this.fakeScrollContent) {
-      this.fakeScrollContent.style.width = `${this.scrollableElement.scrollWidth}px`;
-      this.fakeScrollContent.style.height = "12px"; // needs height to show the scrollbar
+      const { scrollWidth, clientWidth } = this.scrollableElement;
+      this.fakeScrollContent.style.width = `${scrollWidth}px`;
+      // The top scrollbar needs height to show, and takes none when there's
+      // nothing to scroll or the content's own scrollbar is in view.
+      this.fakeScrollContent.style.height =
+        scrollWidth > clientWidth && !this.bottomVisible ? "12px" : "0";
     }
   }
 
