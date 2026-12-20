@@ -18,7 +18,6 @@ features:
     plugin: discourse-adplugin
   - id: adsense
   - id: dfp-gam
-  - id: dfp-gam-categories
     route: adminPlugins.show.dfpSettings
     route_models:
     - discourse-adplugin
@@ -29,3 +28,5 @@ features:
 redirects:
 - from: /admin/features/monetization/ads/ad-slots
   to: /admin/features/monetization/ads/general
+- from: /admin/features/monetization/ads/dfp-gam-categories
+  to: /admin/features/monetization/ads/dfp-gam

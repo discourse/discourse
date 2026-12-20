@@ -4,6 +4,8 @@ import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle"
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import lazyHash from "discourse/helpers/lazy-hash";
 import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import { i18n } from "discourse-i18n";
@@ -128,6 +130,12 @@ export default class AdminFeatureTab extends Component {
           </AdminAreaSettings>
         {{/if}}
       {{/if}}
+
+      {{! A plugin's page that builds on the tab's settings follows them }}
+      <PluginOutlet
+        @name="admin-feature-tab-after-settings"
+        @outletArgs={{lazyHash item=@item tab=@tab}}
+      />
 
       {{#if this.legacyCount}}
         <p class="admin-feature-tab__legacy">

@@ -15,4 +15,10 @@ describe "Old Ads admin URLs" do
 
     expect(response).to redirect_permanently_to("/admin/features/monetization/ads/general")
   end
+
+  it "redirects the DFP / GAM categories tab to DFP / GAM" do
+    get "/admin/features/monetization/ads/dfp-gam-categories"
+
+    expect(response).to redirect_permanently_to("/admin/features/monetization/ads/dfp-gam")
+  end
 end

@@ -27,8 +27,6 @@ en:
                 name: AdSense
               dfp_gam:
                 name: DFP / GAM
-              dfp_gam_categories:
-                name: DFP / GAM categories
               amazon:
                 name: Amazon
               adbutler:
@@ -113,6 +111,8 @@ en:
           nav_title: "DFP / GAM"
           description: "Set GAM ad units, targeting keywords, and GTM taxonomies for individual categories. Categories without an entry use the global DFP settings."
           nav_description: "Per-category GAM ad units, keywords and GTM taxonomies."
+          category_targeting_title: "Category targeting"
+          category_targeting_description: "Set GAM ad units, targeting keywords, and GTM taxonomies for individual categories. Categories without an entry use the settings above."
           category: "Category"
           category_description: "Select the category that will use this configuration. Child categories need their own configuration."
           gam_adunit_description: "The full Google Ad Manager ad unit path. Leave blank to use the global ad unit."

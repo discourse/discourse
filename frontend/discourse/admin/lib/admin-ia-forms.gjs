@@ -571,18 +571,24 @@ const ADMIN_IA_FORMS = {
     ],
     "adsense_nth_post_code"
   ),
-  "ads/dfp-gam": adNetwork(
-    ["dfp_publisher_id", "dfp_publisher_id_mobile", "dfp_exclude_groups"],
-    [
-      (slot) => `dfp_${slot}_code`,
-      (slot) => `dfp_${slot}_ad_sizes`,
-      (slot) => `dfp_mobile_${slot}_code`,
-      (slot) => `dfp_mobile_${slot}_ad_sizes`,
-      (slot) => `dfp_target_${slot}_key_code`,
-      (slot) => `dfp_target_${slot}_value_code`,
-    ],
-    "dfp_nth_post_code"
-  ),
+  // The plugin renders today's DFP category page after the settings
+  // (admin-feature-tab-after-settings); its new/edit pages stay today's.
+  "ads/dfp-gam": {
+    ...adNetwork(
+      ["dfp_publisher_id", "dfp_publisher_id_mobile", "dfp_exclude_groups"],
+      [
+        (slot) => `dfp_${slot}_code`,
+        (slot) => `dfp_${slot}_ad_sizes`,
+        (slot) => `dfp_mobile_${slot}_code`,
+        (slot) => `dfp_mobile_${slot}_ad_sizes`,
+        (slot) => `dfp_target_${slot}_key_code`,
+        (slot) => `dfp_target_${slot}_value_code`,
+      ],
+      "dfp_nth_post_code"
+    ),
+    embedsPage: true,
+    pageRoutes: { "adminPlugins.show.dfpSettings.index": () => ({}) },
+  },
   "ads/amazon": adNetwork(
     ["amazon_exclude_groups"],
     [
