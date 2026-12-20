@@ -19,7 +19,7 @@ export default class AdminController extends Controller {
 
   @computed("router._router.currentPath")
   get adminContentsClassName() {
-    let cssClasses = this.router?._router?.currentPath
+    const segments = this.router?._router?.currentPath
       ?.split(".")
       ?.filter((segment) => {
         return (
@@ -29,11 +29,12 @@ export default class AdminController extends Controller {
           segment !== "admin"
         );
       })
-      ?.map(dasherize)
-      ?.join(" ");
+      ?.map(dasherize);
+    let cssClasses = segments?.join(" ");
 
-    // this is done to avoid breaking css customizations
-    if (cssClasses.includes("dashboard")) {
+    // this is done to avoid breaking css customizations; a whole segment, so
+    // plugin pages such as `live-dashboard` keep the feature header's layout
+    if (segments?.includes("dashboard")) {
       cssClasses = `${cssClasses} dashboard-next`;
     }
 
