@@ -193,9 +193,9 @@ RSpec.describe "Bundled plugins' admin features" do
   end
 
   # A setting without `admin_tab` shows only in All settings' "No other home".
-  # A tab's `groups:` make it a simple form (admin-ia-forms.gjs); core's own
-  # simple forms are checked in admin-ia-forms-test.js.
-  it "groups a plugin tab's simple form from that tab's settings, each once, under named cards" do
+  # A tab's `groups:` make it a simple form (admin-ia-forms.gjs). A group with
+  # its own component may also edit hidden settings (About's cards).
+  it "groups a simple form from its tab's settings, each once, under named cards" do
     tabs = SiteSetting.admin_tab_settings
     headings =
       [
@@ -209,14 +209,16 @@ RSpec.describe "Bundled plugins' admin features" do
       end
     seen = Hash.new { |h, k| h[k] = [] }
     problems =
-      plugins.flat_map do |plugin|
-        declared_tabs(plugin[:declared]).flat_map do |item, tab|
+      [AdminFeatures.core, *plugins.map { _1[:declared] }].flat_map do |declared|
+        declared_tabs(declared).flat_map do |item, tab|
           key = "#{item}/#{tab[:id]}"
           on_tab = tabs[key]&.values&.flatten || []
           (tab[:groups] || []).flat_map do |group|
             group[:settings].each { seen[_1] << key }
             [
-              *(group[:settings] - on_tab).map { "#{key}: #{_1} isn't on the tab" },
+              *(group[:component] ? [] : group[:settings] - on_tab).map do
+                "#{key}: #{_1} isn't on the tab"
+              end,
               *("#{key}: no heading for #{group[:id]}" if headings.exclude?(group[:id].to_s)),
             ]
           end

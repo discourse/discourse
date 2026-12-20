@@ -161,10 +161,31 @@ features:
         has_settings: true
         covers:
           - adminConfig.interface
+        groups:
+          - id: homepage
+            settings:
+              - default_homepage
+              - top_menu
+              - categories_topics
+          - id: header_and_colors
+            settings:
+              - short_title
+              - interface_color_selector
+              - enable_welcome_banner
       - id: navigation
         has_settings: true
         covers:
           - adminConfig.navigation.settings
+        groups:
+          - id: sidebar
+            settings:
+              - navigation_menu
+              - default_navigation_menu_categories
+              - default_navigation_menu_tags
+              - default_sidebar_show_count_of_new_items
+          - id: mobile_footer
+            settings:
+              - mobile_footer_navigation_tabs
       - id: welcome-banner
         route: adminConfig.adminWelcomeBanner
   - section: moderation
@@ -217,6 +238,17 @@ features:
         has_settings: true
         covers:
           - adminConfig.flags.settings
+        groups:
+          - id: flags
+            settings:
+              - flag_post_allowed_groups
+              - max_flags_per_day
+              - num_flaggers_to_close_topic
+              - auto_respond_to_flag_actions
+          - id: illegal_content
+            settings:
+              - allow_all_users_to_flag_illegal_content
+              - email_address_to_report_illegal_content
   - section: moderation
     item:
       id: watched-words
@@ -274,6 +306,21 @@ features:
         has_settings: true
         covers:
           - adminConfig.trustLevels.settings
+        groups:
+          - id: starting_level
+            settings:
+              - default_trust_level
+              - default_invitee_trust_level
+          - id: promotion_requirements
+            settings:
+              - tl1_requires_read_posts
+              - tl2_requires_days_visited
+              - tl3_requires_days_visited
+              - tl3_promotion_min_duration
+          - id: promotion_messages
+            settings:
+              - send_tl1_welcome_message
+              - send_tl2_promotion_message
   - section: moderation
     item:
       id: spam
@@ -283,6 +330,19 @@ features:
         has_settings: true
         covers:
           - adminConfig.spam.settings
+        groups:
+          - id: links
+            settings:
+              - add_rel_nofollow_to_user_content
+              - newuser_spam_host_threshold
+              - allowed_spam_host_domains
+          - id: new_accounts
+            settings:
+              - max_new_accounts_per_registration_ip
+              - auto_silence_fast_typers_on_first_post
+          - id: flagged_posts
+            settings:
+              - hide_post_sensitivity
   - section: login-and-authentication
     item:
       id: sign-up-and-login
@@ -293,6 +353,24 @@ features:
         covers:
           - adminConfig.login
           - adminConfig.login.settings
+        groups:
+          - id: who_can_join
+            settings:
+              - allow_new_registrations
+              - invite_only
+              - must_approve_users
+              - login_required
+          - id: how_people_log_in
+            settings:
+              - enable_local_logins
+              - enable_local_logins_via_email
+              - allow_passkeys_for_2fa
+              - enforce_second_factor
+          - id: email_domains
+            settings:
+              - blocked_email_domains
+              - allowed_email_domains
+              - auto_approve_email_domains
   - section: login-and-authentication
     item:
       id: discourse-id
@@ -311,21 +389,58 @@ features:
         has_settings: true
         covers:
           - adminConfig.login.authenticators
+        groups:
+          - id: credentials
+            settings:
+              - discord_client_id
+              - discord_secret
       - id: facebook
         toggle_setting: enable_facebook_logins
         has_settings: true
+        groups:
+          - id: credentials
+            settings:
+              - facebook_app_id
+              - facebook_app_secret
       - id: github
         toggle_setting: enable_github_logins
         has_settings: true
+        groups:
+          - id: credentials
+            settings:
+              - github_client_id
+              - github_client_secret
       - id: google
         toggle_setting: enable_google_oauth2_logins
         has_settings: true
+        groups:
+          - id: credentials
+            settings:
+              - google_oauth2_client_id
+              - google_oauth2_client_secret
+          - id: hosted_domain
+            settings:
+              - google_oauth2_hd
+              - google_oauth2_hd_groups
+              - google_oauth2_hd_groups_allowed
+              - google_oauth2_hd_groups_service_account_admin_email
+              - google_oauth2_hd_groups_service_account_json
       - id: linkedin
         toggle_setting: enable_linkedin_oidc_logins
         has_settings: true
+        groups:
+          - id: credentials
+            settings:
+              - linkedin_oidc_client_id
+              - linkedin_oidc_client_secret
       - id: twitter
         toggle_setting: enable_twitter_logins
         has_settings: true
+        groups:
+          - id: credentials
+            settings:
+              - twitter_consumer_key
+              - twitter_consumer_secret
   - section: login-and-authentication
     item:
       id: single-sign-on
@@ -336,6 +451,16 @@ features:
         has_settings: true
         covers:
           - adminConfig.login.discourseconnect
+        groups:
+          - id: discourse_connect_client
+            settings:
+              - discourse_connect_url
+              - discourse_connect_secret
+              - discourse_connect_overrides_groups
+          - id: discourse_connect_provider
+            settings:
+              - enable_discourse_connect_provider
+              - discourse_connect_provider_secrets
   - section: spaces
     item:
       id: discussion
@@ -348,6 +473,32 @@ features:
           - adminConfig.content.sharing
           - adminConfig.content.postsAndTopics
           - adminConfig.content.statsAndThresholds
+        groups:
+          - id: topics
+            settings:
+              - min_topic_title_length
+              - max_topic_title_length
+              - allow_uncategorized_topics
+              - topic_featured_link_enabled
+              - auto_close_topics_post_count
+          - id: posts
+            settings:
+              - min_post_length
+              - max_post_length
+          - id: mentions_and_edits
+            settings:
+              - enable_mentions
+              - here_mention
+              - post_edit_time_limit
+              - edit_history_visible_to_public
+          - id: reading
+            settings:
+              - suggested_topics
+              - nested_replies_enabled
+          - id: sharing
+            settings:
+              - share_links
+              - enable_page_publishing
       - id: categories
         has_settings: true
         route: adminConfig.categoryManagement.type
@@ -378,6 +529,19 @@ features:
           - discourse-math
           - footnote
           - spoiler-alert
+        groups:
+          - id: text_formatting
+            settings:
+              - details_enabled
+              - spoiler_enabled
+              - enable_markdown_footnotes
+              - checklist_enabled
+          - id: rich_content
+            settings:
+              - discourse_math_enabled
+              - discourse_graphviz_enabled
+              - discourse_local_dates_enabled
+              - lazy_videos_enabled
       - id: form-templates
         route: adminCustomizeFormTemplates
         requires_setting: enable_form_templates
@@ -404,6 +568,18 @@ features:
         has_settings: true
         covers:
           - adminConfig.gifs.settings
+        groups:
+          - id: provider
+            settings:
+              - klipy_api_key
+              - klipy_content_filter
+              - klipy_country
+              - klipy_locale
+          - id: results
+            settings:
+              - klipy_file_detail
+              - klipy_max_results_limit
+              - klipy_limit_infinite_search_results
   - section: community
     item:
       id: uploads-and-previews
@@ -413,10 +589,40 @@ features:
         has_settings: true
         covers:
           - adminConfig.files.settings
+        groups:
+          - id: sizes_and_types
+            settings:
+              - max_image_size_kb
+              - max_attachment_size_kb
+              - authorized_extensions
+              - authorized_extensions_for_staff
+          - id: images
+            settings:
+              - download_remote_images_to_local
+              - block_hotlinked_media
+              - strip_image_metadata
+              - default_avatars
+          - id: storage
+            settings:
+              - enable_s3_uploads
+              - s3_upload_bucket
+              - s3_cdn_url
+              - secure_uploads
       - id: onebox
         has_settings: true
         covers:
           - adminConfig.onebox.settings
+        groups:
+          - id: links
+            settings:
+              - blocked_onebox_domains
+              - max_oneboxes_per_post
+              - allowed_inline_onebox_domains
+              - enable_inline_onebox_on_all_domains
+          - id: credentials
+            settings:
+              - facebook_app_access_token
+              - github_onebox_access_tokens
   - section: members
     item:
       id: users
@@ -438,6 +644,24 @@ features:
         has_settings: true
         covers:
           - adminUsers.settings
+        groups:
+          - id: usernames_and_names
+            settings:
+              - min_username_length
+              - username_change_period
+              - enable_names
+              - full_name_requirement
+          - id: accounts
+            settings:
+              - min_password_length
+              - email_editable
+              - invite_expiry_days
+              - allow_anonymous_mode
+          - id: profiles
+            settings:
+              - enable_user_directory
+              - hide_user_profiles_from_public
+              - enable_user_status
   - section: members
     item:
       id: groups
@@ -451,6 +675,30 @@ features:
         has_settings: true
         covers:
           - adminConfig.groupPermissions.settings
+        groups:
+          - id: topics
+            settings:
+              - create_topic_allowed_groups
+              - personal_message_enabled_groups
+              - shared_drafts_allowed_groups
+          - id: posts
+            settings:
+              - edit_post_allowed_groups
+              - whispers_allowed_groups
+              - here_mention_allowed_groups
+              - post_links_allowed_groups
+              - embedded_media_post_allowed_groups
+          - id: tags
+            settings:
+              - create_tag_allowed_groups
+              - tag_topic_allowed_groups
+          - id: accounts
+            settings:
+              - uploaded_avatars_allowed_groups
+              - invite_allowed_groups
+          - id: moderators
+            settings:
+              - enable_category_group_moderation
       - id: settings
         has_settings: true
         covers:
@@ -496,16 +744,76 @@ features:
         has_settings: true
         covers:
           - adminConfig.about
+        groups:
+          - id: about
+            component: about-general
+            required:
+              - title
+            settings:
+              - title
+              - site_description
+              - extended_site_description
+              - short_site_description
+              - about_banner_image
+          - id: team
+            component: about-extra-groups
+            description: admin.config_areas.about.team_description
+            required:
+              - about_page_extra_groups_order
+            settings:
+              - about_page_extra_groups
+              - about_page_extra_groups_initial_members
+              - about_page_extra_groups_order
+              - about_page_extra_groups_show_description
+              - about_page_hidden_groups
       - id: organization
         has_settings: true
+        groups:
+          - id: your_organization
+            component: about-your-organization
+            description: admin.config_areas.about.your_organization_description
+            settings:
+              - company_name
+              - company_url
+          - id: contact
+            component: about-contact-information
+            settings:
+              - community_owner
+              - contact_email
+              - contact_url
+              - site_contact_username
+              - site_contact_group_name
       - id: legal
         has_settings: true
         covers:
           - adminConfig.legal.settings
+        groups:
+          - id: policy_pages
+            settings:
+              - tos_url
+              - privacy_policy_url
+              - faq_url
+          - id: privacy
+            settings:
+              - log_anonymizer_details
+              - display_eu_visitor_stats
       - id: site-admin
         has_settings: true
         covers:
           - adminConfig.siteAdmin
+        groups:
+          - id: site_notice
+            settings:
+              - global_notice
+          - id: discourse_updates
+            settings:
+              - version_checks
+              - new_version_emails
+          - id: sharing_with_discourse
+            settings:
+              - share_anonymized_statistics
+              - include_in_discourse_discover
+              - enable_powered_by_discourse
       - id: advanced
         advanced: true
         has_settings: true
@@ -525,8 +833,21 @@ features:
         has_settings: true
         covers:
           - adminAnalytics
+        groups:
+          - id: google_analytics
+            settings:
+              - ga_version
+              - ga_universal_tracking_code
+              - gtm_container_id
       - id: search-engines
         has_settings: true
+        groups:
+          - id: indexing
+            settings:
+              - allow_index_in_robots_txt
+              - enable_sitemap
+              - google_site_verification_token
+              - exclude_rel_nofollow_domains
       - id: crawlers
         has_settings: true
       - id: permalinks
@@ -548,6 +869,25 @@ features:
         has_settings: true
         covers:
           - adminConfig.userDefaults.settings
+        groups:
+          - id: email
+            settings:
+              - default_email_digest_frequency
+              - default_email_level
+              - default_email_messages_level
+              - default_email_mailing_list_mode
+          - id: privacy
+            settings:
+              - default_hide_profile
+              - default_hide_presence
+          - id: tags
+            settings:
+              - default_tags_watching
+              - default_tags_muted
+          - id: interface
+            settings:
+              - default_other_external_links_in_new_tab
+              - default_title_count_mode
   - section: site
     item:
       id: notifications
@@ -557,6 +897,17 @@ features:
         has_settings: true
         covers:
           - adminConfig.notifications.settings
+        groups:
+          - id: push_notifications
+            settings:
+              - push_notifications_prompt
+              - enable_desktop_push_notifications
+              - push_notifications_icon
+          - id: mentions_and_edits
+            settings:
+              - max_mentions_per_post
+              - max_users_notified_per_group_mention
+              - disable_system_edit_notifications
   - section: site
     item:
       id: localization
@@ -566,6 +917,21 @@ features:
         has_settings: true
         covers:
           - adminConfig.localization.settings
+        groups:
+          - id: member_languages
+            settings:
+              - default_locale
+              - allowed_user_locales
+              - set_locale_from_accept_language_header
+              - support_mixed_text_direction
+          - id: translated_content
+            settings:
+              - content_localization_enabled
+              - content_localization_supported_locales
+              - content_localization_language_switcher
+          - id: usernames
+            settings:
+              - unicode_usernames
       - id: site-texts
         route: adminSiteText
         details:
@@ -579,6 +945,19 @@ features:
         has_settings: true
         covers:
           - adminConfig.search.settings
+        groups:
+          - id: who_can_search
+            settings:
+              - allow_anonymous_search
+              - min_search_term_length
+          - id: results
+            settings:
+              - search_experience
+              - search_default_sort_order
+              - search_ignore_accents
+          - id: logging
+            settings:
+              - log_search_queries
   - section: site
     item:
       id: security
@@ -588,6 +967,19 @@ features:
         has_settings: true
         covers:
           - adminConfig.security.settings
+        groups:
+          - id: site_security
+            settings:
+              - force_https
+              - content_security_policy
+              - cors_origins
+              - allowed_iframes
+              - use_admin_ip_allowlist
+          - id: moderators
+            settings:
+              - moderators_manage_categories
+              - moderators_view_emails
+              - moderators_change_trust_levels
   - section: site
     item:
       id: email-settings
@@ -597,6 +989,25 @@ features:
         has_settings: true
         covers:
           - adminEmail
+        groups:
+          - id: sender
+            settings:
+              - notification_email
+              - email_site_title
+              - email_prefix
+          - id: sending
+            settings:
+              - disable_emails
+              - max_emails_per_day_per_user
+              - unsubscribe_via_email
+          - id: digests
+            settings:
+              - disable_digest_emails
+              - digest_topics
+          - id: colors
+            settings:
+              - email_accent_bg_color
+              - email_link_color
       - id: server
         route: adminEmail.serverSettings
       - id: incoming
@@ -628,6 +1039,18 @@ features:
         has_settings: true
         covers:
           - adminConfig.experimental.settings
+        groups:
+          - id: composer
+            settings:
+              - enable_auto_grid_images
+              - enable_rich_text_paste
+              - enable_form_templates
+          - id: illegal_content
+            settings:
+              - dsa_reporting_enabled
+              - dsa_notice_group
+              - dsa_community_rules
+              - dsa_moderation_appeal_email
   - section: site
     item:
       id: manage-account
@@ -675,6 +1098,16 @@ features:
         has_settings: true
         covers:
           - adminApiKeys.settings
+        groups:
+          - id: api_keys
+            settings:
+              - revoke_api_keys_unused_days
+              - api_key_default_allowed_ips
+          - id: webhook_events
+            settings:
+              - retain_web_hook_events_period_days
+              - retain_web_hook_events_aggregate_days
+              - retry_web_hook_events
   - section: developers
     item:
       id: webhooks
@@ -716,6 +1149,12 @@ features:
         has_settings: true
         covers:
           - adminConfig.mcp.settings
+        groups:
+          - id: access
+            settings:
+              - mcp_oauth_dynamic_client_registration
+              - mcp_access_token_lifetime_minutes
+              - mcp_global_rate_limit_per_minute
   - section: developers
     item:
       id: embed-on-your-site
@@ -738,6 +1177,13 @@ features:
         has_settings: true
         covers:
           - adminEmbedding.settings
+        groups:
+          - id: embedded_topics
+            settings:
+              - embed_any_origin
+              - embed_topics_list
+              - embed_set_canonical_url
+              - embed_full_app
   - section: developers
     item:
       id: debug
@@ -756,6 +1202,21 @@ features:
         has_settings: true
         covers:
           - adminConfig.rate-limits.settings
+        groups:
+          - id: wait_between_posts
+            settings:
+              - rate_limit_create_topic
+              - rate_limit_create_post
+          - id: daily_limits
+            settings:
+              - max_topics_per_day
+              - max_likes_per_day
+              - max_edits_per_day
+              - max_invites_per_day
+          - id: first_day
+            settings:
+              - max_topics_in_first_day
+              - max_replies_in_first_day
   - section: advanced
     item:
       id: all-settings
@@ -788,6 +1249,21 @@ features:
         has_settings: true
         covers:
           - admin.backups.settings
+        groups:
+          - id: schedule
+            settings:
+              - enable_backups
+              - backup_frequency
+              - backup_time_of_day
+              - maximum_backups
+          - id: storage
+            settings:
+              - backup_location
+              - s3_backup_bucket
+              - backup_with_uploads
+          - id: restore
+            settings:
+              - allow_restore
   - section: advanced
     item:
       id: email-logs
