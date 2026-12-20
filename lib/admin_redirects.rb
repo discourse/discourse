@@ -163,6 +163,7 @@ module AdminRedirects
     "problem-checks/overview" => [],
     "problem-checks/problems" => [],
     "reports/reports" => [],
+    "review/settings" => [],
     "themes-and-components/components" => %w[filter status],
     "themes-and-components/theme-site-settings" => [],
     "themes-and-components/themes" => %w[repoName repoUrl],

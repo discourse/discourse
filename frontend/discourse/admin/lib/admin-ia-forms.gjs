@@ -22,6 +22,7 @@ import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-per
 import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
 import AdminFeatureProblemChecks from "discourse/admin/components/admin-feature-problem-checks";
 import AdminFeatureProblems from "discourse/admin/components/admin-feature-problems";
+import AdminFeatureReviewSettings from "discourse/admin/components/admin-feature-review-settings";
 import AdminFeatureRobotsTxt from "discourse/admin/components/admin-feature-robots-txt";
 import AdminFeatureSearchLogs from "discourse/admin/components/admin-feature-search-logs";
 import AdminFeatureSiteTexts from "discourse/admin/components/admin-feature-site-texts";
@@ -197,6 +198,10 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   "reports/reports": { component: AdminReports, embedsPage: true },
+  "review/settings": {
+    component: AdminFeatureReviewSettings,
+    embedsPage: true,
+  },
   "themes-and-components/components": {
     component: Components,
     embedsPage: true,
