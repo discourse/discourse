@@ -108,4 +108,17 @@ RSpec.describe "Admin feature pages at three viewports" do
       expect(overflowing_pages(width, height, user: moderator, paths: moderator_pages)).to eq([])
     end
   end
+
+  it "has at most one primary button on each page" do
+    sign_in(admin)
+
+    two_primaries =
+      pages.filter_map do |path, selector|
+        visit(path)
+        expect(page).to have_css(selector)
+        path if page.all("#main-outlet .btn-primary", wait: 0).size > 1
+      end
+
+    expect(two_primaries).to be_empty
+  end
 end
