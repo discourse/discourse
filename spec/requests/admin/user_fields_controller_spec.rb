@@ -161,6 +161,25 @@ RSpec.describe Admin::UserFieldsController do
     end
   end
 
+  describe "#show" do
+    fab!(:user_field)
+
+    # parity: user-fields.api.show
+    it "returns one user field to an admin and 404s for others" do
+      sign_in(admin)
+      get "/admin/config/user-fields/#{user_field.id}.json"
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["user_field"]["name"]).to eq(user_field.name)
+
+      get "/admin/config/user-fields/0.json"
+      expect(response.status).to eq(404)
+
+      sign_in(user)
+      get "/admin/config/user-fields/#{user_field.id}.json"
+      expect(response.status).to eq(404)
+    end
+  end
+
   describe "#destroy" do
     fab!(:user_field)
 

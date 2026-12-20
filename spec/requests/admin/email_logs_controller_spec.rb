@@ -217,6 +217,41 @@ RSpec.describe Admin::EmailLogsController do
     end
   end
 
+  describe "#bounced and #received" do
+    # parity: email.logs.bounced
+    it "lists only bounced email logs" do
+      sign_in(admin)
+      bounced = Fabricate(:email_log, bounced: true)
+
+      get "/admin/email-logs/bounced.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.pluck("id")).to eq([bounced.id])
+    end
+
+    # parity: email.logs.received
+    it "lists received incoming emails, filterable by sender" do
+      sign_in(admin)
+      kept = Fabricate(:incoming_email, from_address: "kept@example.com")
+      Fabricate(:incoming_email, from_address: "other@example.com")
+
+      get "/admin/email-logs/received.json", params: { from: "kept@" }
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body.pluck("id")).to eq([kept.id])
+    end
+
+    # parity: email.logs.access.admin-only
+    it "returns 404 for a moderator" do
+      sign_in(moderator)
+
+      get "/admin/email-logs/bounced.json"
+      expect(response.status).to eq(404)
+      get "/admin/email-logs/received.json"
+      expect(response.status).to eq(404)
+    end
+  end
+
   describe "#rejected" do
     context "when logged in as an admin" do
       before { sign_in(admin) }
