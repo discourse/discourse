@@ -316,10 +316,10 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     await visit("/admin/features");
     assert.true(document.title.startsWith("All features - "));
     assert
-      .dom(".admin-features__section")
+      .dom(".admin-feature-list__section")
       .exists({ count: 10 }, "sections with features");
 
-    await fillIn(".admin-features__filter", "watched words");
+    await fillIn(".admin-feature-list__filter", "watched words");
     assert.dom(".admin-feature-card").exists({ count: 1 });
     assert.dom(".admin-feature-card[data-feature-id='watched-words']").exists();
   });

@@ -61,9 +61,9 @@ export default class AdminFeaturesIndex extends Component {
       </:breadcrumbs>
     </DPageHeader>
 
-    <div class="admin-features">
+    <div class="admin-feature-list">
       <DFilterInput
-        class="admin-features__filter"
+        class="admin-feature-list__filter"
         placeholder={{i18n "admin.new_navigation.features.filter_placeholder"}}
         @containerClass="admin-nav-filter"
         @filterAction={{this.updateFilter}}
@@ -73,8 +73,8 @@ export default class AdminFeaturesIndex extends Component {
       />
 
       {{#each this.sections as |featureSection|}}
-        <section class="admin-features__section">
-          <h2 class="admin-features__section-title">
+        <section class="admin-feature-list__section">
+          <h2 class="admin-feature-list__section-title">
             {{DIcon featureSection.icon}}
             <LinkTo
               @model={{featureSection.id}}
@@ -88,7 +88,7 @@ export default class AdminFeaturesIndex extends Component {
         </section>
       {{else}}
         <DEmptyState
-          class="admin-features__empty"
+          class="admin-feature-list__empty"
           @icon="magnifying-glass"
           @identifier="admin-features-no-results"
           @title={{i18n "admin.new_navigation.features.no_results"}}

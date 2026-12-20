@@ -5,7 +5,9 @@
   max-width: 24em;
 }
 
-.admin-features {
+// Not `.admin-features`: that's also the route class on `.admin-contents`
+// around every feature page.
+.admin-feature-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);

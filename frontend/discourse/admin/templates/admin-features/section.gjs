@@ -22,7 +22,7 @@ export default <template>
     </:actions>
   </DPageHeader>
 
-  <div class="admin-features --section">
+  <div class="admin-feature-list --section">
     {{#if @model.items.length}}
       <AdminFeatureSectionGrid
         @items={{@model.items}}
