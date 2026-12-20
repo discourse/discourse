@@ -528,7 +528,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "general",
             hasSettings: true,
-            route: "adminConfig.about",
+            covers: ["adminConfig.about"],
           },
           {
             id: "legal",
@@ -538,7 +538,7 @@ export const ADMIN_IA_SECTIONS = [
           {
             id: "site-admin",
             hasSettings: true,
-            route: "adminConfig.siteAdmin",
+            covers: ["adminConfig.siteAdmin"],
           },
         ],
       },
