@@ -194,6 +194,45 @@ describe Admin::McpClientsController do
     end
   end
 
+  describe "#show" do
+    # parity: mcp.clients.show.json
+    it "returns one client" do
+      client = create_client(client_id: "show-client", name: "Show client")
+
+      get "/admin/mcp/clients/#{client.id}.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["client"]).to include("id" => client.id, "name" => "Show client")
+    end
+  end
+
+  describe "#block" do
+    # parity: mcp.clients.block
+    it "blocks the client, revokes its active authorizations, and can unblock it" do
+      client = create_client(client_id: "block-client", name: "Block client")
+      authorization =
+        McpOauthAuthorization.create!(
+          user: Fabricate(:user),
+          client:,
+          resource: DiscourseMcp.resource_url,
+          consented_at: Time.zone.now,
+          status: "active",
+        )
+
+      put "/admin/mcp/clients/#{client.id}/block.json"
+
+      expect(response.status).to eq(200)
+      expect(client.reload.blocked?).to eq(true)
+      expect(authorization.reload.active?).to eq(false)
+      expect(UserHistory.where(custom_type: "mcp_client_trust_updated").count).to eq(1)
+
+      put "/admin/mcp/clients/#{client.id}/block.json", params: { blocked: false }
+
+      expect(client.reload.blocked?).to eq(false)
+      expect(authorization.reload.active?).to eq(false)
+    end
+  end
+
   def create_client(client_id:, name:)
     McpOauthClient.create!(
       client_id:,
