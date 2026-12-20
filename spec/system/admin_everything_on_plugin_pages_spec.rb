@@ -83,6 +83,7 @@ RSpec.describe "Plugin admin pages with everything on" do
   # parity: plugin-ai.tools.list.description
   it "keeps a tab's own plugin page description" do
     visit("/admin/plugins/chat/hooks")
+    expect(page).to have_css(".admin-feature-tab > .admin-feature-tab__page-embed.--own-page")
     expect(page).to have_no_css(".admin-feature-tab__page-embed .d-page-subheader__title")
     expect(page).to have_css(".d-page-subheader__description", text: "/hooks/:key")
 

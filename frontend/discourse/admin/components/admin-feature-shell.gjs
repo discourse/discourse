@@ -50,12 +50,14 @@ export default class AdminFeatureShell extends Component {
           </div>
         {{/if}}
         {{#if this.feature.ownPage}}
-          {{! The tab's own page drops its subheader's title, as core tabs'
-              embedded pages do (the feature header names it), but keeps its
-              description: it says how to use the page (webhook URLs, Learn
-              more), which the feature's description doesn't }}
-          <div class="admin-feature-tab__page-embed --own-page">
-            {{yield true}}
+          {{! The tab's own page sits in the same tab layout as core tabs. It
+              drops its subheader's title (the feature header names it) but
+              keeps its description: it says how to use the page (webhook
+              URLs, Learn more), which the feature's description doesn't }}
+          <div class="admin-feature-tab">
+            <div class="admin-feature-tab__page-embed --own-page">
+              {{yield true}}
+            </div>
           </div>
         {{else}}
           {{yield true}}
