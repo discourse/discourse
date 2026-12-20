@@ -900,26 +900,14 @@ export const ADMIN_IA_SECTIONS = [
         ],
       },
       {
-        id: "developer",
+        id: "debug",
         icon: "keyboard",
         currentHref: "/admin/config/developer",
         tabs: [
           {
-            id: "settings",
+            id: "debug",
             hasSettings: true,
             covers: ["adminConfig.developer.settings"],
-          },
-          {
-            id: "error-logs",
-            href: "/logs",
-          },
-          {
-            id: "background-jobs",
-            href: "/sidekiq",
-          },
-          {
-            id: "safe-mode",
-            href: "/safe-mode",
           },
         ],
       },

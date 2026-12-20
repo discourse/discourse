@@ -1,7 +1,7 @@
 plugins:
   styleguide_enabled:
     default: false
-    admin_tab: developer/styleguide
+    admin_tab: styleguide/styleguide
     admin_level: common
   styleguide_admin_only:
     default: true
@@ -14,5 +14,5 @@ plugins:
     refresh: true
     validator: "AtLeastOneGroupValidator"
     area: "group_permissions"
-    admin_tab: developer/styleguide
+    admin_tab: styleguide/styleguide
     admin_level: common

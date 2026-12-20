@@ -4,8 +4,12 @@ en:
       # BEGIN admin IA registry strings
       new_navigation:
         registry:
+          items:
+            styleguide:
+              name: Styleguide
+              description: Every Discourse UI component in one place, for theme and plugin developers.
           tabs:
-            developer:
+            styleguide:
               styleguide:
                 name: Styleguide
       # END admin IA registry strings

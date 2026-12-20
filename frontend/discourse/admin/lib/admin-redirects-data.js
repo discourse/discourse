@@ -232,9 +232,14 @@ export default [
     from: "/admin/config/customize/themes",
     to: "/admin/features/appearance/themes-and-components/themes",
   },
+  { from: "/admin/config/developer", to: "/admin/features/developers/debug" },
   {
-    from: "/admin/config/developer",
-    to: "/admin/features/developers/developer/settings",
+    from: "/admin/features/developers/developer",
+    to: "/admin/features/developers/debug",
+  },
+  {
+    from: "/admin/features/developers/developer/:tab",
+    to: "/admin/features/developers/debug",
   },
   {
     from: "/admin/config/emoji",

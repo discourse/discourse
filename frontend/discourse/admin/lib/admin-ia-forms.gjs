@@ -8,6 +8,7 @@
 // `isForm`: the embedded page is a purpose-built form, as wide as a simple
 // form (today's config pages keep forms at the content width).
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
+import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import AdminConfigAreasAboutContactInformation from "discourse/admin/components/admin-config-area-cards/about/contact-information";
 import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
 import AdminConfigAreasAboutTranslatableGeneralSettings from "discourse/admin/components/admin-config-area-cards/about/translatable-general-settings";
@@ -23,6 +24,7 @@ import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges"
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
 import AdminFeatureColorPalettes from "discourse/admin/components/admin-feature-color-palettes";
 import AdminFeatureDashboard from "discourse/admin/components/admin-feature-dashboard";
+import AdminFeatureDebug from "discourse/admin/components/admin-feature-debug";
 import AdminFeatureDiscourseId from "discourse/admin/components/admin-feature-discourse-id";
 import AdminFeatureEmailAppearance from "discourse/admin/components/admin-feature-email-appearance";
 import AdminFeatureEmailPreview from "discourse/admin/components/admin-feature-email-preview";
@@ -67,6 +69,7 @@ import EmailLogsRejected from "discourse/admin/components/email-logs/rejected";
 import EmailLogsSent from "discourse/admin/components/email-logs/sent";
 import EmailLogsSkipped from "discourse/admin/components/email-logs/skipped";
 import ThemeSiteSettings from "discourse/admin/components/theme-site-settings";
+import DButton from "discourse/ui-kit/d-button";
 
 const areaForm = (area) => <template>
   <AdminAreaSettings
@@ -410,7 +413,12 @@ const ADMIN_IA_FORMS = {
   "affiliate/settings": simpleForm(),
   "boards/boards": simpleForm(),
   "data-explorer/settings": simpleForm(),
-  "developer/settings": simpleForm(),
+  "debug/debug": {
+    component: AdminFeatureDebug,
+    embedsPage: true,
+    isForm: true,
+    ownsSettings: true,
+  },
   "documentation/settings": simpleForm(),
   "gamification/settings": simpleForm(
     group("scoring", [
@@ -583,7 +591,26 @@ const ADMIN_IA_FORMS = {
   "topic-voting/settings": simpleForm(),
   "users/user-notes": simpleForm(),
   "workflows/settings": simpleForm(),
-  "developer/styleguide": simpleForm(),
+  "styleguide/styleguide": {
+    component: <template>
+      <AdminConfigAreaCard
+        class="admin-feature-styleguide"
+        @description="admin.new_navigation.debug.styleguide.description"
+        @heading="admin.new_navigation.debug.styleguide.title"
+      >
+        <:content>
+          <DButton
+            class="btn-default"
+            @href="/styleguide"
+            @label="admin.new_navigation.debug.styleguide.open"
+          />
+        </:content>
+      </AdminConfigAreaCard>
+    </template>,
+    embedsPage: true,
+    isForm: true,
+    ...simpleForm(),
+  },
   "llms-and-usage/settings": simpleForm(),
   "ads/general": simpleForm(
     group("where_ads_hide", [

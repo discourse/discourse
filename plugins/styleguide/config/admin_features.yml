@@ -1,10 +1,16 @@
 # Spike: this plugin's features in the admin navigation.
 # Generated from the admin IA handoff (gen2.py); don't edit by hand. See
 # api.addAdminFeature for the shape.
-tabs:
+features:
 - section: developers
-  item: developer
-  after: safe-mode
-  tab:
+  after: debug
+  item:
     id: styleguide
-    href: /styleguide
+    icon: book-open
+    current_href: /styleguide
+    plugin: styleguide
+  tabs:
+  - id: styleguide
+redirects:
+- from: /admin/features/developers/developer/styleguide
+  to: /admin/features/developers/styleguide

@@ -360,10 +360,10 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.true(document.title.startsWith("Fonts - Branding - "));
   });
 
-  test("a feature named like its group keeps both crumbs", async function (assert) {
-    await visit("/admin/features/developers/developer");
+  test("a single-tab feature ends the trail with the feature", async function (assert) {
+    await visit("/admin/features/developers/debug");
 
-    assert.dom(".d-breadcrumbs").hasText("Admin Developer Developer");
+    assert.dom(".d-breadcrumbs").hasText("Admin Developer Debug");
   });
 
   test("a tab named like its feature ends the trail with the feature, once", async function (assert) {

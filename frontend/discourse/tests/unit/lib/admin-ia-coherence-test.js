@@ -6,12 +6,7 @@ import {
 } from "discourse/admin/lib/admin-ia-destination";
 
 // Pages outside the admin app, which can't render inside a feature tab.
-const OUTSIDE_ADMIN = [
-  "developer/background-jobs",
-  "developer/error-logs",
-  "developer/safe-mode",
-  "setup-wizard/setup-wizard",
-];
+const OUTSIDE_ADMIN = ["setup-wizard/setup-wizard"];
 
 // All settings is its own page by design: every setting, filtered by tab.
 const OWN_PAGE = ["all-settings/settings"];

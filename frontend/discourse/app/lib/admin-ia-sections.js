@@ -525,7 +525,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
       "adminWebHookNew",
       "adminWebHooks",
     ],
-    plugins: ["styleguide"],
+    plugins: [],
     items: [
       {
         id: "api-keys",
@@ -579,7 +579,7 @@ export const ADMIN_IA_NAV_SECTIONS = [
         ],
       },
       {
-        id: "developer",
+        id: "debug",
         icon: "keyboard",
         routes: ["adminConfig.developer.settings"],
       },

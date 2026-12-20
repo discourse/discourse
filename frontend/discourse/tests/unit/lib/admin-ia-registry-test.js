@@ -435,15 +435,6 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
   });
 
-  // parity: logs.error-logs.link
-  test("Error logs opens /logs", function (assert) {
-    const tab = findAdminIaItem("developers", "developer").tabs.find(
-      (t) => t.id === "error-logs"
-    );
-
-    assert.strictEqual(tab.href, "/logs");
-  });
-
   test("All features leaves out sections without features", function (assert) {
     const ids = listedAdminIaSections({ admin: true }).map((s) => s.id);
 

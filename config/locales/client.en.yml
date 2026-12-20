@@ -8111,6 +8111,24 @@ en:
             who_can_search: "Who can search"
             who_can_use: "Who can use it"
             your_organization: "Your organization"
+        debug:
+          safe_mode:
+            title: "Safe mode"
+            description: "Load the site without themes, theme components or plugins, to see whether one of them causes a problem. The switch lets anyone use safe mode, not just staff."
+            allow: "Let everyone use safe mode"
+            open: "Enter safe mode"
+          background_jobs:
+            title: "Background jobs"
+            description: "Sidekiq's queues, retries and failed jobs."
+            open: "Open background jobs"
+          error_logs:
+            title: "Error logs"
+            description: "Errors and warnings logged by the server and browsers."
+            open: "Open error logs"
+          styleguide:
+            title: "Styleguide"
+            description: "Every Discourse UI component with your theme's colors, to design and test themes and plugins."
+            open: "Open styleguide"
         tab:
           manage: "Manage %{name}"
           coming_soon: "Coming soon"
@@ -8390,9 +8408,9 @@ en:
             embed_on_your_site:
               name: "Embed on your site"
               description: "Show topics and comments on your blog or website."
-            developer:
-              name: "Developer"
-              description: "Debugging and developer-only settings."
+            debug:
+              name: "Debug"
+              description: "Safe mode, background jobs and error logs, for finding out what's wrong."
             rate_limits:
               name: "Rate limits"
               description: "How often people and bots can do things."
@@ -8678,15 +8696,9 @@ en:
                 name: "Crawlers"
               settings:
                 name: "Settings"
-            developer:
-              settings:
-                name: "Settings"
-              error_logs:
-                name: "Error logs"
-              background_jobs:
-                name: "Background jobs"
-              safe_mode:
-                name: "Safe mode"
+            debug:
+              debug:
+                name: "Debug"
             rate_limits:
               settings:
                 name: "Settings"
