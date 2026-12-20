@@ -4,7 +4,7 @@ import {
   featureTabForRoute,
   featureTabUrl,
 } from "discourse/admin/lib/admin-ia-feature-route";
-import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
+import { adminIaForm, replacesPage } from "discourse/admin/lib/admin-ia-forms";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 
 const route = (name, params = {}, parent = null, queryParams = {}) => ({
@@ -44,7 +44,7 @@ module("Unit | Lib | admin IA feature route", function () {
           if (
             item.shortcut ||
             !tab.route ||
-            !adminIaForm(item, tab)?.embedsPage
+            !replacesPage(adminIaForm(item, tab))
           ) {
             continue;
           }
