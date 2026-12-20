@@ -164,6 +164,22 @@ module AdminRedirects
     "problem-checks/overview" => [],
     "problem-checks/problems" => [],
     "reports/reports" => [],
+    "review/queue" => %w[
+      additional_filters
+      category_id
+      claimed_by
+      flagged_by
+      from_date
+      priority
+      reviewed_by
+      score_type
+      sort_order
+      status
+      to_date
+      topic_id
+      type
+      username
+    ],
     "review/settings" => [],
     "themes-and-components/components" => %w[filter status],
     "themes-and-components/theme-site-settings" => [],

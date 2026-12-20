@@ -10,8 +10,11 @@ import { action } from "@ember/object";
 export default class AdminFeaturesItemTabController extends Controller {
   @tracked account_type = null;
   @tracked activation = null;
+  @tracked additional_filters = null;
   @tracked asc = null;
+  @tracked category_id = null;
   @tracked changeNamesFilter = null;
+  @tracked claimed_by = null;
   @tracked created_by_id = null;
   @tracked created_from = null;
   @tracked created_through = null;
@@ -21,6 +24,8 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked field = null;
   @tracked filter = null;
   @tracked filters = null;
+  @tracked flagged_by = null;
+  @tracked from_date = null;
   @tracked impactRole = null;
   @tracked last_seen_at = null;
   @tracked list = null;
@@ -30,16 +35,22 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked outdated = null;
   @tracked overridden = null;
   @tracked period = null;
+  @tracked priority = null;
   @tracked q = null;
   @tracked range = null;
   @tracked repoName = null;
   @tracked repoUrl = null;
+  @tracked reviewed_by = null;
+  @tracked score_type = null;
   @tracked scrollTo = null;
   @tracked searchType = null;
   @tracked sort = null;
+  @tracked sort_order = null;
   @tracked start_date = null;
   @tracked status = null;
   @tracked theme_id = null;
+  @tracked to_date = null;
+  @tracked topic_id = null;
   @tracked type = null;
   @tracked untranslated = null;
   @tracked username = null;
@@ -48,8 +59,11 @@ export default class AdminFeaturesItemTabController extends Controller {
   queryParams = [
     "account_type",
     "activation",
+    "additional_filters",
     "asc",
+    "category_id",
     "changeNamesFilter",
+    "claimed_by",
     "created_by_id",
     "created_from",
     "created_through",
@@ -59,6 +73,8 @@ export default class AdminFeaturesItemTabController extends Controller {
     "field",
     "filter",
     "filters",
+    "flagged_by",
+    "from_date",
     "impactRole",
     "last_seen_at",
     "list",
@@ -68,16 +84,22 @@ export default class AdminFeaturesItemTabController extends Controller {
     "outdated",
     "overridden",
     "period",
+    "priority",
     "q",
     "range",
     "repoName",
     "repoUrl",
+    "reviewed_by",
+    "score_type",
     "scrollTo",
     "searchType",
     "sort",
+    "sort_order",
     "start_date",
     "status",
     "theme_id",
+    "to_date",
+    "topic_id",
     "type",
     "untranslated",
     "username",

@@ -23,6 +23,7 @@ import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-per
 import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
 import AdminFeatureProblemChecks from "discourse/admin/components/admin-feature-problem-checks";
 import AdminFeatureProblems from "discourse/admin/components/admin-feature-problems";
+import AdminFeatureReviewQueue from "discourse/admin/components/admin-feature-review-queue";
 import AdminFeatureReviewSettings from "discourse/admin/components/admin-feature-review-settings";
 import AdminFeatureRobotsTxt from "discourse/admin/components/admin-feature-robots-txt";
 import AdminFeatureSearchLogs from "discourse/admin/components/admin-feature-search-logs";
@@ -200,6 +201,26 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   "reports/reports": { component: AdminReports, embedsPage: true },
+  "review/queue": {
+    component: AdminFeatureReviewQueue,
+    embedsPage: true,
+    queryParams: [
+      "additional_filters",
+      "category_id",
+      "claimed_by",
+      "flagged_by",
+      "from_date",
+      "priority",
+      "reviewed_by",
+      "score_type",
+      "sort_order",
+      "status",
+      "to_date",
+      "topic_id",
+      "type",
+      "username",
+    ],
+  },
   "review/settings": {
     component: AdminFeatureReviewSettings,
     embedsPage: true,

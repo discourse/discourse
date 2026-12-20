@@ -402,6 +402,29 @@ describe "Reviewables" do
     end
   end
 
+  describe "in the admin's Moderation › Review › Queue tab" do
+    fab!(:reviewable) { Fabricate(:reviewable_flagged_post, target: post, topic: post.topic) }
+
+    before { SiteSetting.admin_new_navigation = true }
+
+    it "reviews flagged posts in place, with the filters in the tab's URL" do
+      visit("/admin/features/moderation/review/queue")
+
+      expect(page).to have_css(
+        ".admin-feature-tab__page-embed .review-item[data-reviewable-id='#{reviewable.id}']",
+      )
+
+      review_page.select_bundled_action(reviewable, "post-agree_and_hide", bundle_index: 1)
+
+      expect(review_page).to have_reviewable_with_problem_confirmed_status(reviewable)
+
+      visit("/admin/features/moderation/review/queue?status=reviewed")
+
+      expect(page).to have_current_path("/admin/features/moderation/review/queue?status=reviewed")
+      expect(review_page).to have_reviewable_with_problem_confirmed_status(reviewable)
+    end
+  end
+
   describe "when there is an unknown plugin reviewable" do
     fab!(:reviewable) { Fabricate(:reviewable_flagged_post, target: post) }
     fab!(:reviewable2, :reviewable)
