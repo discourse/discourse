@@ -71,7 +71,7 @@ class QunitRunner
           Usage: bin/qunit [options] [files|directories]
 
           Runs the Discourse QUnit suite. By default, tests will be run against the running Rails server and existing JS assets.
-          Paths from different plugins run separately against the same Rails server.
+          Paths from different plugins run in separate test pages in one browser run.
           Add --standalone to spin up an isolated Rails server and run a standalone asset build.
         BANNER
 
@@ -275,22 +275,25 @@ class QunitRunner
       puts "  #{@test_files.join("\n  ")}"
     end
 
-    # Each plugin needs its own filter and browser workers, but they can
-    # share the standalone server and the build with plugins loaded.
     filters = @paths_by_target.transform_values { |paths| build_file_path_filter(paths) }
     check_dev_environment!
     run_ember_build if @standalone_mode && ENV["QUNIT_REUSE_BUILD"] != "1"
 
-    status = 0
-    filters.each do |target, file_path_filter|
-      puts "Target: #{target}" if @verbose
-      result = run_ember_exam(target:, file_path_filter:, filter: @filter)
-      status = result unless result.zero?
+    if filters.size > 1
+      @plugin_targets = filters.keys
+      exit run_ember_exam(
+             target: nil,
+             file_path_filter: nil,
+             filter: @filter,
+             plugin_filters: filters,
+           )
     end
-    exit status
+
+    target, file_path_filter = filters.first
+    exit run_ember_exam(target:, file_path_filter:, filter: @filter)
   end
 
-  def run_ember_exam(target:, filter:, file_path_filter:)
+  def run_ember_exam(target:, filter:, file_path_filter:, plugin_filters: nil)
     puts "\nRunning tests against Rails on localhost:#{@rails_port}"
     puts "  Using existing build in frontend/discourse/dist" unless @standalone_mode
 
@@ -315,6 +318,7 @@ class QunitRunner
     env["UNICORN_PORT"] = @rails_port.to_s
     env["TESTEM_DEFAULT_BROWSER"] = browser
     env["PLUGIN_TARGETS"] = @plugin_targets.join(",") if @plugin_targets.any?
+    env["PLUGIN_FILE_FILTERS"] = JSON.generate(plugin_filters) if plugin_filters
     env["QUNIT_HEADLESS"] = "0" if !@headless
     env["QUNIT_BROWSER_WATCHDOG"] = @browser_watchdog ? "1" : "0"
     env["QUNIT_BROWSER_START_TIMEOUT"] = @browser_start_timeout.to_s

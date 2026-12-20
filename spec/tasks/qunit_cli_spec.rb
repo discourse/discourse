@@ -12,7 +12,7 @@ describe "bin/qunit" do
       )
 
     parsed_args, parsed_env =
-      if parsed_result = out.match(/Executing: (?<args>\[.+?\])\nwith env: (?<env>\{.+?\})/m)
+      if parsed_result = out.match(/Executing: (?<args>\[.+?\])\nwith env: (?<env>\{.+?\n\})/m)
         [JSON.parse(parsed_result[:args]), JSON.parse(parsed_result[:env])]
       end
 
@@ -245,7 +245,7 @@ describe "bin/qunit" do
     expect(result.err).to include("Too many test files", "Pass directories instead")
   end
 
-  it "shares the standalone server and build while isolating plugin filters" do
+  it "runs one browser batch with a separate path filter per plugin" do
     result =
       run(
         "--standalone",
@@ -260,17 +260,13 @@ describe "bin/qunit" do
     expect(result.status).to eq(0)
     expect(result.out.scan("skipping server startup").size).to eq(1)
     expect(result.out.scan("skipping ember build").size).to eq(1)
-    commands = result.out.scan(/Executing: (\[.+?\])\nwith env:/m).map { |args,| JSON.parse(args) }
-    expect(commands.map { |args| args[args.index("--query") + 1] }).to eq(
-      ["target=#{plugin_name}&testem=1", "target=#{other_plugin_name}&testem=1"],
+    expect(result.out.scan("Executing:").size).to eq(1)
+    expect(result.env["PLUGIN_TARGETS"]).to eq("#{plugin_name},#{other_plugin_name}")
+    expect(JSON.parse(result.env.fetch("PLUGIN_FILE_FILTERS"))).to eq(
+      plugin_name => "discourse/plugins/#{plugin_name}/unit/example-test.js",
+      other_plugin_name => "discourse/plugins/#{other_plugin_name}/",
     )
-    expect(commands.map { |args| args[args.index("--file-path") + 1] }).to eq(
-      [
-        "discourse/plugins/#{plugin_name}/unit/example-test.js",
-        "discourse/plugins/#{other_plugin_name}/",
-      ],
-    )
-    expect(commands).to all(include("--load-balance", "--parallel", "4"))
+    expect(result.args).not_to include("--file-path", "--load-balance")
   end
 
   it "prevents mixing core and plugin paths" do
