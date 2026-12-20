@@ -390,8 +390,17 @@ const themeTestPages = process.env.THEME_TEST_PAGES;
 module.exports.proxies = {};
 
 if (pluginTestPages) {
+  const filters = JSON.parse(process.env.PLUGIN_FILE_FILTERS || "{}");
   module.exports.test_page = pluginTestPages.split(",").map((plugin) => {
-    return `tests?hidepassed&target=${plugin}`;
+    const page = `tests?hidepassed&target=${plugin}`;
+    const filter = filters[plugin];
+    if (!filter) {
+      return page;
+    }
+    const paths = encodeURIComponent(filter)
+      .replaceAll("%2F", "/")
+      .replaceAll("%2C", ",");
+    return `${page}&filePath=${paths}`;
   });
 } else if (themeTestPages) {
   // avoid double-slash in paths
