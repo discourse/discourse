@@ -1454,6 +1454,38 @@ module(
         );
     });
 
+    // parity: settings.depends-on.default.notice-always
+    test("a dependent whose parent is on keeps the depends-on notice", async function (assert) {
+      const parent = SiteSetting.create({
+        setting: "parent_setting",
+        value: "true",
+        type: "bool",
+      });
+      const child = SiteSetting.create({
+        setting: "dependent_setting",
+        value: "1",
+        type: "integer",
+        depends_on: ["parent_setting"],
+        depends_on_humanized_names: ["Parent setting"],
+      });
+      this.owner
+        .lookup("service:admin-site-setting-store")
+        .register([parent, child]);
+
+      await render(
+        <template><SiteSettingComponent @setting={{child}} /></template>
+      );
+
+      assert
+        .dom("[data-setting='dependent_setting']")
+        .doesNotHaveClass("--not-in-effect");
+      assert
+        .dom(".setting-depends-on-notice__text")
+        .includesText(
+          "This setting is only applied when Parent setting is enabled"
+        );
+    });
+
     test("turning a parent off names the dependents that won't apply", async function (assert) {
       await renderSetting({
         setting: "parent_setting",
