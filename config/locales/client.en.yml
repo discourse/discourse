@@ -8258,7 +8258,7 @@ en:
               description: "Install, switch and edit themes and the components that extend them."
             setup_wizard:
               name: "Setup wizard"
-              description: "Walk through the basics again, or restyle the site with the design wizard."
+              description: "Walk through the basics of setting up your site again."
             branding:
               name: "Branding"
               description: "Your logo, fonts and color palettes."
