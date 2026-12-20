@@ -257,6 +257,8 @@ redirects:
   to: /admin/features/site/localization/site-texts/:id
 - from: /admin/customize/watched_words
   to: /admin/features/moderation/watched-words/block
+- from: /admin/dashboard
+  to: /admin/features/analytics/dashboard/highlights
 - from: /admin/email
   to: /admin/features/site/email-settings/settings
 - from: /admin/email-logs

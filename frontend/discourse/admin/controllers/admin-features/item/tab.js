@@ -16,6 +16,7 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked created_from = null;
   @tracked created_through = null;
   @tracked email_type = null;
+  @tracked end_date = null;
   @tracked enabled = null;
   @tracked field = null;
   @tracked filter = null;
@@ -30,11 +31,13 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked overridden = null;
   @tracked period = null;
   @tracked q = null;
+  @tracked range = null;
   @tracked repoName = null;
   @tracked repoUrl = null;
   @tracked scrollTo = null;
   @tracked searchType = null;
   @tracked sort = null;
+  @tracked start_date = null;
   @tracked status = null;
   @tracked theme_id = null;
   @tracked type = null;
@@ -51,6 +54,7 @@ export default class AdminFeaturesItemTabController extends Controller {
     "created_from",
     "created_through",
     "email_type",
+    "end_date",
     "enabled",
     "field",
     "filter",
@@ -65,11 +69,13 @@ export default class AdminFeaturesItemTabController extends Controller {
     "overridden",
     "period",
     "q",
+    "range",
     "repoName",
     "repoUrl",
     "scrollTo",
     "searchType",
     "sort",
+    "start_date",
     "status",
     "theme_id",
     "type",

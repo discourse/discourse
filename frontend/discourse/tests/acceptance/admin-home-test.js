@@ -107,10 +107,13 @@ acceptance("Admin - Home, new navigation on", function (needs) {
       .hasAttribute("href", "/admin/dashboard");
   });
 
-  test("the dashboard moves to /admin/dashboard", async function (assert) {
+  test("the dashboard moves to Analytics › Dashboard", async function (assert) {
     await visit("/admin/dashboard");
 
-    assert.strictEqual(currentURL(), "/admin/dashboard");
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/analytics/dashboard/highlights"
+    );
     assert.dom(".db-main").exists("shows the dashboard");
     assert.dom(".admin-home").doesNotExist();
   });

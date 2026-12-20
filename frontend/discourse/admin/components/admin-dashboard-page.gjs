@@ -27,7 +27,8 @@ import { autoTrackedArray } from "discourse/lib/tracked-tools";
 /**
  * The dashboard and its data. The date range comes from the caller's query
  * params (`@range`, `@startDate`, `@endDate`), and changes to it go back
- * through `@onChangeQueryParams`.
+ * through `@onChangeQueryParams`. `@embedded`: in a feature tab, which has
+ * the page header, so the date range and Configure sit above the sections.
  */
 export default class AdminDashboardPage extends Component {
   @service loadingSlider;
@@ -235,6 +236,7 @@ export default class AdminDashboardPage extends Component {
 
   <template>
     <RedesignedAdminDashboard
+      @embedded={{@embedded}}
       @loadedSections={{this.loadedSections}}
       @loadingSections={{this.loadingSections}}
       @onIgnoreProblem={{this.ignoreProblem}}

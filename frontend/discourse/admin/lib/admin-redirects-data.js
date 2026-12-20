@@ -476,6 +476,10 @@ export default [
     to: "/admin/features/moderation/watched-words/block",
   },
   {
+    from: "/admin/dashboard",
+    to: "/admin/features/analytics/dashboard/highlights",
+  },
+  {
     from: "/admin/email",
     to: "/admin/features/site/email-settings/settings",
   },

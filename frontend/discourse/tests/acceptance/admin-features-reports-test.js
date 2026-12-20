@@ -160,14 +160,24 @@ acceptance("Admin - Report pages, new navigation on", function (needs) {
   });
 
   test("a report opened from the dashboard goes back to it", async function (assert) {
-    await visit("/admin/dashboard");
+    await visit("/admin/dashboard?range=last_year");
     await visit("/admin/reports/admin_logins");
 
     assert.strictEqual(currentURL(), `${TAB}/admin_logins`);
     assert
       .dom(".back-button")
-      .hasAttribute("href", "/admin/dashboard")
+      .hasAttribute(
+        "href",
+        "/admin/features/analytics/dashboard/highlights?range=last_year"
+      )
       .includesText(i18n("admin.reports.back_to_dashboard"));
+
+    await click(".back-button");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/analytics/dashboard/highlights?range=last_year"
+    );
   });
 });
 

@@ -163,6 +163,9 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
   test("follows the map to a feature tab that shows a page in place", function (assert) {
     const lists = {
       "/admin/reports": "/admin/features/analytics/reports/reports",
+      "/admin/dashboard": "/admin/features/analytics/dashboard/highlights",
+      "/admin/dashboard?range=custom&start_date=2026-03-01&end_date=2026-03-31":
+        "/admin/features/analytics/dashboard/highlights?range=custom&start_date=2026-03-01&end_date=2026-03-31",
       "/admin/plugins": "/admin/features/advanced/plugins/settings",
       "/admin/customize/form-templates":
         "/admin/features/community/composer/form-templates",

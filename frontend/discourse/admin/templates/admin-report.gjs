@@ -5,8 +5,6 @@ import AdminFeatureShell from "discourse/admin/components/admin-feature-shell";
 import { currentFeatureTrail } from "discourse/admin/lib/admin-ia-feature-trail";
 import AdminReportsShow from "discourse/admin/templates/admin-reports/show";
 
-const DASHBOARD_ROUTES = ["admin.dashboard", "adminDashboard"];
-
 // A report a feature's own tab opens (a plugin's) shows in that feature's
 // header and tabs; any other report is a page under the Reports tab.
 export default class AdminReportTemplate extends Component {
@@ -24,7 +22,7 @@ export default class AdminReportTemplate extends Component {
 
   // Its feature's tabs lead away; only the way back to the dashboard stays.
   get hidesBackButton() {
-    return !DASHBOARD_ROUTES.includes(this.args.controller.backLink?.route);
+    return !this.args.controller.returnsToDashboard;
   }
 
   <template>

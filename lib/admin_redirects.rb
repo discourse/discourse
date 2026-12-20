@@ -118,6 +118,7 @@ module AdminRedirects
     "badges/badges" => [],
     "branding/color-palettes" => [],
     "composer/form-templates" => [],
+    "dashboard/highlights" => %w[end_date range start_date],
     "discussion/categories" => %w[type],
     "discussion/tags" => [],
     "discourse-id/settings" => [],

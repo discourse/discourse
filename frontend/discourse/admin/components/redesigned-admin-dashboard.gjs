@@ -27,20 +27,8 @@ export default class RedesignedAdminDashboard extends Component {
   }
 
   <template>
-    <DPageHeader
-      @collapseActionsOnMobile={{false}}
-      @hideTabs={{true}}
-      @titleLabel={{i18n "admin.dashboard.title"}}
-    >
-      <:breadcrumbs>
-        <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-        <DBreadcrumbsItem
-          @label={{i18n "admin.dashboard.title"}}
-          @path="/admin"
-        />
-      </:breadcrumbs>
-
-      <:actions>
+    {{#if @embedded}}
+      <div class="db-actions">
         <DashboardHeaderActions
           @endDate={{@requestedEndDate}}
           @onReorder={{@reorderSections}}
@@ -51,8 +39,35 @@ export default class RedesignedAdminDashboard extends Component {
           @setPeriod={{@setPeriod}}
           @startDate={{@requestedStartDate}}
         />
-      </:actions>
-    </DPageHeader>
+      </div>
+    {{else}}
+      <DPageHeader
+        @collapseActionsOnMobile={{false}}
+        @hideTabs={{true}}
+        @titleLabel={{i18n "admin.dashboard.title"}}
+      >
+        <:breadcrumbs>
+          <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
+          <DBreadcrumbsItem
+            @label={{i18n "admin.dashboard.title"}}
+            @path="/admin"
+          />
+        </:breadcrumbs>
+
+        <:actions>
+          <DashboardHeaderActions
+            @endDate={{@requestedEndDate}}
+            @onReorder={{@reorderSections}}
+            @onToggleVisibility={{@toggleSection}}
+            @period={{@requestedPeriod}}
+            @sections={{this.configurationSections}}
+            @setCustomDateRange={{@setCustomDateRange}}
+            @setPeriod={{@setPeriod}}
+            @startDate={{@requestedStartDate}}
+          />
+        </:actions>
+      </DPageHeader>
+    {{/if}}
 
     <PluginOutlet
       @name="admin-dashboard-after-header"

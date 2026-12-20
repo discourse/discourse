@@ -308,15 +308,22 @@ function accountLink() {
  * The root section while /admin is Home: the pinned pages. Home (which takes
  * the Updates dot from What's new and Upcoming changes) and the dashboard it
  * used to open, then Account for admins, Review and Users for moderators.
- * Links plugins add to the root go to Other (`pluginRootLinks`).
+ * Links plugins add to the root go to Other (`pluginRootLinks`). With a
+ * `router`, the dashboard's link is lit on its feature tab too, where
+ * /admin/dashboard takes admins.
  */
-export function pinnedRootSection(root, { moderator = false } = {}) {
+export function pinnedRootSection(root, { moderator = false, router } = {}) {
   const todays = (name) => root.links.find((link) => link.name === name);
   // eslint-disable-next-line no-unused-vars
   const { description, ...home } = todays("admin_home");
   const pins = [
     { ...home, label: "admin.new_navigation.home.title", updatesDot: true },
-    DASHBOARD_LINK,
+    router
+      ? {
+          ...DASHBOARD_LINK,
+          currentWhen: () => activeItemId(router.currentRoute) === "dashboard",
+        }
+      : DASHBOARD_LINK,
     ...(moderator
       ? [todays("admin_review"), todays("admin_users")]
       : [accountLink()]),
@@ -388,7 +395,10 @@ export function addNewNavigationSections(
   const moderator = !currentUser.admin;
   const afterRoot = navMap.findIndex((section) => section.name === "root");
   const extraLinks = pluginRootLinks(navMap[afterRoot]);
-  navMap[afterRoot] = pinnedRootSection(navMap[afterRoot], { moderator });
+  navMap[afterRoot] = pinnedRootSection(navMap[afterRoot], {
+    moderator,
+    router,
+  });
   navMap.splice(
     afterRoot + 1,
     0,

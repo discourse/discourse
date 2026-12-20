@@ -82,6 +82,9 @@ RSpec.describe "Old admin URLs" do
 
         get "/admin/logs/staff_action_logs"
         expect(response.status).to eq(200)
+
+        get "/admin/dashboard"
+        expect(response.status).to eq(200)
       end
 
       it "redirects a category type's list to the Categories tab filtered to it" do
@@ -93,6 +96,9 @@ RSpec.describe "Old admin URLs" do
       it "redirects today's lists to the tabs that show them in place" do
         {
           "/admin/reports" => "/admin/features/analytics/reports/reports",
+          "/admin/dashboard" => "/admin/features/analytics/dashboard/highlights",
+          "/admin/dashboard?end_date=2026-03-31&range=custom&start_date=2026-03-01" =>
+            "/admin/features/analytics/dashboard/highlights?end_date=2026-03-31&range=custom&start_date=2026-03-01",
           "/admin/plugins" => "/admin/features/advanced/plugins/settings",
           "/admin/customize/form-templates" => "/admin/features/community/composer/form-templates",
           "/admin/config/user-fields" => "/admin/features/members/user-fields/user-fields",
