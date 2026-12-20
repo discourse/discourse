@@ -89,6 +89,30 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     ]);
   });
 
+  test("a feature's section counts its tabs' form settings with the rest, not legacy", function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "about-your-site/community": { common: ["title"], form: ["extra"] },
+      "about-your-site/site-admin": {
+        advanced: ["svg_icon_subset"],
+        legacy: ["old_about"],
+      },
+    });
+    const [about, legacy] = groupAllSettings(
+      ["title", "extra", "svg_icon_subset", "old_about"].map((name) =>
+        setting(name)
+      )
+    );
+
+    assert.deepEqual(
+      about.siteSettings.map((s) => s.setting),
+      ["title", "extra", "svg_icon_subset"]
+    );
+    assert.deepEqual(
+      legacy.siteSettings.map((s) => s.setting),
+      ["old_about"]
+    );
+  });
+
   test("a feature with one tab has no subheading; Legacy names its features", function (assert) {
     PreloadStore.store("adminTabSettings", {
       "rate-limits/settings": {
