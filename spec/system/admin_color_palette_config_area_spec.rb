@@ -244,4 +244,17 @@ describe "Admin Color Palette Config Area Page" do
     config_area.default_light_on_theme_field.have_value?(false)
     config_area.default_dark_on_theme_field.have_value?(false)
   end
+
+  # parity: color-palettes.pbc.theme-owner-link
+  it "links a palette installed with a theme to that theme" do
+    theme = Fabricate(:theme, name: "Palette Owner")
+    owned = Fabricate(:color_scheme, name: "Owned palette", theme: theme)
+
+    config_area.visit(owned.id)
+
+    expect(page).to have_css(
+      ".admin-config-color-palettes__theme-owner a[href='/admin/features/appearance/themes-and-components/themes/#{theme.id}']",
+      text: "Palette Owner",
+    )
+  end
 end
