@@ -286,6 +286,10 @@ export function buildParams(startsAt, endsAt, event, siteSettings) {
     params.recurringTopicMode = event.recurringTopicMode;
   }
 
+  if (event.recurringTopicModeResetOnSuccessor) {
+    params.recurringTopicModeResetOnSuccessor = true;
+  }
+
   if (event.recurrenceUntil) {
     params.recurrenceUntil = eventDateInTimezone(
       event.recurrenceUntil,
@@ -459,6 +463,7 @@ export function defaultEventState() {
     reminders: [],
     recurrence: null,
     recurringTopicMode: null,
+    recurringTopicModeResetOnSuccessor: false,
     recurrenceUntil: null,
     showLocalTime: false,
     chatEnabled: false,
@@ -501,6 +506,8 @@ export function parseEventAttrs(
     reminders: parseReminders(attrs.reminders),
     recurrence: attrs.recurrence || null,
     recurringTopicMode: attrs.recurringTopicMode || null,
+    recurringTopicModeResetOnSuccessor:
+      attrs.recurringTopicModeResetOnSuccessor === "true",
     recurrenceUntil: attrs.recurrenceUntil || null,
     showLocalTime: attrs.showLocalTime === "true",
     chatEnabled: attrs.chatEnabled === "true",
@@ -530,6 +537,8 @@ export function stateToEventInput(state) {
     recordingUrl: state.recording,
     recurrence: state.recurrence,
     recurringTopicMode: state.recurringTopicMode,
+    recurringTopicModeResetOnSuccessor:
+      state.recurringTopicModeResetOnSuccessor,
     recurrenceUntil: state.recurrenceUntil,
     showLocalTime: state.showLocalTime,
     minimal: state.minimal,

@@ -68,6 +68,11 @@ module DiscourseEvents
           return
         end
 
+        if !can_reset_recurring_topic_mode_on_successor?(extracted_event)
+          add_error("acting_user_not_allowed_to_reset_recurring_topic_mode_on_successor")
+          return
+        end
+
         if !can_establish_recurrence?(extracted_event, attributes)
           add_error("acting_user_not_allowed_to_establish_recurring_topic")
           return
@@ -163,6 +168,17 @@ module DiscourseEvents
           add_error("invalid_recurring_topic_mode", modes:)
         end
 
+        recurring_topic_mode_reset_on_successor =
+          extracted_event[:"recurring-topic-mode-reset-on-successor"]
+
+        if recurring_topic_mode_reset_on_successor.present? &&
+             !%w[true false].include?(recurring_topic_mode_reset_on_successor)
+          add_error("invalid_recurring_topic_mode_reset_on_successor")
+        elsif recurring_topic_mode_reset_on_successor == "true" &&
+              recurring_topic_mode != "create_next_topic"
+          add_error("recurring_topic_mode_reset_requires_create_next_topic")
+        end
+
         add_error("invalid_url") if !Parser.valid_url?(extracted_event[:url])
         add_error("invalid_recording_url") if !Parser.valid_web_url?(extracted_event[:recording])
       end
@@ -195,6 +211,18 @@ module DiscourseEvents
         return true if proposed_mode == existing_mode
 
         @authorization_user.guardian.can_override_discourse_post_event_recurring_topic_mode?
+      end
+
+      def can_reset_recurring_topic_mode_on_successor?(event)
+        return true if @authorization_user.is_system_user?
+
+        proposed_reset = event[:"recurring-topic-mode-reset-on-successor"] == "true"
+        existing_reset = @post.event&.recurring_topic_mode_reset_on_successor || false
+
+        # Permission is only needed when this specific setting changes.
+        return true if proposed_reset == existing_reset
+
+        @authorization_user.guardian.can_reset_discourse_post_event_recurring_topic_mode_on_successor?
       end
 
       def can_establish_recurrence?(event, attributes)

@@ -14,6 +14,7 @@ module DiscourseEvents
         :reminders,
         :recurrence,
         :"recurring-topic-mode",
+        :"recurring-topic-mode-reset-on-successor",
         :"recurrence-until",
         :timezone,
         :"show-local-time",

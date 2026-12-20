@@ -450,6 +450,118 @@ describe Jobs::DiscourseCalendar::MonitorEventDates do
 
         expect(event_date.reload.finished_at).to be_present
       end
+
+      it "inherits a create-next site default and can create another successor" do
+        SiteSetting.discourse_post_event_recurring_topic_mode = "create_next_topic"
+        SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+          Group::AUTO_GROUPS[:trust_level_0].to_s
+
+        post, _starts_at, ends_at = create_overridden_recurring_event(mode: "create_next_topic")
+        original_topic = post.topic
+
+        reset_raw =
+          post.raw.sub(
+            'recurringTopicMode="create_next_topic"',
+            'recurringTopicMode="create_next_topic" recurringTopicModeResetOnSuccessor="true"',
+          )
+
+        PostRevisor.new(post).revise!(post.user, { raw: reset_raw })
+
+        first_event_date = post.reload.event.event_dates.pending.sole
+        freeze_time(ends_at + 1.hour)
+
+        expect { job.finish(first_event_date) }.to change(Topic, :count).by(1)
+
+        first_successor =
+          Topic
+            .where(title: "Per-Event recurring topic mode create_next_topic")
+            .where.not(id: original_topic.id)
+            .sole
+
+        inherited_event = first_successor.first_post.reload.event
+
+        expect(inherited_event).to have_attributes(
+          recurrence: "every_week",
+          recurring_topic_mode: nil,
+          recurring_topic_mode_reset_on_successor: false,
+        )
+        expect(inherited_event.effective_recurring_topic_mode).to eq("create_next_topic")
+
+        second_event_date = inherited_event.event_dates.pending.sole
+        freeze_time(second_event_date.ends_at + 1.hour)
+
+        expect { job.finish(second_event_date) }.to change(Topic, :count).by(1)
+
+        second_successor =
+          Topic
+            .where(title: "Per-Event recurring topic mode create_next_topic")
+            .where.not(id: [original_topic.id, first_successor.id])
+            .sole
+
+        second_successor_event = second_successor.first_post.reload.event
+
+        expect(second_successor_event).to have_attributes(
+          recurrence: "every_week",
+          recurring_topic_mode: nil,
+          recurring_topic_mode_reset_on_successor: false,
+        )
+        expect(second_successor_event.effective_recurring_topic_mode).to eq("create_next_topic")
+        expect(second_event_date.reload.finished_at).to be_present
+      end
+
+      it "returns the successor to the site default when requested" do
+        SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+        SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+          Group::AUTO_GROUPS[:trust_level_0].to_s
+
+        post, _starts_at, ends_at = create_overridden_recurring_event(mode: "create_next_topic")
+        original_topic = post.topic
+
+        reset_raw =
+          post.raw.sub(
+            'recurringTopicMode="create_next_topic"',
+            'recurringTopicMode="create_next_topic" recurringTopicModeResetOnSuccessor="true"',
+          )
+
+        PostRevisor.new(post).revise!(post.user, { raw: reset_raw })
+
+        event = post.reload.event
+        expect(event.recurring_topic_mode_reset_on_successor).to eq(true)
+
+        event_date = event.event_dates.pending.sole
+        freeze_time(ends_at + 1.hour)
+
+        expect { job.finish(event_date) }.to change(Topic, :count).by(1)
+
+        successor =
+          Topic
+            .where(title: "Per-Event recurring topic mode create_next_topic")
+            .where.not(id: original_topic.id)
+            .sole
+
+        successor_event = successor.first_post.reload.event
+
+        expect(successor_event.recurrence).to eq("every_week")
+        expect(successor_event.recurring_topic_mode).to be_nil
+        expect(successor_event.recurring_topic_mode_reset_on_successor).to eq(false)
+        expect(successor.first_post.raw).not_to match(/\srecurring(?:TopicMode|-topic-mode)=/)
+        expect(successor.first_post.raw).not_to match(
+          /\srecurring(?:TopicModeResetOnSuccessor|-topic-mode-reset-on-successor)=/,
+        )
+        expect(successor_event.effective_recurring_topic_mode).to eq("reuse_topic")
+
+        archived_post = post.reload
+        expect(archived_post.event.recurring_topic_mode).to eq("create_next_topic")
+        expect(archived_post.event.recurring_topic_mode_reset_on_successor).to eq(true)
+        expect(archived_post.raw).to match(
+          /\srecurring(?:TopicMode|-topic-mode)="create_next_topic"/,
+        )
+        expect(archived_post.raw).to match(
+          /\srecurring(?:TopicModeResetOnSuccessor|-topic-mode-reset-on-successor)="true"/,
+        )
+
+        expect(event_date.reload.finished_at).to be_present
+      end
     end
 
     context "when recurring topic mode is create_next_topic" do

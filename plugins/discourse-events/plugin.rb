@@ -312,6 +312,11 @@ after_initialize do
     scope.can_override_discourse_post_event_recurring_topic_mode?
   end
 
+  add_to_serializer(
+    :current_user,
+    :can_reset_discourse_post_event_recurring_topic_mode_on_successor,
+  ) { scope.can_reset_discourse_post_event_recurring_topic_mode_on_successor? }
+
   require_relative "app/jobs/regular/discourse_post_event_bulk_invite"
   reloadable_patch do
     %w[

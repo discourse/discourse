@@ -99,6 +99,13 @@ discourse_events:
     allow_any: false
     refresh: true
     mandatory_values: "1" # admins
+  discourse_post_event_recurring_topic_mode_reset_allowed_groups:
+    type: group_list
+    list_type: compact
+    default: "1"
+    allow_any: false
+    refresh: true
+    mandatory_values: "1" # admins
   use_local_event_date:
     default: false
     client: true

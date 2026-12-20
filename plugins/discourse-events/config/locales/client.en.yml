@@ -628,6 +628,9 @@ en:
           readonly: "Current behavior: %{mode}"
           reuse_topic: "Reuse this topic"
           create_next_topic: "Create a new topic for each occurrence"
+        recurring_topic_mode_reset_on_successor:
+          label: "Use site default after the next occurrence"
+          description: "The next successor topic will inherit the site-wide recurring topic behavior instead of carrying forward this Event’s override."
         recurrence:
           label: "Recurrence"
           none: "No recurrence"

@@ -8,6 +8,7 @@ module DiscourseEvents
                  :name,
                  :recurrence,
                  :recurring_topic_mode,
+                 :recurring_topic_mode_reset_on_successor,
                  :recurrence_until,
                  :recurrence_anchor_starts_at,
                  :starts_at,

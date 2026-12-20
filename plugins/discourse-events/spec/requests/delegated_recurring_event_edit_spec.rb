@@ -296,6 +296,165 @@ RSpec.describe "Delegated recurring Event editing" do
     expect(source_post.raw).to include("Updated shared meeting notes.")
   end
 
+  it "rejects changing reset-on-successor without reset permission" do
+    SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+      Group::AUTO_GROUPS[:admins].to_s
+
+    create_next_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="create_next_topic"',
+      )
+
+    submit_edit(editor, create_next_raw)
+    expect(response).to have_http_status(:ok)
+
+    reset_raw =
+      source_post.reload.raw.sub(
+        'recurringTopicMode="create_next_topic"',
+        'recurringTopicMode="create_next_topic" recurringTopicModeResetOnSuccessor="true"',
+      )
+
+    submit_edit(editor, reset_raw)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(source_post.reload.event.recurring_topic_mode_reset_on_successor).to eq(false)
+  end
+
+  it "rejects reset-on-successor without an explicit create-next override" do
+    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    reset_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="reuse_topic" recurringTopicModeResetOnSuccessor="true"',
+      )
+
+    submit_edit(editor, reset_raw)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(source_post.reload.event).to be_nil
+  end
+
+  it "allows configured groups to reset an explicit override on the successor" do
+    SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    reset_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="create_next_topic" recurringTopicModeResetOnSuccessor="true"',
+      )
+
+    submit_edit(editor, reset_raw)
+
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event.recurring_topic_mode).to eq("create_next_topic")
+    expect(source_post.event.recurring_topic_mode_reset_on_successor).to eq(true)
+  end
+
+  it "preserves reset-on-successor during ordinary edits after reset permission is lost" do
+    SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    reset_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="create_next_topic" recurringTopicModeResetOnSuccessor="true"',
+      )
+
+    submit_edit(editor, reset_raw)
+    expect(response).to have_http_status(:ok)
+
+    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+      Group::AUTO_GROUPS[:admins].to_s
+
+    edited_raw =
+      source_post.reload.raw.sub("Shared meeting notes.", "Updated shared meeting notes.")
+
+    submit_edit(editor, edited_raw)
+
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event).to have_attributes(
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_reset_on_successor: true,
+    )
+    expect(source_post.raw).to include('recurringTopicModeResetOnSuccessor="true"')
+  end
+
+  it "rejects removing reset-on-successor after reset permission is lost" do
+    SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    reset_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="create_next_topic" recurringTopicModeResetOnSuccessor="true"',
+      )
+
+    submit_edit(editor, reset_raw)
+    expect(response).to have_http_status(:ok)
+
+    persisted_raw = source_post.reload.raw
+
+    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+      Group::AUTO_GROUPS[:admins].to_s
+
+    removed_raw = persisted_raw.sub(' recurringTopicModeResetOnSuccessor="true"', "")
+
+    submit_edit(editor, removed_raw)
+
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(source_post.reload.raw).to eq(persisted_raw)
+    expect(source_post.event.recurring_topic_mode_reset_on_successor).to eq(true)
+  end
+
+  it "preserves reset-on-successor while recurrence is disabled and re-enabled" do
+    SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+    SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups =
+      Group::AUTO_GROUPS[:trust_level_0].to_s
+
+    reset_raw =
+      event_raw.sub(
+        ' recurrence="every_week"',
+        ' recurrence="every_week" recurringTopicMode="create_next_topic" recurringTopicModeResetOnSuccessor="true"',
+      )
+
+    submit_edit(editor, reset_raw)
+    expect(response).to have_http_status(:ok)
+
+    disabled_raw = source_post.reload.raw.sub(' recurrence="every_week"', "")
+
+    submit_edit(editor, disabled_raw)
+
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event).to have_attributes(
+      recurrence: nil,
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_reset_on_successor: true,
+    )
+
+    reenabled_raw =
+      source_post.raw.sub(
+        ' recurringTopicMode="create_next_topic"',
+        ' recurrence="every_week" recurringTopicMode="create_next_topic"',
+      )
+
+    submit_edit(editor, reenabled_raw)
+
+    expect(response).to have_http_status(:ok)
+    expect(source_post.reload.event).to have_attributes(
+      recurrence: "every_week",
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_reset_on_successor: true,
+    )
+  end
+
   it "allows recurrence under reuse_topic in a reply-only category" do
     SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
 

@@ -236,6 +236,19 @@ export default class PostEventBuilder extends Component {
       ?.can_override_discourse_post_event_recurring_topic_mode;
   }
 
+  get canResetRecurringTopicModeOnSuccessor() {
+    return !!this.currentUser
+      ?.can_reset_discourse_post_event_recurring_topic_mode_on_successor;
+  }
+
+  get showRecurringTopicModeResetOnSuccessor() {
+    return (
+      this.canResetRecurringTopicModeOnSuccessor &&
+      this.event.recurrence &&
+      this.event.recurringTopicMode === "create_next_topic"
+    );
+  }
+
   get showChat() {
     // As of June 2025, chat channel creation is only available to admins and moderators
     return (
@@ -271,6 +284,8 @@ export default class PostEventBuilder extends Component {
       reminders: this.event.reminders ?? [],
       recurrence: this.event.recurrence ?? null,
       recurringTopicMode: this.event.recurringTopicMode ?? null,
+      recurringTopicModeResetOnSuccessor:
+        !!this.event.recurringTopicModeResetOnSuccessor,
       recurrenceUntil: this.event.recurrenceUntil ?? null,
       showLocalTime: !!this.event.showLocalTime,
       chatEnabled: !!this.event.chatEnabled,
@@ -381,6 +396,11 @@ export default class PostEventBuilder extends Component {
     const recurringTopicMode = value || null;
     set("recurringTopicMode", recurringTopicMode);
     this.event.recurringTopicMode = recurringTopicMode;
+
+    if (recurringTopicMode !== "create_next_topic") {
+      set("recurringTopicModeResetOnSuccessor", false);
+      this.event.recurringTopicModeResetOnSuccessor = false;
+    }
   }
 
   @action
@@ -452,6 +472,8 @@ export default class PostEventBuilder extends Component {
     this.event.recordingUrl = state.recording;
     this.event.recurrence = state.recurrence;
     this.event.recurringTopicMode = state.recurringTopicMode;
+    this.event.recurringTopicModeResetOnSuccessor =
+      state.recurringTopicModeResetOnSuccessor;
     this.event.recurrenceUntil = state.recurrenceUntil;
     this.event.reminders = state.reminders;
     this.event.rawInvitees = state.allowedGroups
@@ -747,6 +769,8 @@ export default class PostEventBuilder extends Component {
       hosts: (this.event.hosts ?? []).map((host) => host.username),
       recurrence: this.event.recurrence ?? null,
       recurringTopicMode: this.event.recurringTopicMode ?? null,
+      recurringTopicModeResetOnSuccessor:
+        !!this.event.recurringTopicModeResetOnSuccessor,
       imageUpload: this.event.imageUpload?.url ?? null,
       timezone: this.event.timezone ?? null,
       reminders: (this.event.reminders ?? []).map((r) => ({ ...r })),
@@ -1388,6 +1412,27 @@ export default class PostEventBuilder extends Component {
                         mode=this.effectiveRecurringTopicModeLabel
                       }}
                     </form.Container>
+                  {{/if}}
+
+                  {{#if this.showRecurringTopicModeResetOnSuccessor}}
+                    <form.Field
+                      @description={{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode_reset_on_successor.description"
+                      }}
+                      @format="full"
+                      @name="recurringTopicModeResetOnSuccessor"
+                      @onSet={{fn
+                        this.syncFieldToEvent
+                        "recurringTopicModeResetOnSuccessor"
+                      }}
+                      @title={{i18n
+                        "discourse_post_event.builder_modal.recurring_topic_mode_reset_on_successor.label"
+                      }}
+                      @type="checkbox"
+                      as |field|
+                    >
+                      <field.Control />
+                    </form.Field>
                   {{/if}}
                 {{/if}}
 

@@ -81,6 +81,15 @@ module DiscourseEvents
         super
       end
 
+      def can_reset_discourse_post_event_recurring_topic_mode_on_successor?
+        return false if anonymous?
+        return false if !can_override_discourse_post_event_recurring_topic_mode?
+
+        user.in_any_groups?(
+          SiteSetting.discourse_post_event_recurring_topic_mode_reset_allowed_groups_map,
+        )
+      end
+
       private
 
       def inaccessible_livestream_chat_channel_ids

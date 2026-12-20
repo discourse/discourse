@@ -65,6 +65,17 @@ describe DiscourseEvents::Events::Parser do
     expect(events[0][:"recurring-topic-mode"]).to eq("reuse_topic")
   end
 
+  it "parses recurringTopicModeResetOnSuccessor" do
+    events =
+      parser.extract_events(
+        build_post(
+          user,
+          '[event start="foo" recurringTopicMode="create_next_topic" recurringTopicModeResetOnSuccessor="true"]\n[/event]',
+        ),
+      )
+    expect(events[0][:"recurring-topic-mode-reset-on-successor"]).to eq("true")
+  end
+
   it "works with escaped string" do
     events =
       parser.extract_events(

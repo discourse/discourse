@@ -272,6 +272,62 @@ module("Integration | Component | Modal | PostEventBuilder", function (hooks) {
     );
   });
 
+  test("authorized users can return an explicit create-next override to the site default after the next occurrence", async function (assert) {
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+    this.user.set(
+      "can_reset_discourse_post_event_recurring_topic_mode_on_successor",
+      true
+    );
+
+    const event = eventWith({
+      recurrence: "every_week",
+      recurring_topic_mode: "create_next_topic",
+      recurring_topic_mode_reset_on_successor: false,
+    });
+
+    await renderAdvanced(event);
+
+    assert
+      .dom(
+        '[data-name="recurringTopicModeResetOnSuccessor"] input[type="checkbox"]'
+      )
+      .isNotChecked("the override carries forward by default");
+
+    await click(
+      '[data-name="recurringTopicModeResetOnSuccessor"] input[type="checkbox"]'
+    );
+
+    assert.true(
+      event.recurringTopicModeResetOnSuccessor,
+      "checking the option requests inheritance on the successor"
+    );
+  });
+
+  test("users outside the reset groups cannot change reset-on-successor", async function (assert) {
+    this.user.set(
+      "can_override_discourse_post_event_recurring_topic_mode",
+      true
+    );
+    this.user.set(
+      "can_reset_discourse_post_event_recurring_topic_mode_on_successor",
+      false
+    );
+
+    await renderAdvanced(
+      eventWith({
+        recurrence: "every_week",
+        recurring_topic_mode: "create_next_topic",
+      })
+    );
+
+    assert
+      .dom('[data-name="recurringTopicModeResetOnSuccessor"]')
+      .doesNotExist("the reset control is not editable");
+  });
+
   test("users without override permission see the effective inherited recurring topic behavior", async function (assert) {
     this.siteSettings.discourse_post_event_recurring_topic_mode =
       "create_next_topic";
