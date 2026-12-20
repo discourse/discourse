@@ -29,6 +29,12 @@ export default class AdminReportDashboardToggle extends Component {
     return this.args.report ?? this.loaded;
   }
 
+  get label() {
+    return this.mounted
+      ? "admin.reports.dashboard.remove"
+      : "admin.reports.dashboard.add";
+  }
+
   get mountable() {
     return this.mounted || this.report?.dashboard_mountable;
   }
@@ -76,13 +82,10 @@ export default class AdminReportDashboardToggle extends Component {
         class="btn-default btn-small admin-report-dashboard-toggle
           {{if this.mounted '--mounted'}}"
         @action={{this.toggle}}
+        @ariaLabel={{this.label}}
         @disabled={{or this.busy (not this.mountable)}}
         @icon={{if this.mounted "thumbtack-slash" "thumbtack"}}
-        @label={{if
-          this.mounted
-          "admin.reports.dashboard.remove"
-          "admin.reports.dashboard.add"
-        }}
+        @label={{this.label}}
         @translatedTitle={{unless
           this.mountable
           (i18n "admin.reports.dashboard.unmountable")

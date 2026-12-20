@@ -31,12 +31,14 @@ module(
       );
       assert
         .dom(".admin-report-dashboard-toggle")
-        .hasText(i18n("admin.reports.dashboard.add"));
+        .hasText(i18n("admin.reports.dashboard.add"))
+        .hasAria("label", i18n("admin.reports.dashboard.add"));
 
       await click(".admin-report-dashboard-toggle");
       assert
         .dom(".admin-report-dashboard-toggle")
-        .hasText(i18n("admin.reports.dashboard.remove"));
+        .hasText(i18n("admin.reports.dashboard.remove"))
+        .hasAria("label", i18n("admin.reports.dashboard.remove"));
       assert.strictEqual(
         requests[0][1],
         "source=core_report&identifier=signups",
