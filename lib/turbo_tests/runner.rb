@@ -238,20 +238,7 @@ module TurboTests
             report_example_counts: worker.id == "multisite" && @regular_worker_count > 1,
             telemetry_path: @telemetry&.examples_path(worker.id),
             replay_order: @replay&.fetch(:order),
-            replay_setup: @replay&.dig(:setup),
           )
-        when "setup"
-          plugins = event.fetch(:plugins).map { |path| relative_path(path) }
-          if @replay
-            different = plugins.to_set ^ @replay.fetch(:plugins).to_set
-            if different.any?
-              infrastructure_error(
-                "Replay requires the original plugin set. Check #{different.to_a.join(", ")}.",
-              )
-            end
-          else
-            @replay_log.record_setup(worker_id: worker.id, digest: event.fetch(:digest), plugins:)
-          end
         when "pending_migrations"
           if @replay || worker.id == "multisite"
             infrastructure_error(
@@ -369,7 +356,6 @@ module TurboTests
       @replay_log&.example(
         worker_id: worker.id,
         example_id:,
-        service: event[:replay_service],
         failure: (example if event.fetch(:type) == "example_failed"),
       )
 

@@ -45,11 +45,7 @@ module TurboTests
     def example_result(type, example)
       return if @on_example && !@on_example.call(example)
 
-      output_row(
-        type: type,
-        example: JsonExample.new(example).to_json,
-        replay_service: example.metadata[:turbo_rspec_service],
-      )
+      output_row(type: type, example: JsonExample.new(example).to_json)
     end
 
     def output_row(obj)

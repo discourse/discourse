@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "socket"
-require "digest"
 require_relative "../turbo_tests"
 require_relative "json_example"
 require_relative "json_rows_formatter"
@@ -25,9 +24,7 @@ module TurboTests
       @replay_order = setup["replay_order"]
       @replay_ids = @replay_order&.to_set
       args = ["--order", "random:#{setup.fetch("seed")}", "--", *setup.fetch("selectors")]
-      options = configuration_options(args:, replay_setup: setup["replay_setup"])
-      return finish(success: false) unless options
-
+      options = RSpec::Core::ConfigurationOptions.new(args)
       options.options.delete(:formatters)
 
       RSpec::Core::Runner.disable_autorun!
@@ -55,9 +52,6 @@ module TurboTests
       @configuration.files_to_run
       return finish(success: false) if stopped?
 
-      plugins =
-        defined?(Discourse) ? Discourse.plugins.map { |plugin| File.dirname(plugin.path) } : []
-      send_event(type: "setup", digest: @setup_digest, plugins:)
       if defined?(ActiveRecord::Base) && pending_migrations?
         send_event(type: "pending_migrations")
         return finish(success: true)
@@ -83,41 +77,6 @@ module TurboTests
       # The connection pool's paths omit plugin and post deployment migrations.
       paths = ActiveRecord::Tasks::DatabaseTasks.migrations_paths
       ActiveRecord::MigrationContext.new(paths).needs_migration?
-    end
-
-    def configuration_options(args:, replay_setup:)
-      unless @replay_order
-        options = RSpec::Core::ConfigurationOptions.new(args)
-        @setup_digest = setup_digest(options)
-        return options
-      end
-
-      # Ignore personal filters and dry runs. Only restore local load paths and
-      # helpers when they match the original worker's setup.
-      spec_opts = ENV.delete("SPEC_OPTS")
-      project = RSpec::Core::ConfigurationOptions.new(["--options", ".rspec", *args])
-      return project unless replay_setup && setup_digest(project) != replay_setup
-
-      begin
-        ENV["SPEC_OPTS"] = spec_opts
-        local = RSpec::Core::ConfigurationOptions.new(args)
-      ensure
-        ENV.delete("SPEC_OPTS")
-      end
-      if setup_digest(local) == replay_setup
-        project.options.merge!(local.options.slice(:libs, :requires))
-        return project
-      end
-
-      send_event(
-        type: "message",
-        message: "Replay requires the original RSpec load paths and required helpers.",
-      )
-      nil
-    end
-
-    def setup_digest(options)
-      Digest::SHA256.hexdigest(JSON.generate(options.options.values_at(:libs, :requires)))
     end
 
     def read_command
