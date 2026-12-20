@@ -416,6 +416,43 @@ module(
       assert.dom(".ai-feature-editor").doesNotExist();
     });
 
+    test("embeddings without a model offers to add one in its simple form", async function (assert) {
+      const names = getSettingGroupsForFeature("embeddings").flatMap(
+        (group) => group.settings
+      );
+      pretender.get("/admin/config/site_settings.json", () =>
+        response({
+          site_settings: names.map((setting) => ({
+            setting,
+            humanized_name: setting,
+            type: setting === "ai_embeddings_selected_model" ? "enum" : "bool",
+            valid_values: [],
+            value: "",
+          })),
+        })
+      );
+      const controller = this.owner.lookup(
+        "controller:admin-plugins/show/discourse-ai-features/edit"
+      );
+      const model = {
+        module_name: "embeddings",
+        feature_settings: [],
+        settingGroups: getSettingGroupsForFeature("embeddings"),
+      };
+      await render(
+        <template>
+          <FeatureEditor @controller={{controller}} @model={{model}} />
+        </template>
+      );
+
+      assert
+        .dom(
+          ".admin-settings-form__card .ai-feature-editor__missing-choices[data-setting='ai_embeddings_selected_model'] a"
+        )
+        .hasText(i18n("discourse_ai.features.embeddings.add_model"));
+      assert.dom("[data-name='ai_embeddings_generate_for_pms']").exists();
+    });
+
     test("an automation module lists its automations", async function (assert) {
       const controller = this.owner.lookup(
         "controller:admin-plugins/show/discourse-ai-features/edit"

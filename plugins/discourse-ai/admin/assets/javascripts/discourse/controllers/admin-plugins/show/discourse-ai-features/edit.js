@@ -7,6 +7,8 @@ import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import { isSettingValueTrue } from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
+import AiMissingChoicesFields from "../../../../components/ai-missing-choices-fields.gjs";
+import { missingChoicesLink } from "../../../../lib/missing-choice-links.js";
 import {
   findSetting,
   isSettingVisible,
@@ -26,35 +28,22 @@ const SENTIMENT_SETTING_LABELS = {
   ai_sentiment_backfill_post_max_age_days: "post_age_limit",
 };
 
-// Choice settings whose options must be created elsewhere first.
-const CREATE_CHOICE_LINKS = {
-  ai_reviewable_action_decision_model: {
-    route: "adminPlugins.show.discourse-ai-models.new",
-    query: { type: "decision" },
-    labelKey: "discourse_ai.features.review_queue.add_model",
-    descriptionKey: "discourse_ai.features.review_queue.no_models",
-  },
-  ai_embeddings_selected_model: {
-    route: "adminPlugins.show.discourse-ai-models.new",
-    query: { type: "embedding" },
-    labelKey: "discourse_ai.features.embeddings.add_model",
-    descriptionKey: "discourse_ai.features.embeddings.no_models",
-  },
-};
-
 // Modules whose editor is only their settings in groups show them as a simple
 // form, like every other settings tab. Review queue and sentiment relabel
-// their settings and add guidance, and embeddings offers to add a model, so
-// they keep this editor.
+// their settings and add guidance, so they keep this editor.
 const SIMPLE_FORM_MODULES = [
   "ai_helper",
   "bot",
   "concepts",
   "discord",
+  "embeddings",
   "image_caption",
   "search",
   "summarization",
 ];
+
+// Settings whose choices may not exist yet: their card offers to create one.
+const MISSING_CHOICES_SETTINGS = ["ai_embeddings_selected_model"];
 
 export default class AdminPluginsShowDiscourseAiFeaturesEditController extends Controller {
   @service currentUser;
@@ -120,6 +109,11 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
       heading: group.titleKey,
       description: group.descriptionKey,
       settings: group.settings.filter((name) => name !== toggle),
+      component: group.settings.some((name) =>
+        MISSING_CHOICES_SETTINGS.includes(name)
+      )
+        ? AiMissingChoicesFields
+        : undefined,
     }));
     const names = groups.flatMap((group) => group.settings);
     return names.length ? { groups, names } : undefined;
@@ -211,16 +205,9 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
     )?.[0];
   }
 
-  /**
-   * Where to create the first option for a choice setting that has none, so the
-   * form offers that instead of an empty dropdown.
-   */
   @action
   missingChoicesLink(setting) {
-    if (setting?.valid_values?.length) {
-      return null;
-    }
-    return CREATE_CHOICE_LINKS[setting?.setting] ?? null;
+    return missingChoicesLink(setting);
   }
 
   @action
