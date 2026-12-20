@@ -411,6 +411,7 @@ const ADMIN_IA_FORMS = {
     ])
   ),
   "affiliate/settings": simpleForm(),
+  "anniversaries/cake-day": simpleForm(),
   "boards/boards": simpleForm(),
   "data-explorer/settings": simpleForm(),
   "debug/debug": {
