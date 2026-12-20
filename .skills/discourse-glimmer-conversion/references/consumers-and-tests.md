@@ -123,6 +123,11 @@ assert.strictEqual(status.emoji, "mega", "writes the picked emoji to the status 
   renders fresh and the test passes without the fix (`ComposerActionTitle`'s test switches
   EDIT → EDIT_SHARED_DRAFT for this reason). Check the field is really untracked first: a
   tracked accessor needs no `get()`.
+- To test a teardown that races an async load (a modifier rerun while its `import()` is
+  pending), assign, `await rerender()`, assign again, then `await settled()`. Two
+  assignments with no render between them coalesce, so the modifier never reruns, and
+  `settled()` between them lets the first load finish. Don't use `run()` here:
+  `rerender()` doesn't wait on test waiters (`DDatePicker`, #47303).
 - A mutation that removes `@tracked` from a field written through `(mut this.x)` still
   passes: `mut` writes with `set()`, which notifies the template on any field. Only plain
   assignments (`this.x = v`) need the decorator to update the DOM.
