@@ -1,7 +1,5 @@
 import { service } from "@ember/service";
-import SiteSetting, {
-  isSettingValueTrue,
-} from "discourse/admin/models/site-setting";
+import { isSettingValueTrue } from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
 import DiscourseRoute from "discourse/routes/discourse";
 import { getSettingGroupsForFeature } from "discourse/plugins/discourse-ai/discourse/lib/ai-feature-setting-groups";
@@ -18,6 +16,7 @@ function findModule(modules, id) {
 }
 
 export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRoute {
+  @service adminSiteSettingStore;
   @service router;
 
   async model(params) {
@@ -42,15 +41,9 @@ export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRo
       return currentFeature;
     }
 
-    const { site_settings } = await ajax("/admin/config/site_settings.json", {
-      data: {
-        filter_area: `ai-features/${currentFeature.module_name}`,
-      },
+    currentFeature.feature_settings = await this.adminSiteSettingStore.load({
+      filter_area: `ai-features/${currentFeature.module_name}`,
     });
-
-    currentFeature.feature_settings = site_settings.map((setting) =>
-      SiteSetting.create(setting)
-    );
 
     currentFeature.settingGroups = getSettingGroupsForFeature(
       currentFeature.module_name
