@@ -7,7 +7,6 @@ features:
   item:
     id: documentation
     icon: book
-    current_href: /admin/plugins/documentation
     plugin: documentation
   tabs:
   - id: settings

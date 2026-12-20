@@ -1,10 +1,11 @@
 // Spike: purpose-built forms and embedded pages for a tab, by `item/tab`.
 // `embedsPage`: today's page is rendered in the tab, replacing its "open
 // today's page" button. `replacesPage`: the tab stands in for today's page
-// without rendering it (no button; today's URL opens the tab). `ownsSettings`: the form shows the tab's settings, so
-// the common settings list is hidden. Every setting stays reachable from the
-// tab's link to All settings. `pageRoutes`: more of today's routes the tab
-// embeds, mapped to the tab's query params.
+// without rendering it (no button; today's URL opens the tab).
+// `ownsSettings`: the form shows the tab's settings, so the common settings
+// list is hidden; the rest are on the feature's Advanced tab and in All
+// settings. `pageRoutes`: more of today's routes the tab embeds, mapped to the
+// tab's query params.
 // `isForm`: the embedded page is a purpose-built form, as wide as a simple
 // form (today's config pages keep forms at the content width).
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
@@ -1106,10 +1107,6 @@ export const ADMIN_IA_FORMS = {
   },
   "logs-and-screening/search-logs": {
     component: AdminFeatureSearchLogs,
-    embedsPage: true,
-  },
-  "mcp-server/overview": {
-    component: overview("mcp-server"),
     embedsPage: true,
   },
   ...Object.fromEntries(

@@ -7,7 +7,6 @@ features:
   item:
     id: boards
     icon: table-columns
-    current_href: /admin/plugins/boards
     is_new: true
     plugin: boards
   tabs:

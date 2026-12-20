@@ -7,7 +7,6 @@ features:
   item:
     id: subscriptions
     icon: credit-card
-    current_href: /admin/plugins/discourse-subscriptions
     plugin: discourse-subscriptions
     toggle_setting: discourse_subscriptions_enabled
   tabs:

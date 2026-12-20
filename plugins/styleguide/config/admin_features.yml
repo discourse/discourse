@@ -7,7 +7,6 @@ features:
   item:
     id: styleguide
     icon: book-open
-    current_href: /styleguide
     plugin: styleguide
   tabs:
   - id: styleguide

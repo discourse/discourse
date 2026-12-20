@@ -7,7 +7,6 @@ features:
   item:
     id: presence
     icon: signal
-    current_href: /admin/all-settings?filter=presence
     plugin: discourse-presence
   tabs:
   - id: settings

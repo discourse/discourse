@@ -7,7 +7,6 @@ features:
   item:
     id: solved
     icon: square-check
-    current_href: /admin/plugins/discourse-solved
     plugin: discourse-solved
     toggle_setting: solved_enabled
   tabs:

@@ -7,7 +7,6 @@ features:
   item:
     id: chat
     icon: comment
-    current_href: /admin/plugins/chat
     plugin: chat
     toggle_setting: chat_enabled
   tabs:

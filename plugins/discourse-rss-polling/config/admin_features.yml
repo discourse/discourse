@@ -7,7 +7,6 @@ features:
   item:
     id: rss-polling
     icon: rss
-    current_href: /admin/plugins/discourse-rss-polling
     plugin: discourse-rss-polling
     toggle_setting: rss_polling_enabled
   tabs:

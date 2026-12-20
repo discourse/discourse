@@ -7,7 +7,6 @@ features:
   item:
     id: policies
     icon: file-signature
-    current_href: /admin/plugins/discourse-policy
     plugin: discourse-policy
     toggle_setting: policy_enabled
   tabs:

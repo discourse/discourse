@@ -6,7 +6,6 @@ features:
   item:
     id: chat-integrations
     icon: comments
-    current_href: /admin/plugins/discourse-chat-integration
     plugin: discourse-chat-integration
     toggle_setting: chat_integration_enabled
   tabs:

@@ -7,7 +7,6 @@ features:
   item:
     id: sentiment-analysis
     icon: face-smile-beam
-    current_href: /admin/reports/sentiment_analysis
     ai: true
     plugin: discourse-ai
   tabs:
@@ -21,7 +20,6 @@ features:
   item:
     id: ai-overview
     icon: toggle-on
-    current_href: /admin/plugins/discourse-ai/ai-features
     plugin: discourse-ai
   tabs:
   - id: features
@@ -34,7 +32,6 @@ features:
   item:
     id: llms-and-usage
     icon: microchip
-    current_href: /admin/plugins/discourse-ai/ai-llms
     plugin: discourse-ai
   tabs:
   - id: overview
@@ -76,7 +73,6 @@ features:
   item:
     id: ai-helper
     icon: wand-magic-sparkles
-    current_href: /admin/plugins/discourse-ai/ai-features
     plugin: discourse-ai
     toggle_setting: ai_helper_enabled
   tabs:
@@ -92,7 +88,6 @@ features:
   item:
     id: automated-reports
     icon: file-invoice
-    current_href: /admin/all-settings?filter=ai_report
     plugin: discourse-ai
   tabs:
   - id: settings
@@ -107,7 +102,6 @@ features:
   item:
     id: bot
     icon: robot
-    current_href: /admin/plugins/discourse-ai/ai-personas
     plugin: discourse-ai
     toggle_setting: ai_bot_enabled
   tabs:
@@ -128,7 +122,6 @@ features:
   item:
     id: concepts
     icon: lightbulb
-    current_href: /admin/all-settings?filter=concept
     is_new: true
     plugin: discourse-ai
   tabs:
@@ -149,7 +142,6 @@ features:
   item:
     id: embeddings
     icon: diagram-project
-    current_href: /admin/plugins/discourse-ai/ai-embeddings
     plugin: discourse-ai
     toggle_setting: ai_embeddings_enabled
   tabs:
@@ -165,7 +157,6 @@ features:
   item:
     id: image-caption
     icon: image
-    current_href: /admin/all-settings?filter=ai_helper_image_caption
     plugin: discourse-ai
   tabs:
   - id: settings
@@ -180,7 +171,6 @@ features:
   item:
     id: sentiment-and-emotion
     icon: face-grin-beam
-    current_href: /admin/all-settings?filter=sentiment
     plugin: discourse-ai
     toggle_setting: ai_sentiment_enabled
   tabs:
@@ -196,7 +186,6 @@ features:
   item:
     id: summaries
     icon: list-ul
-    current_href: /admin/all-settings?filter=summar
     plugin: discourse-ai
     toggle_setting: ai_summarization_enabled
   tabs:
@@ -212,7 +201,6 @@ features:
   item:
     id: posts-triage
     icon: filter
-    current_href: /admin/plugins/discourse-ai/ai-features
     ai: true
     plugin: discourse-ai
   tabs:
@@ -228,7 +216,6 @@ features:
   item:
     id: review-queue-suggestions
     icon: list-check
-    current_href: /admin/plugins/discourse-ai/ai-features
     ai: true
     plugin: discourse-ai
     toggle_setting: ai_reviewable_action_suggestions_enabled
@@ -245,7 +232,6 @@ features:
   item:
     id: ai-search
     icon: magnifying-glass
-    current_href: /admin/plugins/discourse-ai/ai-features
     shortcut: true
     canonical_item: search
     canonical_section: site
@@ -256,7 +242,6 @@ features:
   item:
     id: translation
     icon: language
-    current_href: /admin/config/localization
     shortcut: true
     canonical_item: localization
     canonical_section: site
@@ -267,7 +252,6 @@ features:
   item:
     id: spam-detection
     icon: robot
-    current_href: /admin/plugins/discourse-ai/ai-spam
     shortcut: true
     canonical_item: spam
     canonical_section: moderation
@@ -278,7 +262,6 @@ features:
   item:
     id: sentiment-analysis
     icon: face-smile-beam
-    current_href: /admin/reports/sentiment_analysis
     shortcut: true
     canonical_item: sentiment-analysis
     canonical_section: analytics
@@ -288,7 +271,6 @@ features:
   item:
     id: discord-integration
     icon: fab-discord
-    current_href: /admin/all-settings?filter=discord
     shortcut: true
     canonical_item: discord-integration
     canonical_section: integrations
@@ -298,7 +280,6 @@ features:
   item:
     id: discord-integration
     icon: fab-discord
-    current_href: /admin/all-settings?filter=discord
     ai: true
     plugin: discourse-ai
   tabs:

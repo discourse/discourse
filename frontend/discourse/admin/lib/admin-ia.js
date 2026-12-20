@@ -1,6 +1,5 @@
 // Spike: generated from the admin IA handoff (data/structure.json, artifact 401 v10).
-// `currentHref` is the closest admin page that exists today. Read it through
-// admin-ia-registry.js, which adds plugin features.
+// Read it through admin-ia-registry.js, which adds plugin features.
 
 export const ADMIN_IA_SECTIONS = [
   {
@@ -10,7 +9,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "themes-and-components",
         icon: "paintbrush",
-        currentHref: "/admin/customize/themes",
         tabs: [
           {
             id: "themes",
@@ -30,7 +28,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "setup-wizard",
         icon: "wand-magic",
-        currentHref: "/wizard",
         tabs: [
           {
             id: "setup-wizard",
@@ -44,7 +41,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "branding",
         icon: "palette",
-        currentHref: "/admin/config/logo",
         tabs: [
           {
             id: "logo",
@@ -74,7 +70,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "interface-and-layout",
         icon: "table-cells",
-        currentHref: "/admin/config/interface",
         tabs: [
           {
             id: "settings",
@@ -101,7 +96,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "review",
         icon: "flag",
-        currentHref: "/review",
         tabs: [
           {
             id: "queue",
@@ -118,7 +112,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "logs-and-screening",
         icon: "user-shield",
-        currentHref: "/admin/logs/staff_action_logs",
         tabs: [
           {
             id: "staff-actions",
@@ -152,7 +145,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "moderation",
         icon: "gavel",
-        currentHref: "/admin/config/flags",
         tabs: [
           {
             id: "flags",
@@ -170,7 +162,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "watched-words",
         icon: "eye",
-        currentHref: "/admin/customize/watched_words",
         tabs: [
           {
             id: "block",
@@ -227,7 +218,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "trust-levels",
         icon: "user-shield",
-        currentHref: "/admin/config/trust-levels",
         tabs: [
           {
             id: "settings",
@@ -239,7 +229,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "spam",
         icon: "robot",
-        currentHref: "/admin/config/spam",
         tabs: [
           {
             id: "settings",
@@ -257,7 +246,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "sign-up-and-login",
         icon: "unlock",
-        currentHref: "/admin/config/login-and-authentication",
         tabs: [
           {
             id: "settings",
@@ -269,7 +257,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "discourse-id",
         icon: "id-card",
-        currentHref: "/admin/config/login-and-authentication/discourse-id",
         tabs: [
           {
             id: "settings",
@@ -281,7 +268,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "social-login",
         icon: "user-group",
-        currentHref: "/admin/config/login-and-authentication/authenticators",
         tabs: [
           {
             id: "discord",
@@ -313,7 +299,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "single-sign-on",
         icon: "key",
-        currentHref: "/admin/config/login-and-authentication/discourseconnect",
         tabs: [
           {
             id: "discourseconnect",
@@ -331,7 +316,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "discussion",
         icon: "comment-dots",
-        currentHref: "/admin/config/content",
         tabs: [
           {
             id: "posting",
@@ -371,7 +355,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "composer",
         icon: "pen-to-square",
-        currentHref: "/admin/all-settings?filter=composer",
         tabs: [
           {
             id: "formatting",
@@ -401,7 +384,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "emoji-and-reactions",
         icon: "face-grin-hearts",
-        currentHref: "/admin/config/emoji",
         tabs: [
           {
             id: "emoji",
@@ -420,7 +402,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "uploads-and-previews",
         icon: "file-image",
-        currentHref: "/admin/config/files",
         tabs: [
           {
             id: "files",
@@ -443,7 +424,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "users",
         icon: "users",
-        currentHref: "/admin/users/list/active",
         tabs: [
           {
             id: "all-users",
@@ -464,7 +444,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "groups",
         icon: "user-group",
-        currentHref: "/admin/groups",
         tabs: [
           {
             id: "all-groups",
@@ -487,7 +466,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "invites",
         icon: "paper-plane",
-        currentHref: "/admin",
         tabs: [
           {
             id: "invites",
@@ -498,7 +476,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "user-fields",
         icon: "user-pen",
-        currentHref: "/admin/config/user-fields",
         tabs: [
           {
             id: "user-fields",
@@ -510,7 +487,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "badges",
         icon: "certificate",
-        currentHref: "/admin/badges",
         tabs: [
           {
             id: "badges",
@@ -533,7 +509,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "about-your-site",
         icon: "circle-info",
-        currentHref: "/admin/config/about",
         tabs: [
           {
             id: "community",
@@ -564,7 +539,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "domain",
         icon: "link",
-        currentHref: "/admin",
         tabs: [
           {
             id: "domain",
@@ -575,7 +549,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "tracking-and-seo",
         icon: "chart-pie",
-        currentHref: "/admin/config/analytics-and-seo",
         tabs: [
           {
             id: "analytics",
@@ -606,7 +579,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "user-defaults",
         icon: "circle-user",
-        currentHref: "/admin/config/user-defaults",
         tabs: [
           {
             id: "settings",
@@ -618,7 +590,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "notifications",
         icon: "bell",
-        currentHref: "/admin/config/notifications",
         tabs: [
           {
             id: "settings",
@@ -630,7 +601,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "localization",
         icon: "globe",
-        currentHref: "/admin/config/localization",
         tabs: [
           {
             id: "languages",
@@ -647,7 +617,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "search",
         icon: "magnifying-glass",
-        currentHref: "/admin/all-settings?filter=search",
         tabs: [
           {
             id: "settings",
@@ -659,7 +628,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "security",
         icon: "lock",
-        currentHref: "/admin/config/security",
         tabs: [
           {
             id: "settings",
@@ -671,7 +639,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "email-settings",
         icon: "gear",
-        currentHref: "/admin/email",
         tabs: [
           {
             id: "settings",
@@ -709,7 +676,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "updates",
         icon: "arrows-rotate",
-        currentHref: "/admin/whats-new",
         tabs: [
           {
             id: "what-s-new",
@@ -731,13 +697,11 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "manage-account",
         icon: "id-card",
-        currentHref: "/admin/section/account",
         tabs: [],
       },
       {
         id: "support",
         icon: "life-ring",
-        currentHref: "/admin/section/account",
         tabs: [],
       },
     ],
@@ -754,7 +718,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "dashboard",
         icon: "gauge-high",
-        currentHref: "/admin/dashboard",
         tabs: [
           {
             id: "highlights",
@@ -767,7 +730,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "reports",
         icon: "chart-bar",
-        currentHref: "/admin/reports",
         tabs: [
           {
             id: "reports",
@@ -798,7 +760,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "api-keys",
         icon: "key",
-        currentHref: "/admin/api/keys",
         tabs: [
           {
             id: "api-keys",
@@ -819,7 +780,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "webhooks",
         icon: "arrows-rotate",
-        currentHref: "/admin/api/web_hooks",
         tabs: [
           {
             id: "settings",
@@ -831,7 +791,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "mcp-server",
         icon: "plug",
-        currentHref: "/admin/all-settings?filter=mcp",
         tabs: [
           {
             id: "overview",
@@ -874,7 +833,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "embed-on-your-site",
         icon: "code",
-        currentHref: "/admin/customize/embedding",
         tabs: [
           {
             id: "hosts",
@@ -902,7 +860,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "debug",
         icon: "keyboard",
-        currentHref: "/admin/config/developer",
         tabs: [
           {
             id: "debug",
@@ -914,7 +871,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "rate-limits",
         icon: "rocket",
-        currentHref: "/admin/all-settings?filter=rate_limit",
         tabs: [
           {
             id: "settings",
@@ -932,7 +888,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "all-settings",
         icon: "gears",
-        currentHref: "/admin/all-settings",
         tabs: [
           {
             id: "settings",
@@ -944,7 +899,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "plugins",
         icon: "puzzle-piece",
-        currentHref: "/admin/plugins",
         tabs: [
           {
             id: "settings",
@@ -955,7 +909,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "backups",
         icon: "box-archive",
-        currentHref: "/admin/backups",
         tabs: [
           {
             id: "overview",
@@ -979,7 +932,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "email-logs",
         icon: "square-envelope",
-        currentHref: "/admin/email-logs/sent",
         tabs: [
           {
             id: "sent",
@@ -1007,7 +959,6 @@ export const ADMIN_IA_SECTIONS = [
       {
         id: "problem-checks",
         icon: "heart-pulse",
-        currentHref: "/admin/problem-checks",
         tabs: [
           {
             id: "overview",

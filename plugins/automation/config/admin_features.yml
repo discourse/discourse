@@ -7,7 +7,6 @@ features:
   item:
     id: automation
     icon: bolt
-    current_href: /admin/plugins/automation
     plugin: automation
     toggle_setting: discourse_automation_enabled
   tabs:

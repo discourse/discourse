@@ -7,7 +7,6 @@ features:
   item:
     id: blog
     icon: newspaper
-    current_href: /admin/plugins/blog
     plugin: blog
   tabs:
   - id: blogs

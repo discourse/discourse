@@ -7,7 +7,6 @@ features:
   item:
     id: anniversaries
     icon: cake-candles
-    current_href: /admin/plugins/discourse-cakeday
     plugin: discourse-cakeday
   tabs:
   - id: cake-day

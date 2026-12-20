@@ -7,7 +7,6 @@ features:
   item:
     id: workflows
     icon: code-branch
-    current_href: /admin/plugins/discourse-workflows
     is_new: true
     plugin: discourse-workflows
   tabs:

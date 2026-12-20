@@ -7,7 +7,6 @@ features:
   item:
     id: assign
     icon: user-tag
-    current_href: /admin/plugins/discourse-assign
     plugin: discourse-assign
     toggle_setting: assign_enabled
   tabs:

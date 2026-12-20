@@ -7,7 +7,6 @@ features:
   item:
     id: gamification
     icon: trophy
-    current_href: /admin/plugins/discourse-gamification
     plugin: discourse-gamification
     toggle_setting: discourse_gamification_enabled
   tabs:

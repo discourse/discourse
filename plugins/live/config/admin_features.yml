@@ -7,7 +7,6 @@ features:
   item:
     id: live
     icon: video
-    current_href: /admin/plugins/live
     is_new: true
     plugin: live
     toggle_setting: live_enabled
