@@ -1,6 +1,7 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DashboardSystem from "discourse/admin/components/dashboard/system";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { i18n } from "discourse-i18n";
 
@@ -124,5 +125,31 @@ module("Integration | Component | Dashboard | System", function (hooks) {
     assert
       .dom(".db-system__block.--status .db-system__link")
       .hasText(i18n("admin.dashboard.whats_new_in_discourse"));
+  });
+
+  // parity: extension-points.outlet.admin-upgrade-header
+  test("passes the version check to the admin-upgrade-header outlet", async function (assert) {
+    withPluginApi((api) =>
+      api.renderInOutlet(
+        "admin-upgrade-header",
+        <template>
+          <span class="test-upgrade-banner">
+            {{@outletArgs.versionCheck.latest_version}}
+          </span>
+        </template>
+      )
+    );
+    const data = {
+      version: {
+        installed_version: "3.5.0",
+        latest_version: "3.6.0",
+        missing_versions_count: 1,
+        updated_at: "2026-12-18T10:00:00Z",
+      },
+    };
+
+    await render(<template><DashboardSystem @data={{data}} /></template>);
+
+    assert.dom(".db-system__block .test-upgrade-banner").hasText("3.6.0");
   });
 });
