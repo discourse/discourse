@@ -46,6 +46,7 @@ export default class EmbeddingCrawlers extends Component {
             }}
             @format="large"
             @name="allowed_embed_selectors"
+            @showOptional={{false}}
             @title={{i18n "admin.embedding.allowed_embed_selectors"}}
             @type="input"
             as |field|
@@ -58,6 +59,7 @@ export default class EmbeddingCrawlers extends Component {
             }}
             @format="large"
             @name="blocked_embed_selectors"
+            @showOptional={{false}}
             @title={{i18n "admin.embedding.blocked_embed_selectors"}}
             @type="input"
             as |field|
@@ -70,6 +72,7 @@ export default class EmbeddingCrawlers extends Component {
             }}
             @format="large"
             @name="allowed_embed_classnames"
+            @showOptional={{false}}
             @title={{i18n "admin.embedding.allowed_embed_classnames"}}
             @type="input"
             as |field|

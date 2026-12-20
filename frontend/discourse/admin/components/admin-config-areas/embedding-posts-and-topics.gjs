@@ -73,6 +73,7 @@ export default class EmbeddingPostsAndTopics extends Component {
             @description={{i18n "admin.embedding.embed_post_limit_description"}}
             @format="large"
             @name="embed_post_limit"
+            @showOptional={{false}}
             @title={{i18n "admin.embedding.embed_post_limit"}}
             @type="input"
             as |field|
@@ -85,6 +86,7 @@ export default class EmbeddingPostsAndTopics extends Component {
             }}
             @format="large"
             @name="embed_title_scrubber"
+            @showOptional={{false}}
             @title={{i18n "admin.embedding.embed_title_scrubber"}}
             @type="input"
             as |field|
