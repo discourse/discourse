@@ -7,6 +7,15 @@ tabs:
   tab:
     id: openid-connect
     toggle_setting: openid_connect_enabled
+    groups:
+    - id: provider
+      settings:
+      - openid_connect_discovery_document
+      - openid_connect_authorize_scope
+    - id: credentials
+      settings:
+      - openid_connect_client_id
+      - openid_connect_client_secret
 redirects:
 - from: /admin/features/login-and-security/login-providers/openid-connect
   to: /admin/features/login-and-authentication/single-sign-on/openid-connect

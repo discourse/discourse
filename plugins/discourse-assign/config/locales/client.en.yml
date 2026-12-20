@@ -2,6 +2,10 @@ en:
   admin_js:
     admin:
       new_navigation:
+        settings_form:
+          groups:
+            assignments: "Assignments"
+            statuses: "Statuses"
         registry:
           items:
             assign:

@@ -17,6 +17,14 @@ features:
     - discourse-gamification
     plugin: discourse-gamification
   - id: settings
+    groups:
+    - id: scoring
+      settings:
+      - scorable_categories
+      - like_received_score_value
+      - solution_score_value
+      - post_created_score_value
+      - score_ranking_strategy
 redirects:
 - from: /admin/features/recognition/gamification
   to: /admin/features/members/gamification

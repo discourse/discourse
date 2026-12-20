@@ -101,27 +101,23 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 
-  test("an ad network's tab has its setup, then a card per ad slot", async function (assert) {
-    const item = { id: "ads" };
-    const tab = { id: "adbutler", name: "AdButler", hasSettings: true };
-    const slots = [
-      "above_site_header",
-      "topic_list_top",
-      "topic_above_post_stream",
-      "topic_above_suggested",
-      "post_bottom",
-    ];
-    const settings = {
-      common: [
-        "adbutler_publisher_id",
-        "adbutler_adserver_hostname",
-        "adbutler_exclude_groups",
-        "adbutler_nth_post",
-        ...slots.flatMap((slot) => [
-          `adbutler_${slot}_zone_id`,
-          `adbutler_mobile_${slot}_zone_id`,
-        ]),
+  test("a tab's declared groups are its cards, with their descriptions", async function (assert) {
+    const item = { id: "foo" };
+    const tab = {
+      id: "settings",
+      name: "Settings",
+      hasSettings: true,
+      groups: [
+        { id: "credentials", settings: ["foo_client_id", "foo_secret"] },
+        {
+          id: "accounts",
+          settings: ["foo_login_enabled"],
+          description: "admin.new_navigation.tab.coming_soon_body",
+        },
       ],
+    };
+    const settings = {
+      common: ["foo_client_id", "foo_secret", "foo_login_enabled"],
     };
 
     await render(
@@ -132,18 +128,12 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
 
     assert
       .dom(".admin-settings-form__card")
-      .exists({ count: 6 }, "no setting is left for an untitled card");
+      .exists({ count: 2 }, "no setting is left for an untitled card");
+    assert.dom("[data-group='credentials'] [data-name='foo_secret']").exists();
     assert
-      .dom(
-        "[data-group='ad_network_setup'] [data-name='adbutler_publisher_id']"
-      )
-      .exists();
-    assert
-      .dom("[data-group='post_bottom'] [data-name='adbutler_nth_post']")
-      .exists();
-    assert
-      .dom("[data-group='post_bottom']")
-      .includesText(i18n("admin.adplugin.house_ads.post_bottom.description"));
+      .dom("[data-group='accounts']")
+      .includesText(i18n("admin.new_navigation.settings_form.groups.accounts"))
+      .includesText(i18n("admin.new_navigation.tab.coming_soon_body"));
   });
 
   test("an Overview tab shows the feature's summary", async function (assert) {

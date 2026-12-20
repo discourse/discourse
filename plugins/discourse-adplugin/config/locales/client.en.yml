@@ -11,6 +11,19 @@ en:
   admin_js:
     admin:
       new_navigation:
+        settings_form:
+          groups:
+            above_site_header: "Above site header"
+            ad_network_setup: "Setup"
+            ad_slots: "Ad slots"
+            ad_tracking: "Tracking"
+            ads_txt: "ads.txt"
+            house_ads: "House ads"
+            post_bottom: "Between posts"
+            topic_above_post_stream: "Topic above post stream"
+            topic_above_suggested: "Topic above suggested"
+            topic_list_top: "Topic list top"
+            where_ads_hide: "Where ads don't show"
         registry:
           items:
             ads:

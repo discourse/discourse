@@ -11,6 +11,10 @@ en:
             styleguide:
               styleguide:
                 name: Styleguide
+      styleguide:
+        tab:
+          description: "Every Discourse UI component with your theme's colors, to design and test themes and plugins."
+          open: "Open styleguide"
       site_settings:
         categories:
           styleguide: "Discourse Styleguide"

@@ -44,7 +44,12 @@ module("Integration | Component | Ads DFP / GAM tab", function (hooks) {
       { id: 1, category_id: 3, gam_adunit: "/6355419/Travel" },
     ]);
     const item = { id: "ads" };
-    const tab = { id: "dfp-gam", name: "DFP / GAM", hasSettings: true };
+    const tab = {
+      id: "dfp-gam",
+      name: "DFP / GAM",
+      hasSettings: true,
+      groups: [{ id: "ad_network_setup", settings: ["dfp_publisher_id"] }],
+    };
     const settings = { common: ["dfp_publisher_id"] };
 
     await render(
@@ -72,7 +77,12 @@ module("Integration | Component | Ads DFP / GAM tab", function (hooks) {
   test("an empty list's call to action is the only add action", async function (assert) {
     stubCategorySettings([]);
     const item = { id: "ads" };
-    const tab = { id: "dfp-gam", name: "DFP / GAM", hasSettings: true };
+    const tab = {
+      id: "dfp-gam",
+      name: "DFP / GAM",
+      hasSettings: true,
+      groups: [{ id: "ad_network_setup", settings: ["dfp_publisher_id"] }],
+    };
     const settings = { common: ["dfp_publisher_id"] };
 
     await render(

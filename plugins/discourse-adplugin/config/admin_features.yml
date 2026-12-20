@@ -11,20 +11,230 @@ features:
     toggle_setting: discourse_adplugin_enabled
   tabs:
   - id: general
+    groups:
+    - id: where_ads_hide
+      settings:
+      - no_ads_for_personal_messages
+      - no_ads_for_restricted_categories
+      - no_ads_for_groups
+      - no_ads_for_categories
+      - no_ads_for_tags
+    - id: house_ads
+      settings:
+      - house_ads_frequency
+      - house_ads_after_nth_topic
+      - house_ads_after_nth_post
+      - house_ads_after_nth_root
+      - ad_plugin_routes_enabled
+    - id: ads_txt
+      settings:
+      - ads_txt
+    - id: ad_tracking
+      settings:
+      - ad_plugin_enable_tracking
   - id: house-ads
     route: adminPlugins.show.houseAds
     route_models:
     - discourse-adplugin
     plugin: discourse-adplugin
   - id: adsense
+    groups:
+    - id: ad_network_setup
+      settings:
+      - adsense_publisher_code
+      - adsense_exclude_groups
+    - id: above_site_header
+      description: admin.adplugin.house_ads.above_site_header.description
+      settings:
+      - adsense_above_site_header_code
+      - adsense_above_site_header_ad_sizes
+      - adsense_mobile_above_site_header_code
+      - adsense_mobile_above_site_header_ad_size
+    - id: topic_list_top
+      description: admin.adplugin.house_ads.topic_list_top.description
+      settings:
+      - adsense_topic_list_top_code
+      - adsense_topic_list_top_ad_sizes
+      - adsense_mobile_topic_list_top_code
+      - adsense_mobile_topic_list_top_ad_size
+    - id: topic_above_post_stream
+      description: admin.adplugin.house_ads.topic_above_post_stream.description
+      settings:
+      - adsense_topic_above_post_stream_code
+      - adsense_topic_above_post_stream_ad_sizes
+      - adsense_mobile_topic_above_post_stream_code
+      - adsense_mobile_topic_above_post_stream_ad_size
+    - id: topic_above_suggested
+      description: admin.adplugin.house_ads.topic_above_suggested.description
+      settings:
+      - adsense_topic_above_suggested_code
+      - adsense_topic_above_suggested_ad_sizes
+      - adsense_mobile_topic_above_suggested_code
+      - adsense_mobile_topic_above_suggested_ad_size
+    - id: post_bottom
+      description: admin.adplugin.house_ads.post_bottom.description
+      settings:
+      - adsense_nth_post_code
+      - adsense_post_bottom_code
+      - adsense_post_bottom_ad_sizes
+      - adsense_mobile_post_bottom_code
+      - adsense_mobile_post_bottom_ad_size
   - id: dfp-gam
     route: adminPlugins.show.dfpSettings
     route_models:
     - discourse-adplugin
     plugin: discourse-adplugin
+    replaces_page: true
+    page_routes:
+    - adminPlugins.show.dfpSettings.index
+    groups:
+    - id: ad_network_setup
+      settings:
+      - dfp_publisher_id
+      - dfp_publisher_id_mobile
+      - dfp_exclude_groups
+    - id: above_site_header
+      description: admin.adplugin.house_ads.above_site_header.description
+      settings:
+      - dfp_above_site_header_code
+      - dfp_above_site_header_ad_sizes
+      - dfp_mobile_above_site_header_code
+      - dfp_mobile_above_site_header_ad_sizes
+      - dfp_target_above_site_header_key_code
+      - dfp_target_above_site_header_value_code
+    - id: topic_list_top
+      description: admin.adplugin.house_ads.topic_list_top.description
+      settings:
+      - dfp_topic_list_top_code
+      - dfp_topic_list_top_ad_sizes
+      - dfp_mobile_topic_list_top_code
+      - dfp_mobile_topic_list_top_ad_sizes
+      - dfp_target_topic_list_top_key_code
+      - dfp_target_topic_list_top_value_code
+    - id: topic_above_post_stream
+      description: admin.adplugin.house_ads.topic_above_post_stream.description
+      settings:
+      - dfp_topic_above_post_stream_code
+      - dfp_topic_above_post_stream_ad_sizes
+      - dfp_mobile_topic_above_post_stream_code
+      - dfp_mobile_topic_above_post_stream_ad_sizes
+      - dfp_target_topic_above_post_stream_key_code
+      - dfp_target_topic_above_post_stream_value_code
+    - id: topic_above_suggested
+      description: admin.adplugin.house_ads.topic_above_suggested.description
+      settings:
+      - dfp_topic_above_suggested_code
+      - dfp_topic_above_suggested_ad_sizes
+      - dfp_mobile_topic_above_suggested_code
+      - dfp_mobile_topic_above_suggested_ad_sizes
+      - dfp_target_topic_above_suggested_key_code
+      - dfp_target_topic_above_suggested_value_code
+    - id: post_bottom
+      description: admin.adplugin.house_ads.post_bottom.description
+      settings:
+      - dfp_nth_post_code
+      - dfp_post_bottom_code
+      - dfp_post_bottom_ad_sizes
+      - dfp_mobile_post_bottom_code
+      - dfp_mobile_post_bottom_ad_sizes
+      - dfp_target_post_bottom_key_code
+      - dfp_target_post_bottom_value_code
   - id: amazon
+    groups:
+    - id: ad_network_setup
+      settings:
+      - amazon_exclude_groups
+    - id: above_site_header
+      description: admin.adplugin.house_ads.above_site_header.description
+      settings:
+      - amazon_above_site_header_src_code
+      - amazon_above_site_header_ad_width_code
+      - amazon_above_site_header_ad_height_code
+      - amazon_mobile_above_site_header_src_code
+      - amazon_mobile_above_site_header_ad_width_code
+      - amazon_mobile_above_site_header_ad_height_code
+    - id: topic_list_top
+      description: admin.adplugin.house_ads.topic_list_top.description
+      settings:
+      - amazon_topic_list_top_src_code
+      - amazon_topic_list_top_ad_width_code
+      - amazon_topic_list_top_ad_height_code
+      - amazon_mobile_topic_list_top_src_code
+      - amazon_mobile_topic_list_top_ad_width_code
+      - amazon_mobile_topic_list_top_ad_height_code
+    - id: topic_above_post_stream
+      description: admin.adplugin.house_ads.topic_above_post_stream.description
+      settings:
+      - amazon_topic_above_post_stream_src_code
+      - amazon_topic_above_post_stream_ad_width_code
+      - amazon_topic_above_post_stream_ad_height_code
+      - amazon_mobile_topic_above_post_stream_src_code
+      - amazon_mobile_topic_above_post_stream_ad_width_code
+      - amazon_mobile_topic_above_post_stream_ad_height_code
+    - id: topic_above_suggested
+      description: admin.adplugin.house_ads.topic_above_suggested.description
+      settings:
+      - amazon_topic_above_suggested_src_code
+      - amazon_topic_above_suggested_ad_width_code
+      - amazon_topic_above_suggested_ad_height_code
+      - amazon_mobile_topic_above_suggested_src_code
+      - amazon_mobile_topic_above_suggested_ad_width_code
+      - amazon_mobile_topic_above_suggested_ad_height_code
+    - id: post_bottom
+      description: admin.adplugin.house_ads.post_bottom.description
+      settings:
+      - amazon_nth_post_code
+      - amazon_post_bottom_src_code
+      - amazon_post_bottom_ad_width_code
+      - amazon_post_bottom_ad_height_code
+      - amazon_mobile_post_bottom_src_code
+      - amazon_mobile_post_bottom_ad_width_code
+      - amazon_mobile_post_bottom_ad_height_code
   - id: adbutler
+    groups:
+    - id: ad_network_setup
+      settings:
+      - adbutler_publisher_id
+      - adbutler_adserver_hostname
+      - adbutler_exclude_groups
+    - id: above_site_header
+      description: admin.adplugin.house_ads.above_site_header.description
+      settings:
+      - adbutler_above_site_header_zone_id
+      - adbutler_mobile_above_site_header_zone_id
+    - id: topic_list_top
+      description: admin.adplugin.house_ads.topic_list_top.description
+      settings:
+      - adbutler_topic_list_top_zone_id
+      - adbutler_mobile_topic_list_top_zone_id
+    - id: topic_above_post_stream
+      description: admin.adplugin.house_ads.topic_above_post_stream.description
+      settings:
+      - adbutler_topic_above_post_stream_zone_id
+      - adbutler_mobile_topic_above_post_stream_zone_id
+    - id: topic_above_suggested
+      description: admin.adplugin.house_ads.topic_above_suggested.description
+      settings:
+      - adbutler_topic_above_suggested_zone_id
+      - adbutler_mobile_topic_above_suggested_zone_id
+    - id: post_bottom
+      description: admin.adplugin.house_ads.post_bottom.description
+      settings:
+      - adbutler_nth_post
+      - adbutler_post_bottom_zone_id
+      - adbutler_mobile_post_bottom_zone_id
   - id: carbon-ads
+    groups:
+    - id: ad_network_setup
+      settings:
+      - carbonads_serve_id
+      - carbonads_placement
+      - carbonads_exclude_groups
+    - id: ad_slots
+      settings:
+      - carbonads_above_site_header_enabled
+      - carbonads_topic_list_top_enabled
+      - carbonads_above_post_stream_enabled
 redirects:
 - from: /admin/features/monetization/ads/ad-slots
   to: /admin/features/monetization/ads/general

@@ -7,6 +7,20 @@ tabs:
   tab:
     id: oauth2
     toggle_setting: oauth2_enabled
+    groups:
+    - id: credentials
+      settings:
+      - oauth2_client_id
+      - oauth2_client_secret
+    - id: provider
+      settings:
+      - oauth2_authorize_url
+      - oauth2_token_url
+      - oauth2_user_json_url
+      - oauth2_scope
+    - id: login_button
+      settings:
+      - oauth2_button_title
 redirects:
 - from: /admin/features/login-and-security/login-providers/oauth2
   to: /admin/features/login-and-authentication/single-sign-on/oauth2

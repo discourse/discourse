@@ -7,6 +7,13 @@ tabs:
   tab:
     id: apple
     toggle_setting: sign_in_with_apple_enabled
+    groups:
+    - id: credentials
+      settings:
+      - apple_client_id
+      - apple_team_id
+      - apple_key_id
+      - apple_pem
 redirects:
 - from: /admin/features/login-and-security/login-providers/apple
   to: /admin/features/login-and-authentication/social-login/apple

@@ -7,6 +7,15 @@ tabs:
   tab:
     id: microsoft
     toggle_setting: microsoft_auth_enabled
+    groups:
+    - id: credentials
+      settings:
+      - microsoft_auth_client_id
+      - microsoft_auth_client_secret
+      - microsoft_auth_tenant_id
+    - id: accounts
+      settings:
+      - microsoft_auth_email_verified
 redirects:
 - from: /admin/features/login-and-security/login-providers/microsoft
   to: /admin/features/login-and-authentication/social-login/microsoft

@@ -113,6 +113,18 @@ RSpec.describe "Plugin admin pages with everything on" do
     expect(page).to have_no_css("[data-setting='chat_integration_slack_enabled']")
   end
 
+  # P2: plugins declare their tabs' forms (admin_features.yml) and components.
+  it "renders the forms and components plugins declare for their tabs" do
+    visit("/admin/features/monetization/ads/adbutler")
+    expect(page).to have_css("[data-group='post_bottom'] [data-name='adbutler_nth_post']")
+
+    visit("/admin/features/community/anniversaries/rewind")
+    expect(page).to have_css(".admin-feature-upcoming-change__toggle")
+
+    visit("/admin/features/developers/styleguide")
+    expect(page).to have_css(".admin-feature-link-card a[href='/styleguide']")
+  end
+
   it "keeps settings an AI editor shows off the feature's Advanced tab" do
     visit("/admin/features/site/search/advanced")
     expect(page).to have_css("[data-setting='ai_ask_ai_external_sources']")

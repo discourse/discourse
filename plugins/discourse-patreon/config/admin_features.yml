@@ -17,3 +17,14 @@ features:
     - discourse-patreon
     plugin: discourse-patreon
   - id: settings
+    groups:
+    - id: credentials
+      settings:
+      - patreon_client_id
+      - patreon_client_secret
+      - patreon_creator_discourse_username
+      - patreon_creator_access_token
+    - id: accounts
+      settings:
+      - patreon_login_enabled
+      - patreon_donation_prompt_enabled

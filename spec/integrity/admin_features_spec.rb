@@ -193,6 +193,40 @@ RSpec.describe "Bundled plugins' admin features" do
   end
 
   # A setting without `admin_tab` shows only in All settings' "No other home".
+  # A tab's `groups:` make it a simple form (admin-ia-forms.gjs); core's own
+  # simple forms are checked in admin-ia-forms-test.js.
+  it "groups a plugin tab's simple form from that tab's settings, each once, under named cards" do
+    tabs = SiteSetting.admin_tab_settings
+    headings =
+      [
+        Rails.root.join("config/locales/client.en.yml"),
+        *Dir[Rails.root.join("plugins/*/config/locales/client.en.yml")],
+      ].flat_map do |file|
+        YAML
+          .safe_load_file(file)
+          .dig("en", "admin_js", "admin", "new_navigation", "settings_form", "groups")
+          &.keys || []
+      end
+    seen = Hash.new { |h, k| h[k] = [] }
+    problems =
+      plugins.flat_map do |plugin|
+        declared_tabs(plugin[:declared]).flat_map do |item, tab|
+          key = "#{item}/#{tab[:id]}"
+          on_tab = tabs[key]&.values&.flatten || []
+          (tab[:groups] || []).flat_map do |group|
+            group[:settings].each { seen[_1] << key }
+            [
+              *(group[:settings] - on_tab).map { "#{key}: #{_1} isn't on the tab" },
+              *("#{key}: no heading for #{group[:id]}" if headings.exclude?(group[:id].to_s)),
+            ]
+          end
+        end
+      end
+    twice = seen.select { _2.size > 1 }.map { |name, keys| "#{name}: #{keys.join(", ")}" }
+
+    expect(problems + twice).to eq([])
+  end
+
   it "gives every visible setting in a settings file a tab" do
     homeless =
       [

@@ -2,6 +2,10 @@ en:
   admin_js:
     admin:
       new_navigation:
+        settings_form:
+          groups:
+            retention: "Retention"
+            who_can_chat: "Who can chat"
         registry:
           items:
             chat:

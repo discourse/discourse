@@ -6,6 +6,7 @@ tabs:
   after: cake-day
   tab:
     id: rewind
+    upcoming_change: discourse_rewind_enabled
 redirects:
 - from: /admin/features/recognition/rewind
   to: /admin/features/community/anniversaries/rewind

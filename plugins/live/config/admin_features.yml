@@ -30,6 +30,20 @@ features:
     - live
     plugin: live
   - id: settings
+    groups:
+    - id: who_can_use
+      settings:
+      - live_allowed_groups
+      - live_create_room_allowed_groups
+      - live_direct_calls_allowed_groups
+      - live_video_allowed_groups
+      - live_screen_share_allowed_groups
+    - id: rooms
+      settings:
+      - live_max_room_participants
+      - live_livekit_recording_enabled
+      - live_subtitles_enabled
+      - live_chat_enabled
 redirects:
 - from: /admin/features/talk-together/live
   to: /admin/features/spaces/live

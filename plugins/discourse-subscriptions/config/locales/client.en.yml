@@ -2,6 +2,10 @@ en:
   admin_js:
     admin:
       new_navigation:
+        settings_form:
+          groups:
+            campaign: "Campaign"
+            stripe: "Stripe"
         registry:
           items:
             subscriptions:

@@ -2,6 +2,10 @@ en:
   admin_js:
     admin:
       new_navigation:
+        settings_form:
+          groups:
+            like_button: "Like button"
+            reactions: "Reactions"
         registry:
           tabs:
             emoji_and_reactions:

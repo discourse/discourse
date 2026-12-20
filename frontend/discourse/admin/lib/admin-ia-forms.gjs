@@ -70,6 +70,7 @@ import EmailLogsRejected from "discourse/admin/components/email-logs/rejected";
 import EmailLogsSent from "discourse/admin/components/email-logs/sent";
 import EmailLogsSkipped from "discourse/admin/components/email-logs/skipped";
 import ThemeSiteSettings from "discourse/admin/components/theme-site-settings";
+import { adminFeatureTabComponent } from "discourse/lib/admin-feature-tab-components";
 import DButton from "discourse/ui-kit/d-button";
 
 const areaForm = (area) => <template>
@@ -158,30 +159,6 @@ const group = (
 });
 const simpleForm = (...groups) => ({ simpleForm: true, groups });
 const credentials = (...settings) => simpleForm(group("credentials", settings));
-
-// An ad network's tab: its setup, then a card per ad slot (the slots House ads
-// uses) with that slot's settings, `slot` in each of `fields`' names.
-const AD_SLOTS = [
-  "above_site_header",
-  "topic_list_top",
-  "topic_above_post_stream",
-  "topic_above_suggested",
-  "post_bottom",
-];
-const adNetwork = (setup, fields, nthPost) =>
-  simpleForm(
-    group("ad_network_setup", setup),
-    ...AD_SLOTS.map((slot) =>
-      group(
-        slot,
-        [
-          ...(slot === "post_bottom" ? [nthPost] : []),
-          ...fields.map((field) => field(slot)),
-        ],
-        { description: `admin.adplugin.house_ads.${slot}.description` }
-      )
-    )
-  );
 
 export const ADMIN_IA_FORMS = {
   "about-your-site/community": simpleForm(
@@ -412,142 +389,6 @@ export const ADMIN_IA_FORMS = {
     isForm: true,
     ownsSettings: true,
   },
-  "gamification/settings": simpleForm(
-    group("scoring", [
-      "scorable_categories",
-      "like_received_score_value",
-      "solution_score_value",
-      "post_created_score_value",
-      "score_ranking_strategy",
-    ])
-  ),
-  "patreon/settings": simpleForm(
-    group("credentials", [
-      "patreon_client_id",
-      "patreon_client_secret",
-      "patreon_creator_discourse_username",
-      "patreon_creator_access_token",
-    ]),
-    group("accounts", [
-      "patreon_login_enabled",
-      "patreon_donation_prompt_enabled",
-    ])
-  ),
-  "post-voting/settings": simpleForm(
-    group("voting", [
-      "post_voting_undo_vote_action_window",
-      "post_voting_enable_likes_on_answers",
-    ]),
-    group("comments", [
-      "post_voting_comment_enabled",
-      "post_voting_comment_limit_per_post",
-      "flag_posts_voting_comments_allowed_groups",
-    ])
-  ),
-  "rss-polling/settings": simpleForm(
-    group("polling", [
-      "rss_polling_frequency",
-      "rss_polling_feed_request_timeout",
-      "rss_polling_use_pubdate",
-      "rss_polling_update_tags",
-    ]),
-    group("logging", ["rss_polling_verbose_logging"])
-  ),
-  "security/captcha": simpleForm(
-    group("provider", ["discourse_captcha_provider"]),
-    group("credentials", [
-      "hcaptcha_site_key",
-      "hcaptcha_secret_key",
-      "recaptcha_v3_site_key",
-      "recaptcha_v3_secret_key",
-    ])
-  ),
-  "single-sign-on/lti": simpleForm(
-    group("provider", [
-      "lti_authorization_endpoint",
-      "lti_platform_issuer_id",
-      "lti_platform_public_key",
-      "lti_client_ids",
-    ]),
-    group("accounts", ["lti_email_verified"])
-  ),
-  "single-sign-on/oauth2": simpleForm(
-    group("credentials", ["oauth2_client_id", "oauth2_client_secret"]),
-    group("provider", [
-      "oauth2_authorize_url",
-      "oauth2_token_url",
-      "oauth2_user_json_url",
-      "oauth2_scope",
-    ]),
-    group("login_button", ["oauth2_button_title"])
-  ),
-  "single-sign-on/openid-connect": simpleForm(
-    group("provider", [
-      "openid_connect_discovery_document",
-      "openid_connect_authorize_scope",
-    ]),
-    group("credentials", [
-      "openid_connect_client_id",
-      "openid_connect_client_secret",
-    ])
-  ),
-  "social-login/amazon": simpleForm(
-    group("credentials", [
-      "login_with_amazon_client_id",
-      "login_with_amazon_client_secret",
-      "login_with_amazon_scope",
-    ]),
-    group("accounts", [
-      "login_with_amazon_overrides_email",
-      "login_with_amazon_user_can_connect",
-      "login_with_amazon_user_can_revoke",
-    ])
-  ),
-  "social-login/apple": credentials(
-    "apple_client_id",
-    "apple_team_id",
-    "apple_key_id",
-    "apple_pem"
-  ),
-  "social-login/microsoft": simpleForm(
-    group("credentials", [
-      "microsoft_auth_client_id",
-      "microsoft_auth_client_secret",
-      "microsoft_auth_tenant_id",
-    ]),
-    group("accounts", ["microsoft_auth_email_verified"])
-  ),
-  "solved/settings": simpleForm(
-    group("who_can_use", [
-      "accept_all_solutions_allowed_groups",
-      "allow_solved_on_all_topics",
-    ]),
-    group("interface", [
-      "show_who_marked_solved",
-      "show_filter_by_solved_status",
-      "prioritize_solved_topics_in_search",
-    ]),
-    group("topics", ["solved_topics_auto_close_hours"])
-  ),
-  "subscriptions/settings": simpleForm(
-    group("stripe", [
-      "discourse_subscriptions_public_key",
-      "discourse_subscriptions_secret_key",
-      "discourse_subscriptions_webhook_secret",
-      "discourse_subscriptions_currency",
-    ]),
-    group("interface", ["discourse_subscriptions_extra_nav_subscribe"]),
-    group("campaign", [
-      "discourse_subscriptions_campaign_enabled",
-      "discourse_subscriptions_campaign_product",
-      "discourse_subscriptions_campaign_type",
-      "discourse_subscriptions_campaign_goal",
-      "discourse_subscriptions_campaign_banner_location",
-      "discourse_subscriptions_campaign_banner_bg_image",
-      "discourse_subscriptions_campaign_banner_shadow_color",
-      "discourse_subscriptions_campaign_show_contributors",
-    ])
-  ),
   "trust-levels/settings": simpleForm(
     group("starting_level", [
       "default_trust_level",
@@ -577,132 +418,6 @@ export const ADMIN_IA_FORMS = {
       "dsa_moderation_appeal_email",
     ])
   ),
-  "styleguide/styleguide": {
-    component: <template>
-      <AdminConfigAreaCard
-        class="admin-feature-styleguide"
-        @description="admin.new_navigation.debug.styleguide.description"
-        @heading="admin.new_navigation.debug.styleguide.title"
-      >
-        <:content>
-          <DButton
-            class="btn-default"
-            @href="/styleguide"
-            @label="admin.new_navigation.debug.styleguide.open"
-          />
-        </:content>
-      </AdminConfigAreaCard>
-    </template>,
-    embedsPage: true,
-    isForm: true,
-    ...simpleForm(),
-  },
-  "ads/general": simpleForm(
-    group("where_ads_hide", [
-      "no_ads_for_personal_messages",
-      "no_ads_for_restricted_categories",
-      "no_ads_for_groups",
-      "no_ads_for_categories",
-      "no_ads_for_tags",
-    ]),
-    group("house_ads", [
-      "house_ads_frequency",
-      "house_ads_after_nth_topic",
-      "house_ads_after_nth_post",
-      "house_ads_after_nth_root",
-      "ad_plugin_routes_enabled",
-    ]),
-    group("ads_txt", ["ads_txt"]),
-    group("ad_tracking", ["ad_plugin_enable_tracking"])
-  ),
-  "ads/adsense": adNetwork(
-    ["adsense_publisher_code", "adsense_exclude_groups"],
-    [
-      (slot) => `adsense_${slot}_code`,
-      (slot) => `adsense_${slot}_ad_sizes`,
-      (slot) => `adsense_mobile_${slot}_code`,
-      (slot) => `adsense_mobile_${slot}_ad_size`,
-    ],
-    "adsense_nth_post_code"
-  ),
-  // The plugin renders today's DFP category list as a card after the settings
-  // (admin-feature-tab-after-settings), so the tab replaces that page. Its
-  // new/edit pages stay today's.
-  "ads/dfp-gam": {
-    ...adNetwork(
-      ["dfp_publisher_id", "dfp_publisher_id_mobile", "dfp_exclude_groups"],
-      [
-        (slot) => `dfp_${slot}_code`,
-        (slot) => `dfp_${slot}_ad_sizes`,
-        (slot) => `dfp_mobile_${slot}_code`,
-        (slot) => `dfp_mobile_${slot}_ad_sizes`,
-        (slot) => `dfp_target_${slot}_key_code`,
-        (slot) => `dfp_target_${slot}_value_code`,
-      ],
-      "dfp_nth_post_code"
-    ),
-    replacesPage: true,
-    pageRoutes: { "adminPlugins.show.dfpSettings.index": () => ({}) },
-  },
-  "ads/amazon": adNetwork(
-    ["amazon_exclude_groups"],
-    [
-      (slot) => `amazon_${slot}_src_code`,
-      (slot) => `amazon_${slot}_ad_width_code`,
-      (slot) => `amazon_${slot}_ad_height_code`,
-      (slot) => `amazon_mobile_${slot}_src_code`,
-      (slot) => `amazon_mobile_${slot}_ad_width_code`,
-      (slot) => `amazon_mobile_${slot}_ad_height_code`,
-    ],
-    "amazon_nth_post_code"
-  ),
-  "ads/adbutler": adNetwork(
-    [
-      "adbutler_publisher_id",
-      "adbutler_adserver_hostname",
-      "adbutler_exclude_groups",
-    ],
-    [
-      (slot) => `adbutler_${slot}_zone_id`,
-      (slot) => `adbutler_mobile_${slot}_zone_id`,
-    ],
-    "adbutler_nth_post"
-  ),
-  "ads/carbon-ads": simpleForm(
-    group("ad_network_setup", [
-      "carbonads_serve_id",
-      "carbonads_placement",
-      "carbonads_exclude_groups",
-    ]),
-    group("ad_slots", [
-      "carbonads_above_site_header_enabled",
-      "carbonads_topic_list_top_enabled",
-      "carbonads_above_post_stream_enabled",
-    ])
-  ),
-  "assign/settings": simpleForm(
-    group("who_can_use", ["assign_allowed_on_groups", "assigns_public"]),
-    group("assignments", [
-      "unassign_on_close",
-      "reassign_on_open",
-      "max_assigned_topics",
-      "remind_assigns_frequency",
-    ]),
-    group("statuses", ["enable_assign_status", "assign_statuses"])
-  ),
-  "chat/settings": simpleForm(
-    group("who_can_chat", [
-      "enable_public_channels",
-      "chat_allowed_groups",
-      "direct_message_enabled_groups",
-      "chat_allow_uploads",
-    ]),
-    group("retention", [
-      "chat_channel_retention_days",
-      "chat_dm_retention_days",
-      "chat_allow_archiving_channels",
-    ])
-  ),
   "composer/formatting": simpleForm(
     group("text_formatting", [
       "details_enabled",
@@ -715,81 +430,6 @@ export const ADMIN_IA_FORMS = {
       "discourse_graphviz_enabled",
       "discourse_local_dates_enabled",
       "lazy_videos_enabled",
-    ])
-  ),
-  "composer/polls": simpleForm(
-    group("who_can_use", ["poll_create_allowed_groups"]),
-    group("polls", [
-      "poll_maximum_options",
-      "poll_edit_window_mins",
-      "poll_default_public",
-    ]),
-    group("results", [
-      "poll_groupable_user_fields",
-      "poll_export_data_explorer_query_id",
-      "poll_export_ranked_choice_data_explorer_query_id",
-    ])
-  ),
-  "emoji-and-reactions/reactions": simpleForm(
-    group("reactions", [
-      "discourse_reactions_enabled_reactions",
-      "discourse_reactions_allow_any_emoji",
-      "discourse_reactions_excluded_from_like",
-    ]),
-    group("like_button", [
-      "discourse_reactions_like_icon",
-      "discourse_reactions_reaction_for_like",
-      "discourse_reactions_desaturated_reaction_panel",
-    ])
-  ),
-  "events/settings": simpleForm(
-    group("events", [
-      "discourse_post_event_enabled",
-      "discourse_post_event_allowed_on_groups",
-    ]),
-    group("calendar", [
-      "calendar_categories",
-      "events_calendar_categories",
-      "holiday_calendar_topic_id",
-      "calendar_first_day_of_week",
-      "sidebar_show_upcoming_events",
-    ])
-  ),
-  "github/settings": simpleForm(
-    group("links", [
-      "github_linkback_enabled",
-      "github_linkback_projects",
-      "github_linkback_access_token",
-      "github_permalinks_enabled",
-      "github_pr_status_enabled",
-    ]),
-    group("badges", ["github_badges_enabled", "github_badges_repos"])
-  ),
-  "live/settings": simpleForm(
-    group("who_can_use", [
-      "live_allowed_groups",
-      "live_create_room_allowed_groups",
-      "live_direct_calls_allowed_groups",
-      "live_video_allowed_groups",
-      "live_screen_share_allowed_groups",
-    ]),
-    group("rooms", [
-      "live_max_room_participants",
-      "live_livekit_recording_enabled",
-      "live_subtitles_enabled",
-      "live_chat_enabled",
-    ])
-  ),
-  "zendesk/settings": simpleForm(
-    group("credentials", [
-      "zendesk_url",
-      "zendesk_jobs_api_token",
-      "zendesk_jobs_email",
-    ]),
-    group("who_can_use", ["zendesk_create_ticket_allowed_groups"]),
-    group("sync", [
-      "zendesk_autogenerate_categories",
-      "sync_comments_from_zendesk",
     ])
   ),
   "backups/settings": simpleForm(
@@ -1170,10 +810,6 @@ export const ADMIN_IA_FORMS = {
     embedsPage: true,
     isForm: true,
   },
-  "anniversaries/rewind": upcomingChange(
-    "discourse_rewind_enabled",
-    "admin.new_navigation.registry.tabs.anniversaries.rewind.name"
-  ),
   "tracking-and-seo/permalinks": {
     component: AdminFeaturePermalinks,
     embedsPage: true,
@@ -1192,6 +828,76 @@ export const ADMIN_IA_FORMS = {
 
 // A login provider's settings page (a plugin's, at
 // /admin/config/login-and-authentication/<area>) renders in its tab.
+const declaredForms = new Map();
+
+// A tab's form as its feature declares it in admin_features.yml (`groups`: a
+// simple form; `upcoming_change`: the setting its card switches; `link_card`:
+// a card that opens its page elsewhere; `replaces_page` with the
+// `page_routes` it stands in for) and the component a plugin registered for
+// it (`api.registerAdminFeatureTabComponent`).
+function declaredForm(key, tab) {
+  const registered = adminFeatureTabComponent(key);
+  const { groups, upcomingChange: setting, pageRoutes, linkCard: card } = tab;
+  if (!registered && !groups && !setting && !card && !tab.replacesPage) {
+    return;
+  }
+  const cached = declaredForms.get(key);
+  if (
+    cached &&
+    cached.registered === registered &&
+    cached.groups === groups &&
+    cached.setting === setting &&
+    cached.pageRoutes === pageRoutes &&
+    cached.card === card
+  ) {
+    return cached.form;
+  }
+  const name = `admin.new_navigation.registry.tabs.${key.replace("/", ".")}.name`;
+  const form = {
+    ...(groups && simpleForm(...groups.map(declaredGroup))),
+    ...(setting && upcomingChange(setting, name)),
+    ...(card && linkCard(name, card)),
+    ...(tab.replacesPage && {
+      replacesPage: true,
+      pageRoutes: Object.fromEntries(
+        (pageRoutes ?? []).map((route) => [route, () => ({})])
+      ),
+    }),
+    ...registered,
+  };
+  declaredForms.set(key, {
+    registered,
+    groups,
+    setting,
+    pageRoutes,
+    card,
+    form,
+  });
+  return form;
+}
+
+// A tab whose page is elsewhere: a card with a button that opens it, as wide
+// as a simple form, the tab's settings following it.
+const linkCard = (heading, { href, description, label }) => ({
+  component: <template>
+    <AdminConfigAreaCard
+      class="admin-feature-link-card"
+      @description={{description}}
+      @heading={{heading}}
+    >
+      <:content>
+        <DButton class="btn-default" @href={{href}} @label={{label}} />
+      </:content>
+    </AdminConfigAreaCard>
+  </template>,
+  embedsPage: true,
+  isForm: true,
+  simpleForm: true,
+});
+
+const declaredGroup = ({ id, settings, description, required }) =>
+  group(id, settings, { description, required });
+
 const loginProviderForms = new Map();
 
 function loginProviderForm(tab) {
@@ -1232,5 +938,8 @@ export function adminIaForm(item, tab) {
   if (tab.overview) {
     return { component: overview(item.id), embedsPage: true };
   }
-  return ADMIN_IA_FORMS[`${item?.id}/${tab.id}`] ?? loginProviderForm(tab);
+  const key = `${item?.id}/${tab.id}`;
+  return (
+    ADMIN_IA_FORMS[key] ?? declaredForm(key, tab) ?? loginProviderForm(tab)
+  );
 }

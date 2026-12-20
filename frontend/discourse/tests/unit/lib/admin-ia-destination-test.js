@@ -43,6 +43,7 @@ module("Unit | Lib | admin-ia-destination", function () {
       hasSettings: true,
       route: "adminPlugins.show.dfpSettings",
       routeModels: ["discourse-adplugin"],
+      replacesPage: true,
     };
 
     assert.false(jumpsOut(item, dfp));
