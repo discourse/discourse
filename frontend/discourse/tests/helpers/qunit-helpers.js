@@ -15,6 +15,7 @@ import sinon from "sinon";
 import { resetAdminDashboardSections } from "discourse/admin/lib/admin-dashboard-sections";
 import { resetAdminFeatures } from "discourse/admin/lib/admin-ia-plugin-features";
 import { resetAdminIaRouter } from "discourse/admin/lib/admin-ia-routes";
+import { resetAdminRedirects } from "discourse/admin/lib/admin-redirects";
 import { resetAdminReportRelatedItemsRenderers } from "discourse/admin/lib/admin-report-related-items";
 import { _resetOutletLayoutsForTesting } from "discourse/blocks/block-outlet";
 import { clearAboutPageActivities } from "discourse/components/about-page";
@@ -299,6 +300,7 @@ export function testCleanup(app) {
   clearAdditionalAdminSidebarSectionLinks();
   resetAdminFeatures();
   resetAdminIaRouter();
+  resetAdminRedirects();
   resetAdminPluginConfigNav();
   resetTransformers();
   rollbackAllPrepends();
