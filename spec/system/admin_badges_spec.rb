@@ -38,6 +38,17 @@ describe "Admin Badges Page" do
         Nokogiri::HTML5.fragment(badge.long_description).text.strip,
       )
     end
+
+    # parity: badges.pbc.site-text-links
+    it "links each locked text to its site text" do
+      badges_page.visit_page(Badge::Autobiographer)
+
+      %w[name description long_description].each do |field|
+        expect(badges_page.form.container(field)).to have_css(
+          "a[href='/admin/customize/site_texts?q=badges.autobiographer.#{field}']",
+        )
+      end
+    end
   end
 
   context "when creating a badge" do
