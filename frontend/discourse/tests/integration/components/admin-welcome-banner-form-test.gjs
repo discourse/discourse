@@ -112,4 +112,13 @@ module("Integration | Component | AdminWelcomeBannerForm", function (hooks) {
     ]);
     assert.true(refreshPage.calledOnce, "reloads to show the new texts");
   });
+
+  test("groups its fields in cards without optional marks", async function (assert) {
+    await render(<template><AdminWelcomeBannerForm /></template>);
+
+    assert
+      .dom(".admin-welcome-banner-form .admin-config-area-card")
+      .exists({ count: 2 }, "a display card and a text card");
+    assert.dom(".form-kit__container-optional").doesNotExist();
+  });
 });

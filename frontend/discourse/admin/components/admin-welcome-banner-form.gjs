@@ -3,6 +3,7 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import SiteSetting from "discourse/admin/models/site-setting";
 import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
@@ -330,263 +331,280 @@ export default class AdminWelcomeBannerForm extends Component {
         @onSubmit={{this.save}}
         as |form|
       >
-        <form.Field
-          @description={{i18n
-            "admin.config.welcome_banner.form.enabled_themes.description"
-          }}
-          @format="large"
-          @name="enabledThemes"
-          @title={{i18n
-            "admin.config.welcome_banner.form.enabled_themes.label"
-          }}
-          @type="custom"
-          as |field|
+        <AdminConfigAreaCard
+          @heading="admin.config.welcome_banner.form.display_section.title"
         >
-          <field.Control>
-            <DMultiSelect
-              @label={{i18n
-                "admin.config.welcome_banner.form.enabled_themes.select_label"
+          <:content>
+            <form.Field
+              @description={{i18n
+                "admin.config.welcome_banner.form.enabled_themes.description"
               }}
-              @loadFn={{this.loadThemes}}
-              @onChange={{field.set}}
-              @selection={{field.value}}
+              @format="large"
+              @name="enabledThemes"
+              @showOptional={{false}}
+              @title={{i18n
+                "admin.config.welcome_banner.form.enabled_themes.label"
+              }}
+              @type="custom"
+              as |field|
             >
-              <:selection as |theme|>
-                {{theme.name}}
-              </:selection>
-              <:result as |theme|>
-                {{theme.name}}
-              </:result>
-            </DMultiSelect>
-          </field.Control>
-        </form.Field>
+              <field.Control>
+                <DMultiSelect
+                  @label={{i18n
+                    "admin.config.welcome_banner.form.enabled_themes.select_label"
+                  }}
+                  @loadFn={{this.loadThemes}}
+                  @onChange={{field.set}}
+                  @selection={{field.value}}
+                >
+                  <:selection as |theme|>
+                    {{theme.name}}
+                  </:selection>
+                  <:result as |theme|>
+                    {{theme.name}}
+                  </:result>
+                </DMultiSelect>
+              </field.Control>
+            </form.Field>
 
-        <form.Field
-          @description={{i18n
-            "admin.config.welcome_banner.form.background_image.description"
-          }}
-          @name="welcomeBannerImage"
-          @onSet={{fn this.handleUpload "welcomeBannerImage"}}
-          @title={{i18n
-            "admin.config.welcome_banner.form.background_image.label"
-          }}
-          @type="image"
-          as |field|
-        >
-          <field.Control @type="site_setting" />
-        </form.Field>
+            <form.Field
+              @description={{i18n
+                "admin.config.welcome_banner.form.background_image.description"
+              }}
+              @name="welcomeBannerImage"
+              @onSet={{fn this.handleUpload "welcomeBannerImage"}}
+              @showOptional={{false}}
+              @title={{i18n
+                "admin.config.welcome_banner.form.background_image.label"
+              }}
+              @type="image"
+              as |field|
+            >
+              <field.Control @type="site_setting" />
+            </form.Field>
 
-        <form.Field
-          @description={{i18n
-            "admin.config.welcome_banner.form.text_color.description"
-          }}
-          @format="large"
-          @name="welcomeBannerTextColor"
-          @title={{i18n "admin.config.welcome_banner.form.text_color.label"}}
-          @type="color"
-          as |field|
-        >
-          <field.Control @allowNamedColors={{true}} @prefixHex={{true}} />
-        </form.Field>
+            <form.Field
+              @description={{i18n
+                "admin.config.welcome_banner.form.text_color.description"
+              }}
+              @format="large"
+              @name="welcomeBannerTextColor"
+              @showOptional={{false}}
+              @title={{i18n
+                "admin.config.welcome_banner.form.text_color.label"
+              }}
+              @type="color"
+              as |field|
+            >
+              <field.Control @allowNamedColors={{true}} @prefixHex={{true}} />
+            </form.Field>
 
-        <form.Field
-          @description={{i18n
-            "admin.config.welcome_banner.form.page_visibility.description"
-          }}
-          @name="welcomeBannerPageVisibility"
-          @title={{i18n
-            "admin.config.welcome_banner.form.page_visibility.label"
-          }}
-          @type="select"
-          as |field|
-        >
-          <field.Control @includeNone={{false}} as |select|>
-            <select.Option @value="top_menu_pages">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.top_menu_pages"
-              }}</select.Option>
-            <select.Option @value="homepage">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.homepage"
-              }}</select.Option>
-            <select.Option @value="discovery">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.discovery"
-              }}</select.Option>
-            <select.Option @value="all_pages">{{i18n
-                "admin.config.welcome_banner.form.page_visibility.options.all_pages"
-              }}</select.Option>
-          </field.Control>
-        </form.Field>
+            <form.Field
+              @description={{i18n
+                "admin.config.welcome_banner.form.page_visibility.description"
+              }}
+              @name="welcomeBannerPageVisibility"
+              @showOptional={{false}}
+              @title={{i18n
+                "admin.config.welcome_banner.form.page_visibility.label"
+              }}
+              @type="select"
+              as |field|
+            >
+              <field.Control @includeNone={{false}} as |select|>
+                <select.Option @value="top_menu_pages">{{i18n
+                    "admin.config.welcome_banner.form.page_visibility.options.top_menu_pages"
+                  }}</select.Option>
+                <select.Option @value="homepage">{{i18n
+                    "admin.config.welcome_banner.form.page_visibility.options.homepage"
+                  }}</select.Option>
+                <select.Option @value="discovery">{{i18n
+                    "admin.config.welcome_banner.form.page_visibility.options.discovery"
+                  }}</select.Option>
+                <select.Option @value="all_pages">{{i18n
+                    "admin.config.welcome_banner.form.page_visibility.options.all_pages"
+                  }}</select.Option>
+              </field.Control>
+            </form.Field>
 
-        <form.Field
-          @description={{i18n
-            "admin.config.welcome_banner.form.location.description"
-          }}
-          @name="welcomeBannerLocation"
-          @title={{i18n "admin.config.welcome_banner.form.location.label"}}
-          @type="select"
-          as |field|
-        >
-          <field.Control @includeNone={{false}} as |select|>
-            <select.Option @value="above_topic_content">{{i18n
-                "admin.config.welcome_banner.form.location.options.above_topic_content"
-              }}</select.Option>
-            <select.Option @value="below_site_header">{{i18n
-                "admin.config.welcome_banner.form.location.options.below_site_header"
-              }}</select.Option>
-          </field.Control>
-        </form.Field>
+            <form.Field
+              @description={{i18n
+                "admin.config.welcome_banner.form.location.description"
+              }}
+              @name="welcomeBannerLocation"
+              @showOptional={{false}}
+              @title={{i18n "admin.config.welcome_banner.form.location.label"}}
+              @type="select"
+              as |field|
+            >
+              <field.Control @includeNone={{false}} as |select|>
+                <select.Option @value="above_topic_content">{{i18n
+                    "admin.config.welcome_banner.form.location.options.above_topic_content"
+                  }}</select.Option>
+                <select.Option @value="below_site_header">{{i18n
+                    "admin.config.welcome_banner.form.location.options.below_site_header"
+                  }}</select.Option>
+              </field.Control>
+            </form.Field>
+          </:content>
+        </AdminConfigAreaCard>
 
-        <form.Section
-          @title={{i18n "admin.config.welcome_banner.form.text_section.title"}}
+        <AdminConfigAreaCard
+          @heading="admin.config.welcome_banner.form.text_section.title"
         >
-          <form.Field
-            @format="large"
-            @name="localeSelector"
-            @title={{i18n
-              "admin.config.welcome_banner.form.text_section.locale_label"
-            }}
-            @type="custom"
-            @validation="required"
-            as |field|
-          >
-            <field.Control>
-              <ComboBox
-                class="translation-selector"
-                @content={{this.availableLocales}}
-                @onChange={{this.updateLocale}}
-                @options={{hash filterable=true}}
-                @value={{this.locale}}
-                @valueProperty="value"
+          <:content>
+            <form.Field
+              @format="large"
+              @name="localeSelector"
+              @title={{i18n
+                "admin.config.welcome_banner.form.text_section.locale_label"
+              }}
+              @type="custom"
+              @validation="required"
+              as |field|
+            >
+              <field.Control>
+                <ComboBox
+                  class="translation-selector"
+                  @content={{this.availableLocales}}
+                  @onChange={{this.updateLocale}}
+                  @options={{hash filterable=true}}
+                  @value={{this.locale}}
+                  @valueProperty="value"
+                />
+              </field.Control>
+            </form.Field>
+
+            <form.Field
+              @description={{trustHTML
+                (i18n
+                  "admin.config.welcome_banner.form.header_new_members.description"
+                )
+              }}
+              @disabled={{this.isLoadingLocale}}
+              @format="large"
+              @name="headerNewMembers"
+              @title={{i18n
+                "admin.config.welcome_banner.form.header_new_members.label"
+              }}
+              @type="input"
+              @validation="required"
+              as |field|
+            >
+              <field.Control
+                placeholder={{i18n
+                  "admin.config.welcome_banner.form.header_new_members.placeholder"
+                  site_name="%{site_name}"
+                  preferred_display_name="%{preferred_display_name}"
+                }}
               />
-            </field.Control>
-          </form.Field>
+            </form.Field>
 
-          <form.Field
-            @description={{trustHTML
-              (i18n
-                "admin.config.welcome_banner.form.header_new_members.description"
-              )
-            }}
-            @disabled={{this.isLoadingLocale}}
-            @format="large"
-            @name="headerNewMembers"
-            @title={{i18n
-              "admin.config.welcome_banner.form.header_new_members.label"
-            }}
-            @type="input"
-            @validation="required"
-            as |field|
-          >
-            <field.Control
-              placeholder={{i18n
-                "admin.config.welcome_banner.form.header_new_members.placeholder"
-                site_name="%{site_name}"
-                preferred_display_name="%{preferred_display_name}"
+            <form.Field
+              @description={{trustHTML
+                (i18n
+                  "admin.config.welcome_banner.form.header_logged_in.description"
+                )
               }}
-            />
-          </form.Field>
-
-          <form.Field
-            @description={{trustHTML
-              (i18n
-                "admin.config.welcome_banner.form.header_logged_in.description"
-              )
-            }}
-            @disabled={{this.isLoadingLocale}}
-            @format="large"
-            @name="headerLoggedInMembers"
-            @title={{i18n
-              "admin.config.welcome_banner.form.header_logged_in.label"
-            }}
-            @type="input"
-            @validation="required"
-            as |field|
-          >
-            <field.Control
-              placeholder={{i18n
-                "admin.config.welcome_banner.form.header_logged_in.placeholder"
-                site_name="%{site_name}"
-                preferred_display_name="%{preferred_display_name}"
+              @disabled={{this.isLoadingLocale}}
+              @format="large"
+              @name="headerLoggedInMembers"
+              @title={{i18n
+                "admin.config.welcome_banner.form.header_logged_in.label"
               }}
-            />
-          </form.Field>
+              @type="input"
+              @validation="required"
+              as |field|
+            >
+              <field.Control
+                placeholder={{i18n
+                  "admin.config.welcome_banner.form.header_logged_in.placeholder"
+                  site_name="%{site_name}"
+                  preferred_display_name="%{preferred_display_name}"
+                }}
+              />
+            </form.Field>
 
-          <form.Field
-            @description={{trustHTML
-              (i18n
-                "admin.config.welcome_banner.form.header_anonymous.description"
-              )
-            }}
-            @disabled={{this.isLoadingLocale}}
-            @format="large"
-            @name="headerAnonymousMembers"
-            @title={{i18n
-              "admin.config.welcome_banner.form.header_anonymous.label"
-            }}
-            @type="input"
-            @validation="required"
-            as |field|
-          >
-            <field.Control
-              placeholder={{i18n
-                "admin.config.welcome_banner.form.header_anonymous.placeholder"
-                site_name="%{site_name}"
+            <form.Field
+              @description={{trustHTML
+                (i18n
+                  "admin.config.welcome_banner.form.header_anonymous.description"
+                )
               }}
-            />
-          </form.Field>
-
-          <form.Field
-            @description={{i18n
-              "admin.config.welcome_banner.form.subheader_logged_in.description"
-            }}
-            @disabled={{this.isLoadingLocale}}
-            @format="large"
-            @name="subheaderLoggedInMembers"
-            @title={{i18n
-              "admin.config.welcome_banner.form.subheader_logged_in.label"
-            }}
-            @type="textarea"
-            as |field|
-          >
-            <field.Control />
-          </form.Field>
-
-          <form.Field
-            @description={{i18n
-              "admin.config.welcome_banner.form.subheader_anonymous.description"
-            }}
-            @disabled={{this.isLoadingLocale}}
-            @format="large"
-            @name="subheaderAnonymousMembers"
-            @title={{i18n
-              "admin.config.welcome_banner.form.subheader_anonymous.label"
-            }}
-            @type="textarea"
-            as |field|
-          >
-            <field.Control />
-          </form.Field>
-
-          <form.Field
-            @description={{i18n
-              "admin.config.welcome_banner.form.search_placeholder.description"
-            }}
-            @disabled={{this.isLoadingLocale}}
-            @format="large"
-            @name="searchPlaceholder"
-            @title={{i18n
-              "admin.config.welcome_banner.form.search_placeholder.label"
-            }}
-            @type="input"
-            @validation="required"
-            as |field|
-          >
-            <field.Control
-              placeholder={{i18n
-                "admin.config.welcome_banner.form.search_placeholder.placeholder"
+              @disabled={{this.isLoadingLocale}}
+              @format="large"
+              @name="headerAnonymousMembers"
+              @title={{i18n
+                "admin.config.welcome_banner.form.header_anonymous.label"
               }}
-            />
-          </form.Field>
-        </form.Section>
+              @type="input"
+              @validation="required"
+              as |field|
+            >
+              <field.Control
+                placeholder={{i18n
+                  "admin.config.welcome_banner.form.header_anonymous.placeholder"
+                  site_name="%{site_name}"
+                }}
+              />
+            </form.Field>
+
+            <form.Field
+              @description={{i18n
+                "admin.config.welcome_banner.form.subheader_logged_in.description"
+              }}
+              @disabled={{this.isLoadingLocale}}
+              @format="large"
+              @name="subheaderLoggedInMembers"
+              @showOptional={{false}}
+              @title={{i18n
+                "admin.config.welcome_banner.form.subheader_logged_in.label"
+              }}
+              @type="textarea"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+
+            <form.Field
+              @description={{i18n
+                "admin.config.welcome_banner.form.subheader_anonymous.description"
+              }}
+              @disabled={{this.isLoadingLocale}}
+              @format="large"
+              @name="subheaderAnonymousMembers"
+              @showOptional={{false}}
+              @title={{i18n
+                "admin.config.welcome_banner.form.subheader_anonymous.label"
+              }}
+              @type="textarea"
+              as |field|
+            >
+              <field.Control />
+            </form.Field>
+
+            <form.Field
+              @description={{i18n
+                "admin.config.welcome_banner.form.search_placeholder.description"
+              }}
+              @disabled={{this.isLoadingLocale}}
+              @format="large"
+              @name="searchPlaceholder"
+              @title={{i18n
+                "admin.config.welcome_banner.form.search_placeholder.label"
+              }}
+              @type="input"
+              @validation="required"
+              as |field|
+            >
+              <field.Control
+                placeholder={{i18n
+                  "admin.config.welcome_banner.form.search_placeholder.placeholder"
+                }}
+              />
+            </form.Field>
+          </:content>
+        </AdminConfigAreaCard>
         <form.Submit />
       </Form>
     </DConditionalLoadingSpinner>
