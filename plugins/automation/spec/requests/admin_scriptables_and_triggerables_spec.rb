@@ -7,7 +7,7 @@ describe "Automation editor catalogue" do
   before { SiteSetting.discourse_automation_enabled = true }
 
   describe "GET /admin/plugins/automation/scriptables" do
-    # parity: automation.editor.scriptables
+    # parity: plugin-automation.editor.scriptables
     it "lists every script with its translated name, sorted by name" do
       sign_in(admin)
 
@@ -24,7 +24,7 @@ describe "Automation editor catalogue" do
   end
 
   describe "GET /admin/plugins/automation/triggerables" do
-    # parity: automation.editor.triggerables
+    # parity: plugin-automation.editor.triggerables
     it "lists every trigger, or only those the automation's script supports" do
       sign_in(admin)
 
@@ -45,7 +45,7 @@ describe "Automation editor catalogue" do
     end
   end
 
-  # parity: automation.editor.access
+  # parity: plugin-automation.editor.access
   it "returns 404 for a moderator" do
     sign_in(moderator)
 

@@ -158,7 +158,7 @@ RSpec.describe DiscourseAi::Admin::AiMcpServersController do
   describe "PUT #update" do
     fab!(:ai_mcp_server)
 
-    # parity: ai.mcp-servers.edit
+    # parity: plugin-ai.mcp-servers.edit
     it "updates the server and logs the change" do
       put "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}.json",
           params: {
@@ -174,7 +174,7 @@ RSpec.describe DiscourseAi::Admin::AiMcpServersController do
       expect(UserHistory.where(custom_type: "update_ai_mcp_server").count).to eq(1)
     end
 
-    # parity: ai.mcp-servers.edit.invalid
+    # parity: plugin-ai.mcp-servers.edit.invalid
     it "returns the validation errors and keeps the server unchanged" do
       put "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}.json",
           params: {
@@ -192,7 +192,7 @@ RSpec.describe DiscourseAi::Admin::AiMcpServersController do
   describe "DELETE #destroy" do
     fab!(:ai_mcp_server)
 
-    # parity: ai.mcp-servers.delete
+    # parity: plugin-ai.mcp-servers.delete
     it "deletes the server and logs it" do
       delete "/admin/plugins/discourse-ai/ai-mcp-servers/#{ai_mcp_server.id}.json"
 
@@ -201,7 +201,7 @@ RSpec.describe DiscourseAi::Admin::AiMcpServersController do
       expect(UserHistory.where(custom_type: "delete_ai_mcp_server").count).to eq(1)
     end
 
-    # parity: ai.mcp-servers.access
+    # parity: plugin-ai.mcp-servers.access
     it "returns 404 for a moderator" do
       sign_in(Fabricate(:moderator))
 

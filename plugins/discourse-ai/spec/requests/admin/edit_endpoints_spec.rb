@@ -9,7 +9,7 @@ RSpec.describe "AI admin edit endpoints" do
 
   before { enable_current_plugin }
 
-  # parity: ai.llms.edit.json
+  # parity: plugin-ai.llms.edit.json
   it "loads an LLM for its edit page" do
     sign_in(admin)
 
@@ -19,7 +19,7 @@ RSpec.describe "AI admin edit endpoints" do
     expect(response.parsed_body["ai_llm"]["id"]).to eq(llm_model.id)
   end
 
-  # parity: ai.embeddings.edit.json
+  # parity: plugin-ai.embeddings.edit.json
   it "loads an embedding definition for its edit page" do
     sign_in(admin)
 
@@ -29,7 +29,7 @@ RSpec.describe "AI admin edit endpoints" do
     expect(response.parsed_body.to_s).to include(embedding_definition.display_name)
   end
 
-  # parity: ai.mcp-servers.edit.json
+  # parity: plugin-ai.mcp-servers.edit.json
   it "loads an MCP server for its edit page, also under ai-tools" do
     DiscourseAi::Mcp::ToolRegistry.stubs(:tool_definitions_for).returns([])
     sign_in(admin)
@@ -42,7 +42,7 @@ RSpec.describe "AI admin edit endpoints" do
     expect(response.status).to eq(200)
   end
 
-  # parity: ai.edit.missing
+  # parity: plugin-ai.edit.missing
   it "returns 404 for an unknown record" do
     sign_in(admin)
 
@@ -52,7 +52,7 @@ RSpec.describe "AI admin edit endpoints" do
     expect(response.status).to eq(404)
   end
 
-  # parity: ai.edit.access
+  # parity: plugin-ai.edit.access
   it "returns 404 for a moderator" do
     sign_in(moderator)
 

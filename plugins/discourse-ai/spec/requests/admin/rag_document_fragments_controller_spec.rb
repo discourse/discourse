@@ -21,7 +21,7 @@ RSpec.describe DiscourseAi::Admin::RagDocumentFragmentsController do
       expect(response.status).to eq(200)
     end
 
-    # parity: ai.rag.status.invalid-target
+    # parity: plugin-ai.rag.status.invalid-target
     it "returns 400 for a status check on an unknown target type" do
       get "/admin/plugins/discourse-ai/rag-document-fragments/files/status.json?target_type=User&target_id=1"
 
@@ -46,7 +46,7 @@ RSpec.describe DiscourseAi::Admin::RagDocumentFragmentsController do
       expect(upload.original_filename).to end_with("spec.txt")
     end
 
-    # parity: ai.rag.upload.embeddings-off
+    # parity: plugin-ai.rag.upload.embeddings-off
     it "refuses uploads while embeddings are disabled" do
       SiteSetting.ai_embeddings_enabled = false
 

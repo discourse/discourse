@@ -477,7 +477,7 @@ RSpec.describe DiscourseAi::Admin::AiSpamController do
       SiteSetting.ai_spam_detection_user_id = scanner_user.id
     end
 
-    # parity: ai.spam.fix-errors.scanner-not-admin
+    # parity: plugin-ai.spam.fix-errors.scanner-not-admin
     it "resolves spam scanner not admin error" do
       post "/admin/plugins/discourse-ai/ai-spam/fix-errors.json",
            params: {
@@ -488,7 +488,7 @@ RSpec.describe DiscourseAi::Admin::AiSpamController do
       expect(scanner_user.reload.admin).to eq(true)
     end
 
-    # parity: ai.spam.fix-errors.update-failed
+    # parity: plugin-ai.spam.fix-errors.update-failed
     it "returns 422 when the scanner user can't be updated" do
       DiscourseAi::AiModeration::SpamScanner.stubs(:fix_spam_scanner_not_admin).raises(
         ActiveRecord::RecordInvalid,
@@ -505,7 +505,7 @@ RSpec.describe DiscourseAi::Admin::AiSpamController do
       )
     end
 
-    # parity: ai.spam.fix-errors.unknown
+    # parity: plugin-ai.spam.fix-errors.unknown
     it "returns 400 for an unknown error type" do
       post "/admin/plugins/discourse-ai/ai-spam/fix-errors.json", params: { error: "nope" }
 

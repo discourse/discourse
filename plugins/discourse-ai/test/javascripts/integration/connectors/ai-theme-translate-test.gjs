@@ -8,7 +8,7 @@ import AiThemeTranslate from "discourse/plugins/discourse-ai/discourse/connector
 module("Integration | Connector | AiThemeTranslate", function (hooks) {
   setupRenderingTest(hooks);
 
-  // parity: ai.theme-translate.gating
+  // parity: plugin-ai.theme-translate.gating
   test("is offered only while AI and AI translation are both enabled", function (assert) {
     const shouldRender = () =>
       AiThemeTranslate.shouldRender({}, { siteSettings: this.siteSettings });
@@ -25,7 +25,7 @@ module("Integration | Connector | AiThemeTranslate", function (hooks) {
     assert.false(shouldRender(), "AI off");
   });
 
-  // parity: ai.theme-translate.opens-modal
+  // parity: plugin-ai.theme-translate.opens-modal
   test("opens the translation modal for the theme and locale", async function (assert) {
     const show = sinon.stub(this.owner.lookup("service:modal"), "show");
     this.outletArgs = { theme: { id: 7 }, locale: "fr" };
