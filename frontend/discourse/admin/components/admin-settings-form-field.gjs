@@ -30,10 +30,10 @@ const labelFormatFor = (setting) => COMPACT[setting.type]?.labelFormat;
 const editsElsewhere = (setting) =>
   Boolean(setting.json_schema || setting.schema || setting.objects_schema);
 
-// As in the settings list: the theme manages themeable settings, and a
-// setting can't change while a job applies it to existing records.
-export const isDisabled = (setting) =>
-  Boolean(setting.themeable || setting.disabled || setting.jobRunning);
+// Locked as in the settings list. A form has no Save per setting to hide
+// while a job applies the setting to existing records, so the field waits
+// for it. A setting whose dependencies hide it isn't rendered at all.
+export const isDisabled = (setting) => setting.locked || setting.jobRunning;
 
 export function fieldName(setting) {
   return setting.setting.replace(/[.-]/g, "_");

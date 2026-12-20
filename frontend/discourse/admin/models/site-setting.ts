@@ -313,6 +313,14 @@ export default class SiteSetting extends EmberObject {
     return Boolean(this.jobStatus) && this.jobStatus !== "completed";
   }
 
+  /**
+   * Whether the setting can't be edited here: the theme manages themeable
+   * settings, and the server locks some (`disabled`).
+   */
+  get locked(): boolean {
+    return Boolean(this.themeable || this.disabled);
+  }
+
   get settingSubtype(): "textarea" | "password" | undefined {
     if (this.list_type) {
       return;
