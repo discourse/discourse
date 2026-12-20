@@ -696,6 +696,26 @@ RSpec.describe Admin::UsersController do
           end.not_to change(User, :count)
           expect(response.status).to eq(400)
         end
+
+        # parity: users.bots.create.not-found.key-target
+        it "returns 404 and rolls back the bot when the key target cannot be found" do
+          ApiKey.stubs(:with_authorized_target!).raises(Discourse::NotFound)
+
+          expect do
+            post "/admin/users/bots.json", params: { bot: bot_params, key: key_params }, as: :json
+          end.to not_change(User, :count).and not_change(ApiKey, :count)
+          expect(response.status).to eq(404)
+        end
+
+        # parity: users.bots.create.not-found
+        it "returns 404 without a key when the bot user cannot be built" do
+          User.stubs(:create).returns(nil)
+
+          expect do
+            post "/admin/users/bots.json", params: { bot: bot_params, key: key_params }, as: :json
+          end.not_to change(ApiKey, :count)
+          expect(response.status).to eq(404)
+        end
       end
     end
 

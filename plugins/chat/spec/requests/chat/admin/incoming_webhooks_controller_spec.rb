@@ -106,6 +106,18 @@ RSpec.describe Chat::Admin::IncomingWebhooksController do
       expect(response.status).to eq(404)
     end
 
+    # parity: plugin-chat.incoming-webhooks.create.invalid
+    it "returns model errors for an overlong name" do
+      sign_in(admin)
+
+      expect do
+        post "/admin/plugins/chat/hooks.json", params: attrs.merge(name: "a" * 101)
+      end.not_to change { Chat::IncomingWebhook.count }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"].first).to include("Name")
+    end
+
     # parity: plugin-chat.incoming-webhooks.create.json
     it "creates a new incoming_chat_webhook record" do
       sign_in(admin)
@@ -150,6 +162,18 @@ RSpec.describe Chat::Admin::IncomingWebhooksController do
       invalid_attrs[:chat_channel_id] = nil
       put "/admin/plugins/chat/hooks/#{existing.id}.json", params: invalid_attrs
       expect(response.status).to eq(400)
+    end
+
+    # parity: plugin-chat.incoming-webhooks.update.too-long
+    it "returns model errors for an overlong description and keeps the record" do
+      sign_in(admin)
+
+      put "/admin/plugins/chat/hooks/#{existing.id}.json",
+          params: attrs.merge(description: "a" * 501)
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"].first).to include("Description")
+      expect(existing.reload.name).not_to eq(attrs[:name])
     end
 
     # parity: plugin-chat.incoming-webhooks.update.json

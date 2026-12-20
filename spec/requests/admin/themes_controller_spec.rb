@@ -287,6 +287,50 @@ RSpec.describe Admin::ThemesController do
         expect(response.parsed_body["errors"]).to contain_exactly(I18n.t("themes.import_error.git"))
       end
 
+      # parity: themes.import.ssh-key-gone
+      it "refuses a private import whose generated SSH key has expired" do
+        expect do
+          post "/admin/themes/import.json",
+               params: {
+                 remote: "git@github.com:discourse/private-theme.git",
+                 public_key: "expired",
+               }
+        end.not_to change { Theme.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("themes.import_error.ssh_key_gone"),
+        )
+      end
+
+      # parity: themes.import.git-auth
+      it "refuses a private placeholder without an SSH key" do
+        expect do
+          post "/admin/themes/import.json",
+               params: {
+                 remote: "git@github.com:discourse/private-theme.git",
+                 placeholder: true,
+               }
+        end.not_to change { Theme.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to contain_exactly(
+          I18n.t("themes.import_error.git_authentication"),
+        )
+      end
+
+      # parity: themes.import.forbidden
+      it "refuses archive imports when a theme allowlist is configured" do
+        global_setting :allowed_theme_repos,
+                       "https://github.com/discourse/discourse-brand-header.git"
+
+        expect do
+          post "/admin/themes/import.json", params: { theme: theme_archive }
+        end.not_to change { Theme.count }
+
+        expect(response.status).to eq(403)
+      end
+
       it "can force install theme" do
         post "/admin/themes/import.json",
              params: {
