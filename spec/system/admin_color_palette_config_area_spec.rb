@@ -145,7 +145,10 @@ describe "Admin Color Palette Config Area Page" do
 
     config_area.duplicate_button.click
 
-    expect(page).to have_current_path("/admin/config/colors/#{max_id + 1}")
+    expect(page).to have_no_current_path("/admin/config/colors/#{color_scheme.id}")
+    copy_id = ColorScheme.maximum(:id)
+    expect(copy_id).to be > max_id
+    expect(page).to have_current_path("/admin/config/colors/#{copy_id}")
     expect(config_area).to have_no_unsaved_changes_indicator
     expect(config_area.name_heading.text).to eq(
       I18n.t("admin_js.admin.config_areas.color_palettes.copy_of", name: color_scheme.name),
