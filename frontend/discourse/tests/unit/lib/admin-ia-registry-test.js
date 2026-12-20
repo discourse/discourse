@@ -140,26 +140,14 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
   });
 
-  test("a plugin feature can follow an item and name its toggle", function (assert) {
+  // Where plugins' features go is AdminFeatureData's (admin_feature_data_spec.rb).
+  test("a plugin feature names its toggle", function (assert) {
     addAdminFeature({
       ...polls("community"),
-      after: "composer",
       item: { ...polls().item, toggleSetting: "poll_enabled" },
     });
 
-    const community = visibleAdminIaSections({ admin: true }).find(
-      (s) => s.id === "community"
-    );
-    const ids = community.items.map((i) => i.id);
-    assert.strictEqual(ids[ids.indexOf("composer") + 1], "polls");
     assert.strictEqual(toggleSettingFor("polls"), "poll_enabled");
-  });
-
-  test("a plugin feature can lead its section", function (assert) {
-    addAdminFeature({ ...polls("community"), before: "composer" });
-
-    const ids = findAdminIaSection("community").items.map((i) => i.id);
-    assert.deepEqual(ids.slice(0, 2), ["polls", "composer"]);
   });
 
   test("a plugin tab joins an existing item", function (assert) {

@@ -3,7 +3,6 @@
 // section's: its page shows that section's features, and each `card` section
 // (Moderation, Spaces…) as one card that opens its own page of cards.
 
-import { placeAfter } from "discourse/lib/admin-ia-plugin-features";
 import {
   adminIaHiddenItems,
   adminIaNavGroups,
@@ -32,6 +31,27 @@ function sectionCard(section) {
       .filter((item) => !item.shortcut)
       .map(({ id, name }) => ({ id, name })),
   };
+}
+
+// Places `{ after, entry }`s into `list` after the entry with id `after`,
+// following chains (b after a, a after a feature) whatever the order they
+// come in; the rest go at the end.
+function placeAfter(list, entries) {
+  let pending = entries;
+  while (pending.length) {
+    const ready = pending.filter(({ after }) =>
+      list.some((x) => x.id === after)
+    );
+    if (!ready.length) {
+      break;
+    }
+    ready.forEach(({ after, entry }) =>
+      list.splice(list.findIndex((x) => x.id === after) + 1, 0, entry)
+    );
+    pending = pending.filter((e) => !ready.includes(e));
+  }
+  pending.forEach(({ entry }) => list.push(entry));
+  return list;
 }
 
 // The cards on `group`'s page, from `sections` as the viewer sees them.

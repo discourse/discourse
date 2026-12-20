@@ -1,14 +1,14 @@
 import { tracked } from "@glimmer/tracking";
 import {
-  placeAfter,
   resetAdminFeatures,
   settingLevels,
 } from "discourse/lib/admin-ia-plugin-features";
 import PreloadStore from "discourse/lib/preload-store";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
-// Places what a plugin's config/admin_features.yml declares in the admin
-// navigation the server sends (`adminIa`), as AdminFeatureData does: a
+// Adds what a plugin's config/admin_features.yml declares to the admin
+// navigation the server sends (`adminIa`), right after `after` or before
+// `before` (AdminFeatureData places them; its spec covers the rules): a
 // feature (`{ section, after, before, item, tabs }`)…
 export function addAdminFeature({ section, after, before, item, tabs = [] }) {
   const data = PreloadStore.get("adminIa");
@@ -24,19 +24,7 @@ export function addAdminFeature({ section, after, before, item, tabs = [] }) {
     },
     tabs: placedTabs,
   };
-  const own = data.features
-    .filter((f) => f.section === section)
-    .map((f) => ({ id: f.item.id, feature: f }));
-  const placed = placeAfter(own, [
-    { after, before, entry: { id: item.id, feature } },
-  ]).map((entry) => entry.feature);
-  store({
-    ...data,
-    features: [
-      ...data.features.filter((f) => f.section !== section),
-      ...placed,
-    ],
-  });
+  store({ ...data, features: inserted(data.features, feature, after, before) });
 }
 
 // …or a tab on an existing feature (`{ section, item, after, before, tab }`).
@@ -52,14 +40,19 @@ export function addAdminFeatureTab({ item: itemId, after, before, tab }) {
             item: placedTab.moderator
               ? { ...feature.item, moderator: true }
               : feature.item,
-            tabs: placeAfter(
-              [...(feature.tabs ?? [])],
-              [{ after, before, entry: placedTab }]
-            ),
+            tabs: inserted(feature.tabs ?? [], placedTab, after, before),
           }
         : feature
     ),
   });
+}
+
+const entryId = (entry) => entry.item?.id ?? entry.id;
+
+function inserted(list, entry, after, before) {
+  const index = list.findIndex((x) => entryId(x) === (before ?? after));
+  const at = index === -1 ? list.length : index + (before ? 0 : 1);
+  return list.toSpliced(at, 0, entry);
 }
 
 // A plugin tab shows settings when its plugin places some on it or it lists

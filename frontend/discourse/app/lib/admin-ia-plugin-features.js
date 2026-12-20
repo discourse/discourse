@@ -101,38 +101,6 @@ export function allToggleSettings() {
   ];
 }
 
-// Places `{ after, entry }`s into `list` after the entry with id `after` (or
-// `{ before, entry }`s before the entry with id `before`), following chains
-// (b after a, a after core) whatever the order they come in; the rest go at
-// the end.
-export function placeAfter(list, entries) {
-  let pending = entries;
-  while (pending.length) {
-    const ready = pending.filter(({ after, before }) => {
-      const anchor = after ?? before;
-      return !anchor || list.some((x) => x.id === anchor);
-    });
-    if (!ready.length) {
-      break;
-    }
-    ready.forEach(({ after, before, entry }) => {
-      if (before) {
-        list.splice(
-          list.findIndex((x) => x.id === before),
-          0,
-          entry
-        );
-        return;
-      }
-      const index = list.findIndex((x) => x.id === after);
-      index === -1 ? list.push(entry) : list.splice(index + 1, 0, entry);
-    });
-    pending = pending.filter((e) => !ready.includes(e));
-  }
-  pending.forEach(({ entry }) => list.push(entry));
-  return list;
-}
-
 // The sidebar's sections, with their features (core items that only plugins
 // give tabs to only when some do), and the routes and plugins they cover,
 // for highlighting.
