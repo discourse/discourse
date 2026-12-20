@@ -47,6 +47,27 @@ const REDIRECTS = [
   "adminUsersList.show",
   "adminWatchedWords.index",
   "adminWebHooks",
+  "adminAnalytics",
+  "adminConfig.content.categoriesAndTags",
+  "adminConfig.content.postsAndTopics",
+  "adminConfig.content.sharing",
+  "adminConfig.content.statsAndThresholds",
+  "adminConfig.developer",
+  "adminConfig.experimental",
+  "adminConfig.files",
+  "adminConfig.gifs",
+  "adminConfig.groupPermissions",
+  "adminConfig.legal",
+  "adminConfig.localization",
+  "adminConfig.logo",
+  "adminConfig.navigation",
+  "adminConfig.notifications",
+  "adminConfig.onebox",
+  "adminConfig.rate-limits",
+  "adminConfig.search",
+  "adminConfig.security",
+  "adminConfig.spam",
+  "adminConfig.trustLevels",
 ];
 
 // Settings pages that open the tab covering them in the registry.
@@ -113,6 +134,14 @@ const COVERED_PAGES = [
   "adminSearchLogs.index",
 ];
 
+// Redirects with their own tests below (their URLs carry an id).
+const TESTED_BELOW = [
+  "adminWatchedWords.action",
+  "adminConfig.login.plugin-tab",
+  "adminPlugins.show.settings",
+  "adminConfig.categoryManagement.type",
+];
+
 // A route's info with its parents', as the router builds it.
 function routeInfo(name, params = {}) {
   const parent = name.includes(".") && name.slice(0, name.lastIndexOf("."));
@@ -173,6 +202,27 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       const target = open(this.owner, redirecting, { params: params[name] });
       assert.true(tabExists(tabOf(target ?? "")), name);
     }
+  });
+
+  test("every route that redirects to a tab is listed above", function (assert) {
+    // There's no public API listing the router's routes.
+    // eslint-disable-next-line ember/no-private-routing-service
+    const router = this.owner.lookup("router:main");
+    // eslint-disable-next-line ember/no-private-routing-service
+    const names = Object.keys(router._routerMicrolib.recognizer.names);
+    const listed = new Set([
+      ...REDIRECTS,
+      ...COVERED_SETTINGS.map(settingsRoute),
+      ...COVERED_PAGES,
+      ...TESTED_BELOW,
+    ]);
+    const unlisted = names.filter(
+      (name) =>
+        this.owner.lookup(`route:${name}`) instanceof FeatureTabRedirectRoute &&
+        !listed.has(name)
+    );
+
+    assert.deepEqual(unlisted, []);
   });
 
   test("their parent routes don't redirect", function (assert) {
