@@ -100,6 +100,7 @@ RSpec.describe "Old admin URLs" do
           "/admin/dashboard?end_date=2026-03-31&range=custom&start_date=2026-03-01" =>
             "/admin/features/analytics/dashboard/highlights?end_date=2026-03-31&range=custom&start_date=2026-03-01",
           "/admin/plugins" => "/admin/features/advanced/plugins/settings",
+          "/admin/backups/logs" => "/admin/features/advanced/backups/logs",
           "/admin/customize/form-templates" => "/admin/features/community/composer/form-templates",
           "/admin/config/user-fields" => "/admin/features/members/user-fields/user-fields",
           "/admin/config/permalinks" => "/admin/features/site/tracking-and-seo/permalinks",

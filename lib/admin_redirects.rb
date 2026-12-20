@@ -114,6 +114,7 @@ module AdminRedirects
   # the registry's `overview` tabs; a spec checks they match.
   PAGE_TABS = {
     "api-keys/api-keys" => [],
+    "backups/logs" => [],
     "backups/overview" => [],
     "badges/badges" => [],
     "branding/color-palettes" => [],
