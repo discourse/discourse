@@ -13,7 +13,6 @@ acceptance("Admin - Plugins", function (needs) {
         name: "horizontal-test-plugin",
         humanized_name: "Horizontal test plugin",
         has_settings: true,
-        use_horizontal_settings_form: true,
       })
     );
 
@@ -23,7 +22,6 @@ acceptance("Admin - Plugins", function (needs) {
         name: "some-test-plugin",
         humanized_name: "Some test plugin",
         has_settings: true,
-        use_horizontal_settings_form: false,
       })
     );
 

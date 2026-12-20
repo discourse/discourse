@@ -84,6 +84,19 @@ TEXT
 
   # NOTE: sample_plugin_site_settings.yml is always loaded in tests in site_setting.rb
 
+  describe "#use_horizontal_settings_form" do
+    it "is deprecated" do
+      allow(Discourse).to receive(:deprecate)
+
+      plugin_instance.use_horizontal_settings_form(true)
+
+      expect(Discourse).to have_received(:deprecate).with(
+        a_string_including("use_horizontal_settings_form"),
+        since: "2026.12.0",
+      )
+    end
+  end
+
   describe "#admin_features" do
     it "reads config/admin_features.yml" do
       plugin = Plugin::Instance.new(nil, "#{Rails.root.join("plugins/poll/plugin.rb")}")

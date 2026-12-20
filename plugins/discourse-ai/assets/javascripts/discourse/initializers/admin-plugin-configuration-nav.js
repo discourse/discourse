@@ -12,7 +12,6 @@ export default {
     }
 
     withPluginApi((api) => {
-      api.setAdminPluginIcon(PLUGIN_ID, "discourse-sparkles");
       api.addAdminPluginConfigurationNav(PLUGIN_ID, [
         {
           label: "discourse_ai.features.short_title",

@@ -155,14 +155,12 @@ class Plugin::Instance
       end
   end
 
-  # NOTE (martin): This is only temporary for us to roll out this settings
-  # form one plugin at a time, we can remove it soonish
-  def use_horizontal_settings_form(enabled)
-    @use_horizontal_settings_form = enabled
-  end
-
-  def use_horizontal_settings_form?
-    @use_horizontal_settings_form == true
+  # Deprecated: plugin settings always use horizontal rows now.
+  def use_horizontal_settings_form(_enabled)
+    Discourse.deprecate(
+      "use_horizontal_settings_form is deprecated and does nothing: plugin settings always use horizontal rows. Remove the call.",
+      since: "2026.12.0",
+    )
   end
 
   def any_settings?

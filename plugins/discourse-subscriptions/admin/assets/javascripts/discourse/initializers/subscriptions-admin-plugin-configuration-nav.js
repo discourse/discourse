@@ -13,7 +13,6 @@ export default {
     }
 
     withPluginApi((api) => {
-      api.setAdminPluginIcon(PLUGIN_ID, "far-credit-card");
       api.addAdminPluginConfigurationNav(PLUGIN_ID, [
         {
           label: "discourse_subscriptions.admin.products.title",

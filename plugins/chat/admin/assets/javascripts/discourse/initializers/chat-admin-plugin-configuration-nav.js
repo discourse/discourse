@@ -13,7 +13,6 @@ export default {
     }
 
     withPluginApi((api) => {
-      api.setAdminPluginIcon(PLUGIN_ID, "d-chat");
       api.addAdminPluginConfigurationNav(PLUGIN_ID, [
         {
           label: "chat.incoming_webhooks.title",

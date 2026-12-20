@@ -12,8 +12,6 @@ export default {
     }
 
     withPluginApi((api) => {
-      api.setAdminPluginIcon(PLUGIN_ID, "calendar-days");
-
       api.addAdminPluginConfigurationNav(PLUGIN_ID, [
         {
           label: "discourse_events.holidays.header_title",

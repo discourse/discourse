@@ -3449,33 +3449,22 @@ class _PluginApi {
   }
 
   /**
-   * Sets the icon for a plugin in the admin sidebar.
+   * Deprecated: nothing shows a plugin's icon any more. A plugin's features
+   * take theirs from `icon:` in its config/admin_features.yml.
    *
-   * @param {string} pluginId - The plugin identifier (must match the plugin name)
-   * @param {string} icon - The icon name (FontAwesome icon without 'd-icon-' prefix)
-   *
-   * Example:
-   *
-   * ```javascript
-   * api.setAdminPluginIcon("discourse-calendar", "calendar-days");
-   * ```
+   * @deprecated
+   * @param {string} pluginId - The plugin identifier
+   * @param {string} icon - The icon name
    */
+  // eslint-disable-next-line no-unused-vars
   setAdminPluginIcon(pluginId, icon) {
-    if (!pluginId) {
-      // eslint-disable-next-line no-console
-      console.warn(consolePrefix(), "A pluginId must be provided!");
-      return;
-    }
-
-    if (!icon) {
-      // eslint-disable-next-line no-console
-      console.warn(consolePrefix(), "An icon must be provided!");
-      return;
-    }
-
-    this.registerValueTransformer("admin-plugin-icon", ({ value, context }) => {
-      return context.pluginId === pluginId ? icon : value;
-    });
+    deprecated(
+      "`api.setAdminPluginIcon` is deprecated and does nothing: set `icon:` on the plugin's features in its config/admin_features.yml instead.",
+      {
+        id: "discourse.admin-plugin-icon",
+        since: "2026.12",
+      }
+    );
   }
 
   /**
