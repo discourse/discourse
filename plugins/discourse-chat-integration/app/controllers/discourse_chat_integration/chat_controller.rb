@@ -26,6 +26,7 @@ class DiscourseChatIntegration::ChatController < ApplicationController
                 []
               end
             ),
+          site_settings: provider_site_settings(provider_klass),
         }
       end
 
@@ -205,6 +206,21 @@ class DiscourseChatIntegration::ChatController < ApplicationController
   end
 
   private
+
+  # The provider's on/off switch first, then its other visible settings.
+  def provider_site_settings(provider_klass)
+    enabled = provider_klass::PROVIDER_ENABLED_SETTING.to_s
+    prefix = "chat_integration_#{provider_klass::PROVIDER_NAME}_"
+    hidden = SiteSetting.hidden_settings.map(&:to_s)
+    others =
+      SiteSetting
+        .defaults
+        .all
+        .keys
+        .map(&:to_s)
+        .select { |name| name.start_with?(prefix) && name != enabled && hidden.exclude?(name) }
+    [enabled, *others]
+  end
 
   def permitted_provider_site_settings(provider_name)
     keys = SETUP_PROVIDER_SITE_SETTING_KEYS[provider_name]

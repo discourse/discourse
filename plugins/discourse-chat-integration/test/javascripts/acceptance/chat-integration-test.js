@@ -33,6 +33,18 @@ acceptance("Chat Integration", function (needs) {
               name: "dummy",
               id: "dummy",
               channel_parameters: [{ key: "somekey", regex: "^\\S+$" }],
+              site_settings: ["dummy_provider_enabled"],
+            },
+            {
+              name: "slack",
+              id: "slack",
+              channel_parameters: [],
+              site_settings: [
+                "chat_integration_slack_enabled",
+                "chat_integration_slack_access_token",
+                "chat_integration_slack_outbound_webhook_url",
+                "chat_integration_slack_username",
+              ],
             },
           ],
         });
@@ -97,6 +109,52 @@ acceptance("Chat Integration", function (needs) {
     server.get("/groups/search.json", () => {
       return jsonResponse([]);
     });
+
+    server.get("/admin/config/site_settings.json", ({ queryParams }) => {
+      const names = [
+        queryParams["filter_names[]"] ?? queryParams.filter_names,
+      ].flat();
+      return jsonResponse({
+        site_settings: names.map((setting) => ({
+          setting,
+          humanized_name: setting,
+          type: setting.endsWith("_enabled") ? "bool" : "string",
+          value: "",
+        })),
+      });
+    });
+  });
+
+  test("a provider's settings are on its page", async function (assert) {
+    await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
+
+    assert.dom("#view-provider-settings").doesNotExist();
+    assert
+      .dom(".chat-integration-provider-settings [data-group='setup']")
+      .doesNotExist();
+    assert
+      .dom(".chat-integration-provider-settings [data-group='settings']")
+      .includesText("Settings");
+    assert
+      .dom("[data-name='dummy_provider_enabled']")
+      .exists("the provider's switch is a setting on its page");
+  });
+
+  test("Slack's setup form leads its settings", async function (assert) {
+    await visit("/admin/plugins/discourse-chat-integration/providers/slack");
+
+    const setup = ".chat-integration-provider-settings [data-group='setup']";
+    const rest = ".chat-integration-provider-settings [data-group='settings']";
+    assert.dom(setup).includesText("Connection");
+    assert
+      .dom(`${setup} [data-name='chat_integration_slack_access_token']`)
+      .exists();
+    assert
+      .dom(`${rest} [data-name='chat_integration_slack_access_token']`)
+      .doesNotExist();
+    assert
+      .dom(`${rest} [data-name='chat_integration_slack_username']`)
+      .exists();
   });
 
   test("Rules load successfully", async function (assert) {

@@ -57,6 +57,25 @@ RSpec.describe "Chat Controller", type: :request do
           "name" => "dummy",
           "id" => "dummy",
           "channel_parameters" => [],
+          "site_settings" => ["dummy_provider_enabled"],
+        )
+      end
+
+      it "lists an enabled provider's settings, its switch first and hidden ones left out" do
+        SiteSetting.chat_integration_telegram_access_token = "token"
+        SiteSetting.chat_integration_telegram_enabled = true
+
+        get "/admin/plugins/discourse-chat-integration/providers.json"
+
+        telegram = response.parsed_body["enabled_providers"].find { |h| h["name"] == "telegram" }
+        expect(telegram["site_settings"]).to eq(
+          %w[
+            chat_integration_telegram_enabled
+            chat_integration_telegram_access_token
+            chat_integration_telegram_api_base_url
+            chat_integration_telegram_excerpt_length
+            chat_integration_telegram_enable_slash_commands
+          ],
         )
       end
 

@@ -515,6 +515,7 @@ const ADMIN_IA_FORMS = {
     group("statuses", ["enable_assign_status", "assign_statuses"])
   ),
   "blog/settings": simpleForm(),
+  "chat-integrations/settings": simpleForm(),
   "chat/settings": simpleForm(
     group("who_can_chat", [
       "enable_public_channels",
