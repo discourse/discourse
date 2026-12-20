@@ -242,6 +242,8 @@
   - search-advanced-options outlets
 - [#47699](https://github.com/discourse/discourse/pull/47699) ☑️
   - ui-kit/d-date-input
+- [#48166](https://github.com/discourse/discourse/pull/48166)
+  - admin/value-list
 
 ## Plugins, themes and tools outside core
 
@@ -291,6 +293,10 @@
   - discourse-topic
 - [discourse/discourse-ea-theme#104](https://github.com/discourse/discourse-ea-theme/pull/104) ☑️
   - discourse-topic
+- [discourse/discourse-group-membership-ip-block#58](https://github.com/discourse/discourse-group-membership-ip-block/pull/58)
+  - admin/value-list
+- [discourse/discourse-circles#160](https://github.com/discourse/discourse-circles/pull/160)
+  - admin/value-list
 
 ## Third-party repos
 
