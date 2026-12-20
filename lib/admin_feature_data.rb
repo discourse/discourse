@@ -1,16 +1,17 @@
 # frozen_string_literal: true
 
-# Spike: what the new admin navigation needs from the server beyond the admin
-# bundle: the features and tabs plugins declare in config/admin_features.yml
-# (camelCased, each naming its plugin; redirects as declared, see
-# AdminRedirects), the features whose Overview moderators see, and each tab's
-# settings by level. Staff load it on their
-# first admin page (GET /admin/features/registry.json) instead of every page
-# preloading it.
+# Spike: what the new admin navigation needs from the server: core's map
+# (config/admin_features.yml, see AdminFeatures), the features and tabs
+# plugins declare in theirs (camelCased, each naming its plugin; redirects as
+# declared, see AdminRedirects), the features whose Overview moderators see,
+# and each tab's settings by level. An admin page's first load carries it
+# (AdminNavigationPreload); otherwise staff load it on their first admin page
+# (GET /admin/features/registry.json).
 module AdminFeatureData
   def self.as_json
     plugins = Discourse.plugins_sorted_by_name(enabled_only: false)
     {
+      "adminIa" => AdminFeatures.core_json,
       "adminFeatures" =>
         {
           features: plugins.flat_map { declared(_1, :features, :item) },

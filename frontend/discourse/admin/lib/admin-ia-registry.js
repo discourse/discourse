@@ -1,6 +1,5 @@
-// Spike: the admin IA registry, including the features plugins declare in
-// config/admin_features.yml.
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+// Spike: the admin IA registry: core's map and the features plugins declare,
+// both from config/admin_features.yml files the server sends.
 import { tabRouteLoaded } from "discourse/admin/lib/admin-ia-routes";
 import {
   adminIaGroupCards,
@@ -21,13 +20,16 @@ import {
   pluginFeatureTabs,
   settingLevels,
 } from "discourse/lib/admin-ia-plugin-features";
-import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/lib/admin-ia-sections";
+import {
+  adminIaCoreSections,
+  adminIaHiddenItems,
+} from "discourse/lib/admin-ia-sections";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import PreloadStore from "discourse/lib/preload-store";
 import { i18n } from "discourse-i18n";
 
 const sectionName = (id) =>
-  localizeAdminIaSection(ADMIN_IA_SECTIONS.find((s) => s.id === id)).name;
+  localizeAdminIaSection(adminIaCoreSections().find((s) => s.id === id)).name;
 
 const destination = (tab) =>
   !tab.hasSettings &&
@@ -72,7 +74,7 @@ function withModeratorShortcuts(sections) {
     canonicalSection: section.id,
     // Hidden features (Dashboard is pinned, Home covers Updates) aren't on
     // their section's page, so the card doesn't send you looking there.
-    canonicalSectionName: ADMIN_IA_HIDDEN_ITEMS.includes(item.id)
+    canonicalSectionName: adminIaHiddenItems().includes(item.id)
       ? undefined
       : section.name,
   }));
@@ -159,7 +161,7 @@ function withAdvancedTab(item) {
 }
 
 export function adminIaSections() {
-  const sections = ADMIN_IA_SECTIONS.map((section) => {
+  const sections = adminIaCoreSections().map((section) => {
     const items = placeAfter(
       section.items.map((item) => withoutSamePageTabs(withPluginTabs(item))),
       // A plugin's feature can hold another plugin's tab too (Rewind in
@@ -233,7 +235,7 @@ export function findAdminIaPage(id, user = { admin: true }) {
   const items = adminIaGroupCards(group, sections);
   if (items.length) {
     const own = localizeAdminIaSection(
-      ADMIN_IA_SECTIONS.find((s) => s.id === id)
+      adminIaCoreSections().find((s) => s.id === id)
     );
     return { ...own, items };
   }

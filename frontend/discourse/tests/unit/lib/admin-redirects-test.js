@@ -1,12 +1,12 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import {
   adminRedirectEntries,
   adminRedirectTarget,
   resetAdminRedirects,
 } from "discourse/admin/lib/admin-redirects";
 import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
+import { adminIaCoreSections } from "discourse/lib/admin-ia-sections";
 import PreloadStore from "discourse/lib/preload-store";
 
 // Redirect routes whose page stays for the URLs the map doesn't list (a
@@ -213,7 +213,7 @@ function isPage(router, path) {
     const name = router.recognize(path)?.name;
     return Boolean(name) && name !== "unknown";
   }
-  const section = ADMIN_IA_SECTIONS.find((s) => s.id === sectionId);
+  const section = adminIaCoreSections().find((s) => s.id === sectionId);
   const item = itemId ? section?.items.find((i) => i.id === itemId) : section;
   const tab =
     tabId && !tabId.startsWith(":")
@@ -306,7 +306,7 @@ module("Unit | Lib | admin-redirects", function (hooks) {
   test("a detail page opens under its feature tab's URL", function (assert) {
     this.owner.setupRouter();
     const router = this.owner.lookup("service:router");
-    const tabUrls = ADMIN_IA_SECTIONS.flatMap((section) =>
+    const tabUrls = adminIaCoreSections().flatMap((section) =>
       section.items.flatMap((item) =>
         (item.tabs ?? []).flatMap((tab) =>
           (tab.details ?? []).map((route) => ({

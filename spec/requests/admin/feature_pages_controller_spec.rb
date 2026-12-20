@@ -56,6 +56,7 @@ RSpec.describe Admin::FeaturePagesController do
       expect(
         response.parsed_body.dig("adminTabSettings", "about-your-site/community", "common"),
       ).to include("title")
+      expect(response.parsed_body["adminIa"]).to eq(AdminFeatures.core_json.as_json)
     end
 
     it "is for moderators too, not for other users" do
@@ -68,15 +69,18 @@ RSpec.describe Admin::FeaturePagesController do
       expect(response.status).to eq(404)
     end
 
-    it "isn't preloaded on every page" do
-      preloader =
-        ApplicationLayoutPreloader.new(
-          guardian: admin.guardian,
-          theme_id: nil,
-          theme_target: :desktop,
-          login_method: nil,
-        )
-      expect(preloader.preloaded_data.keys).not_to include("adminFeatures", "adminTabSettings")
+    it "comes with an admin page's first load, not with other pages" do
+      preloaded = ->(path) do
+        get path
+        JSON.parse(Nokogiri.HTML5(response.body).at_css("#data-preloaded").text)
+      end
+
+      expect(preloaded.call("/admin/features").keys).to include(
+        "adminIa",
+        "adminFeatures",
+        "adminTabSettings",
+      )
+      expect(preloaded.call("/latest").keys).not_to include("adminIa", "adminFeatures")
     end
   end
 

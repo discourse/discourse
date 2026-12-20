@@ -24,16 +24,13 @@ RSpec.describe "site setting integrity checks" do
   end
 
   it "places settings only on tabs of the new admin navigation" do
-    registry = File.read(Rails.root.join("frontend/discourse/admin/lib/admin-ia.js"))
-    item = nil
+    # An Advanced tab lists the advanced settings of its feature's other tabs.
     core_settings_tabs =
-      registry
-        .lines
-        .each_cons(2)
-        .filter_map do |line, following|
-          item = $1 if line =~ /^ {8}id: "(.+)"/
-          "#{item}/#{$1}" if line =~ /^ {12}id: "(.+)"/ && following.include?("hasSettings: true")
-        end
+      AdminFeatures.core[:features].flat_map do |feature|
+        feature[:tabs]
+          .select { _1[:has_settings] && !_1[:advanced] }
+          .map { "#{feature[:item][:id]}/#{_1[:id]}" }
+      end
 
     plugin_tabs =
       Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|

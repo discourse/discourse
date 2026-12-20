@@ -1,11 +1,11 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import {
   localizeAdminIaItem,
   localizeAdminIaSection,
 } from "discourse/lib/admin-ia-i18n";
+import { adminIaCoreSections } from "discourse/lib/admin-ia-sections";
 import {
   addAdminFeature,
   translationShortcut,
@@ -48,7 +48,7 @@ module("Unit | Lib | admin IA i18n", function (hooks) {
 
   test("every section, item and tab has a name string", function (assert) {
     const missing = [];
-    for (const section of ADMIN_IA_SECTIONS) {
+    for (const section of adminIaCoreSections()) {
       if (localizeAdminIaSection({ id: section.id }).name === section.id) {
         missing.push(section.id);
       }

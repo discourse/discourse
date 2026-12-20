@@ -1,45 +1,41 @@
 // Spike: features plugins add to the admin IA in config/admin_features.yml.
 // Lives in the app bundle so the sidebar can place them.
-import { tracked } from "@glimmer/tracking";
 import { localizeAdminIaSection } from "discourse/lib/admin-ia-i18n";
-import { ADMIN_IA_NAV_SECTIONS } from "discourse/lib/admin-ia-sections";
+import {
+  adminIaData,
+  adminIaNavCoreSections,
+  resetAdminIaCore,
+} from "discourse/lib/admin-ia-sections";
 import { ajax } from "discourse/lib/ajax";
 import PreloadStore from "discourse/lib/preload-store";
 
 let preloaded;
 let loading;
 
-// Bumped when the staff feature data arrives, so what reads it (the sidebar)
-// recomputes.
-class FeatureData {
-  @tracked version = 0;
-}
-const featureData = new FeatureData();
+const KEYS = ["adminIa", "adminFeatures", "adminTabSettings"];
 
 /**
- * Loads what plugins declare for the admin navigation and each tab's
- * settings (GET /admin/features/registry.json) once, on the first admin page
- * rather than preloaded on every page. Data already in the PreloadStore
- * (tests) is kept.
+ * Loads the admin navigation (core's map and what plugins declare) and each
+ * tab's settings (GET /admin/features/registry.json) once, unless an admin
+ * page's first load carried them. Data already in the PreloadStore (tests)
+ * is kept.
  *
  * @returns {Promise<void>}
  */
 export function loadAdminFeatureData() {
-  if (
-    PreloadStore.get("adminFeatures") &&
-    PreloadStore.get("adminTabSettings")
-  ) {
+  if (KEYS.every((key) => PreloadStore.get(key))) {
     return Promise.resolve();
   }
   loading ??= ajax("/admin/features/registry.json")
     .then((data) => {
-      for (const key of ["adminFeatures", "adminTabSettings"]) {
+      for (const key of KEYS) {
         if (!PreloadStore.get(key)) {
           PreloadStore.store(key, data[key]);
         }
       }
       preloaded = undefined;
-      featureData.version++;
+      resetAdminIaCore();
+      adminIaData.version++;
     })
     .finally(() => (loading = undefined));
   return loading;
@@ -94,7 +90,7 @@ const featureTab = ({ section, item, after, before, tab }) => ({
 function registered() {
   // Read so callers recompute once the staff feature data arrives.
   // eslint-disable-next-line no-unused-expressions
-  featureData.version;
+  adminIaData.version;
   if (!preloaded) {
     const data = PreloadStore.get("adminFeatures");
     preloaded = {
@@ -109,6 +105,7 @@ function registered() {
 export function resetAdminFeatures() {
   preloaded = undefined;
   loading = undefined;
+  resetAdminIaCore();
 }
 
 // Whether moderators see the feature's Overview: the server decides it with
@@ -211,7 +208,7 @@ function navItems(section, pluginTabs) {
 // The sidebar's sections, with their items, and the routes and plugins that
 // added features cover, for highlighting.
 export function adminIaNavSections() {
-  return ADMIN_IA_NAV_SECTIONS.map((navSection) => {
+  return adminIaNavCoreSections().map((navSection) => {
     const section = localizeAdminIaSection(navSection);
     const pluginTabs = registered().tabs.filter(
       (t) => t.section === section.id

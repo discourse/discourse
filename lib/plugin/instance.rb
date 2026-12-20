@@ -791,11 +791,7 @@ class Plugin::Instance
   # `admin_js.admin.new_navigation.registry.items.<item_id>.{name,description}`
   # and `…registry.tabs.<item_id>.<tab_id>.name` (`-` becomes `_`).
   def admin_features
-    @admin_features ||=
-      begin
-        file = File.join(directory, "config", "admin_features.yml")
-        File.exist?(file) ? YAML.safe_load_file(file, symbolize_names: true) : {}
-      end
+    @admin_features ||= AdminFeatures.load(File.join(directory, "config", "admin_features.yml"))
   end
 
   # Spike: what the Overview tab of one of this plugin's features shows (see

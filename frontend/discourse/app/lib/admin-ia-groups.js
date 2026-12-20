@@ -5,17 +5,17 @@
 
 import { placeAfter } from "discourse/lib/admin-ia-plugin-features";
 import {
-  ADMIN_IA_HIDDEN_ITEMS,
-  ADMIN_IA_NAV_GROUPS,
+  adminIaHiddenItems,
+  adminIaNavGroups,
 } from "discourse/lib/admin-ia-sections";
 
 export function adminIaGroups() {
-  return ADMIN_IA_NAV_GROUPS;
+  return adminIaNavGroups();
 }
 
 // The group a section's pages belong to.
 export function adminIaGroupOf(sectionId) {
-  return ADMIN_IA_NAV_GROUPS.find((group) =>
+  return adminIaNavGroups().find((group) =>
     group.entries.some((entry) => entry.section === sectionId)
   );
 }
@@ -52,7 +52,7 @@ export function adminIaGroupCards(group, sections) {
     }
     cards.push(
       ...section.items
-        .filter((item) => !ADMIN_IA_HIDDEN_ITEMS.includes(item.id))
+        .filter((item) => !adminIaHiddenItems().includes(item.id))
         .map((item) => ({ id: item.id, entry: item }))
     );
   }

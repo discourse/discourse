@@ -1,8 +1,8 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { adminIaCoreSections } from "discourse/lib/admin-ia-sections";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import {
   addAdminFeature,
@@ -300,7 +300,7 @@ module("Integration | Component | AdminHome", function (hooks) {
 
   test("Support links to the Support feature once it has tabs", async function (assert) {
     addAdminFeatureTab({
-      section: ADMIN_IA_SECTIONS.find((s) =>
+      section: adminIaCoreSections().find((s) =>
         s.items.some((i) => i.id === "support")
       ).id,
       item: "support",

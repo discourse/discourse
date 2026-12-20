@@ -6,7 +6,7 @@ import {
   moderatorShortcuts,
 } from "discourse/lib/admin-ia-moderation";
 import { adminIaNavSections } from "discourse/lib/admin-ia-plugin-features";
-import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/lib/admin-ia-sections";
+import { adminIaHiddenItems } from "discourse/lib/admin-ia-sections";
 import { withoutPrefix } from "discourse/lib/get-url";
 import { extractDroppedWebLink } from "discourse/lib/sidebar/link-drop";
 import { i18n } from "discourse-i18n";
@@ -113,7 +113,7 @@ export function moderatorFeatureLinks(router) {
   const moderation = sections.find((s) => s.id === MODERATION_SECTION);
   const pinned = new Set([
     ...MODERATOR_PINNED.map((link) => link.item),
-    ...ADMIN_IA_HIDDEN_ITEMS,
+    ...adminIaHiddenItems(),
   ]);
 
   return [
@@ -150,7 +150,7 @@ function featuresSection(router) {
         icon: section.icon,
         currentWhen: () =>
           ids.includes(activeSectionId(router.currentRoute)) &&
-          !ADMIN_IA_HIDDEN_ITEMS.includes(activeItemId(router.currentRoute)),
+          !adminIaHiddenItems().includes(activeItemId(router.currentRoute)),
       };
     })
     .filter(Boolean);
@@ -166,7 +166,7 @@ const hasCards = (sections, id) =>
   sections
     .find((s) => s.id === id)
     ?.items.some(
-      (item) => !item.shortcut && !ADMIN_IA_HIDDEN_ITEMS.includes(item.id)
+      (item) => !item.shortcut && !adminIaHiddenItems().includes(item.id)
     );
 
 const itemRoutes = (item) =>
