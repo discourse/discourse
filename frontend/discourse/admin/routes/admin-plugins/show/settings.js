@@ -1,7 +1,9 @@
-import DiscourseRoute from "discourse/routes/discourse";
+import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 import { i18n } from "discourse-i18n";
 
-export default class AdminPluginsShowSettingsRoute extends DiscourseRoute {
+// A plugin whose settings page has no tab of its own (Automation, AI) lists
+// the page in the redirect map; the others show their feature's tab here.
+export default class AdminPluginsShowSettingsRoute extends FeatureTabRedirectRoute {
   queryParams = {
     filter: { replace: true },
   };

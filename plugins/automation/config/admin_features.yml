@@ -25,3 +25,6 @@ redirects:
   to: /admin/features/community/automation/automations
 - from: /admin/features/community/automation/settings
   to: /admin/features/community/automation/automations
+- from: /admin/plugins/automation/settings
+  to: /admin/features/community/automation/automations
+  note: Automation has no settings besides its switch, which its header shows.

@@ -248,6 +248,32 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     resetAdminRedirects();
   });
 
+  test("a plugin's settings page without a tab of its own opens where the map says", function (assert) {
+    PreloadStore.store("adminFeatures", {
+      redirects: [
+        {
+          from: "/admin/plugins/automation/settings",
+          to: "/admin/features/community/automation/automations",
+        },
+      ],
+    });
+    resetAdminRedirects();
+    const route = this.owner.lookup("route:adminPlugins.show.settings");
+    const replaceWith = sinon.stub(route.router, "replaceWith");
+
+    route.beforeModel({
+      intent: { url: "/admin/plugins/automation/settings" },
+    });
+    route.beforeModel({ intent: { url: "/admin/plugins/chat/settings" } });
+
+    assert.deepEqual(replaceWith.args, [
+      ["/admin/features/community/automation/automations"],
+    ]);
+    replaceWith.restore();
+    PreloadStore.remove("adminFeatures");
+    resetAdminRedirects();
+  });
+
   test("all categories open the Categories tab; a category type filters it", function (assert) {
     const name = "adminConfig.categoryManagement.type";
 
