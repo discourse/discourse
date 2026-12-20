@@ -64,19 +64,32 @@ module PageObjects
       end
 
       def has_group?(name)
-        page.has_css?(".admin-reports-group__title", text: name)
+        page.has_css?(".admin-reports-list__group", text: name)
       end
 
       def has_no_group?(name)
-        page.has_no_css?(".admin-reports-group__title", text: name)
+        page.has_no_css?(".admin-reports-list__group", text: name)
       end
 
       def has_report?(title)
-        page.has_css?(".admin-section-landing-item__title", text: title)
+        page.has_css?(".admin-reports-list__name", text: title)
       end
 
       def has_no_report?(title)
-        page.has_no_css?(".admin-section-landing-item__title", text: title)
+        page.has_no_css?(".admin-reports-list__name", text: title)
+      end
+
+      def row(type)
+        find(".admin-reports-list__row[data-report-type='#{type}']")
+      end
+
+      def click_dashboard_toggle(type = nil)
+        (type ? row(type) : page).find(".admin-report-dashboard-toggle").click
+        self
+      end
+
+      def has_dashboard_toggle?(label, type = nil)
+        (type ? row(type) : page).has_css?(".admin-report-dashboard-toggle", text: label)
       end
 
       REPORTS_TAB = "/admin/features/analytics/reports/reports"

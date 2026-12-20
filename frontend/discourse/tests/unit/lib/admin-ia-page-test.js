@@ -40,8 +40,8 @@ module("Unit | Lib | admin IA page", function (hooks) {
       "today's pages, by the tab that covers them"
     );
     assert.strictEqual(
-      (await pageForRoute(route("adminReports")))?.title,
-      "Reports › Reports",
+      (await pageForRoute(route("admin.backups.logs")))?.title,
+      "Backups › Logs",
       "a tab's own page"
     );
     assert.strictEqual(

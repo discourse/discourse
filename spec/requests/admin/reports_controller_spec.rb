@@ -15,10 +15,28 @@ RSpec.describe Admin::ReportsController do
           *Report::ADMIN_ONLY_REPORTS,
         )
       end
+
+      it "says which reports are on the dashboard" do
+        AdminDashboardReport.create!(source: "core_report", identifier: "signups")
+
+        get "/admin/reports.json"
+
+        reports = response.parsed_body["reports"].index_by { |r| r["type"] }
+        expect(reports["signups"]).to include(
+          "dashboard_mounted" => true,
+          "dashboard_mountable" => true,
+        )
+        expect(reports["posts"]["dashboard_mounted"]).to eq(false)
+      end
     end
 
     context "when logged in as a moderator" do
       before { sign_in(moderator) }
+
+      it "leaves out the dashboard state" do
+        get "/admin/reports.json"
+        expect(response.parsed_body["reports"].first).not_to have_key("dashboard_mounted")
+      end
 
       it "excludes admin-only reports" do
         get "/admin/reports.json"

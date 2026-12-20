@@ -337,7 +337,11 @@ redirects:
 - from: /admin/reports
   to: /admin/features/analytics/reports/reports
 - from: /admin/reports/dashboard-settings
-  to: /admin/features/analytics/reports/settings
+  to: /admin/all-settings?filter=site_traffic_explorer_event_limit
+  note: Reports' only setting is on All settings.
+- from: /admin/features/analytics/reports/settings
+  to: /admin/all-settings?filter=site_traffic_explorer_event_limit
+  note: Reports' only setting is on All settings.
 - from: /admin/reports/:type
   to: /admin/features/analytics/reports/reports/:type
 - from: /admin/users

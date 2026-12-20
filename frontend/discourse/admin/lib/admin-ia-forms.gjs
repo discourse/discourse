@@ -434,7 +434,6 @@ const ADMIN_IA_FORMS = {
     ])
   ),
   "presence/settings": simpleForm(),
-  "reports/settings": simpleForm(),
   "rss-polling/settings": simpleForm(
     group("polling", [
       "rss_polling_frequency",

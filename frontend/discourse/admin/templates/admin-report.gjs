@@ -21,6 +21,7 @@ export default <template>
             @filters={{@controller.model}}
             @onRefresh={{routeAction "onParamsChange"}}
             @reportOptions={{@controller.reportOptions}}
+            @showDashboardToggle={{@controller.currentUser.admin}}
             @showDescriptionInTooltip={{false}}
             @showFilteringUI={{true}}
             @showRelatedItems={{@controller.currentUser.admin}}

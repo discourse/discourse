@@ -771,13 +771,10 @@ export const ADMIN_IA_SECTIONS = [
         tabs: [
           {
             id: "reports",
+            hasSettings: true,
             route: "adminReports",
             details: ["adminReport"],
             moderator: true,
-          },
-          {
-            id: "settings",
-            hasSettings: true,
           },
         ],
         moderator: true,

@@ -592,7 +592,11 @@ export default [
   { from: "/admin/reports", to: "/admin/features/analytics/reports/reports" },
   {
     from: "/admin/reports/dashboard-settings",
-    to: "/admin/features/analytics/reports/settings",
+    to: "/admin/all-settings?filter=site_traffic_explorer_event_limit",
+  },
+  {
+    from: "/admin/features/analytics/reports/settings",
+    to: "/admin/all-settings?filter=site_traffic_explorer_event_limit",
   },
   {
     from: "/admin/reports/:type",
