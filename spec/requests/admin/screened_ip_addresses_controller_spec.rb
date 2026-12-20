@@ -84,6 +84,22 @@ RSpec.describe Admin::ScreenedIpAddressesController do
         expect(response.status).to eq(400)
       end
 
+      # parity: logs.screened-ips.create.invalid
+      it "returns the validation errors for an invalid ip address" do
+        expect do
+          post "/admin/logs/screened_ip_addresses.json",
+               params: {
+                 ip_address: "not-an-ip",
+                 action_name: "block",
+               }
+        end.not_to change(ScreenedIpAddress, :count)
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to eq(
+          ["Ip address is invalid", "Ip address can't be blank"],
+        )
+      end
+
       it "allows creating an allow_admin screened ip address" do
         post "/admin/logs/screened_ip_addresses.json",
              params: {
