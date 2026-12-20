@@ -107,5 +107,35 @@ RSpec.describe DiscourseSubscriptions::Admin::CouponsController do
         expect(response.parsed_body["coupon"]["percent_off"]).to eq(20)
       end
     end
+
+    describe "#update" do
+      # parity: plugin-subscriptions.coupons.toggle.json
+      it "sets whether the promo code is active" do
+        ::Stripe::PromotionCode
+          .expects(:update)
+          .with("promo_123", { active: "false" }, DiscourseSubscriptions::Stripe.request_opts)
+          .returns({ id: "promo_123", active: false })
+
+        put "/s/admin/coupons.json", params: { id: "promo_123", active: false }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body).to include("id" => "promo_123", "active" => false)
+      end
+    end
+
+    describe "#destroy" do
+      # parity: plugin-subscriptions.coupons.delete.json
+      it "deletes the coupon" do
+        ::Stripe::Coupon
+          .expects(:delete)
+          .with("coup_123", {}, DiscourseSubscriptions::Stripe.request_opts)
+          .returns({ id: "coup_123", deleted: true })
+
+        delete "/s/admin/coupons.json", params: { coupon_id: "coup_123" }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body).to include("id" => "coup_123", "deleted" => true)
+      end
+    end
   end
 end
