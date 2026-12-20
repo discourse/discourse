@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
+import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import DAsyncContent from "discourse/ui-kit/d-async-content";
-import DPageSubheader from "discourse/ui-kit/d-page-subheader";
-import { i18n } from "discourse-i18n";
+import DButton from "discourse/ui-kit/d-button";
 import DfpCategorySettingsPanel from "discourse/plugins/discourse-adplugin/admin/components/dfp-category-settings-panel";
 import {
   loadDfpCategorySettings,
@@ -16,30 +16,30 @@ export default class DfpCategorySettings extends Component {
   }
 
   <template>
-    <section class="discourse-adplugin__dfp-category-targeting">
-      <DPageSubheader
-        @descriptionLabel={{i18n
-          "admin.adplugin.dfp_settings.category_targeting_description"
-        }}
-        @titleLabel={{i18n
-          "admin.adplugin.dfp_settings.category_targeting_title"
-        }}
-      >
-        <:actions as |actions|>
-          <actions.Primary
-            @icon="plus"
-            @label="admin.adplugin.dfp_settings.add"
-            @route="adminPlugins.show.dfpSettings.new"
-            @routeModels={{PLUGIN_ID}}
-          />
-        </:actions>
-      </DPageSubheader>
-
-      <DAsyncContent @asyncData={{loadDfpCategorySettings}}>
-        <:content as |settings|>
-          <DfpCategorySettingsPanel @settings={{settings}} />
-        </:content>
-      </DAsyncContent>
-    </section>
+    <DAsyncContent @asyncData={{loadDfpCategorySettings}}>
+      <:content as |settings|>
+        <AdminConfigAreaCard
+          class="discourse-adplugin__dfp-category-targeting"
+          @description="admin.adplugin.dfp_settings.category_targeting_description"
+          @heading="admin.adplugin.dfp_settings.category_targeting_title"
+        >
+          <:headerAction>
+            {{! An empty list's call to action adds the first entry }}
+            {{#if settings.length}}
+              <DButton
+                class="btn-default btn-small discourse-adplugin__dfp-category-add"
+                @icon="plus"
+                @label="admin.adplugin.dfp_settings.add"
+                @route="adminPlugins.show.dfpSettings.new"
+                @routeModels={{PLUGIN_ID}}
+              />
+            {{/if}}
+          </:headerAction>
+          <:content>
+            <DfpCategorySettingsPanel @settings={{settings}} />
+          </:content>
+        </AdminConfigAreaCard>
+      </:content>
+    </DAsyncContent>
   </template>
 }

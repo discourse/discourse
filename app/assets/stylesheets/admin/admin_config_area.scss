@@ -47,6 +47,11 @@
 
   &__content {
     margin-top: 0.5rem;
+
+    // The card's padding ends it; a table's trailing page space would add to it.
+    > .d-table:last-child {
+      margin-bottom: 0;
+    }
   }
 
   // Cards that group the fields of one form: full width, FormKit's spacing.

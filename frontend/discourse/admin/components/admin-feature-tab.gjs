@@ -117,7 +117,13 @@ export default class AdminFeatureTab extends Component {
           <AdminSettingsForm
             @groups={{this.form.groups}}
             @names={{this.formNames}}
-          />
+          >
+            {{! A plugin's cards that build on the tab's settings follow them }}
+            <PluginOutlet
+              @name="admin-feature-tab-after-settings"
+              @outletArgs={{lazyHash item=@item tab=@tab}}
+            />
+          </AdminSettingsForm>
         {{else}}
           <AdminAreaSettings
             @hideFilter={{true}}
@@ -130,12 +136,6 @@ export default class AdminFeatureTab extends Component {
           </AdminAreaSettings>
         {{/if}}
       {{/if}}
-
-      {{! A plugin's page that builds on the tab's settings follows them }}
-      <PluginOutlet
-        @name="admin-feature-tab-after-settings"
-        @outletArgs={{lazyHash item=@item tab=@tab}}
-      />
 
       {{#if this.legacyCount}}
         <p class="admin-feature-tab__legacy">

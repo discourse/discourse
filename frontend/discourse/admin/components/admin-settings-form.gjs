@@ -70,6 +70,9 @@ function toWire(setting, value) {
  *   settings: string[], component?: Component, required?: string[] }[]}
  *   [groups] - cards by translation key; settings not in a group go in a last
  *   card without a title. `required` settings aren't saved while empty.
+ *
+ * The block renders after the cards, in their column: more cards that aren't
+ * settings (they aren't saved with them).
  */
 export default class AdminSettingsForm extends Component {
   @service adminSiteSettingStore;
@@ -253,6 +256,7 @@ export default class AdminSettingsForm extends Component {
             </:content>
           </AdminConfigAreaCard>
         {{/each}}
+        {{yield}}
       </Form>
     </DConditionalLoadingSpinner>
     <AdminSiteSettingsChangesBanner />

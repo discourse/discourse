@@ -599,8 +599,9 @@ const ADMIN_IA_FORMS = {
     ],
     "adsense_nth_post_code"
   ),
-  // The plugin renders today's DFP category page after the settings
-  // (admin-feature-tab-after-settings); its new/edit pages stay today's.
+  // The plugin renders today's DFP category page as a card after the settings
+  // (admin-feature-tab-after-settings), so the tab embeds it: today's URL
+  // opens the tab, which has no Manage button. Its new/edit pages stay today's.
   "ads/dfp-gam": {
     ...adNetwork(
       ["dfp_publisher_id", "dfp_publisher_id_mobile", "dfp_exclude_groups"],
