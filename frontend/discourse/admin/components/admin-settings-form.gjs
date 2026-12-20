@@ -3,6 +3,7 @@ import { cached, tracked } from "@glimmer/tracking";
 import { untrack } from "@glimmer/validator";
 import { action } from "@ember/object";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
+import { LinkTo } from "@ember/routing";
 import { scheduleOnce } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
@@ -11,6 +12,8 @@ import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-ca
 import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-site-settings-changes-banner";
 import SettingValidationMessage from "discourse/admin/components/setting-validation-message";
 import SiteSettingRow from "discourse/admin/components/site-setting";
+import SiteSettingNotices from "discourse/admin/components/site-settings/notices";
+import SiteSettingJobStatus from "discourse/admin/components/site-settings/setting-job-status";
 import SiteSetting, {
   isSettingValueTrue,
 } from "discourse/admin/models/site-setting";
@@ -42,6 +45,11 @@ const labelFormatFor = (setting) => COMPACT[setting.type]?.labelFormat;
 // settings list's row and its Edit button.
 const editsElsewhere = (setting) =>
   Boolean(setting.json_schema || setting.schema || setting.objects_schema);
+
+// As in the settings list: the theme manages themeable settings, and a
+// setting can't change while a job applies it to existing records.
+const isDisabled = (setting) =>
+  Boolean(setting.themeable || setting.disabled || setting.jobRunning);
 
 function fieldName(setting) {
   return setting.setting.replace(/[.-]/g, "_");
@@ -110,33 +118,11 @@ export default class AdminSettingsForm extends Component {
     setting.depends_behavior !== "hidden" ||
     this.adminSiteSettingStore.dependenciesSatisfied(setting);
 
-  // As in the settings list: a theme owns a themeable setting, and the server
-  // marks the ones that can't change here.
-  isDisabled = (setting) => Boolean(setting.themeable || setting.disabled);
-
-  dependencyNotice = (setting) => {
-    if (
-      !setting.depends_on?.length ||
-      setting.depends_behavior === "hidden" ||
-      this.adminSiteSettingStore.dependenciesSatisfied(setting)
-    ) {
-      return;
-    }
-    const values = Object.keys(setting.depends_on_values ?? {}).length > 0;
-    return i18n(
-      values
-        ? "admin.site_settings.depends_on_values_notice"
-        : "admin.site_settings.depends_on_notice",
-      {
-        count: setting.depends_on.length,
-        dependencyLinks: setting.depends_on
-          .map(
-            (name, index) => setting.depends_on_humanized_names?.[index] ?? name
-          )
-          .join(", "),
-      }
-    );
-  };
+  // A setting that won't apply says which settings it depends on.
+  showsDependsOn = (setting) =>
+    setting.depends_on?.length > 0 &&
+    setting.depends_behavior !== "hidden" &&
+    !this.adminSiteSettingStore.dependenciesSatisfied(setting);
 
   constructor() {
     super(...arguments);
@@ -219,7 +205,7 @@ export default class AdminSettingsForm extends Component {
   @action
   onSet(name, value) {
     const setting = this.byField.get(name);
-    if (!setting) {
+    if (!setting || isDisabled(setting)) {
       return;
     }
     const wireValue = toWire(setting, value);
@@ -290,25 +276,35 @@ export default class AdminSettingsForm extends Component {
                   {{else if (this.isShown setting)}}
                     <SettingDefinitionField
                       @definition={{setting.definition}}
-                      @disabled={{this.isDisabled setting}}
+                      @disabled={{isDisabled setting}}
                       @form={{form}}
                       @format={{formatFor setting}}
                       @labelFormat={{labelFormatFor setting}}
                       @name={{fieldName setting}}
                       @showOptional={{false}}
                     >
-                      {{#let (this.dependencyNotice setting) as |notice|}}
-                        {{#if notice}}
-                          <p class="admin-settings-form__depends-on">
-                            {{dIcon "link"}}
-                            {{notice}}
-                          </p>
-                        {{/if}}
-                      {{/let}}
+                      <SiteSettingNotices
+                        @setting={{setting}}
+                        @showDependsOn={{this.showsDependsOn setting}}
+                      />
+                      <SiteSettingJobStatus @setting={{setting}} />
                       {{#if setting.validationMessage}}
                         <SettingValidationMessage
                           @message={{setting.validationMessage}}
                         />
+                      {{/if}}
+                      {{#if setting.has_history}}
+                        <LinkTo
+                          class="admin-settings-form__history staff-action-log-link"
+                          @query={{hash
+                            filters=setting.staffLogFilter
+                            force_refresh=true
+                          }}
+                          @route="adminLogs.staffActionLogs"
+                        >
+                          {{dIcon "clock-rotate-left"}}
+                          {{i18n "admin.settings.history"}}
+                        </LinkTo>
                       {{/if}}
                     </SettingDefinitionField>
                   {{/if}}

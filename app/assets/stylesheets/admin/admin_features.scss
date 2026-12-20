@@ -684,12 +684,16 @@
 // Same readable width as today's config pages (e.g. About).
 .admin-settings-form {
   max-width: var(--admin-content-max-width);
-}
 
-.admin-settings-form__depends-on {
-  margin: var(--space-1) 0 0;
-  color: var(--primary-medium);
-  font-size: var(--font-down-1);
+  .setting-override-warning p {
+    margin: var(--space-1) 0 0;
+  }
+
+  &__history {
+    align-self: flex-start;
+    color: var(--primary-medium);
+    font-size: var(--font-down-1);
+  }
 }
 
 .admin-feature-watched-words {

@@ -1,6 +1,6 @@
 /* eslint-disable ember/no-side-effects */
 import Component from "@glimmer/component";
-import { cached, tracked } from "@glimmer/tracking";
+import { cached } from "@glimmer/tracking";
 import { isDestroying } from "@ember/destroyable";
 import { action } from "@ember/object";
 import { dependentKeyCompat } from "@ember/object/compat";
@@ -14,7 +14,8 @@ import { isEmpty } from "@ember/utils";
 import "discourse/admin/lib/setting-field-types";
 import SettingValidationMessage from "discourse/admin/components/setting-validation-message";
 import Description from "discourse/admin/components/site-settings/description";
-import JobStatus from "discourse/admin/components/site-settings/job-status";
+import SiteSettingNotices from "discourse/admin/components/site-settings/notices";
+import SiteSettingJobStatus from "discourse/admin/components/site-settings/setting-job-status";
 import { settingAnchorId } from "discourse/admin/lib/setting-anchor";
 import SiteSetting, {
   isSettingValueTrue,
@@ -26,13 +27,11 @@ import PluginOutlet from "discourse/components/plugin-outlet";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
 import lazyHash from "discourse/helpers/lazy-hash";
 import { uniqueItemsFromArray } from "discourse/lib/array-tools";
-import { bind } from "discourse/lib/decorators";
 import { deepEqual } from "discourse/lib/object";
 import { resolveSettingFieldType } from "discourse/lib/setting-field-registry";
 import { sanitize } from "discourse/lib/text";
 import { splitString } from "discourse/lib/utilities";
 import DButton from "discourse/ui-kit/d-button";
-import dBasePath from "discourse/ui-kit/helpers/d-base-path";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
@@ -74,15 +73,7 @@ export default class SiteSettingComponent extends Component {
   @service router;
   @service adminSiteSettingStore;
   @service siteSettingChangeTracker;
-  @service messageBus;
-  @service site;
-  @service siteSettings;
 
-  /** @type {"enqueued" | "completed" | null} */
-  @tracked status = null;
-
-  /** @type {string | null | undefined} */
-  @tracked progress = null;
   trackChanges = true;
   linkableSetting = false;
 
@@ -92,37 +83,6 @@ export default class SiteSettingComponent extends Component {
   formKitData = {
     [this.fieldName]: this.fromWire(this.buffered.get("value")),
   };
-
-  constructor() {
-    super(...arguments);
-
-    if (this.canSubscribeToSettingsJobs) {
-      this.messageBus.subscribe(
-        `/site_setting/${this.setting.setting}/process`,
-        this.onMessage
-      );
-    }
-  }
-
-  willDestroy() {
-    super.willDestroy(...arguments);
-
-    if (this.canSubscribeToSettingsJobs) {
-      this.messageBus.unsubscribe(
-        `/site_setting/${this.setting.setting}/process`,
-        this.onMessage
-      );
-    }
-  }
-
-  get canSubscribeToSettingsJobs() {
-    const settingName = this.setting?.setting;
-
-    return (
-      settingName?.includes("default_categories") ||
-      settingName?.includes("default_tags")
-    );
-  }
 
   get settingAnchorId() {
     return settingAnchorId(this.setting.setting);
@@ -136,10 +96,6 @@ export default class SiteSettingComponent extends Component {
     return i18n("admin.customize.theme.setting_link_label", {
       name: this.settingName,
     });
-  }
-
-  get defaultTheme() {
-    return this.site.user_themes.find((theme) => theme.default);
   }
 
   @dependentKeyCompat
@@ -169,95 +125,9 @@ export default class SiteSettingComponent extends Component {
     return this.displayDescription ? null : this.setting.description;
   }
 
-  get showThemeSiteSettingWarning() {
-    return this.setting.themeable;
-  }
-
-  get showUpcomingChangeDefaultWarning() {
-    return this.setting.upcoming_change_default_override_metadata;
-  }
-
   get showDependsOnNotice() {
     // Inline dependents only appear under their parent once it is satisfied.
     return !this.args.inline && this.setting.depends_on?.length > 0;
-  }
-
-  get dependsOnNoticeText() {
-    const path = dBasePath();
-    const upcomingChanges = this.siteSettings.currentUserUpcomingChanges ?? {};
-    const links = this.setting.depends_on
-      .map((name, index) => {
-        const label = sanitize(
-          this.setting.depends_on_humanized_names?.[index] ||
-            name.replaceAll("_", " ")
-        );
-        const encodedName = encodeURIComponent(name);
-        const destination = Object.hasOwn(upcomingChanges, name)
-          ? `/admin/config/upcoming-changes?changeNamesFilter=${encodedName}`
-          : `/admin/site_settings/category/all_results?filter=${encodedName}`;
-        return `<a href="${path}${destination}">${label}</a>`;
-      })
-      .join(", ");
-    const translationKey =
-      Object.keys(this.setting.depends_on_values ?? {}).length > 0
-        ? "admin.site_settings.depends_on_values_notice"
-        : "admin.site_settings.depends_on_notice";
-
-    return trustHTML(
-      i18n(translationKey, {
-        count: this.setting.depends_on.length,
-        dependencyLinks: links,
-      })
-    );
-  }
-
-  get themeSiteSettingWarningText() {
-    return trustHTML(
-      i18n("admin.theme_site_settings.site_setting_warning", {
-        basePath: dBasePath,
-        defaultThemeName: sanitize(this.defaultTheme.name),
-        defaultThemeId: this.defaultTheme.theme_id,
-      })
-    );
-  }
-
-  get upcomingChangeDefaultWarningText() {
-    // We only want to show the changed value for basic setting
-    // types otherwise the warning might get too long (e.g. strings)
-    // or hard to represent (e.g. upload, tag group list etc.)
-    if (
-      [
-        "icon",
-        "enum",
-        "email",
-        "username",
-        "bool",
-        "integer",
-        "float",
-      ].includes(this.setting.type)
-    ) {
-      return trustHTML(
-        i18n("admin.upcoming_changes.default_warning", {
-          basePath: dBasePath,
-          changeNamesFilter:
-            this.setting.upcoming_change_default_override_metadata
-              .change_setting_name,
-          oldDefaultValue:
-            this.setting.upcoming_change_default_override_metadata.old_default,
-          newDefaultValue:
-            this.setting.upcoming_change_default_override_metadata.new_default,
-        })
-      );
-    }
-
-    return trustHTML(
-      i18n("admin.upcoming_changes.default_warning_short", {
-        basePath: dBasePath,
-        changeNamesFilter:
-          this.setting.upcoming_change_default_override_metadata
-            .change_setting_name,
-      })
-    );
   }
 
   get dirty() {
@@ -442,11 +312,7 @@ export default class SiteSettingComponent extends Component {
       return false;
     }
 
-    if (!this.status || this.status === "completed") {
-      return true;
-    } else {
-      return false;
-    }
+    return !this.setting.jobRunning;
   }
 
   @action
@@ -460,12 +326,6 @@ export default class SiteSettingComponent extends Component {
     if (this.toWire(this.formApi.get(name)) !== wireValue) {
       this.formApi.set(name, this.fromWire(wireValue));
     }
-  }
-
-  @bind
-  async onMessage(membership) {
-    this.status = membership.status;
-    this.progress = membership.progress;
   }
 
   settingIsOverridden(setting) {
@@ -734,7 +594,7 @@ export default class SiteSettingComponent extends Component {
                 @message={{this.setting.validationMessage}}
               />
             {{/if}}
-            <JobStatus @progress={{this.progress}} @status={{this.status}} />
+            <SiteSettingJobStatus @setting={{this.setting}} />
             {{#if this.inlineDependentSettings.length}}
               <div class="inline-dependent-settings">
                 {{#each this.inlineDependentSettings as |dependentSetting|}}
@@ -749,32 +609,10 @@ export default class SiteSettingComponent extends Component {
               @name="site-setting-after-description"
               @outletArgs={{lazyHash setting=this.setting}}
             />
-            {{#if this.showThemeSiteSettingWarning}}
-              <div class="setting-override-warning setting-theme-warning">
-                <p class="setting-theme-warning__text">
-                  {{dIcon "paintbrush"}}
-                  {{this.themeSiteSettingWarningText}}
-                </p>
-              </div>
-            {{/if}}
-            {{#if this.showUpcomingChangeDefaultWarning}}
-              <div
-                class="setting-override-warning setting-upcoming-change-warning"
-              >
-                <p class="setting-upcoming-change-warning__text">
-                  {{dIcon "flask"}}
-                  {{this.upcomingChangeDefaultWarningText}}
-                </p>
-              </div>
-            {{/if}}
-            {{#if this.showDependsOnNotice}}
-              <div class="setting-override-warning setting-depends-on-notice">
-                <p class="setting-depends-on-notice__text">
-                  {{dIcon "link"}}
-                  {{this.dependsOnNoticeText}}
-                </p>
-              </div>
-            {{/if}}
+            <SiteSettingNotices
+              @setting={{this.setting}}
+              @showDependsOn={{this.showDependsOnNotice}}
+            />
           </SettingDefinitionField>
 
           {{#if
@@ -877,7 +715,7 @@ export default class SiteSettingComponent extends Component {
             />
 
             <Description @description={{this.setting.description}} />
-            <JobStatus @progress={{this.progress}} @status={{this.status}} />
+            <SiteSettingJobStatus @setting={{this.setting}} />
           {{else}}
             <Form
               @data={{this.formKitData}}
@@ -905,7 +743,7 @@ export default class SiteSettingComponent extends Component {
             />
             {{#if this.displayDescription}}
               <Description @description={{this.setting.description}} />
-              <JobStatus @progress={{this.progress}} @status={{this.status}} />
+              <SiteSettingJobStatus @setting={{this.setting}} />
             {{/if}}
             {{#if this.inlineDependentSettings.length}}
               <div class="inline-dependent-settings">
@@ -921,32 +759,10 @@ export default class SiteSettingComponent extends Component {
               @name="site-setting-after-description"
               @outletArgs={{lazyHash setting=this.setting}}
             />
-            {{#if this.showThemeSiteSettingWarning}}
-              <div class="setting-override-warning setting-theme-warning">
-                <p class="setting-theme-warning__text">
-                  {{dIcon "paintbrush"}}
-                  {{this.themeSiteSettingWarningText}}
-                </p>
-              </div>
-            {{/if}}
-            {{#if this.showUpcomingChangeDefaultWarning}}
-              <div
-                class="setting-override-warning setting-upcoming-change-warning"
-              >
-                <p class="setting-upcoming-change-warning__text">
-                  {{dIcon "flask"}}
-                  {{this.upcomingChangeDefaultWarningText}}
-                </p>
-              </div>
-            {{/if}}
-            {{#if this.showDependsOnNotice}}
-              <div class="setting-override-warning setting-depends-on-notice">
-                <p class="setting-depends-on-notice__text">
-                  {{dIcon "link"}}
-                  {{this.dependsOnNoticeText}}
-                </p>
-              </div>
-            {{/if}}
+            <SiteSettingNotices
+              @setting={{this.setting}}
+              @showDependsOn={{this.showDependsOnNotice}}
+            />
           {{/if}}
         </div>
 

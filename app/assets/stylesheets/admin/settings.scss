@@ -1,6 +1,42 @@
 @use "lib/viewport";
 
 // styles for admin/settings
+
+// Notices and job progress under a setting, in settings lists and simple forms.
+.setting-override-warning {
+  font-size: var(--font-down-1);
+  color: var(--primary-medium);
+
+  .d-icon {
+    font-size: var(--font-down-1);
+    vertical-align: baseline;
+  }
+}
+
+.job.site-setting {
+  display: flex;
+  flex-direction: row;
+  font-size: var(--font-down-1);
+
+  p {
+    margin: 0;
+  }
+
+  .alert {
+    color: var(--danger);
+    background-color: transparent;
+    padding: 0;
+  }
+
+  .success {
+    color: var(--success);
+  }
+
+  .progress {
+    margin-left: 0.5rem;
+  }
+}
+
 .settings {
   .setting {
     &.row {
@@ -173,16 +209,6 @@
       }
     }
 
-    .setting-override-warning {
-      font-size: var(--font-down-1);
-      color: var(--primary-medium);
-
-      .d-icon {
-        font-size: var(--font-down-1);
-        vertical-align: baseline;
-      }
-    }
-
     .desc,
     .validation-error {
       padding-top: 3px;
@@ -192,29 +218,6 @@
 
     .validation-error {
       color: var(--danger);
-    }
-
-    .job.site-setting {
-      display: flex;
-      flex-direction: row;
-
-      p {
-        margin: 0;
-      }
-
-      .alert {
-        color: var(--danger);
-        background-color: transparent;
-        padding: 0;
-      }
-
-      .success {
-        color: var(--success);
-      }
-
-      .progress {
-        margin-left: 0.5rem;
-      }
     }
 
     .desc {

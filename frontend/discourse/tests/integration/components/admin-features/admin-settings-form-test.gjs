@@ -9,6 +9,7 @@ import pretender, {
   parsePostData,
   response,
 } from "discourse/tests/helpers/create-pretender";
+import { publishToMessageBus } from "discourse/tests/helpers/qunit-helpers";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 
 const SETTINGS = [
@@ -99,6 +100,9 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
   });
 
   test("a themeable or server-locked setting can't be edited", async function (assert) {
+    this.owner
+      .lookup("service:site")
+      .set("user_themes", [{ theme_id: 5, default: true, name: "Horizon" }]);
     pretender.get("/admin/config/site_settings.json", () =>
       response({
         site_settings: [
@@ -114,6 +118,9 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
     );
 
     assert.dom("[data-name='max_likes_per_day'] input").isDisabled();
+    assert
+      .dom("[data-name='max_likes_per_day'] .setting-theme-warning a")
+      .hasAttribute("href", /themes\/5$/);
     assert.dom("[data-name='allow_restore'] input").isDisabled();
     assert
       .dom("[data-name='ga_universal_tracking_code'] input")
@@ -224,14 +231,86 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
       .doesNotExist("hidden until its parent is on");
     assert
       .dom(
-        "[data-name='content_localization_language_switcher'] .admin-settings-form__depends-on"
+        "[data-name='content_localization_language_switcher'] .setting-depends-on-notice a"
       )
-      .includesText("Content localization enabled");
+      .hasText("Content localization enabled")
+      .hasAttribute(
+        "href",
+        "/admin/site_settings/category/all_results?filter=content_localization_enabled"
+      );
 
     await click("[data-name='content_localization_enabled'] input");
 
     assert.dom("[data-name='content_localization_supported_locales']").exists();
-    assert.dom(".admin-settings-form__depends-on").doesNotExist();
+    assert.dom(".setting-depends-on-notice").doesNotExist();
+  });
+
+  module("notices from the settings list", function () {
+    const renderOne = async (setting) => {
+      pretender.get("/admin/config/site_settings.json", () =>
+        response({
+          site_settings: [{ humanized_name: setting.setting, ...setting }],
+        })
+      );
+      const names = [setting.setting];
+      await render(<template><AdminSettingsForm @names={{names}} /></template>);
+    };
+
+    // parity: settings.pbc.job-status
+    test("a setting applied by a job shows its progress and waits for it", async function (assert) {
+      await renderOne({
+        setting: "default_categories_watching",
+        type: "string",
+        value: "",
+      });
+
+      await publishToMessageBus(
+        "/site_setting/default_categories_watching/process",
+        { status: "enqueued", progress: "10/100" }
+      );
+
+      assert.dom(".job.site-setting").includesText("10/100");
+      assert.dom("input[name='default_categories_watching']").isDisabled();
+
+      await publishToMessageBus(
+        "/site_setting/default_categories_watching/process",
+        { status: "completed" }
+      );
+
+      assert.dom("input[name='default_categories_watching']").isNotDisabled();
+    });
+
+    // parity: settings.simple-form.upcoming-change-default
+    test("a default changed by an upcoming change says so", async function (assert) {
+      await renderOne({
+        setting: "max_likes_per_day",
+        type: "integer",
+        value: "50",
+        upcoming_change_default_override_metadata: {
+          change_setting_name: "some_change",
+          old_default: "30",
+          new_default: "50",
+        },
+      });
+
+      assert
+        .dom(".setting-upcoming-change-warning a")
+        .hasAttribute("href", /changeNamesFilter=some_change/);
+    });
+
+    // parity: settings.simple-form.history
+    test("a changed setting links to its history", async function (assert) {
+      await renderOne({
+        setting: "max_likes_per_day",
+        type: "integer",
+        value: "50",
+        has_history: true,
+      });
+
+      assert
+        .dom(".admin-settings-form__history")
+        .hasAttribute("href", /staff_action_logs.*max_likes_per_day/);
+    });
   });
 
   module("a group with its own fields", function (nestedHooks) {
