@@ -15,7 +15,7 @@ acceptance("Admin - Groups tab", function (needs) {
   });
 
   // parity: groups.new-link
-  test("New group opens the group creation page", async function (assert) {
+  test("Add group opens the group creation page", async function (assert) {
     await visit("/admin/groups");
     await click(".groups-header-new");
 

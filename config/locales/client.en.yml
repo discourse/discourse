@@ -8179,6 +8179,10 @@ en:
           turn_on: "Turn on %{name}"
           turn_off: "Turn off %{name}"
           search_all_settings: 'Search all settings for "%{term}"'
+          add_category: "Add category"
+          add_form_template: "Add form template"
+          add_group: "Add group"
+          add_tag_group: "Add tag group"
         explore:
           setup_wizard:
             title: "Finish setting up your site"

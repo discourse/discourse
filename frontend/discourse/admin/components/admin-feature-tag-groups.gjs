@@ -63,7 +63,7 @@ export default class AdminFeatureTagGroups extends Component {
             class="admin-feature-tag-groups__new"
             @action={{this.create}}
             @icon="plus"
-            @label="tagging.groups.new"
+            @label="admin.new_navigation.actions.add_tag_group"
           />
         </:actions>
       </DPageSubheader>

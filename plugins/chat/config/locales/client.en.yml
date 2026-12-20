@@ -749,7 +749,7 @@ en:
         emoji_instructions: "System avatar will be used if emoji is left blank."
         name: "Name"
         name_placeholder: "name..."
-        new: "New incoming webhook"
+        new: "Add incoming webhook"
         none: "No existing incoming webhooks created."
         no_emoji: "No Emoji selected"
         post_to: "Post to"

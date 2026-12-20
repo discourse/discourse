@@ -30,7 +30,7 @@ export default class AdminFeatureFormTemplates extends Component {
       <:actions as |actions|>
         <actions.Primary
           @icon="plus"
-          @label="admin.form_templates.new_template"
+          @label="admin.new_navigation.actions.add_form_template"
           @route="adminFormTemplateNew"
         />
       </:actions>

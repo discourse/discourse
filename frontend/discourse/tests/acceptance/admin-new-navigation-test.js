@@ -109,7 +109,7 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   });
 
   // parity: category-management.create-category
-  test("Categories' Create category starts the new category flow", async function (assert) {
+  test("Categories' Add category starts the new category flow", async function (assert) {
     updateCurrentUser({ can_create_category: true });
     pretender.get("/admin/config/category-management/categories", () =>
       response({ categories: [], has_more: false })
