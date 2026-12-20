@@ -37,6 +37,40 @@ RSpec.describe Chat::Admin::IncomingWebhooksController do
     end
   end
 
+  describe "#new and #edit" do
+    fab!(:webhook) { Fabricate(:incoming_chat_webhook, chat_channel: chat_channel1) }
+
+    before { sign_in(admin) }
+
+    # parity: plugin-chat.incoming-webhooks.new.json
+    it "offers the public channels for a new webhook" do
+      get "/admin/plugins/chat/hooks/new.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["chat_channels"].pluck("id")).to include(
+        chat_channel1.id,
+        chat_channel2.id,
+      )
+    end
+
+    # parity: plugin-chat.incoming-webhooks.edit.json
+    it "returns the webhook with the channels it can post to" do
+      get "/admin/plugins/chat/hooks/#{webhook.id}/edit.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body["webhook"]["id"]).to eq(webhook.id)
+      expect(response.parsed_body["webhook"]["chat_channel"]["id"]).to eq(chat_channel1.id)
+      expect(response.parsed_body["chat_channels"].pluck("id")).to include(chat_channel2.id)
+    end
+
+    # parity: plugin-chat.incoming-webhooks.edit.missing
+    it "returns 404 for an unknown webhook" do
+      get "/admin/plugins/chat/hooks/0/edit.json"
+
+      expect(response.status).to eq(404)
+    end
+  end
+
   describe "#create" do
     let(:attrs) { { name: "Test1", chat_channel_id: chat_channel1.id } }
 
