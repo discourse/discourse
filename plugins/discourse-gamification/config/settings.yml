@@ -2,61 +2,51 @@ discourse_gamification:
   discourse_gamification_enabled:
     default: false
     client: true
-    admin_tab: gamification/settings
-    admin_level: common
   scorable_categories:
     type: category_list
     default: ""
-    admin_tab: gamification/settings
-    admin_level: common
   like_received_score_value:
     default: 1
-    admin_tab: gamification/settings
-    admin_level: common
   like_given_score_value:
     default: 1
-    admin_tab: gamification/settings
+    admin_level: advanced
   solution_score_value:
     default: 10
-    admin_tab: gamification/settings
-    admin_level: common
   user_invited_score_value:
     default: 10
-    admin_tab: gamification/settings
+    admin_level: advanced
   time_read_score_value:
     default: 1
-    admin_tab: gamification/settings
+    admin_level: advanced
   post_read_score_value:
     default: 1
-    admin_tab: gamification/settings
+    admin_level: advanced
   topic_created_score_value:
     default: 5
-    admin_tab: gamification/settings
+    admin_level: advanced
   post_created_score_value:
     default: 2
-    admin_tab: gamification/settings
-    admin_level: common
   flag_created_score_value:
     default: 10
-    admin_tab: gamification/settings
+    admin_level: advanced
   day_visited_score_value:
     default: 1
-    admin_tab: gamification/settings
+    admin_level: advanced
   reaction_received_score_value:
     default: 1
-    admin_tab: gamification/settings
+    admin_level: advanced
   reaction_given_score_value:
     default: 1
-    admin_tab: gamification/settings
+    admin_level: advanced
   chat_reaction_received_score_value:
     default: 1
-    admin_tab: gamification/settings
+    admin_level: advanced
   chat_reaction_given_score_value:
     default: 1
-    admin_tab: gamification/settings
+    admin_level: advanced
   chat_message_created_score_value:
     default: 1
-    admin_tab: gamification/settings
+    admin_level: advanced
   score_ranking_strategy:
     default: dense_rank
     type: enum
@@ -64,5 +54,3 @@ discourse_gamification:
       - dense_rank
       - rank
       - row_number
-    admin_tab: gamification/settings
-    admin_level: common

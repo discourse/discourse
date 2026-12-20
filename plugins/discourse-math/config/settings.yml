@@ -2,8 +2,6 @@ discourse_math:
   discourse_math_enabled:
     default: false
     client: true
-    admin_tab: composer/formatting
-    admin_level: common
   discourse_math_provider:
     default: "mathjax"
     client: true
@@ -11,11 +9,11 @@ discourse_math:
     choices:
       - mathjax
       - katex
-    admin_tab: composer/formatting
+    admin_level: advanced
   discourse_math_enable_latex_delimiters:
     default: true
     client: true
-    admin_tab: composer/formatting
+    admin_level: advanced
   discourse_math_mathjax_output:
     default: "html"
     client: true
@@ -23,20 +21,20 @@ discourse_math:
     choices:
       - html
       - svg
-    admin_tab: composer/formatting
+    admin_level: advanced
   discourse_math_enable_menu:
     default: true
     client: true
-    admin_tab: composer/formatting
+    admin_level: advanced
   discourse_math_zoom_on_click:
     default: false
     client: true
-    admin_tab: composer/formatting
+    admin_level: advanced
   discourse_math_enable_accessibility:
     default: false
     client: true
-    admin_tab: composer/formatting
+    admin_level: advanced
   discourse_math_enable_asciimath:
     default: false
     client: true
-    admin_tab: composer/formatting
+    admin_level: advanced

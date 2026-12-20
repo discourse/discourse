@@ -10,3 +10,4 @@ tabs:
 redirects:
 - from: /admin/features/writing/composer/templates
   to: /admin/features/community/composer/templates
+settings_tab: composer/templates

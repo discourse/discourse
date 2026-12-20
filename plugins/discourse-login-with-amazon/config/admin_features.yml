@@ -10,3 +10,4 @@ tabs:
 redirects:
 - from: /admin/features/login-and-security/login-providers/amazon
   to: /admin/features/login-and-authentication/social-login/amazon
+settings_tab: social-login/amazon

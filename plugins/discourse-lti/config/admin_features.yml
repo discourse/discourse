@@ -10,3 +10,4 @@ tabs:
 redirects:
 - from: /admin/features/login-and-security/login-providers/lti
   to: /admin/features/login-and-authentication/single-sign-on/lti
+settings_tab: single-sign-on/lti

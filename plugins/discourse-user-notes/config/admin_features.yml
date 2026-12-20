@@ -10,3 +10,4 @@ tabs:
 redirects:
 - from: /admin/features/people/users/user-notes
   to: /admin/features/members/users/user-notes
+settings_tab: users/user-notes

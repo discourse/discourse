@@ -2,8 +2,6 @@ plugins:
   policy_enabled:
     default: false
     client: true
-    admin_tab: policies/settings
-    admin_level: common
   policy_restrict_to_staff_posts:
     client: true
     default: true
@@ -16,9 +14,5 @@ plugins:
     allow_any: false
     refresh: true
     validator: "AtLeastOneGroupValidator"
-    admin_tab: policies/settings
-    admin_level: common
   policy_easy_revoke:
     default: false
-    admin_tab: policies/settings
-    admin_level: common

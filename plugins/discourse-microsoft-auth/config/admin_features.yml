@@ -10,3 +10,4 @@ tabs:
 redirects:
 - from: /admin/features/login-and-security/login-providers/microsoft
   to: /admin/features/login-and-authentication/social-login/microsoft
+settings_tab: social-login/microsoft

@@ -3,30 +3,20 @@ discourse_login_with_amazon:
     default: false
     validator: "AuthProviderCredentialsValidator"
     area: "authenticators"
-    admin_tab: social-login/amazon
-    admin_level: common
   login_with_amazon_client_id:
     default: ""
     secret: true
     area: "authenticators"
-    admin_tab: social-login/amazon
-    admin_level: common
   login_with_amazon_client_secret:
     default: ""
     secret: true
     area: "authenticators"
-    admin_tab: social-login/amazon
-    admin_level: common
   login_with_amazon_scope:
     default: "profile"
     area: "authenticators"
-    admin_tab: social-login/amazon
-    admin_level: common
   login_with_amazon_overrides_email:
     default: false
     area: "authenticators"
-    admin_tab: social-login/amazon
-    admin_level: common
   login_with_amazon_email_verified:
     hidden: true
     default: true
@@ -34,10 +24,6 @@ discourse_login_with_amazon:
   login_with_amazon_user_can_connect:
     default: true
     area: "authenticators"
-    admin_tab: social-login/amazon
-    admin_level: common
   login_with_amazon_user_can_revoke:
     default: true
     area: "authenticators"
-    admin_tab: social-login/amazon
-    admin_level: common

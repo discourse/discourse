@@ -2,56 +2,45 @@ chat_integration:
   chat_integration_enabled:
     default: false
     admin_tab: chat-integrations/settings
-    admin_level: common
   chat_integration_discourse_username:
     default: system
     type: username
     admin_tab: chat-integrations/settings
-    admin_level: common
   chat_integration_delay_seconds:
     default: 20
     admin_tab: chat-integrations/settings
-    admin_level: common
 
 #######################################
 ########## SLACK SETTINGS #############
 #######################################
   chat_integration_slack_username:
     default: ''
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_slack_enabled:
     default: false
     validator: "ChatIntegrationSlackEnabledSettingValidator"
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_slack_access_token:
     default: ''
     secret: true
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_slack_incoming_webhook_token:
     default: ''
     secret: true
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_slack_excerpt_length:
     default: 400
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_slack_outbound_webhook_url:
     default: ''
     secret: true
     regex: '^https:\/\/hooks\.slack\.com\/(services|workflows)\/.+$'
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_slack_icon_url:
     default: ''
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_slack_transcript_quote:
     default: true
-    admin_tab: chat-integrations/providers
     admin_level: form
 
 #######################################
@@ -59,25 +48,20 @@ chat_integration:
 #######################################
   chat_integration_telegram_enabled:
     default: false
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_telegram_access_token:
     default: ''
     secret: true
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_telegram_api_base_url:
     default: 'https://api.telegram.org'
     validator: "ChatIntegrationTelegramApiBaseUrlSettingValidator"
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_telegram_excerpt_length:
     default: 400
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_telegram_enable_slash_commands:
     default: true
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_telegram_secret:
     default: ''
@@ -88,15 +72,12 @@ chat_integration:
 #######################################
   chat_integration_discord_enabled:
     default: false
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_discord_message_content:
     default: ""
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_discord_excerpt_length:
     default: 400
-    admin_tab: chat-integrations/providers
     admin_level: form
 
 #######################################
@@ -104,11 +85,9 @@ chat_integration:
 #######################################
   chat_integration_guilded_enabled:
     default: false
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_guilded_excerpt_length:
     default: 400
-    admin_tab: chat-integrations/providers
     admin_level: form
 
 
@@ -117,25 +96,20 @@ chat_integration:
 #######################################
   chat_integration_mattermost_enabled:
     default: false
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_mattermost_webhook_url:
     default: ''
     secret: true
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_mattermost_incoming_webhook_token:
     default: ''
     secret: true
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_mattermost_icon_url:
     default: ''
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_mattermost_excerpt_length:
     default: 400
-    admin_tab: chat-integrations/providers
     admin_level: form
 
 #######################################
@@ -143,24 +117,19 @@ chat_integration:
 #######################################
   chat_integration_matrix_enabled:
     default: false
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_matrix_homeserver:
     default: 'https://matrix.org'
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_matrix_access_token:
     default: ''
     secret: true
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_matrix_excerpt_length:
     default: 400
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_matrix_use_notice:
     default: true
-    admin_tab: chat-integrations/providers
     admin_level: form
 
 #######################################
@@ -168,24 +137,19 @@ chat_integration:
 #######################################
   chat_integration_zulip_enabled:
     default: false
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_zulip_server:
     default: ''
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_zulip_bot_email_address:
     default: ''
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_zulip_bot_api_key:
     default: ''
     secret: true
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_zulip_excerpt_length:
     default: 400
-    admin_tab: chat-integrations/providers
     admin_level: form
 
 #######################################
@@ -193,16 +157,13 @@ chat_integration:
 #######################################
   chat_integration_rocketchat_enabled:
     default: false
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_rocketchat_webhook_url:
     default: ''
     secret: true
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_rocketchat_excerpt_length:
     default: 400
-    admin_tab: chat-integrations/providers
     admin_level: form
 
 #######################################
@@ -210,7 +171,6 @@ chat_integration:
 #######################################
   chat_integration_gitter_enabled:
     default: false
-    admin_tab: chat-integrations/providers
     admin_level: form
 
 #######################################
@@ -218,62 +178,50 @@ chat_integration:
 #######################################
   chat_integration_groupme_enabled:
     default: false
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_groupme_excerpt_length:
     default: 400
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_groupme_bot_ids:
     default: ''
     secret: true
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_groupme_instance_names:
     default: ''
-    admin_tab: chat-integrations/providers
     admin_level: form
 ###########################################
 ######## MICROSOFT TEAMS SETTINGS #########
 ###########################################
   chat_integration_teams_enabled:
     default: false
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_teams_excerpt_length:
     default: 400
-    admin_tab: chat-integrations/providers
     admin_level: form
 ####################################################
 ######## MICROSOFT POWER AUTOMATE SETTINGS #########
 ####################################################
   chat_integration_powerautomate_enabled:
     default: false
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_powerautomate_excerpt_length:
     default: 400
-    admin_tab: chat-integrations/providers
     admin_level: form
 #################################
 ######## WEBEX SETTINGS #########
 #################################
   chat_integration_webex_enabled:
     default: false
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_webex_excerpt_length:
     default: 400
-    admin_tab: chat-integrations/providers
     admin_level: form
 ###########################################
 ########## GOOGLE CHAT SETTINGS ###########
 ###########################################
   chat_integration_google_enabled:
     default: false
-    admin_tab: chat-integrations/providers
     admin_level: form
   chat_integration_google_excerpt_length:
     default: 100
-    admin_tab: chat-integrations/providers
     admin_level: form

@@ -280,11 +280,26 @@ module SiteSettingExtension
   end
 
   def load_settings(file, plugin: nil)
+    settings_tab = plugin && plugin_settings_tab(file)
     SiteSettings::YamlLoader
       .new(file)
       .load do |category, name, default, opts|
+        opts = plugin_admin_placement(opts, settings_tab) if plugin
         setting(name, default, opts.merge(category: category, plugin: plugin))
       end
+  end
+
+  # Spike (P3): a plugin's visible settings sit on its `settings_tab`
+  # (config/admin_features.yml) at `common`; `admin_tab` / `admin_level` on a
+  # setting are for the exceptions.
+  def plugin_admin_placement(opts, settings_tab)
+    tab = opts[:admin_tab] || settings_tab
+    return opts if opts[:hidden] || !tab
+    opts.merge(admin_tab: tab, admin_level: opts[:admin_level] || "common")
+  end
+
+  def plugin_settings_tab(file)
+    AdminFeatures.load(File.join(File.dirname(file), "admin_features.yml"))[:settings_tab]
   end
 
   def settings_hash

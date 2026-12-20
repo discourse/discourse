@@ -1,5 +1,7 @@
 # Spike: this plugin's features in the admin navigation.
 # See Plugin::Instance#admin_features for the shape.
+# Settings in config/settings.yml without an admin_tab sit here.
+settings_tab: patreon/settings
 features:
 - section: integrations
   after: github

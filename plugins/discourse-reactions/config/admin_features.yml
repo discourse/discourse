@@ -10,3 +10,4 @@ tabs:
 redirects:
 - from: /admin/features/writing/emoji-and-reactions/reactions
   to: /admin/features/community/emoji-and-reactions/reactions
+settings_tab: emoji-and-reactions/reactions

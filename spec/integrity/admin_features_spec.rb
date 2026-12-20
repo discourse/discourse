@@ -22,10 +22,25 @@ RSpec.describe "Bundled plugins' admin features" do
     end
   end
 
-  # `[name, options]` for each setting in a settings file.
+  # `[name, options]` for each setting in a settings file. A plugin's visible
+  # settings sit on its `settings_tab` at `common` unless they say otherwise,
+  # as SiteSetting.load_settings places them.
   def settings_in(file)
     return [] if !File.exist?(file)
-    YAML.safe_load_file(file, aliases: true).values.flat_map(&:to_a)
+    plugin = file.to_s.start_with?(Rails.root.join("plugins").to_s)
+    tab =
+      plugin &&
+        AdminFeatures.load(File.join(File.dirname(file), "admin_features.yml"))[:settings_tab]
+
+    YAML
+      .safe_load_file(file, aliases: true)
+      .values
+      .flat_map(&:to_a)
+      .map do |name, opts|
+        opts = { "default" => opts } if plugin && !opts.is_a?(Hash)
+        next name, opts if !plugin || opts["hidden"] || !(opts["admin_tab"] || tab)
+        [name, { "admin_tab" => tab, "admin_level" => "common" }.merge(opts)]
+      end
   end
 
   def plugin_settings

@@ -52,6 +52,12 @@ RSpec.describe "site setting integrity checks" do
         end
         .uniq
 
+    # A plugin's settings without an `admin_tab` sit on its `settings_tab`.
+    placed |=
+      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].filter_map do
+        AdminFeatures.load(_1)[:settings_tab]
+      end
+
     expect(core_settings_tabs - placed).to be_empty
     expect(placed - core_settings_tabs - plugin_tabs).to be_empty
   end

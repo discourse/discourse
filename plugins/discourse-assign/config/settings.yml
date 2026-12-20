@@ -2,65 +2,53 @@ discourse_assign:
   assign_enabled:
     default: false
     client: true
-    admin_tab: assign/settings
-    admin_level: common
   assigns_by_staff_mention:
     default: false
-    admin_tab: assign/settings
+    admin_level: advanced
   unassign_creates_tracking_post:
     default: true
-    admin_tab: assign/settings
+    admin_level: advanced
   assigns_public:
     default: false
     client: true
-    admin_tab: assign/settings
-    admin_level: common
   assign_self_regex:
     default: ""
-    admin_tab: assign/settings
+    admin_level: advanced
   assign_other_regex:
     default: ""
-    admin_tab: assign/settings
+    admin_level: advanced
   unassign_on_close:
     default: false
-    admin_tab: assign/settings
-    admin_level: common
   unassign_on_group_archive:
     default: false
-    admin_tab: assign/settings
+    admin_level: advanced
   reassign_on_open:
     default: false
-    admin_tab: assign/settings
-    admin_level: common
   invite_on_assign:
     default: false
-    admin_tab: assign/settings
+    admin_level: advanced
   assigns_user_url_path:
     client: true
     default: "/u/{username}/activity/assigned"
-    admin_tab: assign/settings
+    admin_level: advanced
   assign_mailer:
     client: true
     default: "never"
     enum: "AssignMailerSiteSettings"
-    admin_tab: assign/settings
+    admin_level: advanced
   remind_assigns_frequency:
     client: true
     enum: "RemindAssignsFrequencySiteSettings"
     default: 0
-    admin_tab: assign/settings
-    admin_level: common
   pending_assign_reminder_threshold:
     client: true
     default: 2
     min: 1
-    admin_tab: assign/settings
+    admin_level: advanced
   max_assigned_topics:
     client: true
     default: 10
     min: 1
-    admin_tab: assign/settings
-    admin_level: common
   assign_allowed_on_groups:
     client: true
     type: group_list
@@ -68,29 +56,23 @@ discourse_assign:
     default: "3"
     allow_any: false
     refresh: true
-    admin_tab: assign/settings
-    admin_level: common
   enable_assign_status:
     default: false
     client: true
-    admin_tab: assign/settings
-    admin_level: common
   assign_statuses:
     client: true
     type: list
     default: "New|In Progress|Done"
     allow_any: true
     validator: AssignStatusesValidator
-    admin_tab: assign/settings
-    admin_level: common
   ignore_solved_topics_in_assigned_reminder:
     default: false
-    admin_tab: assign/settings
+    admin_level: advanced
   assignment_status_on_solve:
     type: string
     default: ""
-    admin_tab: assign/settings
+    admin_level: advanced
   assignment_status_on_unsolve:
     type: string
     default: ""
-    admin_tab: assign/settings
+    admin_level: advanced

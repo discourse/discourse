@@ -2,65 +2,51 @@ discourse_zendesk:
   zendesk_url:
     default: https://your-url.zendesk.com/api/v2
     client: true
-    admin_tab: zendesk/settings
-    admin_level: common
   zendesk_enabled:
     default: false
     client: true
-    admin_tab: zendesk/settings
-    admin_level: common
   zendesk_create_ticket_allowed_groups:
     type: group_list
     list_type: compact
     default: "1|2"
-    admin_tab: zendesk/settings
-    admin_level: common
   zendesk_view_ticket_allowed_groups:
     type: group_list
     list_type: compact
     default: "1|2"
-    admin_tab: zendesk/settings
+    admin_level: advanced
   zendesk_jobs_api_token:
     default: ""
     secret: true
-    admin_tab: zendesk/settings
-    admin_level: common
   zendesk_jobs_email:
     default: ""
-    admin_tab: zendesk/settings
-    admin_level: common
   zendesk_oauth_client_id:
     default: ""
-    admin_tab: zendesk/settings
+    admin_level: advanced
   zendesk_oauth_client_secret:
     default: ""
     secret: true
-    admin_tab: zendesk/settings
+    admin_level: advanced
   zendesk_autogenerate_all_categories:
     default: false
-    admin_tab: zendesk/settings
+    admin_level: advanced
   zendesk_autogenerate_categories:
     type: category_list
     client: false
     default: ""
-    admin_tab: zendesk/settings
-    admin_level: common
   zendesk_job_push_all_posts:
     default: true
-    admin_tab: zendesk/settings
+    admin_level: advanced
   zendesk_job_push_only_author_posts:
     default: false
-    admin_tab: zendesk/settings
+    admin_level: advanced
   sync_comments_from_zendesk:
     default: false
-    admin_tab: zendesk/settings
-    admin_level: common
   zendesk_incoming_webhook_token:
     default: ""
     secret: true
-    admin_tab: zendesk/settings
+    admin_level: advanced
   zendesk_tags:
     type: list
     client: false
     default: ""
-    admin_tab: zendesk/settings
+    admin_level: advanced

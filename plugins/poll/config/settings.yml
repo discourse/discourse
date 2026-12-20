@@ -2,20 +2,14 @@ poll:
   poll_enabled:
     default: true
     client: true
-    admin_tab: composer/polls
-    admin_level: common
   poll_maximum_options:
     default: 20
     min: 2
     max: 100
     client: true
-    admin_tab: composer/polls
-    admin_level: common
   poll_edit_window_mins:
     default: 5
     min: 0
-    admin_tab: composer/polls
-    admin_level: common
   poll_minimum_trust_level_to_create:
     default: 1
     client: true
@@ -29,28 +23,18 @@ poll:
     refresh: true
     validator: "AtLeastOneGroupValidator"
     area: "group_permissions"
-    admin_tab: composer/polls
-    admin_level: common
   poll_groupable_user_fields:
     default: ""
     type: list
     client: true
-    admin_tab: composer/polls
-    admin_level: common
   poll_export_data_explorer_query_id:
     default: -16
     min: -9999
     client: true
-    admin_tab: composer/polls
-    admin_level: common
   poll_export_ranked_choice_data_explorer_query_id:
     default: -19
     min: -9999
     client: true
-    admin_tab: composer/polls
-    admin_level: common
   poll_default_public:
     default: true
     client: true
-    admin_tab: composer/polls
-    admin_level: common

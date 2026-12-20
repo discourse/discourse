@@ -2,63 +2,53 @@ discourse_topic_voting:
   topic_voting_enabled:
     default: true
     client: true
-    admin_tab: topic-voting/settings
-    admin_level: common
   topic_voting_enable_vote_limits:
     default: true
     client: true
-    admin_tab: topic-voting/settings
-    admin_level: common
   topic_voting_show_who_voted:
     default: true
     client: true
-    admin_tab: topic-voting/settings
-    admin_level: common
   topic_voting_show_votes_on_profile:
     default: true
     client: true
-    admin_tab: topic-voting/settings
+    admin_level: advanced
   topic_voting_alert_votes_left:
     default: 1
     min: 0
     depends_on:
       - "topic_voting_enable_vote_limits"
     depends_behavior: "hidden"
-    admin_tab: topic-voting/settings
-    admin_level: common
   topic_voting_tl0_vote_limit:
     default: 2
     min: 0
     depends_on:
       - "topic_voting_enable_vote_limits"
     depends_behavior: "hidden"
-    admin_tab: topic-voting/settings
+    admin_level: advanced
   topic_voting_tl1_vote_limit:
     default: 4
     min: 0
     depends_on:
       - "topic_voting_enable_vote_limits"
     depends_behavior: "hidden"
-    admin_tab: topic-voting/settings
-    admin_level: common
   topic_voting_tl2_vote_limit:
     default: 6
     min: 0
     depends_on:
       - "topic_voting_enable_vote_limits"
     depends_behavior: "hidden"
-    admin_tab: topic-voting/settings
+    admin_level: advanced
   topic_voting_tl3_vote_limit:
     default: 8
     min: 0
     depends_on:
       - "topic_voting_enable_vote_limits"
     depends_behavior: "hidden"
-    admin_tab: topic-voting/settings
+    admin_level: advanced
   topic_voting_tl4_vote_limit:
     default: 10
     min: 0
     depends_on:
       - "topic_voting_enable_vote_limits"
     depends_behavior: "hidden"
-    admin_tab: topic-voting/settings
+    admin_level: advanced

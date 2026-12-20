@@ -2,16 +2,13 @@ plugins:
   discourse_narrative_bot_enabled:
     default: true
     client: true
-    admin_tab: sign-up-and-login/settings
     admin_level: legacy
   disable_discourse_narrative_bot_welcome_post:
     default: true
-    admin_tab: sign-up-and-login/settings
     admin_level: legacy
   discourse_narrative_bot_welcome_post_type:
     default: 'new_user_track'
     enum: 'DiscourseNarrativeBot::WelcomePostTypeSiteSetting'
-    admin_tab: sign-up-and-login/settings
     admin_level: legacy
   discourse_narrative_bot_skip_tutorials:
     default: ''
@@ -19,16 +16,13 @@ plugins:
     hidden: true
   discourse_narrative_bot_welcome_post_delay:
     default: 0
-    admin_tab: sign-up-and-login/settings
     admin_level: legacy
   discourse_narrative_bot_ignored_usernames:
     default: 'discourse'
     type: list
-    admin_tab: sign-up-and-login/settings
     admin_level: legacy
   discourse_narrative_bot_disable_public_replies:
     default: false
-    admin_tab: sign-up-and-login/settings
     admin_level: legacy
 
 uncategorized:

@@ -16,13 +16,13 @@ RSpec.describe Admin::FeaturePagesController do
             section: "spaces",
             after: "discussion",
             item: {
-              id: "chat",
+              id: "sample",
               toggle_setting: "chat_enabled",
             },
             tabs: [{ id: "settings" }],
           },
         ],
-        tabs: [{ section: "community", item: "composer", tab: { id: "polls" } }],
+        tabs: [{ section: "community", item: "composer", tab: { id: "sample-tab" } }],
         redirects: [{ from: "/admin/plugins/sample/old", to: "/admin/features/ai/sample" }],
       )
       Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
@@ -33,12 +33,12 @@ RSpec.describe Admin::FeaturePagesController do
 
       features = response.parsed_body.dig("adminIa", "features")
       ids = features.select { _1["section"] == "spaces" }.map { _1["item"]["id"] }
-      expect(ids[ids.index("discussion") + 1]).to eq("chat")
-      expect(features.find { _1["item"]["id"] == "chat" }).to eq(
+      expect(ids[ids.index("discussion") + 1]).to eq("sample")
+      expect(features.find { _1["item"]["id"] == "sample" }).to eq(
         "section" => "spaces",
         "item" => {
           "plugin" => "sample-plugin",
-          "id" => "chat",
+          "id" => "sample",
           "toggleSetting" => "chat_enabled",
         },
         "tabs" => [{ "id" => "settings", "hasSettings" => false }],
@@ -46,7 +46,7 @@ RSpec.describe Admin::FeaturePagesController do
       composer = features.find { _1["item"]["id"] == "composer" }
       expect(composer["tabs"].last).to eq(
         "plugin" => "sample-plugin",
-        "id" => "polls",
+        "id" => "sample-tab",
         "hasSettings" => false,
       )
       expect(response.parsed_body["adminFeatures"]).to eq(
@@ -73,7 +73,7 @@ RSpec.describe Admin::FeaturePagesController do
       expect(features.keys).not_to include("backups", "themes-and-components")
       expect(features["review"]["tabs"].map { _1["id"] }).to eq(%w[queue])
       expect(features["problem-checks"]["tabs"].map { _1["id"] }).to eq(%w[overview problems])
-      expect(features.keys).not_to include("chat")
+      expect(features.keys).not_to include("sample")
     end
 
     it "is for moderators too, not for other users" do

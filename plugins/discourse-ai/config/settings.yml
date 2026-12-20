@@ -3,7 +3,6 @@ discourse_ai:
     default: false
     client: true
     admin_tab: llms-and-usage/settings
-    admin_level: common
   ai_artifact_security:
     client: true
     type: enum
@@ -14,7 +13,6 @@ discourse_ai:
       - "hybrid"
       - "strict"
     admin_tab: llms-and-usage/settings
-    admin_level: common
   ai_artifact_authoring_allowed_groups:
     client: false
     type: group_list
@@ -22,7 +20,6 @@ discourse_ai:
     default: ""
     allow_any: false
     admin_tab: llms-and-usage/settings
-    admin_level: common
   ai_default_llm_model:
     default: ""
     type: enum
@@ -37,13 +34,11 @@ discourse_ai:
     client: true
     area: "ai-features/sentiment"
     admin_tab: sentiment-and-emotion/settings
-    admin_level: common
   ai_sentiment_emotion_enabled:
     default: false
     client: true
     area: "ai-features/sentiment"
     admin_tab: sentiment-and-emotion/settings
-    admin_level: common
   ai_sentiment_model_configs:
     default: ""
     secret: true
@@ -138,7 +133,6 @@ discourse_ai:
     max: 10000
     area: "ai-features/sentiment"
     admin_tab: sentiment-and-emotion/settings
-    admin_level: common
   ai_sentiment_backfill_post_max_age_days:
     default: 60
     min: 0
@@ -164,6 +158,7 @@ discourse_ai:
   ai_hugging_face_tei_reranker_endpoint:
     default: ""
     admin_tab: llms-and-usage/settings
+    admin_level: advanced
   ai_hugging_face_tei_reranker_endpoint_srv:
     default: ""
     hidden: true
@@ -171,16 +166,20 @@ discourse_ai:
     default: ""
     secret: true
     admin_tab: llms-and-usage/settings
+    admin_level: advanced
   ai_google_custom_search_api_key:
     default: ""
     secret: true
     admin_tab: llms-and-usage/settings
+    admin_level: advanced
   ai_google_custom_search_cx:
     default: ""
     admin_tab: llms-and-usage/settings
+    admin_level: advanced
   ai_google_custom_search_url:
     default: "https://www.googleapis.com/customsearch/v1"
     admin_tab: llms-and-usage/settings
+    admin_level: advanced
   ai_cloudflare_workers_account_id:
     default: ""
     secret: true
@@ -206,7 +205,6 @@ discourse_ai:
     validator: "DiscourseAi::Configuration::LlmDependencyValidator"
     area: "ai-features/ai_helper"
     admin_tab: ai-helper/settings
-    admin_level: common
   composer_ai_helper_allowed_groups:
     type: group_list
     list_type: compact
@@ -215,14 +213,12 @@ discourse_ai:
     refresh: true
     area: "ai-features/ai_helper"
     admin_tab: ai-helper/settings
-    admin_level: common
     field_format: "full"
   ai_helper_allowed_in_pm:
     default: false
     client: true
     area: "ai-features/ai_helper"
     admin_tab: ai-helper/settings
-    admin_level: common
     field_format: "full"
   post_ai_helper_allowed_groups:
     type: group_list
@@ -232,7 +228,6 @@ discourse_ai:
     refresh: true
     area: "ai-features/ai_helper"
     admin_tab: ai-helper/settings
-    admin_level: common
     field_format: "full"
   ai_helper_automatic_chat_thread_title:
     default: false
@@ -257,7 +252,6 @@ discourse_ai:
       - "context_menu"
     area: "ai-features/ai_helper"
     admin_tab: ai-helper/settings
-    admin_level: common
     field_format: "full"
   ai_helper_proofreader_agent:
     default: "-22"
@@ -330,7 +324,6 @@ discourse_ai:
     validator: "DiscourseAi::Configuration::ImageCaptionAgentValidator"
     area: "ai-features/image_caption"
     admin_tab: image-caption/settings
-    admin_level: common
     field_format: "large"
   ai_post_image_captions_enabled:
     default: false
@@ -338,26 +331,22 @@ discourse_ai:
     validator: "DiscourseAi::Configuration::ImageCaptionEnabledValidator"
     area: "ai-features/image_caption"
     admin_tab: image-caption/settings
-    admin_level: common
   ai_post_image_captions_per_post_limit:
     default: 10
     min: 1
     area: "ai-features/image_caption"
     admin_tab: image-caption/settings
-    admin_level: common
   ai_post_image_captions_backfill_hourly_rate:
     default: 0
     min: 0
     area: "ai-features/image_caption"
     admin_tab: image-caption/settings
-    admin_level: common
   ai_post_image_captions_backfill_max_age_days:
     default: 30
     min: 1
     max: 10000
     area: "ai-features/image_caption"
     admin_tab: image-caption/settings
-    admin_level: common
   ai_helper_chat_thread_title_agent:
     default: "-35"
     type: enum
@@ -373,7 +362,6 @@ discourse_ai:
     validator: "DiscourseAi::Configuration::EmbeddingsModuleValidator"
     area: "ai-features/embeddings"
     admin_tab: embeddings/settings
-    admin_level: common
   ai_embeddings_selected_model:
     type: enum
     default: ""
@@ -382,7 +370,6 @@ discourse_ai:
     validator: "DiscourseAi::Configuration::EmbeddingDefsValidator"
     area: "ai-features/embeddings"
     admin_tab: embeddings/settings
-    admin_level: common
   ai_embeddings_backfill_model:
     type: enum
     default: ""
@@ -402,7 +389,6 @@ discourse_ai:
     client: true
     area: "ai-features/embeddings"
     admin_tab: embeddings/settings
-    admin_level: common
   ai_embeddings_semantic_related_topics:
     default: 5
     area: "ai-features/embeddings"
@@ -437,7 +423,6 @@ discourse_ai:
     client: true
     area: "ai-features/embeddings"
     admin_tab: embeddings/settings
-    admin_level: common
   ai_embeddings_semantic_search_use_hyde:
     default: false
     validator: "DiscourseAi::Configuration::LlmDependencyValidator"
@@ -449,7 +434,6 @@ discourse_ai:
     client: true
     area: "ai-features/embeddings"
     admin_tab: embeddings/settings
-    admin_level: common
   ai_embeddings_semantic_search_hyde_agent:
     default: "-32"
     type: enum
@@ -492,14 +476,12 @@ discourse_ai:
     validator: "DiscourseAi::Configuration::LlmDependencyValidator"
     area: "ai-features/admin_dashboard"
     admin_tab: sentiment-analysis/settings
-    admin_level: common
   ai_admin_dashboard_highlights_agent:
     default: "-38"
     type: enum
     enum: "DiscourseAi::Configuration::AgentEnumerator"
     area: "ai-features/admin_dashboard"
     admin_tab: sentiment-analysis/settings
-    admin_level: common
   ai_admin_dashboard_highlights_category_scope:
     type: enum
     default: "public"
@@ -507,14 +489,12 @@ discourse_ai:
     client: false
     area: "ai-features/admin_dashboard"
     admin_tab: sentiment-analysis/settings
-    admin_level: common
   ai_admin_dashboard_highlights_categories:
     type: category_list
     default: ""
     client: false
     area: "ai-features/admin_dashboard"
     admin_tab: sentiment-analysis/settings
-    admin_level: common
     depends_on:
       - ai_admin_dashboard_highlights_category_scope
     depends_on_values:
@@ -531,7 +511,6 @@ discourse_ai:
     validator: "DiscourseAi::Configuration::LlmDependencyValidator"
     area: "ai-features/summarization"
     admin_tab: summaries/settings
-    admin_level: common
   ai_summarization_agent:
     default: "-11"
     type: enum
@@ -551,21 +530,18 @@ discourse_ai:
     validator: "DiscourseAi::Configuration::SummariesForCrawlersValidator"
     area: "ai-features/summarization"
     admin_tab: summaries/settings
-    admin_level: common
   ai_pm_summarization_allowed_groups:
     type: group_list
     list_type: compact
     default: ""
     area: "ai-features/summarization"
     admin_tab: summaries/settings
-    admin_level: common
     field_format: "full"
   ai_summary_gists_enabled:
     default: false
     client: true
     area: "ai-features/summarization"
     admin_tab: summaries/settings
-    admin_level: common
   ai_summary_gists_agent:
     default: "-12"
     type: enum
@@ -598,12 +574,12 @@ discourse_ai:
     client: true
     area: "ai-features/bot"
     admin_tab: bot/settings
-    admin_level: common
   ai_bot_show_model_name:
     default: true
     client: true
     area: "ai-features/bot"
     admin_tab: bot/settings
+    admin_level: advanced
   ai_bot_enabled_llms:
     default: ""
     client: true
@@ -614,7 +590,6 @@ discourse_ai:
     refresh: true
     area: "ai-features/bot"
     admin_tab: bot/settings
-    admin_level: common
   ai_bot_enable_chat_warning:
     default: false
     client: true
@@ -636,7 +611,6 @@ discourse_ai:
     default: "3|14" # 3: @staff, 14: @trust_level_4
     area: "ai-features/bot"
     admin_tab: bot/settings
-    admin_level: common
     disallowed_groups: "0" # everyone
     field_format: "full"
   ai_bot_public_sharing_allowed_groups:
@@ -648,14 +622,12 @@ discourse_ai:
     refresh: true
     area: "ai-features/bot"
     admin_tab: bot/settings
-    admin_level: common
     field_format: "full"
   ai_bot_add_to_header:
     default: false
     client: true
     area: "ai-features/bot"
     admin_tab: bot/settings
-    admin_level: common
   ai_bot_add_to_community_section:
     default: true
     client: true
@@ -682,33 +654,25 @@ discourse_ai:
     client: true
     validator: "DiscourseAi::Configuration::DiscoverEnabledValidator"
     area: "ai-features/search"
-    admin_tab: search/ai-search
-    admin_level: common
   ai_discover_agent:
     default: "-34"
     type: enum
     client: true
     enum: "DiscourseAi::Configuration::AgentEnumerator"
     area: "ai-features/search"
-    admin_tab: search/ai-search
     admin_level: form
   ai_ask_ai_enabled:
     default: false
     client: true
     area: "ai-features/search"
-    admin_tab: search/ai-search
-    admin_level: common
   ai_ask_ai_report_weekly_enabled:
     default: false
     area: "ai-features/search"
-    admin_tab: search/ai-search
-    admin_level: common
   ai_ask_ai_report_agent:
     default: "-42"
     type: enum
     enum: "DiscourseAi::Configuration::AgentEnumerator"
     area: "ai-features/search"
-    admin_tab: search/ai-search
     admin_level: form
   ai_ask_ai_report_exclude_groups:
     type: group_list
@@ -717,7 +681,6 @@ discourse_ai:
     disallowed_groups: "0"
     allow_any: false
     area: "ai-features/search"
-    admin_tab: search/ai-search
     admin_level: form
     field_format: "full"
   ai_ask_ai_report_max_asks:
@@ -725,7 +688,6 @@ discourse_ai:
     min: 1
     max: 1000
     area: "ai-features/search"
-    admin_tab: search/ai-search
     admin_level: form
   ai_ask_ai_report_recipient_groups:
     type: group_list
@@ -734,7 +696,6 @@ discourse_ai:
     disallowed_groups: "0"
     allow_any: false
     area: "ai-features/search"
-    admin_tab: search/ai-search
     admin_level: form
     field_format: "full"
   ai_ask_ai_summary_detail:
@@ -743,7 +704,6 @@ discourse_ai:
     enum: "DiscourseAi::Configuration::AskAiSummaryDetailEnumerator"
     client: true
     area: "ai-features/search"
-    admin_tab: search/ai-search
     admin_level: form
   ai_ask_ai_related_count:
     default: 2
@@ -751,7 +711,6 @@ discourse_ai:
     max: 6
     client: true
     area: "ai-features/search"
-    admin_tab: search/ai-search
     admin_level: form
   enable_ai_combined_search:
     default: false
@@ -767,21 +726,19 @@ discourse_ai:
     client: true
     enum: "DiscourseAi::Configuration::DecisionModelEnumerator"
     area: "ai-features/search"
-    admin_tab: search/ai-search
+    admin_level: advanced
   ai_ask_ai_agent:
     default: "-41"
     type: enum
     client: true
     enum: "DiscourseAi::Configuration::AgentEnumerator"
     area: "ai-features/search"
-    admin_tab: search/ai-search
     admin_level: form
   ai_ask_ai_query_rewriter_agent:
     default: "-40"
     type: enum
     enum: "DiscourseAi::Configuration::AgentEnumerator"
     area: "ai-features/search"
-    admin_tab: search/ai-search
     admin_level: form
   ai_ask_ai_follow_up_agent:
     default: "-1"
@@ -790,33 +747,32 @@ discourse_ai:
     enum: "DiscourseAi::Configuration::AgentEnumerator"
     validator: "DiscourseAi::Configuration::AskAiFollowUpAgentValidator"
     area: "ai-features/search"
-    admin_tab: search/ai-search
     admin_level: form
   ai_ask_ai_keyword_search_enabled:
     default: true
     area: "ai-features/search"
-    admin_tab: search/ai-search
+    admin_level: advanced
   ai_ask_ai_semantic_search_enabled:
     default: true
     area: "ai-features/search"
-    admin_tab: search/ai-search
+    admin_level: advanced
   ai_ask_ai_search_categories:
     type: category_list
     default: ""
     area: "ai-features/search"
-    admin_tab: search/ai-search
+    admin_level: advanced
   ai_ask_ai_search_max_age_days:
     default: 0
     min: 0
     area: "ai-features/search"
-    admin_tab: search/ai-search
+    admin_level: advanced
   ai_ask_ai_endorsed_reply_groups:
     type: group_list
     list_type: compact
     default: "3" # 3: @staff
     allow_any: false
     area: "ai-features/search"
-    admin_tab: search/ai-search
+    admin_level: advanced
     field_format: "full"
   ai_ask_ai_external_sources:
     type: list
@@ -825,13 +781,13 @@ discourse_ai:
     allow_any: false
     enum: "DiscourseAi::Configuration::AiToolEnumerator"
     area: "ai-features/search"
-    admin_tab: search/ai-search
+    admin_level: advanced
   ai_ask_ai_external_sources_timeout:
     default: 8
     min: 1
     max: 12
     area: "ai-features/search"
-    admin_tab: search/ai-search
+    admin_level: advanced
   ai_ask_ai_allowed_groups:
     type: group_list
     list_type: compact
@@ -839,8 +795,6 @@ discourse_ai:
     allow_any: false
     refresh: true
     area: "ai-features/search"
-    admin_tab: search/ai-search
-    admin_level: common
     field_format: "full"
   ai_automation_max_triage_per_minute:
     default: 60
@@ -854,19 +808,16 @@ discourse_ai:
     validator: "DiscourseAi::Configuration::DiscordSearchAgentValidator"
     area: "ai-features/discord"
     admin_tab: discord-integration/settings
-    admin_level: common
   ai_discord_app_id:
     default: ""
     client: false
     area: "ai-features/discord"
     admin_tab: discord-integration/settings
-    admin_level: common
   ai_discord_app_public_key:
     default: ""
     client: false
     area: "ai-features/discord"
     admin_tab: discord-integration/settings
-    admin_level: common
   ai_discord_search_mode:
     default: "search"
     type: enum
@@ -876,7 +827,6 @@ discourse_ai:
     validator: "DiscourseAi::Configuration::DiscordSearchAgentValidator"
     area: "ai-features/discord"
     admin_tab: discord-integration/settings
-    admin_level: common
   ai_discord_search_agent:
     default: ""
     type: enum
@@ -884,14 +834,12 @@ discourse_ai:
     validator: "DiscourseAi::Configuration::DiscordSearchAgentValidator"
     area: "ai-features/discord"
     admin_tab: discord-integration/settings
-    admin_level: common
   ai_discord_allowed_guilds:
     type: list
     list_type: compact
     default: ""
     area: "ai-features/discord"
     admin_tab: discord-integration/settings
-    admin_level: common
 
   ai_spam_detection_enabled:
     default: false
@@ -906,6 +854,7 @@ discourse_ai:
     min: 1
     max: 100
     admin_tab: llms-and-usage/settings
+    admin_level: advanced
   ai_spam_detection_max_trust_level:
     default: 1
     type: enum
@@ -916,16 +865,15 @@ discourse_ai:
       - 3
       - 4
     admin_tab: llms-and-usage/settings
+    admin_level: advanced
   ai_reviewable_action_suggestions_enabled:
     default: false
     client: true
     area: "ai-features/review_queue"
     admin_tab: review-queue-suggestions/settings
-    admin_level: common
   ai_reviewable_action_decision_model:
     area: "ai-features/review_queue"
     admin_tab: review-queue-suggestions/settings
-    admin_level: common
     type: enum
     default: ""
     enum: "DiscourseAi::Configuration::DecisionModelEnumerator"
@@ -935,18 +883,15 @@ discourse_ai:
     min: 0
     max: 1
     admin_tab: review-queue-suggestions/settings
-    admin_level: common
   ai_reviewable_action_min_confidence:
     area: "ai-features/review_queue"
     admin_tab: review-queue-suggestions/settings
-    admin_level: common
     default: 0.7
     min: 0
     max: 1
   ai_reviewable_action_custom_instructions:
     area: "ai-features/review_queue"
     admin_tab: review-queue-suggestions/settings
-    admin_level: common
     default: ""
     textarea: true
     max: 2000
@@ -956,6 +901,7 @@ discourse_ai:
     client: true
     enum: "DiscourseAi::Configuration::DecisionModelEnumerator"
     admin_tab: llms-and-usage/settings
+    admin_level: advanced
   ai_rag_images_enabled:
     default: false
     hidden: true
@@ -967,7 +913,6 @@ discourse_ai:
     validator: "DiscourseAi::Configuration::LlmDependencyValidator"
     area: "ai-features/translation"
     admin_tab: localization/ai-translation
-    admin_level: common
   ai_translation_locale_detector_agent:
     default: "-27"
     type: enum
@@ -1010,7 +955,6 @@ discourse_ai:
     client: false
     area: "ai-features/translation"
     admin_tab: localization/ai-translation
-    admin_level: common
   ai_translation_category_scope:
     type: enum
     default: "public"
@@ -1018,7 +962,6 @@ discourse_ai:
     client: false
     area: "ai-features/translation"
     admin_tab: localization/ai-translation
-    admin_level: common
     field_format: "large"
   ai_translation_categories:
     type: category_list
@@ -1026,7 +969,6 @@ discourse_ai:
     client: false
     area: "ai-features/translation"
     admin_tab: localization/ai-translation
-    admin_level: common
     field_format: "full"
     depends_on:
       - ai_translation_category_scope
@@ -1048,7 +990,6 @@ discourse_ai:
     client: false
     area: "ai-features/translation"
     admin_tab: localization/ai-translation
-    admin_level: common
   ai_translation_include_bot_content:
     default: false
     client: false
@@ -1083,7 +1024,6 @@ discourse_ai:
     validator: "DiscourseAi::Configuration::EmbeddingsDependencyValidator"
     area: "ai-features/concepts"
     admin_tab: concepts/settings
-    admin_level: common
   inferred_concepts_daily_topics_limit:
     default: 20
     min: 0
@@ -1099,7 +1039,6 @@ discourse_ai:
     client: false
     area: "ai-features/concepts"
     admin_tab: concepts/settings
-    admin_level: common
   inferred_concepts_min_likes:
     default: 10
     min: 0
@@ -1107,7 +1046,6 @@ discourse_ai:
     client: false
     area: "ai-features/concepts"
     admin_tab: concepts/settings
-    admin_level: common
   inferred_concepts_min_views:
     default: 100
     min: 0
@@ -1123,7 +1061,6 @@ discourse_ai:
     client: false
     area: "ai-features/concepts"
     admin_tab: concepts/settings
-    admin_level: common
   inferred_concepts_daily_posts_limit:
     default: 0
     min: 0

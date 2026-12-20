@@ -21,3 +21,4 @@ redirects:
   to: /admin/features/site/security/captcha
 - from: /admin/features/login-and-security/security/captcha-test
   to: /admin/features/site/security/captcha-test
+settings_tab: security/captcha

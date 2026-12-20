@@ -784,6 +784,8 @@ class Plugin::Instance
   #       moderator: true          # moderators can use it too
   #   tabs:                        # tabs on an existing feature
   #   - { section: community, item: composer, after: formatting, tab: { id: polls } }
+  #   settings_tab: composer/polls # where config/settings.yml's settings sit
+  #                                # (at `common`) unless they name an admin_tab
   #   redirects:                   # old admin URLs → their new page
   #   - { from: /admin/plugins/poll, to: /admin/features/spaces/polls/settings }
   #

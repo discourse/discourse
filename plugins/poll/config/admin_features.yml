@@ -10,3 +10,4 @@ tabs:
 redirects:
 - from: /admin/features/writing/composer/polls
   to: /admin/features/community/composer/polls
+settings_tab: composer/polls
