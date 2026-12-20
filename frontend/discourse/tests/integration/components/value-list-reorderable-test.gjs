@@ -14,13 +14,19 @@ module("Integration | Component | ValueList | reorderable", function (hooks) {
     getOwner(this).lookup(
       "service:site-settings"
     ).enable_new_reordering_controls = true;
+
+    this.changes = [];
+    this.onChange = (values) => this.changes.push(values);
   });
 
   test("adding a value", async function (assert) {
     this.values = "vinkas\nosama";
 
     await render(
-      <template><DMenus /><ValueList @values={{this.values}} /></template>
+      <template>
+        <DMenus />
+        <ValueList @onChange={{this.onChange}} @values={{this.values}} />
+      </template>
     );
 
     assert
@@ -35,9 +41,9 @@ module("Integration | Component | ValueList | reorderable", function (hooks) {
       .dom(".values .value")
       .exists({ count: 3 }, "adds the value to the list of values");
 
-    assert.strictEqual(
-      this.values,
-      "vinkas\nosama\neviltrout",
+    assert.deepEqual(
+      this.changes,
+      [["vinkas", "osama", "eviltrout"]],
       "it adds the value to the list of values"
     );
   });
@@ -46,7 +52,10 @@ module("Integration | Component | ValueList | reorderable", function (hooks) {
     this.values = "vinkas\nosama";
 
     await render(
-      <template><DMenus /><ValueList @values={{this.values}} /></template>
+      <template>
+        <DMenus />
+        <ValueList @onChange={{this.onChange}} @values={{this.values}} />
+      </template>
     );
 
     await fillIn(
@@ -58,14 +67,21 @@ module("Integration | Component | ValueList | reorderable", function (hooks) {
     assert
       .dom(".values .value[data-reorderable-key='1'] .value-input")
       .hasValue("jarek");
-    assert.deepEqual(this.values, "vinkas\njarek", "updates the value list");
+    assert.deepEqual(
+      this.changes,
+      [["vinkas", "jarek"]],
+      "updates the value list"
+    );
   });
 
   test("removing a value", async function (assert) {
     this.values = "vinkas\nosama";
 
     await render(
-      <template><DMenus /><ValueList @values={{this.values}} /></template>
+      <template>
+        <DMenus />
+        <ValueList @onChange={{this.onChange}} @values={{this.values}} />
+      </template>
     );
 
     await click(
@@ -76,7 +92,11 @@ module("Integration | Component | ValueList | reorderable", function (hooks) {
       .dom(".values .value")
       .exists({ count: 1 }, "removes the value from the list of values");
 
-    assert.strictEqual(this.values, "osama", "it removes the expected value");
+    assert.deepEqual(
+      this.changes,
+      [["osama"]],
+      "it removes the expected value"
+    );
 
     await selectKit().expand();
 
@@ -92,7 +112,11 @@ module("Integration | Component | ValueList | reorderable", function (hooks) {
     await render(
       <template>
         <DMenus />
-        <ValueList @choices={{this.choices}} @values={{this.values}} />
+        <ValueList
+          @choices={{this.choices}}
+          @onChange={{this.onChange}}
+          @values={{this.values}}
+        />
       </template>
     );
 
@@ -103,9 +127,9 @@ module("Integration | Component | ValueList | reorderable", function (hooks) {
       .dom(".values .value")
       .exists({ count: 3 }, "adds the value to the list of values");
 
-    assert.strictEqual(
-      this.values,
-      "vinkas\nosama\nmaja",
+    assert.deepEqual(
+      this.changes,
+      [["vinkas", "osama", "maja"]],
       "it adds the value to the list of values"
     );
   });
@@ -116,7 +140,11 @@ module("Integration | Component | ValueList | reorderable", function (hooks) {
     await render(
       <template>
         <DMenus />
-        <ValueList @inputType="array" @values={{values.value}} />
+        <ValueList
+          @inputType="array"
+          @onChange={{this.onChange}}
+          @values={{values.value}}
+        />
       </template>
     );
 
@@ -129,8 +157,8 @@ module("Integration | Component | ValueList | reorderable", function (hooks) {
       .exists({ count: 3 }, "adds the value to the list of values");
 
     assert.deepEqual(
-      values.value,
-      ["vinkas", "osama", "eviltrout"],
+      this.changes,
+      [["vinkas", "osama", "eviltrout"]],
       "it adds the value to the list of values"
     );
   });
@@ -141,7 +169,11 @@ module("Integration | Component | ValueList | reorderable", function (hooks) {
     await render(
       <template>
         <DMenus />
-        <ValueList @inputDelimiter="|" @values={{this.values}} />
+        <ValueList
+          @inputDelimiter="|"
+          @onChange={{this.onChange}}
+          @values={{this.values}}
+        />
       </template>
     );
 
@@ -153,9 +185,9 @@ module("Integration | Component | ValueList | reorderable", function (hooks) {
       .dom(".values .value")
       .exists({ count: 3 }, "adds the value to the list of values");
 
-    assert.strictEqual(
-      this.values,
-      "vinkas|osama|eviltrout",
+    assert.deepEqual(
+      this.changes,
+      [["vinkas", "osama", "eviltrout"]],
       "it adds the value to the list of values"
     );
   });

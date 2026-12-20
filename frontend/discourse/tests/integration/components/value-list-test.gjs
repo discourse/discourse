@@ -1,5 +1,5 @@
 import { tracked } from "@glimmer/tracking";
-import { blur, click, fillIn, render } from "@ember/test-helpers";
+import { blur, click, fillIn, render, rerender } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ValueList from "discourse/admin/components/value-list";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -8,10 +8,19 @@ import selectKit from "discourse/tests/helpers/select-kit-helper";
 module("Integration | Component | ValueList", function (hooks) {
   setupRenderingTest(hooks);
 
+  hooks.beforeEach(function () {
+    this.changes = [];
+    this.onChange = (values) => this.changes.push(values);
+  });
+
   test("adding a value", async function (assert) {
     this.values = "vinkas\nosama";
 
-    await render(<template><ValueList @values={{this.values}} /></template>);
+    await render(
+      <template>
+        <ValueList @onChange={{this.onChange}} @values={{this.values}} />
+      </template>
+    );
 
     await selectKit().expand();
     await selectKit().fillInFilter("eviltrout");
@@ -21,9 +30,9 @@ module("Integration | Component | ValueList", function (hooks) {
       .dom(".values .value")
       .exists({ count: 3 }, "adds the value to the list of values");
 
-    assert.strictEqual(
-      this.values,
-      "vinkas\nosama\neviltrout",
+    assert.deepEqual(
+      this.changes,
+      [["vinkas", "osama", "eviltrout"]],
       "it adds the value to the list of values"
     );
   });
@@ -31,19 +40,31 @@ module("Integration | Component | ValueList", function (hooks) {
   test("changing a value", async function (assert) {
     this.values = "vinkas\nosama";
 
-    await render(<template><ValueList @values={{this.values}} /></template>);
+    await render(
+      <template>
+        <ValueList @onChange={{this.onChange}} @values={{this.values}} />
+      </template>
+    );
 
     await fillIn(".values .value[data-index='1'] .value-input", "jarek");
     await blur(".values .value[data-index='1'] .value-input");
 
     assert.dom(".values .value[data-index='1'] .value-input").hasValue("jarek");
-    assert.deepEqual(this.values, "vinkas\njarek", "updates the value list");
+    assert.deepEqual(
+      this.changes,
+      [["vinkas", "jarek"]],
+      "updates the value list"
+    );
   });
 
   test("removing a value", async function (assert) {
     this.values = "vinkas\nosama";
 
-    await render(<template><ValueList @values={{this.values}} /></template>);
+    await render(
+      <template>
+        <ValueList @onChange={{this.onChange}} @values={{this.values}} />
+      </template>
+    );
 
     await click(".values .value[data-index='0'] .remove-value-btn");
 
@@ -51,7 +72,11 @@ module("Integration | Component | ValueList", function (hooks) {
       .dom(".values .value")
       .exists({ count: 1 }, "removes the value from the list of values");
 
-    assert.strictEqual(this.values, "osama", "it removes the expected value");
+    assert.deepEqual(
+      this.changes,
+      [["osama"]],
+      "it removes the expected value"
+    );
 
     await selectKit().expand();
 
@@ -66,7 +91,11 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await render(
       <template>
-        <ValueList @choices={{this.choices}} @values={{this.values}} />
+        <ValueList
+          @choices={{this.choices}}
+          @onChange={{this.onChange}}
+          @values={{this.values}}
+        />
       </template>
     );
 
@@ -77,9 +106,9 @@ module("Integration | Component | ValueList", function (hooks) {
       .dom(".values .value")
       .exists({ count: 3 }, "adds the value to the list of values");
 
-    assert.strictEqual(
-      this.values,
-      "vinkas\nosama\nmaja",
+    assert.deepEqual(
+      this.changes,
+      [["vinkas", "osama", "maja"]],
       "it adds the value to the list of values"
     );
   });
@@ -89,7 +118,11 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await render(
       <template>
-        <ValueList @inputType="array" @values={{values.value}} />
+        <ValueList
+          @inputType="array"
+          @onChange={{this.onChange}}
+          @values={{values.value}}
+        />
       </template>
     );
 
@@ -102,8 +135,8 @@ module("Integration | Component | ValueList", function (hooks) {
       .exists({ count: 3 }, "adds the value to the list of values");
 
     assert.deepEqual(
-      values.value,
-      ["vinkas", "osama", "eviltrout"],
+      this.changes,
+      [["vinkas", "osama", "eviltrout"]],
       "it adds the value to the list of values"
     );
   });
@@ -113,7 +146,11 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await render(
       <template>
-        <ValueList @inputDelimiter="|" @values={{this.values}} />
+        <ValueList
+          @inputDelimiter="|"
+          @onChange={{this.onChange}}
+          @values={{this.values}}
+        />
       </template>
     );
 
@@ -125,10 +162,27 @@ module("Integration | Component | ValueList", function (hooks) {
       .dom(".values .value")
       .exists({ count: 3 }, "adds the value to the list of values");
 
-    assert.strictEqual(
-      this.values,
-      "vinkas|osama|eviltrout",
+    assert.deepEqual(
+      this.changes,
+      [["vinkas", "osama", "eviltrout"]],
       "it adds the value to the list of values"
     );
+  });
+
+  test("updates when @values changes", async function (assert) {
+    const values = tracked("vinkas\nosama");
+
+    await render(<template><ValueList @values={{values.value}} /></template>);
+
+    values.value = "maja";
+    await rerender();
+
+    assert.dom(".values .value-input").hasValue("maja");
+  });
+
+  test("applies attributes to the wrapper", async function (assert) {
+    await render(<template><ValueList class="extra" @values="a" /></template>);
+
+    assert.dom(".value-list.extra").exists();
   });
 });
