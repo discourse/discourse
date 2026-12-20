@@ -1,9 +1,27 @@
 import { tracked } from "@glimmer/tracking";
-import {
-  addAdminFeature,
-  resetAdminFeatures,
-} from "discourse/lib/admin-ia-plugin-features";
+import { resetAdminFeatures } from "discourse/lib/admin-ia-plugin-features";
 import PreloadStore from "discourse/lib/preload-store";
+
+// Adds what a plugin's config/admin_features.yml declares to the preloaded
+// staff feature data: a feature (`{ section, after, before, item, tabs }`)…
+export function addAdminFeature(feature) {
+  preloadAdminFeatures({ features: [feature] });
+}
+
+// …or a tab on an existing item (`{ section, item, after, before, tab }`).
+export function addAdminFeatureTab(tab) {
+  preloadAdminFeatures({ tabs: [tab] });
+}
+
+function preloadAdminFeatures({ features = [], tabs = [] }) {
+  const data = PreloadStore.get("adminFeatures") ?? {};
+  PreloadStore.store("adminFeatures", {
+    ...data,
+    features: [...(data.features ?? []), ...features],
+    tabs: [...(data.tabs ?? []), ...tabs],
+  });
+  resetAdminFeatures();
+}
 
 // Features like the ones bundled plugins declare in config/admin_features.yml
 // (preloaded as `adminFeatures`), for tests that need a plugin's feature.

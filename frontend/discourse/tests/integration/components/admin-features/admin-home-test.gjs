@@ -4,7 +4,11 @@ import AdminHome from "discourse/admin/components/admin-home";
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { withPluginApi } from "discourse/lib/plugin-api";
-import { setupPluginFeatures } from "discourse/tests/helpers/admin-ia-helpers";
+import {
+  addAdminFeature,
+  addAdminFeatureTab,
+  setupPluginFeatures,
+} from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -113,17 +117,15 @@ module("Integration | Component | AdminHome", function (hooks) {
 
   test("moderators' Explore suggests only features they can use", async function (assert) {
     asModerator(this.owner);
-    withPluginApi((api) => {
-      api.addAdminFeature({
-        section: "appearance",
-        item: { id: "admins-only", name: "Admins only", isNew: true },
-        tabs: [{ id: "one", route: "adminReports" }],
-      });
-      api.addAdminFeature({
-        section: "analytics",
-        item: { id: "insights", name: "Insights", isNew: true },
-        tabs: [{ id: "one", route: "adminReports", moderator: true }],
-      });
+    addAdminFeature({
+      section: "appearance",
+      item: { id: "admins-only", name: "Admins only", isNew: true },
+      tabs: [{ id: "one", route: "adminReports" }],
+    });
+    addAdminFeature({
+      section: "analytics",
+      item: { id: "insights", name: "Insights", isNew: true },
+      tabs: [{ id: "one", route: "adminReports", moderator: true }],
     });
 
     await render(<template><AdminHome /></template>);
@@ -297,15 +299,13 @@ module("Integration | Component | AdminHome", function (hooks) {
   });
 
   test("Support links to the Support feature once it has tabs", async function (assert) {
-    withPluginApi((api) =>
-      api.addAdminFeatureTab({
-        section: ADMIN_IA_SECTIONS.find((s) =>
-          s.items.some((i) => i.id === "support")
-        ).id,
-        item: "support",
-        tab: { id: "tickets", name: "Tickets", settings: ["title"] },
-      })
-    );
+    addAdminFeatureTab({
+      section: ADMIN_IA_SECTIONS.find((s) =>
+        s.items.some((i) => i.id === "support")
+      ).id,
+      item: "support",
+      tab: { id: "tickets", name: "Tickets", settings: ["title"] },
+    });
 
     await render(<template><AdminHome /></template>);
 

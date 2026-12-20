@@ -1,11 +1,10 @@
 import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
-import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { cloneJSON } from "discourse/lib/object";
-import { withPluginApi } from "discourse/lib/plugin-api";
 import reportsBulkFixtures from "discourse/tests/fixtures/reports-bulk";
 import {
+  addAdminFeature,
   setupTabSettings,
   translationShortcut,
 } from "discourse/tests/helpers/admin-ia-helpers";
@@ -373,15 +372,11 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   });
 
   test("plugins can add a feature to a section", async function (assert) {
-    withPluginApi((api) =>
-      api.addAdminFeature({
-        section: "spaces",
-        item: { id: "polls", name: "Polls", icon: "chart-bar" },
-        tabs: [
-          { id: "settings", name: "Settings", settings: ["poll_enabled"] },
-        ],
-      })
-    );
+    addAdminFeature({
+      section: "spaces",
+      item: { id: "polls", name: "Polls", icon: "chart-bar" },
+      tabs: [{ id: "settings", name: "Settings", settings: ["poll_enabled"] }],
+    });
 
     await visit("/admin/features/spaces");
     await click(
@@ -393,13 +388,11 @@ acceptance("Admin - new navigation (spike)", function (needs) {
   });
 
   test("a group page opened first leaves out features of turned-off plugins", async function (assert) {
-    withPluginApi((api) =>
-      api.addAdminFeature({
-        section: "community",
-        item: { id: "gone", name: "Gone", icon: "bolt", plugin: "gone" },
-        tabs: [{ id: "gone", route: "adminPlugins.show.gone", plugin: "gone" }],
-      })
-    );
+    addAdminFeature({
+      section: "community",
+      item: { id: "gone", name: "Gone", icon: "bolt", plugin: "gone" },
+      tabs: [{ id: "gone", route: "adminPlugins.show.gone", plugin: "gone" }],
+    });
 
     await visit("/admin/features/community");
 
@@ -411,21 +404,19 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     pretender.get("/admin/reports/bulk", () =>
       response(reportsBulkFixtures["/admin/reports/bulk"])
     );
-    withPluginApi((api) =>
-      api.addAdminFeature({
-        section: "analytics",
-        item: { id: "signups-report", name: "Signups", icon: "chart-bar" },
-        tabs: [
-          {
-            id: "report",
-            name: "Report",
-            route: "adminReport",
-            routeModels: ["signups"],
-          },
-          { id: "settings", name: "Settings", settings: ["title"] },
-        ],
-      })
-    );
+    addAdminFeature({
+      section: "analytics",
+      item: { id: "signups-report", name: "Signups", icon: "chart-bar" },
+      tabs: [
+        {
+          id: "report",
+          name: "Report",
+          route: "adminReport",
+          routeModels: ["signups"],
+        },
+        { id: "settings", name: "Settings", settings: ["title"] },
+      ],
+    });
 
     await visit("/admin/features/analytics/reports/reports/signups");
 

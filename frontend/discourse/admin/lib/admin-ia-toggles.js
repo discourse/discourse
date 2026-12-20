@@ -1,7 +1,7 @@
 // Spike: the site setting that switches a feature on or off, by `item` or
 // `item/tab`. Settings a site doesn't have (plugin not installed) are skipped
 // at runtime, so a feature only gets a toggle where it can be switched.
-// Plugins name theirs with `toggleSetting` in `api.addAdminFeature`.
+// Plugins name theirs with `toggle_setting` in config/admin_features.yml.
 import {
   pluginToggleSetting,
   pluginToggleSettings,

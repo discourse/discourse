@@ -1,6 +1,6 @@
 # Spike: this plugin's features in the admin navigation.
 # Generated from the admin IA handoff (gen2.py); don't edit by hand. See
-# api.addAdminFeature for the shape.
+# Plugin::Instance#admin_features for the shape.
 features:
 - section: monetization
   after: affiliate

@@ -1,5 +1,4 @@
-// Spike: features plugins add to the admin IA, in config/admin_features.yml
-// or with `api.addAdminFeature`.
+// Spike: features plugins add to the admin IA in config/admin_features.yml.
 // Lives in the app bundle so the sidebar can place them.
 import { tracked } from "@glimmer/tracking";
 import { localizeAdminIaSection } from "discourse/lib/admin-ia-i18n";
@@ -7,7 +6,6 @@ import { ADMIN_IA_NAV_SECTIONS } from "discourse/lib/admin-ia-sections";
 import { ajax } from "discourse/lib/ajax";
 import PreloadStore from "discourse/lib/preload-store";
 
-let added = { features: [], tabs: [] };
 let preloaded;
 let loading;
 
@@ -27,7 +25,10 @@ const featureData = new FeatureData();
  * @returns {Promise<void>}
  */
 export function loadAdminFeatureData() {
-  if (PreloadStore.get("adminFeatures")) {
+  if (
+    PreloadStore.get("adminFeatures") &&
+    PreloadStore.get("adminTabSettings")
+  ) {
     return Promise.resolve();
   }
   loading ??= ajax("/admin/features/registry.json")
@@ -51,7 +52,7 @@ export function settingLevels(settings) {
 }
 
 // Bundled plugins place settings with `admin_tab` in their settings.yml
-// (preloaded as `adminTabSettings`); the JS API can list them on the tab.
+// (preloaded as `adminTabSettings`); a tab can also list them itself.
 function placedSettings(itemId, tab) {
   return (
     tab.settings ??
@@ -88,8 +89,8 @@ const featureTab = ({ section, item, after, before, tab }) => ({
   tab: pluginTab(item, tab),
 });
 
-// Features plugins declare in config/admin_features.yml (preloaded for staff,
-// enabled or not) and those added with the JS API.
+// Features plugins declare in config/admin_features.yml (loaded for staff,
+// enabled or not).
 function registered() {
   // Read so callers recompute once the staff feature data arrives.
   // eslint-disable-next-line no-unused-expressions
@@ -102,24 +103,10 @@ function registered() {
       moderatorOverviews: data?.moderatorOverviews ?? [],
     };
   }
-  return {
-    features: [...preloaded.features, ...added.features],
-    tabs: [...preloaded.tabs, ...added.tabs],
-    moderatorOverviews: preloaded.moderatorOverviews,
-  };
-}
-
-export function addAdminFeature(options) {
-  added.features.push(feature(options));
-}
-
-// A tab a plugin adds to an existing item, e.g. "Polls" on Writing › Composer.
-export function addAdminFeatureTab(options) {
-  added.tabs.push(featureTab(options));
+  return preloaded;
 }
 
 export function resetAdminFeatures() {
-  added = { features: [], tabs: [] };
   preloaded = undefined;
   loading = undefined;
 }

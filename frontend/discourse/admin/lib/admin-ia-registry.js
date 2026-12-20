@@ -1,5 +1,5 @@
-// Spike: the admin IA registry, including features plugins added with
-// `api.addAdminFeature`.
+// Spike: the admin IA registry, including the features plugins declare in
+// config/admin_features.yml.
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import { tabRouteLoaded } from "discourse/admin/lib/admin-ia-routes";
 import {

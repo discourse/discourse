@@ -6,8 +6,10 @@ import {
   localizeAdminIaItem,
   localizeAdminIaSection,
 } from "discourse/lib/admin-ia-i18n";
-import { addAdminFeature } from "discourse/lib/admin-ia-plugin-features";
-import { translationShortcut } from "discourse/tests/helpers/admin-ia-helpers";
+import {
+  addAdminFeature,
+  translationShortcut,
+} from "discourse/tests/helpers/admin-ia-helpers";
 
 module("Unit | Lib | admin IA i18n", function (hooks) {
   setupTest(hooks);

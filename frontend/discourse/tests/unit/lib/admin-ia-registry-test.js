@@ -17,16 +17,16 @@ import {
   toggleSettingFor,
 } from "discourse/admin/lib/admin-ia-toggles";
 import { canOpenAdminPage } from "discourse/lib/admin-ia-moderation";
-import {
-  addAdminFeature,
-  addAdminFeatureTab,
-  resetAdminFeatures,
-} from "discourse/lib/admin-ia-plugin-features";
+import { resetAdminFeatures } from "discourse/lib/admin-ia-plugin-features";
 import PreloadStore from "discourse/lib/preload-store";
 import {
   activeSectionId,
   newNavigationSections,
 } from "discourse/lib/sidebar/admin-new-navigation";
+import {
+  addAdminFeature,
+  addAdminFeatureTab,
+} from "discourse/tests/helpers/admin-ia-helpers";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 
 const polls = (section = "spaces") => ({

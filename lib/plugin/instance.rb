@@ -771,6 +771,27 @@ class Plugin::Instance
   # Spike: the features and tabs this plugin adds to
   # the new admin navigation, from config/admin_features.yml. Read whether or
   # not the plugin is enabled, so a disabled feature can be switched back on.
+  #
+  #   features:                    # features of their own
+  #   - section: spaces            # an admin IA section id
+  #     after: discussion          # or `before:`; last if neither
+  #     item: { id: polls, icon: chart-bar, plugin: poll, toggle_setting: poll_enabled }
+  #     tabs:
+  #     - id: overview             # first, when register_admin_feature_summary is used
+  #       overview: true
+  #     - id: settings             # shows the settings placed on it (`admin_tab`)
+  #     - id: reports              # or opens one of the plugin's admin routes
+  #       route: adminPlugins.show.poll-reports
+  #       route_models: [poll]
+  #       moderator: true          # moderators can use it too
+  #   tabs:                        # tabs on an existing feature
+  #   - { section: community, item: composer, after: formatting, tab: { id: polls } }
+  #   redirects:                   # old admin URLs → their new page
+  #   - { from: /admin/plugins/poll, to: /admin/features/spaces/polls/settings }
+  #
+  # Names and descriptions are strings looked up by id:
+  # `admin_js.admin.new_navigation.registry.items.<item_id>.{name,description}`
+  # and `…registry.tabs.<item_id>.<tab_id>.name` (`-` becomes `_`).
   def admin_features
     @admin_features ||=
       begin

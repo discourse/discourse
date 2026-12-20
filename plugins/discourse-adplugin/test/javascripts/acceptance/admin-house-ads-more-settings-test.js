@@ -1,9 +1,7 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
-import {
-  addAdminFeature,
-  resetAdminFeatures,
-} from "discourse/lib/admin-ia-plugin-features";
+import { resetAdminFeatures } from "discourse/lib/admin-ia-plugin-features";
+import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin | House ads | More settings", function (needs) {
