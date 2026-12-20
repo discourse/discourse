@@ -83,6 +83,21 @@ RSpec.describe AdminFeatureData do
     expect(by_id["polls"]["item"]["moderator"]).to eq(true)
   end
 
+  it "says which core tabs show settings: those settings are placed on, and Advanced" do
+    Discourse.stubs(:plugins_sorted_by_name).returns([])
+    tabs =
+      described_class
+        .as_json
+        .dig("adminIa", "features")
+        .to_h do |feature|
+          [feature["item"]["id"], (feature["tabs"] || []).to_h { [_1["id"], _1["hasSettings"]] }]
+        end
+
+    expect(tabs["branding"]).to include("logo" => true)
+    expect(tabs["about-your-site"]).to include("advanced" => true)
+    expect(tabs["users"]).to include("all-users" => false)
+  end
+
   it "says which plugin tabs show settings" do
     SiteSetting.stubs(:admin_tab_settings).returns("polls/settings" => { "common" => ["x"] })
     features =

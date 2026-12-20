@@ -5,10 +5,10 @@
 # Plugin::Instance#admin_features). Edit it directly; AdminFeatures loads it
 # and GET /admin/features/registry.json serves it.
 #
-# Tabs take the keys plugins' tabs take, plus `has_settings` (shows the
-# settings placed on it with `admin_tab`), `covers`/`details` (routes it
+# Tabs take the keys plugins' tabs take, plus `covers`/`details` (routes it
 # highlights), `requires_setting` (only while that setting is on) and
-# `requires_user` (only for a current user with that flag).
+# `requires_user` (only for a current user with that flag). A tab shows the
+# settings placed on it with `admin_tab`.
 #
 # Names and descriptions are strings looked up by id:
 # `admin_js.admin.new_navigation.registry.{sections,items,tabs}…`.
@@ -115,15 +115,11 @@ features:
       icon: palette
     tabs:
       - id: logo
-        has_settings: true
         covers:
           - adminConfig.logo
       - id: mobile
-        has_settings: true
       - id: email-and-social
-        has_settings: true
       - id: fonts
-        has_settings: true
         route: adminConfig.fonts
       - id: color-palettes
         route: adminConfig.colorPalettes
@@ -135,7 +131,6 @@ features:
       icon: table-cells
     tabs:
       - id: settings
-        has_settings: true
         covers:
           - adminConfig.interface
         groups:
@@ -150,7 +145,6 @@ features:
               - interface_color_selector
               - enable_welcome_banner
       - id: navigation
-        has_settings: true
         covers:
           - adminConfig.navigation.settings
         groups:
@@ -212,7 +206,6 @@ features:
           - adminFlag
           - adminFlagNew
       - id: settings
-        has_settings: true
         covers:
           - adminConfig.flags.settings
         groups:
@@ -280,7 +273,6 @@ features:
       icon: user-shield
     tabs:
       - id: settings
-        has_settings: true
         covers:
           - adminConfig.trustLevels.settings
         groups:
@@ -304,7 +296,6 @@ features:
       icon: robot
     tabs:
       - id: settings
-        has_settings: true
         covers:
           - adminConfig.spam.settings
         groups:
@@ -326,7 +317,6 @@ features:
       icon: unlock
     tabs:
       - id: settings
-        has_settings: true
         covers:
           - adminConfig.login
           - adminConfig.login.settings
@@ -354,7 +344,6 @@ features:
       icon: id-card
     tabs:
       - id: settings
-        has_settings: true
         route: adminConfig.login.discourse-id
   - section: login-and-authentication
     item:
@@ -363,7 +352,6 @@ features:
     tabs:
       - id: discord
         toggle_setting: enable_discord_logins
-        has_settings: true
         covers:
           - adminConfig.login.authenticators
         groups:
@@ -373,7 +361,6 @@ features:
               - discord_secret
       - id: facebook
         toggle_setting: enable_facebook_logins
-        has_settings: true
         groups:
           - id: credentials
             settings:
@@ -381,7 +368,6 @@ features:
               - facebook_app_secret
       - id: github
         toggle_setting: enable_github_logins
-        has_settings: true
         groups:
           - id: credentials
             settings:
@@ -389,7 +375,6 @@ features:
               - github_client_secret
       - id: google
         toggle_setting: enable_google_oauth2_logins
-        has_settings: true
         groups:
           - id: credentials
             settings:
@@ -404,7 +389,6 @@ features:
               - google_oauth2_hd_groups_service_account_json
       - id: linkedin
         toggle_setting: enable_linkedin_oidc_logins
-        has_settings: true
         groups:
           - id: credentials
             settings:
@@ -412,7 +396,6 @@ features:
               - linkedin_oidc_client_secret
       - id: twitter
         toggle_setting: enable_twitter_logins
-        has_settings: true
         groups:
           - id: credentials
             settings:
@@ -425,7 +408,6 @@ features:
     tabs:
       - id: discourseconnect
         toggle_setting: enable_discourse_connect
-        has_settings: true
         covers:
           - adminConfig.login.discourseconnect
         groups:
@@ -444,7 +426,6 @@ features:
       icon: comment-dots
     tabs:
       - id: posting
-        has_settings: true
         covers:
           - adminConfig.content
           - adminConfig.content.sharing
@@ -477,7 +458,6 @@ features:
               - share_links
               - enable_page_publishing
       - id: categories
-        has_settings: true
         route: adminConfig.categoryManagement.type
         route_models:
           - all
@@ -486,7 +466,6 @@ features:
           - adminConfig.categoryManagement
           - adminConfig.categoryManagement.settings
       - id: tags
-        has_settings: true
         href: /tag_groups
         covers:
           - adminConfig.content.categoriesAndTags
@@ -496,7 +475,6 @@ features:
       icon: pen-to-square
     tabs:
       - id: formatting
-        has_settings: true
         groups:
           - id: text_formatting
             settings:
@@ -524,7 +502,6 @@ features:
     tabs:
       - id: emoji
         toggle_setting: enable_emoji
-        has_settings: true
         route: adminEmojis
         covers:
           - adminEmojis.settings
@@ -533,7 +510,6 @@ features:
           - adminEmojiImport
       - id: gifs
         toggle_setting: enable_gifs
-        has_settings: true
         covers:
           - adminConfig.gifs.settings
         groups:
@@ -554,7 +530,6 @@ features:
       icon: file-image
     tabs:
       - id: files
-        has_settings: true
         covers:
           - adminConfig.files.settings
         groups:
@@ -577,7 +552,6 @@ features:
               - s3_cdn_url
               - secure_uploads
       - id: onebox
-        has_settings: true
         covers:
           - adminConfig.onebox.settings
         groups:
@@ -609,7 +583,6 @@ features:
           - adminBotsNew
         moderator: true
       - id: settings
-        has_settings: true
         covers:
           - adminUsers.settings
         groups:
@@ -640,7 +613,6 @@ features:
         route: adminGroups
         moderator: true
       - id: group-permissions
-        has_settings: true
         covers:
           - adminConfig.groupPermissions.settings
         groups:
@@ -668,7 +640,6 @@ features:
             settings:
               - enable_category_group_moderation
       - id: settings
-        has_settings: true
         covers:
           - adminGroups.settings
   - section: members
@@ -700,7 +671,6 @@ features:
           - adminBadge
           - adminBadgeAward
       - id: settings
-        has_settings: true
         covers:
           - adminBadges.settings
   - section: site
@@ -709,7 +679,6 @@ features:
       icon: circle-info
     tabs:
       - id: community
-        has_settings: true
         covers:
           - adminConfig.about
         groups:
@@ -735,7 +704,6 @@ features:
               - about_page_extra_groups_show_description
               - about_page_hidden_groups
       - id: organization
-        has_settings: true
         groups:
           - id: your_organization
             component: about-your-organization
@@ -752,7 +720,6 @@ features:
               - site_contact_username
               - site_contact_group_name
       - id: legal
-        has_settings: true
         covers:
           - adminConfig.legal.settings
         groups:
@@ -766,7 +733,6 @@ features:
               - log_anonymizer_details
               - display_eu_visitor_stats
       - id: site-admin
-        has_settings: true
         covers:
           - adminConfig.siteAdmin
         groups:
@@ -784,7 +750,6 @@ features:
               - enable_powered_by_discourse
       - id: advanced
         advanced: true
-        has_settings: true
   - section: site
     item:
       id: domain
@@ -798,7 +763,6 @@ features:
       icon: chart-pie
     tabs:
       - id: analytics
-        has_settings: true
         covers:
           - adminAnalytics
         groups:
@@ -808,7 +772,6 @@ features:
               - ga_universal_tracking_code
               - gtm_container_id
       - id: search-engines
-        has_settings: true
         groups:
           - id: indexing
             settings:
@@ -817,9 +780,7 @@ features:
               - google_site_verification_token
               - exclude_rel_nofollow_domains
       - id: crawlers
-        has_settings: true
       - id: permalinks
-        has_settings: true
         route: adminPermalinks
         covers:
           - adminPermalinks.settings
@@ -834,7 +795,6 @@ features:
       icon: circle-user
     tabs:
       - id: settings
-        has_settings: true
         covers:
           - adminConfig.userDefaults.settings
         groups:
@@ -862,7 +822,6 @@ features:
       icon: bell
     tabs:
       - id: settings
-        has_settings: true
         covers:
           - adminConfig.notifications.settings
         groups:
@@ -882,7 +841,6 @@ features:
       icon: globe
     tabs:
       - id: languages
-        has_settings: true
         covers:
           - adminConfig.localization.settings
         groups:
@@ -910,7 +868,6 @@ features:
       icon: magnifying-glass
     tabs:
       - id: settings
-        has_settings: true
         covers:
           - adminConfig.search.settings
         groups:
@@ -932,7 +889,6 @@ features:
       icon: lock
     tabs:
       - id: settings
-        has_settings: true
         covers:
           - adminConfig.security.settings
         groups:
@@ -954,7 +910,6 @@ features:
       icon: gear
     tabs:
       - id: settings
-        has_settings: true
         covers:
           - adminEmail
         groups:
@@ -979,7 +934,6 @@ features:
       - id: server
         route: adminEmail.serverSettings
       - id: incoming
-        has_settings: true
       - id: appearance
         route: adminCustomizeEmailStyle
         covers:
@@ -1004,7 +958,6 @@ features:
       - id: upcoming-changes
         route: adminConfig.upcomingChanges
       - id: experimental
-        has_settings: true
         covers:
           - adminConfig.experimental.settings
         groups:
@@ -1045,7 +998,6 @@ features:
       moderator: true
     tabs:
       - id: reports
-        has_settings: true
         route: adminReports
         details:
           - adminReport
@@ -1061,9 +1013,7 @@ features:
           - adminApiKey
           - adminApiKeyNew
       - id: user-api-keys
-        has_settings: true
       - id: settings
-        has_settings: true
         covers:
           - adminApiKeys.settings
         groups:
@@ -1114,7 +1064,6 @@ features:
       - id: activity
         route: adminConfig.mcp.activity
       - id: settings
-        has_settings: true
         covers:
           - adminConfig.mcp.settings
         groups:
@@ -1136,13 +1085,10 @@ features:
           - adminEmbeddingHostNew
           - adminEmbeddingHost
       - id: posts-and-topics
-        has_settings: true
         route: adminEmbedding.postsAndTopics
       - id: crawlers
-        has_settings: true
         route: adminEmbedding.crawlers
       - id: settings
-        has_settings: true
         covers:
           - adminEmbedding.settings
         groups:
@@ -1158,7 +1104,6 @@ features:
       icon: keyboard
     tabs:
       - id: debug
-        has_settings: true
         covers:
           - adminConfig.developer.settings
   - section: developers
@@ -1167,7 +1112,6 @@ features:
       icon: rocket
     tabs:
       - id: settings
-        has_settings: true
         covers:
           - adminConfig.rate-limits.settings
         groups:
@@ -1214,7 +1158,6 @@ features:
       - id: logs
         route: admin.backups.logs
       - id: settings
-        has_settings: true
         covers:
           - admin.backups.settings
         groups:

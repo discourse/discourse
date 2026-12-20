@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
 RSpec.describe AdminFeatures do
-  # QUnit reads core's map from a copy (tests/fixtures/admin-ia.json).
-  # Refresh it with UPDATE_ADMIN_IA_FIXTURE=1.
+  # QUnit reads core's map, as served without plugins, from a copy
+  # (tests/fixtures/admin-ia.json). Refresh it with UPDATE_ADMIN_IA_FIXTURE=1.
   it "keeps the QUnit fixture in step with config/admin_features.yml" do
+    skip("plugins place settings on core's tabs") if Discourse.plugins.present?
     fixture = Rails.root.join("frontend/discourse/tests/fixtures/admin-ia.json")
-    json = described_class.core_json.as_json
+    Discourse.stubs(:plugins_sorted_by_name).returns([])
+    json = AdminFeatureData.as_json["adminIa"].as_json
     File.write(fixture, JSON.pretty_generate(json) + "\n") if ENV["UPDATE_ADMIN_IA_FIXTURE"]
 
     expect(JSON.parse(File.read(fixture))).to eq(json)
@@ -16,8 +18,8 @@ RSpec.describe AdminFeatures do
 
     expect(json.keys).to eq(%w[sections groups hidden cardToggles features redirects])
     expect(json["features"].first).to include("section" => "appearance")
-    expect(json["features"].flat_map { _1["tabs"] }).to include(
-      include("id" => "logo", "hasSettings" => true),
+    expect(json["features"].flat_map { _1["tabs"] || [] }.flat_map(&:keys)).to include(
+      "routeModels",
     )
   end
 

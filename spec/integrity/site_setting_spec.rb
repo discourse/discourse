@@ -25,11 +25,9 @@ RSpec.describe "site setting integrity checks" do
 
   it "places settings only on tabs of the new admin navigation" do
     # An Advanced tab lists the advanced settings of its feature's other tabs.
-    core_settings_tabs =
+    core_tabs =
       AdminFeatures.core[:features].flat_map do |feature|
-        feature[:tabs]
-          .select { _1[:has_settings] && !_1[:advanced] }
-          .map { "#{feature[:item][:id]}/#{_1[:id]}" }
+        (feature[:tabs] || []).reject { _1[:advanced] }.map { "#{feature[:item][:id]}/#{_1[:id]}" }
       end
 
     plugin_tabs =
@@ -58,8 +56,7 @@ RSpec.describe "site setting integrity checks" do
         AdminFeatures.load(_1)[:settings_tab]
       end
 
-    expect(core_settings_tabs - placed).to be_empty
-    expect(placed - core_settings_tabs - plugin_tabs).to be_empty
+    expect(placed - core_tabs - plugin_tabs).to be_empty
   end
 
   it "has no duplicate keys" do

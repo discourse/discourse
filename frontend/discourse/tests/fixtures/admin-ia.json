@@ -167,15 +167,18 @@
           "route": "adminConfig.customize.themes",
           "details": [
             "adminCustomizeThemes"
-          ]
+          ],
+          "hasSettings": false
         },
         {
           "id": "components",
-          "route": "adminConfig.customize.components"
+          "route": "adminConfig.customize.components",
+          "hasSettings": false
         },
         {
           "id": "theme-site-settings",
-          "route": "adminConfig.customize.themeSiteSettings"
+          "route": "adminConfig.customize.themeSiteSettings",
+          "hasSettings": false
         }
       ]
     },
@@ -189,11 +192,13 @@
         {
           "id": "setup-wizard",
           "href": "/wizard",
-          "requiresUser": "can_run_setup_wizard"
+          "requiresUser": "can_run_setup_wizard",
+          "hasSettings": false
         },
         {
           "id": "design-wizard",
-          "requiresUser": "can_run_design_wizard"
+          "requiresUser": "can_run_design_wizard",
+          "hasSettings": false
         }
       ]
     },
@@ -206,10 +211,10 @@
       "tabs": [
         {
           "id": "logo",
-          "hasSettings": true,
           "covers": [
             "adminConfig.logo"
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "mobile",
@@ -221,15 +226,16 @@
         },
         {
           "id": "fonts",
-          "hasSettings": true,
-          "route": "adminConfig.fonts"
+          "route": "adminConfig.fonts",
+          "hasSettings": true
         },
         {
           "id": "color-palettes",
           "route": "adminConfig.colorPalettes",
           "details": [
             "adminColorPalette"
-          ]
+          ],
+          "hasSettings": false
         }
       ]
     },
@@ -242,7 +248,6 @@
       "tabs": [
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminConfig.interface"
           ],
@@ -263,11 +268,11 @@
                 "enable_welcome_banner"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "navigation",
-          "hasSettings": true,
           "covers": [
             "adminConfig.navigation.settings"
           ],
@@ -287,11 +292,13 @@
                 "mobile_footer_navigation_tabs"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "welcome-banner",
-          "route": "adminConfig.adminWelcomeBanner"
+          "route": "adminConfig.adminWelcomeBanner",
+          "hasSettings": false
         }
       ]
     },
@@ -306,11 +313,13 @@
         {
           "id": "queue",
           "route": "review",
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "settings",
-          "route": "review.settings"
+          "route": "review.settings",
+          "hasSettings": false
         }
       ]
     },
@@ -328,27 +337,32 @@
           "covers": [
             "adminLogs"
           ],
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "screened-emails",
           "route": "adminLogs.screenedEmails",
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "screened-ips",
           "route": "adminLogs.screenedIpAddresses",
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "screened-urls",
           "route": "adminLogs.screenedUrls",
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "search-logs",
           "route": "adminSearchLogs",
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         }
       ]
     },
@@ -368,11 +382,11 @@
           "details": [
             "adminFlag",
             "adminFlagNew"
-          ]
+          ],
+          "hasSettings": false
         },
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminConfig.flags.settings"
           ],
@@ -393,7 +407,8 @@
                 "email_address_to_report_illegal_content"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -414,7 +429,8 @@
           "covers": [
             "adminWatchedWords"
           ],
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "censor",
@@ -422,7 +438,8 @@
           "routeModels": [
             "censor"
           ],
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "require-approval",
@@ -430,7 +447,8 @@
           "routeModels": [
             "require_approval"
           ],
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "flag",
@@ -438,7 +456,8 @@
           "routeModels": [
             "flag"
           ],
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "replace",
@@ -446,7 +465,8 @@
           "routeModels": [
             "replace"
           ],
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "link",
@@ -454,7 +474,8 @@
           "routeModels": [
             "link"
           ],
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "tag",
@@ -462,7 +483,8 @@
           "routeModels": [
             "tag"
           ],
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "silence",
@@ -470,7 +492,8 @@
           "routeModels": [
             "silence"
           ],
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         }
       ]
     },
@@ -483,7 +506,6 @@
       "tabs": [
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminConfig.trustLevels.settings"
           ],
@@ -511,7 +533,8 @@
                 "send_tl2_promotion_message"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -524,7 +547,6 @@
       "tabs": [
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminConfig.spam.settings"
           ],
@@ -550,7 +572,8 @@
                 "hide_post_sensitivity"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -563,7 +586,6 @@
       "tabs": [
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminConfig.login",
             "adminConfig.login.settings"
@@ -595,7 +617,8 @@
                 "auto_approve_email_domains"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -608,8 +631,8 @@
       "tabs": [
         {
           "id": "settings",
-          "hasSettings": true,
-          "route": "adminConfig.login.discourse-id"
+          "route": "adminConfig.login.discourse-id",
+          "hasSettings": true
         }
       ]
     },
@@ -623,7 +646,6 @@
         {
           "id": "discord",
           "toggleSetting": "enable_discord_logins",
-          "hasSettings": true,
           "covers": [
             "adminConfig.login.authenticators"
           ],
@@ -635,12 +657,12 @@
                 "discord_secret"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "facebook",
           "toggleSetting": "enable_facebook_logins",
-          "hasSettings": true,
           "groups": [
             {
               "id": "credentials",
@@ -649,12 +671,12 @@
                 "facebook_app_secret"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "github",
           "toggleSetting": "enable_github_logins",
-          "hasSettings": true,
           "groups": [
             {
               "id": "credentials",
@@ -663,12 +685,12 @@
                 "github_client_secret"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "google",
           "toggleSetting": "enable_google_oauth2_logins",
-          "hasSettings": true,
           "groups": [
             {
               "id": "credentials",
@@ -687,12 +709,12 @@
                 "google_oauth2_hd_groups_service_account_json"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "linkedin",
           "toggleSetting": "enable_linkedin_oidc_logins",
-          "hasSettings": true,
           "groups": [
             {
               "id": "credentials",
@@ -701,12 +723,12 @@
                 "linkedin_oidc_client_secret"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "twitter",
           "toggleSetting": "enable_twitter_logins",
-          "hasSettings": true,
           "groups": [
             {
               "id": "credentials",
@@ -715,7 +737,8 @@
                 "twitter_consumer_secret"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -729,7 +752,6 @@
         {
           "id": "discourseconnect",
           "toggleSetting": "enable_discourse_connect",
-          "hasSettings": true,
           "covers": [
             "adminConfig.login.discourseconnect"
           ],
@@ -749,7 +771,8 @@
                 "discourse_connect_provider_secrets"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -762,7 +785,6 @@
       "tabs": [
         {
           "id": "posting",
-          "hasSettings": true,
           "covers": [
             "adminConfig.content",
             "adminConfig.content.sharing",
@@ -810,11 +832,11 @@
                 "enable_page_publishing"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "categories",
-          "hasSettings": true,
           "route": "adminConfig.categoryManagement.type",
           "routeModels": [
             "all"
@@ -823,15 +845,16 @@
             "adminConfig.content.categoriesAndTags",
             "adminConfig.categoryManagement",
             "adminConfig.categoryManagement.settings"
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "tags",
-          "hasSettings": true,
           "href": "/tag_groups",
           "covers": [
             "adminConfig.content.categoriesAndTags"
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -844,7 +867,6 @@
       "tabs": [
         {
           "id": "formatting",
-          "hasSettings": true,
           "groups": [
             {
               "id": "text_formatting",
@@ -864,7 +886,8 @@
                 "lazy_videos_enabled"
               ]
             }
-          ]
+          ],
+          "hasSettings": false
         },
         {
           "id": "form-templates",
@@ -874,7 +897,8 @@
             "adminFormTemplateEdit",
             "adminFormTemplateNew",
             "adminFormTemplateTranslations"
-          ]
+          ],
+          "hasSettings": false
         }
       ]
     },
@@ -888,7 +912,6 @@
         {
           "id": "emoji",
           "toggleSetting": "enable_emoji",
-          "hasSettings": true,
           "route": "adminEmojis",
           "covers": [
             "adminEmojis.settings"
@@ -896,12 +919,12 @@
           "details": [
             "adminEmojiNew",
             "adminEmojiImport"
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "gifs",
           "toggleSetting": "enable_gifs",
-          "hasSettings": true,
           "covers": [
             "adminConfig.gifs.settings"
           ],
@@ -923,7 +946,8 @@
                 "klipy_limit_infinite_search_results"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -936,7 +960,6 @@
       "tabs": [
         {
           "id": "files",
-          "hasSettings": true,
           "covers": [
             "adminConfig.files.settings"
           ],
@@ -968,11 +991,11 @@
                 "secure_uploads"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "onebox",
-          "hasSettings": true,
           "covers": [
             "adminConfig.onebox.settings"
           ],
@@ -993,7 +1016,8 @@
                 "github_onebox_access_tokens"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -1019,11 +1043,11 @@
             "adminUser",
             "adminBotsNew"
           ],
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminUsers.settings"
           ],
@@ -1054,7 +1078,8 @@
                 "enable_user_status"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -1069,11 +1094,11 @@
         {
           "id": "all-groups",
           "route": "adminGroups",
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "group-permissions",
-          "hasSettings": true,
           "covers": [
             "adminConfig.groupPermissions.settings"
           ],
@@ -1116,14 +1141,15 @@
                 "enable_category_group_moderation"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminGroups.settings"
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -1136,7 +1162,8 @@
       "tabs": [
         {
           "id": "invites",
-          "stub": true
+          "stub": true,
+          "hasSettings": false
         }
       ]
     },
@@ -1153,7 +1180,8 @@
           "details": [
             "adminUserFieldEdit",
             "adminUserFieldNew"
-          ]
+          ],
+          "hasSettings": false
         }
       ]
     },
@@ -1171,14 +1199,15 @@
           "details": [
             "adminBadge",
             "adminBadgeAward"
-          ]
+          ],
+          "hasSettings": false
         },
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminBadges.settings"
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -1191,7 +1220,6 @@
       "tabs": [
         {
           "id": "community",
-          "hasSettings": true,
           "covers": [
             "adminConfig.about"
           ],
@@ -1225,11 +1253,11 @@
                 "about_page_hidden_groups"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "organization",
-          "hasSettings": true,
           "groups": [
             {
               "id": "your_organization",
@@ -1251,11 +1279,11 @@
                 "site_contact_group_name"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "legal",
-          "hasSettings": true,
           "covers": [
             "adminConfig.legal.settings"
           ],
@@ -1275,11 +1303,11 @@
                 "display_eu_visitor_stats"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "site-admin",
-          "hasSettings": true,
           "covers": [
             "adminConfig.siteAdmin"
           ],
@@ -1305,7 +1333,8 @@
                 "enable_powered_by_discourse"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "advanced",
@@ -1323,7 +1352,8 @@
       "tabs": [
         {
           "id": "domain",
-          "stub": true
+          "stub": true,
+          "hasSettings": false
         }
       ]
     },
@@ -1336,7 +1366,6 @@
       "tabs": [
         {
           "id": "analytics",
-          "hasSettings": true,
           "covers": [
             "adminAnalytics"
           ],
@@ -1349,11 +1378,11 @@
                 "gtm_container_id"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "search-engines",
-          "hasSettings": true,
           "groups": [
             {
               "id": "indexing",
@@ -1364,7 +1393,8 @@
                 "exclude_rel_nofollow_domains"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "crawlers",
@@ -1372,7 +1402,6 @@
         },
         {
           "id": "permalinks",
-          "hasSettings": true,
           "route": "adminPermalinks",
           "covers": [
             "adminPermalinks.settings"
@@ -1380,11 +1409,13 @@
           "details": [
             "adminPermalink",
             "adminPermalinkNew"
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "robots-txt",
-          "route": "adminCustomizeRobotsTxt"
+          "route": "adminCustomizeRobotsTxt",
+          "hasSettings": false
         }
       ]
     },
@@ -1397,7 +1428,6 @@
       "tabs": [
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminConfig.userDefaults.settings"
           ],
@@ -1432,7 +1462,8 @@
                 "default_title_count_mode"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -1445,7 +1476,6 @@
       "tabs": [
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminConfig.notifications.settings"
           ],
@@ -1466,7 +1496,8 @@
                 "disable_system_edit_notifications"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -1479,7 +1510,6 @@
       "tabs": [
         {
           "id": "languages",
-          "hasSettings": true,
           "covers": [
             "adminConfig.localization.settings"
           ],
@@ -1507,14 +1537,16 @@
                 "unicode_usernames"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "site-texts",
           "route": "adminSiteText",
           "details": [
             "adminSiteTextEdit"
-          ]
+          ],
+          "hasSettings": false
         }
       ]
     },
@@ -1527,7 +1559,6 @@
       "tabs": [
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminConfig.search.settings"
           ],
@@ -1553,7 +1584,8 @@
                 "log_search_queries"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -1566,7 +1598,6 @@
       "tabs": [
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminConfig.security.settings"
           ],
@@ -1589,7 +1620,8 @@
                 "moderators_change_trust_levels"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -1602,7 +1634,6 @@
       "tabs": [
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminEmail"
           ],
@@ -1637,11 +1668,13 @@
                 "email_link_color"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         },
         {
           "id": "server",
-          "route": "adminEmail.serverSettings"
+          "route": "adminEmail.serverSettings",
+          "hasSettings": false
         },
         {
           "id": "incoming",
@@ -1652,22 +1685,26 @@
           "route": "adminCustomizeEmailStyle",
           "covers": [
             "adminCustomizeEmailStyle.edit"
-          ]
+          ],
+          "hasSettings": false
         },
         {
           "id": "templates",
           "route": "adminEmailTemplates",
           "details": [
             "adminEmailTemplateEdit"
-          ]
+          ],
+          "hasSettings": false
         },
         {
           "id": "preview",
-          "route": "adminEmail.previewDigest"
+          "route": "adminEmail.previewDigest",
+          "hasSettings": false
         },
         {
           "id": "advanced-test",
-          "route": "adminEmail.advancedTest"
+          "route": "adminEmail.advancedTest",
+          "hasSettings": false
         }
       ]
     },
@@ -1682,15 +1719,16 @@
         {
           "id": "what-s-new",
           "route": "admin.whatsNew",
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "upcoming-changes",
-          "route": "adminConfig.upcomingChanges"
+          "route": "adminConfig.upcomingChanges",
+          "hasSettings": false
         },
         {
           "id": "experimental",
-          "hasSettings": true,
           "covers": [
             "adminConfig.experimental.settings"
           ],
@@ -1712,7 +1750,8 @@
                 "dsa_moderation_appeal_email"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -1743,7 +1782,8 @@
         {
           "id": "highlights",
           "route": "adminDashboard",
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         }
       ]
     },
@@ -1757,12 +1797,12 @@
       "tabs": [
         {
           "id": "reports",
-          "hasSettings": true,
           "route": "adminReports",
           "details": [
             "adminReport"
           ],
-          "moderator": true
+          "moderator": true,
+          "hasSettings": true
         }
       ]
     },
@@ -1779,7 +1819,8 @@
           "details": [
             "adminApiKey",
             "adminApiKeyNew"
-          ]
+          ],
+          "hasSettings": false
         },
         {
           "id": "user-api-keys",
@@ -1787,7 +1828,6 @@
         },
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminApiKeys.settings"
           ],
@@ -1807,7 +1847,8 @@
                 "retry_web_hook_events"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -1825,7 +1866,8 @@
             "adminWebHook",
             "adminWebHookEdit",
             "adminWebHookNew"
-          ]
+          ],
+          "hasSettings": false
         }
       ]
     },
@@ -1840,11 +1882,13 @@
         {
           "id": "overview",
           "route": "adminConfig.mcp.index",
-          "overview": true
+          "overview": true,
+          "hasSettings": false
         },
         {
           "id": "capabilities",
-          "route": "adminConfig.mcp.capabilities"
+          "route": "adminConfig.mcp.capabilities",
+          "hasSettings": false
         },
         {
           "id": "access",
@@ -1852,7 +1896,8 @@
           "details": [
             "adminMcpAccessNew",
             "adminMcpAccessEdit"
-          ]
+          ],
+          "hasSettings": false
         },
         {
           "id": "oauth-clients",
@@ -1861,19 +1906,21 @@
             "adminMcpClientNew",
             "adminMcpClient",
             "adminMcpClientEdit"
-          ]
+          ],
+          "hasSettings": false
         },
         {
           "id": "authorizations",
-          "route": "adminConfig.mcp.authorizations"
+          "route": "adminConfig.mcp.authorizations",
+          "hasSettings": false
         },
         {
           "id": "activity",
-          "route": "adminConfig.mcp.activity"
+          "route": "adminConfig.mcp.activity",
+          "hasSettings": false
         },
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminConfig.mcp.settings"
           ],
@@ -1886,7 +1933,8 @@
                 "mcp_global_rate_limit_per_minute"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -1906,21 +1954,21 @@
           "details": [
             "adminEmbeddingHostNew",
             "adminEmbeddingHost"
-          ]
+          ],
+          "hasSettings": false
         },
         {
           "id": "posts-and-topics",
-          "hasSettings": true,
-          "route": "adminEmbedding.postsAndTopics"
+          "route": "adminEmbedding.postsAndTopics",
+          "hasSettings": true
         },
         {
           "id": "crawlers",
-          "hasSettings": true,
-          "route": "adminEmbedding.crawlers"
+          "route": "adminEmbedding.crawlers",
+          "hasSettings": true
         },
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminEmbedding.settings"
           ],
@@ -1934,7 +1982,8 @@
                 "embed_full_app"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -1947,10 +1996,10 @@
       "tabs": [
         {
           "id": "debug",
-          "hasSettings": true,
           "covers": [
             "adminConfig.developer.settings"
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -1963,7 +2012,6 @@
       "tabs": [
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "adminConfig.rate-limits.settings"
           ],
@@ -1991,7 +2039,8 @@
                 "max_replies_in_first_day"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -2008,7 +2057,8 @@
           "covers": [
             "adminSiteSettingsCategory",
             "adminSiteSettings"
-          ]
+          ],
+          "hasSettings": false
         }
       ]
     },
@@ -2021,7 +2071,8 @@
       "tabs": [
         {
           "id": "settings",
-          "route": "adminPlugins.index"
+          "route": "adminPlugins.index",
+          "hasSettings": false
         }
       ]
     },
@@ -2034,19 +2085,21 @@
       "tabs": [
         {
           "id": "overview",
-          "overview": true
+          "overview": true,
+          "hasSettings": false
         },
         {
           "id": "backups",
-          "route": "admin.backups"
+          "route": "admin.backups",
+          "hasSettings": false
         },
         {
           "id": "logs",
-          "route": "admin.backups.logs"
+          "route": "admin.backups.logs",
+          "hasSettings": false
         },
         {
           "id": "settings",
-          "hasSettings": true,
           "covers": [
             "admin.backups.settings"
           ],
@@ -2074,7 +2127,8 @@
                 "allow_restore"
               ]
             }
-          ]
+          ],
+          "hasSettings": true
         }
       ]
     },
@@ -2090,23 +2144,28 @@
           "route": "adminEmailLogs.sent",
           "covers": [
             "adminEmailLogs"
-          ]
+          ],
+          "hasSettings": false
         },
         {
           "id": "skipped",
-          "route": "adminEmailLogs.skipped"
+          "route": "adminEmailLogs.skipped",
+          "hasSettings": false
         },
         {
           "id": "bounced",
-          "route": "adminEmailLogs.bounced"
+          "route": "adminEmailLogs.bounced",
+          "hasSettings": false
         },
         {
           "id": "received",
-          "route": "adminEmailLogs.received"
+          "route": "adminEmailLogs.received",
+          "hasSettings": false
         },
         {
           "id": "rejected",
-          "route": "adminEmailLogs.rejected"
+          "route": "adminEmailLogs.rejected",
+          "hasSettings": false
         }
       ]
     },
@@ -2120,16 +2179,19 @@
       "tabs": [
         {
           "id": "overview",
-          "overview": true
+          "overview": true,
+          "hasSettings": false
         },
         {
           "id": "problems",
           "href": "/admin/problem-checks",
-          "moderator": true
+          "moderator": true,
+          "hasSettings": false
         },
         {
           "id": "checks",
-          "route": "adminProblemChecks"
+          "route": "adminProblemChecks",
+          "hasSettings": false
         }
       ]
     }

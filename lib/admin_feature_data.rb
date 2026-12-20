@@ -39,14 +39,20 @@ module AdminFeatureData
 
   # Core's features with plugins' features placed in their sections and
   # plugins' tabs in their features (`after`/`before` an id, else last). A
-  # plugin tab shows settings when its plugin places some on it (`admin_tab`)
-  # or it lists them; a feature is for moderators when one of its tabs is.
+  # tab shows settings when some are placed on it (`admin_tab`), it lists
+  # them, or it is an Advanced tab; a feature is for moderators when one of
+  # its tabs is.
   def self.placed(core, declarations, tab_settings)
     plugin_tab = ->(item_id, tab) do
       levels = tab["settings"] || tab_settings["#{item_id}/#{tab["id"]}"] || {}
       levels = { "common" => levels } if levels.is_a?(Array)
-      tab.merge("hasSettings" => levels.values.any?(&:present?))
+      tab.merge("hasSettings" => !!tab["advanced"] || levels.values.any?(&:present?))
     end
+    core_features =
+      core["features"].map do |feature|
+        tabs = feature["tabs"]&.map { plugin_tab.(feature["item"]["id"], _1) }
+        tabs ? feature.merge("tabs" => tabs) : feature
+      end
     extra_tabs = declarations["tabs"].group_by { _1["item"] }
     with_plugin_tabs = ->(feature) do
       item = feature["item"]
@@ -70,7 +76,7 @@ module AdminFeatureData
 
     features =
       core["sections"].flat_map do |section|
-        own = core["features"].select { _1["section"] == section["id"] }
+        own = core_features.select { _1["section"] == section["id"] }
         added =
           plugin_features
             .select { _1["section"] == section["id"] }
