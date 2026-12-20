@@ -15,7 +15,8 @@ RSpec.describe "Admin Chat CSV exports" do
     chat_system_bootstrap
   end
 
-  it "exports chat messages" do
+  # parity: plugin-chat.export.messages
+  it "exports chat messages from the feature's default tab" do
     message_1 =
       Fabricate(
         :chat_message,
@@ -31,7 +32,7 @@ RSpec.describe "Admin Chat CSV exports" do
     channel_1.update_last_message_id!
     channel_2.update_last_message_id!
 
-    visit "/admin/plugins/chat"
+    visit "/admin/features/spaces/chat"
     click_button I18n.t("js.chat.admin.export_messages.create_export")
     dialog.click_yes
 
