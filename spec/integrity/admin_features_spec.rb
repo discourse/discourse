@@ -20,9 +20,6 @@ RSpec.describe "Bundled plugins' admin features" do
   end
 
   it "places every bundled plugin with an admin page or settings" do
-    # Placed by AN1 (a)/(b): an Anniversaries tile, and settings made legacy.
-    pending_placement = %w[discourse-cakeday discourse-narrative-bot]
-
     unplaced =
       Dir[Rails.root.join("plugins/*/plugin.rb")].filter_map do |path|
         dir = File.dirname(path)
@@ -44,7 +41,7 @@ RSpec.describe "Bundled plugins' admin features" do
           !admin_page &&
             settings.all? { |opts| opts["admin_tab"] || opts["admin_level"] == "legacy" }
 
-        name if !placed && pending_placement.exclude?(name)
+        name if !placed
       end
 
     expect(unplaced).to eq([])
@@ -177,16 +174,11 @@ RSpec.describe "Bundled plugins' admin features" do
 
   # A setting without `admin_tab` shows only in All settings' "No other home".
   it "gives every visible setting in a settings file a tab" do
-    # Left out of the navigation on purpose; their settings stay in All settings.
-    left_out = %w[discourse-cakeday discourse-narrative-bot]
-
     homeless =
       [
         Rails.root.join("config/site_settings.yml"),
         *Dir[Rails.root.join("plugins/*/config/settings.yml")],
       ].flat_map do |file|
-        next [] if left_out.include?(File.basename(File.dirname(file, 2)))
-
         YAML
           .safe_load_file(file, aliases: true)
           .values
