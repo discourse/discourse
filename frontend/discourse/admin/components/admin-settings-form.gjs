@@ -3,54 +3,21 @@ import { cached, tracked } from "@glimmer/tracking";
 import { untrack } from "@glimmer/validator";
 import { action } from "@ember/object";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
-import { LinkTo } from "@ember/routing";
 import { scheduleOnce } from "@ember/runloop";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
 import "discourse/admin/lib/setting-field-types";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import AdminSettingsFormField, {
+  fieldName,
+  isDisabled,
+} from "discourse/admin/components/admin-settings-form-field";
 import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-site-settings-changes-banner";
 import SettingValidationMessage from "discourse/admin/components/setting-validation-message";
-import SiteSettingRow from "discourse/admin/components/site-setting";
-import SiteSettingNotices from "discourse/admin/components/site-settings/notices";
-import SiteSettingJobStatus from "discourse/admin/components/site-settings/setting-job-status";
 import { isSettingValueTrue } from "discourse/admin/models/site-setting";
 import Form from "discourse/components/form";
-import SettingDefinitionField from "discourse/components/setting-definition-field";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
-import { i18n } from "discourse-i18n";
-
-// Short values keep a compact control; their label and help text still use
-// the card's width. Numbers get room for a unit ("days").
-const COMPACT = {
-  integer: { format: "medium", labelFormat: "max" },
-  float: { format: "medium", labelFormat: "max" },
-  enum: { format: "large", labelFormat: "max" },
-};
-const FULL = { format: "max" };
-
-// FormKit sizes a textarea to its content unless it's full width.
-const formatFor = (setting) =>
-  setting.settingSubtype === "textarea"
-    ? "full"
-    : (COMPACT[setting.type] ?? FULL).format;
-const labelFormatFor = (setting) => COMPACT[setting.type]?.labelFormat;
-
-// Settings edited in their own editor (a schema, JSON or objects) keep the
-// settings list's row and its Edit button.
-const editsElsewhere = (setting) =>
-  Boolean(setting.json_schema || setting.schema || setting.objects_schema);
-
-// As in the settings list: the theme manages themeable settings, and a
-// setting can't change while a job applies it to existing records.
-const isDisabled = (setting) =>
-  Boolean(setting.themeable || setting.disabled || setting.jobRunning);
-
-function fieldName(setting) {
-  return setting.setting.replace(/[.-]/g, "_");
-}
 
 // Group choosers hold numeric ids; a group setting stores one id.
 const groupId = (value) => (/^\d+$/.test(value) ? Number(value) : value);
@@ -94,7 +61,8 @@ function toWire(setting, value) {
  *
  * A group can render its own fields (`component`, given `@form`, the form's
  * `@data` and its `@settings`), named after their settings; it shows every
- * setting it lists. Fields with other names aren't settings, and are left to
+ * setting it lists, and `<@field @setting={{setting}} />` renders a setting
+ * as the other cards do. Fields with other names aren't settings, and are left to
  * the component.
  *
  * @param {string[]} names - the settings to show, in order
@@ -109,17 +77,6 @@ export default class AdminSettingsForm extends Component {
 
   @tracked settings = null;
   formApi = null;
-
-  // Read on render, so dependents follow their parents' unsaved values.
-  isShown = (setting) =>
-    setting.depends_behavior !== "hidden" ||
-    this.adminSiteSettingStore.dependenciesSatisfied(setting);
-
-  // A setting that won't apply says which settings it depends on.
-  showsDependsOn = (setting) =>
-    setting.depends_on?.length > 0 &&
-    setting.depends_behavior !== "hidden" &&
-    !this.adminSiteSettingStore.dependenciesSatisfied(setting);
 
   #loading = null;
 
@@ -273,6 +230,11 @@ export default class AdminSettingsForm extends Component {
               {{#if card.component}}
                 <card.component
                   @data={{data}}
+                  @field={{component
+                    AdminSettingsFormField
+                    form=form
+                    withoutValidation=true
+                  }}
                   @form={{form}}
                   @settings={{card.settings}}
                 />
@@ -285,43 +247,7 @@ export default class AdminSettingsForm extends Component {
                 {{/each}}
               {{else}}
                 {{#each card.settings as |setting|}}
-                  {{#if (editsElsewhere setting)}}
-                    <SiteSettingRow @setting={{setting}} />
-                  {{else if (this.isShown setting)}}
-                    <SettingDefinitionField
-                      @definition={{setting.definition}}
-                      @disabled={{isDisabled setting}}
-                      @form={{form}}
-                      @format={{formatFor setting}}
-                      @labelFormat={{labelFormatFor setting}}
-                      @name={{fieldName setting}}
-                      @showOptional={{false}}
-                    >
-                      <SiteSettingNotices
-                        @setting={{setting}}
-                        @showDependsOn={{this.showsDependsOn setting}}
-                      />
-                      <SiteSettingJobStatus @setting={{setting}} />
-                      {{#if setting.validationMessage}}
-                        <SettingValidationMessage
-                          @message={{setting.validationMessage}}
-                        />
-                      {{/if}}
-                      {{#if setting.has_history}}
-                        <LinkTo
-                          class="admin-settings-form__history staff-action-log-link"
-                          @query={{hash
-                            filters=setting.staffLogFilter
-                            force_refresh=true
-                          }}
-                          @route="adminLogs.staffActionLogs"
-                        >
-                          {{dIcon "clock-rotate-left"}}
-                          {{i18n "admin.settings.history"}}
-                        </LinkTo>
-                      {{/if}}
-                    </SettingDefinitionField>
-                  {{/if}}
+                  <AdminSettingsFormField @form={{form}} @setting={{setting}} />
                 {{/each}}
               {{/if}}
             </:content>

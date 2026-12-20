@@ -158,6 +158,37 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
       .isNotDisabled();
   });
 
+  test("a card's own component renders other settings as the cards do", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({ site_settings: [{ ...SETTINGS[1], disabled: true }] })
+    );
+    const OwnFields = <template>
+      <p class="own-field">Own</p>
+      {{#each @settings as |setting|}}
+        <@field @setting={{setting}} />
+      {{/each}}
+    </template>;
+    const groups = [
+      {
+        heading: "admin.new_navigation.settings_form.groups.daily_limits",
+        settings: ["allow_restore"],
+        component: OwnFields,
+      },
+    ];
+
+    await render(
+      <template>
+        <AdminSettingsForm
+          @groups={{groups}}
+          @names={{array "allow_restore"}}
+        />
+      </template>
+    );
+
+    assert.dom(".admin-settings-form__card .own-field").exists();
+    assert.dom("[data-name='allow_restore'] input").isDisabled();
+  });
+
   test("saves the changed settings from the changes banner, in one request", async function (assert) {
     let body;
     pretender.put("/admin/site_settings/bulk_update.json", (request) => {

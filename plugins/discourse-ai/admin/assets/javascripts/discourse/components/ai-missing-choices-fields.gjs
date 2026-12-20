@@ -1,5 +1,4 @@
 import { LinkTo } from "@ember/routing";
-import SettingDefinitionField from "discourse/components/setting-definition-field";
 import { i18n } from "discourse-i18n";
 import { missingChoicesLink } from "../lib/missing-choice-links.js";
 
@@ -24,11 +23,7 @@ const AiMissingChoicesFields = <template>
           >{{i18n createLink.labelKey}}</LinkTo>
         </div>
       {{else}}
-        <SettingDefinitionField
-          @definition={{setting.definition}}
-          @form={{@form}}
-          @showOptional={{false}}
-        />
+        <@field @setting={{setting}} />
       {{/if}}
     {{/let}}
   {{/each}}
