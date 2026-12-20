@@ -127,6 +127,10 @@ RSpec.describe "Old admin URLs" do
             "/admin/features/site/email-settings/preview?email_type=password_reset&username=sam",
           "/admin/email/preview-digest?last_seen_at=2026-12-01&theme_id=43" =>
             "/admin/features/site/email-settings/preview?last_seen_at=2026-12-01&theme_id=43",
+          "/admin/customize/email_style" => "/admin/features/site/email-settings/appearance",
+          "/admin/customize/email_style/html" => "/admin/features/site/email-settings/appearance",
+          "/admin/customize/email_style/css" =>
+            "/admin/features/site/email-settings/appearance?field=css",
           "/admin/customize/site_texts?q=Test&locale=en" =>
             "/admin/features/site/localization/site-texts?q=Test&locale=en",
           "/admin/config/colors" => "/admin/features/appearance/branding/color-palettes",
@@ -315,6 +319,8 @@ RSpec.describe "Old admin URLs" do
         /admin/email/advanced-test
         /admin/email/server-settings
         /admin/email/preview
+        /admin/customize/email_style
+        /admin/customize/email_style/css
         /admin/config/customize/components
         /admin/config/customize/theme-site-settings
         /admin/customize/robots

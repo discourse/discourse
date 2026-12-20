@@ -127,6 +127,7 @@ module AdminRedirects
     "email-logs/sent" => [],
     "email-logs/skipped" => [],
     "email-settings/advanced-test" => [],
+    "email-settings/appearance" => %w[field],
     "email-settings/preview" => %w[email_type last_seen_at locale theme_id username],
     "email-settings/server" => [],
     "email-settings/templates" => [],

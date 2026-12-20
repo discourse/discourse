@@ -6,6 +6,7 @@ import AdminFeatureCategories from "discourse/admin/components/admin-feature-cat
 import AdminFeatureColorPalettes from "discourse/admin/components/admin-feature-color-palettes";
 import AdminFeatureDiscourseId from "discourse/admin/components/admin-feature-discourse-id";
 import AdminFeatureEmailAdvancedTest from "discourse/admin/components/admin-feature-email-advanced-test";
+import AdminFeatureEmailAppearance from "discourse/admin/components/admin-feature-email-appearance";
 import AdminFeatureEmailPreview from "discourse/admin/components/admin-feature-email-preview";
 import AdminFeatureEmailServerSettings from "discourse/admin/components/admin-feature-email-server-settings";
 import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
@@ -80,6 +81,11 @@ const ADMIN_IA_FORMS = {
   "email-settings/advanced-test": {
     component: AdminFeatureEmailAdvancedTest,
     embedsPage: true,
+  },
+  "email-settings/appearance": {
+    component: AdminFeatureEmailAppearance,
+    embedsPage: true,
+    queryParams: ["field"],
   },
   "email-settings/preview": {
     component: AdminFeatureEmailPreview,

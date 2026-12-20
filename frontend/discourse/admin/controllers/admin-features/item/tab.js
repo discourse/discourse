@@ -17,6 +17,7 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked created_through = null;
   @tracked email_type = null;
   @tracked enabled = null;
+  @tracked field = null;
   @tracked filter = null;
   @tracked filters = null;
   @tracked impactRole = null;
@@ -49,6 +50,7 @@ export default class AdminFeaturesItemTabController extends Controller {
     "created_through",
     "email_type",
     "enabled",
+    "field",
     "filter",
     "filters",
     "impactRole",

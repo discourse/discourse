@@ -203,6 +203,12 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
       "/admin/email/server-settings":
         "/admin/features/site/email-settings/server",
       "/admin/email/preview": "/admin/features/site/email-settings/preview",
+      "/admin/customize/email_style":
+        "/admin/features/site/email-settings/appearance",
+      "/admin/customize/email_style/html":
+        "/admin/features/site/email-settings/appearance",
+      "/admin/customize/email_style/css":
+        "/admin/features/site/email-settings/appearance?field=css",
       "/admin/email/preview-digest":
         "/admin/features/site/email-settings/preview",
       "/admin/config/colors":

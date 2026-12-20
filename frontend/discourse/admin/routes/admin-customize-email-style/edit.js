@@ -1,7 +1,7 @@
 import { action } from "@ember/object";
 import Route from "@ember/routing/route";
 import { service } from "@ember/service";
-import { i18n } from "discourse-i18n";
+import { confirmLeavingUnsavedEmailStyle } from "discourse/admin/lib/email-style-unsaved-changes";
 
 export default class AdminCustomizeEmailStyleEditRoute extends Route {
   @service dialog;
@@ -28,15 +28,8 @@ export default class AdminCustomizeEmailStyleEditRoute extends Route {
       this._shouldAlertUnsavedChanges &&
       transition.intent.name !== this.routeName
     ) {
-      transition.abort();
-      this.dialog.confirm({
-        message: i18n("admin.customize.theme.unsaved_changes_alert"),
-        confirmButtonLabel: "admin.customize.theme.discard",
-        cancelButtonLabel: "admin.customize.theme.stay",
-        didConfirm: () => {
-          this._shouldAlertUnsavedChanges = false;
-          transition.retry();
-        },
+      confirmLeavingUnsavedEmailStyle(this.dialog, transition, () => {
+        this._shouldAlertUnsavedChanges = false;
       });
     }
   }
