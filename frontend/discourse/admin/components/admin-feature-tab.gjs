@@ -77,6 +77,17 @@ export default class AdminFeatureTab extends Component {
     return adminTabKind(this.args.item, this.args.tab);
   }
 
+  // A tab whose page is elsewhere still shows a way there when it's opened
+  // directly (a feature opens on its first tab).
+  get linksToPage() {
+    return (
+      this.kind === "link" ||
+      (this.kind === "ui" &&
+        !this.embeddedPage &&
+        Boolean(this.args.tab.route || this.args.tab.href))
+    );
+  }
+
   <template>
     <div class="admin-feature-tab" data-tab-id={{@tab.id}}>
       {{#if this.toggleSetting}}
@@ -109,7 +120,7 @@ export default class AdminFeatureTab extends Component {
             @queryParams={{@queryParams}}
           />
         </div>
-      {{else if (eq this.kind "link")}}
+      {{else if this.linksToPage}}
         <DButton
           class="btn-default admin-feature-tab__page"
           @href={{@tab.href}}

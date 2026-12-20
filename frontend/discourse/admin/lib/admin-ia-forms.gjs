@@ -986,6 +986,26 @@ export const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   "discussion/tags": { component: AdminFeatureTagGroups, embedsPage: true },
+  // The wizard is outside the admin; its tab says what it is and opens it,
+  // as Debug's cards do.
+  "setup-wizard/setup-wizard": {
+    component: <template>
+      <AdminConfigAreaCard
+        class="admin-feature-setup-wizard"
+        @description="admin.new_navigation.setup_wizard.description"
+        @heading="admin.new_navigation.registry.tabs.setup_wizard.setup_wizard.name"
+      >
+        <:content>
+          <DButton
+            class="btn-default"
+            @href="/wizard"
+            @label="admin.new_navigation.setup_wizard.open"
+          />
+        </:content>
+      </AdminConfigAreaCard>
+    </template>,
+    embedsPage: true,
+  },
   "setup-wizard/design-wizard": {
     component: AdminDesignWizardLaunch,
     embedsPage: true,

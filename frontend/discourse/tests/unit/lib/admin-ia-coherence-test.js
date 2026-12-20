@@ -7,9 +7,6 @@ import {
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
 
-// Pages outside the admin app, which can't render inside a feature tab.
-const OUTSIDE_ADMIN = ["setup-wizard/setup-wizard"];
-
 // All settings is its own page by design: every setting, filtered by tab.
 const OWN_PAGE = ["all-settings/settings"];
 
@@ -36,7 +33,7 @@ module("Unit | Lib | admin IA coherence", function () {
       )
       .sort();
 
-    assert.deepEqual(leaving, [...OUTSIDE_ADMIN, ...OWN_PAGE].sort());
+    assert.deepEqual(leaving, OWN_PAGE);
   });
 
   test("no tab sends you to today's page with a Manage button", function (assert) {

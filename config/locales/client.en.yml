@@ -8182,6 +8182,9 @@ en:
           add_form_template: "Add form template"
           add_group: "Add group"
           add_tag_group: "Add tag group"
+        setup_wizard:
+          description: "Answer a few questions about your site's name, audience and look. Your current settings are filled in, so you only change what you want."
+          open: "Open setup wizard"
         explore:
           setup_wizard:
             title: "Finish setting up your site"

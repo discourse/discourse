@@ -278,6 +278,32 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .hasAttribute("href", "/admin/customize/emojis");
   });
 
+  test("a tab whose page is elsewhere, opened directly, links to it", async function (assert) {
+    const tab = { id: "reports", name: "Reports", href: "/admin/reports" };
+
+    await render(
+      <template><AdminFeatureTab @settings={{hash}} @tab={{tab}} /></template>
+    );
+
+    assert
+      .dom(".admin-feature-tab__page")
+      .hasAttribute("href", "/admin/reports");
+  });
+
+  test("Setup wizard's tab opens the wizard from a card", async function (assert) {
+    const item = { id: "setup-wizard" };
+    const tab = { id: "setup-wizard", name: "Setup wizard", href: "/wizard" };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{hash}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-feature-setup-wizard a").hasAttribute("href", "/wizard");
+    assert.dom(".admin-feature-tab__page").doesNotExist();
+  });
+
   test("has no filter, and every setting shown needs no link", async function (assert) {
     const item = { id: "example-feature" };
     const tab = { id: "settings", name: "Settings", hasSettings: true };
