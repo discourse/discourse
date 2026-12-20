@@ -48,6 +48,7 @@ RSpec.describe Admin::SiteSettingsController do
         ).to be_nil
       end
 
+      # parity: settings.depends-on.payload
       it "returns the mobile footer tabs setting with its experimental dependency" do
         setting_name = "mobile_footer_navigation_tabs"
         SiteSetting.mobile_footer_navigation = true

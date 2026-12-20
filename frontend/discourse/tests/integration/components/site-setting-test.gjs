@@ -1379,6 +1379,7 @@ module(
         .hasText("Parent setting");
     });
 
+    // parity: settings.depends-on.notice.value-copy
     test("uses value-based copy for settings that depend on another setting's value", async function (assert) {
       await renderSetting({
         setting: "dependent_setting",
@@ -1648,6 +1649,7 @@ module(
       });
     });
 
+    // parity: settings.depends-on.hidden.disabled-while-off
     test("child renders disabled when parent is falsy", async function (assert) {
       this.store.register([this.parent, this.child]);
 
@@ -1661,6 +1663,7 @@ module(
       assert.dom("input[type='number']").hasAttribute("disabled");
     });
 
+    // parity: settings.depends-on.hidden.enabled-while-on
     test("child renders enabled when parent is truthy", async function (assert) {
       this.parent.value = "true";
       this.store.register([this.parent, this.child]);
@@ -1675,6 +1678,7 @@ module(
       assert.dom("input[type='number']").doesNotHaveAttribute("disabled");
     });
 
+    // parity: settings.depends-on.hidden.reactive
     test("toggling parent reactively flips child disabled and latches revealed", async function (assert) {
       this.store.register([this.parent, this.child]);
 
@@ -2034,6 +2038,66 @@ module(
       assert
         .dom(".validation-error:not(.hidden)")
         .doesNotExist("clears the validation error");
+    });
+  }
+);
+
+module(
+  "Integration | Component | SiteSetting | depends_on without a behaviour",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    hooks.beforeEach(function () {
+      this.store = this.container.lookup("service:admin-site-setting-store");
+      this.parent = SiteSetting.create({
+        setting: "parent_flag",
+        value: "false",
+        default: "false",
+        type: "bool",
+      });
+      this.child = SiteSetting.create({
+        setting: "child_value",
+        value: "5",
+        default: "5",
+        type: "integer",
+        depends_on: ["parent_flag"],
+        depends_on_humanized_names: ["Parent flag"],
+      });
+    });
+
+    // parity: settings.depends-on.default.editable-while-off
+    test("child stays editable, with the notice, while the parent is off", async function (assert) {
+      this.store.register([this.parent, this.child]);
+
+      await render(
+        <template><SiteSettingComponent @setting={{this.child}} /></template>
+      );
+
+      assert
+        .dom("[data-setting='child_value']")
+        .hasNoClass("disabled-by-dependency");
+      assert.dom("input[type='number']").doesNotHaveAttribute("disabled");
+      assert
+        .dom(".setting-depends-on-notice__text")
+        .includesText(
+          "This setting is only applied when Parent flag is enabled"
+        );
+    });
+
+    // parity: settings.depends-on.default.notice-always
+    test("child shows the same notice while the parent is on", async function (assert) {
+      this.parent.value = "true";
+      this.store.register([this.parent, this.child]);
+
+      await render(
+        <template><SiteSettingComponent @setting={{this.child}} /></template>
+      );
+
+      assert
+        .dom(".setting-depends-on-notice__text")
+        .includesText(
+          "This setting is only applied when Parent flag is enabled"
+        );
     });
   }
 );
