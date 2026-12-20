@@ -98,6 +98,12 @@ RSpec.describe "Plugin admin pages with everything on" do
     expect(page).to have_no_css("[data-setting='chat_integration_slack_enabled']")
   end
 
+  it "keeps settings an AI editor shows off the feature's Advanced tab" do
+    visit("/admin/features/site/search/advanced")
+    expect(page).to have_css("[data-setting='ai_ask_ai_external_sources']")
+    expect(page).to have_no_css("[data-setting='ai_discover_agent']")
+  end
+
   # parity: everything-on.plugin-pages.shared-tab
   it "names a plugin whose settings sit in a shared tab" do
     visit("/admin/plugins/footnote/settings")
