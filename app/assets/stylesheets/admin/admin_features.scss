@@ -156,7 +156,9 @@
   gap: var(--admin-feature-tab-spacing);
   padding-top: var(--admin-feature-tab-spacing);
 
+  // As wide as the simple form's cards below it.
   &__description {
+    max-width: var(--admin-content-max-width);
     margin: 0;
     color: var(--primary-high);
   }
