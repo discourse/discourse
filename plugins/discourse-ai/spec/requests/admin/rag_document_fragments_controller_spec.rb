@@ -20,6 +20,13 @@ RSpec.describe DiscourseAi::Admin::RagDocumentFragmentsController do
       expect(response.parsed_body).to eq({})
       expect(response.status).to eq(200)
     end
+
+    # parity: ai.rag.status.invalid-target
+    it "returns 400 for a status check on an unknown target type" do
+      get "/admin/plugins/discourse-ai/rag-document-fragments/files/status.json?target_type=User&target_id=1"
+
+      expect(response.status).to eq(400)
+    end
   end
 
   describe "POST #upload_file" do
@@ -37,6 +44,18 @@ RSpec.describe DiscourseAi::Admin::RagDocumentFragmentsController do
 
       upload = Upload.find(response.parsed_body.dig("upload", "id"))
       expect(upload.original_filename).to end_with("spec.txt")
+    end
+
+    # parity: ai.rag.upload.embeddings-off
+    it "refuses uploads while embeddings are disabled" do
+      SiteSetting.ai_embeddings_enabled = false
+
+      post "/admin/plugins/discourse-ai/rag-document-fragments/files/upload.json",
+           params: {
+             file: Rack::Test::UploadedFile.new(file_from_fixtures("spec.txt", "md")),
+           }
+
+      expect(response.status).to eq(403)
     end
 
     it "rejects image files if site setting is not enabled" do
