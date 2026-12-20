@@ -1,3 +1,4 @@
+import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import Components from "discourse/admin/components/admin-config-areas/components";
 import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
 import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
@@ -53,6 +54,15 @@ import ThemeSiteSettings from "discourse/admin/components/theme-site-settings";
 
 const Overview = <template>
   <AdminFeatureOverview @feature={{@item.id}} />
+</template>;
+
+// The settings of an area, as today's page for that area lists them.
+const areaForm = (area) => <template>
+  <AdminAreaSettings
+    @area={{area}}
+    @hideFilter={{true}}
+    @showBreadcrumb={{false}}
+  />
 </template>;
 
 // Today's routes check these permissions; a tab renders the page only for
@@ -336,12 +346,35 @@ const ADMIN_IA_FORMS = {
   "webhooks/settings": { component: AdminFeatureWebhooks, embedsPage: true },
 };
 
+// A login provider's tab (a plugin's, on today's
+// /admin/config/login-and-authentication/<area> page) renders that page's
+// settings in place: they are `admin_level: form`, so the tab has no list
+// of its own. No plugin names in core: any tab on that route qualifies.
+const LOGIN_PROVIDER_ROUTE = "adminConfig.login.plugin-tab";
+const loginProviderForms = new Map();
+
+function loginProviderForm(tab) {
+  const area = tab?.route === LOGIN_PROVIDER_ROUTE && tab.routeModels?.[0];
+  if (!area) {
+    return;
+  }
+  if (!loginProviderForms.has(area)) {
+    loginProviderForms.set(area, {
+      component: areaForm(area),
+      embedsPage: true,
+      ownsSettings: true,
+    });
+  }
+  return loginProviderForms.get(area);
+}
+
 /**
  * What a feature tab renders of its own, instead of a button to today's page.
  * Its `component` is invoked with the tab's `@item` and `@tab`, and with
  * `@queryParams` and `@onChangeQueryParams` for the tab's query params (see
  * the tab's controller); `embedsPage` says it renders in place. Overview
- * tabs (`overview: true` in the registry) show the feature's summary.
+ * tabs (`overview: true` in the registry) show the feature's summary, and a
+ * login provider's tab its page's settings.
  *
  * @param {object} item - The feature, from the registry.
  * @param {object} tab - One of its tabs.
@@ -351,5 +384,5 @@ export function adminIaForm(item, tab) {
   if (tab?.overview) {
     return { component: Overview, embedsPage: true };
   }
-  return ADMIN_IA_FORMS[`${item?.id}/${tab?.id}`];
+  return ADMIN_IA_FORMS[`${item?.id}/${tab?.id}`] ?? loginProviderForm(tab);
 }

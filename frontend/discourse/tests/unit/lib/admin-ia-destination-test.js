@@ -5,6 +5,7 @@ import {
   opensElsewhere,
   showsInPlace,
 } from "discourse/admin/lib/admin-ia-destination";
+import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
 
 module("Unit | Lib | admin-ia-destination", function () {
   test("tabs with settings render in place, the rest open today's page", function (assert) {
@@ -61,6 +62,32 @@ module("Unit | Lib | admin-ia-destination", function () {
     };
 
     assert.true(opensElsewhere(item, editor));
+  });
+
+  test("a login provider's tab shows its page's settings in place", function (assert) {
+    const item = { id: "single-sign-on" };
+    const provider = {
+      id: "oauth2",
+      route: "adminConfig.login.plugin-tab",
+      routeModels: ["oauth2"],
+    };
+    const other = {
+      id: "elsewhere",
+      route: "adminConfig.login.authenticators",
+    };
+
+    assert.true(
+      showsInPlace(item, provider),
+      "even before the tab's settings load"
+    );
+    assert.false(opensElsewhere(item, provider));
+    assert.true(adminIaForm(item, provider).ownsSettings);
+    assert.strictEqual(
+      adminIaForm(item, provider),
+      adminIaForm(item, { ...provider }),
+      "the same page for the same provider"
+    );
+    assert.true(opensElsewhere(item, other));
   });
 
   test("a tab whose page is outside the admin says so", function (assert) {

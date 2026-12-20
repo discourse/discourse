@@ -28,4 +28,26 @@ describe "Admin Config Login and Authentication OAuth2 tab" do
 
     expect(page).to have_current_path("/admin/config/login-and-authentication/oauth2")
   end
+
+  describe "in the Login and authentication › Single sign-on › OAuth2 tab" do
+    before { SiteSetting.admin_new_navigation = true }
+
+    it "edits the settings in place, and today's URL opens the tab" do
+      admin_login_page.visit("oauth2")
+
+      expect(page).to have_current_path(
+        "/admin/features/login-and-authentication/single-sign-on/oauth2",
+      )
+      expect(page).to have_no_css(".admin-feature-tab__page")
+
+      setting = find(".admin-feature-tab__page-embed [data-setting='oauth2_client_id']")
+      setting.fill_in(with: "my-client")
+      setting.find(".setting-controls .btn-success").click
+
+      expect(page).to have_css(
+        ".admin-feature-tab__page-embed [data-setting='oauth2_client_id'].overridden",
+      )
+      expect(SiteSetting.oauth2_client_id).to eq("my-client")
+    end
+  end
 end
