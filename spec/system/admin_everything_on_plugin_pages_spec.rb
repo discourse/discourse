@@ -24,6 +24,8 @@ RSpec.describe "Plugin admin pages with everything on" do
     end
 
     unframed = []
+    # One primary action per view: the tab's, not also the header's.
+    two_primaries = []
     landings =
       Discourse
         .visible_plugins
@@ -49,10 +51,12 @@ RSpec.describe "Plugin admin pages with everything on" do
             expect(page).to have_css(".d-breadcrumbs__item:nth-child(3)")
             unframed << location
           end
+          two_primaries << location if page.all("#main-outlet .btn-primary", wait: 0).size > 1
           [location, page.current_path.delete_prefix("/admin/plugins/#{location}/")]
         end
 
     expect(unframed).to be_empty
+    expect(two_primaries).to be_empty
 
     expect(landings).to eq(
       landings
