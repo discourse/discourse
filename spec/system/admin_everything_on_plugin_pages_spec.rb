@@ -91,6 +91,13 @@ RSpec.describe "Plugin admin pages with everything on" do
     expect(page).to have_css(".d-page-subheader__description a", text: "Learn more")
   end
 
+  it "shows a plugin's settings page as its feature's Settings tab" do
+    visit("/admin/plugins/discourse-chat-integration/settings")
+    expect(page).to have_css(".admin-feature-tab .admin-settings-form")
+    expect(page).to have_css("[data-name='chat_integration_delay_seconds']")
+    expect(page).to have_no_css("[data-setting='chat_integration_slack_enabled']")
+  end
+
   # parity: everything-on.plugin-pages.shared-tab
   it "names a plugin whose settings sit in a shared tab" do
     visit("/admin/plugins/footnote/settings")

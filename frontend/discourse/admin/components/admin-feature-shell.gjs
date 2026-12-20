@@ -2,6 +2,8 @@ import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import { currentFeatureTrail } from "discourse/admin/components/admin-feature-breadcrumbs";
 import AdminFeatureItemHeader from "discourse/admin/components/admin-feature-item-header";
+import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
+import { tabSettings } from "discourse/admin/lib/admin-ia-registry";
 import DBreadcrumbsContainer from "discourse/ui-kit/d-breadcrumbs-container";
 import { HEADLESS_ACTIONS } from "discourse/ui-kit/d-page-header";
 
@@ -32,6 +34,22 @@ export default class AdminFeatureShell extends Component {
     return HEADLESS_ACTIONS.some((action) => segments.includes(action));
   }
 
+  // A plugin's settings page that stands for its feature's Settings tab (a
+  // plugin redirecting there, or an old link) shows that tab, not today's
+  // list of every plugin setting.
+  get settingsTab() {
+    const { feature } = this;
+    if (
+      !feature?.ownPage ||
+      feature.tab.route ||
+      feature.tab.href ||
+      this.router.currentRouteName !== "adminPlugins.show.settings"
+    ) {
+      return;
+    }
+    return { ...feature, settings: tabSettings(feature.item, feature.tab) };
+  }
+
   <template>
     {{#if this.feature}}
       <div class="admin-feature-item" data-feature-id={{this.feature.item.id}}>
@@ -49,7 +67,13 @@ export default class AdminFeatureShell extends Component {
             <DBreadcrumbsContainer />
           </div>
         {{/if}}
-        {{#if this.feature.ownPage}}
+        {{#if this.settingsTab}}
+          <AdminFeatureTab
+            @item={{this.settingsTab.item}}
+            @settings={{this.settingsTab.settings}}
+            @tab={{this.settingsTab.tab}}
+          />
+        {{else if this.feature.ownPage}}
           {{! The tab's own page sits in the same tab layout as core tabs. It
               drops its subheader's title (the feature header names it) but
               keeps its description: it says how to use the page (webhook
