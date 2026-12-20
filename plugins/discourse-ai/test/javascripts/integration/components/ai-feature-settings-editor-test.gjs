@@ -430,6 +430,9 @@ module(
         .dom(".admin-settings-form__card")
         .exists({ count: model.settingGroups.length });
       assert.dom(".ai-feature-editor").doesNotExist();
+      assert
+        .dom(".admin-config-area")
+        .doesNotExist("renders without today's config area");
     });
 
     test("embeddings without a model offers to add one in its simple form", async function (assert) {
