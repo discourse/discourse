@@ -48,7 +48,8 @@ discourse_ai:
     default: ""
     secret: true
     json_schema: DiscourseAi::Sentiment::SentimentSiteSettingJsonSchema
-    admin_tab: llms-and-usage/settings
+    admin_tab: sentiment-and-emotion/settings
+    admin_level: form
   ai_sentiment_sentiment_classification_strategy:
     default: "classification_model"
     type: enum

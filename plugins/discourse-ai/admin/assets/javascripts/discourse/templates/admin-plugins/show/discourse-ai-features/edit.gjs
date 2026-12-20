@@ -7,6 +7,7 @@ import Form from "discourse/components/form";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
 import { i18n } from "discourse-i18n";
 import AiFeaturesList from "../../../../components/ai-features-list.gjs";
+import AiSentimentEndpointsSetting from "../../../../components/ai-sentiment-endpoints-setting.gjs";
 import {
   findSetting,
   isSettingVisible,
@@ -145,21 +146,7 @@ export default <template>
                           )
                         )
                       }}
-                        <p class="ai-feature-editor__dedicated-description">
-                          {{i18n
-                            "discourse_ai.features.sentiment.dedicated_description"
-                          }}
-                          <LinkTo
-                            class="ai-feature-editor__dedicated-link"
-                            @model="all_results"
-                            @query={{hash filter="ai_sentiment_model_configs"}}
-                            @route="adminSiteSettingsCategory"
-                          >
-                            {{i18n
-                              "discourse_ai.features.sentiment.configure_dedicated"
-                            }}
-                          </LinkTo>
-                        </p>
+                        <AiSentimentEndpointsSetting />
                       {{/if}}
                     {{/if}}
                   {{/each}}

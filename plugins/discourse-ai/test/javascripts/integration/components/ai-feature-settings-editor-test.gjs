@@ -14,6 +14,19 @@ module(
     setupRenderingTest(hooks, { stubRouter: true });
 
     test("keeps backend guidance beside the last active section using that backend", async function (assert) {
+      pretender.get("/admin/config/site_settings.json", () =>
+        response({
+          site_settings: [
+            {
+              setting: "ai_sentiment_model_configs",
+              humanized_name: "Sentiment model configs",
+              type: "string",
+              value: "",
+              json_schema: {},
+            },
+          ],
+        })
+      );
       const settings = [];
       for (const type of ["sentiment", "emotion"]) {
         const enabled =
@@ -82,15 +95,11 @@ module(
       };
       const assertDedicatedAfter = (section, message) => {
         assert
-          .dom(".ai-feature-editor__dedicated-link")
-          .exists({ count: 1 }, "shows dedicated configuration exactly once")
-          .hasText(
-            i18n("discourse_ai.features.sentiment.configure_dedicated"),
-            "labels dedicated endpoint configuration"
-          );
+          .dom(".ai-feature-editor__dedicated-setting")
+          .exists({ count: 1 }, "shows the dedicated endpoints exactly once");
         assert
           .dom(section.nextElementSibling)
-          .hasClass("ai-feature-editor__dedicated-description", message);
+          .hasClass("ai-feature-editor__dedicated-setting", message);
       };
 
       assertDecisionAfter(
@@ -116,6 +125,12 @@ module(
         sentimentSection,
         "dedicated sentiment guidance stays with sentiment"
       );
+      await settled();
+      assert
+        .dom(
+          ".ai-feature-editor__dedicated-setting [data-setting='ai_sentiment_model_configs']"
+        )
+        .exists("edits the dedicated endpoints in place");
       assertDecisionAfter(
         emotionSection,
         "decision emotion guidance stays with emotion in mixed mode"
@@ -139,7 +154,7 @@ module(
         .fillIn("classification_model");
       assertDedicatedAfter(
         emotionSection,
-        "both dedicated classifiers share one link after the last applicable section"
+        "both dedicated classifiers share the endpoints after the last applicable section"
       );
       assert
         .dom(".ai-feature-editor__model-change-warning")
@@ -151,7 +166,7 @@ module(
       );
       await form().field("ai_sentiment_enabled").toggle();
       assert
-        .dom(".ai-feature-editor__dedicated-link")
+        .dom(".ai-feature-editor__dedicated-setting")
         .doesNotExist("disabled classifiers have no dedicated guidance");
       assert
         .dom(".ai-feature-editor__decision-models-link")
@@ -159,6 +174,9 @@ module(
     });
 
     test("switches controls using draft dependencies and retains inactive configuration", async function (assert) {
+      pretender.get("/admin/config/site_settings.json", () =>
+        response({ site_settings: [] })
+      );
       const settings = [
         SiteSetting.create({
           setting: "ai_sentiment_backfill_maximum_posts_per_hour",
@@ -272,10 +290,8 @@ module(
         .dom('[data-name="ai_sentiment_sentiment_decision_model"]')
         .doesNotExist("hides the inactive decision selector");
       assert
-        .dom(".ai-feature-editor__dedicated-link")
-        .doesNotExist(
-          "no endpoint link when neither capability uses dedicated"
-        );
+        .dom(".ai-feature-editor__dedicated-setting")
+        .doesNotExist("no endpoints when neither capability uses dedicated");
       await form().field("ai_sentiment_sentiment_agent").fillIn("3");
       await form()
         .field("ai_sentiment_sentiment_classification_strategy")
@@ -311,7 +327,7 @@ module(
         .field("ai_sentiment_emotion_classification_strategy")
         .fillIn("classification_model");
       assert
-        .dom(".ai-feature-editor__dedicated-link")
+        .dom(".ai-feature-editor__dedicated-setting")
         .exists("either dedicated capability exposes endpoint configuration");
       assert
         .dom('[data-name="ai_sentiment_model_configs"]')
@@ -339,8 +355,8 @@ module(
       );
       await settled();
       assert
-        .dom(".ai-feature-editor__dedicated-link")
-        .doesNotExist("hides the endpoint link when no longer needed");
+        .dom(".ai-feature-editor__dedicated-setting")
+        .doesNotExist("hides the endpoints when no longer needed");
 
       await form().field("ai_sentiment_enabled").toggle();
       assert
