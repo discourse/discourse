@@ -16,11 +16,12 @@ features:
     route_models:
     - automation
     plugin: automation
-  - id: settings
 redirects:
 - from: /admin/features/collaborate/automation
   to: /admin/features/community/automation
 - from: /admin/features/collaborate/automation/automations
   to: /admin/features/community/automation/automations
 - from: /admin/features/collaborate/automation/settings
-  to: /admin/features/community/automation/settings
+  to: /admin/features/community/automation/automations
+- from: /admin/features/community/automation/settings
+  to: /admin/features/community/automation/automations

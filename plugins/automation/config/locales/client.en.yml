@@ -12,8 +12,6 @@ en:
             automation:
               automations:
                 name: Automations
-              settings:
-                name: Settings
       # END admin IA registry strings
       api:
         scopes:
