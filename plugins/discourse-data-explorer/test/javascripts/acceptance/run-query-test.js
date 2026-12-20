@@ -610,6 +610,18 @@ acceptance("Run Query", function (needs) {
     );
   });
 
+  // parity: plugin-data-explorer.query.help-modal
+  test("the help button explains parameters and entity resolution", async function (assert) {
+    await visit("/admin/plugins/discourse-data-explorer/queries/2");
+    await click(".query-action-bar__help");
+
+    assert.dom(".d-modal__title").hasText(i18n("explorer.help.modal_title"));
+    assert
+      .dom(".d-modal__body")
+      .includesText("Automatic entity resolution")
+      .includesText("Creating custom parameters");
+  });
+
   test("automatically runs query when run query parameter is present", async function (assert) {
     await visit("/admin/plugins/discourse-data-explorer/queries/2?run");
 
