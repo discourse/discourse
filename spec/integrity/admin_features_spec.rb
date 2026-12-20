@@ -70,6 +70,32 @@ RSpec.describe "Bundled plugins' admin features" do
     expect(stubs).to eq([])
   end
 
+  # The feature's switch is in its header, so a tab with its own page whose
+  # only setting is that switch would show nothing but a button to the page.
+  it "opens the page of a tab whose only setting is the feature's switch" do
+    shown =
+      Dir[Rails.root.join("plugins/*/config/settings.yml")]
+        .flat_map { YAML.safe_load_file(_1, aliases: true).values.flat_map(&:to_a) }
+        .each_with_object(Hash.new { |h, k| h[k] = [] }) do |(name, opts), tabs|
+          next if !opts.is_a?(Hash) || !%w[common form].include?(opts["admin_level"])
+          tabs[opts["admin_tab"]] << name
+        end
+
+    lone_buttons =
+      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
+        declared = YAML.safe_load_file(file, symbolize_names: true)
+        (declared[:features] || []).flat_map do |feature|
+          feature[:tabs].filter_map do |tab|
+            key = "#{feature.dig(:item, :id)}/#{tab[:id]}"
+            switch = feature.dig(:item, :toggle_setting)
+            key if tab[:route] && !tab[:settings_page] && shown[key] == [switch]
+          end
+        end
+      end
+
+    expect(lone_buttons).to eq([])
+  end
+
   # A setting without `admin_tab` shows only in All settings' "No other home".
   it "gives every visible setting in a settings file a tab" do
     # Left out of the navigation on purpose; their settings stay in All settings.
