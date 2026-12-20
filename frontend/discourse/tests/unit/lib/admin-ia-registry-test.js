@@ -196,6 +196,20 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
   });
 
+  test("a plugin tab joins another plugin's feature", function (assert) {
+    addAdminFeature(polls());
+    addAdminFeatureTab({
+      section: "spaces",
+      item: "polls",
+      tab: { id: "quizzes", name: "Quizzes" },
+    });
+
+    assert.deepEqual(
+      findAdminIaItem("spaces", "polls").tabs.map((tab) => tab.id),
+      ["settings", "reports", "quizzes"]
+    );
+  });
+
   test("features plugins declare in config/admin_features.yml are preloaded", function (assert) {
     const feature = (id, after) => ({
       section: "spaces",

@@ -152,10 +152,12 @@ export function adminIaSections() {
   const sections = ADMIN_IA_SECTIONS.map((section) => {
     const items = placeAfter(
       section.items.map((item) => withoutSamePageTabs(withPluginTabs(item))),
+      // A plugin's feature can hold another plugin's tab too (Rewind in
+      // Cake day's Anniversaries).
       pluginFeatures(section.id).map(({ after, before, item }) => ({
         after,
         before,
-        entry: item,
+        entry: withPluginTabs(item),
       }))
     )
       .map(withOverviewAccess)

@@ -1,22 +1,23 @@
 # Spike: this plugin's features in the admin navigation.
 # Generated from the admin IA handoff (gen2.py); don't edit by hand. See
 # api.addAdminFeature for the shape.
-features:
+tabs:
 - section: community
-  after: automation
-  item:
+  item: anniversaries
+  after: cake-day
+  tab:
     id: rewind
-    icon: clock-rotate-left
-    current_href: /admin/plugins/discourse-rewind
-    is_new: true
-    plugin: discourse-rewind
-  tabs:
-  - id: settings
 redirects:
 - from: /admin/features/recognition/rewind
-  to: /admin/features/community/rewind
+  to: /admin/features/community/anniversaries/rewind
 - from: /admin/features/recognition/rewind/settings
-  to: /admin/features/community/rewind/settings
+  to: /admin/features/community/anniversaries/rewind
+- from: /admin/features/community/rewind
+  to: /admin/features/community/anniversaries/rewind
+- from: /admin/features/community/rewind/settings
+  to: /admin/features/community/anniversaries/rewind
+- from: /admin/plugins/discourse-rewind
+  to: /admin/features/community/anniversaries/rewind
 - from: /admin/plugins/discourse-rewind/settings
-  to: /admin/features/community/rewind/settings
-  note: Rewind's only setting is its upcoming-change switch, which its Settings tab shows.
+  to: /admin/features/community/anniversaries/rewind
+  note: Rewind's only setting is its upcoming-change switch, which its tab shows.

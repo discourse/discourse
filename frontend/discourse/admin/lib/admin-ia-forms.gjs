@@ -1145,9 +1145,9 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
     isForm: true,
   },
-  "rewind/settings": upcomingChange(
+  "anniversaries/rewind": upcomingChange(
     "discourse_rewind_enabled",
-    "admin.new_navigation.registry.items.rewind.name"
+    "admin.new_navigation.registry.tabs.anniversaries.rewind.name"
   ),
   "tracking-and-seo/permalinks": {
     component: AdminFeaturePermalinks,

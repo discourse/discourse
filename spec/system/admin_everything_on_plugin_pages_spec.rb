@@ -11,12 +11,24 @@ RSpec.describe "Plugin admin pages with everything on" do
   end
 
   # parity: everything-on.plugin-pages.render
+  # AN1: plugin pages that redirect to where their settings live now.
+  REDIRECTED = {
+    "discourse-cakeday" => "/admin/features/community/anniversaries/cake-day",
+    "discourse-narrative-bot" => "/admin/all-settings?filter=plugin%3Adiscourse-narrative-bot",
+  }
+
   it "opens every plugin page on its first tab, inside a feature" do
+    REDIRECTED.each do |location, target|
+      visit("/admin/plugins/#{location}")
+      expect(page).to have_current_path(target)
+    end
+
     unframed = []
     landings =
       Discourse
         .visible_plugins
         .filter_map { |plugin| plugin.full_admin_route&.dig(:location) }
+        .excluding(REDIRECTED.keys)
         .to_h do |location|
           visit("/admin/plugins/#{location}")
           expect(page).to have_current_path(%r{\A/admin/plugins/#{location}/})
@@ -40,8 +52,7 @@ RSpec.describe "Plugin admin pages with everything on" do
           [location, page.current_path.delete_prefix("/admin/plugins/#{location}/")]
         end
 
-    # Out of the navigation by design.
-    expect(unframed).to contain_exactly("discourse-cakeday", "discourse-narrative-bot")
+    expect(unframed).to be_empty
 
     expect(landings).to eq(
       landings

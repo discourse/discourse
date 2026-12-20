@@ -1,0 +1,19 @@
+# Spike: this plugin's features in the admin navigation.
+# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
+# api.addAdminFeature for the shape.
+features:
+- section: community
+  after: automation
+  item:
+    id: anniversaries
+    icon: cake-candles
+    current_href: /admin/plugins/discourse-cakeday
+    plugin: discourse-cakeday
+  tabs:
+  - id: cake-day
+    toggle_setting: cakeday_enabled
+redirects:
+- from: /admin/plugins/discourse-cakeday
+  to: /admin/features/community/anniversaries/cake-day
+- from: /admin/plugins/discourse-cakeday/settings
+  to: /admin/features/community/anniversaries/cake-day
