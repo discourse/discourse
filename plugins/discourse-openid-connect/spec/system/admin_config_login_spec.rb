@@ -12,7 +12,7 @@ describe "Admin Config Login and Authentication OIDC tab" do
     admin_login_page.visit
 
     admin_login_page.click_tab("discourseconnect")
-    expect(admin_login_page).to have_setting("enable_discourse_connect")
+    expect(admin_login_page).to have_switch("enable_discourse_connect")
 
     admin_login_page.click_tab("oidc")
     expect(admin_login_page).to have_setting("openid_connect_discovery_document")

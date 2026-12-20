@@ -320,7 +320,6 @@ const ADMIN_IA_FORMS = {
   ),
   "single-sign-on/discourseconnect": simpleForm(
     group("discourse_connect_client", [
-      "enable_discourse_connect",
       "discourse_connect_url",
       "discourse_connect_secret",
       "discourse_connect_overrides_groups",
@@ -884,24 +883,17 @@ const ADMIN_IA_FORMS = {
       "auto_approve_email_domains",
     ])
   ),
-  "social-login/discord": credentials(
-    "enable_discord_logins",
-    "discord_client_id",
-    "discord_secret"
-  ),
+  "social-login/discord": credentials("discord_client_id", "discord_secret"),
   "social-login/facebook": credentials(
-    "enable_facebook_logins",
     "facebook_app_id",
     "facebook_app_secret"
   ),
   "social-login/github": credentials(
-    "enable_github_logins",
     "github_client_id",
     "github_client_secret"
   ),
   "social-login/google": simpleForm(
     group("credentials", [
-      "enable_google_oauth2_logins",
       "google_oauth2_client_id",
       "google_oauth2_client_secret",
     ]),
@@ -914,12 +906,10 @@ const ADMIN_IA_FORMS = {
     ])
   ),
   "social-login/linkedin": credentials(
-    "enable_linkedin_oidc_logins",
     "linkedin_oidc_client_id",
     "linkedin_oidc_client_secret"
   ),
   "social-login/twitter": credentials(
-    "enable_twitter_logins",
     "twitter_consumer_key",
     "twitter_consumer_secret"
   ),

@@ -13,6 +13,7 @@ import { i18n } from "discourse-i18n";
 import SiteSettingDefaultCategoriesModal from "../components/modal/site-setting-default-categories.gjs";
 
 export default class SiteSettingChangeTracker extends Service {
+  @service adminFeatureToggles;
   @service dialog;
   @service modal;
   @service session;
@@ -95,6 +96,7 @@ export default class SiteSettingChangeTracker extends Service {
         };
       }
       await SiteSetting.bulkUpdate(params);
+      this.adminFeatureToggles.recheckSetup();
 
       const refreshParams = {};
       for (const [setting, value] of values) {

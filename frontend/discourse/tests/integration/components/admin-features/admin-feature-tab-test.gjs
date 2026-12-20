@@ -178,6 +178,36 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom("[data-name='max_favorite_badges']").exists();
   });
 
+  test("a core login provider turns on with the tab's switch, as the plugins' ones do", async function (assert) {
+    const item = { id: "social-login" };
+    const tab = { id: "discord", name: "Discord", hasSettings: true };
+    const settings = {
+      common: ["enable_discord_logins", "discord_client_id", "discord_secret"],
+    };
+    this.owner.lookup("service:current-user").set("admin", true);
+    pretender.get("/admin/config/site_settings.json", ({ queryParams }) =>
+      response({
+        site_settings: requestedNames(queryParams).map((name) =>
+          name.startsWith("enable_")
+            ? { ...setting(name), type: "bool", value: "false" }
+            : setting(name)
+        ),
+      })
+    );
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-feature-tab__bar .admin-feature-toggle")
+      .hasAttribute("data-setting", "enable_discord_logins");
+    assert.dom("[data-name='enable_discord_logins']").doesNotExist();
+    assert.dom("[data-name='discord_client_id']").exists();
+  });
+
   test("a stub tab says it's coming soon", async function (assert) {
     const item = { id: "invites", icon: "paper-plane", description: "Invite" };
     const tab = { id: "invites", name: "Invites", stub: true };

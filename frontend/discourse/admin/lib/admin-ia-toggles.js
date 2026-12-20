@@ -12,6 +12,15 @@ export const ADMIN_IA_TOGGLES = {
   "emoji-and-reactions/gifs": "enable_gifs",
   badges: "enable_badges",
   "mcp-server": "mcp_server_enabled",
+  // Core's login providers turn on like the plugins' ones beside them; a
+  // provider without its credentials needs setup (its validator refuses).
+  "social-login/discord": "enable_discord_logins",
+  "social-login/facebook": "enable_facebook_logins",
+  "social-login/github": "enable_github_logins",
+  "social-login/google": "enable_google_oauth2_logins",
+  "social-login/linkedin": "enable_linkedin_oidc_logins",
+  "social-login/twitter": "enable_twitter_logins",
+  "single-sign-on/discourseconnect": "enable_discourse_connect",
 };
 
 export function toggleSettingFor(itemId, tabId) {

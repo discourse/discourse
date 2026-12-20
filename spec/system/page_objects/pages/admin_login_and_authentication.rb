@@ -37,6 +37,11 @@ module PageObjects
         has_css?(PageObjects::Pages::AdminSiteSettings.new.setting_selector(setting_name))
       end
 
+      # A provider turns on with its tab's switch.
+      def has_switch?(setting_name)
+        has_css?(".admin-feature-tab__bar .admin-feature-toggle[data-setting='#{setting_name}']")
+      end
+
       private
 
       def tab_path(tab)

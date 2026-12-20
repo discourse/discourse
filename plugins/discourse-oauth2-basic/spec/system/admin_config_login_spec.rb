@@ -12,7 +12,7 @@ describe "Admin Config Login and Authentication OAuth2 tab" do
     admin_login_page.visit
 
     admin_login_page.click_tab("discourseconnect")
-    expect(admin_login_page).to have_setting("enable_discourse_connect")
+    expect(admin_login_page).to have_switch("enable_discourse_connect")
 
     admin_login_page.click_tab("oauth2")
     expect(admin_login_page).to have_setting("oauth2_client_id")

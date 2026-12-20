@@ -35,6 +35,14 @@ export default class AdminFeatureToggles extends Service {
     return this.#loading;
   }
 
+  // Saving settings can give a switch that needs setup what it was missing
+  // (a login provider's credentials), so it asks again.
+  recheckSetup() {
+    if (Object.keys(this.needsSetupReasons).length) {
+      return this.#loadNeedsSetup();
+    }
+  }
+
   // The reason a switch that's off can't be turned on yet, or undefined.
   needsSetup(setting) {
     return this.isOn(setting) ? undefined : this.needsSetupReasons[setting];
