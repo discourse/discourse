@@ -71,7 +71,10 @@ recordings. The combined map unions those records so dependencies from
 separately checked out plugins survive the final build. The scan looks for
 plugin paths, literal `requires_plugin` calls, Ruby namespace references and
 reads of a plugin's enable setting. Backend changes follow the whole graph.
-Each consumer contributes its own suite and recorded browser callers.
+Each consumer contributes its backend and system specs and recorded system callers.
+For plugin app and library Ruby changes and client locale changes, QUnit
+follows the browser graph and recorded integration callers. Registration
+and other configuration changes keep the broader consumer suites.
 For other backend specs the map includes whole-file readers and callers
 that executed a reference to the provider. Non-Ruby references use the
 entire file because recorded line numbers may differ from the source.
@@ -92,9 +95,9 @@ triggers full selection. New initializers, connectors and route maps still
 trigger full selection. Recorded JavaScript keeps function-level selection
 alongside the browser dependencies.
 
-CI shares one Rails server and build across selected plugins. Each plugin
-runs its own Ember Exam command with a separate path filter. The budget applies
-per invocation. When a plugin exceeds that budget, its test directory
+CI shares one Rails server, build and Ember Exam invocation across selected
+plugins. Each plugin has its own test page and path filter. The budget applies
+per page. When a plugin exceeds that budget, its test directory
 replaces its file list. Other plugins keep their selected paths.
 
 CSS selection uses plugin ownership. It does not measure selector usage. Global
@@ -166,6 +169,12 @@ A missing or changed digest, missing branch metadata or unreachable recording
 commit forces a full run. Older maps need to be rebuilt. To record a map for
 a branch, dispatch Tests on that branch with `test_impact_record` enabled.
 A labeled PR recording belongs to the PR's head branch.
+
+Before starting matrix runners, CI checks core QUnit and the core, Chat and
+bundled plugin system suites against the same map used by the matrix.
+Only jobs with a complete local inventory and an explicit empty selection
+are omitted. A failed check keeps all jobs. Shadow and recording runs keep
+the full matrix. The theme frontend job also runs the asset processor tests.
 
 After the official plugin and theme checkouts, each job adds test files that
 exist in its checkout but are absent from the recording. An RSpec worker
