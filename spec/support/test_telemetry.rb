@@ -112,7 +112,8 @@ module TestTelemetry
   class Formatter
     RSpec::Core::Formatters.register(self, :start, :example_started, :example_finished, :close)
 
-    def initialize(output)
+    def initialize(output, example_filter: nil)
+      @example_filter = example_filter
       TestTelemetry.output = output
     end
 
@@ -127,12 +128,16 @@ module TestTelemetry
       )
     end
 
-    def example_started(_notification)
+    def example_started(notification)
+      return if @example_filter && !@example_filter.call(notification.example)
+
       TestTelemetry.start_example
     end
 
     def example_finished(notification)
       example = notification.example
+      return if @example_filter && !@example_filter.call(example)
+
       result = example.execution_result
 
       TestTelemetry.emit(
