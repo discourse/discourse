@@ -68,6 +68,36 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
       .exists();
   });
 
+  test("a setting edited in its own editor keeps its row and Edit button", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({
+        site_settings: [
+          {
+            setting: "dsa_community_rules",
+            humanized_name: "dsa_community_rules",
+            type: "objects",
+            value: "[]",
+            schema: { name: "Community rule", properties: {} },
+          },
+        ],
+      })
+    );
+
+    await render(
+      <template>
+        <AdminSettingsForm @names={{array "dsa_community_rules"}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-settings-form__card [data-setting='dsa_community_rules']")
+      .exists();
+    assert
+      .dom("[data-setting='dsa_community_rules'] .setting-value-edit-button")
+      .exists();
+    assert.dom("[data-name='dsa_community_rules']").doesNotExist();
+  });
+
   test("saves the changed settings from the changes banner, in one request", async function (assert) {
     let body;
     pretender.put("/admin/site_settings/bulk_update.json", (request) => {

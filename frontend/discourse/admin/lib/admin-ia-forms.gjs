@@ -525,6 +525,19 @@ const ADMIN_IA_FORMS = {
       "send_tl2_promotion_message",
     ])
   ),
+  "updates/experimental": simpleForm(
+    group("composer", [
+      "enable_auto_grid_images",
+      "enable_rich_text_paste",
+      "enable_form_templates",
+    ]),
+    group("illegal_content", [
+      "dsa_reporting_enabled",
+      "dsa_notice_group",
+      "dsa_community_rules",
+      "dsa_moderation_appeal_email",
+    ])
+  ),
   "topic-voting/settings": simpleForm(),
   "users/user-notes": simpleForm(),
   "workflows/settings": simpleForm(),

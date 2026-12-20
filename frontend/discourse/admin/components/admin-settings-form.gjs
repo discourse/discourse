@@ -10,6 +10,7 @@ import "discourse/admin/lib/setting-field-types";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import AdminSiteSettingsChangesBanner from "discourse/admin/components/admin-site-settings-changes-banner";
 import SettingValidationMessage from "discourse/admin/components/setting-validation-message";
+import SiteSettingRow from "discourse/admin/components/site-setting";
 import SiteSetting, {
   isSettingValueTrue,
 } from "discourse/admin/models/site-setting";
@@ -36,6 +37,11 @@ const formatFor = (setting) =>
     ? "full"
     : (COMPACT[setting.type] ?? FULL).format;
 const labelFormatFor = (setting) => COMPACT[setting.type]?.labelFormat;
+
+// Settings edited in their own editor (a schema, JSON or objects) keep the
+// settings list's row and its Edit button.
+const editsElsewhere = (setting) =>
+  Boolean(setting.json_schema || setting.schema || setting.objects_schema);
 
 function fieldName(setting) {
   return setting.setting.replace(/[.-]/g, "_");
@@ -275,7 +281,9 @@ export default class AdminSettingsForm extends Component {
                 {{/each}}
               {{else}}
                 {{#each card.settings as |setting|}}
-                  {{#if (this.isShown setting)}}
+                  {{#if (editsElsewhere setting)}}
+                    <SiteSettingRow @setting={{setting}} />
+                  {{else if (this.isShown setting)}}
                     <SettingDefinitionField
                       @definition={{setting.definition}}
                       @form={{form}}
