@@ -50,6 +50,16 @@ describe "Admin Backups Page" do
     expect(settings_page).to have_setting("enable_backups")
   end
 
+  # parity: backups.pbc.restore-disabled-link
+  it "links to the restore setting when restoring is turned off" do
+    SiteSetting.allow_restore = false
+    backups_page.visit_page
+
+    expect(page).to have_css(
+      ".backup-message a[href='/admin/backups/settings?filter=allow_restore']",
+    )
+  end
+
   # parity: backups.download
   # parity: backups.delete
   it "lets an admin download and delete a backup" do
