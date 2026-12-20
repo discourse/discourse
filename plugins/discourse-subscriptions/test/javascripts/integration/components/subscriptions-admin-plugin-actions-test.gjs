@@ -62,5 +62,49 @@ module(
         "opens Subscriptions › Settings"
       );
     });
+
+    // parity: plugin-subscriptions.pbc.campaign-header-action.refresh
+    test("refresh posts to the refresh endpoint when the campaign is enabled", async function (assert) {
+      this.siteSettings.discourse_subscriptions_campaign_enabled = true;
+      let refreshed = false;
+      pretender.post("/s/admin/refresh", () => {
+        refreshed = true;
+        return response({});
+      });
+
+      await render(
+        <template>
+          <DPageHeader
+            @headerActionComponent={{SubscriptionsAdminPluginActions}}
+          />
+          <DialogHolder />
+        </template>
+      );
+
+      assert
+        .dom(".d-page-action-button")
+        .hasText(i18n("discourse_subscriptions.campaign.refresh_campaign"));
+
+      await click(".d-page-action-button");
+      assert.true(refreshed, "posts to refresh");
+      assert
+        .dom(".dialog-body")
+        .hasText(i18n("discourse_subscriptions.campaign.refresh_page"));
+    });
+
+    // parity: plugin-subscriptions.pbc.campaign-header-action.hidden-unconfigured
+    test("renders no action when Stripe is not configured", async function (assert) {
+      this.site.discourse_subscriptions_stripe_configured = false;
+
+      await render(
+        <template>
+          <DPageHeader
+            @headerActionComponent={{SubscriptionsAdminPluginActions}}
+          />
+        </template>
+      );
+
+      assert.dom(".d-page-action-button").doesNotExist();
+    });
   }
 );
