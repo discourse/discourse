@@ -1160,11 +1160,16 @@ class Plugin::Instance
 
     original_method_alias = "__original_#{method}__"
     return if klass.respond_to?(original_method_alias)
+    class_name = klass.name
     reloadable_patch do
+      klass = class_name.constantize
       klass.singleton_class.alias_method(original_method_alias, method)
       klass.define_singleton_method(method) do
         public_send(original_method_alias) |
-          DiscoursePluginRegistry.public_send(register_name).flatten
+          DiscoursePluginRegistry
+            .public_send(register_name)
+            .flatten
+            .map { |item| (item.is_a?(Module) && item.name&.safe_constantize) || item }
       end
     end
   end

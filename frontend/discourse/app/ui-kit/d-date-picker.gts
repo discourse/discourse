@@ -4,6 +4,11 @@ import { service } from "@ember/service";
 import { waitForPromise } from "@ember/test-waiters";
 import { modifier } from "ember-modifier";
 import type Pikaday from "pikaday";
+import {
+  basePikadayOptions,
+  dayButtonDate,
+  handleDayKeyDown,
+} from "discourse/lib/pikaday";
 import type Site from "discourse/models/site";
 import { i18n } from "discourse-i18n";
 
@@ -11,32 +16,6 @@ import { i18n } from "discourse-i18n";
 declare const moment: typeof import("moment");
 
 const DATE_FORMAT = "YYYY-MM-DD";
-const DAY_OFFSETS = new Map([
-  ["ArrowLeft", -1],
-  ["ArrowRight", 1],
-  ["ArrowUp", -7],
-  ["ArrowDown", 7],
-]);
-
-export function dayButtonDate(button: HTMLElement) {
-  const { pikaYear, pikaMonth, pikaDay } = button.dataset;
-  return new Date(Number(pikaYear), Number(pikaMonth), Number(pikaDay));
-}
-
-export function handleDayKeyDown(picker: Pikaday, event: KeyboardEvent) {
-  const offset = DAY_OFFSETS.get(event.key);
-  const target = event.target as HTMLElement;
-  if (!offset || !target.matches("td:not(.is-disabled) > .pika-day")) {
-    return;
-  }
-
-  event.preventDefault();
-  const date = dayButtonDate(target);
-  date.setDate(date.getDate() + offset);
-  picker.setDate(date);
-  // Redrawing replaces the focused button
-  picker.el.querySelector<HTMLElement>("td.is-selected > .pika-day")?.focus();
-}
 
 // Pikaday only reacts to mousedown, which keyboard activation doesn't fire
 function handleKeyboardClick(picker: Pikaday, event: MouseEvent) {
@@ -262,22 +241,15 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
     }
 
     const options = {
+      ...basePikadayOptions(),
       field: element.querySelector(".date-picker"),
       container,
       bound: container === null,
       format: DATE_FORMAT,
-      firstDay: 1,
       minDate: this.args.minDate,
       maxDate: this.args.maxDate,
       // Arrow keys on the document would edit an always-visible picker
       keyboardInput: !container,
-      i18n: {
-        previousMonth: i18n("dates.previous_month"),
-        nextMonth: i18n("dates.next_month"),
-        months: moment.months(),
-        weekdays: moment.weekdays(),
-        weekdaysShort: moment.weekdaysMin(),
-      },
       onSelect: (date: Date) => {
         this.#typed = null;
         this.#handleSelection(date);

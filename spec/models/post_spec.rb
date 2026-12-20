@@ -2376,10 +2376,7 @@ RSpec.describe Post do
     before { SiteSetting.video_thumbnails_enabled = true }
 
     it "has a topic thumbnail" do
-      # Thumbnails are tied to a specific video file by using the
-      # video's sha1 as the image filename
-      image_upload.original_filename = "#{video_upload.sha1}.png"
-      image_upload.save!
+      Fabricate(:video_thumbnail, upload: video_upload, thumbnail_upload: image_upload)
       post.link_post_uploads
 
       post.topic.reload
@@ -2387,8 +2384,7 @@ RSpec.describe Post do
     end
 
     it "only applies for video uploads" do
-      image_upload.original_filename = "#{image_upload_2.sha1}.png"
-      image_upload.save!
+      Fabricate(:video_thumbnail, upload: image_upload_2, thumbnail_upload: image_upload)
       post.link_post_uploads
 
       post.topic.reload
@@ -2396,8 +2392,7 @@ RSpec.describe Post do
     end
 
     it "does not overwrite existing thumbnails" do
-      image_upload.original_filename = "#{video_upload.sha1}.png"
-      image_upload.save!
+      Fabricate(:video_thumbnail, upload: video_upload, thumbnail_upload: image_upload)
       post.topic.image_upload_id = image_upload_2.id
       post.topic.save!
       post.link_post_uploads
@@ -2406,22 +2401,9 @@ RSpec.describe Post do
       expect(post.topic.image_upload_id).to eq(image_upload_2.id)
     end
 
-    it "uses the newest thumbnail" do
-      image_upload.original_filename = "#{video_upload.sha1}.png"
-      image_upload.save!
-      image_upload_2.original_filename = "#{video_upload.sha1}.png"
-      image_upload_2.save!
-      post.link_post_uploads
-
-      post.topic.reload
-      expect(post.topic.topic_thumbnails.length).to eq(1)
-      expect(post.topic.image_upload_id).to eq(image_upload_2.id)
-    end
-
     it "does not create thumbnails when disabled" do
       SiteSetting.video_thumbnails_enabled = false
-      image_upload.original_filename = "#{video_upload.sha1}.png"
-      image_upload.save!
+      Fabricate(:video_thumbnail, upload: video_upload, thumbnail_upload: image_upload)
       post.link_post_uploads
 
       post.topic.reload

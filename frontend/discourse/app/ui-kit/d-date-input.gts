@@ -7,11 +7,12 @@ import { waitForPromise } from "@ember/test-waiters";
 import { modifier } from "ember-modifier";
 import type { MomentInput } from "moment";
 import EscapeLayer from "discourse/lib/-internals/escape-layer";
-import type { CapabilitiesService } from "discourse/services/capabilities";
 import {
+  basePikadayOptions,
   dayButtonDate,
   handleDayKeyDown,
-} from "discourse/ui-kit/d-date-picker";
+} from "discourse/lib/pikaday";
+import type { CapabilitiesService } from "discourse/services/capabilities";
 import { i18n } from "discourse-i18n";
 
 /** Legacy global supplied by the application, without introducing a module import. */
@@ -107,6 +108,10 @@ function isInputDateSupported() {
   input.setAttribute("type", "date");
   input.setAttribute("value", value);
   return input.value !== value;
+}
+
+function isBeforeMin(input: HTMLInputElement) {
+  return !!input.value && !!input.min && input.value < input.min;
 }
 
 function parseDate(date: DateArg) {
@@ -216,8 +221,10 @@ export default class DDateInput extends Component<DDateInputSignature> {
     const input = event.target as HTMLInputElement;
     toggleHasValueClass(input, input.value);
 
-    // Pikaday reports committed calendar edits via onSelect, so only forward clears.
-    if (this.useNativePicker || !input.value) {
+    if (this.useNativePicker) {
+      this.#handleNativeValue(input);
+    } else if (!input.value) {
+      // Pikaday reports committed calendar edits via onSelect, so only forward clears.
       this.#handleSelection(input.value);
     }
   }
@@ -240,32 +247,13 @@ export default class DDateInput extends Component<DDateInputSignature> {
     let min: Date | null = null;
 
     const picker = new Pikaday({
+      ...basePikadayOptions(),
       field,
       container: container || element.querySelector(".picker-container"),
       bound,
       format,
-      firstDay: 1,
-      i18n: {
-        previousMonth: i18n("dates.previous_month"),
-        nextMonth: i18n("dates.next_month"),
-        months: moment.months(),
-        weekdays: moment.weekdays(),
-        weekdaysShort: moment.weekdaysShort(),
-      },
       parse: (value: string) => parseCalendarDate(value, format),
-      // Pikaday's document-wide handler edits the date from keys pressed in
-      // the field or anywhere else on the page.
-      keyboardInput: false,
       blurFieldOnSelect: false,
-      // Pikaday's patch then leaves the field's own label alone.
-      ariaLabel: null,
-      // The popup hides once the field loses focus, so Tab must skip it.
-      onDraw: bound
-        ? (drawn: { el: HTMLElement }) =>
-            drawn.el
-              .querySelectorAll("button")
-              .forEach((button) => button.setAttribute("tabindex", "-1"))
-        : undefined,
       // Expanded, the field keeps Enter from modals, so it commits the text.
       onOpen: bound
         ? () => field.setAttribute("aria-expanded", "true")
@@ -377,7 +365,14 @@ export default class DDateInput extends Component<DDateInputSignature> {
 
   #loadNativePicker(element: HTMLElement): Promise<DateInputPicker> {
     const input = element.querySelector<HTMLInputElement>("input.date-picker")!;
-    input.onchange = () => this.#handleSelection(input.value);
+    input.onchange = () => this.#handleNativeValue(input);
+    // Like the calendar, commit a date before the minimum as the minimum.
+    input.onblur = () => {
+      if (isBeforeMin(input)) {
+        input.value = input.min;
+        this.#handleSelection(input.value);
+      }
+    };
 
     return Promise.resolve({
       sync: (date, minDate) => {
@@ -398,6 +393,14 @@ export default class DDateInput extends Component<DDateInputSignature> {
       isOpen: () => false,
       destroy: () => {},
     });
+  }
+
+  // A date before the minimum may be a step in typing the year, so it waits
+  // for blur.
+  #handleNativeValue(input: HTMLInputElement) {
+    if (!isBeforeMin(input)) {
+      this.#handleSelection(input.value);
+    }
   }
 
   #handleSelection(value: Date | string) {

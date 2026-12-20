@@ -148,6 +148,8 @@ en:
         themes: Themes
         themes_description: Keep multiple designs and iterate without changing the live blog. Readers see the last activated snapshot, not your draft edits or Git updates.
         theme_name: Theme name
+        theme_description: Description
+        theme_description_hint: Shown under the theme's name in the themes list.
         edit: Edit
         activate: Activate
         preview: Preview

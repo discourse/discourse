@@ -14519,6 +14519,38 @@ ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
 
 
 --
+-- Name: video_thumbnails; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.video_thumbnails (
+    id bigint NOT NULL,
+    upload_id integer NOT NULL,
+    thumbnail_upload_id integer NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: video_thumbnails_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.video_thumbnails_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: video_thumbnails_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.video_thumbnails_id_seq OWNED BY public.video_thumbnails.id;
+
+
+--
 -- Name: watched_word_groups; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -17350,6 +17382,13 @@ ALTER TABLE ONLY public.user_warnings ALTER COLUMN id SET DEFAULT nextval('publi
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+
+--
+-- Name: video_thumbnails id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_thumbnails ALTER COLUMN id SET DEFAULT nextval('public.video_thumbnails_id_seq'::regclass);
 
 
 --
@@ -20471,6 +20510,14 @@ ALTER TABLE ONLY public.users
 
 ALTER TABLE ONLY public.user_search_data
     ADD CONSTRAINT users_search_pkey PRIMARY KEY (user_id);
+
+
+--
+-- Name: video_thumbnails video_thumbnails_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_thumbnails
+    ADD CONSTRAINT video_thumbnails_pkey PRIMARY KEY (id);
 
 
 --
@@ -26900,6 +26947,20 @@ CREATE UNIQUE INDEX index_users_on_username_lower ON public.users USING btree (u
 
 
 --
+-- Name: index_video_thumbnails_on_thumbnail_upload_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_video_thumbnails_on_thumbnail_upload_id ON public.video_thumbnails USING btree (thumbnail_upload_id);
+
+
+--
+-- Name: index_video_thumbnails_on_upload_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_video_thumbnails_on_upload_id ON public.video_thumbnails USING btree (upload_id);
+
+
+--
 -- Name: index_watched_words_on_action_and_word; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27462,6 +27523,9 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261218021026'),
 ('20261217174640'),
 ('20261217162113'),
+('20261216232543'),
+('20261216232540'),
+('20261216232537'),
 ('20261216225114'),
 ('20261216155718'),
 ('20261216114454'),

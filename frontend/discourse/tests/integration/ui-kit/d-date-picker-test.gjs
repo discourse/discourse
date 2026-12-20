@@ -4,6 +4,7 @@ import {
   click,
   fillIn,
   find,
+  focus,
   render,
   settled,
   triggerEvent,
@@ -152,5 +153,17 @@ module("Integration | ui-kit | DDatePicker", function (hooks) {
 
     await fillIn("input.date-picker", "");
     assert.strictEqual(selected, "", "reports a cleared date");
+  });
+
+  test("bound calendar", async function (assert) {
+    await render(<template><DDatePicker /></template>);
+    await focus(".date-picker");
+
+    assert
+      .dom(".date-picker")
+      .doesNotHaveAttribute("aria-label", "keeps the field's own label");
+    assert
+      .dom(".pika-single .pika-day", document.body)
+      .hasAttribute("tabindex", "-1", "keeps the popup out of the tab order");
   });
 });

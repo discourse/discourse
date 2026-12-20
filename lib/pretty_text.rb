@@ -480,23 +480,27 @@ module PrettyText
   end
 
   def self.add_video_placeholder_image(doc)
-    doc
-      .css(".video-placeholder-container")
-      .each do |video|
-        video_src = video["data-video-src"]
-        next if video_src == "/404" || video_src.nil?
-        video_sha1 = File.basename(video_src, File.extname(video_src))
-        thumbnail =
-          Upload.where("original_filename LIKE ?", "#{Upload.sanitize_sql_like(video_sha1)}.%").last
-        if thumbnail
-          video["data-thumbnail-src"] = UrlHelper.absolute(
-            GlobalPath.upload_cdn_path(thumbnail.url),
-          )
-          video[
-            "data-video-base62-sha1"
-          ] = "#{Upload.base62_sha1(video_sha1)}#{File.extname(video_src)}"
+    videos =
+      doc
+        .css(".video-placeholder-container")
+        .filter_map do |video|
+          video_src = video["data-video-src"]
+          next if video_src == "/404" || video_src.nil?
+          [video, video_src, File.basename(video_src, File.extname(video_src))]
         end
-      end
+    return if videos.empty?
+
+    thumbnails = VideoThumbnail.by_video_sha1(videos.map(&:last).uniq)
+
+    videos.each do |video, video_src, video_sha1|
+      thumbnail = thumbnails[video_sha1]
+      next if thumbnail.nil?
+
+      video["data-thumbnail-src"] = UrlHelper.absolute(GlobalPath.upload_cdn_path(thumbnail.url))
+      video[
+        "data-video-base62-sha1"
+      ] = "#{Upload.base62_sha1(video_sha1)}#{File.extname(video_src)}"
+    end
   end
 
   def self.extract_hashtags(html)

@@ -40,17 +40,19 @@ after_initialize do
   end
 
   # Keep queued jobs from the standalone plugin executable across the deploy.
-  legacy_jobs =
-    if Jobs.const_defined?(:DiscourseKanban, false)
-      Jobs.const_get(:DiscourseKanban, false)
-    else
-      Jobs.const_set(:DiscourseKanban, Module.new)
+  reloadable_patch do
+    legacy_jobs =
+      if Jobs.const_defined?(:DiscourseKanban, false)
+        Jobs.const_get(:DiscourseKanban, false)
+      else
+        Jobs.const_set(:DiscourseKanban, Module.new)
+      end
+    unless legacy_jobs.const_defined?(:SyncTopicForKanban, false)
+      legacy_jobs.const_set(:SyncTopicForKanban, Jobs::Boards::SyncTopic)
     end
-  unless legacy_jobs.const_defined?(:SyncTopicForKanban, false)
-    legacy_jobs.const_set(:SyncTopicForKanban, Jobs::Boards::SyncTopic)
-  end
-  unless legacy_jobs.const_defined?(:CardPostProcess, false)
-    legacy_jobs.const_set(:CardPostProcess, Jobs::Boards::CardPostProcess)
+    unless legacy_jobs.const_defined?(:CardPostProcess, false)
+      legacy_jobs.const_set(:CardPostProcess, Jobs::Boards::CardPostProcess)
+    end
   end
 
   reloadable_patch { |plugin| Guardian.prepend Boards::GuardianExtensions }

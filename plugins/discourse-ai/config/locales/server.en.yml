@@ -476,6 +476,9 @@ en:
         list_group_membership_requests: "List group membership requests"
         list_group_posts: "List group posts"
         get_category: "Get category settings"
+        get_current_user: "Get current user"
+        list_bookmarks: "List bookmarks"
+        list_notifications: "List notifications"
         get_user: "Get user"
         get_user_summary: "Get user summary"
         list_user_posts: "List user posts"
@@ -1222,6 +1225,7 @@ en:
         set_slow_mode: "Set slow mode"
         move_posts: "Move posts"
         grant_badge: "Grant badge"
+        discourse_current_user_get: "Get current user"
         discourse_get_user: "Get user"
         discourse_get_user_summary: "Get user summary"
         discourse_list_user_posts: "List user posts"
@@ -1241,6 +1245,8 @@ en:
         discourse_list_group_members: "List group members"
         discourse_list_group_membership_requests: "List group membership requests"
         discourse_list_group_posts: "List group posts"
+        discourse_bookmark_list: "List bookmarks"
+        discourse_notification_list: "List notifications"
         mark_as_solved: "Mark as solved"
         search: "Search"
         tags: "List tags"
@@ -1333,6 +1339,7 @@ en:
         set_slow_mode: "Enable or disable slow mode on a topic, optionally limiting who can reply and showing a notice"
         move_posts: "Move posts to a new or existing topic"
         grant_badge: "Grant a badge to a user"
+        discourse_current_user_get: "Identify the person the agent is helping"
         discourse_get_user: "Read a user's profile"
         discourse_get_user_summary: "Read a user's activity summary"
         discourse_list_user_posts: "List a user's topics and replies"
@@ -1352,6 +1359,8 @@ en:
         discourse_list_group_members: "List the members of a group"
         discourse_list_group_membership_requests: "List the pending requests to join a group you manage"
         discourse_list_group_posts: "List recent posts by a group's members"
+        discourse_bookmark_list: "List your own bookmarks"
+        discourse_notification_list: "List your own notifications"
         mark_as_solved: "Mark or unmark a post as the accepted solution"
         search: "Search all public topics on the forum"
         tags: "List all tags on the forum"
@@ -1435,6 +1444,7 @@ en:
         set_slow_mode: "Setting slow mode on topic %{topic_id} (%{slow_mode_seconds}s)"
         move_posts: "Moving posts %{post_ids} from topic %{topic_id}"
         grant_badge: "Granting badge '%{badge_name}' to %{username}"
+        discourse_current_user_get: "Identified the person the agent is helping"
         discourse_get_user: "Read the profile of %{username}"
         discourse_get_user_summary: "Read the activity summary of %{username}"
         discourse_list_user_posts: "Listed the posts of %{username}"
@@ -1454,6 +1464,8 @@ en:
         discourse_list_group_members: "Listed the members of %{name}"
         discourse_list_group_membership_requests: "Listed the requests to join %{name}"
         discourse_list_group_posts: "Listed posts by members of %{name}"
+        discourse_bookmark_list: "Listed your bookmarks"
+        discourse_notification_list: "Listed your notifications"
         mark_as_solved: "Marking post %{post_id} as solved (solved: %{solved})"
         read: "Reading: <a href='%{url}'>%{title}</a>"
         read_post: "Reading post: <a href='%{url}'>%{title}</a>"
@@ -1811,6 +1823,15 @@ en:
       get_source_version:
         errors:
           not_allowed: "Only administrators can check the site's source version."
+      get_current_user:
+        errors:
+          not_allowed: "There is no signed-in person to identify."
+      list_bookmarks:
+        errors:
+          private_conversation_required: "Bookmarks can only be listed in a private conversation with the assistant."
+      list_notifications:
+        errors:
+          private_conversation_required: "Notifications can only be listed in a private conversation with the assistant."
       list_reports:
         errors:
           not_allowed: "Only staff can list the site's reports."
