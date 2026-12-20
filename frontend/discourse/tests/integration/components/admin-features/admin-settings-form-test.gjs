@@ -75,6 +75,12 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
         ".admin-settings-form__card:last-of-type [data-name='allow_restore']"
       )
       .exists();
+    assert
+      .dom(".admin-config-area-card__toggle-button")
+      .doesNotExist("cards are static, never collapsible");
+    assert
+      .dom(".form-kit__container-optional")
+      .doesNotExist("fields aren't marked (optional)");
   });
 
   test("loads the new settings when it moves to another tab's", async function (assert) {
