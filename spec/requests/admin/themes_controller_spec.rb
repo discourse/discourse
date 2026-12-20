@@ -1670,6 +1670,23 @@ RSpec.describe Admin::ThemesController do
     end
   end
 
+  describe "#update_theme_site_setting" do
+    fab!(:theme)
+
+    before { sign_in(admin) }
+
+    # parity: themes.theme-site-settings.not-themeable
+    it "rejects a site setting that is not themeable" do
+      put "/admin/themes/#{theme.id}/site-setting.json", params: { name: "title", value: "Nope" }
+
+      expect(response.status).to eq(400)
+      expect(response.parsed_body["errors"]).to eq(
+        [I18n.t("themes.setting_not_themeable", name: "title")],
+      )
+      expect(theme.theme_site_settings).to be_empty
+    end
+  end
+
   describe "#update_translations" do
     fab!(:theme)
 
