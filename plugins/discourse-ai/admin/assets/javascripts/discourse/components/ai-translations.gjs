@@ -601,7 +601,7 @@ export default class AiTranslations extends Component {
                       {{#if (this.isSettingVisible setting data)}}
                         <SettingDefinitionField
                           @definition={{translationSettingDefinition setting}}
-                          @disabled={{setting.disabled}}
+                          @disabled={{setting.locked}}
                           @form={{form}}
                         />
                       {{/if}}
@@ -621,7 +621,7 @@ export default class AiTranslations extends Component {
                     {{#if (this.isSettingVisible setting data)}}
                       <SettingDefinitionField
                         @definition={{translationSettingDefinition setting}}
-                        @disabled={{setting.disabled}}
+                        @disabled={{setting.locked}}
                         @form={{form}}
                       />
                     {{/if}}

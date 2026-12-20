@@ -119,7 +119,7 @@ export default <template>
                                     @definition={{@controller.settingDefinition
                                       setting
                                     }}
-                                    @disabled={{setting.disabled}}
+                                    @disabled={{setting.locked}}
                                     @form={{form}}
                                   />
                                 {{/if}}
@@ -171,7 +171,7 @@ export default <template>
                       }}
                         <SettingDefinitionField
                           @definition={{@controller.settingDefinition setting}}
-                          @disabled={{setting.disabled}}
+                          @disabled={{setting.locked}}
                           @form={{form}}
                         />
                       {{/if}}
