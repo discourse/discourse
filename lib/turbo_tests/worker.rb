@@ -21,8 +21,7 @@ module TurboTests
 
       @multisite = setup.fetch("multisite")
       @report_example_counts = setup.fetch("report_example_counts")
-      @replay_order = setup["replay_order"]
-      @replay_ids = @replay_order&.to_set
+      @ordered = setup.fetch("ordered")
       args = ["--order", "random:#{setup.fetch("seed")}", "--", *setup.fetch("selectors")]
       options = RSpec::Core::ConfigurationOptions.new(args)
       options.options.delete(:formatters)
@@ -52,11 +51,6 @@ module TurboTests
       @configuration.files_to_run
       return finish(success: false) if stopped?
 
-      if @replay_order && @configuration.dry_run?
-        send_event(type: "message", message: "Replay cannot run in RSpec dry run mode.")
-        return finish(success: false)
-      end
-
       if defined?(ActiveRecord::Base) && pending_migrations?
         send_event(type: "pending_migrations")
         return finish(success: true)
@@ -65,13 +59,9 @@ module TurboTests
       @configuration.reporter.report(nil) { |reporter| run_files(reporter) }
       return 1 if @disconnected
 
-      unless @replay_order.nil? || @replay_order.empty? || @replay_error
-        @replay_error = "Replay ended before reaching #{@replay_order.first}."
-      end
-      send_event(type: "message", message: @replay_error) if @replay_error
       @world.__send__(:fail_if_config_and_cli_options_invalid)
       @rspec_runner.__send__(:persist_example_statuses)
-      finish(success: !failed_run?)
+      finish(success: !stopped?)
     ensure
       @telemetry_output&.close
       @channel.close
@@ -105,7 +95,7 @@ module TurboTests
       @configuration.with_suite_hooks do
         until stopped?
           run_groups(groups, reporter:)
-          break if failed_run?
+          break if stopped?
 
           files = next_files
           break if files.empty?
@@ -140,11 +130,12 @@ module TurboTests
       @current_groups = groups.flat_map(&:descendants).to_set
       counts = Hash.new(0) if @report_example_counts
       @current_groups.each do |group|
+        next if @ordered
         file = group.metadata[:rerun_file_path]&.delete_prefix("./") if counts
         group.filtered_examples.select! do |example|
           multisite = Array(example.metadata[:type]).any? { |type| type.to_s == "multisite" }
           counts[file] += 1 if file && !multisite
-          multisite == @multisite && (!@replay_ids || @replay_ids.include?(example.id))
+          multisite == @multisite
         end
       end
       send_event(type: "example_counts", counts:) if counts
@@ -171,17 +162,6 @@ module TurboTests
         @rspec_runner.__send__(:persist_example_statuses)
       end
 
-      return true unless @replay_order
-      return false if @replay_order.empty? || @replay_error
-
-      expected_id = @replay_order.shift
-      if expected_id != example.id
-        @replay_error = "Replay expected #{expected_id} but ran #{example.id}."
-      elsif @replay_order.empty? && example.execution_result.status == :pending
-        @replay_error =
-          "Replay target #{example.id} was pending: #{example.execution_result.pending_message}"
-      end
-      @world.wants_to_quit = true if @replay_error || @replay_order.empty?
       true
     end
 
@@ -206,12 +186,7 @@ module TurboTests
     end
 
     def stopped?
-      @world.wants_to_quit || failed_run?
-    end
-
-    def failed_run?
-      @world.non_example_failure || @world.rspec_is_quitting || @replay_error ||
-        (@world.wants_to_quit && @replay_order&.empty? != true)
+      @world.wants_to_quit || @world.non_example_failure || @world.rspec_is_quitting
     end
 
     def finish(success:)

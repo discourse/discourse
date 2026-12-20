@@ -13,7 +13,7 @@ fail_fast = 1 if ENV["RSPEC_FAIL_FAST"] == "1"
 seed = rand(2**16)
 profile = false
 profile_print_slowest_examples_count = 10
-replay_worker = nil
+ordered = false
 enable_system_tests = nil
 retry_and_log_flaky_tests = ENV["DISCOURSE_TURBO_RSPEC_RETRY_AND_LOG_FLAKY_TESTS"].to_s == "1"
 exclude_patterns = []
@@ -60,9 +60,7 @@ parser =
 
     opts.on("--seed SEED", "The seed for the random order") { |s| seed = s.to_i }
 
-    opts.on("--replay WORKER", "Replay the recorded examples through a failure on WORKER.") do |id|
-      replay_worker = id
-    end
+    opts.on("--ordered", "Run files in the supplied order in one worker.") { ordered = true }
 
     opts.on("--enable-system-tests", "Run the system tests (defaults false)") do
       enable_system_tests = true
@@ -76,12 +74,6 @@ parser =
 
 begin
   parser.parse!(ARGV)
-  if replay_worker
-    abort "Pass the example ID and replay data after --replay WORKER." if ARGV.length < 2
-
-    replay =
-      TurboTests::ReplayLog.load(worker_id: replay_worker, example_id: ARGV.shift, data: ARGV.join)
-  end
 rescue OptionParser::InvalidOption => error
   if error.args.include?("--use-runtime-info")
     abort "Remove --use-runtime-info. turbo_rspec now schedules files from a shared queue."
@@ -92,9 +84,7 @@ rescue OptionParser::ParseError, ArgumentError => error
 end
 
 # OptionParser modifies ARGV, leaving the leftover arguments in ARGV
-if replay
-  files = replay.fetch(:files)
-elsif ARGV.empty?
+if ARGV.empty?
   files = Dir.glob("spec/**/*_spec.rb")
   files.reject! { |file| File.fnmatch("*spec/system*", file) } if !enable_system_tests
 else
@@ -110,7 +100,7 @@ else
     end
 end
 
-if !replay && exclude_patterns.any?
+if exclude_patterns.any?
   files.reject! { |file| exclude_patterns.any? { |pattern| File.fnmatch(pattern, file) } }
 end
 
@@ -153,7 +143,7 @@ success =
     seed: seed.to_s,
     profile: profile,
     retry_and_log_flaky_tests: retry_and_log_flaky_tests,
-    replay: replay,
+    ordered: ordered,
   ).run
 
 exit(success ? 0 : 1)

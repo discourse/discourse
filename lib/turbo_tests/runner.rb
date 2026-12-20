@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "shellwords"
 require "socket"
 
 module TurboTests
@@ -11,6 +12,7 @@ module TurboTests
         :process,
         :reader,
         :files,
+        :file_order,
         :finished,
         :reported_error,
         keyword_init: true,
@@ -24,17 +26,15 @@ module TurboTests
       fail_fast:,
       profile:,
       retry_and_log_flaky_tests:,
-      replay:
+      ordered:
     )
       @reporter = reporter
-      @selectors =
-        replay ? replay.fetch(:selectors) : files.map { |selector| relative_path(selector) }
-      @seed = replay ? replay.fetch(:seed) : seed
-      @fail_fast = fail_fast unless replay
+      @selectors = files.map { |selector| relative_path(selector) }
+      @seed = seed
+      @ordered = ordered
+      @fail_fast = fail_fast
       @profile = profile
-      @retry_and_log_flaky_tests = retry_and_log_flaky_tests && replay.nil?
-      @replay = replay
-      @replay_log = ReplayLog.new(seed: @seed, selectors: @selectors) unless @replay
+      @retry_and_log_flaky_tests = retry_and_log_flaky_tests && !ordered
       @telemetry = Telemetry.from_env
       @events = Queue.new
       @workers = []
@@ -80,15 +80,14 @@ module TurboTests
           )
         end
       end
-      if @replay && !(@error || @interrupted || @non_example_errors)
-        target = @replay.fetch(:target)
-        if @replay_status == "example_passed"
-          @reporter.message("Replay target #{target} passed.")
-        elsif !@replay_status
-          infrastructure_error("Replay target #{target} did not run.")
-        end
+      @reporter.finish do
+        @reporter.message("Randomized with seed #{@seed}") unless startup_error
+        @reporter
+          .failed_examples
+          .map(&:command_string)
+          .uniq
+          .each { |command| @reporter.message("Replay: #{command}") }
       end
-      @reporter.finish { @replay_log&.report(@reporter) unless startup_error }
       @telemetry&.record_first_pass(
         failed_examples: @reporter.failed_examples,
         error: @error || @non_example_errors,
@@ -117,7 +116,7 @@ module TurboTests
         Flaky::Manager.remove_flaky_tests
       end
 
-      @replay ? @replay_status == "example_passed" : failures.zero?
+      failures.zero?
     ensure
       stop_workers unless @workers.empty?
       previous_signals.each { |signal, handler| Signal.trap(signal, handler) } if previous_signals
@@ -133,7 +132,6 @@ module TurboTests
     end
 
     def selected_files
-      return @replay.fetch(:files) if @replay
       return [] if @selectors.empty?
 
       configuration = RSpec::Core::Configuration.new
@@ -148,22 +146,12 @@ module TurboTests
     def resolve_workers(files)
       return [], nil if files.empty?
 
-      id = @replay&.fetch(:worker_id)
-      return [id], nil if id == "multisite"
+      return ["1"], nil if @ordered
 
       databases =
         PG.connect(dbname: ENV["RAILS_DB"].presence || "discourse_test") do |connection|
           connection.exec("SELECT datname FROM pg_database WHERE datallowconn").column_values(0)
         end
-      if id
-        return [id], nil if databases.include?("discourse_test_#{id}")
-
-        return [
-          [],
-          "Replay requires discourse_test_#{id}. Run createdb --maintenance-db=postgres --template=discourse_test discourse_test_#{id}."
-        ]
-      end
-
       count = ParallelTests.determine_number_of_processes(nil)
       raise ArgumentError, "PARALLEL_TEST_PROCESSORS must be positive." unless count.positive?
 
@@ -178,7 +166,7 @@ module TurboTests
     def start_worker(worker_id)
       channel, child_channel = UNIXSocket.pair
       env = {
-        "TEST_ENV_NUMBER" => (worker_id unless worker_id == "multisite"),
+        "TEST_ENV_NUMBER" => (worker_id unless @ordered || worker_id == "multisite"),
         "RSPEC_SILENCE_FILTER_ANNOUNCEMENTS" => "1",
       }
       env["DISCOURSE_RSPEC_PROFILE_EACH_EXAMPLE"] = "1" if @profile
@@ -192,7 +180,8 @@ module TurboTests
           },
         )
 
-      worker = WorkerConnection.new(id: worker_id, channel: channel, process: process)
+      worker =
+        WorkerConnection.new(id: worker_id, file_order: [], channel: channel, process: process)
       @workers << worker
       @telemetry&.process_spawned(worker_id)
       worker.reader = Thread.new { read_events(worker) }
@@ -241,10 +230,10 @@ module TurboTests
             multisite: worker.id == "multisite",
             report_example_counts: worker.id == "multisite" && @regular_worker_count > 1,
             telemetry_path: @telemetry&.examples_path(worker.id),
-            replay_order: @replay&.fetch(:order),
+            ordered: @ordered,
           )
         when "pending_migrations"
-          if @replay || worker.id == "multisite"
+          if @ordered || worker.id == "multisite"
             infrastructure_error(
               "There are pending migrations. Run RAILS_ENV=test bin/rake parallel:migrate.",
             )
@@ -313,8 +302,7 @@ module TurboTests
     def prepare_queues(files:, ids:)
       @regular_worker_count = ids.count { |id| id != "multisite" }
       @files_after_first_round = files.size - @regular_worker_count
-      @regular_queue = @replay ? files.dup : files.shuffle(random: Random.new(@seed.to_i))
-      @regular_queue.clear if @replay&.fetch(:worker_id) == "multisite"
+      @regular_queue = @ordered ? files.dup : files.shuffle(random: Random.new(@seed.to_i))
 
       # Ruby can declare examples only when TEST_ENV_NUMBER is unset.
       @multisite_queue = ids.include?("multisite") ? files.dup : []
@@ -339,7 +327,7 @@ module TurboTests
       files = queue.shift(worker.id == "multisite" ? queue.size : 1)
       worker.files = files.presence
       files.each do |file|
-        @replay_log&.claim(worker_id: worker.id, file:)
+        worker.file_order << file
         @telemetry&.record_claim(worker.id, file:)
       end
       send_command(worker, files:)
@@ -352,23 +340,28 @@ module TurboTests
     end
 
     def record_example(worker, event:)
-      payload = event.fetch(:example)
-      example_id = payload.fetch("id")
-      example = FakeExample.from_obj(payload, process_id: worker.id, command_string: nil)
-      @replay_log&.example(
-        worker_id: worker.id,
-        example_id:,
-        failure: (example if event.fetch(:type) == "example_failed"),
-      )
-
       status = event.fetch(:type)
-      @replay_status = status if @replay&.fetch(:target) == example_id
+      command = replay_command(worker) if status == "example_failed"
+      example =
+        FakeExample.from_obj(event.fetch(:example), process_id: worker.id, command_string: command)
       @reporter.public_send(status, example)
       if status == "example_failed" && @fail_fast && @reporter.failed_examples.size >= @fail_fast &&
            unfinished_work?
         @stopped_on_failure = true
         @reporter.message("Stopping turbo RSpec after #{@reporter.failed_examples.size} failures.")
       end
+    end
+
+    def replay_command(worker)
+      command =
+        if worker.id == "multisite"
+          %w[bin/rspec --tag type:multisite]
+        else
+          %w[bin/turbo_rspec --ordered]
+        end
+      command.push("--seed", @seed)
+      command << "--" if worker.file_order.any? { |path| path.start_with?("-") }
+      Shellwords.join(command + worker.file_order)
     end
 
     def unfinished_work?
