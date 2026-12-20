@@ -2,7 +2,11 @@ import Component from "@glimmer/component";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
-import { adminIaForm, replacesPage } from "discourse/admin/lib/admin-ia-forms";
+import {
+  adminIaForm,
+  replacesPage,
+  showsSimpleForm,
+} from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -11,9 +15,9 @@ import DEmptyState from "discourse/ui-kit/d-empty-state";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
-// Spike: one tab of a feature page is a form: a purpose-built one, the tab's
-// common settings as a simple form (cards, one Save) where the tab has one,
-// or else as a dense list. An Advanced tab lists the feature's other
+// Spike: one tab of a feature page is a form: a purpose-built one, or the
+// tab's common settings as a simple form (cards, one Save), the default, or
+// as a dense list where its form asks for one. An Advanced tab lists the feature's other
 // settings as one dense list. Tabs don't link to All settings
 // (it's in the sidebar and the command center). Legacy settings are only
 // counted.
@@ -23,6 +27,10 @@ import { i18n } from "discourse-i18n";
 export default class AdminFeatureTab extends Component {
   get form() {
     return adminIaForm(this.args.item, this.args.tab);
+  }
+
+  get simpleForm() {
+    return showsSimpleForm(this.args.item, this.args.tab);
   }
 
   get toggleSetting() {
@@ -119,7 +127,7 @@ export default class AdminFeatureTab extends Component {
       {{/if}}
 
       {{#if this.common.length}}
-        {{#if this.form.simpleForm}}
+        {{#if this.simpleForm}}
           <AdminSettingsForm
             @groups={{this.form.groups}}
             @names={{this.formNames}}

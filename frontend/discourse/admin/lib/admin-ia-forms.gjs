@@ -157,6 +157,8 @@ const group = (
   required,
 });
 const simpleForm = (...groups) => ({ simpleForm: true, groups });
+// The tab's settings as today's dense list rather than a simple form.
+const denseList = () => ({ denseList: true });
 const credentials = (...settings) => simpleForm(group("credentials", settings));
 
 // An ad network's tab: its setup, then a card per ad slot (the slots House ads
@@ -184,6 +186,19 @@ const adNetwork = (setup, fields, nthPost) =>
   );
 
 export const ADMIN_IA_FORMS = {
+  // Settings tabs that keep today's dense list (to decide one by one).
+  "ai-helper/settings": denseList(),
+  "automation/automations": denseList(),
+  "bot/settings": denseList(),
+  "concepts/settings": denseList(),
+  "discord-integration/settings": denseList(),
+  "embeddings/settings": denseList(),
+  "image-caption/settings": denseList(),
+  "localization/ai-translation": denseList(),
+  "review-queue-suggestions/settings": denseList(),
+  "search/ai-search": denseList(),
+  "sentiment-and-emotion/settings": denseList(),
+  "summaries/settings": denseList(),
   "about-your-site/community": simpleForm(
     group(
       "about",
@@ -256,9 +271,6 @@ export const ADMIN_IA_FORMS = {
       "retry_web_hook_events",
     ])
   ),
-  "api-keys/user-api-keys": simpleForm(),
-  "badges/settings": simpleForm(),
-  "email-settings/incoming": simpleForm(),
   "email-settings/settings": simpleForm(
     group("sender", ["notification_email", "email_site_title", "email_prefix"]),
     group("sending", [
@@ -289,7 +301,6 @@ export const ADMIN_IA_FORMS = {
     ]),
     group("moderators", ["enable_category_group_moderation"])
   ),
-  "groups/settings": simpleForm(),
   "interface-and-layout/navigation": simpleForm(
     group("sidebar", [
       "navigation_menu",
@@ -357,7 +368,6 @@ export const ADMIN_IA_FORMS = {
     ]),
     group("flagged_posts", ["hide_post_sensitivity"])
   ),
-  "tracking-and-seo/crawlers": simpleForm(),
   "tracking-and-seo/search-engines": simpleForm(
     group("indexing", [
       "allow_index_in_robots_txt",
@@ -411,17 +421,12 @@ export const ADMIN_IA_FORMS = {
       "enable_user_status",
     ])
   ),
-  "affiliate/settings": simpleForm(),
-  "anniversaries/cake-day": simpleForm(),
-  "boards/boards": simpleForm(),
-  "data-explorer/settings": simpleForm(),
   "debug/debug": {
     component: AdminFeatureDebug,
     embedsPage: true,
     isForm: true,
     ownsSettings: true,
   },
-  "documentation/settings": simpleForm(),
   "gamification/settings": simpleForm(
     group("scoring", [
       "scorable_categories",
@@ -443,7 +448,6 @@ export const ADMIN_IA_FORMS = {
       "patreon_donation_prompt_enabled",
     ])
   ),
-  "policies/settings": simpleForm(),
   "post-voting/settings": simpleForm(
     group("voting", [
       "post_voting_undo_vote_action_window",
@@ -455,7 +459,6 @@ export const ADMIN_IA_FORMS = {
       "flag_posts_voting_comments_allowed_groups",
     ])
   ),
-  "presence/settings": simpleForm(),
   "rss-polling/settings": simpleForm(
     group("polling", [
       "rss_polling_frequency",
@@ -474,7 +477,6 @@ export const ADMIN_IA_FORMS = {
       "recaptcha_v3_secret_key",
     ])
   ),
-  "sentiment-analysis/settings": simpleForm(),
   "single-sign-on/lti": simpleForm(
     group("provider", [
       "lti_authorization_endpoint",
@@ -590,9 +592,6 @@ export const ADMIN_IA_FORMS = {
       "dsa_moderation_appeal_email",
     ])
   ),
-  "topic-voting/settings": simpleForm(),
-  "users/user-notes": simpleForm(),
-  "workflows/settings": simpleForm(),
   "styleguide/styleguide": {
     component: <template>
       <AdminConfigAreaCard
@@ -613,7 +612,6 @@ export const ADMIN_IA_FORMS = {
     isForm: true,
     ...simpleForm(),
   },
-  "llms-and-usage/settings": simpleForm(),
   "ads/general": simpleForm(
     group("where_ads_hide", [
       "no_ads_for_personal_messages",
@@ -707,8 +705,6 @@ export const ADMIN_IA_FORMS = {
     ]),
     group("statuses", ["enable_assign_status", "assign_statuses"])
   ),
-  "blog/settings": simpleForm(),
-  "chat-integrations/settings": simpleForm(),
   "chat/settings": simpleForm(
     group("who_can_chat", [
       "enable_public_channels",
@@ -749,7 +745,6 @@ export const ADMIN_IA_FORMS = {
       "poll_export_ranked_choice_data_explorer_query_id",
     ])
   ),
-  "composer/templates": simpleForm(),
   "emoji-and-reactions/reactions": simpleForm(
     group("reactions", [
       "discourse_reactions_enabled_reactions",
@@ -1213,6 +1208,17 @@ function loginProviderForm(tab) {
 // today's URL opens it.
 export function replacesPage(form) {
   return Boolean(form?.embedsPage || form?.replacesPage);
+}
+
+// A tab shows its settings as a simple form unless its form says otherwise
+// (a purpose-built form or page, or a dense list); the Advanced tab is the
+// dense list.
+export function showsSimpleForm(item, tab) {
+  if (tab.advanced) {
+    return false;
+  }
+  const form = adminIaForm(item, tab);
+  return form ? Boolean(form.simpleForm) : true;
 }
 
 export function adminIaForm(item, tab) {

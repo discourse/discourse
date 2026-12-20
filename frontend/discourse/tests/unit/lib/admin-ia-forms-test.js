@@ -1,7 +1,7 @@
 import { module, test } from "qunit";
 import {
   ADMIN_IA_FORMS,
-  adminIaForm,
+  showsSimpleForm,
 } from "discourse/admin/lib/admin-ia-forms";
 import { i18n } from "discourse-i18n";
 
@@ -10,9 +10,29 @@ const simpleForms = Object.entries(ADMIN_IA_FORMS).filter(
 );
 
 module("Unit | Lib | admin IA forms", function () {
-  test("Anniversaries › Cake day is a simple form", function (assert) {
+  test("a tab's settings are a simple form unless its form says otherwise", function (assert) {
+    const tab = (item, id, extra) => [{ id: item }, { id, ...extra }];
+
     assert.true(
-      adminIaForm({ id: "anniversaries" }, { id: "cake-day" }).simpleForm
+      showsSimpleForm(...tab("polls", "settings")),
+      "the default, e.g. a plugin's tab"
+    );
+    assert.true(showsSimpleForm(...tab("anniversaries", "cake-day")));
+    assert.true(
+      showsSimpleForm(...tab("about-your-site", "legal")),
+      "grouped in cards"
+    );
+    assert.false(
+      showsSimpleForm(...tab("summaries", "settings")),
+      "kept as today's dense list"
+    );
+    assert.false(
+      showsSimpleForm(...tab("polls", "advanced", { advanced: true })),
+      "the Advanced tab is the dense list"
+    );
+    assert.false(
+      showsSimpleForm(...tab("review", "settings")),
+      "a purpose-built page keeps the list under it"
     );
   });
 

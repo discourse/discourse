@@ -48,8 +48,8 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert.dom("[data-setting='logo']").exists();
-    assert.dom("[data-setting='logo_small']").doesNotExist();
+    assert.dom(".admin-settings-form [data-name='logo']").exists();
+    assert.dom("[data-name='logo_small']").doesNotExist();
     assert.dom("a[href*='/admin/all-settings']").doesNotExist();
     assert
       .dom(".admin-feature-tab__legacy")
@@ -291,7 +291,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert.dom("[data-setting='logo_11']").exists();
+    assert.dom("[data-name='logo_11']").exists();
     assert.dom(".admin-site-settings-filter-controls__input").doesNotExist();
   });
 
