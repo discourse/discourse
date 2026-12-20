@@ -69,6 +69,21 @@ export default class AdminFeatureTab extends Component {
     return [...this.common, ...(this.args.settings.form ?? [])];
   }
 
+  // Under an embedded page, an untitled card wouldn't say whose settings
+  // these are.
+  get formGroups() {
+    if (this.form?.groups || !this.embeddedPage) {
+      return this.form?.groups;
+    }
+    return [
+      {
+        id: "settings",
+        heading: "admin.new_navigation.settings_form.groups.settings",
+        settings: this.formNames,
+      },
+    ];
+  }
+
   get legacyCount() {
     return this.args.settings.legacy?.length ?? 0;
   }
@@ -137,7 +152,7 @@ export default class AdminFeatureTab extends Component {
       {{#if this.common.length}}
         {{#if this.simpleForm}}
           <AdminSettingsForm
-            @groups={{this.form.groups}}
+            @groups={{this.formGroups}}
             @names={{this.formNames}}
           >
             {{! A plugin's cards that build on the tab's settings follow them }}

@@ -179,6 +179,12 @@
     max-width: var(--admin-content-max-width);
   }
 
+  // The settings under an embedded page are a card of their own, spaced
+  // like the cards of a simple form.
+  &__page-embed + :has(> .admin-settings-form) {
+    margin-top: calc(var(--space-6) - var(--admin-feature-tab-spacing));
+  }
+
   // A plugin page a tab opens is also a page of its own and renders its
   // subheader's title, which the feature's header already shows. Hide the
   // title, keep the actions and the description (see AdminFeatureShell).

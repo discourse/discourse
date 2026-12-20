@@ -439,6 +439,9 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".admin-feature-tab__page-embed").includesText("party_parrot");
     assert.dom(".admin-feature-tab__page-embed").doesNotHaveClass("--form");
     assert.dom(".admin-settings-form [data-name='emoji_set']").exists();
+    assert
+      .dom(".admin-feature-tab__page-embed + * > .admin-settings-form")
+      .includesText(i18n("admin.new_navigation.settings_form.groups.settings"));
     assert.dom(".row.setting").doesNotExist();
     assert.dom(".admin-feature-tab__page").doesNotExist();
   });
