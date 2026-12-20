@@ -44,6 +44,32 @@ RSpec.describe "Bundled plugins' admin features" do
     expect(linking).to match_array(exceptions)
   end
 
+  # Settings at `admin_level: form` are shown by their tab's form; on a tab
+  # with its own page, that page is the form, so the tab opens it
+  # (`settings_page`) instead of a lone button to it.
+  it "opens the page of a tab whose page edits its settings" do
+    form_tabs =
+      Dir[Rails.root.join("plugins/*/config/settings.yml")]
+        .flat_map { YAML.safe_load_file(_1, aliases: true).values.flat_map(&:to_a) }
+        .filter_map do |_, opts|
+          opts["admin_tab"] if opts.is_a?(Hash) && opts["admin_level"] == "form"
+        end
+        .to_set
+
+    stubs =
+      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
+        declared = YAML.safe_load_file(file, symbolize_names: true)
+        (declared[:features] || []).flat_map do |feature|
+          feature[:tabs].filter_map do |tab|
+            key = "#{feature.dig(:item, :id)}/#{tab[:id]}"
+            key if tab[:route] && !tab[:settings_page] && form_tabs.include?(key)
+          end
+        end
+      end
+
+    expect(stubs).to eq([])
+  end
+
   # A setting without `admin_tab` shows only in All settings' "No other home".
   it "gives every visible setting in a settings file a tab" do
     # Left out of the navigation on purpose; their settings stay in All settings.

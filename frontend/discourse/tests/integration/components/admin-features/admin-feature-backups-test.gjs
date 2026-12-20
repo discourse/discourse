@@ -28,6 +28,7 @@ module("Integration | Component | AdminFeatureBackups", function (hooks) {
       .hasAttribute("data-backup-filename", "backup.tar.gz");
   });
 
+  // parity: backups.pbc.restore-disabled-link
   test("restore turned off links to the tab's settings", async function (assert) {
     this.status.allow_restore = false;
 

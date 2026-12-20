@@ -14,5 +14,6 @@ features:
     route: adminPlugins.show.discourse-chat-integration-providers
     route_models:
     - discourse-chat-integration
+    settings_page: true
     plugin: discourse-chat-integration
   - id: settings
