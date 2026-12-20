@@ -196,7 +196,19 @@ RSpec.describe "Bundled plugins' admin features" do
   # A tab's `groups:` make it a simple form (admin-ia-forms.gjs). A group with
   # its own component may also edit hidden settings (About's cards).
   it "groups a simple form from its tab's settings, each once, under named cards" do
-    tabs = SiteSetting.admin_tab_settings
+    # Read from the files, so core's CI (no plugins loaded) checks plugins too.
+    tabs =
+      [
+        Rails.root.join("config/site_settings.yml"),
+        *Dir[Rails.root.join("plugins/*/config/settings.yml")],
+      ].flat_map { settings_in(_1) }
+        .filter_map do |name, opts|
+          [opts["admin_tab"], name] if opts.is_a?(Hash) && opts["admin_tab"] && !opts["hidden"]
+        end
+        .group_by(&:first)
+        .transform_values { _1.map(&:last) }
+    # …and what's placed in code (default_locale).
+    SiteSetting.admin_placements.each { |name, at| (tabs[at[:tab]] ||= []) << name.to_s }
     headings =
       [
         Rails.root.join("config/locales/client.en.yml"),
@@ -212,7 +224,7 @@ RSpec.describe "Bundled plugins' admin features" do
       [AdminFeatures.core, *plugins.map { _1[:declared] }].flat_map do |declared|
         declared_tabs(declared).flat_map do |item, tab|
           key = "#{item}/#{tab[:id]}"
-          on_tab = tabs[key]&.values&.flatten || []
+          on_tab = tabs[key] || []
           (tab[:groups] || []).flat_map do |group|
             group[:settings].each { seen[_1] << key }
             [
