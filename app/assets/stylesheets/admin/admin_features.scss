@@ -180,7 +180,30 @@
 
       &:not(:has(.d-page-subheader__actions)) {
         display: none;
+
+        + .d-page-subheader__description {
+          margin-top: 0;
+        }
       }
+    }
+  }
+
+  // The page's own leading space (a section's or header's top margin, an
+  // admin-detail's padding) would add to the layout's: its first content
+  // starts where every other tab's does.
+  &__page-embed.--own-page {
+    $first: "> :first-child";
+
+    @for $depth from 1 through 8 {
+      #{$first} {
+        margin-top: 0;
+      }
+
+      #{$first}.admin-detail {
+        padding-top: 0;
+      }
+
+      $first: "#{$first} > :first-child";
     }
   }
 
