@@ -19,37 +19,14 @@ sections:
     icon: shield-halved
   - id: login-and-authentication
     icon: right-to-bracket
-    plugins:
-      - discourse-apple-auth
-      - discourse-login-with-amazon
-      - discourse-lti
-      - discourse-microsoft-auth
-      - discourse-oauth2-basic
-      - discourse-openid-connect
   - id: spaces
     icon: layer-group
   - id: community
     icon: comments
-    plugins:
-      - checklist
-      - discourse-details
-      - discourse-graphviz
-      - discourse-lazy-videos
-      - discourse-local-dates
-      - discourse-math
-      - discourse-reactions
-      - discourse-templates
-      - footnote
-      - poll
-      - spoiler-alert
   - id: members
     icon: users
-    plugins:
-      - discourse-user-notes
   - id: site
     icon: globe
-    plugins:
-      - discourse-captcha
   - id: monetization
     icon: coins
   - id: analytics
@@ -520,15 +497,6 @@ features:
     tabs:
       - id: formatting
         has_settings: true
-        plugins:
-          - checklist
-          - discourse-details
-          - discourse-graphviz
-          - discourse-lazy-videos
-          - discourse-local-dates
-          - discourse-math
-          - footnote
-          - spoiler-alert
         groups:
           - id: text_formatting
             settings:

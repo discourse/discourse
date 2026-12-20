@@ -10,15 +10,7 @@
     },
     {
       "id": "login-and-authentication",
-      "icon": "right-to-bracket",
-      "plugins": [
-        "discourse-apple-auth",
-        "discourse-login-with-amazon",
-        "discourse-lti",
-        "discourse-microsoft-auth",
-        "discourse-oauth2-basic",
-        "discourse-openid-connect"
-      ]
+      "icon": "right-to-bracket"
     },
     {
       "id": "spaces",
@@ -26,34 +18,15 @@
     },
     {
       "id": "community",
-      "icon": "comments",
-      "plugins": [
-        "checklist",
-        "discourse-details",
-        "discourse-graphviz",
-        "discourse-lazy-videos",
-        "discourse-local-dates",
-        "discourse-math",
-        "discourse-reactions",
-        "discourse-templates",
-        "footnote",
-        "poll",
-        "spoiler-alert"
-      ]
+      "icon": "comments"
     },
     {
       "id": "members",
-      "icon": "users",
-      "plugins": [
-        "discourse-user-notes"
-      ]
+      "icon": "users"
     },
     {
       "id": "site",
-      "icon": "globe",
-      "plugins": [
-        "discourse-captcha"
-      ]
+      "icon": "globe"
     },
     {
       "id": "monetization",
@@ -872,16 +845,6 @@
         {
           "id": "formatting",
           "hasSettings": true,
-          "plugins": [
-            "checklist",
-            "discourse-details",
-            "discourse-graphviz",
-            "discourse-lazy-videos",
-            "discourse-local-dates",
-            "discourse-math",
-            "footnote",
-            "spoiler-alert"
-          ],
           "groups": [
             {
               "id": "text_formatting",

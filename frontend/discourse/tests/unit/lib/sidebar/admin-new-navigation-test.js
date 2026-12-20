@@ -62,6 +62,10 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       "appearance",
       "a detail page reached from an embedded tab"
     );
+    addAdminFeatureTab({
+      item: "composer",
+      tab: { id: "polls", plugin: "poll" },
+    });
     assert.strictEqual(
       activeSectionId(
         route(

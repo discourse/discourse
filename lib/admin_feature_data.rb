@@ -24,6 +24,7 @@ module AdminFeatureData
       {
         features: plugins.flat_map { declared(_1, :features, :item) },
         tabs: plugins.flat_map { declared(_1, :tabs, :tab) },
+        settings_plugins: plugins.filter_map { settings_plugin(_1) },
       }.deep_transform_keys { _1.to_s.camelize(:lower) }
 
     {
@@ -76,7 +77,39 @@ module AdminFeatureData
             .map { [_1["after"], _1["before"], _1.except("after", "before")] }
         place_after(own, added) { _1["item"]["id"] }.map(&with_plugin_tabs)
       end
-    core.merge("features" => features)
+    with_settings_plugins(core.merge("features" => features), declarations["settingsPlugins"])
+  end
+
+  # A plugin without features of its own belongs to the section of the
+  # feature its settings sit on (`settings_tab`): the sidebar highlights that
+  # section on the plugin's pages. One without tabs either belongs to that
+  # tab, its settings page a page under it (Footnote in Composer › Formatting).
+  def self.with_settings_plugins(data, settings_plugins)
+    section_of = data["features"].to_h { [_1["item"]["id"], _1["section"]] }
+    names = ->(list) { list&.map { _1["name"] } }
+    by_section = settings_plugins.group_by { section_of[_1["settingsTab"].split("/").first] }
+    by_tab = settings_plugins.reject { _1["hasTabs"] }.group_by { _1["settingsTab"] }
+    sections =
+      data["sections"].map do |section|
+        plugins = names.(by_section[section["id"]])
+        plugins ? section.merge("plugins" => plugins) : section
+      end
+    features =
+      data["features"].map do |feature|
+        tabs =
+          feature["tabs"]&.map do |tab|
+            plugins = names.(by_tab["#{feature["item"]["id"]}/#{tab["id"]}"])
+            plugins ? tab.merge("plugins" => plugins) : tab
+          end
+        tabs ? feature.merge("tabs" => tabs) : feature
+      end
+    data.merge("sections" => sections, "features" => features)
+  end
+
+  def self.settings_plugin(plugin)
+    declared = plugin.admin_features
+    return if declared[:settings_tab].blank? || declared[:features].present?
+    { name: plugin.name, settings_tab: declared[:settings_tab], has_tabs: declared[:tabs].present? }
   end
 
   # Places `[after, before, entry]`s into `list` after the entry with id
@@ -125,5 +158,9 @@ module AdminFeatureData
       entry.merge(key => { plugin: plugin.name }.merge(entry[key]))
     end
   end
-  private_class_method :full_json, :for_moderators, :declared
+  private_class_method :full_json,
+                       :for_moderators,
+                       :declared,
+                       :with_settings_plugins,
+                       :settings_plugin
 end

@@ -36,6 +36,18 @@ RSpec.describe AdminFeatureData do
     expect(features.map { _1["item"]["id"] }).not_to include("unlisted")
   end
 
+  it "puts a plugin without features in the section and tab its settings sit on" do
+    plugin.stubs(:admin_features).returns(settings_tab: "composer/formatting")
+    Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
+    admin_ia = described_class.as_json["adminIa"]
+
+    expect(admin_ia["sections"].find { _1["id"] == "community" }["plugins"]).to eq(
+      ["sample-plugin"],
+    )
+    composer = admin_ia["features"].find { _1["item"]["id"] == "composer" }
+    expect(composer["tabs"].find { _1["id"] == "formatting" }["plugins"]).to eq(["sample-plugin"])
+  end
+
   it "places plugins' tabs in any feature, core's or a plugin's" do
     features =
       features_with(
