@@ -305,10 +305,11 @@ class DiscoursePoll::Poll
   end
 
   def self.grouped_poll_results(user, post_id, poll_name, user_field_name)
-    raise Discourse::InvalidParameters.new(:post_id) if !Post.where(id: post_id).exists?
+    post = Post.find_by(id: post_id)
+    raise Discourse::InvalidParameters.new(:post_id) if !post
     poll =
       Poll.includes(:poll_options, :poll_votes, post: :topic).find_by(
-        post_id: post_id,
+        post_id: post.id,
         name: poll_name,
       )
     raise Discourse::InvalidParameters.new(:poll_name) unless poll
