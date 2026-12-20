@@ -22,8 +22,15 @@ module("Integration | Component | AdminFeatureDebug", function (hooks) {
       .hasAttribute("href", "/logs");
   });
 
-  test("switches enable_safe_mode", async function (assert) {
-    this.siteSettings.enable_safe_mode = false;
+  test("switches enable_safe_mode with the shared feature switch", async function (assert) {
+    this.owner.lookup("service:current-user").set("admin", true);
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({
+        site_settings: [
+          { setting: "enable_safe_mode", value: false, type: "bool" },
+        ],
+      })
+    );
     pretender.put("/admin/site_settings/enable_safe_mode", (request) => {
       assert.step(request.requestBody);
       return response({});
@@ -33,6 +40,8 @@ module("Integration | Component | AdminFeatureDebug", function (hooks) {
     await click(".admin-feature-debug__safe-mode .d-toggle-switch__checkbox");
 
     assert.verifySteps(["enable_safe_mode=true"]);
-    assert.true(this.siteSettings.enable_safe_mode);
+    assert
+      .dom(".admin-feature-debug__safe-mode .admin-feature-toggle__state")
+      .hasText("On");
   });
 });

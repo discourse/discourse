@@ -8114,7 +8114,6 @@ en:
           safe_mode:
             title: "Safe mode"
             description: "Load the site without themes, theme components or plugins, to see whether one of them causes a problem. The switch lets anyone use safe mode, not just staff."
-            allow: "Let everyone use safe mode"
             open: "Enter safe mode"
           background_jobs:
             title: "Background jobs"

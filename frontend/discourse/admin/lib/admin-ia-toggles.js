@@ -23,6 +23,9 @@ export const ADMIN_IA_TOGGLES = {
   "single-sign-on/discourseconnect": "enable_discourse_connect",
 };
 
+// Switches in a card's header (one tool on a tab, not the whole feature).
+export const ADMIN_IA_CARD_TOGGLES = ["enable_safe_mode"];
+
 export function toggleSettingFor(itemId, tabId) {
   return (
     pluginToggleSetting(itemId, tabId) ??
@@ -32,6 +35,10 @@ export function toggleSettingFor(itemId, tabId) {
 
 export function allToggleSettings() {
   return [
-    ...new Set([...Object.values(ADMIN_IA_TOGGLES), ...pluginToggleSettings()]),
+    ...new Set([
+      ...Object.values(ADMIN_IA_TOGGLES),
+      ...ADMIN_IA_CARD_TOGGLES,
+      ...pluginToggleSettings(),
+    ]),
   ];
 }
