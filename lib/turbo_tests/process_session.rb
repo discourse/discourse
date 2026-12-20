@@ -3,26 +3,27 @@
 module TurboTests
   class ProcessSession
     def self.stop_all(sessions)
-      return true if sessions.empty?
+      active = sessions.reject(&:stopped?)
+      return true if active.empty?
 
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
-      sessions.each { |session| session.signal("TERM") }
-      groups = groups_for(sessions)
+      active.each { |session| session.signal("TERM") }
+      groups = groups_for(active)
       groups.each { |group| signal(signal: "TERM", pid: -group) }
 
-      while groups.any? || sessions.any?(&:running?)
+      while groups.any? || active.any?(&:running?)
         break if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
 
         sleep 0.05
-        groups = groups_for(sessions)
+        groups = groups_for(active)
       end
 
-      if groups.any? || sessions.any?(&:running?)
-        sessions.each { |session| session.signal("KILL") }
+      if groups.any? || active.any?(&:running?)
+        active.each { |session| session.signal("KILL") }
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 1
         loop do
-          groups = groups_for(sessions)
-          break if groups.empty? && sessions.none?(&:running?)
+          groups = groups_for(active)
+          break if groups.empty? && active.none?(&:running?)
           return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
 
           groups.each { |group| signal(signal: "KILL", pid: -group) }
@@ -30,6 +31,7 @@ module TurboTests
         end
       end
 
+      active.each { |session| session.instance_variable_set(:@stopped, true) }
       true
     end
 
@@ -75,6 +77,7 @@ module TurboTests
           **redirects,
         )
       @waiter = Process.detach(@pid)
+      @stopped = false
     end
 
     def status
@@ -83,6 +86,14 @@ module TurboTests
 
     def running?
       @waiter.alive?
+    end
+
+    def stopped?
+      @stopped
+    end
+
+    def stop
+      self.class.stop_all([self])
     end
 
     def signal(signal)

@@ -52,12 +52,18 @@ module TurboTests
       @configuration.files_to_run
       return finish(success: false) if stopped?
 
+      if @replay_order && @configuration.dry_run?
+        send_event(type: "message", message: "Replay cannot run in RSpec dry run mode.")
+        return finish(success: false)
+      end
+
       if defined?(ActiveRecord::Base) && pending_migrations?
         send_event(type: "pending_migrations")
         return finish(success: true)
       end
 
       @configuration.reporter.report(nil) { |reporter| run_files(reporter) }
+      return 1 if @disconnected
 
       unless @replay_order.nil? || @replay_order.empty? || @replay_error
         @replay_error = "Replay ended before reaching #{@replay_order.first}."
@@ -112,7 +118,13 @@ module TurboTests
 
     def next_files
       send_event(type: "ready")
-      read_command.fetch("files")
+      command = read_command
+      if command
+        command.fetch("files")
+      else
+        @disconnected = true
+        []
+      end
     end
 
     def load_groups(files)
@@ -162,7 +174,6 @@ module TurboTests
       return true unless @replay_order
       return false if @replay_order.empty? || @replay_error
 
-      raise "Replay cannot run in RSpec dry run mode." if @configuration.dry_run?
       expected_id = @replay_order.shift
       if expected_id != example.id
         @replay_error = "Replay expected #{expected_id} but ran #{example.id}."

@@ -40,12 +40,14 @@ module TurboTests
       @telemetry = Telemetry.from_env
       @events = Queue.new
       @workers = []
+      @regular_queue = []
+      @multisite_queue = []
     end
 
     def run
       files = selected_files
-      ids = worker_ids(files)
-      prepare_queues(files:, ids:)
+      ids, startup_error = resolve_workers(files)
+      prepare_queues(files:, ids:) unless startup_error
 
       previous_signals = install_signal_handlers
       @telemetry&.record_start(seed: @seed, files: files)
@@ -55,11 +57,18 @@ module TurboTests
       end
       @reporter.start
 
-      ids.each { |worker_id| start_worker(worker_id) }
-      handle_events
-      stop_workers
-      if !@error && !@interrupted && !@stopped_on_failure && unfinished_work?
-        infrastructure_error("RSpec workers finished with unclaimed work.")
+      if startup_error
+        infrastructure_error(startup_error)
+      else
+        ids.each do |worker_id|
+          start_worker(worker_id)
+          break if @error
+        end
+        handle_events
+        stop_workers
+        if !@error && !@interrupted && !@stopped_on_failure && unfinished_work?
+          infrastructure_error("RSpec workers finished with unclaimed work.")
+        end
       end
       incomplete_run = report_incomplete
       unless @reporter.examples_ran? || @error || @interrupted || @non_example_errors
@@ -81,7 +90,7 @@ module TurboTests
           infrastructure_error("Replay target #{target} did not run.")
         end
       end
-      @reporter.finish { @replay_log&.report(@reporter, verbose: @verbose) }
+      @reporter.finish { @replay_log&.report(@reporter, verbose: @verbose) unless startup_error }
       @telemetry&.record_first_pass(
         failed_examples: @reporter.failed_examples,
         error: @error || @non_example_errors,
@@ -138,23 +147,23 @@ module TurboTests
       Pathname.new(File.expand_path(path)).relative_path_from(Pathname.pwd).to_s
     end
 
-    def worker_ids(files)
-      return [] if files.empty?
+    def resolve_workers(files)
+      return [], nil if files.empty?
 
       id = @replay&.fetch(:worker_id)
-      return [id] if id == "multisite"
+      return [id], nil if id == "multisite"
 
       databases =
         PG.connect(dbname: ENV["RAILS_DB"].presence || "discourse_test") do |connection|
           connection.exec("SELECT datname FROM pg_database WHERE datallowconn").column_values(0)
         end
       if id
-        return [id] if databases.include?("discourse_test_#{id}")
+        return [id], nil if databases.include?("discourse_test_#{id}")
 
-        infrastructure_error(
-          "Replay requires discourse_test_#{id}. Run createdb --maintenance-db=postgres --template=discourse_test discourse_test_#{id}.",
-        )
-        return []
+        return [
+          [],
+          "Replay requires discourse_test_#{id}. Run createdb --maintenance-db=postgres --template=discourse_test discourse_test_#{id}."
+        ]
       end
 
       count = ParallelTests.determine_number_of_processes(nil)
@@ -162,13 +171,10 @@ module TurboTests
 
       @available = (1..count).filter_map { |n| n.to_s if databases.include?("discourse_test_#{n}") }
       if @available.empty?
-        infrastructure_error(
-          "No parallel test databases found. Run RAILS_ENV=test bin/rake parallel:clone.",
-        )
-        return []
+        return [], "No parallel test databases found. Run RAILS_ENV=test bin/rake parallel:clone."
       end
 
-      [*@available.shift(files.size), "multisite"]
+      [[*@available.shift(files.size), "multisite"], nil]
     end
 
     def start_worker(worker_id)
@@ -287,6 +293,9 @@ module TurboTests
           status = event.fetch(:status)
           @telemetry&.process_exited(worker.id, status.exitstatus)
           @telemetry&.process_finished(worker.id)
+          unless worker.process.stop
+            infrastructure_error("RSpec worker #{worker.id} left running child processes.")
+          end
           infrastructure_error("RSpec worker #{worker.id} #{status}.") unless status.success?
           if @reporter.formatters.any? { |formatter| formatter.is_a?(DocumentationFormatter) }
             @reporter.message("[#{worker.id}] DONE (#{@workers.size - remaining}/#{@workers.size})")
