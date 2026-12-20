@@ -23,6 +23,7 @@ parser =
     opts.on("-r", "--require PATH", "Require a file.") { |filename| requires << filename }
 
     opts.on("-f", "--format FORMATTER", "Choose a formatter.") do |name|
+      abort "Use --verbose instead of --format documentation." if %w[d documentation].include?(name)
       formatters << { name: name, outputs: [] }
     end
 
@@ -31,7 +32,7 @@ parser =
       formatters.last[:outputs] << filename
     end
 
-    opts.on("-v", "--verbose", "More output") { verbose = true }
+    opts.on("-v", "--verbose", "Print each example with its worker ID.") { verbose = true }
 
     opts.on(
       "-p",
@@ -117,7 +118,12 @@ requires.each { |f| require(f) }
 
 formatters << { name: "progress", outputs: [] } if formatters.empty?
 
-formatters.each { |formatter| formatter[:outputs] << "-" if formatter[:outputs].empty? }
+formatters.each do |formatter|
+  if verbose && %w[p progress].include?(formatter[:name])
+    formatter[:name] = "TurboTests::VerboseFormatter"
+  end
+  formatter[:outputs] << "-" if formatter[:outputs].empty?
+end
 
 if formatters.any? { |formatter| formatter[:name] == "RspecPerformanceFormatter" }
   ENV["DISCOURSE_RSPEC_PERFORMANCE_FORMATTER"] = "1"
@@ -143,7 +149,6 @@ success =
   TurboTests::Runner.new(
     reporter: reporter,
     files: files,
-    verbose: verbose,
     fail_fast: fail_fast,
     seed: seed.to_s,
     profile: profile,

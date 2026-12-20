@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "shellwords"
-
 module TurboTests
   class Reporter
     def self.from_config(formatter_config, start_time, max_timings_count: nil)
@@ -27,7 +25,6 @@ module TurboTests
 
     attr_reader :pending_examples
     attr_reader :failed_examples
-    attr_reader :formatters
 
     def initialize(start_time:, max_timings_count:)
       @formatters = []
@@ -47,8 +44,6 @@ module TurboTests
           case name
           when "p", "progress"
             TurboTests::ProgressFormatter
-          when "d", "documentation"
-            TurboTests::DocumentationFormatter
           else
             Kernel.const_get(name)
           end
@@ -91,20 +86,6 @@ module TurboTests
     def message(message)
       delegate_to_formatters(:message, RSpec::Core::Notifications::MessageNotification.new(message))
       @messages << message
-    end
-
-    def file_order(seed:, workers:)
-      return if workers.empty?
-
-      heading = "RSpec files by worker (seed #{seed})"
-      message(ENV["GITHUB_ACTIONS"] ? "::group::#{heading}" : heading)
-      workers
-        .sort_by { |id, _| id == "multisite" ? Float::INFINITY : id.to_i }
-        .each do |id, files|
-          message("Worker #{id}: (no files)") if files.empty?
-          files.each_slice(20) { |paths| message("Worker #{id}: #{Shellwords.join(paths)}") }
-        end
-      message("::endgroup::") if ENV["GITHUB_ACTIONS"]
     end
 
     def error_outside_of_examples

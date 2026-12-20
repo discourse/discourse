@@ -21,7 +21,6 @@ module TurboTests
       reporter:,
       files:,
       seed:,
-      verbose:,
       fail_fast:,
       profile:,
       retry_and_log_flaky_tests:,
@@ -31,7 +30,6 @@ module TurboTests
       @selectors =
         replay ? replay.fetch(:selectors) : files.map { |selector| relative_path(selector) }
       @seed = replay ? replay.fetch(:seed) : seed
-      @verbose = verbose
       @fail_fast = fail_fast unless replay
       @profile = profile
       @retry_and_log_flaky_tests = retry_and_log_flaky_tests && replay.nil?
@@ -90,7 +88,7 @@ module TurboTests
           infrastructure_error("Replay target #{target} did not run.")
         end
       end
-      @reporter.finish { @replay_log&.report(@reporter, verbose: @verbose) unless startup_error }
+      @reporter.finish { @replay_log&.report(@reporter) unless startup_error }
       @telemetry&.record_first_pass(
         failed_examples: @reporter.failed_examples,
         error: @error || @non_example_errors,
@@ -297,10 +295,6 @@ module TurboTests
             infrastructure_error("RSpec worker #{worker.id} left running child processes.")
           end
           infrastructure_error("RSpec worker #{worker.id} #{status}.") unless status.success?
-          if @reporter.formatters.any? { |formatter| formatter.is_a?(DocumentationFormatter) }
-            @reporter.message("[#{worker.id}] DONE (#{@workers.size - remaining}/#{@workers.size})")
-            flushed = true
-          end
         when "signal"
           @interrupted = true
           @reporter.message("Stopping turbo RSpec after SIG#{event.fetch(:signal)}.")
@@ -347,7 +341,6 @@ module TurboTests
       files.each do |file|
         @replay_log&.claim(worker_id: worker.id, file:)
         @telemetry&.record_claim(worker.id, file:)
-        puts "[#{worker.id}] #{file}" if @verbose
       end
       send_command(worker, files:)
     end

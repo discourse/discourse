@@ -88,12 +88,8 @@ module TurboTests
       @failures << [failure, worker[:files].size, worker[:examples].size] if failure
     end
 
-    def report(reporter, verbose:)
-      if verbose
-        reporter.file_order(seed: @seed, workers: @workers.transform_values { _1[:files] })
-      else
-        reporter.message("Randomized with seed #{@seed}")
-      end
+    def report(reporter)
+      reporter.message("Randomized with seed #{@seed}")
 
       @failures.each do |example, file_count, example_count|
         worker_id = example.process_id

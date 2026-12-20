@@ -17,7 +17,6 @@ module TurboTests
 end
 
 require_relative "turbo_tests/base_formatter"
-require_relative "turbo_tests/documentation_formatter"
 require_relative "turbo_tests/flaky/failed_example"
 require_relative "turbo_tests/flaky/failures_logger_formatter"
 require_relative "turbo_tests/flaky/flaky_detector_formatter"
@@ -28,6 +27,7 @@ require_relative "turbo_tests/replay_log"
 require_relative "turbo_tests/reporter"
 require_relative "turbo_tests/runner"
 require_relative "turbo_tests/telemetry"
+require_relative "turbo_tests/verbose_formatter"
 
 RSpec.configure do |config|
   # this is an unusual config option because it is used by the formatter, not just the runner
