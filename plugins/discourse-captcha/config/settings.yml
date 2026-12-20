@@ -30,11 +30,13 @@ discourse_captcha:
     default: ''
     client: true
     admin_tab: security/captcha
+    admin_level: common
   recaptcha_v2_secret_key:
     default: ''
     client: false
     secret: true
     admin_tab: security/captcha
+    admin_level: common
   recaptcha_v3_site_key:
     default: ''
     client: true

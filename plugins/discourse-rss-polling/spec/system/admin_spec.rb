@@ -184,6 +184,6 @@ RSpec.describe "Rss Polling - admin" do
   it "lists the plugin's site settings on its Settings tab" do
     visit("/admin/plugins/discourse-rss-polling/settings")
 
-    expect(PageObjects::Pages::AdminSiteSettings.new).to have_setting("rss_polling_enabled")
+    expect(page).to have_css(".admin-settings-form [data-name='rss_polling_frequency']")
   end
 end
