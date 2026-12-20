@@ -51,7 +51,7 @@ export default class AdminEmbeddingHostForm extends Component {
         tags: data.tags?.map((t) => t.id),
       });
       if (!this.isEditing) {
-        this.args.onCreated?.(host);
+        this.args.embedding?.embeddable_hosts.push(host);
       }
       this.router.transitionTo("adminEmbedding");
     } catch (error) {

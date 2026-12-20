@@ -1,4 +1,4 @@
-import { visit } from "@ember/test-helpers";
+import { currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -44,5 +44,47 @@ acceptance("Admin | Embedding | Crawlers", function (needs) {
 
     assert.strictEqual(saved.type, "crawlers");
     assert.strictEqual(saved.blocked_embed_selectors, ".ad-unit");
+  });
+});
+
+acceptance("Admin | Embedding | New host", function (needs) {
+  let created;
+
+  needs.user({ admin: true });
+  needs.hooks.beforeEach(() => (created = null));
+  needs.pretender((server, helper) => {
+    server.get("/admin/customize/embedding", () =>
+      helper.response({
+        embedding: { id: "default", embeddable_host_ids: [] },
+        embeddable_hosts: [],
+        __rest_serializer: "1",
+      })
+    );
+    server.post("/admin/embeddable_hosts", (request) => {
+      created = helper.parsePostData(request.requestBody).embeddable_host;
+      return helper.response({
+        embeddable_host: {
+          id: 1,
+          host: created.host,
+          category_id: 1,
+          tags: [],
+        },
+      });
+    });
+  });
+
+  test("adds the new host to the hosts list", async function (assert) {
+    await visit("/admin/customize/embedding/new");
+    await formKit().field("host").fillIn("example.com");
+    await formKit().submit();
+
+    assert.strictEqual(created.host, "example.com");
+    assert.strictEqual(currentURL(), "/admin/customize/embedding");
+    assert
+      .dom(".admin-embedding .d-table__body .d-table__row")
+      .exists({ count: 1 }, "without reloading the embedding");
+    assert
+      .dom(".admin-embedding .d-table__body .d-table__cell.--overview")
+      .hasText("example.com");
   });
 });
