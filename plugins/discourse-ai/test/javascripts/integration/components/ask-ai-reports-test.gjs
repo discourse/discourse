@@ -144,7 +144,7 @@ module("Integration | Component | AskAiReports", function (hooks) {
       .hasText("max asks")
       .hasAttribute(
         "href",
-        "/admin/site_settings/category/all_results?filter=ai_ask_ai_report_max_asks"
+        "/admin/plugins/discourse-ai/ai-features/search/edit"
       )
       .hasAttribute("target", "_blank");
   });
@@ -305,7 +305,7 @@ module("Integration | Component | AskAiReports", function (hooks) {
       .dom(".ask-ai-reports__settings", document)
       .hasAttribute(
         "href",
-        "/admin/site_settings/category/all_results?filter=ai_ask_ai_report_",
+        "/admin/plugins/discourse-ai/ai-features/search/edit",
         "opens report site settings"
       )
       .hasAttribute("target", "_blank")
