@@ -249,6 +249,26 @@ const ADMIN_IA_FORMS = {
     group("digests", ["disable_digest_emails", "digest_topics"]),
     group("colors", ["email_accent_bg_color", "email_link_color"])
   ),
+  "groups/group-permissions": simpleForm(
+    group("topics", [
+      "create_topic_allowed_groups",
+      "personal_message_enabled_groups",
+      "shared_drafts_allowed_groups",
+    ]),
+    group("posts", [
+      "edit_post_allowed_groups",
+      "whispers_allowed_groups",
+      "here_mention_allowed_groups",
+      "post_links_allowed_groups",
+      "embedded_media_post_allowed_groups",
+    ]),
+    group("tags", ["create_tag_allowed_groups", "tag_topic_allowed_groups"]),
+    group("accounts", [
+      "uploaded_avatars_allowed_groups",
+      "invite_allowed_groups",
+    ]),
+    group("moderators", ["enable_category_group_moderation"])
+  ),
   "groups/settings": simpleForm(),
   "interface-and-layout/navigation": simpleForm(
     group("sidebar", [
