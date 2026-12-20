@@ -87,6 +87,26 @@ describe Admin::McpAuthorizationsController do
     end
   end
 
+  describe "#destroy" do
+    # parity: mcp.authorizations.revoke
+    it "revokes the authorization and logs it" do
+      authorization = create_authorization(user:, client_id: "revoke-spec-client")
+
+      delete "/admin/mcp/authorizations/#{authorization.id}.json"
+
+      expect(response.status).to eq(204)
+      expect(authorization.reload.active?).to eq(false)
+      expect(UserHistory.where(custom_type: "mcp_authorization_revoked").count).to eq(1)
+    end
+
+    # parity: mcp.authorizations.revoke.missing
+    it "returns 404 for an unknown authorization" do
+      delete "/admin/mcp/authorizations/0.json"
+
+      expect(response.status).to eq(404)
+    end
+  end
+
   def create_authorization(user:, client_id:)
     McpOauthAuthorization.create!(
       user:,
