@@ -5,6 +5,8 @@
 // the common settings list is hidden. Every setting stays reachable from the
 // tab's link to All settings. `pageRoutes`: more of today's routes the tab
 // embeds, mapped to the tab's query params.
+// `isForm`: the embedded page is a purpose-built form, as wide as a simple
+// form (today's config pages keep forms at the content width).
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminConfigAreasAboutContactInformation from "discourse/admin/components/admin-config-area-cards/about/contact-information";
 import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
@@ -101,6 +103,7 @@ const mcp = (tab) => <template><AdminFeatureMcp @tab={{tab}} /></template>;
 const logo = (section) => ({
   component: <template><AdminLogoForm @section={{section}} /></template>,
   embedsPage: true,
+  isForm: true,
   ownsSettings: true,
 });
 
@@ -957,6 +960,7 @@ const ADMIN_IA_FORMS = {
   "branding/fonts": {
     component: AdminFontsForm,
     embedsPage: true,
+    isForm: true,
     ownsSettings: true,
   },
   "branding/color-palettes": {
@@ -1036,10 +1040,12 @@ const ADMIN_IA_FORMS = {
   "embed-on-your-site/posts-and-topics": {
     component: embedding("posts-and-topics"),
     embedsPage: true,
+    isForm: true,
   },
   "embed-on-your-site/crawlers": {
     component: embedding("crawlers"),
     embedsPage: true,
+    isForm: true,
   },
   "emoji-and-reactions/emoji": {
     component: AdminFeatureEmoji,
@@ -1105,6 +1111,7 @@ const ADMIN_IA_FORMS = {
   "interface-and-layout/welcome-banner": {
     component: AdminWelcomeBannerForm,
     embedsPage: true,
+    isForm: true,
   },
   "groups/all-groups": { component: AdminFeatureGroups, embedsPage: true },
   "webhooks/settings": { component: AdminFeatureWebhooks, embedsPage: true },

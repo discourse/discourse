@@ -8,6 +8,7 @@ import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 
 // Spike: one tab of a feature page is a form: a purpose-built one, the tab's
@@ -92,7 +93,12 @@ export default class AdminFeatureTab extends Component {
           @title={{i18n "admin.new_navigation.tab.coming_soon"}}
         />
       {{else if this.embeddedPage}}
-        <div class="admin-feature-tab__page-embed">
+        <div
+          class={{dConcatClass
+            "admin-feature-tab__page-embed"
+            (if this.form.isForm "--form")
+          }}
+        >
           <this.embeddedPage
             @onChangeQueryParams={{@onChangeQueryParams}}
             @queryParams={{@queryParams}}

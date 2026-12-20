@@ -413,7 +413,24 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     );
 
     assert.dom(".admin-feature-tab__page-embed").includesText("party_parrot");
+    assert.dom(".admin-feature-tab__page-embed").doesNotHaveClass("--form");
     assert.dom("[data-setting='emoji_set']").exists();
     assert.dom(".admin-feature-tab__page").doesNotExist();
+  });
+
+  test("embeds a purpose-built form at the simple forms' width", async function (assert) {
+    const item = { id: "embed-on-your-site" };
+    const tab = { id: "crawlers", name: "Crawlers" };
+    pretender.get("/admin/customize/embedding", () =>
+      response({ embedding: { id: "default" }, embeddable_hosts: [] })
+    );
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{hash}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-feature-tab__page-embed").hasClass("--form");
   });
 });
