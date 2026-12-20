@@ -663,6 +663,7 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert.strictEqual(body.test_upload, "");
   });
 
+  // parity: settings.pbc.uploaded-image-list-row
   test("an uploaded image list setting saves the images kept in its modal", async function (assert) {
     const body = captureSave("selectable_avatars");
     const modal = getOwner(this).lookup("service:modal");
