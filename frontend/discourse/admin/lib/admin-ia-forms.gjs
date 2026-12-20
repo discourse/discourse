@@ -509,6 +509,22 @@ const ADMIN_IA_FORMS = {
       "discourse_subscriptions_campaign_enabled",
     ])
   ),
+  "trust-levels/settings": simpleForm(
+    group("starting_level", [
+      "default_trust_level",
+      "default_invitee_trust_level",
+    ]),
+    group("promotion_requirements", [
+      "tl1_requires_read_posts",
+      "tl2_requires_days_visited",
+      "tl3_requires_days_visited",
+      "tl3_promotion_min_duration",
+    ]),
+    group("promotion_messages", [
+      "send_tl1_welcome_message",
+      "send_tl2_promotion_message",
+    ])
+  ),
   "topic-voting/settings": simpleForm(),
   "users/user-notes": simpleForm(),
   "workflows/settings": simpleForm(),

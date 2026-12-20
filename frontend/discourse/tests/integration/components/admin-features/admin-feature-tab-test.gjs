@@ -33,7 +33,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
   });
 
   test("shows common settings, without a link to All settings", async function (assert) {
-    const item = { id: "trust-levels" };
+    const item = { id: "example-feature" };
     const tab = { id: "settings", name: "Settings", hasSettings: true };
     const settings = {
       common: ["logo"],
@@ -249,7 +249,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
   });
 
   test("has no filter, and every setting shown needs no link", async function (assert) {
-    const item = { id: "trust-levels" };
+    const item = { id: "example-feature" };
     const tab = { id: "settings", name: "Settings", hasSettings: true };
     const settings = {
       common: Array.from({ length: 12 }, (_, i) => `logo_${i}`),
