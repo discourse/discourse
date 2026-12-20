@@ -26,9 +26,6 @@ RSpec.describe "Bundled plugins' admin features" do
   # Tabs show their settings in place (`admin_tab` in settings.yml) or open an
   # admin page by its route, so the feature's breadcrumbs and sidebar follow.
   it "has no tab that links to an admin page by URL" do
-    # Rewind's only setting is a hidden upcoming change; it has no admin page.
-    exceptions = %w[rewind/settings]
-
     linking =
       Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
         declared = YAML.safe_load_file(file, symbolize_names: true)
@@ -41,7 +38,62 @@ RSpec.describe "Bundled plugins' admin features" do
         tabs.filter_map { |item, tab| "#{item}/#{tab[:id]}" if tab[:href]&.start_with?("/admin") }
       end
 
-    expect(linking).to match_array(exceptions)
+    expect(linking).to eq([])
+  end
+
+  # A plugin's settings page lists only its visible settings, so for a plugin
+  # whose settings are all hidden (an upcoming change's switch) it says
+  # "Settings could not be found". No tab may open it, and today's link to it
+  # goes to the feature instead.
+  it "sends nothing to the settings page of a plugin without visible settings" do
+    plugins =
+      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].map do |file|
+        dir = File.dirname(file, 2)
+        settings = File.join(dir, "config/settings.yml")
+        visible =
+          File.exist?(settings) &&
+            YAML
+              .safe_load_file(settings, aliases: true)
+              .values
+              .flat_map { _1.to_a }
+              .any? { |_, opts| !(opts.is_a?(Hash) && opts["hidden"]) }
+        {
+          name: File.read(File.join(dir, "plugin.rb"))[/^# name: (\S+)/, 1],
+          visible:,
+          declared: YAML.safe_load_file(file, symbolize_names: true),
+        }
+      end
+    empty = plugins.reject { _1[:visible] }.map { _1[:name] }
+
+    opens_empty_page = ->(tab) do
+      href_plugin = tab[:href]&.[](%r{\A/admin/plugins/([^/?]+)(?:/settings)?\z}, 1)
+      route_plugin = tab[:route_models]&.first if %w[
+        adminPlugins.show
+        adminPlugins.show.settings
+      ].include?(tab[:route])
+      empty.include?(href_plugin || route_plugin)
+    end
+
+    problems =
+      plugins.flat_map do |plugin|
+        declared = plugin[:declared]
+        tabs = [
+          *declared[:features]&.flat_map do |feature|
+            feature[:tabs].map { [feature.dig(:item, :id), _1] }
+          end,
+          *declared[:tabs]&.map { [_1[:item], _1[:tab]] },
+        ]
+        opening = tabs.filter_map { |item, tab| "#{item}/#{tab[:id]}" if opens_empty_page.(tab) }
+        settings_url = "/admin/plugins/#{plugin[:name]}/settings"
+        unredirected =
+          if empty.include?(plugin[:name]) &&
+               (declared[:redirects] || []).none? { _1[:from] == settings_url }
+            [settings_url]
+          end
+        [*opening, *unredirected]
+      end
+
+    expect(problems).to eq([])
   end
 
   # Settings at `admin_level: form` are shown by their tab's form; on a tab

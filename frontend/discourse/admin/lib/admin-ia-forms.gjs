@@ -46,6 +46,7 @@ import AdminFeatureSiteTexts from "discourse/admin/components/admin-feature-site
 import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-feature-staff-action-logs";
 import AdminFeatureTagGroups from "discourse/admin/components/admin-feature-tag-groups";
 import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes";
+import AdminFeatureUpcomingChange from "discourse/admin/components/admin-feature-upcoming-change";
 import AdminFeatureUpcomingChanges from "discourse/admin/components/admin-feature-upcoming-changes";
 import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
@@ -99,6 +100,17 @@ const backups = (tab) => <template>
 </template>;
 
 const mcp = (tab) => <template><AdminFeatureMcp @tab={{tab}} /></template>;
+
+// A feature that is an upcoming change (its setting hidden from settings
+// lists) is switched on its tab's card.
+const upcomingChange = (setting, heading) => ({
+  component: <template>
+    <AdminFeatureUpcomingChange @heading={{heading}} @setting={{setting}} />
+  </template>,
+  embedsPage: true,
+  isForm: true,
+  ownsSettings: true,
+});
 
 const logo = (section) => ({
   component: <template><AdminLogoForm @section={{section}} /></template>,
@@ -1133,6 +1145,10 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
     isForm: true,
   },
+  "rewind/settings": upcomingChange(
+    "discourse_rewind_enabled",
+    "admin.new_navigation.registry.items.rewind.name"
+  ),
   "tracking-and-seo/permalinks": {
     component: AdminFeaturePermalinks,
     embedsPage: true,
