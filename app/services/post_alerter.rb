@@ -43,6 +43,8 @@ class PostAlerter
         post_url: post_url,
       }
       payload[:group_name] = group_name if group_name.present?
+      general_types = Notification.types.values_at(:posted, :watching_category_or_tag)
+      payload[:limit_alerts] = true if general_types.include?(notification_type)
 
       DiscourseEvent.trigger(:pre_notification_alert, user, payload)
 
