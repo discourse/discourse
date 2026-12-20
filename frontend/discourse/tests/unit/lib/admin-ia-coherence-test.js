@@ -1,3 +1,4 @@
+import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import {
@@ -88,5 +89,32 @@ module("Unit | Lib | admin IA coherence", function () {
       breaking((k) => !k.includes("stub")),
       COMING_SOON.map((id) => `${id}: stub`)
     );
+  });
+});
+
+module("Unit | Lib | admin IA coherence | routes", function (hooks) {
+  setupTest(hooks);
+
+  // A plugin's tab may name a route its turned-off plugin doesn't load (the
+  // registry leaves it out), but a core tab's route must exist.
+  test("every core tab opens a route the app has", function (assert) {
+    this.owner.setupRouter();
+    const router = this.owner.lookup("service:router");
+
+    const missing = items.flatMap((item) =>
+      (item.tabs ?? [])
+        .filter((tab) => tab.route && !tab.plugin)
+        .filter((tab) => {
+          try {
+            router.urlFor(tab.route, ...(tab.routeModels ?? []));
+            return false;
+          } catch {
+            return true;
+          }
+        })
+        .map((tab) => `${item.id}/${tab.id}: ${tab.route}`)
+    );
+
+    assert.deepEqual(missing, []);
   });
 });
