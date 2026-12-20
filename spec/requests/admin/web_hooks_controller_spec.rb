@@ -48,6 +48,22 @@ RSpec.describe Admin::WebHooksController do
     end
   end
 
+  describe "#edit" do
+    # parity: webhooks.api.edit
+    # Today edit.json serializes nothing: the webhook and its categories come back
+    # null. The edit page loads the webhook through #show instead.
+    it "returns null webhook data" do
+      sign_in(admin)
+      category = Fabricate(:category)
+      web_hook.categories << category
+
+      get "/admin/api/web_hooks/#{web_hook.id}/edit.json"
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).to eq("web_hook" => nil, "extras" => { "categories" => nil })
+    end
+  end
+
   describe "#bulk_events" do
     # parity: webhooks.events.bulk
     it "returns only the requested events of this webhook" do
