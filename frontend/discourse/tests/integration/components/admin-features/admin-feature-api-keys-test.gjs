@@ -62,4 +62,31 @@ module("Integration | Component | AdminFeatureApiKeys", function (hooks) {
     assert.strictEqual(params.values.username, null);
     assert.strictEqual(params.values.order, "last_used_at", "keeps the sort");
   });
+
+  test("an empty list shows its add action once", async function (assert) {
+    pretender.get("/admin/api/keys", () =>
+      response({ keys: [], total_rows_keys: 0 })
+    );
+
+    await render(<template><AdminFeatureApiKeys /></template>);
+
+    assert.dom(".admin-api_keys__add-api_key").exists();
+    assert.dom(".d-page-subheader").doesNotExist();
+  });
+
+  test("an empty filtered list keeps the subheader's add action", async function (assert) {
+    pretender.get("/admin/api/keys", () =>
+      response({ keys: [], total_rows_keys: 0 })
+    );
+
+    const params = new TabQueryParams({ username: "bot" });
+    await render(
+      <template>
+        <AdminFeatureApiKeys @queryParams={{params.values}} />
+      </template>
+    );
+
+    assert.dom(".admin-config-area-empty-list__cta-button").doesNotExist();
+    assert.dom(".d-page-subheader .btn-primary").exists();
+  });
 });

@@ -26,7 +26,7 @@ export default class AdminFeatureWebhooks extends Component {
   }
 
   <template>
-    <DPageSubheader>
+    <DPageSubheader @hideActions={{not this.webhooks.content.length}}>
       <:actions as |actions|>
         <actions.Primary
           @label="admin.web_hooks.add"

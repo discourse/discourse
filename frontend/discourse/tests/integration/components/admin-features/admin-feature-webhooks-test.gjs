@@ -23,5 +23,17 @@ module("Integration | Component | AdminFeatureWebhooks", function (hooks) {
 
     await render(<template><AdminFeatureWebhooks /></template>);
     assert.dom(".admin-web_hooks__items").includesText("example.com");
+    assert.dom(".d-page-subheader .btn-primary").exists("can add a webhook");
+  });
+
+  test("an empty list shows its add action once", async function (assert) {
+    pretender.get("/admin/api/web_hooks", () =>
+      response({ web_hooks: [], extras: { delivery_statuses: [] } })
+    );
+
+    await render(<template><AdminFeatureWebhooks /></template>);
+
+    assert.dom(".admin-web_hooks__add-web_hook").exists();
+    assert.dom(".d-page-subheader").doesNotExist();
   });
 });

@@ -505,6 +505,7 @@ export default class AiConceptsList extends Component {
     >
       <DPageSubheader
         @descriptionLabel={{i18n "discourse_ai.concepts.description"}}
+        @hideActions={{and (not this.hasAnyConcepts) (not this.canRunCuration)}}
         @titleLabel={{i18n "discourse_ai.concepts.short_title"}}
       >
         <:actions as |actions|>

@@ -171,6 +171,7 @@ export default class AiModelsList extends Component {
     <section class="ai-models-list admin-detail">
       <DPageSubheader
         @descriptionLabel={{i18n "discourse_ai.models.description"}}
+        @hideActions={{not this.rows.length}}
         @titleLabel={{i18n "discourse_ai.models.short_title"}}
       >
         <:actions as |actions|>

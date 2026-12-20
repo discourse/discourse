@@ -25,7 +25,7 @@ export default class AdminFeaturePermalinks extends Component {
   }
 
   <template>
-    <DPageSubheader>
+    <DPageSubheader @hideActions={{not this.permalinks.length}}>
       <:actions as |actions|>
         <actions.Primary
           class="admin-permalinks__header-add-permalink"

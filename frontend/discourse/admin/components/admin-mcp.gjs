@@ -1470,7 +1470,7 @@ export default class AdminMcp extends Component {
         </Form>
       </div>
     {{else if (eq @section "clients")}}
-      <DPageSubheader>
+      <DPageSubheader @hideActions={{not this.hasClients}}>
         <:actions as |actions|>
           <actions.Primary
             @label="admin.config.mcp.clients.add"

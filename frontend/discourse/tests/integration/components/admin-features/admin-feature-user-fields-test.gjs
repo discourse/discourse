@@ -24,7 +24,7 @@ module("Integration | Component | AdminFeatureUserFields", function (hooks) {
       .dom(".admin-user_field-item__name")
       .exists({ count: 2 })
       .hasText("Pronouns");
-    assert.dom(".d-page-subheader .btn-primary").isVisible("can add a field");
+    assert.dom(".d-page-subheader .btn-primary").exists("can add a field");
   });
 
   test("an empty list shows its add action once", async function (assert) {
@@ -35,7 +35,7 @@ module("Integration | Component | AdminFeatureUserFields", function (hooks) {
     await render(<template><AdminFeatureUserFields /></template>);
     await waitFor(".admin-config-area-empty-list");
 
-    assert.dom(".admin-config-area-empty-list__cta-button").isVisible();
-    assert.dom(".d-page-subheader .btn-primary").isNotVisible();
+    assert.dom(".admin-config-area-empty-list__cta-button").exists();
+    assert.dom(".d-page-subheader").doesNotExist();
   });
 });

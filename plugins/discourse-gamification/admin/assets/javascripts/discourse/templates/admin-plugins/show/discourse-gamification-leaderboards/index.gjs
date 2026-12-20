@@ -18,22 +18,23 @@ export default <template>
   />
 
   <div class="discourse-gamification__leaderboards admin-detail">
-    <DPageSubheader @titleLabel={{i18n "gamification.leaderboard.title"}}>
+    <DPageSubheader
+      @hideActions={{not @controller.model.leaderboards.length}}
+      @titleLabel={{i18n "gamification.leaderboard.title"}}
+    >
       <:actions as |actions|>
-        {{#if @controller.model.leaderboards}}
-          <actions.Primary
-            class="leaderboard-admin__btn-new"
-            @icon="plus"
-            @label="gamification.leaderboard.new"
-            @route="adminPlugins.show.discourse-gamification-leaderboards.new"
-          />
+        <actions.Primary
+          class="leaderboard-admin__btn-new"
+          @icon="plus"
+          @label="gamification.leaderboard.new"
+          @route="adminPlugins.show.discourse-gamification-leaderboards.new"
+        />
 
-          <actions.Default
-            class="leaderboard-admin__btn-recalculate"
-            @action={{@controller.recalculateScores}}
-            @label="gamification.recalculate"
-          />
-        {{/if}}
+        <actions.Default
+          class="leaderboard-admin__btn-recalculate"
+          @action={{@controller.recalculateScores}}
+          @label="gamification.recalculate"
+        />
       </:actions>
     </DPageSubheader>
 

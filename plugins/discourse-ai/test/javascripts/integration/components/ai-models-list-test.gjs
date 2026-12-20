@@ -339,7 +339,7 @@ module("Integration | Component | AiModelsList", function (hooks) {
     );
     assert
       .dom(".ai-models-list__new-button")
-      .exists("keeps the header creation action");
+      .doesNotExist("the empty state owns the creation action");
     assert
       .dom(".ai-models-list__empty-new-button")
       .exists("offers creation from the empty state");

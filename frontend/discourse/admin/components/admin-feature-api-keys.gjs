@@ -55,6 +55,17 @@ export default class AdminFeatureApiKeys extends Component {
     return isApiKeySortAscending(this.asc);
   }
 
+  /** Mirrors ApiKeysList, which offers its own add action then. */
+  get isEmptyWithoutFilters() {
+    const { created_by_id, username, uses_default } = this.filters;
+    return (
+      !this.apiKeys?.content.length &&
+      !created_by_id &&
+      !username &&
+      !uses_default
+    );
+  }
+
   @action
   async load() {
     const sequence = ++this.#sequence;
@@ -97,7 +108,7 @@ export default class AdminFeatureApiKeys extends Component {
   }
 
   <template>
-    <DPageSubheader>
+    <DPageSubheader @hideActions={{this.isEmptyWithoutFilters}}>
       <:actions as |actions|>
         <actions.Primary
           @label="admin.api_keys.add"

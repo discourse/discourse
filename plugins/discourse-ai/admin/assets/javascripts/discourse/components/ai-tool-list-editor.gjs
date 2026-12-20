@@ -251,90 +251,92 @@ export default class AiToolListEditor extends Component {
             @icon="upload"
             @label="discourse_ai.tools.import"
           />
-          <actions.Default
-            class="ai-tool-list-editor__new-mcp-button"
-            @action={{this.routeToNewMcpServer}}
-            @icon="plus"
-            @label="discourse_ai.mcp_servers.new"
-          />
-          <actions.Wrapped>
-            <DMenu
+          {{#if this.hasAnyItems}}
+            <actions.Default
+              class="ai-tool-list-editor__new-mcp-button"
+              @action={{this.routeToNewMcpServer}}
               @icon="plus"
-              @label={{i18n "discourse_ai.tools.new"}}
-              @onClose={{this.resetMenuState}}
-              @onRegisterApi={{this.registerNewToolMenu}}
-              @placement="bottom-end"
-              @triggerClass="btn-default btn-small ai-tool-list-editor__new-button"
-            >
-              <:content>
-                <DDropdownMenu as |dropdown|>
-                  {{#if this.expandedCategory}}
-                    <dropdown.item>
-                      <DButton
-                        class="btn-transparent"
-                        @action={{this.collapseCategory}}
-                        @icon="chevron-left"
-                        @label="back_button"
-                      />
-                    </dropdown.item>
-                    <dropdown.divider />
-                    {{#each this.categoryPresets.otherPresets as |preset|}}
+              @label="discourse_ai.mcp_servers.new"
+            />
+            <actions.Wrapped>
+              <DMenu
+                @icon="plus"
+                @label={{i18n "discourse_ai.tools.new"}}
+                @onClose={{this.resetMenuState}}
+                @onRegisterApi={{this.registerNewToolMenu}}
+                @placement="bottom-end"
+                @triggerClass="btn-default btn-small ai-tool-list-editor__new-button"
+              >
+                <:content>
+                  <DDropdownMenu as |dropdown|>
+                    {{#if this.expandedCategory}}
                       <dropdown.item>
-                        <div
-                          class="ai-tool-preset-item"
-                          data-option={{preset.preset_id}}
-                          role="button"
-                          {{on "click" (fn this.routeToNewTool preset)}}
-                        >
-                          <span
-                            class="ai-tool-preset-provider"
-                          >{{preset.provider}}</span>
-                          <span
-                            class="ai-tool-preset-model"
-                          >{{preset.model_name}}</span>
-                        </div>
+                        <DButton
+                          class="btn-transparent"
+                          @action={{this.collapseCategory}}
+                          @icon="chevron-left"
+                          @label="back_button"
+                        />
                       </dropdown.item>
-                    {{/each}}
-
-                    {{#if this.categoryPresets.customPreset}}
                       <dropdown.divider />
-                      <dropdown.item>
-                        <DButton
-                          class="btn-transparent"
-                          data-option={{this.categoryPresets.customPreset.preset_id}}
-                          @action={{fn
-                            this.routeToNewTool
-                            this.categoryPresets.customPreset
-                          }}
-                          @translatedLabel={{this.categoryPresets.customPreset.preset_name}}
-                        />
-                      </dropdown.item>
-                    {{/if}}
-                  {{else}}
-                    {{#each this.dropdownPresets as |preset index|}}
-                      {{#if (eq index this.lastIndexOfPresets)}}
+                      {{#each this.categoryPresets.otherPresets as |preset|}}
+                        <dropdown.item>
+                          <div
+                            class="ai-tool-preset-item"
+                            data-option={{preset.preset_id}}
+                            role="button"
+                            {{on "click" (fn this.routeToNewTool preset)}}
+                          >
+                            <span
+                              class="ai-tool-preset-provider"
+                            >{{preset.provider}}</span>
+                            <span
+                              class="ai-tool-preset-model"
+                            >{{preset.model_name}}</span>
+                          </div>
+                        </dropdown.item>
+                      {{/each}}
+
+                      {{#if this.categoryPresets.customPreset}}
                         <dropdown.divider />
+                        <dropdown.item>
+                          <DButton
+                            class="btn-transparent"
+                            data-option={{this.categoryPresets.customPreset.preset_id}}
+                            @action={{fn
+                              this.routeToNewTool
+                              this.categoryPresets.customPreset
+                            }}
+                            @translatedLabel={{this.categoryPresets.customPreset.preset_name}}
+                          />
+                        </dropdown.item>
                       {{/if}}
+                    {{else}}
+                      {{#each this.dropdownPresets as |preset index|}}
+                        {{#if (eq index this.lastIndexOfPresets)}}
+                          <dropdown.divider />
+                        {{/if}}
 
-                      <dropdown.item>
-                        <DButton
-                          class="btn-transparent"
-                          data-option={{preset.preset_id}}
-                          @action={{if
-                            preset.is_category
-                            (fn this.expandCategory preset)
-                            (fn this.routeToNewTool preset)
-                          }}
-                          @translatedLabel={{preset.preset_name}}
-                        />
-                      </dropdown.item>
-                    {{/each}}
-                  {{/if}}
-                </DDropdownMenu>
+                        <dropdown.item>
+                          <DButton
+                            class="btn-transparent"
+                            data-option={{preset.preset_id}}
+                            @action={{if
+                              preset.is_category
+                              (fn this.expandCategory preset)
+                              (fn this.routeToNewTool preset)
+                            }}
+                            @translatedLabel={{preset.preset_name}}
+                          />
+                        </dropdown.item>
+                      {{/each}}
+                    {{/if}}
+                  </DDropdownMenu>
 
-              </:content>
-            </DMenu>
-          </actions.Wrapped>
+                </:content>
+              </DMenu>
+            </actions.Wrapped>
+          {{/if}}
         </:actions>
       </DPageSubheader>
 
@@ -487,6 +489,7 @@ export default class AiToolListEditor extends Component {
               @icon="plus"
               @label={{i18n "discourse_ai.tools.new"}}
               @onClose={{this.resetMenuState}}
+              @onRegisterApi={{this.registerNewToolMenu}}
               @placement="bottom-end"
               @triggerClass="btn-default btn-small ai-tool-list-editor__empty-new-button"
             >

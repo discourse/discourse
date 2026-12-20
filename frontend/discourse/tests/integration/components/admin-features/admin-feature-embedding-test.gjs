@@ -37,6 +37,21 @@ module("Integration | Component | AdminFeatureEmbedding", function (hooks) {
     assert.dom(".admin-embedding__header-add-host").exists("can add a host");
   });
 
+  test("an empty Hosts tab shows its add action once", async function (assert) {
+    pretender.get("/admin/customize/embedding", () =>
+      response({
+        __rest_serializer: "1",
+        embedding: { id: "default", embeddable_host_ids: [] },
+        embeddable_hosts: [],
+      })
+    );
+
+    await render(<template><AdminFeatureEmbedding @page="hosts" /></template>);
+    await waitFor(".admin-embedding__add-host");
+
+    assert.dom(".d-page-subheader").doesNotExist();
+  });
+
   test("edits today's crawler settings in the Crawlers tab", async function (assert) {
     await render(
       <template><AdminFeatureEmbedding @page="crawlers" /></template>

@@ -44,6 +44,9 @@ module("Integration | Component | AdminFeaturePermalinks", function (hooks) {
     await render(<template><AdminFeaturePermalinks /></template>);
 
     assert.dom(".admin-permalinks__add-permalink").exists();
+    assert
+      .dom(".d-page-subheader")
+      .doesNotExist("the empty state owns the add action");
     assert.dom(".d-filter-controls").doesNotExist();
   });
 

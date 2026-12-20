@@ -50,7 +50,9 @@ module("Integration | Component | AutomationList", function (hooks) {
     assert
       .dom(".admin-config-area-empty-list .discourse-automation__create-btn")
       .exists();
-    assert.dom(".d-page-subheader .discourse-automation__create-btn").exists();
+    assert
+      .dom(".d-page-subheader .discourse-automation__create-btn")
+      .doesNotExist("the empty state owns the create button");
   });
 
   // parity: plugin-automation.list.workflows-notice

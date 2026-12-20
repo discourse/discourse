@@ -41,7 +41,9 @@ export default class AdminFeatureEmbedding extends Component {
 
   <template>
     {{#if (eq @page "hosts")}}
-      <DPageSubheader>
+      <DPageSubheader
+        @hideActions={{not this.embedding.embeddable_hosts.length}}
+      >
         <:actions as |actions|>
           <actions.Primary
             class="admin-embedding__header-add-host"

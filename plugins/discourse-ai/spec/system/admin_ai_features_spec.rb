@@ -214,7 +214,9 @@ RSpec.describe "Admin AI features configuration" do
     ).click
 
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-tools")
-    expect(page).to have_css(".ai-tool-list-editor__new-button[aria-expanded='true']")
+    expect(page).to have_css(
+      ".ai-tool-list-editor__new-button[aria-expanded='true'], .ai-tool-list-editor__empty-new-button[aria-expanded='true']",
+    )
     expect(page).to have_content("GPT Image 2.6 Flare")
   end
 

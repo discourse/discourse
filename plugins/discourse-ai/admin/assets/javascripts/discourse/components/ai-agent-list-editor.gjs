@@ -316,73 +316,75 @@ export default class AiAgentListEditor extends Component {
               @label="discourse_ai.ai_agent.external.connect"
               @route="adminPlugins.show.discourse-ai-agents.external-new"
             />
-            <actions.Wrapped>
-              <DComboButton
-                aria-label={{i18n "discourse_ai.ai_agent.new_group"}}
-                class="ai-agent-list-editor__new-combo"
-                @btnTypeClass={{this.newAgentButtonClasses}}
-                @hasMenu={{this.hasAgents}}
-                as |combo|
-              >
-                <combo.Button
-                  class="ai-agent-list-editor__new-button"
-                  @action={{this.newAgent}}
-                  @ariaLabel="discourse_ai.ai_agent.new"
-                  @icon="plus"
-                  @label="discourse_ai.ai_agent.new"
-                />
-                <combo.Menu
-                  aria-label={{i18n "discourse_ai.ai_agent.duplicate"}}
-                  @autofocus={{true}}
-                  @identifier="duplicate-agent-menu"
-                  @modalForMobile={{true}}
-                  @onClose={{this.clearDuplicateFilter}}
-                  @onRegisterApi={{this.registerDuplicateMenu}}
-                  @title={{i18n "discourse_ai.ai_agent.duplicate"}}
-                  @triggerClass="ai-agent-list-editor__duplicate-menu"
+            {{#if this.hasAgents}}
+              <actions.Wrapped>
+                <DComboButton
+                  aria-label={{i18n "discourse_ai.ai_agent.new_group"}}
+                  class="ai-agent-list-editor__new-combo"
+                  @btnTypeClass={{this.newAgentButtonClasses}}
+                  @hasMenu={{true}}
+                  as |combo|
                 >
-                  <div class="ai-agent-list-editor__duplicate-picker">
-                    <DFilterInput
-                      aria-label={{i18n
-                        "discourse_ai.ai_agent.duplicate_search"
-                      }}
-                      autofocus
-                      data-test-duplicate-agent-filter
-                      placeholder={{i18n
-                        "discourse_ai.ai_agent.duplicate_search"
-                      }}
-                      @filterAction={{this.filterDuplicateAgents}}
-                      @icons={{hash left="magnifying-glass"}}
-                      @onClearInput={{this.clearDuplicateFilter}}
-                      @value={{this.duplicateFilter}}
-                    />
-                    <DDropdownMenu
-                      class="ai-agent-list-editor__duplicate-results"
-                      as |dropdown|
-                    >
-                      {{#each this.filteredDuplicateAgents as |agent|}}
-                        <dropdown.item>
-                          <DButton
-                            class="btn-transparent"
-                            data-test-duplicate-agent-option
-                            @action={{fn this.duplicateAgent agent}}
-                            @icon="copy"
-                            @translatedLabel={{agent.name}}
-                          />
-                        </dropdown.item>
-                      {{else}}
-                        <li
-                          class="ai-agent-list-editor__duplicate-empty"
-                          role="status"
-                        >
-                          {{i18n "discourse_ai.ai_agent.filters.no_results"}}
-                        </li>
-                      {{/each}}
-                    </DDropdownMenu>
-                  </div>
-                </combo.Menu>
-              </DComboButton>
-            </actions.Wrapped>
+                  <combo.Button
+                    class="ai-agent-list-editor__new-button"
+                    @action={{this.newAgent}}
+                    @ariaLabel="discourse_ai.ai_agent.new"
+                    @icon="plus"
+                    @label="discourse_ai.ai_agent.new"
+                  />
+                  <combo.Menu
+                    aria-label={{i18n "discourse_ai.ai_agent.duplicate"}}
+                    @autofocus={{true}}
+                    @identifier="duplicate-agent-menu"
+                    @modalForMobile={{true}}
+                    @onClose={{this.clearDuplicateFilter}}
+                    @onRegisterApi={{this.registerDuplicateMenu}}
+                    @title={{i18n "discourse_ai.ai_agent.duplicate"}}
+                    @triggerClass="ai-agent-list-editor__duplicate-menu"
+                  >
+                    <div class="ai-agent-list-editor__duplicate-picker">
+                      <DFilterInput
+                        aria-label={{i18n
+                          "discourse_ai.ai_agent.duplicate_search"
+                        }}
+                        autofocus
+                        data-test-duplicate-agent-filter
+                        placeholder={{i18n
+                          "discourse_ai.ai_agent.duplicate_search"
+                        }}
+                        @filterAction={{this.filterDuplicateAgents}}
+                        @icons={{hash left="magnifying-glass"}}
+                        @onClearInput={{this.clearDuplicateFilter}}
+                        @value={{this.duplicateFilter}}
+                      />
+                      <DDropdownMenu
+                        class="ai-agent-list-editor__duplicate-results"
+                        as |dropdown|
+                      >
+                        {{#each this.filteredDuplicateAgents as |agent|}}
+                          <dropdown.item>
+                            <DButton
+                              class="btn-transparent"
+                              data-test-duplicate-agent-option
+                              @action={{fn this.duplicateAgent agent}}
+                              @icon="copy"
+                              @translatedLabel={{agent.name}}
+                            />
+                          </dropdown.item>
+                        {{else}}
+                          <li
+                            class="ai-agent-list-editor__duplicate-empty"
+                            role="status"
+                          >
+                            {{i18n "discourse_ai.ai_agent.filters.no_results"}}
+                          </li>
+                        {{/each}}
+                      </DDropdownMenu>
+                    </div>
+                  </combo.Menu>
+                </DComboButton>
+              </actions.Wrapped>
+            {{/if}}
           </:actions>
         </DPageSubheader>
         {{#if @agents.content}}
