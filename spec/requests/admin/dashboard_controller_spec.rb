@@ -2645,4 +2645,58 @@ RSpec.describe Admin::DashboardController do
       end
     end
   end
+
+  describe "#toggle_feature" do
+    before do
+      mock_upcoming_change_metadata(
+        enable_form_templates: {
+          impact: "feature,all_members",
+          status: :experimental,
+        },
+      )
+    end
+
+    # parity: dashboard.whats-new.toggle
+    it "lets an admin turn an upcoming change on from What's new" do
+      sign_in(admin)
+      SiteSetting.enable_form_templates = false
+
+      post "/admin/toggle-feature.json",
+           params: {
+             setting_name: "enable_form_templates",
+             enabled: true,
+           }
+
+      expect(response.status).to eq(200)
+      expect(SiteSetting.enable_form_templates).to eq(true)
+    end
+
+    # parity: dashboard.whats-new.toggle.unknown
+    it "returns 403 for a setting that is not an upcoming change" do
+      sign_in(admin)
+
+      post "/admin/toggle-feature.json", params: { setting_name: "title", enabled: true }
+
+      expect(response.status).to eq(403)
+    end
+
+    # parity: dashboard.whats-new.toggle.access
+    it "returns 403 for a moderator and 404 for a user" do
+      sign_in(moderator)
+      post "/admin/toggle-feature.json",
+           params: {
+             setting_name: "enable_form_templates",
+             enabled: true,
+           }
+      expect(response.status).to eq(403)
+
+      sign_in(user)
+      post "/admin/toggle-feature.json",
+           params: {
+             setting_name: "enable_form_templates",
+             enabled: true,
+           }
+      expect(response.status).to eq(404)
+    end
+  end
 end
