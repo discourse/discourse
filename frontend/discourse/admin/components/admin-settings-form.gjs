@@ -110,6 +110,10 @@ export default class AdminSettingsForm extends Component {
     setting.depends_behavior !== "hidden" ||
     this.adminSiteSettingStore.dependenciesSatisfied(setting);
 
+  // As in the settings list: a theme owns a themeable setting, and the server
+  // marks the ones that can't change here.
+  isDisabled = (setting) => Boolean(setting.themeable || setting.disabled);
+
   dependencyNotice = (setting) => {
     if (
       !setting.depends_on?.length ||
@@ -286,6 +290,7 @@ export default class AdminSettingsForm extends Component {
                   {{else if (this.isShown setting)}}
                     <SettingDefinitionField
                       @definition={{setting.definition}}
+                      @disabled={{this.isDisabled setting}}
                       @form={{form}}
                       @format={{formatFor setting}}
                       @labelFormat={{labelFormatFor setting}}

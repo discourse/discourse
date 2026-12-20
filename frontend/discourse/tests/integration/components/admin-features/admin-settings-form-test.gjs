@@ -98,6 +98,28 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
     assert.dom("[data-name='dsa_community_rules']").doesNotExist();
   });
 
+  test("a themeable or server-locked setting can't be edited", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({
+        site_settings: [
+          { ...SETTINGS[0], themeable: true },
+          { ...SETTINGS[1], disabled: true },
+          SETTINGS[2],
+        ],
+      })
+    );
+
+    await render(
+      <template><AdminSettingsForm @names={{this.names}} /></template>
+    );
+
+    assert.dom("[data-name='max_likes_per_day'] input").isDisabled();
+    assert.dom("[data-name='allow_restore'] input").isDisabled();
+    assert
+      .dom("[data-name='ga_universal_tracking_code'] input")
+      .isNotDisabled();
+  });
+
   test("saves the changed settings from the changes banner, in one request", async function (assert) {
     let body;
     pretender.put("/admin/site_settings/bulk_update.json", (request) => {
