@@ -86,25 +86,16 @@ function withModeratorShortcuts(sections) {
   );
 }
 
-// Tabs that exist only while a setting is on, like today's sidebar links.
-const TAB_SETTINGS = {
-  "composer/form-templates": "enable_form_templates",
-};
-
-// Tabs for what the current user is offered, like today's buttons.
-const TAB_USER_FLAGS = {
-  "setup-wizard/setup-wizard": "can_run_setup_wizard",
-  "setup-wizard/design-wizard": "can_run_design_wizard",
-};
-
-function tabEnabled(item, tab) {
-  const key = `${item.id}/${tab.id}`;
+// Tabs that exist only while a setting is on (`requires_setting`), like
+// today's sidebar links, or for what the current user is offered
+// (`requires_user`), like today's buttons.
+function tabEnabled(tab) {
   const owner = getOwnerWithFallback();
-  const setting = TAB_SETTINGS[key];
-  const flag = TAB_USER_FLAGS[key];
   return (
-    (!setting || Boolean(owner.lookup("service:site-settings")[setting])) &&
-    (!flag || Boolean(owner.lookup("service:current-user")?.[flag]))
+    (!tab.requiresSetting ||
+      Boolean(owner.lookup("service:site-settings")[tab.requiresSetting])) &&
+    (!tab.requiresUser ||
+      Boolean(owner.lookup("service:current-user")?.[tab.requiresUser]))
   );
 }
 
@@ -123,9 +114,7 @@ function withoutUnloadedTabs(item) {
   return item.tabs
     ? {
         ...item,
-        tabs: item.tabs.filter(
-          (tab) => tabRouteLoaded(tab) && tabEnabled(item, tab)
-        ),
+        tabs: item.tabs.filter((tab) => tabRouteLoaded(tab) && tabEnabled(tab)),
       }
     : item;
 }

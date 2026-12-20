@@ -2,6 +2,8 @@
 // Lives in the app bundle so the sidebar can place them.
 import { localizeAdminIaSection } from "discourse/lib/admin-ia-i18n";
 import {
+  adminIaCardToggles,
+  adminIaCoreSections,
   adminIaData,
   adminIaNavCoreSections,
   resetAdminIaCore,
@@ -118,28 +120,47 @@ export function pluginFeatureTabs(itemId) {
   return registered().tabs.filter(({ item }) => item === itemId);
 }
 
-// The setting a plugin named to switch its feature (or tab) on and off.
-export function pluginToggleSetting(itemId, tabId) {
-  const item = registered().features.find((f) => f.item.id === itemId)?.item;
+// Every feature, core's and plugins', with its own tabs.
+const allItems = () => [
+  ...registered().features.map(({ item }) => item),
+  ...adminIaCoreSections().flatMap((section) => section.items),
+];
+
+/**
+ * The site setting that switches a feature (or one of its tabs) on and off:
+ * `toggle_setting` in config/admin_features.yml, core's or a plugin's.
+ * Settings a site doesn't have (plugin not installed) are skipped at
+ * runtime, so a feature only gets a toggle where it can be switched.
+ *
+ * @param {string} itemId
+ * @param {string} [tabId]
+ * @returns {string|undefined}
+ */
+export function toggleSettingFor(itemId, tabId) {
+  const items = allItems().filter((item) => item.id === itemId);
   if (!tabId) {
-    return item?.toggleSetting;
+    return items.find((item) => item.toggleSetting)?.toggleSetting;
   }
-  const tabs = [
-    ...(item?.tabs ?? []),
+  return [
+    ...items.flatMap((item) => item.tabs ?? []),
     ...pluginFeatureTabs(itemId).map(({ tab }) => tab),
-  ];
-  return tabs.find((tab) => tab.id === tabId)?.toggleSetting;
+  ].find((tab) => tab.id === tabId && tab.toggleSetting)?.toggleSetting;
 }
 
-// Every setting plugins named to switch a feature or tab on and off.
-export function pluginToggleSettings() {
-  const { features, tabs } = registered();
+// Every setting that switches a feature, a tab or a card (`card_toggles`) on
+// and off.
+export function allToggleSettings() {
   return [
-    ...features.flatMap(({ item }) => [item, ...item.tabs]),
-    ...tabs.map(({ tab }) => tab),
-  ]
-    .map((entry) => entry.toggleSetting)
-    .filter(Boolean);
+    ...new Set(
+      [
+        ...allItems().flatMap((item) => [item, ...(item.tabs ?? [])]),
+        ...registered().tabs.map(({ tab }) => tab),
+      ]
+        .map((entry) => entry.toggleSetting)
+        .concat(adminIaCardToggles())
+        .filter(Boolean)
+    ),
+  ];
 }
 
 // Places `{ after, entry }`s into `list` after the entry with id `after` (or

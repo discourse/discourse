@@ -72,6 +72,7 @@ function build(data) {
     navSections,
     groups: data.groups ?? [],
     hidden: data.hidden ?? [],
+    cardToggles: data.cardToggles ?? [],
   };
 }
 
@@ -105,4 +106,9 @@ export function adminIaNavGroups() {
 // covers Updates).
 export function adminIaHiddenItems() {
   return coreMap().hidden;
+}
+
+// Settings that switch one card's tool on a tab, in the card's header.
+export function adminIaCardToggles() {
+  return coreMap().cardToggles;
 }

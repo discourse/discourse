@@ -178,6 +178,9 @@
     "manage-account",
     "support"
   ],
+  "cardToggles": [
+    "enable_safe_mode"
+  ],
   "features": [
     {
       "section": "appearance",
@@ -212,10 +215,12 @@
       "tabs": [
         {
           "id": "setup-wizard",
-          "href": "/wizard"
+          "href": "/wizard",
+          "requiresUser": "can_run_setup_wizard"
         },
         {
-          "id": "design-wizard"
+          "id": "design-wizard",
+          "requiresUser": "can_run_design_wizard"
         }
       ]
     },
@@ -515,6 +520,7 @@
       "tabs": [
         {
           "id": "discord",
+          "toggleSetting": "enable_discord_logins",
           "hasSettings": true,
           "covers": [
             "adminConfig.login.authenticators"
@@ -522,22 +528,27 @@
         },
         {
           "id": "facebook",
+          "toggleSetting": "enable_facebook_logins",
           "hasSettings": true
         },
         {
           "id": "github",
+          "toggleSetting": "enable_github_logins",
           "hasSettings": true
         },
         {
           "id": "google",
+          "toggleSetting": "enable_google_oauth2_logins",
           "hasSettings": true
         },
         {
           "id": "linkedin",
+          "toggleSetting": "enable_linkedin_oidc_logins",
           "hasSettings": true
         },
         {
           "id": "twitter",
+          "toggleSetting": "enable_twitter_logins",
           "hasSettings": true
         }
       ]
@@ -551,6 +562,7 @@
       "tabs": [
         {
           "id": "discourseconnect",
+          "toggleSetting": "enable_discourse_connect",
           "hasSettings": true,
           "covers": [
             "adminConfig.login.discourseconnect"
@@ -622,6 +634,7 @@
         {
           "id": "form-templates",
           "route": "adminCustomizeFormTemplates",
+          "requiresSetting": "enable_form_templates",
           "details": [
             "adminFormTemplateEdit",
             "adminFormTemplateNew",
@@ -639,6 +652,7 @@
       "tabs": [
         {
           "id": "emoji",
+          "toggleSetting": "enable_emoji",
           "hasSettings": true,
           "route": "adminEmojis",
           "covers": [
@@ -651,6 +665,7 @@
         },
         {
           "id": "gifs",
+          "toggleSetting": "enable_gifs",
           "hasSettings": true,
           "covers": [
             "adminConfig.gifs.settings"
@@ -777,6 +792,7 @@
       "section": "members",
       "item": {
         "id": "badges",
+        "toggleSetting": "enable_badges",
         "icon": "certificate"
       },
       "tabs": [
@@ -1148,6 +1164,7 @@
       "section": "developers",
       "item": {
         "id": "mcp-server",
+        "toggleSetting": "mcp_server_enabled",
         "icon": "plug"
       },
       "tabs": [

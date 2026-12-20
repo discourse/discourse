@@ -5,6 +5,11 @@
 # Plugin::Instance#admin_features). Edit it directly; AdminFeatures loads it
 # and GET /admin/features/registry.json serves it.
 #
+# Tabs take the keys plugins' tabs take, plus `has_settings` (shows the
+# settings placed on it with `admin_tab`), `covers`/`details` (routes it
+# highlights), `requires_setting` (only while that setting is on) and
+# `requires_user` (only for a current user with that flag).
+#
 # Names and descriptions are strings looked up by id:
 # `admin_js.admin.new_navigation.registry.{sections,items,tabs}…`.
 sections:
@@ -100,6 +105,9 @@ hidden:
   - updates
   - manage-account
   - support
+# Switches in a card's header (one tool on a tab, not the whole feature).
+card_toggles:
+  - enable_safe_mode
 features:
   - section: appearance
     item:
@@ -121,7 +129,9 @@ features:
     tabs:
       - id: setup-wizard
         href: /wizard
+        requires_user: can_run_setup_wizard
       - id: design-wizard
+        requires_user: can_run_design_wizard
   - section: appearance
     item:
       id: branding
@@ -297,18 +307,24 @@ features:
       icon: user-group
     tabs:
       - id: discord
+        toggle_setting: enable_discord_logins
         has_settings: true
         covers:
           - adminConfig.login.authenticators
       - id: facebook
+        toggle_setting: enable_facebook_logins
         has_settings: true
       - id: github
+        toggle_setting: enable_github_logins
         has_settings: true
       - id: google
+        toggle_setting: enable_google_oauth2_logins
         has_settings: true
       - id: linkedin
+        toggle_setting: enable_linkedin_oidc_logins
         has_settings: true
       - id: twitter
+        toggle_setting: enable_twitter_logins
         has_settings: true
   - section: login-and-authentication
     item:
@@ -316,6 +332,7 @@ features:
       icon: key
     tabs:
       - id: discourseconnect
+        toggle_setting: enable_discourse_connect
         has_settings: true
         covers:
           - adminConfig.login.discourseconnect
@@ -363,6 +380,7 @@ features:
           - spoiler-alert
       - id: form-templates
         route: adminCustomizeFormTemplates
+        requires_setting: enable_form_templates
         details:
           - adminFormTemplateEdit
           - adminFormTemplateNew
@@ -373,6 +391,7 @@ features:
       icon: face-grin-hearts
     tabs:
       - id: emoji
+        toggle_setting: enable_emoji
         has_settings: true
         route: adminEmojis
         covers:
@@ -381,6 +400,7 @@ features:
           - adminEmojiNew
           - adminEmojiImport
       - id: gifs
+        toggle_setting: enable_gifs
         has_settings: true
         covers:
           - adminConfig.gifs.settings
@@ -455,6 +475,7 @@ features:
   - section: members
     item:
       id: badges
+      toggle_setting: enable_badges
       icon: certificate
     tabs:
       - id: badges
@@ -668,6 +689,7 @@ features:
   - section: developers
     item:
       id: mcp-server
+      toggle_setting: mcp_server_enabled
       icon: plug
     tabs:
       - id: overview

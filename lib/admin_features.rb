@@ -18,7 +18,7 @@ module AdminFeatures
   # Core's map as the admin client reads it.
   def self.core_json
     core
-      .slice(:sections, :groups, :hidden, :features)
+      .slice(:sections, :groups, :hidden, :card_toggles, :features)
       .deep_transform_keys { _1.to_s.camelize(:lower) }
   end
 end

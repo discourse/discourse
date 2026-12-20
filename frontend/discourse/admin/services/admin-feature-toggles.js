@@ -1,7 +1,7 @@
 import { tracked } from "@glimmer/tracking";
 import Service, { service } from "@ember/service";
-import { allToggleSettings } from "discourse/admin/lib/admin-ia-toggles";
 import SiteSetting from "discourse/admin/models/site-setting";
+import { allToggleSettings } from "discourse/lib/admin-ia-plugin-features";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { humanizeList } from "discourse/lib/text";

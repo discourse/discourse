@@ -12,12 +12,12 @@ import {
   resetAdminIaRouter,
   setAdminIaRouter,
 } from "discourse/admin/lib/admin-ia-routes";
+import { canOpenAdminPage } from "discourse/lib/admin-ia-moderation";
 import {
   allToggleSettings,
+  resetAdminFeatures,
   toggleSettingFor,
-} from "discourse/admin/lib/admin-ia-toggles";
-import { canOpenAdminPage } from "discourse/lib/admin-ia-moderation";
-import { resetAdminFeatures } from "discourse/lib/admin-ia-plugin-features";
+} from "discourse/lib/admin-ia-plugin-features";
 import PreloadStore from "discourse/lib/preload-store";
 import {
   activeSectionId,
