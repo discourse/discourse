@@ -6,7 +6,6 @@ import WatchedWordUploader from "discourse/admin/components/watched-word-uploade
 import { ajax } from "discourse/lib/ajax";
 import downloadBlob from "discourse/lib/download-blob";
 import { attachmentDownloadStrategy } from "discourse/lib/download-strategy";
-import DButton from "discourse/ui-kit/d-button";
 import { i18n } from "discourse-i18n";
 
 // A watched word action's page actions: download, upload, test and clear
@@ -75,15 +74,12 @@ export default class AdminWatchedWordsActions extends Component {
   }
 
   <template>
-    <@actions.Wrapped as |wrapped|>
-      <DButton
-        class="btn-default btn-small d-page-action-button download-link
-          {{wrapped.buttonClass}}"
-        @action={{this.downloadAction}}
-        @href={{this.downloadLink}}
-        @label="admin.watched_words.download"
-      />
-    </@actions.Wrapped>
+    <@actions.Default
+      class="download-link"
+      @action={{this.downloadAction}}
+      @href={{this.downloadLink}}
+      @label="admin.watched_words.download"
+    />
     <@actions.Wrapped as |wrapped|>
       <WatchedWordUploader
         @actionKey={{@actionKey}}

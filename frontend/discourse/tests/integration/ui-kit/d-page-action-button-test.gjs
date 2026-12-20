@@ -75,6 +75,20 @@ module("Integration | ui-kit | DPageActionButton", function (hooks) {
     );
   });
 
+  test("@href makes the buttons and list items links", async function (assert) {
+    await render(
+      <template>
+        <DefaultButton class="button-link" @href="/download" />
+        <ul>
+          <DefaultActionListItem class="item-link" @href="/download" />
+        </ul>
+      </template>
+    );
+
+    assert.dom("a.button-link").hasAttribute("href", "/download");
+    assert.dom("li a.item-link").hasAttribute("href", "/download");
+  });
+
   test("the variants add their style", async function (assert) {
     await render(
       <template>

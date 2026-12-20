@@ -7,6 +7,9 @@ export interface DPageActionButtonArgs {
   /** Called on click. */
   action?: () => void;
 
+  /** A URL the button links to, e.g. a download. */
+  href?: string;
+
   /** The ID of an icon shown in the button. */
   icon?: string;
 
@@ -68,6 +71,7 @@ export const DPageActionButton: TOC<DPageActionButtonSignature> = <template>
     ...attributes
     @action={{@action}}
     @disabled={{@disabled}}
+    @href={{@href}}
     @icon={{@icon}}
     @isLoading={{@isLoading}}
     @label={{@label}}
@@ -99,6 +103,7 @@ export const PrimaryButton: TOC<DPageActionButtonSignature> = <template>
     ...attributes
     @action={{@action}}
     @disabled={{@disabled}}
+    @href={{@href}}
     @icon={{@icon}}
     @isLoading={{@isLoading}}
     @label={{@label}}
@@ -114,6 +119,7 @@ export const DangerButton: TOC<DPageActionListItemSignature> = <template>
     class="btn-danger"
     ...attributes
     @action={{@action}}
+    @href={{@href}}
     @icon={{@icon}}
     @isLoading={{@isLoading}}
     @label={{@label}}
@@ -129,6 +135,7 @@ export const DefaultButton: TOC<DPageActionListItemSignature> = <template>
     class="btn-default"
     ...attributes
     @action={{@action}}
+    @href={{@href}}
     @icon={{@icon}}
     @isLoading={{@isLoading}}
     @label={{@label}}
@@ -145,6 +152,7 @@ export const DPageActionListItem: TOC<DPageActionListItemSignature> = <template>
       class="btn-transparent"
       ...attributes
       @action={{@action}}
+      @href={{@href}}
       @icon={{@icon}}
       @isLoading={{@isLoading}}
       @label={{@label}}
@@ -181,6 +189,7 @@ export const DefaultActionListItem: TOC<DPageActionListItemSignature> =
       class="btn-default"
       ...attributes
       @action={{@action}}
+      @href={{@href}}
       @icon={{@icon}}
       @isLoading={{@isLoading}}
       @label={{@label}}
@@ -197,6 +206,7 @@ export const DangerActionListItem: TOC<DPageActionListItemSignature> =
       class="btn-danger"
       ...attributes
       @action={{@action}}
+      @href={{@href}}
       @icon={{@icon}}
       @isLoading={{@isLoading}}
       @label={{@label}}
