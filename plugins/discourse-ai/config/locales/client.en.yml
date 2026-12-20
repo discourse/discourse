@@ -44,6 +44,12 @@ en:
             review_queue_suggestions:
               name: Review queue suggestions
               description: AI suggests an action for each item in the review queue.
+            ai_search:
+              name: AI search
+            translation:
+              name: Translation
+            spam_detection:
+              name: Spam detection
             discord_integration:
               name: Discord integration
               description: Bring your AI agents into your Discord server.

@@ -240,6 +240,59 @@ features:
     - review_queue
     settings_page: true
     plugin: discourse-ai
+- section: ai
+  after: review-queue-suggestions
+  item:
+    id: ai-search
+    icon: magnifying-glass
+    current_href: /admin/plugins/discourse-ai/ai-features
+    shortcut: true
+    canonical_item: search
+    canonical_section: site
+    canonical_tab: ai-search
+  tabs: []
+- section: ai
+  after: ai-search
+  item:
+    id: translation
+    icon: language
+    current_href: /admin/config/localization
+    shortcut: true
+    canonical_item: localization
+    canonical_section: site
+    canonical_tab: ai-translation
+  tabs: []
+- section: ai
+  after: translation
+  item:
+    id: spam-detection
+    icon: robot
+    current_href: /admin/plugins/discourse-ai/ai-spam
+    shortcut: true
+    canonical_item: spam
+    canonical_section: moderation
+    canonical_tab: ai-spam-detection
+  tabs: []
+- section: ai
+  after: spam-detection
+  item:
+    id: sentiment-analysis
+    icon: face-smile-beam
+    current_href: /admin/reports/sentiment_analysis
+    shortcut: true
+    canonical_item: sentiment-analysis
+    canonical_section: analytics
+  tabs: []
+- section: ai
+  after: sentiment-analysis
+  item:
+    id: discord-integration
+    icon: discord
+    current_href: /admin/all-settings?filter=discord
+    shortcut: true
+    canonical_item: discord-integration
+    canonical_section: integrations
+  tabs: []
 - section: integrations
   after: chat-integrations
   item:
