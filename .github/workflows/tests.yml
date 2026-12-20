@@ -1,4 +1,5 @@
 name: Tests
+run-name: Test impact timing - ${{ inputs.timing_select && 'selective' || 'full' }}
 
 on:
   pull_request:
@@ -13,6 +14,10 @@ on:
       - release/*
   workflow_dispatch:
     inputs:
+      timing_select:
+        description: Run the selected suite for the timing comparison
+        type: boolean
+        default: false
       test_impact_record:
         description: "Record a test impact map for this branch"
         default: false
@@ -40,7 +45,7 @@ jobs:
       contents: read
     env:
       TEST_IMPACT_SHADOW: &test_impact_shadow ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
-      TEST_IMPACT_SELECT: &test_impact_select ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'test-impact-full') && !contains(github.event.pull_request.labels.*.name, 'test-impact-record') && '1' || '' }}
+      TEST_IMPACT_SELECT: &test_impact_select ${{ inputs.timing_select && '1' || '' }}
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
       map_run: ${{ steps.find.outputs.run_id }}
@@ -51,10 +56,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 2
         run: |
-          manifest=$(docker buildx imagetools inspect discourse/discourse_test:release)
-          digest=$(awk '$1 == "Digest:" {print $2; exit}' <<< "$manifest")
-          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "digest=sha256:e4436683fecb91ebdb41a11203c9d04e802e8079c4c75e5e4b4bffcaf9a99fd4" >> "$GITHUB_OUTPUT"
 
       - name: Find the newest test impact map
         id: find
@@ -64,16 +66,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
         run: &find-impact-map |
-          run_id=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts?name=test-impact-map&per_page=100" |
-            ruby -rjson -e '
-              map = JSON.parse($stdin.read)["artifacts"].find do |artifact|
-                run = artifact["workflow_run"]
-                !artifact["expired"] && run["head_repository_id"] == run["repository_id"] &&
-                  run["head_branch"] == ENV.fetch("BASE_REF")
-              end
-              puts map&.dig("workflow_run", "id")
-            ')
+          run_id=50662015706
           echo "TEST_IMPACT_MAP_RUN=$run_id" >> $GITHUB_ENV
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
 
@@ -99,7 +92,7 @@ jobs:
         if: steps.baseline.outcome == 'success'
         continue-on-error: true
         env:
-          TEST_IMPACT_BRANCH: ${{ github.base_ref }}
+          TEST_IMPACT_BRANCH: dev/test-impact-shadow
           TEST_IMPACT_IMAGE: ${{ steps.resolve.outputs.digest }}
         run: |
           empty=$(script/test_impact/ci_select --map tmp/test-impact-map.json.gz --base HEAD^1 --empty-jobs)
@@ -182,7 +175,7 @@ jobs:
       LOAD_PLUGINS: ${{ (matrix.target == 'core-plugins' || matrix.target == 'official-plugins' || matrix.target == 'plugins' || matrix.target == 'chat' || (matrix.target == 'themes' && matrix.build_type == 'system')) && '1' || '0' }}
       QUNIT_REUSE_BUILD: 1
       DEPRECATION_REPORT_GROUP: ${{ matrix.build_type }}-${{ matrix.target }}
-      TEST_IMPACT_BRANCH: ${{ github.base_ref }}
+      TEST_IMPACT_BRANCH: dev/test-impact-shadow
       TEST_IMPACT_IMAGE: ${{ needs.test-image.outputs.digest }}
       TEST_IMPACT_MAP_RUN: ${{ needs.test-image.outputs.map_run }}
       TEST_IMPACT_RECORD: ${{ (inputs.test_impact_record || contains(github.event.pull_request.labels.*.name, 'test-impact-record') || github.event_name == 'push' && github.ref == 'refs/heads/main') && '1' || '' }}
