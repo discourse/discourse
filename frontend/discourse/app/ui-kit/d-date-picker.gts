@@ -3,6 +3,7 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { waitForPromise } from "@ember/test-waiters";
 import { modifier } from "ember-modifier";
+import type { Moment } from "moment";
 import type Pikaday from "pikaday";
 import {
   basePikadayOptions,
@@ -49,8 +50,8 @@ export interface DDatePickerOptions {
   maxDate?: Date | null;
 }
 
-type PickerValue = string | Date | null | undefined;
-type PickerBound = Date | null | undefined;
+type PickerValue = DDatePickerSignature["Args"]["value"];
+type PickerBound = DDatePickerSignature["Args"]["minDate"];
 
 interface DDatePickerSignature {
   Args: {
@@ -208,7 +209,7 @@ export default class DDatePicker extends Component<DDatePickerSignature> {
     picker.setMaxDate(maxDate ? new Date(maxDate) : null);
   }
 
-  #exceededBound(date: import("moment").Moment) {
+  #exceededBound(date: Moment) {
     const { minDate, maxDate } = this.args;
     if (minDate && date.isBefore(minDate, "day")) {
       return minDate;

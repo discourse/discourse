@@ -8,15 +8,21 @@ import {
 } from "discourse/tests/helpers/code-editor-helper";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 
+function createTheme(owner, themeFields) {
+  return owner.lookup("service:store").createRecord("theme", {
+    id: 1,
+    name: "Theme",
+    theme_fields: themeFields,
+  });
+}
+
 module("Integration | Component | AdminThemeEditor", function (hooks) {
   setupRenderingTest(hooks);
 
   test("warns about color variables as they are typed", async function (assert) {
-    const theme = this.owner.lookup("service:store").createRecord("theme", {
-      id: 1,
-      name: "Theme",
-      theme_fields: [{ target: "common", name: "scss", value: "a {}" }],
-    });
+    const theme = createTheme(this.owner, [
+      { target: "common", name: "scss", value: "a {}" },
+    ]);
 
     await render(
       <template>
@@ -41,14 +47,10 @@ module("Integration | Component | AdminThemeEditor", function (hooks) {
   });
 
   test("shows the saved field after switching back to it", async function (assert) {
-    const theme = this.owner.lookup("service:store").createRecord("theme", {
-      id: 1,
-      name: "Theme",
-      theme_fields: [
-        { target: "common", name: "scss", value: "a {}" },
-        { target: "common", name: "header", value: "<b></b>" },
-      ],
-    });
+    const theme = createTheme(this.owner, [
+      { target: "common", name: "scss", value: "a {}" },
+      { target: "common", name: "header", value: "<b></b>" },
+    ]);
     const state = trackedObject({ fieldName: "scss" });
 
     await render(
@@ -84,11 +86,7 @@ module("Integration | Component | AdminThemeEditor", function (hooks) {
   });
 
   test("keeps showing the starter code when edited back to it", async function (assert) {
-    const theme = this.owner.lookup("service:store").createRecord("theme", {
-      id: 1,
-      name: "Theme",
-      theme_fields: [],
-    });
+    const theme = createTheme(this.owner, []);
 
     await render(
       <template>
@@ -110,11 +108,9 @@ module("Integration | Component | AdminThemeEditor", function (hooks) {
   });
 
   test("keeps an emptied JS field empty while editing it", async function (assert) {
-    const theme = this.owner.lookup("service:store").createRecord("theme", {
-      id: 1,
-      name: "Theme",
-      theme_fields: [{ target: "common", name: "scss", value: "a {}" }],
-    });
+    const theme = createTheme(this.owner, [
+      { target: "common", name: "scss", value: "a {}" },
+    ]);
     const state = trackedObject({ fieldName: "js" });
 
     await render(

@@ -16,13 +16,13 @@ export default class DiscourseTopic extends Component {
     this.scrollManager.bindScrolling(this);
     window.addEventListener("resize", this.scrolled);
     element.addEventListener("click", this._trackLinkClick);
-    this.appEvents.on("discourse:focus-changed", this, "gotFocus");
+    this.appEvents.on("discourse:focus-changed", this, this.#gotFocus);
 
     return () => {
       this.scrollManager.unbindScrolling(this);
       window.removeEventListener("resize", this.scrolled);
       element.removeEventListener("click", this._trackLinkClick);
-      this.appEvents.off("discourse:focus-changed", this, "gotFocus");
+      this.appEvents.off("discourse:focus-changed", this, this.#gotFocus);
     };
   });
 
@@ -36,12 +36,6 @@ export default class DiscourseTopic extends Component {
 
   #lastEnteredAt = this.args.enteredAt;
 
-  gotFocus(hasFocus) {
-    if (hasFocus) {
-      this.scrolled();
-    }
-  }
-
   // The user has scrolled the window, or it is finished rendering and ready for processing.
   @bind
   scrolled() {
@@ -54,6 +48,12 @@ export default class DiscourseTopic extends Component {
 
     // Trigger a scrolled event
     this.appEvents.trigger("topic:scrolled", offset);
+  }
+
+  #gotFocus(hasFocus) {
+    if (hasFocus) {
+      this.scrolled();
+    }
   }
 
   @bind
