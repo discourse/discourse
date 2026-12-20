@@ -2927,6 +2927,10 @@ class _PluginApi {
    * This is intended to replace the admin-menu plugin outlet from
    * the old admin horizontal nav.
    *
+   * The admin navigation doesn't list these links: a plugin's pages appear
+   * there once it places them with `api.addAdminFeature` or
+   * config/admin_features.yml.
+   *
    * ```javascript
    * api.addAdminSidebarSectionLink("root", {
    *   name: "unique_link_name",
@@ -2952,8 +2956,9 @@ class _PluginApi {
   /**
    * EXPERIMENTAL. Do not use.
    * Adds a feature to a section of the admin navigation. Tabs either list
-   * site settings to show in place or open an existing admin page. A feature whose section doesn't exist is
-   * listed under "Other pages" in the admin sidebar.
+   * site settings to show in place or open an existing admin page. A feature whose section doesn't exist isn't
+   * listed: a plugin that places nothing is reached from its Settings button
+   * on the Plugins list.
    *
    * Names and descriptions are looked up by id, like site settings: ship
    * `admin_js.admin.new_navigation.registry.items.<item_id>.{name,description}`

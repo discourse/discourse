@@ -21,73 +21,20 @@ import {
 } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
-function fabricateVisiblePlugins() {
-  return [
-    {
-      name: "chat",
-      humanized_name: "Chat",
-      enabled: true,
-      description: "Real-time chat channels and direct messages",
-      admin_route: {
-        auto_generated: false,
-        full_location: "adminPlugins.show",
-        label: "chat.admin.title",
-        location: "chat",
-        use_new_show_route: true,
-      },
-    },
-    {
-      name: "discourse-new-features-feeds",
-      humanized_name: "New features feeds",
-      enabled: true,
-      description: "Create feeds for new feature notices",
-      admin_route: {
-        auto_generated: false,
-        full_location: "adminPlugins.show",
-        label: "new_feature_feeds.sidebar_plugin_name",
-        location: "discourse-new-features-feeds",
-        use_new_show_route: true,
-      },
-    },
-    {
-      name: "discourse-calendar",
-      humanized_name: "Calendar",
-      enabled: true,
-      description: "Dynamic calendar with events in topics",
-      admin_route: {
-        auto_generated: false,
-        full_location: "adminPlugins.index",
-        label: "admin.calendar",
-        location: "index",
-        use_new_show_route: false,
-      },
-    },
-    {
-      name: "disabled-plugin",
-      humanized_name: "Disabled Plugin",
-      enabled: false,
-      description: "Should not appear when disabled",
-      admin_route: {
-        auto_generated: true,
-        full_location: "adminPlugins.show",
-        location: "disabled-plugin",
-        use_new_show_route: true,
-      },
-    },
-    {
-      name: "badplugin",
-      humanized_name: "Badplugin",
-      enabled: true,
-      description: "Invalid route plugin",
-      admin_route: {
-        auto_generated: true,
-        full_location: "somemesseduproute",
-        location: "blahblahnogood",
-        use_new_show_route: true,
-      },
-    },
-  ];
-}
+// A plugin admin page no feature places.
+const UNPLACED_PLUGIN = {
+  name: "discourse-new-features-feeds",
+  humanized_name: "New features feeds",
+  enabled: true,
+  description: "Create feeds for new feature notices",
+  admin_route: {
+    auto_generated: false,
+    full_location: "adminPlugins.show",
+    label: "new_feature_feeds.sidebar_plugin_name",
+    location: "discourse-new-features-feeds",
+    use_new_show_route: true,
+  },
+};
 
 module("Unit | Lib | command-center-admin-provider", function (hooks) {
   setupTest(hooks);
@@ -113,8 +60,8 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
     resetAdminPluginConfigNav();
   });
 
-  test("lists the features and the sidebar's Other pages", async function (assert) {
-    PreloadStore.store("visiblePlugins", fabricateVisiblePlugins());
+  test("lists the features, not pages of plugins that place nothing", async function (assert) {
+    PreloadStore.store("visiblePlugins", [UNPLACED_PLUGIN]);
     addAdminSidebarSectionLink("plugins", {
       name: "custom",
       href: "/admin/custom",
@@ -127,19 +74,13 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
       getSyncItems({ query, scope: "admin", context }).map((item) => item.id);
 
     assert.true(ids("backups").includes("admin:feature:advanced/backups"));
-    assert.true(
-      ids("feeds").includes(
-        "admin:page:admin_plugin_discourse-new-features-feeds"
-      ),
-      "a plugin admin page no feature covers"
-    );
-    assert.true(
-      ids("custom page").includes("admin:page:admin_additional_plugins_custom"),
-      "a link a plugin added to the sidebar"
+    assert.false(
+      ids("feeds").some((id) => id.startsWith("admin:page:")),
+      "no plugin admin page"
     );
     assert.false(
-      ids("plugin").some((id) => /disabled-plugin|badplugin/.test(id)),
-      "no disabled or broken plugin pages"
+      ids("custom page").some((id) => id.startsWith("admin:page:")),
+      "no link a plugin added to the sidebar"
     );
   });
 

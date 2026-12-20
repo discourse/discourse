@@ -22,7 +22,7 @@ module("Integration | Component | AdminPluginsListItem", function (hooks) {
     };
   }
 
-  test("settings link route", async function (assert) {
+  test("settings link opens the plugin's settings page", async function (assert) {
     this.currentUser.admin = true;
     const store = getOwner(this).lookup("service:store");
     this.plugin = store.createRecord("admin-plugin", pluginAttrs());
@@ -33,10 +33,7 @@ module("Integration | Component | AdminPluginsListItem", function (hooks) {
 
     assert
       .dom(".admin-plugins-list__settings a")
-      .hasAttribute(
-        "href",
-        "/admin/site_settings/category/plugins?filter=plugin%3Adiscourse-test-plugin"
-      );
+      .hasAttribute("href", "/admin/plugins/discourse-test-plugin/settings");
 
     this.plugin.adminRoute.use_new_show_route = true;
     await render(
@@ -45,7 +42,7 @@ module("Integration | Component | AdminPluginsListItem", function (hooks) {
 
     assert
       .dom(".admin-plugins-list__settings a")
-      .hasAttribute("href", "/admin/plugins/discourse-test-plugin");
+      .hasAttribute("href", "/admin/plugins/discourse-test-plugin/settings");
   });
 
   test("name links to the plugin's own route when it predates the show route", async function (assert) {

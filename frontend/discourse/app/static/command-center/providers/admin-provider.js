@@ -3,7 +3,6 @@ import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
 import { ajax } from "discourse/lib/ajax";
 import { scoreCommandItem } from "discourse/static/command-center/fuzzy-match";
 import {
-  buildOtherPages,
   formatAdminReportItem,
   formatAdminSettingItem,
   formatAdminThemeOrComponentItem,
@@ -182,17 +181,6 @@ export function preloadAdminFeatureIndex(context) {
   );
 }
 
-function newNavigationPages(context, index) {
-  const cached = context.sessionCache?.get("adminFeaturePages");
-  if (cached?.index === index) {
-    return cached.pages;
-  }
-
-  const pages = [...index.pages, ...buildOtherPages(context)];
-  context.sessionCache?.set("adminFeaturePages", { index, pages });
-  return pages;
-}
-
 export const adminNavProvider = {
   id: "core-admin-nav",
   modes: ["default", "admin"],
@@ -204,7 +192,7 @@ export const adminNavProvider = {
     }
 
     const index = featureIndex(context);
-    return index ? newNavigationPages(context, index) : [];
+    return index?.pages ?? [];
   },
 };
 

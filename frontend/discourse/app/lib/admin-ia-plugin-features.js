@@ -2,10 +2,7 @@
 // or with `api.addAdminFeature`.
 // Lives in the app bundle so the sidebar can place them.
 import { tracked } from "@glimmer/tracking";
-import {
-  localizeAdminIaItem,
-  localizeAdminIaSection,
-} from "discourse/lib/admin-ia-i18n";
+import { localizeAdminIaSection } from "discourse/lib/admin-ia-i18n";
 import { ADMIN_IA_NAV_SECTIONS } from "discourse/lib/admin-ia-sections";
 import { ajax } from "discourse/lib/ajax";
 import PreloadStore from "discourse/lib/preload-store";
@@ -193,36 +190,12 @@ export function placeAfter(list, entries) {
   return list;
 }
 
-const isPlaced = ({ section }) =>
-  ADMIN_IA_NAV_SECTIONS.some((s) => s.id === section);
-
 export function pluginFeatures(sectionId) {
   return registered().features.filter(({ section }) => section === sectionId);
 }
 
 export function pluginFeatureItems(sectionId) {
   return pluginFeatures(sectionId).map(({ item }) => item);
-}
-
-// Features whose section doesn't exist; the sidebar lists their first page
-// under "Other pages" so it stays reachable.
-export function unplacedFeatureLinks() {
-  return registered()
-    .features.filter((f) => !isPlaced(f))
-    .flatMap(({ item }) => {
-      const tab = item.tabs.find((t) => t.route || t.href);
-      if (!tab) {
-        return [];
-      }
-      return {
-        name: `admin_ia_feature_${item.id}`,
-        route: tab.route,
-        routeModels: tab.routeModels,
-        href: tab.href,
-        text: localizeAdminIaItem(item).name,
-        icon: item.icon,
-      };
-    });
 }
 
 // A nav section's items, with the features plugins add (in place) and the core
@@ -249,8 +222,7 @@ function navItems(section, pluginTabs) {
 }
 
 // The sidebar's sections, with their items, and the routes and plugins that
-// added features cover, for highlighting and for keeping placed plugins out of
-// "Other pages".
+// added features cover, for highlighting.
 export function adminIaNavSections() {
   return ADMIN_IA_NAV_SECTIONS.map((navSection) => {
     const section = localizeAdminIaSection(navSection);

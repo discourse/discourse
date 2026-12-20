@@ -5,10 +5,7 @@ import {
   MODERATION_SECTION,
   moderatorShortcuts,
 } from "discourse/lib/admin-ia-moderation";
-import {
-  adminIaNavSections,
-  unplacedFeatureLinks,
-} from "discourse/lib/admin-ia-plugin-features";
+import { adminIaNavSections } from "discourse/lib/admin-ia-plugin-features";
 import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/lib/admin-ia-sections";
 import { withoutPrefix } from "discourse/lib/get-url";
 import { extractDroppedWebLink } from "discourse/lib/sidebar/link-drop";
@@ -310,29 +307,6 @@ export function activeSectionId(routeInfo) {
   }
 }
 
-// Plugin admin pages the registry doesn't place yet, so they stay reachable.
-export function unplacedPluginLinks(pluginLinks) {
-  const placed = new Set(adminIaNavSections().flatMap((s) => s.plugins));
-  return pluginLinks.filter(
-    (link) => !link.routeModels?.some((id) => placed.has(id))
-  );
-}
-
-// Links plugins add to today's admin sidebar sections, minus those whose page
-// a feature already covers (e.g. the sentiment report, Data Explorer).
-export function unplacedExtraLinks(extraLinks) {
-  const sections = adminIaNavSections();
-  const placed = new Set(sections.flatMap((s) => s.plugins));
-  const covered = (name) =>
-    sections.some((s) => s.routes.includes(name)) ||
-    (name.includes(".") && covered(name.slice(0, name.lastIndexOf("."))));
-  return extraLinks.filter(
-    (link) =>
-      !(link.route && covered(link.route)) &&
-      !link.routeModels?.some((id) => placed.has(id))
-  );
-}
-
 // Where `url` ends up when a favorite is dropped before the link at `index`
 // (undefined appends). Returns undefined when nothing moves.
 export function movedUrls(urls, url, index = urls.length) {
@@ -409,17 +383,7 @@ export function newNavigationSections({
   router,
   moderator = false,
   favorites,
-  pluginLinks = [],
-  extraLinks = [],
 }) {
-  const extras = unplacedExtraLinks(extraLinks);
-  const otherLinks = moderator
-    ? extras.filter((link) => link.moderator)
-    : [
-        ...unplacedPluginLinks(pluginLinks),
-        ...unplacedFeatureLinks(),
-        ...extras,
-      ];
   return [
     {
       name: "root",
@@ -437,14 +401,5 @@ export function newNavigationSections({
           },
         ]
       : [featuresSection(router)]),
-    ...(otherLinks.length
-      ? [
-          {
-            name: "other",
-            text: i18n("admin.new_navigation.sidebar.other_pages"),
-            links: otherLinks,
-          },
-        ]
-      : []),
   ];
 }

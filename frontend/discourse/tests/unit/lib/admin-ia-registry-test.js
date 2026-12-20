@@ -26,7 +26,6 @@ import PreloadStore from "discourse/lib/preload-store";
 import {
   activeSectionId,
   newNavigationSections,
-  unplacedPluginLinks,
 } from "discourse/lib/sidebar/admin-new-navigation";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 
@@ -138,10 +137,6 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.strictEqual(
       activeSectionId({ name: "adminPlugins.show.poll-reports" }),
       "spaces"
-    );
-    assert.deepEqual(unplacedPluginLinks([{ routeModels: ["poll"] }]), []);
-    assert.false(
-      newNavigationSections({ router: {} }).some((s) => s.name === "other")
     );
   });
 
@@ -257,14 +252,14 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.strictEqual(findAdminIaItem("site", "manage-account"), undefined);
   });
 
-  test("a feature in an unknown section is listed under Other pages", function (assert) {
+  test("a feature in an unknown section isn't listed", function (assert) {
     addAdminFeature(polls("nowhere"));
 
     assert.strictEqual(findAdminIaItem("nowhere", "polls"), undefined);
-    const sections = newNavigationSections({ router: {} });
-    const [link] = sections.find((s) => s.name === "other").links;
-    assert.strictEqual(link.name, "admin_ia_feature_polls");
-    assert.strictEqual(link.route, "adminPlugins.show.poll-reports");
+    assert.deepEqual(
+      newNavigationSections({ router: {} }).map((s) => s.name),
+      ["root", "features"]
+    );
   });
 
   test("moderators see only the tabs, items and sections they can use", function (assert) {

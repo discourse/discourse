@@ -7,9 +7,8 @@ import {
   activeSectionId,
   movedUrls,
   newNavigationSections,
-  unplacedExtraLinks,
-  unplacedPluginLinks,
 } from "discourse/lib/sidebar/admin-new-navigation";
+import { addAdminSidebarSectionLink } from "discourse/lib/sidebar/admin-sidebar";
 import { chatFeature } from "discourse/tests/helpers/admin-ia-helpers";
 
 const route = (name, params = {}, parent = null) => ({ name, params, parent });
@@ -119,46 +118,32 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.strictEqual(activeSectionId(editor("search")), "site");
   });
 
-  test("unplacedPluginLinks keeps plugin pages the IA doesn't place", function (assert) {
-    addAdminFeature(chatFeature());
-    addAdminFeatureTab({
-      section: "site",
-      item: "security",
-      tab: { id: "captcha-test", plugin: "discourse-captcha" },
+  test("has no section for plugin pages no feature places", function (assert) {
+    addAdminFeature({ ...chatFeature(), section: "nowhere" });
+    addAdminSidebarSectionLink("root", {
+      name: "custom",
+      text: "Custom",
+      href: "/admin/custom",
     });
-    const links = [
-      { name: "chat", routeModels: ["chat"] },
-      { name: "captcha", routeModels: ["discourse-captcha"] },
-      { name: "poll", routeModels: ["poll"] },
-      { name: "custom", routeModels: ["my-custom-plugin"] },
-    ];
 
-    assert.deepEqual(
-      unplacedPluginLinks(links).map((l) => l.name),
-      ["custom"]
-    );
-  });
-
-  test("links plugins add to today's sections leave Other once a feature covers them", function (assert) {
-    addAdminFeature(chatFeature());
-    const links = [
-      { name: "sentiment", route: "adminReport", moderator: true },
-      { name: "chat", route: "adminPlugins.show.x", routeModels: ["chat"] },
-      { name: "custom", route: "adminPlugins.show.y", routeModels: ["mine"] },
-    ];
-
-    assert.deepEqual(
-      unplacedExtraLinks(links).map((l) => l.name),
-      ["custom"]
-    );
-    assert.false(
-      newNavigationSections({
-        router: {},
-        moderator: true,
-        extraLinks: links,
-      }).some((s) => s.name === "other"),
-      "no empty Other for moderators"
-    );
+    for (const moderator of [false, true]) {
+      const sections = newNavigationSections({ router: {}, moderator });
+      assert.deepEqual(
+        sections.map((s) => s.name),
+        ["root", "features"],
+        moderator ? "for moderators" : "for admins"
+      );
+      assert.false(
+        sections
+          .flatMap((s) => s.links)
+          .some((l) =>
+            ["admin_ia_feature_chat", "admin_additional_root_custom"].includes(
+              l.name
+            )
+          ),
+        "no links to them"
+      );
+    }
   });
 
   test("moderators get pinned links and Moderation's features directly", function (assert) {

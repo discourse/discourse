@@ -1,18 +1,13 @@
 import { cached, tracked } from "@glimmer/tracking";
-import { warn } from "@ember/debug";
 import { loadAdminFeatureData } from "discourse/lib/admin-ia-plugin-features";
-import { configNavForPlugin } from "discourse/lib/admin-plugin-config-nav";
-import { adminRouteValid } from "discourse/lib/admin-utilities";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import getURL from "discourse/lib/get-url";
-import PreloadStore from "discourse/lib/preload-store";
 import { newNavigationSections } from "discourse/lib/sidebar/admin-new-navigation";
 import BaseCustomSidebarPanel from "discourse/lib/sidebar/base-custom-sidebar-panel";
 import BaseCustomSidebarSection from "discourse/lib/sidebar/base-custom-sidebar-section";
 import BaseCustomSidebarSectionLink from "discourse/lib/sidebar/base-custom-sidebar-section-link";
 import { getReviewBadgeText } from "discourse/lib/sidebar/helpers/review-badge-helper";
 import { ADMIN_PANEL } from "discourse/lib/sidebar/panels";
-import { applyValueTransformer } from "discourse/lib/transformer";
 import { stripDiscoursePrefix } from "discourse/lib/utilities";
 import I18n, { i18n } from "discourse-i18n";
 
@@ -112,17 +107,6 @@ class SidebarAdminSectionLink extends BaseCustomSidebarSectionLink {
   }
 
   get currentWhen() {
-    // This is needed because the setting route is underneath /admin/plugins/:plugin_id,
-    // but is not a child route of the plugin routes themselves. E.g. discourse-ai
-    // for the plugin ID has its own nested routes defined in the plugin.
-    if (this.router.currentRoute.name === "adminPlugins.show.settings") {
-      if (
-        this.adminSidebarNavLink.route?.split(".").last ===
-        this.router.currentRoute.parent.params.plugin_id
-      ) {
-        return this.router.currentRoute.name;
-      }
-    }
     if (typeof this.adminSidebarNavLink.currentWhen === "function") {
       return this.adminSidebarNavLink.currentWhen();
     }
@@ -343,94 +327,6 @@ export function addAdminSidebarSectionLink(sectionName, link) {
   additionalAdminSidebarSectionLinks[sectionName].push(link);
 }
 
-// The sidebar's "Other" section: plugin admin pages and links no feature covers.
-export function adminOtherLinks({ router, currentUser, safeMode = false }) {
-  const sections = newNavigationSections({
-    router,
-    moderator: !currentUser.admin,
-    pluginLinks: safeMode ? [] : pluginAdminRouteLinks(router),
-    extraLinks: Object.values(additionalAdminSidebarSectionLinks).flat(),
-  });
-  return sections.find((section) => section.name === "other")?.links ?? [];
-}
-
-function pluginAdminRouteLinks(router) {
-  const pluginLinks = (PreloadStore.get("visiblePlugins") || [])
-    .filter((plugin) => {
-      if (!plugin.admin_route || !plugin.enabled) {
-        return false;
-      }
-
-      // Check if the admin route is valid, if it is not the whole admin
-      // interface can break because of this. This can be the case for things
-      // like ad blockers stopping plugin JS from loading.
-      if (adminRouteValid(router, plugin.admin_route)) {
-        return true;
-      } else {
-        warn(
-          `[AdminSidebar] Could not find admin route for ${plugin.name}, route was ${plugin.admin_route.full_location}. This could be caused by an ad blocker.`,
-          { id: "discourse.admin-sidebar:plugin-admin-route-links" }
-        );
-        return false;
-      }
-    })
-    .map((plugin) => {
-      const pluginAdminRoute = plugin.admin_route.use_new_show_route
-        ? `adminPlugins.show`
-        : `adminPlugins.${plugin.admin_route.location}`;
-      const pluginConfigNav = configNavForPlugin(plugin.name);
-
-      let pluginNavLinks = [];
-      if (pluginConfigNav) {
-        if (Array.isArray(pluginConfigNav.links)) {
-          pluginNavLinks = [...pluginConfigNav.links];
-        }
-
-        if (pluginNavLinks.length) {
-          pluginNavLinks = pluginNavLinks
-            .map((link) => {
-              if (!link.icon) {
-                link.icon = "gear";
-              }
-              if (link.route !== `${pluginAdminRoute}.${plugin.name}`) {
-                link.routeModels = [plugin.name];
-                return link;
-              } else {
-                return;
-              }
-            })
-            .filter((item) => item != null);
-        }
-      }
-
-      return {
-        name: `admin_plugin_${plugin.admin_route.location}`,
-        route: pluginAdminRoute,
-        routeModels: plugin.admin_route.use_new_show_route
-          ? [plugin.admin_route.location]
-          : [],
-        label: plugin.admin_route.label,
-        text: plugin.humanized_name,
-        icon: applyValueTransformer("admin-plugin-icon", "gear", {
-          pluginId: plugin.name,
-        }),
-        description: plugin.description,
-        links: pluginNavLinks,
-      };
-    });
-
-  return pluginLinks.sort((a, b) => {
-    const aText = stripDiscoursePrefix(
-      a.label ? i18n(a.label, { translatedFallback: a.text }) : a.text
-    );
-    const bText = stripDiscoursePrefix(
-      b.label ? i18n(b.label, { translatedFallback: b.text }) : b.text
-    );
-
-    return aText.localeCompare(bText) || a.name.localeCompare(b.name);
-  });
-}
-
 export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
   // Sections plugins add with addSidebarSection; they outlive navSections'
   // recomputes.
@@ -478,7 +374,6 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
     const owner = getOwnerWithFallback(this);
     const currentUser = owner.lookup("service:current-user");
     const router = owner.lookup("service:router");
-    const session = owner.lookup("service:session");
     const designWizard = owner.lookup("service:design-wizard");
     const adminFeaturesFavorites = owner.lookup(
       "service:admin-features-favorites"
@@ -495,17 +390,10 @@ export default class AdminSidebarPanel extends BaseCustomSidebarPanel {
     // Shown outside /admin too; the sections recompute when the data lands.
     loadAdminFeatureData().catch(() => {});
 
-    const extraLinks = Object.values(additionalAdminSidebarSectionLinks).flat();
-    const pluginLinks = session.get("safe_mode")
-      ? []
-      : pluginAdminRouteLinks(router);
-
     return newNavigationSections({
       router,
       moderator: !currentUser.admin,
       favorites: adminFeaturesFavorites,
-      pluginLinks,
-      extraLinks,
     }).map((section) =>
       defineAdminSection(
         section,

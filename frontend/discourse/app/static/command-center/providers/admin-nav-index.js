@@ -1,6 +1,4 @@
 import getURL from "discourse/lib/get-url";
-import { adminOtherLinks } from "discourse/lib/sidebar/admin-sidebar";
-import { stripDiscoursePrefix } from "discourse/lib/utilities";
 import I18n, { i18n } from "discourse-i18n";
 
 function lookupTranslation(key) {
@@ -23,81 +21,6 @@ export function stripHtml(text) {
 function appendQueryParam(baseUrl, paramName, value) {
   const separator = baseUrl.includes("?") ? "&" : "?";
   return `${baseUrl}${separator}${paramName}=${encodeURIComponent(value)}`;
-}
-
-function resolveLabel(obj) {
-  if (!obj) {
-    return "";
-  }
-
-  const text = obj.label
-    ? obj.text
-      ? i18n(obj.label, { translatedFallback: obj.text })
-      : i18n(obj.label)
-    : obj.text || "";
-
-  return stripDiscoursePrefix(text);
-}
-
-function resolveDescription(description) {
-  if (!description) {
-    return "";
-  }
-
-  if (!description.includes(" ") && description.includes(".")) {
-    const translated = lookupTranslation(description);
-    return translated ? stripHtml(translated) : "";
-  }
-
-  return stripHtml(description);
-}
-
-function resolveLinkUrl(link, router) {
-  if (link.route) {
-    const options = link.query ? [{ queryParams: link.query }] : [];
-    try {
-      return router.urlFor(link.route, ...(link.routeModels || []), ...options);
-    } catch {
-      return null;
-    }
-  }
-
-  return link.href ? getURL(link.href) : null;
-}
-
-// The sidebar's "Other" pages (plugin admin pages and links no feature covers),
-// listed next to the features.
-export function buildOtherPages(context) {
-  if (!context?.currentUser?.staff) {
-    return [];
-  }
-
-  const links = adminOtherLinks({
-    router: context.router,
-    currentUser: context.currentUser,
-    safeMode: Boolean(context.session?.get?.("safe_mode")),
-  });
-
-  return links
-    .map((link) => {
-      const url = resolveLinkUrl(link, context.router);
-      const label = resolveLabel(link);
-      if (!url || !label) {
-        return;
-      }
-      const description = resolveDescription(link.description);
-      return {
-        id: `admin:page:${link.name || url}`,
-        label,
-        subtitle: description || i18n("command_center.subtitles.admin_page"),
-        icon: link.icon || "wrench",
-        url,
-        group: "admin",
-        modes: ["default", "admin"],
-        keywords: [label, description, url, "admin"].filter(Boolean),
-      };
-    })
-    .filter(Boolean);
 }
 
 export function formatAdminReportItem(report) {

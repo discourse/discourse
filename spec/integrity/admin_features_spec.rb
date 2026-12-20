@@ -1,23 +1,50 @@
 # frozen_string_literal: true
 
-# Spike: a bundled plugin's admin page that no feature
-# or tab places lands in the sidebar's "Other", which is for third-party
-# plugins only.
+# Spike: the admin navigation lists only what plugins place (features and tabs
+# in config/admin_features.yml, or settings with an `admin_tab`). A plugin
+# that places nothing is reached only through its Settings button on the
+# Plugins list, which is for third-party plugins only.
 RSpec.describe "Bundled plugins' admin features" do
-  it "places every bundled plugin's admin page in a feature" do
+  def visible_settings(dir)
+    file = File.join(dir, "config/settings.yml")
+    return [] if !File.exist?(file)
+
+    YAML
+      .safe_load_file(file, aliases: true)
+      .values
+      .flat_map { _1.to_a }
+      .filter_map do |_, opts|
+        opts = { "default" => opts } if !opts.is_a?(Hash)
+        opts if !opts["hidden"]
+      end
+  end
+
+  it "places every bundled plugin with an admin page or settings" do
+    # Placed by AN1 (a)/(b): an Anniversaries tile, and settings made legacy.
+    pending_placement = %w[discourse-cakeday discourse-narrative-bot]
+
     unplaced =
       Dir[Rails.root.join("plugins/*/plugin.rb")].filter_map do |path|
+        dir = File.dirname(path)
         source = File.read(path)
-        next if source.exclude?("add_admin_route")
-
         name = source[/^# name: (\S+)/, 1]
-        file = File.join(File.dirname(path), "config/admin_features.yml")
+        admin_page = source.include?("add_admin_route")
+        settings = visible_settings(dir)
+        next if !admin_page && settings.empty?
+
+        file = File.join(dir, "config/admin_features.yml")
         declared = File.exist?(file) ? YAML.safe_load_file(file, symbolize_names: true) : {}
         placed = [
           *declared[:features]&.map { _1.dig(:item, :plugin) },
           *declared[:tabs]&.map { _1.dig(:tab, :plugin) },
-        ]
-        name if placed.exclude?(name)
+        ].include?(name)
+        # A plugin without an admin page is placed by its settings: each on a
+        # tab, or explicitly left to All settings as legacy.
+        placed ||=
+          !admin_page &&
+            settings.all? { |opts| opts["admin_tab"] || opts["admin_level"] == "legacy" }
+
+        name if !placed && pending_placement.exclude?(name)
       end
 
     expect(unplaced).to eq([])
