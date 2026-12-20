@@ -64,6 +64,7 @@ discourse_subscriptions:
     client: true
     default: 100
     admin_tab: subscriptions/settings
+    admin_level: common
   discourse_subscriptions_campaign_type:
     client: true
     type: enum
@@ -72,6 +73,7 @@ discourse_subscriptions:
       - Amount
       - Subscribers
     admin_tab: subscriptions/settings
+    admin_level: common
   discourse_subscriptions_campaign_banner_location:
     client: true
     type: enum
@@ -80,24 +82,29 @@ discourse_subscriptions:
       - Top
       - Sidebar
     admin_tab: subscriptions/settings
+    admin_level: common
   discourse_subscriptions_campaign_banner_bg_image:
     client: true
     type: upload
     default: ""
     admin_tab: subscriptions/settings
+    admin_level: common
   discourse_subscriptions_campaign_banner_shadow_color:
     client: true
     type: color
     default: "2F70AC"
     admin_tab: subscriptions/settings
+    admin_level: common
   discourse_subscriptions_campaign_show_contributors:
     client: true
     default: true
     admin_tab: subscriptions/settings
+    admin_level: common
   discourse_subscriptions_campaign_product:
     client: true
     default: ""
     admin_tab: subscriptions/settings
+    admin_level: common
   discourse_subscriptions_campaign_amount_raised:
     client: true
     default: 0.00

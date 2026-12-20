@@ -504,9 +504,16 @@ const ADMIN_IA_FORMS = {
       "discourse_subscriptions_webhook_secret",
       "discourse_subscriptions_currency",
     ]),
-    group("interface", [
-      "discourse_subscriptions_extra_nav_subscribe",
+    group("interface", ["discourse_subscriptions_extra_nav_subscribe"]),
+    group("campaign", [
       "discourse_subscriptions_campaign_enabled",
+      "discourse_subscriptions_campaign_product",
+      "discourse_subscriptions_campaign_type",
+      "discourse_subscriptions_campaign_goal",
+      "discourse_subscriptions_campaign_banner_location",
+      "discourse_subscriptions_campaign_banner_bg_image",
+      "discourse_subscriptions_campaign_banner_shadow_color",
+      "discourse_subscriptions_campaign_show_contributors",
     ])
   ),
   "trust-levels/settings": simpleForm(

@@ -24,6 +24,11 @@ export default class AdminPluginsShowHouseAdsIndexController extends Controller 
 
   @action
   moreSettings() {
-    this.router.transitionTo("adminSiteSettingsCategory", "ad_plugin");
+    this.router.transitionTo(
+      "adminFeatures.item.tab",
+      "monetization",
+      "ads",
+      "general"
+    );
   }
 }
