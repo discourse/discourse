@@ -11,9 +11,6 @@ module("Integration | Component | AdminLogoForm", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({ site_settings: [] })
-    );
     pretender.put("/admin/config/logo.json", ({ requestBody }) => {
       this.saved = new URLSearchParams(requestBody);
       return response({ success: "OK" });

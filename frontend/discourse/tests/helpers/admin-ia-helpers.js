@@ -5,6 +5,7 @@ import {
   settingLevels,
 } from "discourse/lib/admin-ia-plugin-features";
 import PreloadStore from "discourse/lib/preload-store";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 // Places what a plugin's config/admin_features.yml declares in the admin
 // navigation the server sends (`adminIa`), as AdminFeatureData does: a
@@ -141,4 +142,12 @@ export class TabQueryParams {
   constructor(values = {}) {
     this.values = values;
   }
+}
+
+// Answers the admin's site settings requests with `settings` (each with the
+// fields the server sends; `setting` is its name).
+export function stubSiteSettings(settings) {
+  pretender.get("/admin/config/site_settings.json", () =>
+    response({ site_settings: settings })
+  );
 }

@@ -1,8 +1,8 @@
 import { findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import SiteSetting from "discourse/admin/models/site-setting";
+import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import form from "discourse/tests/helpers/form-kit-helper";
 import { i18n } from "discourse-i18n";
 import { getSettingGroupsForFeature } from "discourse/plugins/discourse-ai/discourse/lib/ai-feature-setting-groups";
@@ -14,19 +14,15 @@ module(
     setupRenderingTest(hooks, { stubRouter: true });
 
     test("keeps backend guidance beside the last active section using that backend", async function (assert) {
-      pretender.get("/admin/config/site_settings.json", () =>
-        response({
-          site_settings: [
-            {
-              setting: "ai_sentiment_model_configs",
-              humanized_name: "Sentiment model configs",
-              type: "string",
-              value: "",
-              json_schema: {},
-            },
-          ],
-        })
-      );
+      stubSiteSettings([
+        {
+          setting: "ai_sentiment_model_configs",
+          humanized_name: "Sentiment model configs",
+          type: "string",
+          value: "",
+          json_schema: {},
+        },
+      ]);
       const settings = [];
       for (const type of ["sentiment", "emotion"]) {
         const enabled =
@@ -174,9 +170,6 @@ module(
     });
 
     test("switches controls using draft dependencies and retains inactive configuration", async function (assert) {
-      pretender.get("/admin/config/site_settings.json", () =>
-        response({ site_settings: [] })
-      );
       const settings = [
         SiteSetting.create({
           setting: "ai_sentiment_backfill_maximum_posts_per_hour",
@@ -402,15 +395,13 @@ module(
       const names = getSettingGroupsForFeature("summarization").flatMap(
         (group) => group.settings
       );
-      pretender.get("/admin/config/site_settings.json", () =>
-        response({
-          site_settings: names.map((setting) => ({
-            setting,
-            humanized_name: setting,
-            type: "string",
-            value: "",
-          })),
-        })
+      stubSiteSettings(
+        names.map((setting) => ({
+          setting,
+          humanized_name: setting,
+          type: "string",
+          value: "",
+        }))
       );
       const controller = this.owner.lookup(
         "controller:admin-plugins/show/discourse-ai-features/edit"
@@ -439,16 +430,14 @@ module(
       const names = getSettingGroupsForFeature("embeddings").flatMap(
         (group) => group.settings
       );
-      pretender.get("/admin/config/site_settings.json", () =>
-        response({
-          site_settings: names.map((setting) => ({
-            setting,
-            humanized_name: setting,
-            type: setting === "ai_embeddings_selected_model" ? "enum" : "bool",
-            valid_values: [],
-            value: "",
-          })),
-        })
+      stubSiteSettings(
+        names.map((setting) => ({
+          setting,
+          humanized_name: setting,
+          type: setting === "ai_embeddings_selected_model" ? "enum" : "bool",
+          valid_values: [],
+          value: "",
+        }))
       );
       const controller = this.owner.lookup(
         "controller:admin-plugins/show/discourse-ai-features/edit"

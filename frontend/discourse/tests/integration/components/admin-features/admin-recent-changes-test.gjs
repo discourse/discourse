@@ -1,6 +1,7 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminRecentChanges from "discourse/admin/components/admin-recent-changes";
+import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -18,11 +19,7 @@ module("Integration | Component | AdminRecentChanges", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({
-        site_settings: [{ setting: "title", humanized_name: "Title" }],
-      })
-    );
+    stubSiteSettings([{ setting: "title", humanized_name: "Title" }]);
   });
 
   test("lists setting changes and reverts one to its previous value", async function (assert) {

@@ -2,7 +2,10 @@ import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import CommandCenter from "discourse/static/command-center/components/command-center";
-import { setupPluginFeatures } from "discourse/tests/helpers/admin-ia-helpers";
+import {
+  setupPluginFeatures,
+  stubSiteSettings,
+} from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -17,11 +20,7 @@ module("Integration | Component | admin feature actions", function (hooks) {
     this.currentUser.admin = true;
     pretender.get("/u/search/users", () => response({ users: [], groups: [] }));
     pretender.get("/admin/search/all.json", () => response({}));
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({
-        site_settings: [{ setting: "chat_enabled", value: true, type: "bool" }],
-      })
-    );
+    stubSiteSettings([{ setting: "chat_enabled", value: true, type: "bool" }]);
   });
 
   test("turns a feature off from the command center, once confirmed", async function (assert) {

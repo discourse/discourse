@@ -1,6 +1,7 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureDebug from "discourse/admin/components/admin-feature-debug";
+import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
@@ -24,13 +25,9 @@ module("Integration | Component | AdminFeatureDebug", function (hooks) {
 
   test("switches enable_safe_mode with the shared feature switch", async function (assert) {
     this.owner.lookup("service:current-user").set("admin", true);
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({
-        site_settings: [
-          { setting: "enable_safe_mode", value: false, type: "bool" },
-        ],
-      })
-    );
+    stubSiteSettings([
+      { setting: "enable_safe_mode", value: false, type: "bool" },
+    ]);
     pretender.put("/admin/site_settings/enable_safe_mode", (request) => {
       assert.step(request.requestBody);
       return response({});

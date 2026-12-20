@@ -2,6 +2,7 @@ import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
+import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -13,9 +14,7 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
 
   hooks.beforeEach(function () {
     this.owner.lookup("service:current-user").set("admin", true);
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({ site_settings: [boolSetting("chat_enabled", true)] })
-    );
+    stubSiteSettings([boolSetting("chat_enabled", true)]);
   });
 
   test("switches the feature's setting, asking before turning it off", async function (assert) {
@@ -47,19 +46,15 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
   });
 
   test("turning it off names the settings that won't apply", async function (assert) {
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({
-        site_settings: [
-          {
-            ...boolSetting("chat_enabled", true),
-            dependents: [
-              { setting: "chat_a", humanized_name: "Chat A" },
-              { setting: "chat_b", humanized_name: "Chat B" },
-            ],
-          },
+    stubSiteSettings([
+      {
+        ...boolSetting("chat_enabled", true),
+        dependents: [
+          { setting: "chat_a", humanized_name: "Chat A" },
+          { setting: "chat_b", humanized_name: "Chat B" },
         ],
-      })
-    );
+      },
+    ]);
 
     await render(
       <template>
@@ -77,9 +72,7 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
   });
 
   test("needs setup while the setting can't be turned on yet", async function (assert) {
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({ site_settings: [boolSetting("oauth2_enabled", false)] })
-    );
+    stubSiteSettings([boolSetting("oauth2_enabled", false)]);
     pretender.get("/admin/features/setup.json", ({ queryParams }) => {
       assert.deepEqual(
         [queryParams["settings[]"] ?? queryParams.settings].flat(),

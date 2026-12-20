@@ -1,6 +1,7 @@
 import { findAll, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
+import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -23,20 +24,16 @@ module("Integration | Component | Ads DFP / GAM tab", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({
-        site_settings: [
-          {
-            setting: "dfp_publisher_id",
-            description: "",
-            default: "",
-            value: "",
-            type: "string",
-            category: "required",
-          },
-        ],
-      })
-    );
+    stubSiteSettings([
+      {
+        setting: "dfp_publisher_id",
+        description: "",
+        default: "",
+        value: "",
+        type: "string",
+        category: "required",
+      },
+    ]);
   });
 
   test("shows the global settings, then the category targeting card", async function (assert) {

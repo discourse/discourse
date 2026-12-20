@@ -12,6 +12,7 @@ import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-c
 import AdminConfigAreasAboutTranslatableGeneralSettings from "discourse/admin/components/admin-config-area-cards/about/translatable-general-settings";
 import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
+import { stubSiteSettings } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, {
   parsePostData,
@@ -47,9 +48,7 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({ site_settings: SETTINGS })
-    );
+    stubSiteSettings(SETTINGS);
     this.names = SETTINGS.map(({ setting }) => setting);
     this.groups = [
       {
@@ -107,19 +106,15 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
   });
 
   test("a setting edited in its own editor keeps its row and Edit button", async function (assert) {
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({
-        site_settings: [
-          {
-            setting: "dsa_community_rules",
-            humanized_name: "dsa_community_rules",
-            type: "objects",
-            value: "[]",
-            schema: { name: "Community rule", properties: {} },
-          },
-        ],
-      })
-    );
+    stubSiteSettings([
+      {
+        setting: "dsa_community_rules",
+        humanized_name: "dsa_community_rules",
+        type: "objects",
+        value: "[]",
+        schema: { name: "Community rule", properties: {} },
+      },
+    ]);
 
     await render(
       <template>
@@ -140,15 +135,11 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
     this.owner
       .lookup("service:site")
       .set("user_themes", [{ theme_id: 5, default: true, name: "Horizon" }]);
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({
-        site_settings: [
-          { ...SETTINGS[0], themeable: true },
-          { ...SETTINGS[1], disabled: true },
-          SETTINGS[2],
-        ],
-      })
-    );
+    stubSiteSettings([
+      { ...SETTINGS[0], themeable: true },
+      { ...SETTINGS[1], disabled: true },
+      SETTINGS[2],
+    ]);
 
     await render(
       <template><AdminSettingsForm @names={{this.names}} /></template>
@@ -165,9 +156,7 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
   });
 
   test("a card's own component renders other settings as the cards do", async function (assert) {
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({ site_settings: [{ ...SETTINGS[1], disabled: true }] })
-    );
+    stubSiteSettings([{ ...SETTINGS[1], disabled: true }]);
     const OwnFields = <template>
       <p class="own-field">Own</p>
       {{#each @settings as |setting|}}
@@ -260,31 +249,29 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
   });
 
   test("dependent settings follow their parents' unsaved values", async function (assert) {
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({
-        site_settings: [
-          {
-            setting: "content_localization_enabled",
-            type: "bool",
-            value: "false",
-          },
-          {
-            setting: "content_localization_supported_locales",
-            type: "string",
-            value: "",
-            depends_on: ["content_localization_enabled"],
-            depends_on_humanized_names: ["Content localization enabled"],
-            depends_behavior: "hidden",
-          },
-          {
-            setting: "content_localization_language_switcher",
-            type: "string",
-            value: "",
-            depends_on: ["content_localization_enabled"],
-            depends_on_humanized_names: ["Content localization enabled"],
-          },
-        ].map((setting) => ({ ...setting, humanized_name: setting.setting })),
-      })
+    stubSiteSettings(
+      [
+        {
+          setting: "content_localization_enabled",
+          type: "bool",
+          value: "false",
+        },
+        {
+          setting: "content_localization_supported_locales",
+          type: "string",
+          value: "",
+          depends_on: ["content_localization_enabled"],
+          depends_on_humanized_names: ["Content localization enabled"],
+          depends_behavior: "hidden",
+        },
+        {
+          setting: "content_localization_language_switcher",
+          type: "string",
+          value: "",
+          depends_on: ["content_localization_enabled"],
+          depends_on_humanized_names: ["Content localization enabled"],
+        },
+      ].map((setting) => ({ ...setting, humanized_name: setting.setting }))
     );
     const names = [
       "content_localization_enabled",
@@ -314,27 +301,25 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
   });
 
   test("turning a parent off names its dependents and mutes the shown ones", async function (assert) {
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({
-        site_settings: [
-          {
-            setting: "enable_form_templates",
-            type: "bool",
-            value: "true",
-            dependents: [
-              { setting: "show_preview", humanized_name: "Show preview" },
-              { setting: "max_length", humanized_name: "Max length" },
-            ],
-          },
-          {
-            setting: "show_preview",
-            type: "string",
-            value: "on",
-            depends_on: ["enable_form_templates"],
-            depends_on_humanized_names: ["Enable form templates"],
-          },
-        ].map((setting) => ({ ...setting, humanized_name: setting.setting })),
-      })
+    stubSiteSettings(
+      [
+        {
+          setting: "enable_form_templates",
+          type: "bool",
+          value: "true",
+          dependents: [
+            { setting: "show_preview", humanized_name: "Show preview" },
+            { setting: "max_length", humanized_name: "Max length" },
+          ],
+        },
+        {
+          setting: "show_preview",
+          type: "string",
+          value: "on",
+          depends_on: ["enable_form_templates"],
+          depends_on_humanized_names: ["Enable form templates"],
+        },
+      ].map((setting) => ({ ...setting, humanized_name: setting.setting }))
     );
     const names = ["enable_form_templates", "show_preview"];
 
@@ -368,11 +353,7 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
 
   module("notices from the settings list", function () {
     const renderOne = async (setting) => {
-      pretender.get("/admin/config/site_settings.json", () =>
-        response({
-          site_settings: [{ humanized_name: setting.setting, ...setting }],
-        })
-      );
+      stubSiteSettings([{ humanized_name: setting.setting, ...setting }]);
       const names = [setting.setting];
       await render(<template><AdminSettingsForm @names={{names}} /></template>);
     };

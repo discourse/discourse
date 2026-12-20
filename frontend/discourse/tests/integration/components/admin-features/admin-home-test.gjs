@@ -39,9 +39,6 @@ module("Integration | Component | AdminHome", function (hooks) {
     this.owner
       .lookup("service:current-user")
       .setProperties({ admin: true, moderator: false, staff: true });
-    pretender.get("/admin/config/site_settings.json", () =>
-      response({ site_settings: [] })
-    );
     pretender.get("/admin/features/explore.json", () =>
       response({ suggestions: [] })
     );
