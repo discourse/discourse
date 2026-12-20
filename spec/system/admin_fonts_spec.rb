@@ -72,4 +72,22 @@ describe "Admin Fonts Page" do
       expect(page).to have_css("html.text-size-larger")
     end
   end
+
+  describe "in the Appearance › Branding › Fonts tab" do
+    before { SiteSetting.admin_new_navigation = true }
+
+    it "saves the fonts in place, and today's URL opens the tab" do
+      fonts_page.visit
+
+      expect(page).to have_current_path("/admin/features/appearance/branding/fonts")
+      expect(page).to have_css(".admin-feature-tab__page-embed .admin-fonts-form")
+      expect(page).to have_no_css(".admin-feature-tab [data-setting='base_font']")
+
+      fonts_page.form.select_font("base", "helvetica")
+      fonts_page.form.submit
+
+      expect(fonts_page.form).to have_saved_successfully
+      expect(SiteSetting.base_font).to eq("helvetica")
+    end
+  end
 end

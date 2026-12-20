@@ -32,8 +32,12 @@ export default class AdminFeatureTab extends Component {
   }
 
   // The feature's and the tab's on/off switches already edit their setting
-  // (and save at once), so the list leaves it out.
+  // (and save at once), so the list leaves it out. A page that edits the
+  // tab's settings itself replaces the list.
   get common() {
+    if (this.form?.ownsSettings) {
+      return [];
+    }
     const toggles = [
       toggleSettingFor(this.args.item?.id),
       toggleSettingFor(this.args.item?.id, this.args.tab.id),

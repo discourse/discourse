@@ -119,6 +119,7 @@ module AdminRedirects
     "backups/overview" => [],
     "badges/badges" => [],
     "branding/color-palettes" => [],
+    "branding/fonts" => [],
     "composer/form-templates" => [],
     "dashboard/highlights" => %w[end_date range start_date],
     "discussion/categories" => %w[type],

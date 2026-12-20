@@ -38,6 +38,7 @@ import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
 import AdminFeatureWatchedWords from "discourse/admin/components/admin-feature-watched-words";
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
 import AdminFeatureWhatsNew from "discourse/admin/components/admin-feature-whats-new";
+import AdminFontsForm from "discourse/admin/components/admin-fonts-form";
 import AdminReports from "discourse/admin/components/admin-reports";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
@@ -64,11 +65,19 @@ const allowedIf = (permissions, Page) => <template>
 // By `item/tab`. `queryParams`: the tab's query params the page reads, which
 // old URLs may add. The server lists the tabs that embed a page, and their
 // query params, in AdminRedirects::PAGE_TABS; a spec checks they match.
+// `ownsSettings`: the page edits the tab's common settings itself, so the tab
+// leaves out its settings list; every setting stays reachable from the tab's
+// link to All settings.
 const ADMIN_IA_FORMS = {
   "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
   "backups/backups": { component: AdminFeatureBackupsFiles, embedsPage: true },
   "backups/logs": { component: AdminFeatureBackupsLogs, embedsPage: true },
   "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
+  "branding/fonts": {
+    component: AdminFontsForm,
+    embedsPage: true,
+    ownsSettings: true,
+  },
   "branding/color-palettes": {
     component: AdminFeatureColorPalettes,
     embedsPage: true,

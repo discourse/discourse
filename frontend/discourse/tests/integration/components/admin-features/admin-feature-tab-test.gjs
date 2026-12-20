@@ -91,6 +91,33 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".admin-feature-tab__legacy").doesNotExist();
   });
 
+  test("a tab whose page edits its settings shows the page instead of the list", async function (assert) {
+    const item = { id: "branding" };
+    const tab = {
+      id: "fonts",
+      name: "Fonts",
+      hasSettings: true,
+      route: "adminConfig.fonts",
+    };
+    const settings = {
+      common: ["base_font", "heading_font", "default_text_size"],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-feature-tab__page-embed .admin-fonts-form").exists();
+    assert.dom(".admin-feature-tab__page").doesNotExist();
+    assert.dom("[data-setting]").doesNotExist();
+    assert
+      .dom(".admin-feature-tab__advanced")
+      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 3 }))
+      .hasAttribute("href", "/admin/all-settings?tab=branding%2Ffonts");
+  });
+
   test("an Overview tab shows the feature's summary instead of today's page", async function (assert) {
     pretender.get("/admin/feature-summaries/mcp-server.json", () =>
       response({ status: { state: "on", label: "On" } })

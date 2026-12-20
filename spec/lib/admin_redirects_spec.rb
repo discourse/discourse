@@ -126,8 +126,8 @@ RSpec.describe AdminRedirects do
       expect(described_class.page_target_for("/admin/config/logo", "filter=x")).to eq(
         "/admin/features/appearance/branding/logo?filter=x",
       )
-      expect(described_class.page_target_for("/admin/old/fonts")).to eq(
-        "/admin/features/appearance/branding/fonts",
+      expect(described_class.page_target_for("/admin/old/logo")).to eq(
+        "/admin/features/appearance/branding/logo",
       )
       expect(described_class.page_target_for("/admin/old/nothing")).to be_nil
       expect(described_class.page_target_for("/admin/old-all-settings")).to be_nil
@@ -208,10 +208,10 @@ RSpec.describe AdminRedirects do
     end
 
     it "has none for a tab whose own page edits its settings" do
-      allow(described_class).to receive(:settings_page_tabs).and_return(["branding/fonts"])
+      allow(described_class).to receive(:settings_page_tabs).and_return(["branding/logo"])
 
-      expect(described_class.page_target_for("/admin/old/fonts")).to be_nil
-      expect(described_class.page_target_for("/admin/old/logo")).to be_present
+      expect(described_class.page_target_for("/admin/old/logo")).to be_nil
+      expect(described_class.page_target_for("/admin/old/fonts")).to be_present
     end
   end
 
