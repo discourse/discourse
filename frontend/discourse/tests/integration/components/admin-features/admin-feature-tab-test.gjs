@@ -101,6 +101,51 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".admin-feature-tab__page").doesNotExist();
   });
 
+  test("an ad network's tab has its setup, then a card per ad slot", async function (assert) {
+    const item = { id: "ads" };
+    const tab = { id: "adbutler", name: "AdButler", hasSettings: true };
+    const slots = [
+      "above_site_header",
+      "topic_list_top",
+      "topic_above_post_stream",
+      "topic_above_suggested",
+      "post_bottom",
+    ];
+    const settings = {
+      common: [
+        "adbutler_publisher_id",
+        "adbutler_adserver_hostname",
+        "adbutler_exclude_groups",
+        "adbutler_nth_post",
+        ...slots.flatMap((slot) => [
+          `adbutler_${slot}_zone_id`,
+          `adbutler_mobile_${slot}_zone_id`,
+        ]),
+      ],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-settings-form__card")
+      .exists({ count: 6 }, "no setting is left for an untitled card");
+    assert
+      .dom(
+        "[data-group='ad_network_setup'] [data-name='adbutler_publisher_id']"
+      )
+      .exists();
+    assert
+      .dom("[data-group='post_bottom'] [data-name='adbutler_nth_post']")
+      .exists();
+    assert
+      .dom("[data-group='post_bottom']")
+      .includesText(i18n("admin.adplugin.house_ads.post_bottom.description"));
+  });
+
   test("an Overview tab shows the feature's summary", async function (assert) {
     pretender.get("/admin/feature-summaries/llms-and-usage.json", () =>
       response({ status: { state: "on", label: "On" } })

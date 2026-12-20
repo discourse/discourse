@@ -138,6 +138,30 @@ const group = (
 const simpleForm = (...groups) => ({ simpleForm: true, groups });
 const credentials = (...settings) => simpleForm(group("credentials", settings));
 
+// An ad network's tab: its setup, then a card per ad slot (the slots House ads
+// uses) with that slot's settings, `slot` in each of `fields`' names.
+const AD_SLOTS = [
+  "above_site_header",
+  "topic_list_top",
+  "topic_above_post_stream",
+  "topic_above_suggested",
+  "post_bottom",
+];
+const adNetwork = (setup, fields, nthPost) =>
+  simpleForm(
+    group("ad_network_setup", setup),
+    ...AD_SLOTS.map((slot) =>
+      group(
+        slot,
+        [
+          ...(slot === "post_bottom" ? [nthPost] : []),
+          ...fields.map((field) => field(slot)),
+        ],
+        { description: `admin.adplugin.house_ads.${slot}.description` }
+      )
+    )
+  );
+
 const ADMIN_IA_FORMS = {
   "about-your-site/community": simpleForm(
     group(
@@ -490,19 +514,81 @@ const ADMIN_IA_FORMS = {
   "workflows/settings": simpleForm(),
   "developer/styleguide": simpleForm(),
   "llms-and-usage/settings": simpleForm(),
-  "ads/ad-slots": simpleForm(
-    group("ad_networks", [
-      "adsense_publisher_code",
-      "dfp_publisher_id",
-      "carbonads_serve_id",
-    ]),
+  "ads/general": simpleForm(
     group("where_ads_hide", [
       "no_ads_for_personal_messages",
+      "no_ads_for_restricted_categories",
       "no_ads_for_groups",
       "no_ads_for_categories",
+      "no_ads_for_tags",
     ]),
-    group("house_ads", ["house_ads_frequency"]),
-    group("ads_txt", ["ads_txt"])
+    group("house_ads", [
+      "house_ads_frequency",
+      "house_ads_after_nth_topic",
+      "house_ads_after_nth_post",
+      "house_ads_after_nth_root",
+      "ad_plugin_routes_enabled",
+    ]),
+    group("ads_txt", ["ads_txt"]),
+    group("ad_tracking", ["ad_plugin_enable_tracking"])
+  ),
+  "ads/adsense": adNetwork(
+    ["adsense_publisher_code", "adsense_exclude_groups"],
+    [
+      (slot) => `adsense_${slot}_code`,
+      (slot) => `adsense_${slot}_ad_sizes`,
+      (slot) => `adsense_mobile_${slot}_code`,
+      (slot) => `adsense_mobile_${slot}_ad_size`,
+    ],
+    "adsense_nth_post_code"
+  ),
+  "ads/dfp-gam": adNetwork(
+    ["dfp_publisher_id", "dfp_publisher_id_mobile", "dfp_exclude_groups"],
+    [
+      (slot) => `dfp_${slot}_code`,
+      (slot) => `dfp_${slot}_ad_sizes`,
+      (slot) => `dfp_mobile_${slot}_code`,
+      (slot) => `dfp_mobile_${slot}_ad_sizes`,
+      (slot) => `dfp_target_${slot}_key_code`,
+      (slot) => `dfp_target_${slot}_value_code`,
+    ],
+    "dfp_nth_post_code"
+  ),
+  "ads/amazon": adNetwork(
+    ["amazon_exclude_groups"],
+    [
+      (slot) => `amazon_${slot}_src_code`,
+      (slot) => `amazon_${slot}_ad_width_code`,
+      (slot) => `amazon_${slot}_ad_height_code`,
+      (slot) => `amazon_mobile_${slot}_src_code`,
+      (slot) => `amazon_mobile_${slot}_ad_width_code`,
+      (slot) => `amazon_mobile_${slot}_ad_height_code`,
+    ],
+    "amazon_nth_post_code"
+  ),
+  "ads/adbutler": adNetwork(
+    [
+      "adbutler_publisher_id",
+      "adbutler_adserver_hostname",
+      "adbutler_exclude_groups",
+    ],
+    [
+      (slot) => `adbutler_${slot}_zone_id`,
+      (slot) => `adbutler_mobile_${slot}_zone_id`,
+    ],
+    "adbutler_nth_post"
+  ),
+  "ads/carbon-ads": simpleForm(
+    group("ad_network_setup", [
+      "carbonads_serve_id",
+      "carbonads_placement",
+      "carbonads_exclude_groups",
+    ]),
+    group("ad_slots", [
+      "carbonads_above_site_header_enabled",
+      "carbonads_topic_list_top_enabled",
+      "carbonads_above_post_stream_enabled",
+    ])
   ),
   "assign/settings": simpleForm(
     group("who_can_use", ["assign_allowed_on_groups", "assigns_public"]),

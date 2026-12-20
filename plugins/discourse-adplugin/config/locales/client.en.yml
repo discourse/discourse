@@ -19,12 +19,22 @@ en:
               description: Show ads from Google, Carbon and others between topics and posts.
           tabs:
             ads:
-              ad_slots:
-                name: Ad slots
+              general:
+                name: General
               house_ads:
                 name: House ads
+              adsense:
+                name: AdSense
               dfp_gam:
                 name: DFP / GAM
+              dfp_gam_categories:
+                name: DFP / GAM categories
+              amazon:
+                name: Amazon
+              adbutler:
+                name: AdButler
+              carbon_ads:
+                name: Carbon Ads
       # END admin IA registry strings
       site_settings:
         categories:
