@@ -141,6 +141,30 @@ RSpec.describe "Plugin admin pages with everything on" do
     expect(routes.reject(&:last).map(&:first)).to eq([])
   end
 
+  # The tab rules QUnit checks over core's map (admin-ia-coherence-test.js),
+  # over what admins see with every plugin's features placed in it.
+  it "keeps the tab rules on every feature, plugins' too" do
+    visit("/admin")
+    expect(page).to have_css(".admin-home, .d-page-header")
+    breaks = page.evaluate_script(<<~JS)
+      (() => {
+        const { adminIaSections } = require("discourse/admin/lib/admin-ia-registry");
+        const { adminIaRuleBreaks } = require("discourse/admin/lib/admin-ia-rules");
+        return adminIaRuleBreaks(adminIaSections().flatMap((section) => section.items));
+      })()
+    JS
+
+    # Plugins' own pages open in their feature (checked above).
+    expect(breaks.except("opensElsewhere")).to eq(
+      "overviewFirst" => [],
+      "noDenseListFirst" => [],
+      "advancedLastForAdmins" => [],
+      "noLinkTabs" => [],
+      "jumpsOut" => [],
+      "comingSoon" => %w[invites domain],
+    )
+  end
+
   # P2: plugins declare their tabs' forms (admin_features.yml) and components.
   it "renders the forms and components plugins declare for their tabs" do
     visit("/admin/features/monetization/ads/adbutler")

@@ -1,10 +1,6 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import {
-  adminTabKind,
-  jumpsOut,
-  opensElsewhere,
-} from "discourse/admin/lib/admin-ia-destination";
+import { adminIaRuleBreaks } from "discourse/admin/lib/admin-ia-rules";
 import { adminIaCoreSections } from "discourse/lib/admin-ia-sections";
 
 // All settings is its own page by design: every setting, filtered by tab.
@@ -16,77 +12,33 @@ const COMING_SOON = ["invites", "domain"];
 const coreItems = () =>
   adminIaCoreSections().flatMap((section) => section.items);
 
-const kinds = (item) => (item.tabs ?? []).map((tab) => adminTabKind(item, tab));
-
-// Features whose tabs break a rule below, as `item: kinds`.
-const breaking = (rule) =>
-  coreItems()
-    .filter((item) => item.tabs?.length && !rule(kinds(item), item))
-    .map((item) => `${item.id}: ${kinds(item).join(", ")}`);
-
 module("Unit | Lib | admin IA coherence", function () {
   test("every tab renders inside its feature page, apart from the listed ones", function (assert) {
-    const leaving = coreItems()
-      .flatMap((item) =>
-        (item.tabs ?? [])
-          .filter((tab) => opensElsewhere(item, tab))
-          .map((tab) => `${item.id}/${tab.id}`)
-      )
-      .sort();
-
-    assert.deepEqual(leaving, OWN_PAGE);
+    assert.deepEqual(adminIaRuleBreaks(coreItems()).opensElsewhere, OWN_PAGE);
   });
 
   test("no tab sends you to today's page with a Manage button", function (assert) {
-    const jumping = coreItems()
-      .flatMap((item) =>
-        (item.tabs ?? [])
-          .filter((tab) => jumpsOut(item, tab))
-          .map((tab) => `${item.id}/${tab.id}`)
-      )
-      .sort();
-
-    assert.deepEqual(jumping, []);
+    assert.deepEqual(adminIaRuleBreaks(coreItems()).jumpsOut, []);
   });
 
   test("an Overview, when there is one, is the first tab", function (assert) {
-    assert.deepEqual(
-      breaking((k) => !k.includes("overview") || k[0] === "overview"),
-      []
-    );
+    assert.deepEqual(adminIaRuleBreaks(coreItems()).overviewFirst, []);
   });
 
   test("a feature never opens on a dense list", function (assert) {
-    assert.deepEqual(
-      breaking((k) => k[0] !== "dense_list"),
-      []
-    );
+    assert.deepEqual(adminIaRuleBreaks(coreItems()).noDenseListFirst, []);
   });
 
   test("the Advanced tab is the last one, and for admins only", function (assert) {
-    assert.deepEqual(
-      breaking(
-        (k, item) =>
-          !item.tabs.some((tab) => tab.advanced) ||
-          (item.tabs.at(-1).advanced &&
-            !item.tabs.some((tab) => tab.advanced && tab.moderator))
-      ),
-      []
-    );
+    assert.deepEqual(adminIaRuleBreaks(coreItems()).advancedLastForAdmins, []);
   });
 
   test("no tab is only a link to today's page", function (assert) {
-    assert.deepEqual(
-      breaking((k) => !k.includes("link")),
-      []
-    );
+    assert.deepEqual(adminIaRuleBreaks(coreItems()).noLinkTabs, []);
   });
 
   test("only the listed features are still coming soon", function (assert) {
-    assert.deepEqual(
-      breaking((k) => !k.includes("stub")),
-      COMING_SOON.map((id) => `${id}: stub`)
-    );
+    assert.deepEqual(adminIaRuleBreaks(coreItems()).comingSoon, COMING_SOON);
   });
 });
 
