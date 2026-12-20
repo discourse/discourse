@@ -64,6 +64,16 @@ const FEATURE_ROUTES = {
   "adminWebHooks.new": { route: "adminWebHookNew" },
   "adminWebHooks.show": { route: "adminWebHook" },
   "adminWebHooks.edit": { route: "adminWebHookEdit" },
+  adminEmbedding: {
+    route: FEATURE_TAB_ROUTE,
+    models: ["developers", "embed-on-your-site", "hosts"],
+  },
+  "adminEmbedding.index": {
+    route: FEATURE_TAB_ROUTE,
+    models: ["developers", "embed-on-your-site", "hosts"],
+  },
+  "adminEmbedding.new": { route: "adminEmbeddingHostNew" },
+  "adminEmbedding.edit": { route: "adminEmbeddingHost" },
   "adminEmojis.index": {
     route: FEATURE_TAB_ROUTE,
     models: ["community", "emoji-and-reactions", "emoji"],

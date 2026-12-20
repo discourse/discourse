@@ -131,6 +131,9 @@ module AdminRedirects
     "email-settings/preview" => %w[email_type last_seen_at locale theme_id username],
     "email-settings/server" => [],
     "email-settings/templates" => [],
+    "embed-on-your-site/crawlers" => [],
+    "embed-on-your-site/hosts" => [],
+    "embed-on-your-site/posts-and-topics" => [],
     "emoji-and-reactions/emoji" => [],
     "groups/all-groups" => %w[asc filter order type username],
     "localization/site-texts" => %w[
@@ -198,6 +201,8 @@ module AdminRedirects
     /admin/features/developers/webhooks/settings/new
     /admin/features/developers/webhooks/settings/:web_hook_id
     /admin/features/developers/webhooks/settings/:web_hook_id/edit
+    /admin/features/developers/embed-on-your-site/hosts/new
+    /admin/features/developers/embed-on-your-site/hosts/:id
     /admin/features/community/emoji-and-reactions/emoji/new
     /admin/features/community/emoji-and-reactions/emoji/import
     /admin/features/site/email-settings/templates/:id

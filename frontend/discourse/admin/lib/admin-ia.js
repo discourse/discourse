@@ -865,6 +865,7 @@ export const ADMIN_IA_SECTIONS = [
             id: "hosts",
             route: "adminEmbedding.index",
             covers: ["adminEmbedding"],
+            details: ["adminEmbeddingHostNew", "adminEmbeddingHost"],
           },
           {
             id: "posts-and-topics",

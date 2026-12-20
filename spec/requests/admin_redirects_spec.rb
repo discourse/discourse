@@ -101,6 +101,11 @@ RSpec.describe "Old admin URLs" do
           "/admin/badges" => "/admin/features/members/badges/badges",
           "/admin/api/keys" => "/admin/features/developers/api-keys/api-keys",
           "/admin/api/web_hooks" => "/admin/features/developers/webhooks/settings",
+          "/admin/customize/embedding" => "/admin/features/developers/embed-on-your-site/hosts",
+          "/admin/customize/embedding/posts_and_topics" =>
+            "/admin/features/developers/embed-on-your-site/posts-and-topics",
+          "/admin/customize/embedding/crawlers" =>
+            "/admin/features/developers/embed-on-your-site/crawlers",
           "/admin/config/emoji" => "/admin/features/community/emoji-and-reactions/emoji",
           "/admin/email/templates" => "/admin/features/site/email-settings/templates",
           "/admin/config/mcp" => "/admin/features/developers/mcp-server/overview",
@@ -185,6 +190,9 @@ RSpec.describe "Old admin URLs" do
           "/admin/api/keys/new" => "/admin/features/developers/api-keys/api-keys/new",
           "/admin/api/keys/3" => "/admin/features/developers/api-keys/api-keys/3",
           "/admin/api/web_hooks/3/edit" => "/admin/features/developers/webhooks/settings/3/edit",
+          "/admin/customize/embedding/new" =>
+            "/admin/features/developers/embed-on-your-site/hosts/new",
+          "/admin/customize/embedding/5" => "/admin/features/developers/embed-on-your-site/hosts/5",
           "/admin/config/flags/3" => "/admin/features/moderation/moderation/flags/3",
           "/admin/config/permalinks/new" => "/admin/features/site/tracking-and-seo/permalinks/new",
           "/admin/config/user-fields/4/edit" =>
@@ -248,8 +256,8 @@ RSpec.describe "Old admin URLs" do
 
       it "keeps today's page when the target opens it or is not served yet" do
         [
-          # The Embed on your site › Hosts tab opens today's page.
-          "/admin/customize/embedding",
+          # The Interface & layout › Welcome banner tab opens today's page.
+          "/admin/config/welcome-banner",
         ].each do |path|
           expect(AdminRedirects.target_for(path)).to be_present
           get path
@@ -311,6 +319,8 @@ RSpec.describe "Old admin URLs" do
         /admin/badges/5
         /admin/api/keys
         /admin/api/keys/new
+        /admin/customize/embedding
+        /admin/customize/embedding/new
         /admin/config/mcp
         /admin/config/mcp/access/new
         /admin/config/mcp/clients/8

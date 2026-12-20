@@ -308,17 +308,20 @@ acceptance("Admin - features, new navigation on", function (needs) {
   });
 
   test("today's page a feature tab opens leads with the feature's trail", async function (assert) {
-    pretender.get("/admin/customize/embedding", () =>
-      response({ embedding: { id: "default", embeddable_hosts: [] } })
+    pretender.get("/admin/config/welcome-banner/themes-with-setting.json", () =>
+      response({ themes: [] })
+    );
+    pretender.get("/admin/customize/site_texts/:id", (request) =>
+      response({ site_text: { id: request.params.id, value: "" } })
     );
 
-    await visit("/admin/customize/embedding");
+    await visit("/admin/config/welcome-banner");
 
     assert.deepEqual(breadcrumbLabels(), [
       "Admin",
-      "Developer",
-      "Embed on your site",
-      "Embedding",
+      "Appearance",
+      "Interface & layout",
+      "Welcome banner",
     ]);
   });
 

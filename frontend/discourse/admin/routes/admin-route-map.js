@@ -551,6 +551,14 @@ export default function () {
       path: "/features/developers/api-keys/api-keys/:api_key_id",
       resetNamespace: true,
     });
+    this.route("adminEmbeddingHostNew", {
+      path: "/features/developers/embed-on-your-site/hosts/new",
+      resetNamespace: true,
+    });
+    this.route("adminEmbeddingHost", {
+      path: "/features/developers/embed-on-your-site/hosts/:id",
+      resetNamespace: true,
+    });
     this.route("adminWebHookNew", {
       path: "/features/developers/webhooks/settings/new",
       resetNamespace: true,

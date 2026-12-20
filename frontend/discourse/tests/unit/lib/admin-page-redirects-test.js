@@ -26,6 +26,11 @@ const OLD_DETAIL_URLS = {
   "/admin/api/web_hooks/new": ["adminWebHooks.new", "adminWebHookNew"],
   "/admin/api/web_hooks/3": ["adminWebHooks.show", "adminWebHook"],
   "/admin/api/web_hooks/3/edit": ["adminWebHooks.edit", "adminWebHookEdit"],
+  "/admin/customize/embedding/new": [
+    "adminEmbedding.new",
+    "adminEmbeddingHostNew",
+  ],
+  "/admin/customize/embedding/5": ["adminEmbedding.edit", "adminEmbeddingHost"],
   "/admin/badges/award/7": ["adminBadges.award", "adminBadgeAward"],
   "/admin/badges/7": ["adminBadges.show", "adminBadge"],
   "/admin/badges/new": ["adminBadges.show", "adminBadge"],
@@ -169,6 +174,12 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
       "/admin/badges": "/admin/features/members/badges/badges",
       "/admin/api/keys": "/admin/features/developers/api-keys/api-keys",
       "/admin/api/web_hooks": "/admin/features/developers/webhooks/settings",
+      "/admin/customize/embedding":
+        "/admin/features/developers/embed-on-your-site/hosts",
+      "/admin/customize/embedding/posts_and_topics":
+        "/admin/features/developers/embed-on-your-site/posts-and-topics",
+      "/admin/customize/embedding/crawlers":
+        "/admin/features/developers/embed-on-your-site/crawlers",
       "/admin/config/emoji":
         "/admin/features/community/emoji-and-reactions/emoji",
       "/admin/email/templates": "/admin/features/site/email-settings/templates",

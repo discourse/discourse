@@ -5,6 +5,7 @@ import { trustHTML } from "@ember/template";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import AdminConfigAreaEmptyList from "discourse/admin/components/admin-config-area-empty-list";
 import EmbeddableHost from "discourse/admin/components/embeddable-host";
+import { adminPageRoute } from "discourse/admin/lib/admin-detail-routes";
 import SiteSetting from "discourse/admin/models/site-setting";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
@@ -18,6 +19,10 @@ import { i18n } from "discourse-i18n";
 export default class EmbeddingHosts extends Component {
   @service site;
   @service siteSettings;
+
+  get newRoute() {
+    return adminPageRoute("adminEmbedding.new", [], this.siteSettings).route;
+  }
 
   get fullAppMode() {
     return this.siteSettings.embed_full_app;
@@ -137,7 +142,7 @@ export default class EmbeddingHosts extends Component {
       <AdminConfigAreaEmptyList
         @ctaClass="admin-embedding__add-host"
         @ctaLabel="admin.embedding.add_host"
-        @ctaRoute="adminEmbedding.new"
+        @ctaRoute={{this.newRoute}}
         @emptyLabel="admin.embedding.get_started"
       />
     {{/if}}

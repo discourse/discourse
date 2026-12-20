@@ -10,6 +10,7 @@ import AdminFeatureEmailAppearance from "discourse/admin/components/admin-featur
 import AdminFeatureEmailPreview from "discourse/admin/components/admin-feature-email-preview";
 import AdminFeatureEmailServerSettings from "discourse/admin/components/admin-feature-email-server-settings";
 import AdminFeatureEmailTemplates from "discourse/admin/components/admin-feature-email-templates";
+import AdminFeatureEmbedding from "discourse/admin/components/admin-feature-embedding";
 import AdminFeatureEmoji from "discourse/admin/components/admin-feature-emoji";
 import AdminFeatureFlags from "discourse/admin/components/admin-feature-flags";
 import AdminFeatureFormTemplates from "discourse/admin/components/admin-feature-form-templates";
@@ -105,6 +106,18 @@ const ADMIN_IA_FORMS = {
   },
   "email-settings/templates": {
     component: AdminFeatureEmailTemplates,
+    embedsPage: true,
+  },
+  "embed-on-your-site/crawlers": {
+    component: AdminFeatureEmbedding,
+    embedsPage: true,
+  },
+  "embed-on-your-site/hosts": {
+    component: AdminFeatureEmbedding,
+    embedsPage: true,
+  },
+  "embed-on-your-site/posts-and-topics": {
+    component: AdminFeatureEmbedding,
     embedsPage: true,
   },
   "emoji-and-reactions/emoji": {
