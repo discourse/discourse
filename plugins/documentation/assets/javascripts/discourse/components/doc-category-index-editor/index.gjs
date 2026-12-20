@@ -10,6 +10,7 @@ import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { bind } from "discourse/lib/decorators";
 import DButton from "discourse/ui-kit/d-button";
+import DCollapseAllToggle from "discourse/ui-kit/d-collapse-all-toggle";
 import DConditionalInElement from "discourse/ui-kit/d-conditional-in-element";
 import DDragHandle from "discourse/ui-kit/d-drag-handle";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
@@ -232,15 +233,6 @@ export default class DocCategoryIndexEditor extends Component {
     return this.allSections.every((section) => !section.collapsed);
   }
 
-  get toggleAllSectionsIcon() {
-    return this.allSectionsExpanded ? "angles-up" : "angles-down";
-  }
-
-  get toggleAllSectionsTitle() {
-    return this.allSectionsExpanded
-      ? "sidebar.collapse_all_sections"
-      : "sidebar.expand_all_sections";
-  }
 
   get sectionLimitReached() {
     return this.entries.length >= MAX_SECTIONS;
@@ -1286,12 +1278,11 @@ export default class DocCategoryIndexEditor extends Component {
       <DConditionalInElement @append={{true}} @element={{@toolbarElement}}>
         {{#unless this.batchMode}}
           <div class="doc-category-index-editor__toolbar-actions">
-            <DButton
-              class="btn-default doc-category-index-editor__toggle-all-sections"
-              @action={{this.toggleAllSections}}
+            <DCollapseAllToggle
+              class="doc-category-index-editor__toggle-all-sections"
               @disabled={{not this.sections.length}}
-              @icon={{this.toggleAllSectionsIcon}}
-              @title={{this.toggleAllSectionsTitle}}
+              @expanded={{this.allSectionsExpanded}}
+              @onToggle={{this.toggleAllSections}}
             />
             <DButton
               class="btn-default"

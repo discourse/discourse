@@ -590,6 +590,9 @@ en:
         us_west_2: "US West (Oregon)"
 
     clear_input: "Clear input"
+    collapse_toggle:
+      expand: "Expand %{name}"
+      collapse: "Collapse %{name}"
     edit: "Edit"
     edit_topic: "edit the title and category of this topic"
     expand: "Expand"
