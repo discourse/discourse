@@ -1142,6 +1142,7 @@ const ADMIN_IA_FORMS = {
   "review/settings": {
     component: AdminFeatureReviewSettings,
     embedsPage: true,
+    isForm: true,
   },
   "tracking-and-seo/permalinks": {
     component: AdminFeaturePermalinks,

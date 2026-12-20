@@ -2,7 +2,9 @@
   --chart-scanned-color: var(--success);
   --chart-spam-color: var(--danger);
 
+  // As wide as the simple forms on its sibling tabs (Spam › Settings).
   &__settings {
+    max-width: var(--admin-content-max-width);
     margin-bottom: 2em;
   }
 
