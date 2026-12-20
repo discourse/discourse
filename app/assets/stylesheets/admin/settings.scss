@@ -248,6 +248,14 @@
         height: 0.5rem;
         border-radius: 100%;
         background-color: var(--highlight-high);
+
+        // No room left of the name on narrow screens: the marker leads it.
+        @include viewport.until(md) {
+          position: static;
+          display: inline-block;
+          margin-right: var(--space-2);
+          vertical-align: middle;
+        }
       }
     }
   }
