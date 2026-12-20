@@ -245,6 +245,24 @@ A file match cannot establish that the failure reproduces in isolation.
 Count independent changes, keeping deliberate regressions separate from
 ordinary pull requests.
 
+### Retaining coverage between full recordings
+
+On a push or manual recording, the final map job looks for the previous
+map on the same branch in this repository. Both maps must use the same
+pinned test image. A missing, unreadable or incompatible baseline leaves
+the fresh recording in place. Pull request recordings skip this step.
+
+For plugin backend specs present in both recordings, the builder adds
+previously observed ranges and whole-file reads of unchanged tracked files.
+This covers lazy setup that different workers can charge to different specs.
+Edited, renamed, deleted and external source files are excluded. The map
+stores these additions separately. The next build reads only the previous
+run's own observations, so an unobserved dependency expires after one run.
+The retained data cannot replace a missing spec or disable a full fallback.
+
+To try this locally, set `TEST_IMPACT_BRANCH` and `TEST_IMPACT_IMAGE` and
+pass the previous map as the third argument to `script/test_impact/build_map`.
+
 ### Incremental plugin recording
 
 With both labels, a successful plugin backend job also simulates an

@@ -195,7 +195,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
-        run: |
+        run: &find-impact-map |
           run_id=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts?name=test-impact-map&per_page=100" |
             ruby -rjson -e '
@@ -708,6 +708,23 @@ jobs:
           pattern: test-impact-recordings-*
           path: tmp/test-impact-recordings
 
+      - name: Find the previous branch recording
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.ref_name }}
+        run: *find-impact-map
+
+      - uses: actions/download-artifact@v8
+        if: env.TEST_IMPACT_MAP_RUN != ''
+        continue-on-error: true
+        with:
+          name: test-impact-map
+          path: tmp/previous
+          run-id: ${{ env.TEST_IMPACT_MAP_RUN }}
+          github-token: ${{ github.token }}
+
       # Each job names its recordings by process, so names repeat across jobs.
       - name: Build the map
         env:
@@ -720,7 +737,7 @@ jobs:
               cp "$file" "tmp/test_impact/recording-$(basename "$dir")-$(basename "$file" | sed 's/^recording-//')"
             done
           done
-          script/test_impact/build_map tmp/test_impact tmp/test-impact-map.json.gz
+          script/test_impact/build_map tmp/test_impact tmp/test-impact-map.json.gz tmp/previous/test-impact-map.json.gz
 
       - uses: actions/upload-artifact@v7
         with:

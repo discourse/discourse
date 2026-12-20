@@ -4,9 +4,9 @@
 # Merges the recorder's recordings into one map for script/test_impact/select,
 # noting the commit checked out, which the recordings ran on.
 #
-#   script/test_impact/build_map [recordings dir] [map path]
+#   script/test_impact/build_map [recordings dir] [map path] [previous map]
 
-require_relative "map"
+require_relative "incremental"
 require_relative "plugin_dependencies"
 
 dir = ARGV[0] || "tmp/test_impact"
@@ -22,6 +22,18 @@ end
 recordings |= [metadata]
 
 commit = IO.popen(%w[git rev-parse HEAD], err: File::NULL, &:read).strip
-map = TestImpact::Map.build(recordings, commit: $?.success? ? commit : nil, branch: ENV["TEST_IMPACT_BRANCH"], image: ENV["TEST_IMPACT_IMAGE"])
+environment = { branch: ENV["TEST_IMPACT_BRANCH"], image: ENV["TEST_IMPACT_IMAGE"] }
+map = TestImpact::Map.build(recordings, commit: $?.success? ? commit : nil, **environment)
+if ARGV[2] && File.file?(ARGV[2])
+  begin
+    previous = TestImpact::Map.load(ARGV[2], retained: false)
+    trial = TestImpact::Incremental.new(previous, map.specs)
+    rows = trial.retained_coverage(map, **environment)
+    map = map.with_retained(rows)
+    puts "build_map: retained #{rows.values.sum(&:size)} dependencies across #{rows.size} plugin specs from #{previous.commit}"
+  rescue StandardError => e
+    warn "build_map: using fresh recordings only: #{e.message}"
+  end
+end
 map.dump(out)
 puts "build_map: #{map.spec_count} spec files from #{recordings.size} recordings -> #{out}"

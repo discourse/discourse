@@ -127,8 +127,10 @@ module TestImpact
       )
     end
 
-    def self.load(path)
-      new(JSON.parse(Zlib::GzipReader.open(path, &:read)))
+    def self.load(path, retained: true)
+      data = JSON.parse(Zlib::GzipReader.open(path, &:read))
+      data.delete("retained") unless retained
+      new(data)
     end
 
     def initialize(data)
@@ -142,7 +144,12 @@ module TestImpact
       @consumers = data["plugin_consumers"] || {}
       @files = data["files"]
       @indexes = INDEXES.to_h { |kind| [kind, data[kind] || {}] }
+      apply_retained(data["retained"]) if data["retained"]
       @gem_sets = (data["gem_sets"] || {}).transform_values(&:to_set)
+    end
+
+    def with_retained(rows)
+      self.class.new(@data.merge("retained" => rows))
     end
 
     def dump(path)
@@ -152,6 +159,14 @@ module TestImpact
     # The commit the map's line numbers are from, if it was built with one.
     def commit
       @data["commit"]
+    end
+
+    def ensure_commit!
+      raise "missing recording commit" unless commit&.match?(/\A[0-9a-f]{40}\z/)
+      if !system("git", "cat-file", "-e", "#{commit}^{commit}", err: File::NULL) &&
+           !system("git", "fetch", "--quiet", "--depth=1", "origin", commit)
+        raise "cannot fetch the recording commit"
+      end
     end
 
     def check_environment!(branch:, image:)
@@ -340,7 +355,7 @@ module TestImpact
         renamed = !file && change.new_path != old && @files[change.new_path]
         file ||= renamed
         if !file
-          unmapped << path if !@indexes["reads"][old] && change.new_path && !NOT_RUN.match?(path)
+          unmapped << path if !@data.dig("reads", old) && change.new_path && !NOT_RUN.match?(path)
           next
         end
         # A rename or mode change: the constant's path is what moved.
@@ -370,7 +385,10 @@ module TestImpact
             next if outside.empty?
             reached =
               file["ranges"].select { |s, e, _| outside.any? { |line| line.between?(s, e) } }
-            reached = file["ranges"] if reached.empty?
+            # A retained hit alone must not suppress the full-file fallback.
+            fresh = @data["files"].fetch(old)["ranges"]
+            reached = file["ranges"] if reached.empty? ||
+              (fresh != file["ranges"] && (fresh & reached).empty?)
             reached.each { |_, _, spec_ids| ids.merge(spec_ids) }
           end
       end
@@ -380,6 +398,29 @@ module TestImpact
     end
 
     private
+
+    # Keep the full recording intact so the next build can discard this layer.
+    def apply_retained(rows)
+      @files = @files.dup
+      @indexes["reads"] = @indexes["reads"].dup
+      ids = @specs.each_with_index.to_h
+      ranges = Hash.new { |hash, path| hash[path] = [] }
+      rows.each do |spec, edges|
+        id = ids.fetch(spec)
+        edges.each do |kind, path, first, last|
+          if kind == "reads"
+            @indexes["reads"][path] = Array(@indexes["reads"][path]) | [id]
+          else
+            ranges[path] << [first, last, [id]]
+          end
+        end
+      end
+      ranges.each do |path, extra|
+        file = @files[path]
+        next unless file
+        @files[path] = file.merge("ranges" => file["ranges"] + extra)
+      end
+    end
 
     # Only replace literal values in the leading declarations of an existing
     # class rule. Insertions and new selectors can match previously unseen elements.
