@@ -1,4 +1,4 @@
-import { click, fillIn, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
@@ -96,6 +96,10 @@ acceptance("Chat Integration", function (needs) {
 
     server.get("/groups/search.json", () => {
       return jsonResponse([]);
+    });
+
+    server.get("/admin/config/site_settings.json", () => {
+      return jsonResponse({ site_settings: [] });
     });
   });
 
@@ -207,6 +211,17 @@ acceptance("Chat Integration", function (needs) {
 
     assert.dom(".delete").exists();
     await click(".delete");
+  });
+
+  // parity: plugin-chat-integration.provider.view-settings
+  test("View provider settings opens the plugin settings filtered to the provider", async function (assert) {
+    await visit("/admin/plugins/discourse-chat-integration/providers/dummy");
+    await click("#view-provider-settings");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/plugins/discourse-chat-integration/settings?filter=chat_integration_dummy"
+    );
   });
 
   // parity: plugin-chat-integration.test-channel-works
