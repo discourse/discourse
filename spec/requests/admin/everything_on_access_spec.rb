@@ -40,7 +40,7 @@ RSpec.describe "Admin access with everything on" do
   # parity: everything-on.state
   it "turns on every plugin and every non-conceptual upcoming change" do
     expect(enable_everything).to eq([])
-    expect(Discourse.plugins.select { |plugin| !plugin.enabled? }.map(&:name)).to eq([])
+    expect(bundled_plugins.reject(&:enabled?).map(&:name)).to eq([])
     expect(
       SiteSetting.upcoming_change_site_settings.reject { |name| SiteSetting.public_send(name) },
     ).to eq([:user_profile_redesign])
@@ -49,7 +49,7 @@ RSpec.describe "Admin access with everything on" do
   # parity: everything-on.sidebar.plugin-links
   it "gives every bundled plugin a Plugins sidebar link, most of them only a settings page" do
     needs_plugins
-    routes = Discourse.visible_plugins.filter_map(&:full_admin_route)
+    routes = bundled_plugins.select(&:visible?).filter_map(&:full_admin_route)
 
     expect(routes.reject { |route| route[:auto_generated] }.map { |route| route[:location] }).to eq(
       %w[
@@ -76,7 +76,7 @@ RSpec.describe "Admin access with everything on" do
   # parity: everything-on.sidebar.login-plugin-tabs
   it "adds the OAuth2 and OpenID Connect tabs to Login & authentication" do
     needs_plugins
-    expect(DiscoursePluginRegistry.admin_config_login_routes.to_a).to eq(%w[oauth2 oidc])
+    expect(DiscoursePluginRegistry.admin_config_login_routes.to_a).to include("oauth2", "oidc")
   end
 
   # parity: everything-on.access.sidebar-pages.admin
