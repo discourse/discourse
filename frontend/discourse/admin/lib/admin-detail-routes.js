@@ -1,3 +1,5 @@
+import { ADMIN_USER_ROUTES } from "discourse/admin/lib/admin-user-routes";
+
 // While the new admin navigation is on, today's admin list pages are their
 // feature tabs and their detail pages (new, edit) live under the tab's URL,
 // on routes of their own (U1). Today's routes keep their names and URLs, so
@@ -100,10 +102,7 @@ const FEATURE_ROUTES = {
   },
   "adminSiteText.edit": { route: "adminSiteTextEdit" },
   adminBotsNew: { route: "adminBotNew" },
-  adminUser: { route: "adminUserPage" },
-  "adminUser.index": { route: "adminUserPage" },
-  "adminUser.tl3Requirements": { route: "adminUserTl3Requirements" },
-  "adminUser.badges": { route: "adminUserBadges" },
+  ...ADMIN_USER_ROUTES,
   "adminConfig.mcp.access": {
     route: FEATURE_TAB_ROUTE,
     models: ["developers", "mcp-server", "access"],
