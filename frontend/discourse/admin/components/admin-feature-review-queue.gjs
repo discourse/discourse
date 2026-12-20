@@ -5,9 +5,6 @@ import { action } from "@ember/object";
 import { getOwner } from "@ember/owner";
 import { debounce } from "@ember/runloop";
 import { service } from "@ember/service";
-import ReviewIndex from "discourse/components/reviewable/index";
-import ReviewableUnknownTypes from "discourse/components/reviewable/unknown-types";
-import ReviewIndexController from "discourse/controllers/review/index";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";
 import { loadReviewQueue, setupReviewQueue } from "discourse/lib/review-queue";
@@ -15,17 +12,26 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 
 // Today's /review controller without its route: the tab's query params stand
 // in for the route's. `onRefresh` comes from create(), as a class field would
-// reset it.
-class ReviewQueue extends ReviewIndexController {
-  refreshModel() {
-    debounce(this, this.onRefresh, 1);
-  }
+// reset it. Today's review code is resolved by name, not imported: an import
+// would make the admin bundle share it with the initial load, which moves it
+// out of the main chunk and makes the initial load bigger.
+let ReviewQueue;
 
-  @action
-  refresh() {
-    super.refresh();
-    this.refreshModel();
-  }
+function reviewQueueClass(owner) {
+  ReviewQueue ??= class extends (
+    owner.resolveRegistration("controller:review/index")
+  ) {
+    refreshModel() {
+      debounce(this, this.onRefresh, 1);
+    }
+
+    @action
+    refresh() {
+      super.refresh();
+      this.refreshModel();
+    }
+  };
+  return ReviewQueue;
 }
 
 /**
@@ -41,12 +47,18 @@ export default class AdminFeatureReviewQueue extends Component {
 
   @tracked loaded = false;
 
-  queue = ReviewQueue.create(getOwner(this).ownerInjection(), {
-    onRefresh: () => {
-      this.args.onChangeQueryParams?.(this.#urlParams);
-      this.#load();
-    },
-  });
+  ReviewIndex = this.#component("reviewable/index");
+  UnknownTypes = this.#component("reviewable/unknown-types");
+
+  queue = reviewQueueClass(getOwner(this)).create(
+    getOwner(this).ownerInjection(),
+    {
+      onRefresh: () => {
+        this.args.onChangeQueryParams?.(this.#urlParams);
+        this.#load();
+      },
+    }
+  );
 
   // Read before the constructor sets the filters, without tracking them.
   #defaults = untrack(() => this.#params);
@@ -94,6 +106,10 @@ export default class AdminFeatureReviewQueue extends Component {
     }
   }
 
+  #component(name) {
+    return getOwner(this).resolveRegistration(`component:${name}`);
+  }
+
   async #load() {
     try {
       const model = await loadReviewQueue(this.store, this.#params);
@@ -109,8 +125,8 @@ export default class AdminFeatureReviewQueue extends Component {
   <template>
     <DConditionalLoadingSpinner @condition={{not this.loaded}}>
       <div class="reviewable">
-        <ReviewableUnknownTypes @controller={{this.queue}} />
-        <ReviewIndex @controller={{this.queue}} />
+        <this.UnknownTypes @controller={{this.queue}} />
+        <this.ReviewIndex @controller={{this.queue}} />
       </div>
     </DConditionalLoadingSpinner>
   </template>
