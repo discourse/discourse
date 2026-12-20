@@ -165,6 +165,35 @@ RSpec.describe "Plugin admin pages with everything on" do
     )
   end
 
+  # R12: moderator flags (config/admin_features.yml, core's and plugins') name
+  # only tabs whose pages the server serves moderators.
+  it "opens every tab the navigation gives moderators inside its feature" do
+    sign_in(Fabricate(:moderator))
+    visit("/admin")
+    expect(page).to have_css(".admin-home")
+    urls = page.evaluate_script(<<~JS)
+      (() => {
+        const { visibleAdminIaSections } = require("discourse/admin/lib/admin-ia-registry");
+        const { featureTabUrl } = require("discourse/admin/lib/admin-ia-feature-route");
+        const user = Discourse.__container__.lookup("service:current-user");
+        return visibleAdminIaSections(user).flatMap((section) =>
+          section.items
+            .filter((item) => !item.shortcut)
+            .flatMap((item) => item.tabs.map((tab) => featureTabUrl({ section, item, tab })))
+        );
+      })()
+    JS
+
+    expect(urls.size).to be >= 20
+    failing =
+      urls.reject do |url|
+        visit(url)
+        page.has_css?(".admin-feature-item") &&
+          page.has_no_css?(".dialog-body, .error-page", wait: 0)
+      end
+    expect(failing).to eq([])
+  end
+
   # P2: plugins declare their tabs' forms (admin_features.yml) and components.
   it "renders the forms and components plugins declare for their tabs" do
     visit("/admin/features/monetization/ads/adbutler")
