@@ -1,4 +1,5 @@
 name: Tests
+run-name: Test impact timing - ${{ inputs.timing_select && 'selective' || 'full' }}
 
 on:
   pull_request:
@@ -13,6 +14,10 @@ on:
       - release/*
   workflow_dispatch:
     inputs:
+      timing_select:
+        description: Run the selected suite for the timing comparison
+        type: boolean
+        default: false
       test_impact_record:
         description: "Record a test impact map for this branch"
         default: false
@@ -43,10 +48,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 2
         run: |
-          manifest=$(docker buildx imagetools inspect discourse/discourse_test:release)
-          digest=$(awk '$1 == "Digest:" {print $2; exit}' <<< "$manifest")
-          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "digest=sha256:e4436683fecb91ebdb41a11203c9d04e802e8079c4c75e5e4b4bffcaf9a99fd4" >> "$GITHUB_OUTPUT"
 
   build:
     needs: test-image
@@ -107,14 +109,15 @@ jobs:
       LOAD_PLUGINS: ${{ (matrix.target == 'core-plugins' || matrix.target == 'official-plugins' || matrix.target == 'plugins' || matrix.target == 'chat' || (matrix.target == 'themes' && matrix.build_type == 'system')) && '1' || '0' }}
       QUNIT_REUSE_BUILD: 1
       DEPRECATION_REPORT_GROUP: ${{ matrix.build_type }}-${{ matrix.target }}
-      TEST_IMPACT_BRANCH: ${{ github.base_ref }}
+      TEST_IMPACT_BRANCH: dev/test-impact-shadow
+      TEST_IMPACT_MAP_RUN: "50662015706"
       TEST_IMPACT_IMAGE: ${{ needs.test-image.outputs.digest }}
       TEST_IMPACT_RECORD: ${{ (inputs.test_impact_record || contains(github.event.pull_request.labels.*.name, 'test-impact-record') || github.event_name == 'push' && github.ref == 'refs/heads/main') && '1' || '' }}
       TEST_IMPACT_SHADOW: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
       TEST_IMPACT_CSS_SELECT: ${{ contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
       TEST_IMPACT_CSS: ${{ contains(github.event.pull_request.labels.*.name, 'test-impact-record') && contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
       # test-impact-full runs a pull request's whole suite.
-      TEST_IMPACT_SELECT: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'test-impact-full') && !contains(github.event.pull_request.labels.*.name, 'test-impact-record') && '1' || '' }}
+      TEST_IMPACT_SELECT: ${{ inputs.timing_select && '1' || '' }}
 
     strategy:
       fail-fast: false
@@ -180,7 +183,7 @@ jobs:
           git config --global user.name "Discourse CI"
 
       - name: Find the newest test impact map
-        if: (env.TEST_IMPACT_SELECT == '1' || env.TEST_IMPACT_SHADOW == '1')
+        if: false
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
