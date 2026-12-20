@@ -5,32 +5,67 @@
 # that places nothing is reached only through its Settings button on the
 # Plugins list, which is for third-party plugins only.
 RSpec.describe "Bundled plugins' admin features" do
-  def visible_settings(dir)
-    file = File.join(dir, "config/settings.yml")
-    return [] if !File.exist?(file)
+  # Each bundled plugin: its directory, name, plugin.rb and what its
+  # config/admin_features.yml declares (read as AdminFeatures reads it).
+  def plugins
+    Dir[Rails.root.join("plugins/*/plugin.rb")].map do |path|
+      dir = File.dirname(path)
+      features = File.join(dir, "config/admin_features.yml")
+      source = File.read(path)
+      {
+        dir:,
+        name: source[/^# name: (\S+)/, 1],
+        source:,
+        declares: File.exist?(features),
+        declared: AdminFeatures.load(features),
+      }
+    end
+  end
 
-    YAML
-      .safe_load_file(file, aliases: true)
-      .values
-      .flat_map { _1.to_a }
-      .filter_map do |_, opts|
-        opts = { "default" => opts } if !opts.is_a?(Hash)
-        opts if !opts["hidden"]
+  # `[name, options]` for each setting in a settings file.
+  def settings_in(file)
+    return [] if !File.exist?(file)
+    YAML.safe_load_file(file, aliases: true).values.flat_map(&:to_a)
+  end
+
+  def plugin_settings
+    Dir[Rails.root.join("plugins/*/config/settings.yml")].flat_map { settings_in(_1) }
+  end
+
+  def visible_settings(dir)
+    settings_in(File.join(dir, "config/settings.yml")).filter_map do |_, opts|
+      opts = { "default" => opts } if !opts.is_a?(Hash)
+      opts if !opts["hidden"]
+    end
+  end
+
+  # `[item id, tab]` for each tab a plugin declares, on its features or others'.
+  def declared_tabs(declared)
+    [
+      *declared[:features]&.flat_map do |feature|
+        feature[:tabs].map { [feature.dig(:item, :id), _1] }
+      end,
+      *declared[:tabs]&.map { [_1[:item], _1[:tab]] },
+    ]
+  end
+
+  # `[key, tab, feature]` for each tab of a plugin's own features.
+  def feature_tabs
+    plugins.flat_map do |plugin|
+      (plugin[:declared][:features] || []).flat_map do |feature|
+        feature[:tabs].map { ["#{feature.dig(:item, :id)}/#{_1[:id]}", _1, feature] }
       end
+    end
   end
 
   it "places every bundled plugin with an admin page or settings" do
     unplaced =
-      Dir[Rails.root.join("plugins/*/plugin.rb")].filter_map do |path|
-        dir = File.dirname(path)
-        source = File.read(path)
-        name = source[/^# name: (\S+)/, 1]
-        admin_page = source.include?("add_admin_route")
-        settings = visible_settings(dir)
+      plugins.filter_map do |plugin|
+        name, declared = plugin.values_at(:name, :declared)
+        admin_page = plugin[:source].include?("add_admin_route")
+        settings = visible_settings(plugin[:dir])
         next if !admin_page && settings.empty?
 
-        file = File.join(dir, "config/admin_features.yml")
-        declared = File.exist?(file) ? YAML.safe_load_file(file, symbolize_names: true) : {}
         placed = [
           *declared[:features]&.map { _1.dig(:item, :plugin) },
           *declared[:tabs]&.map { _1.dig(:tab, :plugin) },
@@ -51,15 +86,10 @@ RSpec.describe "Bundled plugins' admin features" do
   # admin page by its route, so the feature's breadcrumbs and sidebar follow.
   it "has no tab that links to an admin page by URL" do
     linking =
-      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
-        declared = YAML.safe_load_file(file, symbolize_names: true)
-        tabs = [
-          *declared[:features]&.flat_map do |feature|
-            feature[:tabs].map { [feature.dig(:item, :id), _1] }
-          end,
-          *declared[:tabs]&.map { [_1[:item], _1[:tab]] },
-        ]
-        tabs.filter_map { |item, tab| "#{item}/#{tab[:id]}" if tab[:href]&.start_with?("/admin") }
+      plugins.flat_map do |plugin|
+        declared_tabs(plugin[:declared]).filter_map do |item, tab|
+          "#{item}/#{tab[:id]}" if tab[:href]&.start_with?("/admin")
+        end
       end
 
     expect(linking).to eq([])
@@ -70,24 +100,17 @@ RSpec.describe "Bundled plugins' admin features" do
   # "Settings could not be found". No tab may open it, and today's link to it
   # goes to the feature instead.
   it "sends nothing to the settings page of a plugin without visible settings" do
-    plugins =
-      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].map do |file|
-        dir = File.dirname(file, 2)
-        settings = File.join(dir, "config/settings.yml")
-        visible =
-          File.exist?(settings) &&
-            YAML
-              .safe_load_file(settings, aliases: true)
-              .values
-              .flat_map { _1.to_a }
-              .any? { |_, opts| !(opts.is_a?(Hash) && opts["hidden"]) }
-        {
-          name: File.read(File.join(dir, "plugin.rb"))[/^# name: (\S+)/, 1],
-          visible:,
-          declared: YAML.safe_load_file(file, symbolize_names: true),
-        }
-      end
-    empty = plugins.reject { _1[:visible] }.map { _1[:name] }
+    declaring =
+      plugins
+        .select { _1[:declares] }
+        .map do |plugin|
+          visible =
+            settings_in(File.join(plugin[:dir], "config/settings.yml")).any? do |_, opts|
+              !(opts.is_a?(Hash) && opts["hidden"])
+            end
+          plugin.merge(visible:)
+        end
+    empty = declaring.reject { _1[:visible] }.map { _1[:name] }
 
     opens_empty_page = ->(tab) do
       href_plugin = tab[:href]&.[](%r{\A/admin/plugins/([^/?]+)(?:/settings)?\z}, 1)
@@ -99,15 +122,12 @@ RSpec.describe "Bundled plugins' admin features" do
     end
 
     problems =
-      plugins.flat_map do |plugin|
+      declaring.flat_map do |plugin|
         declared = plugin[:declared]
-        tabs = [
-          *declared[:features]&.flat_map do |feature|
-            feature[:tabs].map { [feature.dig(:item, :id), _1] }
-          end,
-          *declared[:tabs]&.map { [_1[:item], _1[:tab]] },
-        ]
-        opening = tabs.filter_map { |item, tab| "#{item}/#{tab[:id]}" if opens_empty_page.(tab) }
+        opening =
+          declared_tabs(declared).filter_map do |item, tab|
+            "#{item}/#{tab[:id]}" if opens_empty_page.(tab)
+          end
         settings_url = "/admin/plugins/#{plugin[:name]}/settings"
         unredirected =
           if empty.include?(plugin[:name]) &&
@@ -125,22 +145,15 @@ RSpec.describe "Bundled plugins' admin features" do
   # (`settings_page`) instead of a lone button to it.
   it "opens the page of a tab whose page edits its settings" do
     form_tabs =
-      Dir[Rails.root.join("plugins/*/config/settings.yml")]
-        .flat_map { YAML.safe_load_file(_1, aliases: true).values.flat_map(&:to_a) }
+      plugin_settings
         .filter_map do |_, opts|
           opts["admin_tab"] if opts.is_a?(Hash) && opts["admin_level"] == "form"
         end
         .to_set
 
     stubs =
-      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
-        declared = YAML.safe_load_file(file, symbolize_names: true)
-        (declared[:features] || []).flat_map do |feature|
-          feature[:tabs].filter_map do |tab|
-            key = "#{feature.dig(:item, :id)}/#{tab[:id]}"
-            key if tab[:route] && !tab[:settings_page] && form_tabs.include?(key)
-          end
-        end
+      feature_tabs.filter_map do |key, tab|
+        key if tab[:route] && !tab[:settings_page] && form_tabs.include?(key)
       end
 
     expect(stubs).to eq([])
@@ -150,23 +163,15 @@ RSpec.describe "Bundled plugins' admin features" do
   # only setting is that switch would show nothing but a button to the page.
   it "opens the page of a tab whose only setting is the feature's switch" do
     shown =
-      Dir[Rails.root.join("plugins/*/config/settings.yml")]
-        .flat_map { YAML.safe_load_file(_1, aliases: true).values.flat_map(&:to_a) }
-        .each_with_object(Hash.new { |h, k| h[k] = [] }) do |(name, opts), tabs|
-          next if !opts.is_a?(Hash) || !%w[common form].include?(opts["admin_level"])
-          tabs[opts["admin_tab"]] << name
-        end
+      plugin_settings.each_with_object(Hash.new { |h, k| h[k] = [] }) do |(name, opts), tabs|
+        next if !opts.is_a?(Hash) || !%w[common form].include?(opts["admin_level"])
+        tabs[opts["admin_tab"]] << name
+      end
 
     lone_buttons =
-      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
-        declared = YAML.safe_load_file(file, symbolize_names: true)
-        (declared[:features] || []).flat_map do |feature|
-          feature[:tabs].filter_map do |tab|
-            key = "#{feature.dig(:item, :id)}/#{tab[:id]}"
-            switch = feature.dig(:item, :toggle_setting)
-            key if tab[:route] && !tab[:settings_page] && shown[key] == [switch]
-          end
-        end
+      feature_tabs.filter_map do |key, tab, feature|
+        switch = feature.dig(:item, :toggle_setting)
+        key if tab[:route] && !tab[:settings_page] && shown[key] == [switch]
       end
 
     expect(lone_buttons).to eq([])
@@ -179,14 +184,10 @@ RSpec.describe "Bundled plugins' admin features" do
         Rails.root.join("config/site_settings.yml"),
         *Dir[Rails.root.join("plugins/*/config/settings.yml")],
       ].flat_map do |file|
-        YAML
-          .safe_load_file(file, aliases: true)
-          .values
-          .flat_map(&:to_a)
-          .filter_map do |name, opts|
-            opts = { "default" => opts } if !opts.is_a?(Hash)
-            name if !opts["hidden"] && !opts["admin_tab"]
-          end
+        settings_in(file).filter_map do |name, opts|
+          opts = { "default" => opts } if !opts.is_a?(Hash)
+          name if !opts["hidden"] && !opts["admin_tab"]
+        end
       end
 
     expect(homeless).to eq([])
