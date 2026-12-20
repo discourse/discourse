@@ -49,6 +49,12 @@ interface DBreadcrumbsItemSignature {
      * one that ends the trail are not shown.
      */
     endsTrail?: boolean;
+
+    /**
+     * Whether the item belongs to a trail leading the page's own items: a
+     * later item with the same label that doesn't lead is not shown.
+     */
+    leadsTrail?: boolean;
   };
 }
 

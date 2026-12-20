@@ -360,6 +360,18 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.true(document.title.startsWith("Fonts - Branding - "));
   });
 
+  test("a feature named like its group keeps both crumbs", async function (assert) {
+    await visit("/admin/features/developers/developer");
+
+    assert.dom(".d-breadcrumbs").hasText("Admin Developer Developer");
+  });
+
+  test("a tab named like its feature ends the trail with the feature, once", async function (assert) {
+    await visit("/admin/features/members/badges/badges");
+
+    assert.dom(".d-breadcrumbs").hasText("Admin Members Badges");
+  });
+
   test("plugins can add a feature to a section", async function (assert) {
     withPluginApi((api) =>
       api.addAdminFeature({

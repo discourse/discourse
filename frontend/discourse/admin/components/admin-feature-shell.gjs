@@ -55,8 +55,6 @@ export default class AdminFeatureShell extends Component {
       <div class="admin-feature-item" data-feature-id={{this.feature.item.id}}>
         <AdminFeatureItemHeader
           @activeTabId={{this.feature.tab.id}}
-          @breadcrumbs={{this.feature.crumbs}}
-          @endsTrail={{this.feature.ownPage}}
           @headerActionComponent={{@headerActionComponent}}
           @item={{this.feature.item}}
           @section={{this.feature.section}}

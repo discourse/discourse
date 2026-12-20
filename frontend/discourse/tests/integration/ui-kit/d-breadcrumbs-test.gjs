@@ -44,24 +44,45 @@ module("Integration | ui-kit | DBreadcrumbs", function (hooks) {
       .exists();
   });
 
-  test("an item repeating an earlier label is skipped", async function (assert) {
+  test("a page's item naming a place of the leading trail is skipped", async function (assert) {
     await render(
       <template>
         <DBreadcrumbsContainer />
+        <DBreadcrumbsItem @label="Admin" @leadsTrail={{true}} @path="/admin" />
+        <DBreadcrumbsItem
+          @label="Badges"
+          @leadsTrail={{true}}
+          @path="/admin/features/community"
+        />
+        <DBreadcrumbsItem
+          @label="Badges"
+          @leadsTrail={{true}}
+          @path="/admin/features/community/badges"
+        />
         <DBreadcrumbsItem @label="Admin" @path="/admin" />
-        <DBreadcrumbsItem @label="People" @path="/admin/features/people" />
-        <DBreadcrumbsItem @label="Admin" @path="/admin" />
-        <DBreadcrumbsItem @label="Users" @path="/admin/users" />
+        <DBreadcrumbsItem @label="Badges" @path="/admin/badges" />
+        <DBreadcrumbsItem @label="Welcome" @path="/admin/badges/5" />
       </template>
     );
 
     assert
-      .dom(".d-breadcrumbs__item")
-      .exists({ count: 3 })
-      .hasText("Admin", "keeps the first one");
+      .dom(".d-breadcrumbs")
+      .hasText("Admin Badges Badges Welcome", "the trail keeps both");
     assert
       .dom(".d-breadcrumbs__item:last-child")
       .hasAttribute("aria-current", "page");
+  });
+
+  test("items repeating a label without a leading trail are kept", async function (assert) {
+    await render(
+      <template>
+        <DBreadcrumbsContainer />
+        <DBreadcrumbsItem @label="Admin" @path="/admin" />
+        <DBreadcrumbsItem @label="Admin" @path="/admin" />
+      </template>
+    );
+
+    assert.dom(".d-breadcrumbs__item").exists({ count: 2 });
   });
 
   test("items after the last one that ends the trail are skipped", async function (assert) {

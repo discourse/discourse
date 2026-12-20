@@ -18,7 +18,8 @@ function singlePage(tabs) {
 
 // Outside the feature's own route (`@section` given: the header frames a page
 // a tab opens), in-place tabs link with all three models; `@activeTabId` marks
-// the tab owning the framed page.
+// the tab owning the framed page. Without `@breadcrumbs` the header shows the
+// trail registered elsewhere (AdminFeatureBreadcrumbs).
 const AdminFeatureItemHeader = <template>
   <DPageHeader
     @descriptionLabel={{@item.description}}
@@ -26,14 +27,20 @@ const AdminFeatureItemHeader = <template>
     @shouldDisplay={{@shouldDisplay}}
   >
     <:breadcrumbs>
-      <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-      {{#each @breadcrumbs as |crumb|}}
+      {{#if @breadcrumbs}}
         <DBreadcrumbsItem
-          @endsTrail={{@endsTrail}}
-          @label={{crumb.label}}
-          @path={{crumb.path}}
+          @label={{i18n "admin_title"}}
+          @leadsTrail={{true}}
+          @path="/admin"
         />
-      {{/each}}
+        {{#each @breadcrumbs as |crumb|}}
+          <DBreadcrumbsItem
+            @label={{crumb.label}}
+            @leadsTrail={{true}}
+            @path={{crumb.path}}
+          />
+        {{/each}}
+      {{/if}}
     </:breadcrumbs>
     <:title>
       <span class="admin-feature-item__name">{{@item.name}}</span>
