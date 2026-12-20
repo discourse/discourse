@@ -43,6 +43,8 @@ module TestImpact
     PLUGIN = %r{\Aplugins/([^/]+)/}
     BROWSER_SOURCE = %r{\A(?:frontend/discourse/app/|plugins/[^/]+/(?:admin/)?assets/javascripts/)}
     STYLE = /\.(?:css|scss|sass)\z/
+    PLUGIN_IMPLEMENTATION =
+      %r{\Aplugins/[^/]+/(?:(?:app|lib)/.*\.rb|config/locales/client\..+\.yml)\z}
     JS_SOURCE = /\.g?[jt]s\z/
 
     # `commit` is the commit the recordings ran on, whose line numbers the map
@@ -290,12 +292,13 @@ module TestImpact
           next if NOT_RUN.match?(name)
           next unless (plugin = name[PLUGIN, 1])
           browser = STYLE.match?(name) || JS_SOURCE.match?(name)
-          next unless expanded.add?([plugin, browser])
-          if browser && @browser_references
+          scoped = @browser_references && PLUGIN_IMPLEMENTATION.match?(name)
+          if (browser || scoped) && @browser_references && expanded.add?([plugin, :browser])
             add_browser_consumers(plugin, ids, specs)
-          else
-            add_plugin_consumers(plugin, ids, browser:)
           end
+          next if browser && @browser_references
+          next unless expanded.add?([plugin, browser, scoped])
+          add_plugin_consumers(plugin, ids, browser:, scoped:)
         end
 
         if DEPENDENCIES.match?(path)
@@ -514,7 +517,7 @@ module TestImpact
         end
     end
 
-    def add_plugin_consumers(plugin, ids, browser:)
+    def add_plugin_consumers(plugin, ids, browser:, scoped:)
       seen = Set[plugin]
       pending = [plugin]
       while (name = pending.pop)
@@ -530,13 +533,18 @@ module TestImpact
               next
             end
 
-            # Keep the consumer's own suite and browser coverage. Another
-            # backend spec running unrelated code in the same plugin need
-            # not depend on this integration.
+            # Ruby integrations can reach system specs. QUnit runs against
+            # browser modules, so follow its own imports and references.
             if first_visit
               @owned_tests ||= @specs.each_index.group_by { |id| @specs[id][PLUGIN, 1] }
-              ids.merge(@owned_tests.fetch(consumer, []))
-              ids.merge(plugin_tests(consumer, browser: true))
+              owned = @owned_tests.fetch(consumer, [])
+              browser_callers = plugin_tests(consumer, browser: true)
+              if scoped
+                owned = owned.reject { |id| QUNIT_TEST.match?(@specs[id]) }
+                browser_callers = browser_callers.reject { |id| QUNIT_TEST.match?(@specs[id]) }
+              end
+              ids.merge(owned)
+              ids.merge(browser_callers)
             end
             references.each do |path, line|
               ids.merge(@indexes["reads"][path] || [])
@@ -729,6 +737,9 @@ module TestImpact
   # One job of .github/workflows/tests.yml, named BUILD_TYPE/TARGET, and what
   # it runs of a selection.
   class Job
+    # Only browser jobs with a complete inventory before external checkouts.
+    PRECHECK = %w[frontend/core system/core system/chat system/core-plugins].freeze
+
     # bin/qunit filters by path in the test page's URL, which allows 8KB.
     QUNIT_FILTER_LIMIT = 7 * 1024
 
@@ -773,7 +784,7 @@ module TestImpact
       return "none", "nothing selected for #{@name}", [] if files.empty?
       count = files.size
       if @name == "frontend/plugins"
-        # The workflow launches bin/qunit separately for each plugin.
+        # Each plugin test page has its own URL budget.
         files =
           files
             .group_by { |file| file.split("/")[1] }

@@ -503,20 +503,28 @@ RSpec.describe TestImpact::Map do
       )
     end
 
-    it "adds backend consumers without pulling the provider back in through a cycle" do
+    it "keeps broad QUnit coverage for plugin registration changes even after a scoped edit" do
+      patch =
+        diff("plugins/one/lib/item.rb", "@@ -2 +2 @@") +
+          diff("plugins/one/plugin.rb", "@@ -1 +1 @@")
+      expect(map.select(TestImpact::Diff.parse(patch)).specs).to include(
+        "plugins/four/test/item-test.gjs",
+        "plugins/other/test/item-test.gjs",
+      )
+    end
+
+    it "keeps backend and system consumers but scopes QUnit to browser integrations" do
       expect(changed("plugins/one/lib/item.rb").specs).to contain_exactly(
         "spec/system/page_spec.rb",
         "plugins/two/spec/item_spec.rb",
         "plugins/two/test/item-test.gjs",
         "plugins/three/spec/item_spec.rb",
         "plugins/three/test/item-test.gjs",
-        "plugins/other/test/item-test.gjs",
         "plugins/other/spec/item_spec.rb",
         "plugins/four/spec/item_spec.rb",
         "plugins/four/test/integration-test.js",
         "spec/system/integration_spec.rb",
         "spec/system/unrelated_spec.rb",
-        "plugins/four/test/item-test.gjs",
       )
     end
   end
