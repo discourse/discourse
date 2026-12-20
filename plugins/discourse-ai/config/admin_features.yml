@@ -270,7 +270,6 @@ tabs:
     route: adminPlugins.show.discourse-ai-spam
     route_models:
     - discourse-ai
-    toggle_setting: ai_spam_detection_enabled
     plugin: discourse-ai
 - section: site
   item: localization
