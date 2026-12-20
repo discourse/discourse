@@ -35,7 +35,15 @@ env:
 jobs:
   test-image:
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    env:
+      TEST_IMPACT_SHADOW: &test_impact_shadow ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
+      TEST_IMPACT_SELECT: &test_impact_select ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'test-impact-full') && !contains(github.event.pull_request.labels.*.name, 'test-impact-record') && '1' || '' }}
     outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      map_run: ${{ steps.find.outputs.run_id }}
       digest: ${{ steps.resolve.outputs.digest }}
     steps:
       - name: Resolve the test image once for the entire matrix
@@ -47,6 +55,73 @@ jobs:
           digest=$(awk '$1 == "Digest:" {print $2; exit}' <<< "$manifest")
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Find the newest test impact map
+        id: find
+        if: (env.TEST_IMPACT_SELECT == '1' || env.TEST_IMPACT_SHADOW == '1')
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
+        run: &find-impact-map |
+          run_id=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts?name=test-impact-map&per_page=100" |
+            ruby -rjson -e '
+              map = JSON.parse($stdin.read)["artifacts"].find do |artifact|
+                run = artifact["workflow_run"]
+                !artifact["expired"] && run["head_repository_id"] == run["repository_id"] &&
+                  run["head_branch"] == ENV.fetch("BASE_REF")
+              end
+              puts map&.dig("workflow_run", "id")
+            ')
+          echo "TEST_IMPACT_MAP_RUN=$run_id" >> $GITHUB_ENV
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        if: env.TEST_IMPACT_SELECT == '1' && env.TEST_IMPACT_SHADOW != '1' && env.TEST_IMPACT_MAP_RUN != ''
+        id: checkout
+        continue-on-error: true
+        with:
+          fetch-depth: 2
+
+      - uses: actions/download-artifact@v8
+        if: steps.checkout.outcome == 'success'
+        id: baseline
+        continue-on-error: true
+        with:
+          name: test-impact-map
+          path: tmp
+          run-id: ${{ env.TEST_IMPACT_MAP_RUN }}
+          github-token: ${{ github.token }}
+
+      - name: Identify empty browser jobs before starting runners
+        id: precheck
+        if: steps.baseline.outcome == 'success'
+        continue-on-error: true
+        env:
+          TEST_IMPACT_BRANCH: ${{ github.base_ref }}
+          TEST_IMPACT_IMAGE: ${{ steps.resolve.outputs.digest }}
+        run: |
+          empty=$(script/test_impact/ci_select --map tmp/test-impact-map.json.gz --base HEAD^1 --empty-jobs)
+          echo "empty=$empty" >> "$GITHUB_OUTPUT"
+
+      - name: Build the test matrix
+        id: matrix
+        env:
+          EMPTY: ${{ steps.precheck.outputs.empty }}
+        run: |
+          ruby -rjson -e '
+            jobs = %w[
+              backend/core frontend/core system/core backend/plugins frontend/plugins
+              system/core-plugins system/chat system/official-plugins frontend/themes system/themes
+            ]
+            jobs -= ENV.fetch("EMPTY").split
+            matrix = jobs.map do |name|
+              type, target = name.split("/")
+              { build_type: type, target: target }
+            end
+            puts "matrix=#{JSON.generate(matrix)}"
+          ' >> "$GITHUB_OUTPUT"
 
   build:
     needs: test-image
@@ -109,38 +184,19 @@ jobs:
       DEPRECATION_REPORT_GROUP: ${{ matrix.build_type }}-${{ matrix.target }}
       TEST_IMPACT_BRANCH: ${{ github.base_ref }}
       TEST_IMPACT_IMAGE: ${{ needs.test-image.outputs.digest }}
+      TEST_IMPACT_MAP_RUN: ${{ needs.test-image.outputs.map_run }}
       TEST_IMPACT_RECORD: ${{ (inputs.test_impact_record || contains(github.event.pull_request.labels.*.name, 'test-impact-record') || github.event_name == 'push' && github.ref == 'refs/heads/main') && '1' || '' }}
-      TEST_IMPACT_SHADOW: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
+      TEST_IMPACT_SHADOW: *test_impact_shadow
       TEST_IMPACT_CSS_SELECT: ${{ contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
       TEST_IMPACT_CSS: ${{ contains(github.event.pull_request.labels.*.name, 'test-impact-record') && contains(github.event.pull_request.labels.*.name, 'test-impact-shadow') && '1' || '' }}
       # test-impact-full runs a pull request's whole suite.
-      TEST_IMPACT_SELECT: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'test-impact-full') && !contains(github.event.pull_request.labels.*.name, 'test-impact-record') && '1' || '' }}
+      TEST_IMPACT_SELECT: *test_impact_select
 
     strategy:
       fail-fast: false
 
       matrix:
-        include:
-          - target: core
-            build_type: backend
-          - target: core
-            build_type: frontend
-          - target: core
-            build_type: system
-          - target: plugins
-            build_type: backend
-          - target: plugins
-            build_type: frontend
-          - target: core-plugins
-            build_type: system
-          - target: chat
-            build_type: system
-          - target: official-plugins
-            build_type: system
-          - target: themes
-            build_type: frontend
-          - target: themes
-            build_type: system
+        include: ${{ fromJSON(needs.test-image.outputs.matrix) }}
 
     steps:
       - name: Set working directory owner
@@ -178,25 +234,6 @@ jobs:
         run: |
           git config --global user.email "ci@ci.invalid"
           git config --global user.name "Discourse CI"
-
-      - name: Find the newest test impact map
-        if: (env.TEST_IMPACT_SELECT == '1' || env.TEST_IMPACT_SHADOW == '1')
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BASE_REF: ${{ github.base_ref }}
-        run: &find-impact-map |
-          run_id=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts?name=test-impact-map&per_page=100" |
-            ruby -rjson -e '
-              map = JSON.parse($stdin.read)["artifacts"].find do |artifact|
-                run = artifact["workflow_run"]
-                !artifact["expired"] && run["head_repository_id"] == run["repository_id"] &&
-                  run["head_branch"] == ENV.fetch("BASE_REF")
-              end
-              puts map&.dig("workflow_run", "id")
-            ')
-          echo "TEST_IMPACT_MAP_RUN=$run_id" >> $GITHUB_ENV
 
       - uses: actions/download-artifact@v8
         if: (env.TEST_IMPACT_SELECT == '1' || env.TEST_IMPACT_SHADOW == '1') && env.TEST_IMPACT_MAP_RUN != ''
@@ -428,7 +465,7 @@ jobs:
         run: QUNIT_WRITE_EXECUTION_FILE=1 ${{ env.TEST_IMPACT_MODE == 'list' && 'bin/qunit --standalone $(cat tmp/test-impact-files.txt)' || 'bin/rake qunit:test' }}
 
       - name: Asset Processor Tests
-        if: matrix.build_type == 'frontend' && matrix.target == 'core'
+        if: matrix.build_type == 'frontend' && matrix.target == 'themes'
         working-directory: frontend/asset-processor
         run: pnpm test
 

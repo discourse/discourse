@@ -41,6 +41,45 @@ RSpec.describe TestImpact::Map do
     described_class.load(out)
   end
 
+  it "omits only empty checkout-local browser jobs with a compatible map" do
+    entries =
+      %w[
+        frontend/discourse/tests/unit/a-test.js
+        spec/system/topic_spec.rb
+        plugins/chat/spec/system/message_spec.rb
+        plugins/poll/spec/system/poll_spec.rb
+        plugins/external/spec/system/page_spec.rb
+        spec/lib/core_spec.rb
+      ].to_h { |name| [name, {}] }
+    entries.each_key do |path|
+      FileUtils.mkdir_p(File.dirname(path))
+      FileUtils.touch(path)
+    end
+    git("add", ".")
+    git("commit", "--no-gpg-sign", "-m", "recorded tests")
+    build("baseline.gz", entries)
+    FileUtils.touch("plugins/chat/spec/system/new_spec.rb")
+    git("add", "plugins/chat/spec/system/new_spec.rb")
+    git("commit", "--no-gpg-sign", "-m", "new browser test")
+    args = [
+      RbConfig.ruby,
+      File.join(File.dirname(script), "ci_select"),
+      "--map",
+      "baseline.gz",
+      "--base",
+      "HEAD^1",
+      "--empty-jobs",
+    ]
+
+    output, error, status = Open3.capture3(environment, *args)
+    expect(status.success?).to eq(true), error
+    expect(output.split).to contain_exactly("frontend/core", "system/core", "system/core-plugins")
+
+    output, error, status = Open3.capture3(environment.merge("TEST_IMPACT_IMAGE" => ""), *args)
+    expect(status.success?).to eq(true), error
+    expect(output.strip).to be_empty
+  end
+
   it "adds only unchanged tracked dependencies to surviving plugin backend specs for one generation" do
     old = {
       files: {
