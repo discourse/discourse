@@ -325,6 +325,7 @@ after_initialize do
     %w[
       jobs/regular/discourse_post_event/bump_topic
       jobs/regular/discourse_post_event/send_reminder
+      jobs/regular/discourse_post_event/notify_recurring_topic_mode_changed
       jobs/regular/discourse_post_event/warm_event_onebox
       jobs/regular/discourse_post_event/warm_livestream_onebox
       jobs/regular/discourse_post_event/warm_recording_onebox
@@ -335,6 +336,18 @@ after_initialize do
       load "#{__dir__}/#{file}.rb" # rubocop:disable Discourse/Plugins/UseRequireRelative
     end
   end
+  on(:discourse_post_event_recurring_topic_mode_changed_by_user) do |
+    previous_value,
+    new_value,
+    _user
+  |
+    Jobs.enqueue(
+      :discourse_post_event_notify_recurring_topic_mode_changed,
+      previous_value: previous_value,
+      new_value: new_value,
+    )
+  end
+
   require_relative "lib/discourse_events/events/chat_channel_sync"
   require_relative "lib/discourse_events/events/email_renderer"
   require_relative "lib/discourse_events/events/excerpt"

@@ -58,6 +58,18 @@ en:
 
         [Go to event topic](%{event_url})
 
+    discourse_post_event_recurring_topic_mode_changed:
+      title: "Recurring event topic default changed"
+      subject_template: "Recurring event topic default changed"
+      text_body_template: |
+        The site-wide default for recurring event topics has changed.
+
+        The following events have individual overrides that differ from the new default. Their existing recurring-topic behaviour has been preserved:
+
+        %{events}
+
+        To change an individual override, edit the event's first post.
+
   site_settings:
     map_events_to_color: "Assign a color to each tag or category."
     map_events_title: "Overwrites 'Events' in the 'Upcoming Events' sidebar title per category."

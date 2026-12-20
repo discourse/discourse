@@ -3,7 +3,11 @@
 RSpec.describe DiscourseEvents::SiteSettingExtension do
   fab!(:admin)
 
-  before { SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic" }
+  before do
+    SiteSetting.discourse_events_enabled = true
+    SiteSetting.discourse_post_event_enabled = true
+    SiteSetting.discourse_post_event_recurring_topic_mode = "reuse_topic"
+  end
 
   it "emits an actor-aware event when the recurring topic mode is changed with set_and_log" do
     events =
@@ -36,6 +40,19 @@ RSpec.describe DiscourseEvents::SiteSettingExtension do
         entry[:event_name] == :discourse_post_event_recurring_topic_mode_changed_by_user
       end,
     ).to eq(false)
+  end
+
+  it "enqueues a notification job when the recurring topic default changes" do
+    expect_enqueued_with(
+      job: :discourse_post_event_notify_recurring_topic_mode_changed,
+      args: { previous_value: "reuse_topic", new_value: "create_next_topic" },
+    ) do
+      SiteSetting.set_and_log(
+        :discourse_post_event_recurring_topic_mode,
+        "create_next_topic",
+        admin,
+      )
+    end
   end
 
   it "does not attribute direct setting assignment to a user" do
