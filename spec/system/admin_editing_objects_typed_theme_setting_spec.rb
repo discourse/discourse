@@ -333,6 +333,7 @@ describe "Admin editing objects type" do
       )
     end
 
+    # parity: settings.pbc.objects-schema-editor
     it "allows an admin to edit a site setting of objects type via the settings editor" do
       admin_objects_setting_editor_page.visit_setting("objects_setting")
       admin_objects_setting_editor_page.add_object_in_root.fill_in_field("name", "new section").save

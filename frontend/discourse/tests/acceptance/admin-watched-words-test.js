@@ -557,3 +557,19 @@ acceptance("Admin - Watched Words - Unicode flag validation", function (needs) {
       );
   });
 });
+
+acceptance("Admin - Watched Words - Regular expressions", function (needs) {
+  needs.user();
+  needs.settings({ watched_words_regular_expressions: true });
+
+  // parity: watched-words.pbc.regex-warning-link
+  test("warns that words are regular expressions and links to the setting", async function (assert) {
+    await visit("/admin/customize/watched_words/action/block");
+
+    assert
+      .dom(
+        ".admin-watched-words a[href='/admin/site_settings/category/all_results?filter=watched%20words%20regular%20expressions%20']"
+      )
+      .exists("links to the regular expressions setting");
+  });
+});
