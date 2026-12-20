@@ -20,6 +20,7 @@ export default class FormTemplateForm extends Component {
   @service dialog;
   @service languageNameLookup;
   @service modal;
+  @service toasts;
 
   @tracked formSubmitted = false;
   @tracked templateContent = this.args.model?.template || "";
@@ -92,6 +93,8 @@ export default class FormTemplateForm extends Component {
   ];
   #outputForm = null;
   #leaving = false;
+  #savedName = this.args.model?.name || "";
+  #savedTemplate = this.args.model?.template || "";
 
   #confirmLeave = (transition) => {
     const routeChanging = transition.to?.name !== transition.from?.name;
@@ -145,8 +148,8 @@ export default class FormTemplateForm extends Component {
 
   get #hasUnsavedChanges() {
     return (
-      this.templateName !== (this.args.model?.name || "") ||
-      this.templateContent !== (this.args.model?.template || "") ||
+      this.templateName !== this.#savedName ||
+      this.templateContent !== this.#savedTemplate ||
       Boolean(this.#outputForm?.isDirty)
     );
   }
@@ -241,11 +244,19 @@ export default class FormTemplateForm extends Component {
   #save(postData) {
     this.formSubmitted = true;
     FormTemplate.createOrUpdateTemplate(postData)
-      .then(() => {
+      .then(({ form_template }) => {
         this.formSubmitted = false;
-        this.#leaving = true;
-        this.#outputForm?.reset();
-        this.router.transitionTo("adminCustomizeFormTemplates.index");
+        this.#savedName = postData.name;
+        this.#savedTemplate = postData.template;
+        this.#outputForm?.commit();
+        this.toasts.success({ data: { message: i18n("saved") } });
+
+        if (!this.isEditing) {
+          this.router.transitionTo(
+            "adminCustomizeFormTemplates.edit",
+            form_template.id
+          );
+        }
       })
       .catch((e) => {
         this.formSubmitted = false;
