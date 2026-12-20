@@ -12039,6 +12039,8 @@ en:
         posts_and_topics: "Posts & topics configuration"
         crawlers: "Crawlers configuration"
         crawlers_description: "When Discourse creates topics for your posts, if no RSS/ATOM feed is present it will attempt to parse your content out of your HTML. Sometimes it can be challenging to extract your content, so we provide the ability to specify CSS rules to make extraction easier."
+        imported_topics: "Imported topics"
+        content_extraction: "Content extraction"
 
         embed_by_username: "Username for topic creation"
         embed_post_limit: "Maximum number of posts to embed"

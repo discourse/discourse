@@ -59,6 +59,9 @@ module("Integration | Component | AdminFeatureEmbedding", function (hooks) {
     await waitFor(".admin-embedding form");
 
     assert.form().field("allowed_embed_selectors").hasValue("article");
+    assert
+      .dom(".admin-embedding .admin-config-area-card__title")
+      .hasText("Content extraction", "its fields sit in a card");
     assert.dom(".admin-embedding__header-add-host").doesNotExist();
   });
 

@@ -789,7 +789,6 @@ const ADMIN_IA_FORMS = {
       "embed_any_origin",
       "embed_topics_list",
       "embed_set_canonical_url",
-      "embed_truncate",
       "embed_full_app",
     ])
   ),

@@ -887,10 +887,12 @@ export const ADMIN_IA_SECTIONS = [
           },
           {
             id: "posts-and-topics",
+            hasSettings: true,
             route: "adminEmbedding.postsAndTopics",
           },
           {
             id: "crawlers",
+            hasSettings: true,
             route: "adminEmbedding.crawlers",
           },
           {

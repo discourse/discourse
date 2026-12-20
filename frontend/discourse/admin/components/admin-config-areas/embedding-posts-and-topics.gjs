@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { isEmpty } from "@ember/utils";
+import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import UserChooser from "discourse/select-kit/components/user-chooser";
@@ -46,64 +47,72 @@ export default class EmbeddingPostsAndTopics extends Component {
 
   <template>
     <Form @data={{this.formData}} @onSubmit={{this.save}} as |form|>
-      <form.Field
-        @description={{i18n "admin.embedding.embed_by_username_description"}}
-        @format="large"
-        @name="embed_by_username"
-        @title={{i18n "admin.embedding.embed_by_username"}}
-        @type="custom"
-        @validation="required"
-        as |field|
-      >
-        <field.Control>
-          <UserChooser
-            class="admin-embedding-posts-and-topics-form__embed_by_username"
-            @onChange={{field.set}}
-            @options={{hash maximum=1 excludeCurrentUser=false}}
-            @value={{field.value}}
-          />
-        </field.Control>
-      </form.Field>
-      <form.Field
-        @description={{i18n "admin.embedding.embed_post_limit_description"}}
-        @format="large"
-        @name="embed_post_limit"
-        @title={{i18n "admin.embedding.embed_post_limit"}}
-        @type="input"
-        as |field|
-      >
-        <field.Control />
-      </form.Field>
-      <form.Field
-        @description={{i18n "admin.embedding.embed_title_scrubber_description"}}
-        @format="large"
-        @name="embed_title_scrubber"
-        @title={{i18n "admin.embedding.embed_title_scrubber"}}
-        @type="input"
-        as |field|
-      >
-        <field.Control placeholder="- site.com$" />
-      </form.Field>
-      <form.CheckboxGroup as |checkboxGroup|>
-        <checkboxGroup.Field
-          @description={{i18n "admin.embedding.embed_truncate_description"}}
-          @name="embed_truncate"
-          @title={{i18n "admin.embedding.embed_truncate"}}
-          @type="checkbox"
-          as |field|
-        >
-          <field.Control />
-        </checkboxGroup.Field>
+      <AdminConfigAreaCard @heading="admin.embedding.imported_topics">
+        <:content>
+          <form.Field
+            @description={{i18n
+              "admin.embedding.embed_by_username_description"
+            }}
+            @format="large"
+            @name="embed_by_username"
+            @title={{i18n "admin.embedding.embed_by_username"}}
+            @type="custom"
+            @validation="required"
+            as |field|
+          >
+            <field.Control>
+              <UserChooser
+                class="admin-embedding-posts-and-topics-form__embed_by_username"
+                @onChange={{field.set}}
+                @options={{hash maximum=1 excludeCurrentUser=false}}
+                @value={{field.value}}
+              />
+            </field.Control>
+          </form.Field>
+          <form.Field
+            @description={{i18n "admin.embedding.embed_post_limit_description"}}
+            @format="large"
+            @name="embed_post_limit"
+            @title={{i18n "admin.embedding.embed_post_limit"}}
+            @type="input"
+            as |field|
+          >
+            <field.Control />
+          </form.Field>
+          <form.Field
+            @description={{i18n
+              "admin.embedding.embed_title_scrubber_description"
+            }}
+            @format="large"
+            @name="embed_title_scrubber"
+            @title={{i18n "admin.embedding.embed_title_scrubber"}}
+            @type="input"
+            as |field|
+          >
+            <field.Control placeholder="- site.com$" />
+          </form.Field>
+          <form.CheckboxGroup as |checkboxGroup|>
+            <checkboxGroup.Field
+              @description={{i18n "admin.embedding.embed_truncate_description"}}
+              @name="embed_truncate"
+              @title={{i18n "admin.embedding.embed_truncate"}}
+              @type="checkbox"
+              as |field|
+            >
+              <field.Control />
+            </checkboxGroup.Field>
 
-        <checkboxGroup.Field
-          @name="embed_unlisted"
-          @title={{i18n "admin.embedding.embed_unlisted"}}
-          @type="checkbox"
-          as |field|
-        >
-          <field.Control />
-        </checkboxGroup.Field>
-      </form.CheckboxGroup>
+            <checkboxGroup.Field
+              @name="embed_unlisted"
+              @title={{i18n "admin.embedding.embed_unlisted"}}
+              @type="checkbox"
+              as |field|
+            >
+              <field.Control />
+            </checkboxGroup.Field>
+          </form.CheckboxGroup>
+        </:content>
+      </AdminConfigAreaCard>
       <form.Submit @label="admin.embedding.save" />
     </Form>
   </template>

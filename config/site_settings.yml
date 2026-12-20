@@ -2341,7 +2341,8 @@ posting:
   embed_unlisted:
     default: false
     area: "embedding"
-    admin_tab: embed-on-your-site/settings
+    admin_tab: embed-on-your-site/posts-and-topics
+    admin_level: form
   import_embed_unlisted:
     default: true
     area: "embedding"
@@ -2349,8 +2350,8 @@ posting:
   embed_truncate:
     default: true
     area: "embedding"
-    admin_tab: embed-on-your-site/settings
-    admin_level: common
+    admin_tab: embed-on-your-site/posts-and-topics
+    admin_level: form
   embed_support_markdown:
     default: false
     area: "embedding"
@@ -2358,7 +2359,8 @@ posting:
   allowed_embed_selectors:
     default: ""
     area: "embedding"
-    admin_tab: embed-on-your-site/settings
+    admin_tab: embed-on-your-site/crawlers
+    admin_level: form
   allowed_href_schemes:
     client: true
     default: ""
