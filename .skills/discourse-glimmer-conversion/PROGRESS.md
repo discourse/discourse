@@ -236,11 +236,11 @@
   - ui-kit/d-date-picker
 - [#47372](https://github.com/discourse/discourse/pull/47372) ☑️
   - d-navigation
-- [#47373](https://github.com/discourse/discourse/pull/47373) ✅
+- [#47373](https://github.com/discourse/discourse/pull/47373) ☑️
   - composer-title
 - [#47394](https://github.com/discourse/discourse/pull/47394) ☑️ (follow-up)
   - search-advanced-options outlets
-- [#47699](https://github.com/discourse/discourse/pull/47699)
+- [#47699](https://github.com/discourse/discourse/pull/47699) ☑️
   - ui-kit/d-date-input
 
 ## Plugins, themes and tools outside core
@@ -285,11 +285,11 @@
   - flaky spec found on #1462
 - [discourse/discourse-global-communities#1464](https://github.com/discourse/discourse-global-communities/pull/1464) ☑️
   - ui-kit/d-date-input
-- [discourse/discourse-global-communities#1465](https://github.com/discourse/discourse-global-communities/pull/1465)
+- [discourse/discourse-global-communities#1465](https://github.com/discourse/discourse-global-communities/pull/1465) ☑️
   - discourse-topic
-- [discourse/worldpay-theme#32](https://github.com/discourse/worldpay-theme/pull/32)
+- [discourse/worldpay-theme#32](https://github.com/discourse/worldpay-theme/pull/32) ☑️
   - discourse-topic
-- [discourse/discourse-ea-theme#104](https://github.com/discourse/discourse-ea-theme/pull/104)
+- [discourse/discourse-ea-theme#104](https://github.com/discourse/discourse-ea-theme/pull/104) ☑️
   - discourse-topic
 
 ## Third-party repos
@@ -306,5 +306,9 @@
   - d-navigation
 - [Arkshine/discourse-chat-sidebar#6](https://github.com/Arkshine/discourse-chat-sidebar/pull/6) ☑️
   - plugins/chat/chat-drawer
-- [paviliondev/discourse-custom-wizard#344](https://github.com/paviliondev/discourse-custom-wizard/pull/344)
+- [paviliondev/discourse-custom-wizard#344](https://github.com/paviliondev/discourse-custom-wizard/pull/344) ☑️
   - d-navigation
+- [netgamers-forum/discourse-restrict-edit-category#6](https://github.com/netgamers-forum/discourse-restrict-edit-category/pull/6) ☑️
+  - composer-title
+- [paviliondev/discourse-custom-wizard#347](https://github.com/paviliondev/discourse-custom-wizard/pull/347) ☑️
+  - ui-kit/d-date-input

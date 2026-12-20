@@ -21,12 +21,18 @@ SEARCH_GLOBS = ("*.gjs", "*.gts", "*.js", "*.ts", "*.hbs", "*.es6")  # themes st
 SEARCH_SKIP = ("node_modules", "dist", ".git", "tmp", "public")
 
 
+TOP = subprocess.run(["git", "-C", os.path.dirname(os.path.abspath(__file__)), "rev-parse", "--show-toplevel"],
+                     capture_output=True, text=True, check=True).stdout.strip()
+
+
 def run(args, ok=(0,), stdin=None, text=True):
     """stdout of a command. An exit code outside `ok` is a broken command, not an empty result."""
     if args[0] == "git":
         # an inherited color.ui=always would wrap paths in escape codes
         args = ["git", "-c", "color.ui=never", *args[1:]]
-    r = subprocess.run(args, capture_output=True, input=stdin, text=text, env=PLAIN_ENV)
+    # git resolves pathspecs against the working directory and gh finds its repo from it
+    cwd = TOP if args[0] in ("git", "gh") else None
+    r = subprocess.run(args, capture_output=True, input=stdin, text=text, env=PLAIN_ENV, cwd=cwd)
     if r.returncode not in ok:
         err = r.stderr if text else r.stderr.decode("utf-8", "replace")
         raise SystemExit(f"command failed ({r.returncode}): {' '.join(args)}\n{err[:400]}")
