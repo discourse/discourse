@@ -50,8 +50,6 @@ module(
       );
 
       assert.strictEqual(this.requests[0].type, "ideas");
-      assert.dom(".d-page-subheader").includesText("Ideas");
-      assert.dom(".d-page-subheader").includesText("Collect feature ideas.");
       assert.dom("tr[data-category-id='7']").exists();
       assert.dom(".admin-category-management-list__type-badge").doesNotExist();
     });

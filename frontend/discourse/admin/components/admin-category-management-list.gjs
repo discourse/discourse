@@ -171,7 +171,6 @@ export default class AdminCategoryManagementList extends Component {
       class="admin-category-management-list admin-detail"
       {{didUpdate this.typeChanged @categoryType}}
     >
-
       <PluginOutlet
         @name="admin-category-management-type-tab"
         @outletArgs={{lazyHash
