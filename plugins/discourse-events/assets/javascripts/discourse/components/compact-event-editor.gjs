@@ -49,6 +49,9 @@ export default class CompactEventEditor extends Component {
   @tracked reminders;
   @tracked recurrence;
   @tracked recurrenceUntil;
+  @tracked recurringTopicMode;
+  @tracked recurringTopicModeResetOnSuccessor;
+  @tracked recurringTopicModeNotifyOnSiteDefaultChange;
   @tracked showLocalTime;
   @tracked chatEnabled;
   @tracked livestream;
@@ -89,6 +92,11 @@ export default class CompactEventEditor extends Component {
       reminders: this.reminders,
       recurrence: this.recurrence,
       recurrenceUntil: this.recurrenceUntil,
+      recurringTopicMode: this.recurringTopicMode,
+      recurringTopicModeResetOnSuccessor:
+        this.recurringTopicModeResetOnSuccessor,
+      recurringTopicModeNotifyOnSiteDefaultChange:
+        this.recurringTopicModeNotifyOnSiteDefaultChange,
       showLocalTime: this.showLocalTime,
       chatEnabled: this.chatEnabled,
       livestream: this.livestream,
@@ -545,6 +553,11 @@ export default class CompactEventEditor extends Component {
       recording_url: this.recording,
       recurrence: this.recurrence,
       recurrence_until: this.recurrenceUntil,
+      recurring_topic_mode: this.recurringTopicMode,
+      recurring_topic_mode_reset_on_successor:
+        this.recurringTopicModeResetOnSuccessor,
+      recurring_topic_mode_notify_on_site_default_change:
+        this.recurringTopicModeNotifyOnSiteDefaultChange,
       image_upload: this.image ? { url: this.image } : null,
     });
 
@@ -575,6 +588,11 @@ export default class CompactEventEditor extends Component {
           this.reminders = updatedEvent.reminders || [];
           this.recurrence = updatedEvent.recurrence || null;
           this.recurrenceUntil = updatedEvent.recurrenceUntil || null;
+          this.recurringTopicMode = updatedEvent.recurringTopicMode ?? null;
+          this.recurringTopicModeResetOnSuccessor =
+            !!updatedEvent.recurringTopicModeResetOnSuccessor;
+          this.recurringTopicModeNotifyOnSiteDefaultChange =
+            updatedEvent.recurringTopicModeNotifyOnSiteDefaultChange !== false;
           this.url = updatedEvent.url || null;
           this.recording = updatedEvent.recordingUrl || null;
           this.#startedWithUrl ||= !!this.url;
@@ -616,6 +634,11 @@ export default class CompactEventEditor extends Component {
     this.reminders = s.reminders;
     this.recurrence = s.recurrence;
     this.recurrenceUntil = s.recurrenceUntil;
+    this.recurringTopicMode = s.recurringTopicMode;
+    this.recurringTopicModeResetOnSuccessor =
+      s.recurringTopicModeResetOnSuccessor;
+    this.recurringTopicModeNotifyOnSiteDefaultChange =
+      s.recurringTopicModeNotifyOnSiteDefaultChange;
     this.showLocalTime = s.showLocalTime;
     this.chatEnabled = s.chatEnabled;
     this.livestream = s.livestream;
