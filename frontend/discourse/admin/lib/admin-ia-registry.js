@@ -1,5 +1,6 @@
-// Spike: the admin IA registry: core's map and the features plugins declare,
-// both from config/admin_features.yml files the server sends.
+// Spike: the admin IA registry: the features and tabs the server resolves
+// from the config/admin_features.yml files (core's and plugins'), as this
+// user can open them, named in their locale.
 import { tabRouteLoaded } from "discourse/admin/lib/admin-ia-routes";
 import {
   adminIaGroupCards,
@@ -15,9 +16,6 @@ import {
 } from "discourse/lib/admin-ia-moderation";
 import {
   moderatorOverview,
-  placeAfter,
-  pluginFeatures,
-  pluginFeatureTabs,
   settingLevels,
 } from "discourse/lib/admin-ia-plugin-features";
 import {
@@ -43,23 +41,6 @@ function withoutSamePageTabs(item) {
   return page && rest.length && rest.every((tab) => destination(tab) === page)
     ? { ...item, tabs: [first] }
     : item;
-}
-
-function withPluginTabs(item) {
-  const extra = pluginFeatureTabs(item.id);
-  if (!extra.length) {
-    return item;
-  }
-
-  const tabs = placeAfter(
-    [...item.tabs],
-    extra.map(({ after, before, tab }) => ({ after, before, entry: tab }))
-  );
-  return {
-    ...item,
-    tabs,
-    moderator: item.moderator || extra.some(({ tab }) => tab.moderator),
-  };
 }
 
 function withModeratorShortcuts(sections) {
@@ -151,16 +132,8 @@ function withAdvancedTab(item) {
 
 export function adminIaSections() {
   const sections = adminIaCoreSections().map((section) => {
-    const items = placeAfter(
-      section.items.map((item) => withoutSamePageTabs(withPluginTabs(item))),
-      // A plugin's feature can hold another plugin's tab too (Rewind in
-      // Cake day's Anniversaries).
-      pluginFeatures(section.id).map(({ after, before, item }) => ({
-        after,
-        before,
-        entry: withPluginTabs(item),
-      }))
-    )
+    const items = section.items
+      .map((item) => (item.plugin ? item : withoutSamePageTabs(item)))
       .map(withOverviewAccess)
       .map(withoutUnloadedTabs)
       .filter((item) => item.shortcut || item.tabs.length)

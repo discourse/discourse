@@ -55,7 +55,7 @@ acceptance("Admin - New bot", function (needs) {
       );
       server.get(`${prefix}/admin/features/registry.json`, () =>
         helper.response({
-          adminFeatures: { features: [], tabs: [], redirects: [] },
+          adminFeatures: { redirects: [], moderatorOverviews: [] },
           adminTabSettings: {},
         })
       );

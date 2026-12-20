@@ -1,9 +1,8 @@
-// Core's admin navigation: its sections, the feature groups the sidebar's
+// The admin navigation: its sections, the feature groups the sidebar's
 // Features section links to, the features hidden from their section's page,
-// and core's features with their tabs. The server sends it from
-// config/admin_features.yml (`adminIa`, preloaded with an admin page or
-// loaded by loadAdminFeatureData); admin-ia-plugin-features.js adds what
-// plugins declare.
+// and the features with their tabs, plugins' placed among core's. The server
+// resolves it from the config/admin_features.yml files (`adminIa`, preloaded
+// with an admin page or loaded by loadAdminFeatureData).
 import { tracked } from "@glimmer/tracking";
 import PreloadStore from "discourse/lib/preload-store";
 
@@ -32,13 +31,18 @@ export const tabRoutes = (tabs) =>
     ),
   ].sort();
 
-// What the sidebar needs of a feature.
+// What the sidebar needs of a feature: core's are highlighted on the routes
+// of their own tabs, plugins' features keep their tabs and plugin.
 function navItem(item) {
+  if (item.plugin) {
+    return item;
+  }
+  const own = item.tabs.filter((tab) => !tab.plugin);
   const nav = { id: item.id, icon: item.icon };
-  if (!item.tabs?.length) {
+  if (!item.tabs.length) {
     nav.empty = true;
   }
-  const routes = tabRoutes(item.tabs ?? []);
+  const routes = tabRoutes(own);
   if (routes.length) {
     nav.routes = routes;
   }
@@ -46,6 +50,47 @@ function navItem(item) {
     nav.moderator = true;
   }
   return nav;
+}
+
+// A section in the sidebar: highlighted on its features' routes (plugin tabs
+// by their route only), on a plugin tab's route for its models only, and on
+// the other pages of the plugins it places.
+function navSection(section, plugins) {
+  const pluginTabs = section.items.flatMap((item) =>
+    item.tabs.filter((tab) => item.plugin || tab.plugin)
+  );
+  return {
+    id: section.id,
+    icon: section.icon,
+    routes: [
+      ...tabRoutes(
+        section.items
+          .filter((item) => !item.plugin)
+          .flatMap((item) => item.tabs.filter((tab) => !tab.plugin))
+      ),
+      ...pluginTabs.map((tab) => tab.route).filter(Boolean),
+    ],
+    plugins: [
+      ...plugins,
+      ...section.items.map((item) => item.plugin).filter(Boolean),
+      // Tabs plugins add to a feature that isn't theirs.
+      ...section.items
+        .flatMap((item) => item.tabs.map((tab) => [item, tab.plugin]))
+        .filter(([item, plugin]) => plugin && plugin !== item.plugin)
+        .map(([, plugin]) => plugin),
+    ],
+    items: section.items.map(navItem),
+    ...(pluginTabs.some((tab) => tab.route && tab.routeModels)
+      ? {
+          routeTargets: pluginTabs.filter(
+            (tab) => tab.route && tab.routeModels
+          ),
+        }
+      : {}),
+    ...(section.items.some((item) => item.moderator)
+      ? { moderator: true }
+      : {}),
+  };
 }
 
 function build(data) {
@@ -57,19 +102,14 @@ function build(data) {
       .filter((feature) => feature.section === id)
       .map(({ item, tabs }) => ({ ...item, tabs: tabs ?? [] })),
   }));
-  const navSections = sections.map((section) => ({
-    id: section.id,
-    icon: section.icon,
-    routes: tabRoutes(section.items.flatMap((item) => item.tabs)),
-    plugins: data.sections.find((s) => s.id === section.id).plugins ?? [],
-    items: section.items.map(navItem),
-    ...(section.items.some((item) => item.moderator)
-      ? { moderator: true }
-      : {}),
-  }));
   return {
     sections,
-    navSections,
+    navSections: sections.map((section) =>
+      navSection(
+        section,
+        data.sections.find((s) => s.id === section.id).plugins ?? []
+      )
+    ),
     groups: data.groups ?? [],
     hidden: data.hidden ?? [],
     cardToggles: data.cardToggles ?? [],
@@ -84,7 +124,7 @@ function coreMap() {
   return core;
 }
 
-// Core's sections, each with its features and their tabs.
+// The sections, each with its features (core's and plugins') and their tabs.
 export function adminIaCoreSections() {
   return coreMap().sections;
 }

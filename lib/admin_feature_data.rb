@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
-# Spike: what the new admin navigation needs from the server: core's map
-# (config/admin_features.yml, see AdminFeatures), the features and tabs
-# plugins declare in theirs (camelCased, each naming its plugin; redirects as
-# declared, see AdminRedirects), the features whose Overview moderators see,
-# and each tab's settings by level. An admin page's first load carries it
+# Spike: what the new admin navigation needs from the server, resolved:
+# core's map (config/admin_features.yml, see AdminFeatures) with the features
+# and tabs plugins declare in theirs placed in it (each naming its plugin),
+# the redirects of old URLs (core's in `adminIa`, plugins' as declared, see
+# AdminRedirects), the features whose Overview moderators see, and each tab's
+# settings by level. An admin page's first load carries it
 # (AdminNavigationPreload); otherwise staff load it on their first admin page
 # (GET /admin/features/registry.json).
 #
@@ -18,43 +19,105 @@ module AdminFeatureData
 
   def self.full_json
     plugins = Discourse.plugins_sorted_by_name(enabled_only: false)
+    tab_settings = SiteSetting.admin_tab_settings
+    declarations =
+      {
+        features: plugins.flat_map { declared(_1, :features, :item) },
+        tabs: plugins.flat_map { declared(_1, :tabs, :tab) },
+      }.deep_transform_keys { _1.to_s.camelize(:lower) }
+
     {
-      "adminIa" => AdminFeatures.core_json,
-      "adminFeatures" =>
-        {
-          features: plugins.flat_map { declared(_1, :features, :item) },
-          tabs: plugins.flat_map { declared(_1, :tabs, :tab) },
-        }.deep_transform_keys { _1.to_s.camelize(:lower) }
-          .merge(
-            "redirects" => AdminRedirects.plugin_entries(plugins),
-            "moderatorOverviews" => AdminFeatureSummaries.moderator_features,
-          ),
-      "adminTabSettings" => SiteSetting.admin_tab_settings,
+      "adminIa" => placed(AdminFeatures.core_json, declarations, tab_settings),
+      "adminFeatures" => {
+        "redirects" => AdminRedirects.plugin_entries(plugins),
+        "moderatorOverviews" => AdminFeatureSummaries.moderator_features,
+      },
+      "adminTabSettings" => tab_settings,
     }
   end
 
+  # Core's features with plugins' features placed in their sections and
+  # plugins' tabs in their features (`after`/`before` an id, else last). A
+  # plugin tab shows settings when its plugin places some on it (`admin_tab`)
+  # or it lists them; a feature is for moderators when one of its tabs is.
+  def self.placed(core, declarations, tab_settings)
+    plugin_tab = ->(item_id, tab) do
+      levels = tab["settings"] || tab_settings["#{item_id}/#{tab["id"]}"] || {}
+      levels = { "common" => levels } if levels.is_a?(Array)
+      tab.merge("hasSettings" => levels.values.any?(&:present?))
+    end
+    extra_tabs = declarations["tabs"].group_by { _1["item"] }
+    with_plugin_tabs = ->(feature) do
+      item = feature["item"]
+      extra = extra_tabs[item["id"]] || []
+      next feature if extra.empty?
+      tabs =
+        place_after(
+          feature["tabs"] || [],
+          extra.map { [_1["after"], _1["before"], plugin_tab.(item["id"], _1["tab"])] },
+        ) { _1["id"] }
+      moderator = item["moderator"] || extra.any? { _1["tab"]["moderator"] }
+      feature.merge("item" => item.merge(moderator ? { "moderator" => true } : {}), "tabs" => tabs)
+    end
+    plugin_features =
+      declarations["features"].map do |feature|
+        tabs = (feature["tabs"] || []).map { plugin_tab.(feature["item"]["id"], _1) }
+        moderator = feature["item"]["moderator"] || tabs.any? { _1["moderator"] }
+        item = feature["item"].merge(moderator ? { "moderator" => true } : {})
+        feature.merge("item" => item, "tabs" => tabs)
+      end
+
+    features =
+      core["sections"].flat_map do |section|
+        own = core["features"].select { _1["section"] == section["id"] }
+        added =
+          plugin_features
+            .select { _1["section"] == section["id"] }
+            .map { [_1["after"], _1["before"], _1.except("after", "before")] }
+        place_after(own, added) { _1["item"]["id"] }.map(&with_plugin_tabs)
+      end
+    core.merge("features" => features)
+  end
+
+  # Places `[after, before, entry]`s into `list` after the entry with id
+  # `after` (or before the one with id `before`), following chains (b after
+  # a, a after core) whatever order they come in; the rest go at the end.
+  def self.place_after(list, entries, &id)
+    list = list.dup
+    pending = entries
+    while pending.any?
+      ready =
+        pending.select do |after, before, _|
+          anchor = after || before
+          anchor.nil? || list.any? { id.(_1) == anchor }
+        end
+      break if ready.empty?
+      ready.each do |after, before, entry|
+        if before
+          list.insert(list.index { id.(_1) == before }, entry)
+        else
+          index = after && list.index { id.(_1) == after }
+          index ? list.insert(index + 1, entry) : list.push(entry)
+        end
+      end
+      pending -= ready
+    end
+    list + pending.map(&:last)
+  end
+
   def self.for_moderators(data)
-    plugin_data = data["adminFeatures"]
-    overviews = plugin_data["moderatorOverviews"]
+    overviews = data["adminFeatures"]["moderatorOverviews"]
     moderator_tab = ->(item_id, tab) do
       tab["overview"] ? overviews.include?(item_id) : tab["moderator"]
     end
-    plugin_tabs = plugin_data["tabs"].select { _1["tab"]["moderator"] }
-    features = ->(list) do
-      list.filter_map do |feature|
+    features =
+      data["adminIa"]["features"].filter_map do |feature|
         item = feature["item"]
         tabs = (feature["tabs"] || []).select { moderator_tab.(item["id"], _1) }
-        if item["moderator"] || tabs.any? || plugin_tabs.any? { _1["item"] == item["id"] }
-          feature.merge("tabs" => tabs)
-        end
+        feature.merge("tabs" => tabs) if item["moderator"] || tabs.any?
       end
-    end
 
-    data.merge(
-      "adminIa" => data["adminIa"].merge("features" => features.(data["adminIa"]["features"])),
-      "adminFeatures" =>
-        plugin_data.merge("features" => features.(plugin_data["features"]), "tabs" => plugin_tabs),
-    )
+    data.merge("adminIa" => data["adminIa"].merge("features" => features))
   end
 
   def self.declared(plugin, kind, key)

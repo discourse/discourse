@@ -226,7 +226,8 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
   });
 
-  test("features plugins declare in config/admin_features.yml are preloaded", function (assert) {
+  // Placing them (chains, `before`) is the server's: AdminFeatureData.
+  test("features plugins declare take their settings, tabs and toggles", function (assert) {
     const feature = (id, after) => ({
       section: "spaces",
       after,
@@ -236,15 +237,12 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     PreloadStore.store("adminTabSettings", {
       "a/settings": { advanced: ["x"] },
     });
-    PreloadStore.store("adminFeatures", {
-      features: [feature("b", "a"), feature("a", "discussion")],
-      tabs: [
-        {
-          section: "login-and-authentication",
-          item: "social-login",
-          tab: { id: "apple", toggleSetting: "apple_enabled" },
-        },
-      ],
+    addAdminFeature(feature("a", "discussion"));
+    addAdminFeature(feature("b", "a"));
+    addAdminFeatureTab({
+      section: "login-and-authentication",
+      item: "social-login",
+      tab: { id: "apple", toggleSetting: "apple_enabled" },
     });
 
     const ids = findAdminIaSection("spaces").items.map((i) => i.id);
@@ -265,7 +263,6 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.true(allToggleSettings().includes("apple_enabled"), "loaded too");
     assert.true(allToggleSettings().includes("enable_badges"));
 
-    PreloadStore.remove("adminFeatures");
     PreloadStore.remove("adminTabSettings");
   });
 
@@ -480,20 +477,16 @@ module("Unit | Lib | admin IA registry", function (hooks) {
   });
 
   test("plugin tabs marked `moderator` (admin_features.yml) reach Moderation", function (assert) {
-    PreloadStore.store("adminFeatures", {
-      features: [
+    addAdminFeature({
+      section: "analytics",
+      item: { id: "sentiment-analysis", icon: "face-smile-beam" },
+      tabs: [
+        { id: "settings" },
         {
-          section: "analytics",
-          item: { id: "sentiment-analysis", icon: "face-smile-beam" },
-          tabs: [
-            { id: "settings" },
-            {
-              id: "report",
-              route: "adminReport",
-              routeModels: ["sentiment_analysis"],
-              moderator: true,
-            },
-          ],
+          id: "report",
+          route: "adminReport",
+          routeModels: ["sentiment_analysis"],
+          moderator: true,
         },
       ],
     });
@@ -510,7 +503,6 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       ),
       ["report"]
     );
-    PreloadStore.remove("adminFeatures");
   });
 
   test("plugin tabs whose route isn't loaded are left out", function (assert) {

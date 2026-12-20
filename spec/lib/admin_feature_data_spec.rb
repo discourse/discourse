@@ -1,0 +1,74 @@
+# frozen_string_literal: true
+
+RSpec.describe AdminFeatureData do
+  let(:plugin) { Plugin::Instance.new(Plugin::Metadata.parse("# name: sample-plugin")) }
+
+  def features_with(declarations)
+    plugin.stubs(:admin_features).returns(declarations)
+    Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
+    described_class.as_json.dig("adminIa", "features")
+  end
+
+  def ids(features, section)
+    features.select { _1["section"] == section }.map { _1["item"]["id"] }
+  end
+
+  def plugin_feature(id, **placement)
+    { section: "spaces", item: { id: }, tabs: [{ id: "settings" }], **placement }
+  end
+
+  it "places plugins' features after or before an id, following chains, else last" do
+    features =
+      features_with(
+        features: [
+          plugin_feature("b", after: "a"),
+          plugin_feature("a", after: "discussion"),
+          plugin_feature("first", before: "discussion"),
+          plugin_feature("last"),
+          plugin_feature("lost", after: "nowhere"),
+          { section: "nowhere", item: { id: "unlisted" }, tabs: [] },
+        ],
+      )
+
+    spaces = ids(features, "spaces")
+    expect(spaces.first(4)).to eq(%w[first discussion a b])
+    expect(spaces.last(2)).to eq(%w[last lost])
+    expect(features.map { _1["item"]["id"] }).not_to include("unlisted")
+  end
+
+  it "places plugins' tabs in any feature, core's or a plugin's" do
+    features =
+      features_with(
+        features: [plugin_feature("polls")],
+        tabs: [
+          { section: "community", item: "composer", after: "formatting", tab: { id: "spoilers" } },
+          { section: "spaces", item: "polls", tab: { id: "quizzes", moderator: true } },
+          { section: "spaces", item: "missing", tab: { id: "lost" } },
+        ],
+      )
+    by_id = features.index_by { _1["item"]["id"] }
+
+    expect(by_id["composer"]["tabs"].map { _1["id"] }[1]).to eq("spoilers")
+    expect(by_id["polls"]["tabs"].map { _1["id"] }).to eq(%w[settings quizzes])
+    expect(by_id["polls"]["item"]["moderator"]).to eq(true)
+  end
+
+  it "says which plugin tabs show settings" do
+    SiteSetting.stubs(:admin_tab_settings).returns("polls/settings" => { "common" => ["x"] })
+    features =
+      features_with(
+        features: [
+          {
+            section: "spaces",
+            item: {
+              id: "polls",
+            },
+            tabs: [{ id: "settings" }, { id: "own", settings: ["y"] }, { id: "reports" }],
+          },
+        ],
+      )
+
+    tabs = features.find { _1["item"]["id"] == "polls" }["tabs"]
+    expect(tabs.map { _1["hasSettings"] }).to eq([true, true, false])
+  end
+end

@@ -12,38 +12,44 @@ RSpec.describe Admin::FeaturePagesController do
     before do
       plugin.stubs(:admin_features).returns(
         features: [
-          { section: "talk-together", item: { id: "chat", toggle_setting: "chat_enabled" } },
+          {
+            section: "spaces",
+            after: "discussion",
+            item: {
+              id: "chat",
+              toggle_setting: "chat_enabled",
+            },
+            tabs: [{ id: "settings" }],
+          },
         ],
-        tabs: [{ section: "writing", item: "composer", tab: { id: "polls" } }],
+        tabs: [{ section: "community", item: "composer", tab: { id: "polls" } }],
         redirects: [{ from: "/admin/plugins/sample/old", to: "/admin/features/ai/sample" }],
       )
       Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
     end
 
-    it "gives what plugins declare, camelCased (redirects as declared), naming the plugin, and the Overviews moderators see" do
+    it "gives core's map with what plugins declare placed in it, naming the plugin" do
       get "/admin/features/registry.json"
 
+      features = response.parsed_body.dig("adminIa", "features")
+      ids = features.select { _1["section"] == "spaces" }.map { _1["item"]["id"] }
+      expect(ids[ids.index("discussion") + 1]).to eq("chat")
+      expect(features.find { _1["item"]["id"] == "chat" }).to eq(
+        "section" => "spaces",
+        "item" => {
+          "plugin" => "sample-plugin",
+          "id" => "chat",
+          "toggleSetting" => "chat_enabled",
+        },
+        "tabs" => [{ "id" => "settings", "hasSettings" => false }],
+      )
+      composer = features.find { _1["item"]["id"] == "composer" }
+      expect(composer["tabs"].last).to eq(
+        "plugin" => "sample-plugin",
+        "id" => "polls",
+        "hasSettings" => false,
+      )
       expect(response.parsed_body["adminFeatures"]).to eq(
-        "features" => [
-          {
-            "section" => "talk-together",
-            "item" => {
-              "plugin" => "sample-plugin",
-              "id" => "chat",
-              "toggleSetting" => "chat_enabled",
-            },
-          },
-        ],
-        "tabs" => [
-          {
-            "section" => "writing",
-            "item" => "composer",
-            "tab" => {
-              "plugin" => "sample-plugin",
-              "id" => "polls",
-            },
-          },
-        ],
         "redirects" => [
           {
             "from" => "/admin/plugins/sample/old",
@@ -56,7 +62,6 @@ RSpec.describe Admin::FeaturePagesController do
       expect(
         response.parsed_body.dig("adminTabSettings", "about-your-site/community", "common"),
       ).to include("title")
-      expect(response.parsed_body["adminIa"]).to eq(AdminFeatures.core_json.as_json)
     end
 
     it "gives moderators only the features and tabs they can use" do
@@ -68,9 +73,7 @@ RSpec.describe Admin::FeaturePagesController do
       expect(features.keys).not_to include("backups", "themes-and-components")
       expect(features["review"]["tabs"].map { _1["id"] }).to eq(%w[queue])
       expect(features["problem-checks"]["tabs"].map { _1["id"] }).to eq(%w[overview problems])
-      expect(response.parsed_body.dig("adminFeatures", "features").map { _1["item"]["id"] }).to eq(
-        [],
-      )
+      expect(features.keys).not_to include("chat")
     end
 
     it "is for moderators too, not for other users" do

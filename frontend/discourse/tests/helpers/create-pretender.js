@@ -158,7 +158,7 @@ export function applyDefaultHandlers() {
   // Every staff admin page records a visit and loads History + Favorites.
   pretender.get("/admin/features/registry.json", () =>
     response({
-      adminFeatures: { features: [], tabs: [], redirects: [] },
+      adminFeatures: { redirects: [], moderatorOverviews: [] },
       adminTabSettings: {},
     })
   );

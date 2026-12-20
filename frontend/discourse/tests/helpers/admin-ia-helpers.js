@@ -1,25 +1,81 @@
 import { tracked } from "@glimmer/tracking";
-import { resetAdminFeatures } from "discourse/lib/admin-ia-plugin-features";
+import {
+  placeAfter,
+  resetAdminFeatures,
+  settingLevels,
+} from "discourse/lib/admin-ia-plugin-features";
 import PreloadStore from "discourse/lib/preload-store";
 
-// Adds what a plugin's config/admin_features.yml declares to the preloaded
-// staff feature data: a feature (`{ section, after, before, item, tabs }`)…
-export function addAdminFeature(feature) {
-  preloadAdminFeatures({ features: [feature] });
-}
-
-// …or a tab on an existing item (`{ section, item, after, before, tab }`).
-export function addAdminFeatureTab(tab) {
-  preloadAdminFeatures({ tabs: [tab] });
-}
-
-function preloadAdminFeatures({ features = [], tabs = [] }) {
-  const data = PreloadStore.get("adminFeatures") ?? {};
-  PreloadStore.store("adminFeatures", {
+// Places what a plugin's config/admin_features.yml declares in the admin
+// navigation the server sends (`adminIa`), as AdminFeatureData does: a
+// feature (`{ section, after, before, item, tabs }`)…
+export function addAdminFeature({ section, after, before, item, tabs = [] }) {
+  const data = PreloadStore.get("adminIa");
+  const placedTabs = tabs.map((tab) => pluginTab(item.id, tab));
+  const feature = {
+    section,
+    item: {
+      plugin: "test-plugin",
+      ...item,
+      ...(item.moderator || placedTabs.some((tab) => tab.moderator)
+        ? { moderator: true }
+        : {}),
+    },
+    tabs: placedTabs,
+  };
+  const own = data.features
+    .filter((f) => f.section === section)
+    .map((f) => ({ id: f.item.id, feature: f }));
+  const placed = placeAfter(own, [
+    { after, before, entry: { id: item.id, feature } },
+  ]).map((entry) => entry.feature);
+  store({
     ...data,
-    features: [...(data.features ?? []), ...features],
-    tabs: [...(data.tabs ?? []), ...tabs],
+    features: [
+      ...data.features.filter((f) => f.section !== section),
+      ...placed,
+    ],
   });
+}
+
+// …or a tab on an existing feature (`{ section, item, after, before, tab }`).
+export function addAdminFeatureTab({ item: itemId, after, before, tab }) {
+  const data = PreloadStore.get("adminIa");
+  const placedTab = pluginTab(itemId, { plugin: "test-plugin", ...tab });
+  store({
+    ...data,
+    features: data.features.map((feature) =>
+      feature.item.id === itemId
+        ? {
+            ...feature,
+            item: placedTab.moderator
+              ? { ...feature.item, moderator: true }
+              : feature.item,
+            tabs: placeAfter(
+              [...(feature.tabs ?? [])],
+              [{ after, before, entry: placedTab }]
+            ),
+          }
+        : feature
+    ),
+  });
+}
+
+// A plugin tab shows settings when its plugin places some on it or it lists
+// them.
+function pluginTab(itemId, tab) {
+  const levels = settingLevels(
+    tab.settings ??
+      PreloadStore.get("adminTabSettings")?.[`${itemId}/${tab.id}`]
+  );
+  return {
+    ...tab,
+    hasSettings: Object.values(levels).some((names) => names.length),
+  };
+}
+
+function store(data) {
+  PreloadStore.store("adminIa", data);
   resetAdminFeatures();
 }
 
