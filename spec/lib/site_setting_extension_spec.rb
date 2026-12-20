@@ -594,6 +594,38 @@ RSpec.describe SiteSettingExtension do
     end
   end
 
+  describe "a plugin's settings in the new admin navigation" do
+    it "sit on its settings_tab at common unless they say otherwise; hidden ones stay unplaced" do
+      Dir.mktmpdir do |dir|
+        File.write("#{dir}/admin_features.yml", "settings_tab: posting/general\n")
+        File.write("#{dir}/settings.yml", <<~YAML)
+          plugins:
+            plain: 1
+            rare:
+              default: 2
+              admin_level: advanced
+            elsewhere:
+              default: 3
+              admin_tab: email/settings
+            secret:
+              default: 4
+              hidden: true
+        YAML
+        settings.load_settings("#{dir}/settings.yml", plugin: "sample-plugin")
+      end
+
+      expect(settings.admin_tab_settings.except("localization/languages")).to eq(
+        "posting/general" => {
+          "common" => ["plain"],
+          "advanced" => ["rare"],
+        },
+        "email/settings" => {
+          "common" => ["elsewhere"],
+        },
+      )
+    end
+  end
+
   describe "setting with a validator" do
     before do
       settings.setting(:validated_setting, "info@example.com", type: "email")
