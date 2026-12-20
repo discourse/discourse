@@ -485,7 +485,7 @@ export default class AdminUsersList extends Component {
   }
 
   <template>
-    <DPageSubheader @titleLabel={{this.title}}>
+    <DPageSubheader>
       <:actions as |actions|>
         {{#if (and (eq this.query "bots") this.currentUser.admin)}}
           <AdminNewBotButton @actions={{actions}} />

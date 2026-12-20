@@ -7,7 +7,6 @@ import EmbeddingPostsAndTopics from "discourse/admin/components/admin-config-are
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
-import { i18n } from "discourse-i18n";
 
 const PAGES = {
   hosts: EmbeddingHosts,
@@ -42,7 +41,7 @@ export default class AdminFeatureEmbedding extends Component {
 
   <template>
     {{#if (eq @page "hosts")}}
-      <DPageSubheader @titleLabel={{i18n "admin.embedding.nav.hosts"}}>
+      <DPageSubheader>
         <:actions as |actions|>
           <actions.Primary
             class="admin-embedding__header-add-host"

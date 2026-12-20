@@ -13,7 +13,6 @@ import normalizeApiKeyFilters from "discourse/admin/lib/normalize-api-key-filter
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
-import { i18n } from "discourse-i18n";
 
 const CLEARED_FILTERS = {
   created_by_id: null,
@@ -98,7 +97,7 @@ export default class AdminFeatureApiKeys extends Component {
   }
 
   <template>
-    <DPageSubheader @titleLabel={{i18n "admin.config.api_keys.title"}}>
+    <DPageSubheader>
       <:actions as |actions|>
         <actions.Primary
           @label="admin.api_keys.add"

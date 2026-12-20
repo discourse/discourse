@@ -31,6 +31,11 @@ $mobile-breakpoint: 700px;
       justify-content: flex-end;
       max-width: 100%;
 
+      // Actions without a title still sit at the end of the row.
+      &:only-child {
+        margin-left: auto;
+      }
+
       @media (max-width: $mobile-breakpoint) {
         flex-direction: column;
       }

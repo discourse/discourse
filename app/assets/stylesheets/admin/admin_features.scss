@@ -163,9 +163,10 @@
     align-self: flex-start;
   }
 
-  // The feature's header and tabs already name and describe an embedded
-  // page: keep only its actions.
-  &__page-embed .d-page-subheader {
+  // A plugin page a tab opens is also a page of its own and renders its
+  // subheader's title, which the feature's header already shows. Hide the
+  // title, keep the actions and the description (see AdminFeatureShell).
+  &__page-embed.--own-page .d-page-subheader {
     &__title {
       display: none;
     }
@@ -177,11 +178,6 @@
         display: none;
       }
     }
-  }
-
-  // A plugin page a tab opens keeps its own description (see AdminFeatureShell)
-  &__page-embed:not(.--own-page) .d-page-subheader__description {
-    display: none;
   }
 
   &__bar {

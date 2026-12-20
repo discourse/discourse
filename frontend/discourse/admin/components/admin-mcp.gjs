@@ -1052,10 +1052,7 @@ export default class AdminMcp extends Component {
   <template>
     {{#if (eq @section "access")}}
       <section class="admin-mcp__access-section">
-        <DPageSubheader
-          @descriptionLabel={{i18n "admin.config.mcp.access.description"}}
-          @titleLabel={{i18n "admin.config.mcp.access.title"}}
-        >
+        <DPageSubheader>
           <:actions as |actions|>
             <actions.Primary
               @label="admin.config.mcp.access.add"
@@ -1217,10 +1214,6 @@ export default class AdminMcp extends Component {
       </AdminConfigAreaCard>
 
     {{else if (eq @section "primitives")}}
-      <DPageSubheader
-        @descriptionLabel={{i18n "admin.config.mcp.capabilities.description"}}
-        @titleLabel={{i18n "admin.config.mcp.capabilities.title"}}
-      />
       <div
         class="admin-mcp__primitives-section"
         {{dOnResize this.positionPrimitiveActions}}
@@ -1477,11 +1470,7 @@ export default class AdminMcp extends Component {
         </Form>
       </div>
     {{else if (eq @section "clients")}}
-      <DPageSubheader
-        @descriptionLabel={{i18n "admin.config.mcp.clients.description"}}
-        @learnMoreUrl="https://meta.discourse.org/t/connecting-your-apps-to-discourse-mcp-server/411637#p-2033870-connecting-apps-via-oauth-2"
-        @titleLabel={{i18n "admin.config.mcp.clients.title"}}
-      >
+      <DPageSubheader>
         <:actions as |actions|>
           <actions.Primary
             @label="admin.config.mcp.clients.add"
@@ -1812,10 +1801,6 @@ export default class AdminMcp extends Component {
         </:content>
       </AdminConfigAreaCard>
     {{else if (eq @section "authorizations")}}
-      <DPageSubheader
-        @descriptionLabel={{i18n "admin.config.mcp.authorizations.description"}}
-        @titleLabel={{i18n "admin.config.mcp.authorizations.title"}}
-      />
       <Form
         class="admin-mcp__table-filter"
         @data={{this.authorizationFilterFormData}}
@@ -1919,10 +1904,6 @@ export default class AdminMcp extends Component {
       </DLoadMore>
       <DConditionalLoadingSpinner @condition={{this.authorizationLoading}} />
     {{else if (eq @section "activity")}}
-      <DPageSubheader
-        @descriptionLabel={{i18n "admin.config.mcp.activity.description"}}
-        @titleLabel={{i18n "admin.config.mcp.activity.title"}}
-      />
       <Form
         class="admin-mcp__activity-filters"
         @data={{this.activityFilterFormData}}

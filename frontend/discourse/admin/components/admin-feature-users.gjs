@@ -75,7 +75,7 @@ export default class AdminFeatureUsers extends Component {
 
   <template>
     <div class="admin-feature-users">
-      <DPageSubheader @titleLabel={{i18n "admin.config.users.title"}}>
+      <DPageSubheader>
         <:actions as |actions|>
           {{#if this.currentUser.can_invite_to_forum}}
             <actions.Primary

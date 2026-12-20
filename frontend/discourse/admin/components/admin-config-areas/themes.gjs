@@ -8,7 +8,6 @@ import ThemesGrid from "discourse/admin/components/themes-grid";
 import { THEMES } from "discourse/admin/models/theme";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
-import getURL from "discourse/lib/get-url";
 import DiscourseURL from "discourse/lib/url";
 import DButton from "discourse/ui-kit/d-button";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
@@ -91,17 +90,7 @@ export default class AdminConfigAreasThemes extends Component {
   }
 
   <template>
-    <DPageSubheader
-      @descriptionLabel={{i18n
-        "admin.config_areas.themes_and_components.themes.description"
-        themeSiteSettingsUrl=(getURL
-          "/admin/config/customize/theme-site-settings"
-        )
-      }}
-      @titleLabel={{i18n
-        "admin.config_areas.themes_and_components.themes.title"
-      }}
-    >
+    <DPageSubheader>
       <:actions as |actions|>
         <PluginOutlet
           @name="admin-config-area-themes-new-button"

@@ -8,7 +8,6 @@ import discourseDebounce from "discourse/lib/debounce";
 import { INPUT_DELAY } from "discourse/lib/environment";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
-import { i18n } from "discourse-i18n";
 
 // Spike: People › Groups › All groups is the groups list (GroupList),
 // loading in the tab; filter and type live in the tab's query params, and
@@ -68,7 +67,7 @@ export default class AdminFeatureGroups extends Component {
   }
 
   <template>
-    <DPageSubheader @titleLabel={{i18n "admin.groups.title"}}>
+    <DPageSubheader>
       <:actions as |actions|>
         {{#if this.currentUser.can_create_group}}
           <actions.Primary

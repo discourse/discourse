@@ -3,7 +3,6 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
-import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
 // The embedding crawlers form, for the `@embedding` the tab loaded.
@@ -34,11 +33,6 @@ export default class EmbeddingCrawlers extends Component {
   }
 
   <template>
-    <DPageSubheader
-      @descriptionLabel={{i18n "admin.embedding.crawlers_description"}}
-      @titleLabel={{i18n "admin.embedding.crawlers"}}
-    />
-
     <Form @data={{this.formData}} @onSubmit={{this.save}} as |form|>
       <form.Field
         @description={{i18n

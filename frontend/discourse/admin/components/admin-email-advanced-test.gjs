@@ -4,7 +4,6 @@ import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
-import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
 // Parses a pasted email like incoming mail.
@@ -12,12 +11,6 @@ export default class AdminEmailAdvancedTest extends Component {
   @service("email-advanced-test") state;
 
   <template>
-    <DPageSubheader
-      @descriptionLabel={{i18n
-        "admin.config.email.sub_pages.advanced_test.header_description"
-      }}
-    />
-
     <div class="email-advanced-test">
       <label for="email">{{i18n "admin.email.advanced_test.email"}}</label>
       <Textarea class="email-body" name="email" @value={{this.state.email}} />

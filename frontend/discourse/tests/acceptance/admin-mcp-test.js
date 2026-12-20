@@ -805,11 +805,8 @@ acceptance("Admin - MCP", function (needs) {
       "the access route loads directly"
     );
     assert
-      .dom(".admin-mcp__access-section > .d-page-subheader h2")
-      .hasText(
-        i18n("admin.config.mcp.access.title"),
-        "the page has one access heading"
-      );
+      .dom(".admin-mcp__access-section .d-page-subheader__title")
+      .doesNotExist("the feature's header and tab name the page");
     await click('[data-group-id="42"] .admin-mcp__edit-access-rule');
 
     assert.strictEqual(
@@ -929,12 +926,6 @@ acceptance("Admin - MCP", function (needs) {
     await visit("/admin/config/mcp/authorizations");
 
     assert
-      .dom(".admin-mcp h2")
-      .hasText(
-        i18n("admin.config.mcp.authorizations.title"),
-        "the page heading matches the tab"
-      );
-    assert
       .dom(".admin-mcp__authorizations-table th:nth-child(3)")
       .hasText(
         i18n("admin.config.mcp.authorizations.scopes"),
@@ -954,13 +945,6 @@ acceptance("Admin - MCP", function (needs) {
   test("shows client actions in the expected order and refreshes metadata", async function (assert) {
     await visit("/admin/config/mcp/clients");
 
-    assert
-      .dom(".d-page-subheader__learn-more a")
-      .hasAttribute(
-        "href",
-        "https://meta.discourse.org/t/connecting-your-apps-to-discourse-mcp-server/411637#p-2033870-connecting-apps-via-oauth-2",
-        "the OAuth clients documentation is linked"
-      );
     assert
       .dom(".admin-mcp__table th:last-child .sr-only")
       .hasText(
@@ -1313,20 +1297,6 @@ acceptance("Admin - MCP", function (needs) {
   test("groups primitives by scope, provider, and type", async function (assert) {
     await visit("/admin/config/mcp/capabilities");
 
-    assert
-      .dom(".admin-mcp h2")
-      .hasText(
-        i18n("admin.config.mcp.capabilities.title"),
-        "the page heading uses the MCP term"
-      );
-    assert
-      .dom(
-        ".admin-mcp > .d-page-subheader:first-child .d-page-subheader__description"
-      )
-      .hasText(
-        i18n("admin.config.mcp.capabilities.description"),
-        "the page explains how primitives relate to capabilities"
-      );
     assert
       .dom(".admin-mcp__primitive-filters.form-kit")
       .exists("the primitive filters use FormKit");

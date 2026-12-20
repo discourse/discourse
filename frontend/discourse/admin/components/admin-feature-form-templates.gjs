@@ -6,7 +6,6 @@ import FormTemplate from "discourse/admin/models/form-template";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
-import { i18n } from "discourse-i18n";
 
 // Spike: Writing › Composer › Form templates is today's form templates list.
 export default class AdminFeatureFormTemplates extends Component {
@@ -27,10 +26,7 @@ export default class AdminFeatureFormTemplates extends Component {
   }
 
   <template>
-    <DPageSubheader
-      @descriptionLabel={{i18n "admin.form_templates.help"}}
-      @titleLabel={{i18n "admin.form_templates.title"}}
-    >
+    <DPageSubheader>
       <:actions as |actions|>
         <actions.Primary
           @icon="plus"

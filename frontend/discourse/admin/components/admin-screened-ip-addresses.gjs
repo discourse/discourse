@@ -154,11 +154,7 @@ export default class AdminScreenedIpAddresses extends Component {
   }
 
   <template>
-    <DPageSubheader
-      @descriptionLabel={{i18n
-        "admin.config.staff_action_logs.sub_pages.screened_ips.header_description"
-      }}
-    >
+    <DPageSubheader>
       <:actions as |actions|>
         <actions.Default
           class="screened-ip-export"

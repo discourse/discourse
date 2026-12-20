@@ -4,7 +4,6 @@ import AdminFeatureCategories from "discourse/admin/components/admin-feature-cat
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
-import { i18n } from "discourse-i18n";
 
 const SUPPORT = {
   id: "support",
@@ -33,9 +32,6 @@ module("Integration | Component | AdminFeatureCategories", function (hooks) {
     await render(<template><AdminFeatureCategories /></template>);
 
     assert.dom(".admin-feature-categories__type").doesNotExist();
-    assert
-      .dom(".d-page-subheader__title")
-      .hasText(i18n("admin.config.category_management.types.all.title"));
     assert.deepEqual(this.requestedTypes, ["all"]);
   });
 
@@ -55,7 +51,6 @@ module("Integration | Component | AdminFeatureCategories", function (hooks) {
       </template>
     );
 
-    assert.dom(".d-page-subheader__title").hasText("Support");
     assert.deepEqual(this.requestedTypes, ["support"]);
 
     const type = selectKit(".admin-feature-categories__type");

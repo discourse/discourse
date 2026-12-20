@@ -26,6 +26,30 @@ module("Integration | ui-kit | DPageSubheader", function (hooks) {
       .hasText(i18n("admin.title"));
   });
 
+  test("no title row without a title or actions", async function (assert) {
+    await render(
+      <template><DPageSubheader @descriptionLabel="Text" /></template>
+    );
+
+    assert.dom(".d-page-subheader__title-row").doesNotExist();
+    assert.dom(".d-page-subheader__description").hasText("Text");
+  });
+
+  test("actions without a title", async function (assert) {
+    await render(
+      <template>
+        <DPageSubheader>
+          <:actions as |actions|>
+            <actions.Primary @translatedLabel="Add" />
+          </:actions>
+        </DPageSubheader>
+      </template>
+    );
+
+    assert.dom(".d-page-subheader__title").doesNotExist();
+    assert.dom(".d-page-subheader__title-row .btn-primary").hasText("Add");
+  });
+
   test("the title is an h2 by default", async function (assert) {
     await render(<template><DPageSubheader @titleLabel="Title" /></template>);
 

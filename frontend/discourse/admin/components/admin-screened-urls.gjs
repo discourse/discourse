@@ -35,11 +35,7 @@ export default class AdminScreenedUrls extends Component {
   }
 
   <template>
-    <DPageSubheader
-      @descriptionLabel={{i18n
-        "admin.config.staff_action_logs.sub_pages.screened_urls.header_description"
-      }}
-    >
+    <DPageSubheader>
       <:actions as |actions|>
         <actions.Default
           class="screened-url-export"

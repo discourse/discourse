@@ -4,7 +4,6 @@ import { service } from "@ember/service";
 import AdminBadgeGroupings from "discourse/admin/components/admin-badge-groupings";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
-import { i18n } from "discourse-i18n";
 
 // Spike: Recognition › Badges › Badges: the badges by grouping, each one
 // edited in place.
@@ -23,7 +22,7 @@ export default class AdminFeatureBadges extends Component {
 
   <template>
     <DConditionalLoadingSpinner @condition={{not this.adminBadges.badges}}>
-      <DPageSubheader @titleLabel={{i18n "admin.config.badges.title"}}>
+      <DPageSubheader>
         <:actions as |actions|>
           <actions.Default
             class="award-badge"

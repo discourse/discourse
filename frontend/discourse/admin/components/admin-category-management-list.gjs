@@ -15,7 +15,6 @@ import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DLoadMore from "discourse/ui-kit/d-load-more";
-import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import dCategoryBadge from "discourse/ui-kit/helpers/d-category-badge";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -58,10 +57,6 @@ export default class AdminCategoryManagementList extends Component {
 
   get titleLabel() {
     return this.args.categoryType.name;
-  }
-
-  get descriptionLabel() {
-    return this.args.categoryType.description;
   }
 
   get noResultsMessage() {
@@ -176,10 +171,6 @@ export default class AdminCategoryManagementList extends Component {
       class="admin-category-management-list admin-detail"
       {{didUpdate this.typeChanged @categoryType}}
     >
-      <DPageSubheader
-        @descriptionLabel={{this.descriptionLabel}}
-        @titleLabel={{this.titleLabel}}
-      />
 
       <PluginOutlet
         @name="admin-category-management-type-tab"

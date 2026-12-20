@@ -47,11 +47,7 @@ export default class AdminScreenedEmails extends Component {
   }
 
   <template>
-    <DPageSubheader
-      @descriptionLabel={{i18n
-        "admin.config.staff_action_logs.sub_pages.screened_emails.header_description"
-      }}
-    >
+    <DPageSubheader>
       <:actions as |actions|>
         {{#if this.currentUser.can_see_emails}}
           {{#if this.currentUser.can_see_ip}}

@@ -12,11 +12,7 @@ const FILTER_MINIMUM = 8;
 // Today's color palettes list. `@palettes` is its state (ColorPalettesList);
 // the new-button outlet still passes it as `controller`, as today.
 const ColorPalettes = <template>
-  <DPageSubheader
-    @descriptionLabel={{i18n "admin.config.color_palettes.header_description"}}
-    @learnMoreUrl="https://meta.discourse.org/t/allow-users-to-select-new-color-palettes/60857"
-    @titleLabel={{i18n "admin.config.color_palettes.title"}}
-  >
+  <DPageSubheader>
     <:actions as |actions|>
       <PluginOutlet
         @name="admin-customize-colors-new-button"

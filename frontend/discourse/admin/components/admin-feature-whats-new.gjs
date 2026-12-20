@@ -8,7 +8,6 @@ import AdminVersionStatus from "discourse/admin/components/admin-version-status"
 import DashboardNewFeatures from "discourse/admin/components/dashboard-new-features";
 import { ajax } from "discourse/lib/ajax";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
-import { i18n } from "discourse-i18n";
 
 // Spike: Your site › Updates › What's new is the installed version and
 // whether it's up to date (Updates owns them) above today's What's new
@@ -49,7 +48,7 @@ export default class AdminFeatureWhatsNew extends Component {
   }
 
   <template>
-    <DPageSubheader @titleLabel={{i18n "admin.config.whats_new.title"}}>
+    <DPageSubheader>
       <:actions as |actions|>
         <actions.Primary
           @action={{this.checkForUpdates}}

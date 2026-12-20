@@ -5,7 +5,6 @@ import { isEmpty } from "@ember/utils";
 import Form from "discourse/components/form";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import UserChooser from "discourse/select-kit/components/user-chooser";
-import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
 // The embedding posts and topics form, for the `@embedding` the tab loaded.
@@ -46,8 +45,6 @@ export default class EmbeddingPostsAndTopics extends Component {
   }
 
   <template>
-    <DPageSubheader @titleLabel={{i18n "admin.embedding.posts_and_topics"}} />
-
     <Form @data={{this.formData}} @onSubmit={{this.save}} as |form|>
       <form.Field
         @description={{i18n "admin.embedding.embed_by_username_description"}}

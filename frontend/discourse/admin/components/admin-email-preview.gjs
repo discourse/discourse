@@ -4,18 +4,12 @@ import ComboBox from "discourse/select-kit/components/combo-box";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
-import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import DTextField from "discourse/ui-kit/d-text-field";
 import { i18n } from "discourse-i18n";
 
 // Today's email preview form and preview. `@state` is an EmailPreviewState.
 const AdminEmailPreview = <template>
   <PluginOutlet @name="admin-email-preview-digest">
-    <DPageSubheader
-      @descriptionLabel={{i18n
-        "admin.config.email.sub_pages.preview_summary.header_description"
-      }}
-    />
 
     <div class="admin-controls email-preview">
       <div class="controls">

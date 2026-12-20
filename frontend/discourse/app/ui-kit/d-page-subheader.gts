@@ -64,55 +64,57 @@ export default class DPageSubheader extends Component<DPageSubheaderSignature> {
 
   <template>
     <div class="d-page-subheader">
-      <div class="d-page-subheader__title-row">
-        {{#if @titleLabel}}
-          <this.titleTag class="d-page-subheader__title">
-            {{#if @titleUrl}}
-              <a class="d-page-subheader__title-link" href={{@titleUrl}}>
+      {{#if (or @titleLabel (has-block "actions"))}}
+        <div class="d-page-subheader__title-row">
+          {{#if @titleLabel}}
+            <this.titleTag class="d-page-subheader__title">
+              {{#if @titleUrl}}
+                <a class="d-page-subheader__title-link" href={{@titleUrl}}>
+                  {{@titleLabel}}
+                </a>
+              {{else}}
                 {{@titleLabel}}
-              </a>
-            {{else}}
-              {{@titleLabel}}
-            {{/if}}
-          </this.titleTag>
-        {{/if}}
-        {{#if (has-block "actions")}}
-          <div class="d-page-subheader__actions">
-            {{#if this.site.mobileView}}
-              <DMenu
-                class="btn-small btn-default"
-                @icon="ellipsis-vertical"
-                @identifier="d-page-subheader-mobile-actions"
-                @title={{i18n "more_options"}}
-              >
-                <:content>
-                  <DDropdownMenu class="d-page-subheader__mobile-actions">
-                    {{yield
-                      (hash
-                        Primary=DefaultActionListItem
-                        Default=DefaultActionListItem
-                        Danger=DangerActionListItem
-                        Wrapped=WrappedActionListItem
-                      )
-                      to="actions"
-                    }}
-                  </DDropdownMenu>
-                </:content>
-              </DMenu>
-            {{else}}
-              {{yield
-                (hash
-                  Primary=PrimaryButton
-                  Default=DefaultButton
-                  Danger=DangerButton
-                  Wrapped=WrappedButton
-                )
-                to="actions"
-              }}
-            {{/if}}
-          </div>
-        {{/if}}
-      </div>
+              {{/if}}
+            </this.titleTag>
+          {{/if}}
+          {{#if (has-block "actions")}}
+            <div class="d-page-subheader__actions">
+              {{#if this.site.mobileView}}
+                <DMenu
+                  class="btn-small btn-default"
+                  @icon="ellipsis-vertical"
+                  @identifier="d-page-subheader-mobile-actions"
+                  @title={{i18n "more_options"}}
+                >
+                  <:content>
+                    <DDropdownMenu class="d-page-subheader__mobile-actions">
+                      {{yield
+                        (hash
+                          Primary=DefaultActionListItem
+                          Default=DefaultActionListItem
+                          Danger=DangerActionListItem
+                          Wrapped=WrappedActionListItem
+                        )
+                        to="actions"
+                      }}
+                    </DDropdownMenu>
+                  </:content>
+                </DMenu>
+              {{else}}
+                {{yield
+                  (hash
+                    Primary=PrimaryButton
+                    Default=DefaultButton
+                    Danger=DangerButton
+                    Wrapped=WrappedButton
+                  )
+                  to="actions"
+                }}
+              {{/if}}
+            </div>
+          {{/if}}
+        </div>
+      {{/if}}
 
       {{#if @descriptionLabel}}
         <p class="d-page-subheader__description">
