@@ -65,4 +65,22 @@ module("Integration | Component | AdminFeaturePermalinks", function (hooks) {
 
     assert.dom(".admin-permalink-item").exists({ count: 1 });
   });
+
+  test("deleting the last permalink leaves the empty state's add action only", async function (assert) {
+    permalinks = [permalink(1, "old-forum")];
+    pretender.delete("/admin/permalinks/1", () => response({}));
+
+    await render(
+      <template>
+        <AdminFeaturePermalinks />
+        <DialogHolder />
+      </template>
+    );
+    await click(".old-forum .permalink-menu-trigger");
+    await click(".admin-permalink-item__delete");
+    await click(".dialog-footer .btn-danger");
+
+    assert.dom(".admin-permalinks__add-permalink").exists();
+    assert.dom(".admin-permalinks__header-add-permalink").doesNotExist();
+  });
 });

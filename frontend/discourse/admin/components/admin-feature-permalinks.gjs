@@ -11,6 +11,10 @@ import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 export default class AdminFeaturePermalinks extends Component {
   @tracked permalinks = null;
 
+  removed = (permalink) => {
+    this.permalinks = this.permalinks.filter((p) => p !== permalink);
+  };
+
   constructor() {
     super(...arguments);
     this.load();
@@ -36,7 +40,10 @@ export default class AdminFeaturePermalinks extends Component {
       </:actions>
     </DPageSubheader>
     <DConditionalLoadingSpinner @condition={{eq this.permalinks null}}>
-      <AdminPermalinksList @permalinks={{this.permalinks}} />
+      <AdminPermalinksList
+        @onDestroy={{this.removed}}
+        @permalinks={{this.permalinks}}
+      />
     </DConditionalLoadingSpinner>
   </template>
 }
