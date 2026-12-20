@@ -86,4 +86,28 @@ describe "Admin Welcome Banner Config" do
       expect(override.updated_at).to eq_time(timestamp_before)
     end
   end
+
+  describe "in the Appearance › Interface & layout › Welcome banner tab" do
+    before { SiteSetting.admin_new_navigation = true }
+
+    it "saves the banner in place, and today's URL opens the tab" do
+      config_page.visit
+
+      expect(page).to have_current_path(
+        "/admin/features/appearance/interface-and-layout/welcome-banner",
+      )
+      expect(page).to have_css(".admin-feature-tab__page-embed .admin-welcome-banner-form")
+
+      config_page.fill_header_new_members("Hello %{preferred_display_name}!")
+      config_page.submit
+
+      expect(config_page).to have_saved_message
+      expect(
+        TranslationOverride.find_by(
+          locale: "en",
+          translation_key: "js.welcome_banner.header.new_members",
+        ).value,
+      ).to eq("Hello %{preferred_display_name}!")
+    end
+  end
 end

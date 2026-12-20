@@ -138,6 +138,7 @@ module AdminRedirects
     "embed-on-your-site/posts-and-topics" => [],
     "emoji-and-reactions/emoji" => [],
     "groups/all-groups" => %w[asc filter order type username],
+    "interface-and-layout/welcome-banner" => [],
     "localization/site-texts" => %w[
       locale
       onlySelectedLocale

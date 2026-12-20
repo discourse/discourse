@@ -41,6 +41,7 @@ import AdminReports from "discourse/admin/components/admin-reports";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
 import AdminScreenedUrls from "discourse/admin/components/admin-screened-urls";
+import AdminWelcomeBannerForm from "discourse/admin/components/admin-welcome-banner-form";
 import EmailLogsBounced from "discourse/admin/components/email-logs/bounced";
 import EmailLogsReceived from "discourse/admin/components/email-logs/received";
 import EmailLogsRejected from "discourse/admin/components/email-logs/rejected";
@@ -140,6 +141,10 @@ const ADMIN_IA_FORMS = {
   },
   "tracking-and-seo/permalinks": {
     component: AdminFeaturePermalinks,
+    embedsPage: true,
+  },
+  "interface-and-layout/welcome-banner": {
+    component: AdminWelcomeBannerForm,
     embedsPage: true,
   },
   "localization/site-texts": {

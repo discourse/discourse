@@ -157,6 +157,8 @@ RSpec.describe "Old admin URLs" do
             "/admin/features/appearance/themes-and-components/themes?repoName=y&repoUrl=x",
           "/admin/config/customize/theme-site-settings" =>
             "/admin/features/appearance/themes-and-components/theme-site-settings",
+          "/admin/config/welcome-banner" =>
+            "/admin/features/appearance/interface-and-layout/welcome-banner",
           "/admin/customize/robots" => "/admin/features/site/tracking-and-seo/robots-txt",
           "/admin/whats-new?scrollTo=enable_new_editor" =>
             "/admin/features/site/updates/what-s-new?scrollTo=enable_new_editor",
@@ -263,8 +265,8 @@ RSpec.describe "Old admin URLs" do
 
       it "keeps today's page when the target opens it or is not served yet" do
         [
-          # The Interface & layout › Welcome banner tab opens today's page.
-          "/admin/config/welcome-banner",
+          # The Advanced › Backups › Backups tab opens today's page.
+          "/admin/backups",
         ].each do |path|
           expect(AdminRedirects.target_for(path)).to be_present
           get path

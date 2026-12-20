@@ -308,21 +308,18 @@ acceptance("Admin - features, new navigation on", function (needs) {
   });
 
   test("today's page a feature tab opens leads with the feature's trail", async function (assert) {
-    pretender.get("/admin/config/welcome-banner/themes-with-setting.json", () =>
-      response({ themes: [] })
+    pretender.get("/admin/backups/status.json", () =>
+      response({
+        is_operation_running: false,
+        can_rollback: false,
+        allow_restore: false,
+      })
     );
-    pretender.get("/admin/customize/site_texts/:id", (request) =>
-      response({ site_text: { id: request.params.id, value: "" } })
-    );
+    pretender.get("/admin/backups.json", () => response([]));
 
-    await visit("/admin/config/welcome-banner");
+    await visit("/admin/backups");
 
-    assert.deepEqual(breadcrumbLabels(), [
-      "Admin",
-      "Appearance",
-      "Interface & layout",
-      "Welcome banner",
-    ]);
+    assert.deepEqual(breadcrumbLabels(), ["Admin", "Advanced", "Backups"]);
   });
 
   test("today's page with child routes leads with their feature's trail", async function (assert) {

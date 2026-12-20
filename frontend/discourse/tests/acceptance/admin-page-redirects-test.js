@@ -14,9 +14,14 @@ function featureData(needs) {
     server.get("/admin/config/site_settings.json", () =>
       helper.response({ site_settings: [] })
     );
-    server.get("/admin/config/welcome-banner/themes-with-setting.json", () =>
-      helper.response({ themes: [] })
+    server.get("/admin/backups/status.json", () =>
+      helper.response({
+        is_operation_running: false,
+        can_rollback: false,
+        allow_restore: false,
+      })
     );
+    server.get("/admin/backups.json", () => helper.response([]));
     server.get("/admin/customize/site_texts/:id", (request) =>
       helper.response({ site_text: { id: request.params.id, value: "" } })
     );
@@ -87,9 +92,9 @@ acceptance("Admin - old page URLs, new navigation on", function (needs) {
   });
 
   test("an old URL whose feature tab opens today's page stays", async function (assert) {
-    await visit("/admin/config/welcome-banner");
+    await visit("/admin/backups");
 
-    assert.strictEqual(currentURL(), "/admin/config/welcome-banner");
+    assert.strictEqual(currentURL(), "/admin/backups");
   });
 
   test("an old URL the map sends to a tab that reads its query opens it with the query", async function (assert) {
