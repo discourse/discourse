@@ -1024,6 +1024,25 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert.dom(".setting-controls__undo").exists("reset to default offered");
   });
 
+  test("horizontal rows give an enum the wide control, so long option names fit", async function (assert) {
+    const setting = SiteSetting.create({
+      setting: "test_enum",
+      value: "a",
+      default: "a",
+      type: "enum",
+      humanized_name: "Test enum",
+      valid_values: [{ name: "A long option name", value: "a" }],
+    });
+
+    await render(
+      <template>
+        <SiteSettingComponent @formKitRows={{true}} @setting={{setting}} />
+      </template>
+    );
+
+    assert.dom(".form-kit__field").hasClass("--max");
+  });
+
   // parity: settings.form-kit-rows.cancel
   test("horizontal rows restore the saved value on cancel", async function (assert) {
     const setting = SiteSetting.create({

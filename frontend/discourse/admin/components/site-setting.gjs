@@ -217,7 +217,11 @@ export default class SiteSettingComponent extends Component {
 
   // Text and list values get the row's width instead of FormKit's medium input.
   get horizontalFormat() {
-    if (this.typeClass === "string" || this.typeClass.endsWith("list")) {
+    // Enums too: long option names are cut at the default width.
+    if (
+      ["string", "enum"].includes(this.typeClass) ||
+      this.typeClass.endsWith("list")
+    ) {
       return "max";
     }
   }
