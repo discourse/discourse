@@ -58,7 +58,7 @@ export default class extends Component {
 
   <template>
     <DBreadcrumbsItem
-      @label={{this.providerTitle @controller.model.provider}}
+      @label={{this.providerTitle}}
       @path="/admin/plugins/discourse-chat-integration/providers/{{@controller.model.provider.name}}"
     />
 

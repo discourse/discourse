@@ -1,6 +1,7 @@
 import { click, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 const response = (object) => {
   return [200, { "Content-Type": "text/html; charset=utf-8" }, object];
@@ -138,6 +139,14 @@ acceptance("Chat Integration", function (needs) {
     assert
       .dom("[data-name='dummy_provider_enabled']")
       .exists("the provider's switch is a setting on its page");
+  });
+
+  test("a provider's page ends its breadcrumbs with the provider", async function (assert) {
+    await visit("/admin/plugins/discourse-chat-integration/providers/slack");
+
+    assert
+      .dom(".d-breadcrumbs__item:last-child")
+      .hasText(i18n("chat_integration.provider.slack.title"));
   });
 
   test("Slack's setup form leads its settings", async function (assert) {
