@@ -202,6 +202,25 @@ RSpec.describe Admin::WatchedWordsController do
         expect(response.status).to eq(200)
         expect(WatchedWord.last.replacement).to eq("greeting")
       end
+
+      # parity: watched-words.create.invalid
+      it "returns the validation errors when a word is too long" do
+        expect do
+          post "/admin/customize/watched_words.json",
+               params: {
+                 action_key: "flag",
+                 words: ["fine", "a" * 101],
+               }
+        end.not_to change { WatchedWord.count + WatchedWordGroup.count }
+
+        expect(response.status).to eq(422)
+        expect(response.parsed_body["errors"]).to include(
+          "Word is too long (maximum is 100 characters)",
+        )
+        expect(
+          UserHistory.where(action: UserHistory.actions[:create_watched_word_group]),
+        ).to be_empty
+      end
     end
   end
 
