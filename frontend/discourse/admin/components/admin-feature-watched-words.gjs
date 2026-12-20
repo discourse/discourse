@@ -3,10 +3,12 @@ import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import AdminWatchedWordsAction from "discourse/admin/components/admin-watched-words-action";
+import AdminWatchedWordsActions from "discourse/admin/components/admin-watched-words-actions";
 import WatchedWord from "discourse/admin/models/watched-word";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DFilterInput from "discourse/ui-kit/d-filter-input";
+import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 import { i18n } from "discourse-i18n";
 
 // Spike: each Moderation › Watched words tab is one action's words
@@ -61,6 +63,15 @@ export default class AdminFeatureWatchedWords extends Component {
   <template>
     <DConditionalLoadingSpinner @condition={{not this.loaded}}>
       <div class="admin-feature-watched-words">
+        <DPageSubheader>
+          <:actions as |actions|>
+            <AdminWatchedWordsActions
+              @actionKey={{@actionKey}}
+              @actions={{actions}}
+              @state={{this.state}}
+            />
+          </:actions>
+        </DPageSubheader>
         <DFilterInput
           class="no-blur"
           placeholder={{i18n "admin.watched_words.search"}}

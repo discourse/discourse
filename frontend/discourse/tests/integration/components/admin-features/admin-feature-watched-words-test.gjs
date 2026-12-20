@@ -24,6 +24,22 @@ module("Integration | Component | AdminFeatureWatchedWords", function (hooks) {
     assert.dom(".watched-words-list").doesNotExist();
   });
 
+  test("the action's tools are the subheader's actions", async function (assert) {
+    await render(
+      <template><AdminFeatureWatchedWords @actionKey="block" /></template>
+    );
+
+    assert
+      .dom(".d-page-subheader__actions .download-link")
+      .hasAttribute(
+        "href",
+        "/admin/customize/watched_words/action/block/download"
+      );
+    assert.dom(".d-page-subheader__actions .watched-words-uploader").exists();
+    assert.dom(".d-page-subheader__actions .watched-word-test").exists();
+    assert.dom(".d-page-subheader__actions .clear-all").exists();
+  });
+
   test("keeps the search filter in the tab's query params", async function (assert) {
     const params = new TabQueryParams({ filter: "li" });
 

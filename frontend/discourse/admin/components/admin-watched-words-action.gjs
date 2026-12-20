@@ -6,26 +6,14 @@ import { schedule } from "@ember/runloop";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import AdminWatchedWord from "discourse/admin/components/admin-watched-word";
-import WatchedWordTestingModal from "discourse/admin/components/modal/watched-word-testing";
 import WatchedWordForm from "discourse/admin/components/watched-word-form";
-import WatchedWordUploader from "discourse/admin/components/watched-word-uploader";
-import { ajax } from "discourse/lib/ajax";
-import downloadBlob from "discourse/lib/download-blob";
-import { attachmentDownloadStrategy } from "discourse/lib/download-strategy";
-import DButton from "discourse/ui-kit/d-button";
 import dBasePath from "discourse/ui-kit/helpers/d-base-path";
 import { i18n } from "discourse-i18n";
 
-// The words for one watched word action: download, upload, test, clear,
-// add and remove. `@state` is a WatchedWordsState.
+// The words for one watched word action: add and remove them
+// (AdminWatchedWordsActions has the rest). `@state` is a WatchedWordsState.
 export default class AdminWatchedWordsAction extends Component {
-  @service dialog;
-  @service modal;
   @service siteSettings;
-
-  get downloadLink() {
-    return `/admin/customize/watched_words/action/${this.args.actionKey}/download`;
-  }
 
   get showWordsList() {
     return this.args.state.showWords || this.args.state.filter;
@@ -80,12 +68,6 @@ export default class AdminWatchedWordsAction extends Component {
     );
   }
 
-  get downloadAction() {
-    return attachmentDownloadStrategy() === "native"
-      ? undefined
-      : this.download;
-  }
-
   @action
   recordAdded(arg) {
     const currentAction = this.currentAction;
@@ -126,49 +108,6 @@ export default class AdminWatchedWordsAction extends Component {
     this.args.state.updateFilteredContent();
   }
 
-  @action
-  async uploadComplete() {
-    return this.args.state.updateAllWords();
-  }
-
-  @action
-  async download() {
-    try {
-      await downloadBlob(this.downloadLink);
-    } catch {
-      this.dialog.alert(i18n("generic_error"));
-    }
-  }
-
-  @action
-  async test() {
-    await this.args.state.updateAllWords();
-    this.modal.show(WatchedWordTestingModal, {
-      model: { watchedWord: this.currentAction },
-    });
-  }
-
-  @action
-  clearAll() {
-    const actionKey = this.args.actionKey;
-    this.dialog.yesNoConfirm({
-      message: i18n("admin.watched_words.clear_all_confirm", {
-        action: i18n(`admin.watched_words.actions.${actionKey}`),
-      }),
-      didConfirm: async () => {
-        await ajax(`/admin/customize/watched_words/action/${actionKey}.json`, {
-          type: "DELETE",
-        });
-
-        const currentAction = this.currentAction;
-        if (currentAction) {
-          currentAction.words.length = 0;
-          this.args.state.updateFilteredContent();
-        }
-      },
-    });
-  }
-
   <template>
     {{#if this.regexpErrors.length}}
       <div class="alert alert-error">
@@ -183,35 +122,6 @@ export default class AdminWatchedWordsAction extends Component {
         </ul>
       </div>
     {{/if}}
-
-    <div class="watched-word-controls">
-      <DButton
-        class="btn-default download-link"
-        @action={{this.downloadAction}}
-        @href={{this.downloadLink}}
-        @icon="download"
-        @label="admin.watched_words.download"
-      />
-
-      <WatchedWordUploader
-        @actionKey={{@actionKey}}
-        @done={{this.uploadComplete}}
-      />
-
-      <DButton
-        class="btn-default watched-word-test"
-        @action={{this.test}}
-        @icon="far-eye"
-        @label="admin.watched_words.test.button_label"
-      />
-
-      <DButton
-        class="btn-danger clear-all"
-        @action={{this.clearAll}}
-        @icon="trash-can"
-        @label="admin.watched_words.clear_all"
-      />
-    </div>
 
     <p class="about">{{this.actionDescription}}</p>
 

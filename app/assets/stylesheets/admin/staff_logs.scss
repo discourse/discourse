@@ -263,6 +263,18 @@
   label {
     font-weight: normal;
   }
+
+  .d-page-subheader__actions & {
+    margin-left: var(--space-2);
+
+    @include viewport.until(sm) {
+      margin-left: 0;
+    }
+  }
+
+  .dropdown-menu__item & {
+    display: block;
+  }
 }
 
 .watched-words-list {
@@ -287,7 +299,6 @@
 }
 
 .watched-words-detail {
-  .watched-word-controls,
   .about,
   .watched-word-form {
     margin-bottom: 1em;
@@ -296,11 +307,6 @@
   .about {
     font-size: var(--font-up-1);
     max-width: 30em;
-  }
-
-  .watched-word-controls .btn {
-    margin-bottom: 0.25em;
-    margin-right: 0.25em;
   }
 }
 
