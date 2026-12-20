@@ -15,7 +15,9 @@ export default class AdminPluginsShowDiscourseAiFeaturesEdit extends DiscourseRo
       "adminPlugins.show.discourse-ai-features"
     );
     const id = parseInt(params.id, 10);
-    const currentFeature = allFeatures.find((feature) => feature.id === id);
+    const currentFeature = allFeatures.find(
+      (feature) => feature.module_name === params.id || feature.id === id
+    );
 
     if (!currentFeature || dedicatedSettingsRoute(currentFeature.module_name)) {
       return currentFeature;
