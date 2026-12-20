@@ -23,7 +23,9 @@ describe "Admin Ads settings" do
     category = Fabricate(:category)
     visit("/admin/features/monetization/ads/dfp-gam")
 
-    find(".discourse-adplugin__dfp-category-targeting .d-page-subheader .btn-primary").click
+    within(".discourse-adplugin__dfp-category-targeting") do
+      find(".d-page-subheader .btn-primary, .admin-config-area-empty-list__cta-button").click
+    end
     form = PageObjects::Components::FormKit.new(".dfp-category-setting-form .form-kit")
     chooser = PageObjects::Components::SelectKit.new(".dfp-category-setting-form .category-chooser")
     chooser.expand
