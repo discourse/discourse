@@ -2,6 +2,7 @@ import { findAll, render, settled } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import SiteSetting from "discourse/admin/models/site-setting";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import form from "discourse/tests/helpers/form-kit-helper";
 import { i18n } from "discourse-i18n";
 import { getSettingGroupsForFeature } from "discourse/plugins/discourse-ai/discourse/lib/ai-feature-setting-groups";
@@ -379,6 +380,40 @@ module(
 
       assert.dom(".admin-config-area__title").doesNotExist();
       assert.dom(".back-button").doesNotExist();
+    });
+
+    test("a module that's only settings shows them as a simple form", async function (assert) {
+      const names = getSettingGroupsForFeature("summarization").flatMap(
+        (group) => group.settings
+      );
+      pretender.get("/admin/config/site_settings.json", () =>
+        response({
+          site_settings: names.map((setting) => ({
+            setting,
+            humanized_name: setting,
+            type: "string",
+            value: "",
+          })),
+        })
+      );
+      const controller = this.owner.lookup(
+        "controller:admin-plugins/show/discourse-ai-features/edit"
+      );
+      const model = {
+        module_name: "summarization",
+        feature_settings: [],
+        settingGroups: getSettingGroupsForFeature("summarization"),
+      };
+      await render(
+        <template>
+          <FeatureEditor @controller={{controller}} @model={{model}} />
+        </template>
+      );
+
+      assert
+        .dom(".admin-settings-form__card")
+        .exists({ count: model.settingGroups.length });
+      assert.dom(".ai-feature-editor").doesNotExist();
     });
 
     test("an automation module lists its automations", async function (assert) {

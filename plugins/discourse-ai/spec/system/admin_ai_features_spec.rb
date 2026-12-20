@@ -23,13 +23,15 @@ RSpec.describe "Admin AI features configuration" do
     find(".admin-feature-card[data-feature-id='summaries'] .admin-feature-card__link").click
 
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/summarization/edit")
-    expect(page).to have_css(".admin-feature-item[data-feature-id='summaries'] .ai-feature-editor")
+    expect(page).to have_css(
+      ".admin-feature-item[data-feature-id='summaries'] .admin-settings-form",
+    )
     expect(page).to have_css(".sidebar-section-link[data-link-name='admin_ia_section_ai'].active")
 
     visit "/admin/features/site/search/ai-search"
 
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/search/edit")
-    expect(page).to have_css(".admin-feature-item[data-feature-id='search'] .ai-feature-editor")
+    expect(page).to have_css(".admin-feature-item[data-feature-id='search'] .admin-settings-form")
     expect(page).to have_css(".sidebar-section-link[data-link-name='admin_ia_section_site'].active")
     expect(page).to have_css(
       ".admin-feature-item__tab.active[data-tab-id='ai-search'] a[href$='/ai-features/search/edit']",
@@ -38,7 +40,7 @@ RSpec.describe "Admin AI features configuration" do
 
   it "hops straight from one module editor to another" do
     visit "/admin/plugins/discourse-ai/ai-features/summarization/edit"
-    expect(page).to have_css("[data-module-name='summarization'] .ai-feature-editor")
+    expect(page).to have_css("[data-module-name='summarization'] .admin-settings-form")
     crumbs = all(".d-breadcrumbs__item").map(&:text)
 
     %w[embeddings automation_triage summarization].each do |module_name|
@@ -50,7 +52,7 @@ RSpec.describe "Admin AI features configuration" do
       expect(page).to have_css(".admin-ai-features-edit[data-module-name='#{module_name}']")
     end
 
-    expect(page).to have_css("[data-module-name='summarization'] .ai-feature-editor")
+    expect(page).to have_css("[data-module-name='summarization'] .admin-settings-form")
     expect(all(".d-breadcrumbs__item").map(&:text)).to eq(crumbs)
   end
 
@@ -76,8 +78,7 @@ RSpec.describe "Admin AI features configuration" do
     ai_features_page.show_all_modules
     ai_features_page.click_edit_module("summarization")
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/summarization/edit")
-    expect(page).to have_css(".ai-feature-editor")
-    expect(page).to have_css(".form-kit__section")
+    expect(page).to have_css(".admin-settings-form .admin-settings-form__card")
     expect(page).to have_css(".form-kit__field")
   end
 
@@ -244,7 +245,7 @@ RSpec.describe "Admin AI features configuration" do
       "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::BOT_ID}/edit",
     )
 
-    expect(page).to have_css(".ai-feature-editor")
+    expect(page).to have_css(".admin-settings-form")
 
     field = form.field("ai_bot_allowed_groups")
     expect(field.component).to have_css(".list-setting")
@@ -263,7 +264,7 @@ RSpec.describe "Admin AI features configuration" do
       "/admin/plugins/discourse-ai/ai-features/#{DiscourseAi::Configuration::Module::BOT_ID}/edit",
     )
 
-    expect(page).to have_css(".ai-feature-editor")
+    expect(page).to have_css(".admin-settings-form")
 
     field = form.field("ai_bot_enabled_llms")
     expect(field.component).to have_content("Test LLM Alpha")
@@ -356,7 +357,7 @@ RSpec.describe "Admin AI features configuration" do
 
     ai_features_page.click_edit_module("concepts")
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/concepts/edit")
-    expect(page).to have_css(".ai-feature-editor")
+    expect(page).to have_css(".admin-settings-form")
   end
 
   it "lets admins switch sentiment backends before saving and retain their selections" do

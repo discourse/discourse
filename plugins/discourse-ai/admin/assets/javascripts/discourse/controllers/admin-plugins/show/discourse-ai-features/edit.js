@@ -3,6 +3,7 @@ import Controller from "@ember/controller";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { currentFeatureTrail } from "discourse/admin/components/admin-feature-breadcrumbs";
+import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import { isSettingValueTrue } from "discourse/admin/models/site-setting";
 import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
@@ -40,6 +41,20 @@ const CREATE_CHOICE_LINKS = {
     descriptionKey: "discourse_ai.features.embeddings.no_models",
   },
 };
+
+// Modules whose editor is only their settings in groups show them as a simple
+// form, like every other settings tab. Review queue and sentiment relabel
+// their settings and add guidance, and embeddings offers to add a model, so
+// they keep this editor.
+const SIMPLE_FORM_MODULES = [
+  "ai_helper",
+  "bot",
+  "concepts",
+  "discord",
+  "image_caption",
+  "search",
+  "summarization",
+];
 
 export default class AdminPluginsShowDiscourseAiFeaturesEditController extends Controller {
   @service currentUser;
@@ -86,6 +101,28 @@ export default class AdminPluginsShowDiscourseAiFeaturesEditController extends C
 
   get uncertainCount() {
     return this.model?.reviewScanSummary?.counts?.uncertain ?? 0;
+  }
+
+  // The simple form's cards are the editor's groups, without the setting the
+  // feature's header switch already edits.
+  @action
+  simpleFormFor(editor) {
+    if (!SIMPLE_FORM_MODULES.includes(editor?.module_name)) {
+      return;
+    }
+    const trail = currentFeatureTrail({
+      currentUser: this.currentUser,
+      router: this.router,
+    });
+    const toggle = trail && toggleSettingFor(trail.item.id);
+    const groups = (editor.settingGroups ?? []).map((group) => ({
+      id: group.key,
+      heading: group.titleKey,
+      description: group.descriptionKey,
+      settings: group.settings.filter((name) => name !== toggle),
+    }));
+    const names = groups.flatMap((group) => group.settings);
+    return names.length ? { groups, names } : undefined;
   }
 
   @action

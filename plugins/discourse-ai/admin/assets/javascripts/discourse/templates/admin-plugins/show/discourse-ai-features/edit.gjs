@@ -1,6 +1,7 @@
 import { concat } from "@ember/helper";
 import { LinkTo } from "@ember/routing";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import BackButton from "discourse/components/back-button";
 import Form from "discourse/components/form";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
@@ -42,6 +43,13 @@ export default <template>
             @modules={{array editor}}
             @onChange={{@controller.refreshModule}}
           />
+        {{else if (@controller.simpleFormFor editor)}}
+          {{#let (@controller.simpleFormFor editor) as |simpleForm|}}
+            <AdminSettingsForm
+              @groups={{simpleForm.groups}}
+              @names={{simpleForm.names}}
+            />
+          {{/let}}
         {{else if editor.feature_settings.length}}
           <AdminConfigAreaCard>
             <:content>
