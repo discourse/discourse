@@ -12,9 +12,13 @@ import BadgeGrouping, {
 } from "discourse/models/badge-grouping";
 import DBadgeButton from "discourse/ui-kit/d-badge-button";
 import DButton from "discourse/ui-kit/d-button";
+import DCollapseAllToggle from "discourse/ui-kit/d-collapse-all-toggle";
+import DCollapseToggle from "discourse/ui-kit/d-collapse-toggle";
 import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import DReorderableList from "discourse/ui-kit/d-reorderable-list";
 import DReorderableListGroup from "discourse/ui-kit/d-reorderable-list-group";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
+import dDragDwell from "discourse/ui-kit/modifiers/d-drag-dwell";
 import { i18n } from "discourse-i18n";
 
 const GROUPINGS_LIST = "groupings";
@@ -63,6 +67,7 @@ class GroupingRow {
   @tracked id;
   @tracked name;
   @tracked editing = false;
+  @tracked collapsed = false;
 
   constructor({ id, name, system }, badges) {
     this.id = id;
@@ -74,6 +79,10 @@ class GroupingRow {
 
   get label() {
     return badgeGroupingDisplayName(this.name);
+  }
+
+  get bodyId() {
+    return `admin-badge-groupings-${this.key}`;
   }
 }
 
@@ -110,12 +119,19 @@ export default class AdminBadgeGroupings extends Component {
 
   hasDraftIn = (grouping) => this.draft?.grouping === grouping;
 
+  canExpandForDrag = (grouping, { source, element }) =>
+    grouping.collapsed && !source.element.contains(element);
+
   get searchableProps() {
     return ["name", "description"];
   }
 
   get saveDisabled() {
     return !this.dirty || this.saving;
+  }
+
+  get allExpanded() {
+    return this.groupings.every((grouping) => !grouping.collapsed);
   }
 
   get other() {
@@ -143,6 +159,7 @@ export default class AdminBadgeGroupings extends Component {
       const to = this.#rowFor(toList).badges;
       from.splice(0, from.length, ...proposedFromItems);
       to.splice(0, to.length, ...proposedToItems);
+      this.#rowFor(toList).collapsed = false;
     }
     this.dirty = true;
   }
@@ -177,6 +194,22 @@ export default class AdminBadgeGroupings extends Component {
   }
 
   @action
+  toggleCollapsed(grouping) {
+    grouping.collapsed = !grouping.collapsed;
+  }
+
+  @action
+  expand(grouping) {
+    grouping.collapsed = false;
+  }
+
+  @action
+  toggleAll() {
+    const collapse = this.allExpanded;
+    this.groupings.forEach((grouping) => (grouping.collapsed = collapse));
+  }
+
+  @action
   toggleBadge(badge) {
     this.draft = null;
     this.openBadge = this.openBadge === badge ? null : badge;
@@ -184,6 +217,7 @@ export default class AdminBadgeGroupings extends Component {
 
   @action
   addBadge(grouping) {
+    grouping.collapsed = false;
     this.openBadge = null;
     this.draft = {
       grouping,
@@ -319,6 +353,14 @@ export default class AdminBadgeGroupings extends Component {
         @searchableProps={{this.searchableProps}}
         @textFilterQueryParam="filter"
       >
+        <:actions>
+          <DCollapseAllToggle
+            class="admin-badge-groupings__toggle-all"
+            @disabled={{not this.groupings.length}}
+            @expanded={{this.allExpanded}}
+            @onToggle={{this.toggleAll}}
+          />
+        </:actions>
         <:content as |filteredBadges|>
           {{#if (this.isFiltered filteredBadges)}}
             <div class="admin-badge-groupings__results">
@@ -357,8 +399,22 @@ export default class AdminBadgeGroupings extends Component {
                   @tag="div"
                 >
                   <:row as |grouping controls|>
-                    <div class="admin-badge-groupings__header">
+                    <div
+                      class="admin-badge-groupings__header"
+                      {{dDragDwell
+                        types=reorderGroup.token
+                        canDwell=(fn this.canExpandForDrag grouping)
+                        onDwell=(fn this.expand grouping)
+                      }}
+                    >
                       <controls.handle />
+                      <DCollapseToggle
+                        class="admin-badge-groupings__collapse"
+                        @collapsed={{grouping.collapsed}}
+                        @controls={{grouping.bodyId}}
+                        @label={{grouping.label}}
+                        @onToggle={{fn this.toggleCollapsed grouping}}
+                      />
                       {{#if grouping.editing}}
                         <input
                           aria-label={{i18n
@@ -407,46 +463,58 @@ export default class AdminBadgeGroupings extends Component {
                         <controls.remove />
                       {{/if}}
                     </div>
-                    <DReorderableList
-                      class="admin-badge-groupings__badges"
-                      @controls="manual"
-                      @group={{reorderGroup}}
-                      @items={{grouping.badges}}
-                      @itemTag="div"
-                      @key="id"
-                      @label={{this.badgeLabel}}
-                      @listId={{grouping.key}}
-                      @listLabel={{grouping.label}}
-                      @rowClass="admin-badge-groupings__badge"
-                      @tag="div"
+                    {{! Collapsed lists stay rendered as move destinations. }}
+                    <div
+                      aria-hidden={{if grouping.collapsed "true"}}
+                      class={{dConcatClass
+                        "admin-badge-groupings__body"
+                        (if grouping.collapsed "--collapsed")
+                      }}
+                      id={{grouping.bodyId}}
                     >
-                      <:row as |badge badgeControls|>
-                        <BadgeRow
-                          @badge={{badge}}
-                          @onDeleted={{this.badgeDeleted}}
+                      <DReorderableList
+                        class="admin-badge-groupings__badges"
+                        @controls="manual"
+                        @group={{reorderGroup}}
+                        @items={{grouping.badges}}
+                        @itemTag="div"
+                        @key="id"
+                        @label={{this.badgeLabel}}
+                        @listId={{grouping.key}}
+                        @listLabel={{grouping.label}}
+                        @rowClass="admin-badge-groupings__badge"
+                        @tag="div"
+                      >
+                        <:row as |badge badgeControls|>
+                          <BadgeRow
+                            @badge={{badge}}
+                            @onDeleted={{this.badgeDeleted}}
+                            @onSaved={{this.badgeSaved}}
+                            @onToggle={{fn this.toggleBadge badge}}
+                            @open={{this.isOpen badge}}
+                          >
+                            <badgeControls.handle />
+                          </BadgeRow>
+                        </:row>
+                        <:empty>
+                          <p class="admin-badge-groupings__empty">
+                            {{i18n
+                              "admin.new_navigation.badge_groupings.empty"
+                            }}
+                          </p>
+                        </:empty>
+                      </DReorderableList>
+                      {{#if (this.hasDraftIn grouping)}}
+                        <AdminBadgeForm
+                          class="admin-badge-groupings__form admin-badge-groupings__draft"
+                          @badge={{this.draft.badge}}
+                          @onCancel={{this.closeDraft}}
+                          @onDeleted={{this.closeDraft}}
                           @onSaved={{this.badgeSaved}}
-                          @onToggle={{fn this.toggleBadge badge}}
-                          @open={{this.isOpen badge}}
-                        >
-                          <badgeControls.handle />
-                        </BadgeRow>
-                      </:row>
-                      <:empty>
-                        <p class="admin-badge-groupings__empty">
-                          {{i18n "admin.new_navigation.badge_groupings.empty"}}
-                        </p>
-                      </:empty>
-                    </DReorderableList>
-                    {{#if (this.hasDraftIn grouping)}}
-                      <AdminBadgeForm
-                        class="admin-badge-groupings__form admin-badge-groupings__draft"
-                        @badge={{this.draft.badge}}
-                        @onCancel={{this.closeDraft}}
-                        @onDeleted={{this.closeDraft}}
-                        @onSaved={{this.badgeSaved}}
-                        @showHeader={{false}}
-                      />
-                    {{/if}}
+                          @showHeader={{false}}
+                        />
+                      {{/if}}
+                    </div>
                   </:row>
                 </DReorderableList>
               {{/let}}

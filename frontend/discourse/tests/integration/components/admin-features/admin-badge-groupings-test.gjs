@@ -7,6 +7,7 @@ import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import { moveVia } from "discourse/tests/helpers/ui-kit/reorderable-list-helper";
+import { i18n } from "discourse-i18n";
 
 const grouping = (key) =>
   `.admin-badge-groupings__grouping[data-reorderable-key="${key}"]`;
@@ -52,6 +53,63 @@ module("Integration | Component | AdminBadgeGroupings", function (hooks) {
       .dom(`${grouping("grouping-5")} .admin-badge-groupings__empty`)
       .exists();
     assert.dom(".admin-badge-groupings__save").isDisabled();
+  });
+
+  test("a grouping's header shows and hides its badges", async function (assert) {
+    await this.renderEditor();
+    const toggle = `${grouping("grouping-1")} .admin-badge-groupings__collapse`;
+    const body = `${grouping("grouping-1")} .admin-badge-groupings__body`;
+
+    assert
+      .dom(toggle)
+      .hasAria("expanded", "true")
+      .hasAria("controls", "admin-badge-groupings-grouping-1")
+      .hasAria("label", "Collapse Getting Started");
+    assert.dom(body).hasAttribute("id", "admin-badge-groupings-grouping-1");
+
+    await click(toggle);
+    assert.dom(toggle).hasAria("expanded", "false");
+    assert.dom(body).hasClass("--collapsed").hasAria("hidden", "true");
+    assert.dom(`${body} .admin-badge-groupings__badge`).isNotVisible();
+    assert
+      .dom(`${grouping("grouping-1")} .admin-badge-groupings__count`)
+      .hasText("1", "the count stays visible");
+
+    await click(toggle);
+    assert.dom(toggle).hasAria("expanded", "true");
+    assert.dom(`${body} .admin-badge-groupings__badge`).isVisible();
+  });
+
+  test("collapse all, then expand all", async function (assert) {
+    await this.renderEditor();
+    const toggleAll = ".admin-badge-groupings__toggle-all";
+
+    await click(toggleAll);
+    assert.dom(".admin-badge-groupings__body.--collapsed").exists({ count: 3 });
+    assert
+      .dom(toggleAll)
+      .hasAttribute("title", i18n("sidebar.expand_all_sections"));
+
+    await click(`${grouping("grouping-6")} .admin-badge-groupings__collapse`);
+    await click(toggleAll);
+    assert.dom(".admin-badge-groupings__body.--collapsed").doesNotExist();
+    assert
+      .dom(toggleAll)
+      .hasAttribute("title", i18n("sidebar.collapse_all_sections"));
+  });
+
+  test("a badge moved into a collapsed grouping expands it", async function (assert) {
+    await this.renderEditor();
+
+    await click(`${grouping("grouping-1")} .admin-badge-groupings__collapse`);
+    await moveVia("11", "list", grouping("grouping-6"));
+
+    assert
+      .dom(`${grouping("grouping-1")} .admin-badge-groupings__collapse`)
+      .hasAria("expanded", "true");
+    assert
+      .dom(`${grouping("grouping-1")} .admin-badge-groupings__badge`)
+      .exists({ count: 2 });
   });
 
   test("system groupings can't be renamed or deleted", async function (assert) {
