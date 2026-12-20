@@ -154,6 +154,7 @@ export default class AdminLogoForm extends Component {
                 @helpText={{i18n "admin.config.logo.form.logo.help_text"}}
                 @name="logo"
                 @onSet={{fn this.handleUpload "logo"}}
+                @showOptional={{false}}
                 @title={{i18n "admin.config.logo.form.logo.title"}}
                 @type="image"
                 as |field|
@@ -163,6 +164,7 @@ export default class AdminLogoForm extends Component {
               <form.Field
                 @format="full"
                 @name="logo_dark_required"
+                @showOptional={{false}}
                 @title={{i18n "admin.config.logo.form.logo_dark.required"}}
                 @type="toggle"
                 as |field|
@@ -177,6 +179,7 @@ export default class AdminLogoForm extends Component {
                     }}
                     @name="logo_dark"
                     @onSet={{fn this.handleUpload "logo_dark"}}
+                    @showOptional={{false}}
                     @title={{i18n "admin.config.logo.form.logo_dark.title"}}
                     @type="image"
                     as |field|
@@ -192,6 +195,7 @@ export default class AdminLogoForm extends Component {
                 @helpText={{i18n "admin.config.logo.form.logo_small.help_text"}}
                 @name="logo_small"
                 @onSet={{fn this.handleUpload "logo_small"}}
+                @showOptional={{false}}
                 @title={{i18n "admin.config.logo.form.logo_small.title"}}
                 @type="image"
                 as |field|
@@ -201,6 +205,7 @@ export default class AdminLogoForm extends Component {
               <form.Field
                 @format="full"
                 @name="logo_small_dark_required"
+                @showOptional={{false}}
                 @title={{i18n
                   "admin.config.logo.form.logo_small_dark.required"
                 }}
@@ -217,6 +222,7 @@ export default class AdminLogoForm extends Component {
                     }}
                     @name="logo_small_dark"
                     @onSet={{fn this.handleUpload "logo_small_dark"}}
+                    @showOptional={{false}}
                     @title={{i18n
                       "admin.config.logo.form.logo_small_dark.title"
                     }}
@@ -241,6 +247,7 @@ export default class AdminLogoForm extends Component {
                 @helpText={{i18n "admin.config.logo.form.large_icon.help_text"}}
                 @name="large_icon"
                 @onSet={{fn this.handleUpload "large_icon"}}
+                @showOptional={{false}}
                 @title={{i18n "admin.config.logo.form.large_icon.title"}}
                 @type="image"
                 as |field|
@@ -256,6 +263,7 @@ export default class AdminLogoForm extends Component {
                 }}
                 @name="favicon"
                 @onSet={{fn this.handleUpload "favicon"}}
+                @showOptional={{false}}
                 @title={{i18n "admin.config.logo.form.favicon.title"}}
                 @type="image"
                 as |field|
@@ -287,6 +295,7 @@ export default class AdminLogoForm extends Component {
                 }}
                 @name="mobile_logo"
                 @onSet={{fn this.handleUpload "mobile_logo"}}
+                @showOptional={{false}}
                 @title={{i18n "admin.config.logo.form.mobile_logo.title"}}
                 @type="image"
                 as |field|
@@ -299,6 +308,7 @@ export default class AdminLogoForm extends Component {
               <form.Field
                 @format="full"
                 @name="mobile_logo_dark_required"
+                @showOptional={{false}}
                 @title={{i18n
                   "admin.config.logo.form.mobile_logo_dark.required"
                 }}
@@ -315,6 +325,7 @@ export default class AdminLogoForm extends Component {
                     }}
                     @name="mobile_logo_dark"
                     @onSet={{fn this.handleUpload "mobile_logo_dark"}}
+                    @showOptional={{false}}
                     @title={{i18n
                       "admin.config.logo.form.mobile_logo_dark.title"
                     }}
@@ -343,6 +354,7 @@ export default class AdminLogoForm extends Component {
                 }}
                 @name="manifest_icon"
                 @onSet={{fn this.handleUpload "manifest_icon"}}
+                @showOptional={{false}}
                 @title={{i18n "admin.config.logo.form.manifest_icon.title"}}
                 @type="image"
                 as |field|
@@ -355,6 +367,7 @@ export default class AdminLogoForm extends Component {
                 }}
                 @format="full"
                 @name="manifest_screenshots"
+                @showOptional={{false}}
                 @title={{i18n
                   "admin.config.logo.form.manifest_screenshots.title"
                 }}
@@ -380,6 +393,7 @@ export default class AdminLogoForm extends Component {
                 }}
                 @name="apple_touch_icon"
                 @onSet={{fn this.handleUpload "apple_touch_icon"}}
+                @showOptional={{false}}
                 @title={{i18n "admin.config.logo.form.apple_touch_icon.title"}}
                 @type="image"
                 as |field|
@@ -407,6 +421,7 @@ export default class AdminLogoForm extends Component {
                 }}
                 @name="digest_logo"
                 @onSet={{fn this.handleUpload "digest_logo"}}
+                @showOptional={{false}}
                 @title={{i18n "admin.config.logo.form.digest_logo.title"}}
                 @type="image"
                 as |field|
@@ -429,6 +444,7 @@ export default class AdminLogoForm extends Component {
                 }}
                 @name="opengraph_image"
                 @onSet={{fn this.handleUpload "opengraph_image"}}
+                @showOptional={{false}}
                 @title={{i18n "admin.config.logo.form.opengraph_image.title"}}
                 @type="image"
                 as |field|
@@ -447,6 +463,7 @@ export default class AdminLogoForm extends Component {
                 }}
                 @name="x_summary_large_image"
                 @onSet={{fn this.handleUpload "x_summary_large_image"}}
+                @showOptional={{false}}
                 @title={{i18n
                   "admin.config.logo.form.x_summary_large_image.title"
                 }}

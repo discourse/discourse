@@ -30,6 +30,9 @@ module("Integration | Component | AdminLogoForm", function (hooks) {
     assert.dom(`.admin-logo-form__icons-section ${field("favicon")}`).exists();
     assert.dom(field("mobile_logo")).doesNotExist();
     assert.dom(field("digest_logo")).doesNotExist();
+    assert
+      .dom(".form-kit__container-optional")
+      .doesNotExist("card forms don't mark fields optional");
   });
 
   test("the mobile section shows the mobile logo and app icons", async function (assert) {
