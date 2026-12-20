@@ -14,10 +14,13 @@ module("Integration | Component | AdminFeatureWatchedWords", function (hooks) {
     assert.dom(".watched-word-form").exists();
     assert.dom(".watched-words-list").doesNotExist();
 
-    await fillIn(".admin-controls input[type=text]", "li");
+    await fillIn(
+      ".admin-feature-watched-words .admin-nav-filter input[type=text]",
+      "li"
+    );
     assert.dom(".watched-words-block .watched-word").exists({ count: 1 });
 
-    await click(".admin-controls .filter-input-clear-btn");
+    await click(".admin-feature-watched-words .filter-input-clear-btn");
     assert.dom(".watched-words-list").doesNotExist();
   });
 
@@ -33,10 +36,12 @@ module("Integration | Component | AdminFeatureWatchedWords", function (hooks) {
         />
       </template>
     );
-    assert.dom(".admin-controls input[type=text]").hasValue("li");
+    assert
+      .dom(".admin-feature-watched-words .admin-nav-filter input[type=text]")
+      .hasValue("li");
     assert.dom(".watched-words-block .watched-word").exists({ count: 1 });
 
-    await click(".admin-controls .filter-input-clear-btn");
+    await click(".admin-feature-watched-words .filter-input-clear-btn");
     assert.strictEqual(params.values.filter, null);
   });
 });

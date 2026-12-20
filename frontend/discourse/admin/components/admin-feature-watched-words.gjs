@@ -60,24 +60,22 @@ export default class AdminFeatureWatchedWords extends Component {
 
   <template>
     <DConditionalLoadingSpinner @condition={{not this.loaded}}>
-      <div class="admin-controls">
-        <div class="controls">
-          <DFilterInput
-            class="no-blur"
-            placeholder={{i18n "admin.watched_words.search"}}
-            @containerClass="admin-nav-filter"
-            @filterAction={{this.updateFilter}}
-            @icons={{hash left="magnifying-glass"}}
-            @onClearInput={{this.clearFilter}}
-            @value={{this.state.filter}}
+      <div class="admin-feature-watched-words">
+        <DFilterInput
+          class="no-blur"
+          placeholder={{i18n "admin.watched_words.search"}}
+          @containerClass="admin-nav-filter"
+          @filterAction={{this.updateFilter}}
+          @icons={{hash left="magnifying-glass"}}
+          @onClearInput={{this.clearFilter}}
+          @value={{this.state.filter}}
+        />
+        <div class="watched-words-detail">
+          <AdminWatchedWordsAction
+            @actionKey={{@actionKey}}
+            @state={{this.state}}
           />
         </div>
-      </div>
-      <div class="watched-words-detail">
-        <AdminWatchedWordsAction
-          @actionKey={{@actionKey}}
-          @state={{this.state}}
-        />
       </div>
     </DConditionalLoadingSpinner>
   </template>

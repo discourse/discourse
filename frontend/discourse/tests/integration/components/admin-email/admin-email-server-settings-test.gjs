@@ -22,8 +22,11 @@ module("Integration | Component | AdminEmailServerSettings", function (hooks) {
     assert.dom(".table").includesText("smtp.example.com");
     assert.dom(".btn-primary").isDisabled();
 
-    await fillIn(".admin-controls input", "test@example.com");
+    await fillIn(
+      ".admin-email-server-settings__test input",
+      "test@example.com"
+    );
     await click(".btn-primary");
-    assert.dom(".result-message").hasText("Sent");
+    assert.dom(".admin-email-server-settings__result").hasText("Sent");
   });
 });

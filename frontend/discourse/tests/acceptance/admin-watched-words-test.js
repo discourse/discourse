@@ -31,7 +31,10 @@ acceptance("Admin - Watched Words", function (needs) {
       .dom(".watched-words-list .watched-word")
       .doesNotExist("Don't show bad words by default.");
 
-    await fillIn(".admin-controls .controls input[type=text]", "li");
+    await fillIn(
+      ".admin-feature-watched-words .admin-nav-filter input[type=text]",
+      "li"
+    );
 
     assert
       .dom(".watched-words-list .watched-word")
@@ -40,17 +43,23 @@ acceptance("Admin - Watched Words", function (needs) {
         "When filtering, show words even if checkbox is unchecked."
       );
 
-    await fillIn(".admin-controls .controls input[type=text]", "");
+    await fillIn(
+      ".admin-feature-watched-words .admin-nav-filter input[type=text]",
+      ""
+    );
 
     assert
       .dom(".watched-words-list .watched-word")
       .doesNotExist("Clearing the filter hides words again.");
 
-    await fillIn(".admin-controls .controls input[type=text]", "li");
-    await click(".admin-controls .filter-input-clear-btn");
+    await fillIn(
+      ".admin-feature-watched-words .admin-nav-filter input[type=text]",
+      "li"
+    );
+    await click(".admin-feature-watched-words .filter-input-clear-btn");
 
     assert
-      .dom(".admin-controls .controls input[type=text]")
+      .dom(".admin-feature-watched-words .admin-nav-filter input[type=text]")
       .hasValue("", "the clear button empties the filter");
     assert.dom(".watched-words-list .watched-word").doesNotExist();
 
@@ -218,7 +227,10 @@ acceptance("Admin - Watched Words", function (needs) {
 
   test("a word the search hides still counts as existing", async function (assert) {
     await visit("/admin/customize/watched_words/action/block");
-    await fillIn(".admin-controls .controls input[type=text]", "zzz");
+    await fillIn(
+      ".admin-feature-watched-words .admin-nav-filter input[type=text]",
+      "zzz"
+    );
 
     await click(".select-kit-header.multi-select-header");
     await fillIn(".select-kit-filter input", "anise");

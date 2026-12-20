@@ -55,7 +55,10 @@ acceptance("Admin - Emails", function (needs) {
     });
 
     await visit("/admin/email/server-settings");
-    await fillIn(".admin-controls input", "test@example.com");
+    await fillIn(
+      ".admin-email-server-settings__test input",
+      "test@example.com"
+    );
     await click(".btn-primary");
 
     assert.dom("#dialog-holder").includesText("some error");

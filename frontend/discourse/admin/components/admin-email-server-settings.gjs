@@ -86,33 +86,27 @@ export default class AdminEmailServerSettings extends Component {
       </table>
     </DConditionalLoadingSpinner>
 
-    <form>
-      <div class="admin-controls">
-        <div class="controls">
-          <div class="inline-form">
-            {{#if this.sendingEmail}}
-              {{i18n "admin.email.sending_test"}}
-            {{else}}
-              <DTextField
-                @placeholderKey="admin.email.test_email_address"
-                @value={{this.testEmailAddress}}
-              />
-              <DButton
-                class="btn-primary"
-                type="submit"
-                @action={{this.sendTestEmail}}
-                @disabled={{this.sendTestEmailDisabled}}
-                @label="admin.email.send_test"
-              />
-              {{#if this.sentTestEmailMessage}}
-                <span
-                  class="result-message"
-                >{{this.sentTestEmailMessage}}</span>
-              {{/if}}
-            {{/if}}
-          </div>
-        </div>
-      </div>
+    <form class="admin-email-server-settings__test">
+      {{#if this.sendingEmail}}
+        {{i18n "admin.email.sending_test"}}
+      {{else}}
+        <DTextField
+          @placeholderKey="admin.email.test_email_address"
+          @value={{this.testEmailAddress}}
+        />
+        <DButton
+          class="btn-primary"
+          type="submit"
+          @action={{this.sendTestEmail}}
+          @disabled={{this.sendTestEmailDisabled}}
+          @label="admin.email.send_test"
+        />
+        {{#if this.sentTestEmailMessage}}
+          <span
+            class="admin-email-server-settings__result"
+          >{{this.sentTestEmailMessage}}</span>
+        {{/if}}
+      {{/if}}
     </form>
   </template>
 }
