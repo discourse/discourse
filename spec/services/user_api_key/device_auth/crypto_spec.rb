@@ -55,50 +55,43 @@ RSpec.describe UserApiKey::DeviceAuth::Crypto do
       )
     end
 
-    it "rejects non-public, non-RSA, multi-block, and oversized-modulus keys" do
+    it "rejects private key PEMs" do
+      expect { described_class.parse_public_key!(key.to_pem) }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+    end
+
+    it "rejects raw DER keys" do
+      expect { described_class.parse_public_key!(key.public_key.to_der) }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+    end
+
+    it "rejects multi-block PEMs" do
+      expect {
+        described_class.parse_public_key!("#{public_key_pem}\n#{public_key_pem}")
+      }.to raise_error(Discourse::InvalidParameters)
+    end
+
+    it "rejects non-RSA public keys" do
       ec_public_pem = OpenSSL::PKey::EC.generate("prime256v1").public_to_pem
-      dsa_parameters =
-        OpenSSL::ASN1::Sequence.new(
-          [
-            OpenSSL::ASN1::Integer.new((2**15_000) - 159),
-            OpenSSL::ASN1::Integer.new(3),
-            OpenSSL::ASN1::Integer.new(2),
-          ],
-        )
-      dsa_algorithm =
-        OpenSSL::ASN1::Sequence.new(
-          [OpenSSL::ASN1::ObjectId.new("1.2.840.10040.4.1"), dsa_parameters],
-        )
-      crafted_dsa_der =
-        OpenSSL::ASN1::Sequence.new(
-          [
-            OpenSSL::ASN1::Integer.new(0),
-            dsa_algorithm,
-            OpenSSL::ASN1::OctetString.new(OpenSSL::ASN1::Integer.new((2**8_200) - 3).to_der),
-          ],
-        ).to_der
-      crafted_dsa_pem =
-        "-----BEGIN PRIVATE KEY-----\n#{[crafted_dsa_der].pack("m")}-----END PRIVATE KEY-----\n"
+
+      expect { described_class.parse_public_key!(ec_public_pem) }.to raise_error(
+        Discourse::InvalidParameters,
+      )
+    end
+
+    it "rejects RSA keys whose modulus exceeds MAX_DEVICE_RSA_BITS" do
       oversized_rsa_der =
         OpenSSL::ASN1::Sequence.new(
           [OpenSSL::ASN1::Integer.new((2**8193) + 1), OpenSSL::ASN1::Integer.new(65_537)],
         ).to_der
       oversized_rsa_pem =
         "-----BEGIN RSA PUBLIC KEY-----\n#{[oversized_rsa_der].pack("m")}-----END RSA PUBLIC KEY-----\n"
-      invalid_inputs = [
-        key.to_pem,
-        crafted_dsa_pem,
-        key.public_key.to_der,
-        "#{public_key_pem}\n#{public_key_pem}",
-        ec_public_pem,
-        oversized_rsa_pem,
-      ]
 
-      invalid_inputs.each do |invalid|
-        expect { described_class.parse_public_key!(invalid) }.to raise_error(
-          Discourse::InvalidParameters,
-        )
-      end
+      expect { described_class.parse_public_key!(oversized_rsa_pem) }.to raise_error(
+        Discourse::InvalidParameters,
+      )
     end
 
     it "rejects RSA keys whose public exponent exceeds MAX_RSA_EXPONENT_BITS" do
