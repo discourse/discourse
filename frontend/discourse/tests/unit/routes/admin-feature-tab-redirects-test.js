@@ -6,134 +6,6 @@ import { resetAdminRedirects } from "discourse/admin/lib/admin-redirects";
 import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 import PreloadStore from "discourse/lib/preload-store";
 
-const REDIRECTS = [
-  "adminApiKeys.index",
-  "adminApiKeys.settings",
-  "admin.backups.index",
-  "admin.backups.logs",
-  "admin.backups.settings",
-  "adminBadges.index",
-  "adminConfig.customize.components",
-  "adminConfig.customize.index",
-  "adminConfig.customize.themeSiteSettings",
-  "adminConfig.customize.themes",
-  "adminConfig.flags.index",
-  "adminConfig.flags.settings",
-  "adminCustomizeEmailStyle.edit",
-  "adminCustomizeEmailStyle.index",
-  "adminCustomizeFormTemplates.index",
-  "adminEmail.advancedTest",
-  "adminEmail.previewDigest",
-  "adminEmail.previewDigestLegacy",
-  "adminEmail.serverSettings",
-  "adminEmail.settings",
-  "adminEmailTemplates",
-  "adminEmailLogs.bounced",
-  "adminEmailLogs.received",
-  "adminEmailLogs.rejected",
-  "adminEmailLogs.sent",
-  "adminEmailLogs.skipped",
-  "adminEmojis.index",
-  "adminGroups.index",
-  "adminGroups.settings",
-  "adminEmojis.settings",
-  "adminPermalinks.index",
-  "adminPermalinks.settings",
-  "adminProblemChecks.index",
-  "adminSiteText",
-  "adminUserFields.index",
-  "adminUsers.index",
-  "adminUsersList.index",
-  "adminUsersList.show",
-  "adminWatchedWords.index",
-  "adminWebHooks",
-  "adminAnalytics",
-  "adminConfig.content.categoriesAndTags",
-  "adminConfig.content.postsAndTopics",
-  "adminConfig.content.sharing",
-  "adminConfig.content.statsAndThresholds",
-  "adminConfig.developer",
-  "adminConfig.experimental",
-  "adminConfig.files",
-  "adminConfig.gifs",
-  "adminConfig.groupPermissions",
-  "adminConfig.legal",
-  "adminConfig.localization",
-  "adminConfig.logo",
-  "adminConfig.navigation",
-  "adminConfig.notifications",
-  "adminConfig.onebox",
-  "adminConfig.rate-limits",
-  "adminConfig.search",
-  "adminConfig.security",
-  "adminConfig.spam",
-  "adminConfig.trustLevels",
-];
-
-// Settings pages that open the tab covering them in the registry.
-const COVERED_SETTINGS = [
-  "adminAnalytics",
-  "adminBadges",
-  "adminConfig.content",
-  "adminEmbedding",
-  "adminUsers",
-  "adminConfig.developer",
-  "adminConfig.experimental",
-  "adminConfig.files",
-  "adminConfig.gifs",
-  "adminConfig.groupPermissions",
-  "adminConfig.interface",
-  "adminConfig.legal",
-  "adminConfig.localization",
-  "adminConfig.logo",
-  "adminConfig.navigation",
-  "adminConfig.notifications",
-  "adminConfig.onebox",
-  "adminConfig.rate-limits",
-  "adminConfig.search",
-  "adminConfig.security",
-  "adminConfig.siteAdmin",
-  "adminConfig.spam",
-  "adminConfig.trustLevels",
-  "adminConfig.userDefaults",
-];
-
-// Pages a tab names as its route.
-const COVERED_PAGES = [
-  "admin.whatsNew",
-  "adminConfig.about",
-  "adminConfig.adminWelcomeBanner",
-  "adminConfig.categoryManagement.index",
-  "adminConfig.categoryManagement.settings",
-  "adminConfig.colorPalettes.index",
-  "adminConfig.fonts",
-  "adminConfig.login.authenticators",
-  "adminConfig.login.discourse-id",
-  "adminConfig.login.discourseconnect",
-  "adminConfig.login.settings",
-  "adminConfig.mcp.access.index",
-  "adminConfig.mcp.activity",
-  "adminConfig.mcp.authorizations",
-  "adminConfig.mcp.capabilities",
-  "adminConfig.mcp.clients.index",
-  "adminConfig.mcp.index",
-  "adminConfig.mcp.settings",
-  "adminConfig.upcomingChanges",
-  "adminCustomizeRobotsTxt",
-  "adminDashboard",
-  "adminEmbedding.crawlers",
-  "adminEmbedding.index",
-  "adminEmbedding.postsAndTopics",
-  "adminLogs.index",
-  "adminLogs.screenedEmails",
-  "adminLogs.screenedIpAddresses",
-  "adminLogs.screenedUrls",
-  "adminLogs.staffActionLogs",
-  "adminPlugins.index",
-  "adminReports",
-  "adminSearchLogs.index",
-];
-
 // Redirects with their own tests below (their URLs carry an id).
 const TESTED_BELOW = [
   "adminWatchedWords.action",
@@ -165,8 +37,6 @@ function tabExists([sectionId, itemId, tabId]) {
     ?.tabs.some((tab) => !tabId || tab.id === tabId);
 }
 
-const settingsRoute = (parent) => `${parent}.settings`;
-
 module("Unit | Route | admin feature tab redirects", function (hooks) {
   setupTest(hooks);
 
@@ -184,50 +54,36 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     return target;
   }
 
+  // Every route that sends today's page to a feature tab, except the ones
+  // tested below.
+  function redirectingRoutes(owner) {
+    // There's no public API listing the router's routes.
+    // eslint-disable-next-line ember/no-private-routing-service
+    const router = owner.lookup("router:main");
+    // eslint-disable-next-line ember/no-private-routing-service
+    return Object.keys(router._routerMicrolib.recognizer.names).filter(
+      (name) =>
+        owner.lookup(`route:${name}`) instanceof FeatureTabRedirectRoute &&
+        !TESTED_BELOW.includes(name)
+    );
+  }
+
   test("today's pages open a feature tab that exists", function (assert) {
     const params = {
       "adminUsersList.show": { filter: "new" },
       "adminCustomizeEmailStyle.edit": { field_name: "css" },
     };
-    const names = [
-      ...REDIRECTS,
-      ...COVERED_SETTINGS.map(settingsRoute),
-      ...COVERED_PAGES,
-    ];
+    const names = redirectingRoutes(this.owner);
+    assert.true(names.length > 90, "finds the redirecting routes");
     for (const name of names) {
-      const redirecting =
-        this.owner.lookup(`route:${name}`) instanceof FeatureTabRedirectRoute
-          ? name
-          : name.slice(0, name.lastIndexOf("."));
-      const target = open(this.owner, redirecting, { params: params[name] });
+      const target = open(this.owner, name, { params: params[name] });
       assert.true(tabExists(tabOf(target ?? "")), name);
     }
   });
 
-  test("every route that redirects to a tab is listed above", function (assert) {
-    // There's no public API listing the router's routes.
-    // eslint-disable-next-line ember/no-private-routing-service
-    const router = this.owner.lookup("router:main");
-    // eslint-disable-next-line ember/no-private-routing-service
-    const names = Object.keys(router._routerMicrolib.recognizer.names);
-    const listed = new Set([
-      ...REDIRECTS,
-      ...COVERED_SETTINGS.map(settingsRoute),
-      ...COVERED_PAGES,
-      ...TESTED_BELOW,
-    ]);
-    const unlisted = names.filter(
-      (name) =>
-        this.owner.lookup(`route:${name}`) instanceof FeatureTabRedirectRoute &&
-        !listed.has(name)
-    );
-
-    assert.deepEqual(unlisted, []);
-  });
-
   test("their parent routes don't redirect", function (assert) {
     const parents = new Set(
-      [...REDIRECTS, ...COVERED_PAGES]
+      redirectingRoutes(this.owner)
         .filter((name) => name.includes("."))
         .map((name) => name.slice(0, name.lastIndexOf(".")))
     );
