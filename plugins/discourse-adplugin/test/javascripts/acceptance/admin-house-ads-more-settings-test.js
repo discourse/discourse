@@ -58,6 +58,12 @@ acceptance("Admin | House ads | More settings", function (needs) {
     );
   });
 
+  test("the page is named after its tab, not the plugin", async function (assert) {
+    await visit("/admin/plugins/discourse-adplugin/house-ads");
+
+    assert.true(document.title.startsWith("House ads - "), document.title);
+  });
+
   // parity: plugin-adplugin.house-ads.settings.more-settings
   test("More settings opens Ads › General, where the ad plugin's settings live", async function (assert) {
     await visit("/admin/plugins/discourse-adplugin/house-ads");
