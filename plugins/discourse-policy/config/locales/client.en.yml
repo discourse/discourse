@@ -70,7 +70,6 @@ en:
             always: Always
   admin_js:
     admin:
-      # BEGIN admin IA registry strings
       new_navigation:
         registry:
           items:
@@ -81,4 +80,3 @@ en:
             policies:
               settings:
                 name: Settings
-      # END admin IA registry strings

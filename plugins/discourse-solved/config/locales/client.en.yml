@@ -1,7 +1,6 @@
 en:
   admin_js:
     admin:
-      # BEGIN admin IA registry strings
       new_navigation:
         registry:
           items:
@@ -12,7 +11,6 @@ en:
             solved:
               settings:
                 name: Settings
-      # END admin IA registry strings
       site_settings:
         categories:
           discourse_solved: "Discourse Solved"

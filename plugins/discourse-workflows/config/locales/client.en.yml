@@ -1,7 +1,6 @@
 en:
   admin_js:
     admin:
-      # BEGIN admin IA registry strings
       new_navigation:
         registry:
           items:
@@ -26,7 +25,6 @@ en:
                 name: Templates
               settings:
                 name: Settings
-      # END admin IA registry strings
       logs:
         staff_actions:
           actions:

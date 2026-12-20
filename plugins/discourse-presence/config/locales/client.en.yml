@@ -15,7 +15,6 @@ en:
         other: "replying"
   admin_js:
     admin:
-      # BEGIN admin IA registry strings
       new_navigation:
         registry:
           items:
@@ -26,4 +25,3 @@ en:
             presence:
               settings:
                 name: Settings
-      # END admin IA registry strings

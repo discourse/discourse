@@ -1,5 +1,7 @@
-// Spike: the admin IA sections, for the admin sidebar. Generated with
-// admin/lib/admin-ia.js, which holds the full registry.
+// The admin IA sections, for the admin sidebar: a copy of what it needs of
+// admin/lib/admin-ia.js, which holds the full registry and isn't in the app
+// bundle. Change both; the admin IA coherence test checks they match
+// (`plugins` is only here).
 
 export const ADMIN_IA_NAV_SECTIONS = [
   {

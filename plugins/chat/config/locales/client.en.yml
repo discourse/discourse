@@ -1,7 +1,6 @@
 en:
   admin_js:
     admin:
-      # BEGIN admin IA registry strings
       new_navigation:
         registry:
           items:
@@ -14,7 +13,6 @@ en:
                 name: Settings
               incoming_webhooks:
                 name: Incoming webhooks
-      # END admin IA registry strings
       site_settings:
         categories:
           chat: Chat

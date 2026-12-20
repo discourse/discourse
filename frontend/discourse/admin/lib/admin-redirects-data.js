@@ -1,4 +1,5 @@
-// Generated from config/admin_redirects.yml by the spike's gen.sh; don't edit by hand.
+// The app's copy of config/admin_redirects.yml. Change both;
+// spec/lib/admin_redirects_spec.rb checks they match.
 export default [
   {
     from: "/admin/site_settings",

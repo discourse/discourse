@@ -3,7 +3,6 @@ en:
     discourse_templates:
       title: "Templates"
     admin:
-      # BEGIN admin IA registry strings
       new_navigation:
         registry:
           tabs:
@@ -11,7 +10,6 @@ en:
               templates:
                 name: Templates
                 description: Reusable replies and topic formats.
-      # END admin IA registry strings
       site_settings:
         categories:
           discourse_templates: "Discourse Templates"

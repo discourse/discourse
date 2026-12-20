@@ -16,7 +16,6 @@ en:
       copy_reviewable_note: "Copy note to 'User Note' on %{username}'s profile?"
   admin_js:
     admin:
-      # BEGIN admin IA registry strings
       new_navigation:
         registry:
           tabs:
@@ -24,4 +23,3 @@ en:
               user_notes:
                 name: User notes
                 description: Private notes staff can leave on a member's profile.
-      # END admin IA registry strings

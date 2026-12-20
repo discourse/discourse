@@ -224,7 +224,6 @@ en:
         move_card_position: "Reorder selected card within a manually sorted column"
   admin_js:
     admin:
-      # BEGIN admin IA registry strings
       new_navigation:
         registry:
           items:
@@ -235,7 +234,6 @@ en:
             boards:
               boards:
                 name: Boards
-      # END admin IA registry strings
       site_settings:
         categories:
           boards: "Boards"

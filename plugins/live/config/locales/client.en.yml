@@ -644,7 +644,6 @@ en:
         toggle_camera: "Turn camera on or off"
   admin_js:
     admin:
-      # BEGIN admin IA registry strings
       new_navigation:
         registry:
           items:
@@ -663,4 +662,3 @@ en:
                 name: Reports
               settings:
                 name: Settings
-      # END admin IA registry strings

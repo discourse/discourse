@@ -1,4 +1,6 @@
-// Spike: generated from the admin IA handoff (data/structure.json, artifact 401 v10).
+// The admin navigation: sections, their features and the features' tabs.
+// Edit it directly (the spike's generator is retired). admin-ia-sections.js
+// keeps the sidebar's copy; the coherence test checks the two match.
 // Read it through admin-ia-registry.js, which adds plugin features.
 
 export const ADMIN_IA_SECTIONS = [

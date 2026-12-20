@@ -1,6 +1,5 @@
 # Spike: this plugin's features in the admin navigation.
-# Generated from the admin IA handoff (gen2.py); don't edit by hand. See
-# Plugin::Instance#admin_features for the shape.
+# See Plugin::Instance#admin_features for the shape.
 features:
 - section: community
   after: uploads-and-previews

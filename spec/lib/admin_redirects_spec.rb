@@ -78,7 +78,7 @@ RSpec.describe AdminRedirects do
       expect(core.map { _1["from"] }).to eq(core.map { _1["from"] }.uniq)
     end
 
-    it "match the app's copy (gen.sh regenerates admin-redirects-data.js)" do
+    it "match the app's copy in admin-redirects-data.js" do
       copy = File.read(Rails.root.join("frontend/discourse/admin/lib/admin-redirects-data.js"))
 
       expect(copy.scan(/from: "([^"]+)",\s+to: "([^"]+)"/)).to eq(

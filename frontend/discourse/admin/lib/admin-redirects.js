@@ -1,7 +1,7 @@
 // Old admin URLs and where their pages live now (lib/admin_redirects.rb on
 // the server, which answers page loads with a permanent redirect). The app
 // uses the same entries for links to old URLs it follows in place: core's
-// from config/admin_redirects.yml (generated into admin-redirects-data.js),
+// from config/admin_redirects.yml (copied in admin-redirects-data.js),
 // plugins' from the `redirects` of their config/admin_features.yml
 // (preloaded with the admin features).
 import CORE_REDIRECTS from "discourse/admin/lib/admin-redirects-data";

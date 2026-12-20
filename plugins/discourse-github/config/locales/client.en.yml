@@ -9,7 +9,6 @@ en:
         closed: "Closed"
   admin_js:
     admin:
-      # BEGIN admin IA registry strings
       new_navigation:
         registry:
           items:
@@ -20,7 +19,6 @@ en:
             github:
               settings:
                 name: Settings
-      # END admin IA registry strings
       site_settings:
         categories:
           discourse_github: "Discourse GitHub"

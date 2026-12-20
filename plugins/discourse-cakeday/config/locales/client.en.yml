@@ -43,7 +43,6 @@ en:
         empty: "There are no users celebrating their anniversaries tomorrow."
   admin_js:
     admin:
-      # BEGIN admin IA registry strings
       new_navigation:
         registry:
           items:
@@ -54,4 +53,3 @@ en:
             anniversaries:
               cake_day:
                 name: Cake day
-      # END admin IA registry strings

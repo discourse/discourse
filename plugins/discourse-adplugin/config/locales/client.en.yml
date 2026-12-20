@@ -10,7 +10,6 @@ en:
       gtm_taxonomy_placeholder: "e.g. travel/europe/france/paris"
   admin_js:
     admin:
-      # BEGIN admin IA registry strings
       new_navigation:
         registry:
           items:
@@ -33,7 +32,6 @@ en:
                 name: AdButler
               carbon_ads:
                 name: Carbon Ads
-      # END admin IA registry strings
       site_settings:
         categories:
           ad_plugin: "Ad Plugin"
