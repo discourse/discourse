@@ -67,7 +67,7 @@ module("Integration | Component | AdminFeatureToggle", function (hooks) {
     assert
       .dom(".dialog-body")
       .includesText(
-        "Chat A and Chat B won't apply until this is back on. Their values are kept."
+        "Turn off Chat? It stops working for everyone until you turn it back on. Chat A and Chat B won't apply until this is back on. Their values are kept."
       );
   });
 

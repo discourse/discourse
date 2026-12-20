@@ -82,15 +82,17 @@ export default class AdminFeatureToggles extends Service {
   }
 
   #confirmOffMessage(setting, name) {
-    const message = i18n("admin.new_navigation.toggle.confirm_off", { name });
     const dependents = this.dependents[setting] ?? [];
     if (!dependents.length) {
-      return message;
+      return i18n("admin.new_navigation.toggle.confirm_off", { name });
     }
-    return `${message} ${i18n("admin.site_settings.dependents_notice", {
-      count: dependents.length,
-      dependentLinks: humanizeList(dependents.map((d) => d.humanized_name)),
-    })}`;
+    return i18n("admin.new_navigation.toggle.confirm_off_with_dependents", {
+      name,
+      dependents: i18n("admin.site_settings.dependents_notice", {
+        count: dependents.length,
+        dependentLinks: humanizeList(dependents.map((d) => d.humanized_name)),
+      }),
+    });
   }
 
   async #loadNeedsSetup() {
