@@ -126,7 +126,7 @@ RSpec.describe AdminRedirects do
         "/admin/features/appearance/branding/fonts",
       )
       expect(described_class.page_target_for("/admin/old/nothing")).to be_nil
-      expect(described_class.page_target_for("/admin/customize/themes")).to be_nil
+      expect(described_class.page_target_for("/admin/customize/embedding")).to be_nil
       expect(described_class.page_target_for("/admin/old-typed")).to be_nil
     end
 

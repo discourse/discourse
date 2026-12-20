@@ -25,6 +25,7 @@ import AdminFeatureSearchLogs from "discourse/admin/components/admin-feature-sea
 import AdminFeatureSiteTexts from "discourse/admin/components/admin-feature-site-texts";
 import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-feature-staff-action-logs";
 import AdminFeatureTagGroups from "discourse/admin/components/admin-feature-tag-groups";
+import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes";
 import AdminFeatureUpcomingChanges from "discourse/admin/components/admin-feature-upcoming-changes";
 import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
@@ -181,6 +182,11 @@ const ADMIN_IA_FORMS = {
     component: Components,
     embedsPage: true,
     queryParams: ["filter", "status"],
+  },
+  "themes-and-components/themes": {
+    component: AdminFeatureThemes,
+    embedsPage: true,
+    queryParams: ["repoName", "repoUrl"],
   },
   "themes-and-components/theme-site-settings": {
     component: ThemeSiteSettings,

@@ -213,6 +213,12 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
         "/admin/features/site/email-settings/preview",
       "/admin/config/colors":
         "/admin/features/appearance/branding/color-palettes",
+      "/admin/config/customize/themes":
+        "/admin/features/appearance/themes-and-components/themes",
+      "/admin/customize/themes":
+        "/admin/features/appearance/themes-and-components/themes",
+      "/admin/config/customize/themes?repoUrl=x&repoName=y":
+        "/admin/features/appearance/themes-and-components/themes?repoUrl=x&repoName=y",
       "/admin/config/customize/components":
         "/admin/features/appearance/themes-and-components/components",
       "/admin/customize/components":

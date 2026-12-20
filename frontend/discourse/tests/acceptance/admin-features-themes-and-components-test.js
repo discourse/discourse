@@ -1,8 +1,9 @@
-import { currentURL, fillIn, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 const FEATURE = "/admin/features/appearance/themes-and-components";
+const THEMES = `${FEATURE}/themes`;
 const COMPONENTS = `${FEATURE}/components`;
 const THEME_SITE_SETTINGS = `${FEATURE}/theme-site-settings`;
 
@@ -23,6 +24,19 @@ function themesAndComponents(needs) {
       .forEach((el) => el.remove());
   });
   needs.pretender((server, helper) => {
+    server.get("/admin/config/customize/themes", () =>
+      helper.response({
+        themes: [
+          {
+            id: 1,
+            name: "Horizon",
+            component: false,
+            default: true,
+            user_selectable: true,
+          },
+        ],
+      })
+    );
     server.get("/admin/config/customize/components", (request) => {
       const components = [
         { id: 1, name: "Air", parent_themes: [], enabled: true },
@@ -66,6 +80,14 @@ acceptance(
     needs.user({ admin: true });
     themesAndComponents(needs);
 
+    test("today's themes page stays", async function (assert) {
+      await visit("/admin/config/customize/themes");
+
+      assert.strictEqual(currentURL(), "/admin/config/customize/themes");
+      assert.dom(".themes-cards-container").includesText("Horizon");
+      assert.dom(".admin-feature-tab").doesNotExist();
+    });
+
     test("today's components and theme site settings pages stay", async function (assert) {
       await visit("/admin/config/customize/components");
 
@@ -91,6 +113,55 @@ acceptance(
     needs.user({ admin: true });
     needs.settings({ admin_new_navigation: true });
     themesAndComponents(needs);
+
+    test("the Themes tab lists the themes in place", async function (assert) {
+      await visit(THEMES);
+
+      assert.strictEqual(currentURL(), THEMES);
+      assert.dom(".admin-feature-tab__page").doesNotExist();
+      assert
+        .dom(".admin-feature-tab[data-tab-id='themes'] .themes-cards-container")
+        .includesText("Horizon");
+      assert.dom(".admin-install-theme-modal").doesNotExist();
+    });
+
+    // parity: themes.install.auto-open
+    test("a theme install link opens the install modal in the tab, and dismissing it clears the link", async function (assert) {
+      await visit(`${THEMES}?repoName=testName&repoUrl=testUrl`);
+
+      assert.true(currentURL().startsWith(`${THEMES}?`));
+      assert.dom(".admin-feature-tab .themes-cards-container").exists();
+      assert.dom(".admin-install-theme-modal").exists();
+      assert.dom(".install-theme code").hasText("testUrl");
+
+      await click(".d-modal-cancel");
+
+      assert.strictEqual(currentURL(), THEMES);
+    });
+
+    test("today's themes URLs open the tab, keeping a theme install link", async function (assert) {
+      await visit("/admin/config/customize/themes");
+
+      assert.strictEqual(currentURL(), THEMES);
+      assert.dom(".admin-feature-tab .themes-cards-container").exists();
+
+      await visit("/admin/customize/themes");
+
+      assert.strictEqual(currentURL(), THEMES);
+    });
+
+    test("today's themes URL with a theme install link opens the tab with it", async function (assert) {
+      await visit(
+        "/admin/config/customize/themes?repoUrl=testUrl&repoName=testName"
+      );
+
+      assert.true(currentURL().startsWith(`${THEMES}?`));
+      assert.dom(".install-theme code").hasText("testUrl");
+
+      await click(".d-modal-cancel");
+
+      assert.strictEqual(currentURL(), THEMES);
+    });
 
     test("the Components tab lists the components in place, with its filters in the URL", async function (assert) {
       await visit(COMPONENTS);

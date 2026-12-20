@@ -308,17 +308,17 @@ acceptance("Admin - features, new navigation on", function (needs) {
   });
 
   test("today's page a feature tab opens leads with the feature's trail", async function (assert) {
-    pretender.get("/admin/config/customize/themes", () =>
-      response({ themes: [] })
+    pretender.get("/admin/customize/embedding", () =>
+      response({ embedding: { id: "default", embeddable_hosts: [] } })
     );
 
-    await visit("/admin/config/customize/themes");
+    await visit("/admin/customize/embedding");
 
     assert.deepEqual(breadcrumbLabels(), [
       "Admin",
-      "Appearance",
-      "Themes & components",
-      "Themes",
+      "Developer",
+      "Embed on your site",
+      "Embedding",
     ]);
   });
 

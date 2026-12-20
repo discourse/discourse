@@ -30,6 +30,8 @@ export default class AdminFeaturesItemTabController extends Controller {
   @tracked overridden = null;
   @tracked period = null;
   @tracked q = null;
+  @tracked repoName = null;
+  @tracked repoUrl = null;
   @tracked scrollTo = null;
   @tracked searchType = null;
   @tracked sort = null;
@@ -63,6 +65,8 @@ export default class AdminFeaturesItemTabController extends Controller {
     "overridden",
     "period",
     "q",
+    "repoName",
+    "repoUrl",
     "scrollTo",
     "searchType",
     "sort",

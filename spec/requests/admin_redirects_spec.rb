@@ -138,6 +138,11 @@ RSpec.describe "Old admin URLs" do
             "/admin/features/appearance/themes-and-components/components?filter=air",
           "/admin/customize/components" =>
             "/admin/features/appearance/themes-and-components/components",
+          "/admin/config/customize/themes" =>
+            "/admin/features/appearance/themes-and-components/themes",
+          "/admin/customize/themes" => "/admin/features/appearance/themes-and-components/themes",
+          "/admin/config/customize/themes?repoName=y&repoUrl=x" =>
+            "/admin/features/appearance/themes-and-components/themes?repoName=y&repoUrl=x",
           "/admin/config/customize/theme-site-settings" =>
             "/admin/features/appearance/themes-and-components/theme-site-settings",
           "/admin/customize/robots" => "/admin/features/site/tracking-and-seo/robots-txt",
@@ -243,8 +248,8 @@ RSpec.describe "Old admin URLs" do
 
       it "keeps today's page when the target opens it or is not served yet" do
         [
-          # The Themes tab opens today's page.
-          "/admin/customize/themes",
+          # The Embed on your site › Hosts tab opens today's page.
+          "/admin/customize/embedding",
         ].each do |path|
           expect(AdminRedirects.target_for(path)).to be_present
           get path
@@ -322,6 +327,7 @@ RSpec.describe "Old admin URLs" do
         /admin/customize/email_style
         /admin/customize/email_style/css
         /admin/config/customize/components
+        /admin/config/customize/themes
         /admin/config/customize/theme-site-settings
         /admin/customize/robots
         /admin/whats-new

@@ -14,8 +14,8 @@ function featureData(needs) {
     server.get("/admin/config/site_settings.json", () =>
       helper.response({ site_settings: [] })
     );
-    server.get("/admin/config/customize/themes", () =>
-      helper.response({ themes: [] })
+    server.get("/admin/customize/embedding", () =>
+      helper.response({ embedding: { id: "default", embeddable_hosts: [] } })
     );
   });
 }
@@ -84,9 +84,9 @@ acceptance("Admin - old page URLs, new navigation on", function (needs) {
   });
 
   test("an old URL whose feature tab opens today's page stays", async function (assert) {
-    await visit("/admin/config/customize/themes");
+    await visit("/admin/customize/embedding");
 
-    assert.strictEqual(currentURL(), "/admin/config/customize/themes");
+    assert.strictEqual(currentURL(), "/admin/customize/embedding");
   });
 
   test("an old URL the map sends to a tab that reads its query opens it with the query", async function (assert) {

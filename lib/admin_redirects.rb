@@ -161,6 +161,7 @@ module AdminRedirects
     "reports/reports" => [],
     "themes-and-components/components" => %w[filter status],
     "themes-and-components/theme-site-settings" => [],
+    "themes-and-components/themes" => %w[repoName repoUrl],
     "tracking-and-seo/permalinks" => [],
     "tracking-and-seo/robots-txt" => [],
     "updates/upcoming-changes" => %w[changeNamesFilter enabled impactRole sort status type],
