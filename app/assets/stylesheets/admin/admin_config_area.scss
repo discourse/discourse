@@ -52,6 +52,12 @@
     > .d-table:last-child {
       margin-bottom: 0;
     }
+
+    // The card frames an empty list; it doesn't need a frame of its own.
+    > .admin-config-area-empty-list {
+      padding: 0;
+      border: 0;
+    }
   }
 
   // Cards that group the fields of one form: full width, FormKit's spacing.
