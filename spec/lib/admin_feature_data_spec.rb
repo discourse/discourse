@@ -48,6 +48,24 @@ RSpec.describe AdminFeatureData do
     expect(composer["tabs"].find { _1["id"] == "formatting" }["plugins"]).to eq(["sample-plugin"])
   end
 
+  it "puts a plugin whose settings are all Legacy nowhere" do
+    plugin.stubs(:admin_features).returns(settings_tab: "composer/formatting")
+    Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
+    SiteSetting.stubs(:plugins).returns(old_setting: "sample-plugin")
+    SiteSetting.stubs(:admin_placements).returns(
+      old_setting: {
+        tab: "composer/formatting",
+        level: "legacy",
+      },
+    )
+    admin_ia = described_class.as_json["adminIa"]
+
+    expect(admin_ia["sections"].flat_map { _1["plugins"] || [] }).to be_empty
+    expect(
+      admin_ia["features"].flat_map { _1["tabs"] || [] }.flat_map { _1["plugins"] || [] },
+    ).to be_empty
+  end
+
   it "places plugins' tabs in any feature, core's or a plugin's" do
     features =
       features_with(

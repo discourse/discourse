@@ -84,6 +84,8 @@ module AdminFeatureData
   # feature its settings sit on (`settings_tab`): the sidebar highlights that
   # section on the plugin's pages. One without tabs either belongs to that
   # tab, its settings page a page under it (Footnote in Composer › Formatting).
+  # One whose settings are all Legacy belongs nowhere: they show on All
+  # settings only (Narrative bot).
   def self.with_settings_plugins(data, settings_plugins)
     section_of = data["features"].to_h { [_1["item"]["id"], _1["section"]] }
     names = ->(list) { list&.map { _1["name"] } }
@@ -109,6 +111,7 @@ module AdminFeatureData
   def self.settings_plugin(plugin)
     declared = plugin.admin_features
     return if declared[:settings_tab].blank? || declared[:features].present?
+    return if only_legacy_settings?(plugin)
     { name: plugin.name, settings_tab: declared[:settings_tab], has_tabs: declared[:tabs].present? }
   end
 
@@ -153,6 +156,14 @@ module AdminFeatureData
     data.merge("adminIa" => data["adminIa"].merge("features" => features))
   end
 
+  def self.only_legacy_settings?(plugin)
+    levels =
+      SiteSetting.plugins.filter_map do |name, owner|
+        SiteSetting.admin_placements.dig(name, :level) if owner == plugin.name
+      end
+    levels.present? && levels.all?("legacy")
+  end
+
   def self.declared(plugin, kind, key)
     (plugin.admin_features[kind] || []).map do |entry|
       entry.merge(key => { plugin: plugin.name }.merge(entry[key]))
@@ -162,5 +173,6 @@ module AdminFeatureData
                        :for_moderators,
                        :declared,
                        :with_settings_plugins,
-                       :settings_plugin
+                       :settings_plugin,
+                       :only_legacy_settings?
 end
