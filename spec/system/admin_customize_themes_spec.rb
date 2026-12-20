@@ -496,6 +496,15 @@ describe "Admin Customize Themes" do
   end
 
   describe "editing theme site settings" do
+    # parity: themes.pbc.theme-site-settings-link
+    it "links to the theme site settings list from the theme" do
+      theme_page.visit(theme.id)
+
+      expect(page).to have_css(
+        ".control-unit a[href='/admin/config/customize/theme-site-settings']",
+      )
+    end
+
     # parity: themes.theme-site-settings.edit
     it "shows all themeable site settings and allows editing values" do
       theme_page.visit(theme.id)
