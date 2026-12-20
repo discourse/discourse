@@ -113,6 +113,34 @@ RSpec.describe "Plugin admin pages with everything on" do
     expect(page).to have_no_css("[data-setting='chat_integration_slack_enabled']")
   end
 
+  # A plugin tab whose route isn't loaded drops out silently (admin-ia-routes.js).
+  it "has every plugin tab's route loaded" do
+    visit("/admin")
+    expect(page).to have_css(".admin-home, .d-page-header")
+    routes = page.evaluate_script(<<~JS)
+      (() => {
+        const router = Discourse.__container__.lookup("service:router");
+        const adminIa = require("discourse/lib/preload-store").default.get("adminIa");
+        return adminIa.features.flatMap(({ item, tabs }) =>
+          (tabs ?? [])
+            .filter((tab) => tab.route && (tab.plugin || item.plugin))
+            .map((tab) => {
+              let loaded = true;
+              try {
+                router.urlFor(tab.route, ...(tab.routeModels ?? []));
+              } catch {
+                loaded = false;
+              }
+              return [`${item.id}/${tab.id}: ${tab.route}`, loaded];
+            })
+        );
+      })()
+    JS
+
+    expect(routes.size).to be > 20
+    expect(routes.reject(&:last).map(&:first)).to eq([])
+  end
+
   # P2: plugins declare their tabs' forms (admin_features.yml) and components.
   it "renders the forms and components plugins declare for their tabs" do
     visit("/admin/features/monetization/ads/adbutler")
