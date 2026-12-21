@@ -1358,7 +1358,7 @@ module("Integration | ui-kit | DModal", function (hooks) {
           </DModal>
         </template>
       );
-      const search = ".d-select.--list input[type='search']";
+      const search = ".d-select.--list .d-select__filter";
 
       await focus(search);
       await triggerKeyEvent(search, "keydown", "Enter");
@@ -1385,7 +1385,7 @@ module("Integration | ui-kit | DModal", function (hooks) {
           </DModal>
         </template>
       );
-      const search = ".d-select.--list input[type='search']";
+      const search = ".d-select.--list .d-select__filter";
 
       await fillIn(search, "zzz");
       await triggerKeyEvent(search, "keydown", "Enter");
@@ -1422,7 +1422,7 @@ module("Integration | ui-kit | DModal", function (hooks) {
       );
 
       assert
-        .dom(dSelect(".d-select.--list").searchField())
+        .dom(".d-select.--list .d-select__filter")
         .isFocused("the search field holds focus");
     });
   });

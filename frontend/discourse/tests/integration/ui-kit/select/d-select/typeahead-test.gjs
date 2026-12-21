@@ -520,7 +520,7 @@ module("Integration | ui-kit | select | DSelect | typeahead", function (hooks) {
         `${variant}: every option is focusable as it renders`
       );
 
-      await dSelect().press("ArrowDown");
+      await triggerKeyEvent(document.activeElement, "keydown", "ArrowDown");
       assert.deepEqual(
         tabIndexes(),
         ["-1", "-1", "-1"],
