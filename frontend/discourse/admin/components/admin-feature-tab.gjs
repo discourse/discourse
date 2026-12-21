@@ -98,6 +98,12 @@ export default class AdminFeatureTab extends Component {
     );
   }
 
+  // What the tab lists: a simple form's settings include those placed on its
+  // form, a list only has the common ones.
+  get shownSettings() {
+    return this.simpleForm ? this.formNames : this.common;
+  }
+
   // The feature's and the tab's on/off switches already edit their setting
   // (and save at once), so the lists leave it out.
   #withoutToggles(names) {
@@ -151,7 +157,7 @@ export default class AdminFeatureTab extends Component {
         />
       {{/if}}
 
-      {{#if this.common.length}}
+      {{#if this.shownSettings.length}}
         {{#if this.simpleForm}}
           <AdminSettingsForm
             @groups={{this.formGroups}}

@@ -198,6 +198,22 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom("[data-name='discord_client_id']").exists();
   });
 
+  test("a simple form with only form-level settings shows them", async function (assert) {
+    const item = { id: "badges" };
+    const tab = { id: "settings", name: "Settings", hasSettings: true };
+    const settings = { form: ["max_favorite_badges"] };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-settings-form [data-name='max_favorite_badges']")
+      .exists();
+  });
+
   test("leaves out the switch's setting when it's placed on the form too", async function (assert) {
     const item = { id: "badges" };
     const tab = { id: "settings", name: "Settings", hasSettings: true };
