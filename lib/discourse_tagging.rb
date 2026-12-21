@@ -191,8 +191,7 @@ module DiscourseTagging
               candidate_parent_ids
             else
               candidate_tags = Tag.where(id: candidate_parent_ids).to_a
-              visible_ids =
-                visible_tags(guardian).where(id: candidate_parent_ids).pluck(:id).to_set
+              visible_ids = visible_tags(guardian).where(id: candidate_parent_ids).pluck(:id).to_set
               restricted_to = restricted_category_ids_by_tag_name(candidate_tags.map(&:name))
 
               candidate_tags.filter_map do |tag|
