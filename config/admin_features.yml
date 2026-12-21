@@ -85,7 +85,9 @@ groups:
       - section: workflows
         heading: build
       - section: workflow-monitoring
+        heading: monitor
       - section: workflow-configuration
+        heading: configure
   - id: monetization
     entries:
       - section: monetization

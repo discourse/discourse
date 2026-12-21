@@ -148,10 +148,12 @@
           "heading": "build"
         },
         {
-          "section": "workflow-monitoring"
+          "section": "workflow-monitoring",
+          "heading": "monitor"
         },
         {
-          "section": "workflow-configuration"
+          "section": "workflow-configuration",
+          "heading": "configure"
         }
       ]
     },

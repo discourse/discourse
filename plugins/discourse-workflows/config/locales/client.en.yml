@@ -5,15 +5,17 @@ en:
         registry:
           headings:
             build: Build
+            monitor: Monitor
+            configure: Configure
           sections:
             workflows:
               name: Workflows
               description: Automate your community with visual, event-driven workflows.
             workflow_monitoring:
-              name: Monitor
+              name: Workflow monitoring
               description: See how your workflows ran.
             workflow_configuration:
-              name: Configure
+              name: Workflow configuration
               description: What your workflows use, and how they run.
           items:
             workflow_list:
