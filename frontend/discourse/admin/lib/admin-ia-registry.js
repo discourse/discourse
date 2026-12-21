@@ -25,6 +25,7 @@ import {
 } from "discourse/admin/lib/admin-ia-sections";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import PreloadStore from "discourse/lib/preload-store";
+import { i18n } from "discourse-i18n";
 
 const sectionName = (id) =>
   localizeAdminIaSection(adminIaData().sections.find((s) => s.id === id)).name;
@@ -100,13 +101,46 @@ function withoutUnloadedTabs(item) {
     : item;
 }
 
+// An Overview comes first and the Advanced list last, wherever a plugin
+// places them.
+function inTabOrder(item) {
+  if (!item.tabs) {
+    return item;
+  }
+  const rank = (tab) => (tab.overview ? 0 : tab.advanced ? 2 : 1);
+  return { ...item, tabs: item.tabs.toSorted((a, b) => rank(a) - rank(b)) };
+}
+
+// Every feature whose tabs leave settings out (advanced level) gets an
+// Advanced tab, last and for admins only, listing them as a dense list
+// (About your site declares its own in config/admin_features.yml).
+function withAdvancedTab(item) {
+  const tabs = item.tabs ?? [];
+  if (
+    item.shortcut ||
+    tabs.some((tab) => tab.advanced) ||
+    !tabs.some((tab) => ownTabSettings(item, tab).advanced?.length)
+  ) {
+    return item;
+  }
+  const advanced = {
+    id: "advanced",
+    name: i18n("admin.new_navigation.tab.advanced_name"),
+    advanced: true,
+    hasSettings: true,
+  };
+  return { ...item, tabs: [...tabs, advanced] };
+}
+
 export function adminIaSections() {
   const sections = adminIaMapSections().map((section) => {
     const items = section.items
       .map((item) => (item.plugin ? item : withoutSamePageTabs(item)))
       .map(withOverviewAccess)
       .map(withoutUnloadedTabs)
-      .filter((item) => item.shortcut || item.tabs.length);
+      .filter((item) => item.shortcut || item.tabs.length)
+      .map(inTabOrder)
+      .map(withAdvancedTab);
 
     return {
       ...localizeAdminIaSection(section),
@@ -203,10 +237,10 @@ function ownTabSettings(item, tab) {
   return PreloadStore.get("adminTabSettings")?.[`${item.id}/${tab.id}`] ?? {};
 }
 
-// In a feature with an Advanced tab (`advanced: true`, so far About your
-// site), the other tabs keep their common and form settings, the Advanced tab
-// lists their advanced ones (and any placed on it), and the feature's legacy
-// settings are the Advanced tab's legacy, shown only in All settings.
+// In a feature with an Advanced tab, the other tabs keep their common and
+// form settings, the Advanced tab lists their advanced ones (and any placed
+// on it), and the feature's legacy settings are the Advanced tab's legacy,
+// shown only in All settings.
 export function tabSettings(item, tab) {
   if (!item.tabs?.some((t) => t.advanced)) {
     return ownTabSettings(item, tab);

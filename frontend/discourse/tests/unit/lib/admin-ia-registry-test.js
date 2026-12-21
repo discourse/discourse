@@ -30,6 +30,7 @@ import {
   addAdminFeatureTab,
 } from "discourse/tests/helpers/admin-ia-helpers";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 const navSection = (id) => adminIaNavSections().find((s) => s.id === id);
 
@@ -55,15 +56,43 @@ module("Unit | Lib | admin IA registry", function (hooks) {
 
   test("core tabs take their settings from site_settings.yml placements", function (assert) {
     PreloadStore.store("adminTabSettings", {
-      "branding/logo": { common: ["logo"], advanced: ["x"] },
+      "branding/logo": { common: ["logo"], form: ["favicon"] },
     });
 
     const item = findAdminIaItem("appearance", "branding");
     assert.deepEqual(tabSettings(item, item.tabs[0]), {
       common: ["logo"],
-      advanced: ["x"],
+      form: ["favicon"],
     });
     assert.deepEqual(tabSettings(item, { id: "nothing-here" }), {});
+  });
+
+  test("a feature whose tabs leave settings out gets an Advanced tab, last", function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "branding/logo": { common: ["logo"], advanced: ["x"] },
+      "branding/fonts": { advanced: ["y"], legacy: ["old"] },
+      "rate-limits/settings": { common: ["unique_posts_mins"] },
+    });
+
+    const item = findAdminIaItem("appearance", "branding");
+    const advanced = item.tabs.at(-1);
+    assert.strictEqual(advanced.id, "advanced");
+    assert.strictEqual(
+      advanced.name,
+      i18n("admin.new_navigation.tab.advanced_name")
+    );
+    assert.strictEqual(advanced.moderator, undefined, "admins only");
+    assert.deepEqual(tabSettings(item, item.tabs[0]), { common: ["logo"] });
+    assert.deepEqual(tabSettings(item, advanced), {
+      common: ["x", "y"],
+      legacy: ["old"],
+    });
+
+    const rateLimits = findAdminIaItem("developers", "rate-limits");
+    assert.false(
+      rateLimits.tabs.some((tab) => tab.advanced),
+      "none when every setting is on a tab"
+    );
   });
 
   test("a feature's Advanced tab gets the settings its other tabs don't show", function (assert) {
@@ -153,10 +182,8 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     const item = findAdminIaItem("community", "composer");
     const tab = item.tabs[1];
     assert.strictEqual(tab.id, "spoilers");
-    assert.deepEqual(tabSettings(item, tab), {
-      common: ["spoiler_enabled"],
-      advanced: ["x"],
-    });
+    assert.deepEqual(tabSettings(item, tab), { common: ["spoiler_enabled"] });
+    assert.deepEqual(tabSettings(item, item.tabs.at(-1)).common, ["x"]);
     assert.strictEqual(
       toggleSettingFor("composer", "spoilers"),
       "spoiler_enabled"
@@ -188,7 +215,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.deepEqual(ids.slice(0, 3), ["discussion", "a", "b"], "in order");
     const a = findAdminIaItem("spaces", "a");
     assert.true(a.tabs[0].hasSettings, "placed in its settings.yml");
-    assert.deepEqual(tabSettings(a, a.tabs[0]), { advanced: ["x"] });
+    assert.deepEqual(tabSettings(a, a.tabs.at(-1)), { common: ["x"] });
     assert.strictEqual(
       findAdminIaItem("spaces", "b").tabs[0].hasSettings,
       undefined

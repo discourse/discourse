@@ -28,7 +28,8 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
 
   test("groups settings by their tab, in IA order, homeless last", function (assert) {
     assert.deepEqual(titles(groupAllSettings(settings)), [
-      ["Branding › Logo", ["logo_small", "logo", "digest_logo"]],
+      ["Branding › Logo", ["logo_small", "logo"]],
+      ["Branding › Advanced", ["digest_logo"]],
       ["Discussion › Posting", ["allow_uppercase_posts"]],
       [
         i18n("admin.new_navigation.all_settings.no_other_home"),
@@ -37,7 +38,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     ]);
     assert.deepEqual(
       groupAllSettings(settings).groups.map((g) => g.section),
-      ["Appearance", "Spaces", null]
+      ["Appearance", "Appearance", "Spaces", null]
     );
   });
 
@@ -46,7 +47,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
 
     const result = groupAllSettings(settings, { includeLegacy: true });
     assert.strictEqual(result.hiddenLegacy, 0);
-    assert.deepEqual(titles(result)[1], [
+    assert.deepEqual(titles(result)[2], [
       "Discussion › Posting",
       ["title_prettify", "allow_uppercase_posts"],
     ]);
@@ -58,8 +59,17 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     assert.strictEqual(tab.name, "Appearance › Branding › Logo");
     assert.strictEqual(tab.url, "/admin/features/appearance/branding/logo");
     assert.deepEqual(titles(groupAllSettings(settings, { names: tab.names })), [
-      ["Branding › Logo", ["logo_small", "logo", "digest_logo"]],
+      ["Branding › Logo", ["logo_small", "logo"]],
     ]);
+    assert.deepEqual(
+      titles(
+        groupAllSettings(settings, {
+          names: tabFilter("branding/advanced").names,
+        })
+      ),
+      [["Branding › Advanced", ["digest_logo"]]],
+      "the settings Logo leaves out are on Branding's Advanced tab"
+    );
     assert.strictEqual(
       groupAllSettings(settings, { names: tab.names }).groups[0].nameKey,
       "branding/logo",

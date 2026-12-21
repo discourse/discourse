@@ -38,7 +38,10 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     await render(<template><AdminAllSettings /></template>);
 
     assert.dom(".admin-all-settings__section").exists({ count: 2 });
-    assert.dom(".admin-all-settings__group").exists({ count: 2 });
+    assert.dom(".admin-all-settings__group").exists({ count: 3 });
+    assert
+      .dom(group("branding/advanced"))
+      .exists("Branding's Advanced tab has the setting Logo leaves out");
     assert.dom(".row.setting").doesNotExist();
     assert.dom(toggle("branding/logo")).hasAria("expanded", "false");
     assert.dom(".admin-all-settings__hidden").exists("counts hidden legacy");
@@ -74,7 +77,7 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
 
     await fillIn(".admin-site-settings-filter-controls__input", "l");
 
-    assert.dom(".admin-all-settings__group").exists({ count: 2 });
+    assert.dom(".admin-all-settings__group").exists({ count: 3 });
     assert.dom(".row.setting").doesNotExist();
     assert.dom(".admin-all-settings__bulk").doesNotExist();
 
@@ -101,6 +104,7 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     assert.dom(`${group("branding/logo")} [data-setting='logo']`).exists();
 
     await click(toggle("branding/logo"));
+    await click(toggle("branding/advanced"));
     assert.dom(".row.setting").doesNotExist("toggles one group too");
   });
 
@@ -110,8 +114,9 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     );
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
+    assert.dom(`${group("branding/logo")} [data-setting='logo']`).exists();
     assert
-      .dom(`${group("branding/logo")} [data-setting='digest_logo']`)
-      .exists();
+      .dom("[data-setting='digest_logo']")
+      .doesNotExist("on the feature's Advanced tab");
   });
 });

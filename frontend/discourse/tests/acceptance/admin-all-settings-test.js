@@ -86,7 +86,7 @@ acceptance("Admin - All settings, new navigation on", function (needs) {
     await visit("/admin/all-settings");
 
     assert.deepEqual(breadcrumbLabels(), ["Admin", "All settings"]);
-    assert.dom(".admin-all-settings__group").exists({ count: 2 });
+    assert.dom(".admin-all-settings__group").exists({ count: 3 });
 
     await click(
       "[data-group='branding/logo'] .admin-all-settings__group-toggle"
@@ -103,11 +103,23 @@ acceptance("Admin - All settings, new navigation on", function (needs) {
       .exists();
   });
 
-  test("a tab's link opens it filtered to that tab, under its feature", async function (assert) {
+  test("Branding gets an Advanced tab for the setting its Logo tab leaves out", async function (assert) {
     await visit("/admin/features/appearance/branding/logo");
-    await click(".admin-feature-tab__advanced");
 
-    assert.strictEqual(currentURL(), "/admin/all-settings?tab=branding%2Flogo");
+    assert.dom(".admin-feature-item__tab[data-tab-id='advanced']").exists();
+    assert.dom(".admin-feature-tab__advanced").doesNotExist();
+
+    await click(".admin-feature-item__tab[data-tab-id='advanced'] a");
+
+    assert.strictEqual(
+      currentURL(),
+      "/admin/features/appearance/branding/advanced"
+    );
+    assert.dom(".admin-feature-tab[data-tab-id='advanced']").exists();
+  });
+
+  test("a tab's All settings URL opens it filtered to that tab, under its feature", async function (assert) {
+    await visit("/admin/all-settings?tab=branding%2Flogo");
 
     assert.deepEqual(breadcrumbLabels(), [
       "Admin",
@@ -123,7 +135,7 @@ acceptance("Admin - All settings, new navigation on", function (needs) {
     await click(".admin-all-settings__tab a");
 
     assert.strictEqual(currentURL(), "/admin/all-settings");
-    assert.dom(".admin-all-settings__group").exists({ count: 2 });
+    assert.dom(".admin-all-settings__group").exists({ count: 3 });
   });
 });
 

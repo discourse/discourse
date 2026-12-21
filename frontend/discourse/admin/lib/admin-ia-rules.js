@@ -9,6 +9,11 @@ const kinds = (item) => (item.tabs ?? []).map((tab) => adminTabKind(item, tab));
 
 const RULES = {
   overviewFirst: (k) => !k.includes("overview") || k[0] === "overview",
+  noDenseListFirst: (k) => k[0] !== "dense_list",
+  advancedLastForAdmins: (k, item) =>
+    !item.tabs.some((tab) => tab.advanced) ||
+    (item.tabs.at(-1).advanced &&
+      !item.tabs.some((tab) => tab.advanced && tab.moderator)),
   noLinkTabs: (k) => !k.includes("link"),
 };
 

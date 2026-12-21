@@ -8044,6 +8044,7 @@ en:
           advanced:
             one: "See its %{count} setting in All settings"
             other: "See all %{count} settings in All settings"
+          advanced_name: "Advanced"
           legacy_hidden:
             one: "%{count} legacy setting is hidden. Search All settings to find it."
             other: "%{count} legacy settings are hidden. Search All settings to find them."
