@@ -23,11 +23,9 @@ const formatFor = (setting) =>
 const editsElsewhere = (setting) =>
   Boolean(setting.json_schema || setting.schema || setting.objects_schema);
 
-// Locked as in the settings list: the theme manages themeable settings, and
-// the server locks some. A form has no Save per setting to hide while a job
-// applies the setting to existing records, so the field waits for it.
-export const isDisabled = (setting) =>
-  Boolean(setting.themeable || setting.disabled || setting.jobRunning);
+// A form has no Save per setting to hide while a job applies the setting to
+// existing records, so the field waits for it.
+export const isDisabled = (setting) => setting.locked || setting.jobRunning;
 
 const dependsOnOthers = (setting) => setting.depends_on?.length > 0;
 

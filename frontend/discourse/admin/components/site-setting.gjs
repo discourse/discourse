@@ -331,11 +331,7 @@ export default class SiteSettingComponent extends Component {
   }
 
   get isDisabled() {
-    return (
-      this.setting.themeable ||
-      this.setting.disabled ||
-      this.isDisabledByDependency
-    );
+    return this.setting.locked || this.isDisabledByDependency;
   }
 
   get isDisabledByDependency() {
