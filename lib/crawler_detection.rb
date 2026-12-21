@@ -74,7 +74,8 @@ module CrawlerDetection
     return true if request.user_agent.blank?
     return true if request.media_type.present? && !request.media_type.include?("html")
 
-    %w[json rss].include?(request.params["format"].to_s)
+    format = request.params["format"] || request.params[:format]
+    %w[json rss].include?(format.to_s)
   end
 
   def self.crawler_layout_request?(request)
