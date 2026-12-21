@@ -414,10 +414,15 @@ class CategoriesController < ApplicationController
 
   def find
     categories = []
-    serializer = params[:include_permissions] ? CategorySerializer : SiteCategorySerializer
+    serializer =
+      if params[:include_permissions] && params[:ids].blank?
+        CategorySerializer
+      else
+        SiteCategorySerializer
+      end
 
     if params[:ids].present?
-      categories = Category.secured(guardian).where(id: params[:ids])
+      categories = Category.secured(guardian).where(id: params[:ids]).to_a
     elsif params[:slug_path].present?
       category = Category.find_by_slug_path(params[:slug_path].split("/"))
       raise Discourse::NotFound if category.blank?
@@ -436,10 +441,10 @@ class CategoriesController < ApplicationController
 
     raise Discourse::NotFound if categories.blank?
 
-    Category.preload_user_fields!(guardian, categories)
-
-    if serializer == SiteCategorySerializer && Site.preloaded_category_custom_fields.present?
-      Category.preload_custom_fields(categories, Site.preloaded_category_custom_fields)
+    if serializer == SiteCategorySerializer
+      Category::Action::EagerLoadAssociations.call(categories:, guardian:)
+    else
+      Category.preload_user_fields!(guardian, categories)
     end
 
     render_serialized(categories, serializer, root: :categories, scope: guardian)

@@ -557,24 +557,52 @@ RSpec.describe Admin::SiteSettingsController do
           }.not_to change { UserOption.where(email_in_reply_to: false).count }
         end
 
-        it "updates email_digests in existing user options" do
-          UserOption.last.update(email_digests: false)
+        it "changes the digest frequency without turning digests back on" do
+          SiteSetting.default_email_digest_frequency = 10_080
+          subscribed = Fabricate(:user).user_option
+          unsubscribed = Fabricate(:user).user_option
+          unsubscribed.update!(email_digests: false)
 
-          expect {
+          put "/admin/site_settings/default_email_digest_frequency/user_count.json",
+              params: {
+                default_email_digest_frequency: 1440,
+              }
+          expect(response.parsed_body["user_count"]).to eq(
+            UserOption.human_users.where(digest_after_minutes: 10_080, email_digests: true).count,
+          )
+
+          put "/admin/site_settings/default_email_digest_frequency.json",
+              params: {
+                default_email_digest_frequency: 1440,
+                update_existing_user: true,
+              }
+
+          expect(subscribed.reload).to have_attributes(
+            email_digests: true,
+            digest_after_minutes: 1440,
+          )
+          expect(unsubscribed.reload).to have_attributes(
+            email_digests: false,
+            digest_after_minutes: 10_080,
+          )
+        end
+
+        it "turns digests off and on along with a default of never" do
+          SiteSetting.default_email_digest_frequency = 10_080
+          user_option = Fabricate(:user).user_option
+
+          [[0, false], [1440, true]].each do |frequency, email_digests|
             put "/admin/site_settings/default_email_digest_frequency.json",
                 params: {
-                  default_email_digest_frequency: 30,
+                  default_email_digest_frequency: frequency,
                   update_existing_user: true,
                 }
-          }.to change { UserOption.where(email_digests: true).count }.by(1)
 
-          expect {
-            put "/admin/site_settings/default_email_digest_frequency.json",
-                params: {
-                  default_email_digest_frequency: 0,
-                  update_existing_user: true,
-                }
-          }.to change { UserOption.where(email_digests: false).count }.by(User.human_users.count)
+            expect(user_option.reload).to have_attributes(
+              email_digests:,
+              digest_after_minutes: frequency,
+            )
+          end
         end
       end
 

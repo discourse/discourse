@@ -91,6 +91,29 @@ describe "PMCreated" do
       end
     end
 
+    context "when the restricted user is deleted" do
+      fab!(:admin)
+      fab!(:unrelated_user, :user)
+
+      it "blocks execution instead of turning the restriction into an unrestricted one" do
+        UserDestroyer.new(admin).destroy(target_user, delete_posts: true, quiet: true)
+
+        expect(automation.reload.fields.find_by(name: "restricted_user").resolved_metadata).to eq(
+          "unresolved" => target_user.username,
+        )
+
+        list =
+          capture_contexts do
+            PostCreator.create(
+              unrelated_user,
+              basic_topic_params.merge(target_usernames: [Fabricate(:user).username]),
+            )
+          end
+
+        expect(list).to be_blank
+      end
+    end
+
     context "when staff users ignored" do
       before do
         automation.upsert_field!("ignore_staff", "boolean", { value: true }, target: "trigger")

@@ -17,7 +17,7 @@ fr:
     unassign_on_close: "Annule automatiquement l'attribution du sujet lorsqu'il est fermé. Remarque : aucune publication de suivi ne sera créée."
     reassign_on_open: "Lorsqu'un sujet est ouvert, réattribuer les utilisateurs/groupes précédemment attribués"
     invite_on_assign: "Lorsqu'un message privé est attribué à un utilisateur ou à un groupe, invitez-le dans le MP s'il n'est pas déjà participant."
-    assign_mailer: "Quand envoyer un e-mail de notification pour les attributions"
+    assign_mailer: "Valeur par défaut pour l'envoi d'e-mails aux utilisateurs concernant les sujets et les publications qui leur sont assignés. Les utilisateurs peuvent modifier ce réglage dans leurs préférences d'e-mail."
     remind_assigns: "Rappelle aux utilisateurs les attributions en attente."
     remind_assigns_frequency: "Fréquence à laquelle rappeler les attributions aux utilisateurs."
     pending_assign_reminder_threshold: "Nombre d'attributions en attente qui déclenchent une notification de rappel."
@@ -82,6 +82,9 @@ fr:
 
       Si cela vous intéresse, cliquez sur le lien suivant :
       [%{topic_link}](%{topic_link})
+  unsubscribe:
+    types:
+      assignment: "Ne pas m'envoyer d'e-mail lorsqu'on m'assigne un sujet ou une publication"
   pending_assigns_reminder:
     title: "Vous avez %{pending_assignments} attribution(s) en attente"
     body: |

@@ -72,6 +72,16 @@ class FileHelper
     nil
   end
 
+  MAX_FILENAME_LENGTH = 255
+
+  def self.short_filename(filename)
+    return filename if filename.blank? || filename.length <= MAX_FILENAME_LENGTH
+
+    extension = File.extname(filename)
+    extension = "" if extension.length >= MAX_FILENAME_LENGTH
+    "#{filename[0, MAX_FILENAME_LENGTH - extension.length]}#{extension}"
+  end
+
   # https://guides.rubyonrails.org/security.html#file-uploads
   def self.sanitize_filename(filename)
     filename.strip.tap do |name|
@@ -95,6 +105,7 @@ class FileHelper
     verbose: false,
     validate_uri: true,
     read_timeout: nil,
+    total_timeout: nil,
     retain_on_max_file_size_exceeded: false,
     include_port_in_host_header: false,
     extra_headers: {}
@@ -115,7 +126,7 @@ class FileHelper
         headers: extra_headers,
         max_body_bytes: max_file_size + 1,
         read_timeout: read_timeout,
-        total_timeout: 1.hour,
+        total_timeout: total_timeout,
       )
 
     completed =
@@ -150,7 +161,7 @@ class FileHelper
 
         if tmp.size > max_file_size
           unless retain_on_max_file_size_exceeded
-            tmp.close
+            tmp.close!
             tmp = nil
           end
 
@@ -165,6 +176,9 @@ class FileHelper
 
     tmp&.rewind
     tmp
+  rescue StandardError
+    tmp&.close!
+    raise
   end
 
   IMAGE_OPTIMIZATION_RLIMITS = {

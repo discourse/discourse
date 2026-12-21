@@ -3,19 +3,20 @@
 module Boards
   module Publisher
     CHANNEL_PREFIX = "/boards"
+    AUDIENCE_PERMISSIONS = %w[view edit manage].freeze
+
+    def self.after_commit(&block)
+      DB.after_commit do
+        block.call
+      rescue StandardError => error
+        Discourse.warn_exception(error, message: "Boards: failed to publish an update")
+      end
+    end
+    private_class_method :after_commit
 
     def self.publish_board_updates_after_commit(board_ids)
-      DB.after_commit do
-        permissions = Board::ACL_PERMISSIONS
-        audiences =
-          Board
-            .open
-            .where(id: board_ids.to_a)
-            .acl_audiences_by_target_id(
-              permissions: [permissions.view, permissions.edit, permissions.manage],
-            )
-
-        audiences.each do |board_id, audience|
+      after_commit do
+        audiences_for(Board.open.where(id: board_ids.to_a)).each do |board_id, audience|
           publish_to_audience!(
             board_id,
             { type: "board_updated", client_id: nil },
@@ -25,11 +26,6 @@ module Boards
         rescue StandardError => error
           Discourse.warn_exception(error, message: "Boards: failed to publish board #{board_id}")
         end
-      rescue StandardError => error
-        Discourse.warn_exception(
-          error,
-          message: "Boards: failed to load audiences for board updates",
-        )
       end
     end
 
@@ -42,17 +38,23 @@ module Boards
     end
 
     def self.publish_card_moved!(board, card_payload, old_column_id = nil, acting_user:, client_id:)
-      new_column_id = card_payload.with_indifferent_access[:column_id]
-      old_column_id ||= new_column_id
-      if old_column_id.to_i != new_column_id.to_i
-        DiscourseEvent.trigger(
-          :boards_card_moved,
-          board,
-          card_payload.merge(old_column_id:),
-          acting_user,
-        )
+      after_commit do
+        new_column_id = card_payload.with_indifferent_access[:column_id]
+        if old_column_id && old_column_id.to_i != new_column_id.to_i
+          committed_board = Board.open.find_by(id: board.id)
+          next unless committed_board
+
+          DiscourseEvent.trigger(
+            :boards_card_moved,
+            committed_board,
+            card_payload.merge(old_column_id:),
+            acting_user,
+            continue_on_error: true,
+          )
+        end
+
+        publish_card_event!(board, "card_moved", card_payload, client_id:)
       end
-      publish_card_event!(board, "card_moved", card_payload, client_id:)
     end
 
     def self.publish_card_deleted!(board, card_id, topic:, client_id:)
@@ -69,6 +71,20 @@ module Boards
 
     def self.publish_board_updated!(board, client_id:)
       publish!(board, { type: "board_updated", client_id: client_id })
+    end
+
+    def self.publish_board_deleted_after_commit(board, client_id:)
+      audience = audiences_for(Board.where(id: board.id))[board.id]
+      return unless audience
+
+      after_commit do
+        publish_to_audience!(
+          board.id,
+          { type: "board_updated", client_id: },
+          audience[:group_ids],
+          audience[:user_ids],
+        )
+      end
     end
 
     def self.publish_columns_reordered!(board, column_order, client_id:)
@@ -90,7 +106,16 @@ module Boards
       data = { reload_topic: true, client_id: }
       data[:refresh_stream] = true if refresh_stream
 
-      MessageBus.publish("/topic/#{topic.id}", data, topic.secure_audience_publish_messages)
+      after_commit do
+        committed_topic = Topic.find_by(id: topic.id)
+        next unless committed_topic
+
+        MessageBus.publish(
+          "/topic/#{committed_topic.id}",
+          data,
+          committed_topic.secure_audience_publish_messages,
+        )
+      end
     end
 
     def self.publish_card_event!(board, type, card_payload, client_id:)
@@ -103,16 +128,20 @@ module Boards
     private_class_method :publish_card_event!
 
     def self.publish!(board, data)
-      if data[:type] != "board_archived" &&
-           (board.archived? || Boards::Board.where(id: board.id, archived: true).exists?)
-        return
-      end
+      after_commit do
+        boards = data[:type] == "board_archived" ? Board.all : Board.open
+        audience = audiences_for(boards.where(id: board.id))[board.id]
+        next unless audience
 
-      group_ids = board.permission_acl.group_ids_with_any_permission(%w[view edit manage])
-      user_ids = board.permission_acl.user_ids_with_any_permission(%w[view edit manage])
-      publish_to_audience!(board.id, data, group_ids, user_ids)
+        publish_to_audience!(board.id, data, audience[:group_ids], audience[:user_ids])
+      end
     end
     private_class_method :publish!
+
+    def self.audiences_for(boards)
+      Board.uncached { boards.acl_audiences_by_target_id(permissions: AUDIENCE_PERMISSIONS) }
+    end
+    private_class_method :audiences_for
 
     def self.publish_to_audience!(board_id, data, group_ids, user_ids)
       opts = {}

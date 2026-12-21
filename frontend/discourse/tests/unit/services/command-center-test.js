@@ -6,6 +6,7 @@ import { resetCategoryTagSearchCache } from "discourse/lib/category-tag-search";
 import {
   registerCommandCenterAction,
   registerCommandCenterProvider,
+  registerCommandCenterUserLink,
 } from "discourse/lib/command-center/registry";
 import { clearPopupMenuOptions } from "discourse/lib/composer/custom-popup-menu-options";
 import { restoreBaseUri, setPrefix } from "discourse/lib/get-url";
@@ -16,7 +17,6 @@ import {
   resetCustomCategoryLockIcon,
   resetCustomCategorySectionLinkPrefix,
 } from "discourse/lib/sidebar/user/categories-section/category-section-link";
-import { addUserNavSidebarLink } from "discourse/lib/sidebar/user-nav-sidebar";
 import { resetTransformers } from "discourse/lib/transformer";
 import DiscourseURL from "discourse/lib/url";
 import { resetUserSearchCache } from "discourse/lib/user-search";
@@ -267,6 +267,53 @@ module("Unit | Service | command-center", function (hooks) {
     assert.true(
       matchesFor("hot", anonContext).some((item) => item.id === "nav:hot"),
       "keeps anonymous-allowed top menu items for visitors"
+    );
+  });
+
+  test("only offers plugin user shortcuts visible to the current user", function (assert) {
+    withPluginApi((api) => {
+      api.registerCommandCenterUserLink("activity", {
+        name: "custom-activity",
+        route: "userActivity.custom",
+        label: "user.activity_stream",
+        displayed: ({ currentUser }) => currentUser.staff,
+      });
+    });
+
+    const shortcut = () =>
+      getSyncItems({ query: "custom activity", owner: this.owner }).find(
+        (item) => item.id === "user-nav:activity:custom-activity"
+      );
+
+    updateCurrentUser({ admin: true });
+    assert.strictEqual(
+      shortcut()?.url,
+      "/userActivity/custom",
+      "staff can open the registered route"
+    );
+
+    updateCurrentUser({ admin: false, moderator: false });
+    assert.strictEqual(
+      shortcut(),
+      undefined,
+      "the shortcut is hidden from other members"
+    );
+  });
+
+  test("a failing plugin user shortcut leaves other navigation available", function (assert) {
+    registerCommandCenterUserLink("activity", {
+      name: "broken-activity",
+      route: "userActivity.broken",
+      label: "user.activity_stream",
+      displayed() {
+        throw new Error("Missing plugin state");
+      },
+    });
+
+    const items = getSyncItems({ query: "interface", owner: this.owner });
+    assert.true(
+      items.some((item) => item.url?.includes("/preferences/interface")),
+      "preferences still appear after the broken shortcut"
     );
   });
 
@@ -896,7 +943,7 @@ module("Unit | Service | command-center", function (hooks) {
       customFilter: (category) => category?.id === 5,
       customHref: (category) => `/c/${category.slug}/${category.id}/l/votes`,
     });
-    addUserNavSidebarLink("preferences", {
+    registerCommandCenterUserLink("preferences", {
       name: "custom-pref",
       text: "Custom Pref",
       href: "/my/preferences/custom",

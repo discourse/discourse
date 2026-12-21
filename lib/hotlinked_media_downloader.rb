@@ -78,6 +78,7 @@ class HotlinkedMediaDownloader
           max_file_size: SiteSetting.max_image_size_kb.kilobytes,
           retain_on_max_file_size_exceeded: true,
           read_timeout: 15,
+          total_timeout: 1.minute,
           tmp_file_name: @tmp_file_name,
           follow_redirect: true,
         )

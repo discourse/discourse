@@ -371,7 +371,6 @@ lt:
   pm_reached_recipients_limit: "Deja, pranešime negali būti daugiau nei %{recipients_limit} gavėjų."
   removed_direct_reply_full_quotes: "Automatiškai pašalinta viso ankstesnio įrašo citata."
   watched_words_auto_tag: "Automatiškai pažymėta tema"
-  slow_mode_enabled: "Ši tema veikia lėtu režimu."
   just_posted_that: "labai panašu į tai, ką parašėte prieš tai"
   invalid_characters: "turi neleistinų simbolių"
   is_invalid: "atrodo neaišku, ar tai visas sakinys?"
@@ -897,30 +896,14 @@ lt:
         make: "Ši tema dabar yra reklaminė juosta. Jis bus rodomas kiekvieno puslapio viršuje, kol vartotojas jo neatsisakys."
   unsubscribed:
     title: "El. pašto nuostatos atnaujintos!"
-    private_topic_description: "Norėdami iš naujo užsiprenumeruoti, naudokite pranešimų valdiklį temos apačioje arba dešinėje."
   uploads:
     marked_insecure_from_theme_component_reason: "įkėlimas naudojamas temos komponente"
   unsubscribe:
     unsubscribe: "Nebeprenumeruoti"
-    stop_watching_topic: "Nebestebėti šios temos, %{link}"
-    mute_topic: "Nutildyti visus šios temos pranešimus, %{link}"
     unwatch_category: "Nustokite žiūrėti visas temas %{category}"
-    mailing_list_mode: "Išjunkite adresatų sąrašo režimą"
     all: "Nesiųskite man laiškų iš %{sitename}"
     different_user_description: "Šiuo metu esate prisijungę kaip kitas vartotojas, nei tas, kuriam rašėme el. paštu. Atsijunkite arba įjunkite anoniminį režimą ir bandykite dar kartą."
     log_out: "Atsijungti"
-    submit: "Išsaugoti nuostatas"
-    digest_frequency:
-      title: "Jūs gaunate suvestinius el. laiškus %{frequency}"
-      never_title: "Jūs negaunate suvestinių el. laiškų"
-      select_title: "Nustatykite el. laiškų suvestinių dažnumą:"
-      never: "niekada"
-      every_30_minutes: "kas 30 minučių"
-      every_hour: "kas valandą"
-      daily: "kas dieną"
-      weekly: "kas savaitę"
-      every_month: "kiekvieną mėnesį"
-      every_six_months: "kas šešis mėnesius"
   user_api_key:
     authorize: "Leisti"
     deny: "Atšaukti"
@@ -1528,7 +1511,6 @@ lt:
     enable_new_reordering_controls: "Naudokite bendrus elementų perrikiavimo valdiklius sąrašo tipo nustatymuose, administravimo sąrašuose, naudotojų katalogo stulpeliuose ir šoninės juostos nuorodose, kad visur būtų taikoma tas pats vilkimo valdiklis, perkėlimo meniu ir valdymas klaviatūra."
     enable_main_outlet_grid_layout_change: "Įdėkite redagavimo skydelį pagrindiniame tinklelyje, kad temos galėtų jį išdėstyti tinklelio stulpelyje, ir naudokite siauresnę šoninę juostą."
     update_whispers_allowed_groups_default: "Atnaujiname numatytąjį „ {{setting:whispers_allowed_groups}} “ nustatymą, kad darbuotojai iš pradžių galėtų siųsti privačias žinutes. Jei anksčiau buvote pakeitę šį nustatymą, jūsų konfigūracija nesikeis, nebent nustatymą atstatytumėte į numatytąjį."
-    sidebar_user_navigation: "Perkelia vartotojo puslapių navigaciją — profilį, veiklą, pranešimus, žinutes, kvietimus ir nustatymus — iš horizontalių skirtukų juostų į atskirą šoninį skydelį, kaip tai daroma administratoriaus srityje. Mobiliajame įrenginyje šis skydelis pasiekiamas per svetainės meniu kampe."
     errors:
       invalid_email: "Neteisingas el. pašto adresas."
       invalid_username: "Nėra vartotojo su tokiu vartotojo vardu."

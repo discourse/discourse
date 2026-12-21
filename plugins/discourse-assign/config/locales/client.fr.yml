@@ -96,7 +96,7 @@ fr:
         help: "Attribuer le sujet à vous-même"
       assign_mailer:
         never: "Jamais"
-        different_users: "Uniquement si l'utilisateur qui effectue l'attribution et l'utilisateur qui reçoit l'attribution sont différents"
+        different_users: "Uniquement lorsque l'assignation est faite par quelqu'un d'autre"
         always: "Toujours"
       reminders_frequency:
         description: "Fréquence à laquelle recevoir des rappels de sujets attribués"
@@ -113,6 +113,8 @@ fr:
               assignable_levels:
                 title: "Qui peut attribuer ce groupe"
     user:
+      email_level_when_assigned:
+        label: "M'envoyer un e-mail lorsqu'on m'assigne un sujet ou une publication"
       notification_level_when_assigned:
         label: "En cas d'attribution"
         watch_topic: "Surveiller le sujet"

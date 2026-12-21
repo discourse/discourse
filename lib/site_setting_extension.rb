@@ -598,21 +598,15 @@ module SiteSettingExtension
         DiscoursePluginRegistry.apply_modifier(:site_setting_result, opts)
       end
       .select do |setting|
-        if only_overridden
-          setting[:value] != setting[:default]
-        else
-          true
-        end
-      end
-      .select do |setting|
         if filter_names
           filter_names.include?(setting[:setting].to_s)
         else
           true
         end
       end
-      .unshift(include_locale_setting && !only_overridden ? locale_setting_hash : nil)
+      .unshift(include_locale_setting ? locale_setting_hash : nil)
       .compact
+      .select { |setting| !only_overridden || setting[:value] != setting[:default] }
   end
 
   def self.theme_site_settings_cache_key(theme_id)

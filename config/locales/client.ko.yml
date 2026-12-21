@@ -2201,8 +2201,6 @@ ko:
       yourself_confirm:
         title: "받는 사람 추가를 잊으셨나요?"
         body: "지금 이 메시지는 자신에게만 전송됩니다!"
-      slow_mode:
-        error: "이 글은 느린 모드입니다. 최근에 이미 게시했습니다. %{timeLeft} 후 다시 게시할 수 있습니다."
       admin_options_title: "이 글에 대한 선택적 운영진 설정"
       composer_actions:
         reply: 댓글 달기
@@ -2620,27 +2618,36 @@ ko:
       suggest_create_topic: <a href>새 대화를 시작</a>할 준비가 되었나요?
       deleted: "글이 삭제되었습니다."
       slow_mode_update:
-        select: "사용자는 이 글에서 다음을 기준으로 한 번만 게시할 수 있습니다:"
-        description: "빠르게 진행되거나 논쟁이되는 대화에서 신중한 대화를 유도하기 위해 사용자는이 글에 추가로 글을 작성하기 위해서는 기다려야합니다."
         enable: "활성화"
         update: "업데이트"
-        enabled_until: "다음 기간까지 활성화됨:"
-        remove: "비활성화"
-        hours: "시간:"
-        minutes: "분:"
-        seconds: "초:"
+        hours: "시간"
+        minutes: "분"
         durations:
           10_minutes: "10분"
           15_minutes: "15분"
           30_minutes: "30분"
-          45_minutes: "45분"
           1_hour: "1시간"
           2_hours: "2시간"
           4_hours: "4시간"
           8_hours: "8시간"
           12_hours: "12시간"
           24_hours: "24시간"
-          custom: "사용자 지정 기간"
+        ends_options:
+          later_today: "오늘 나중에"
+          tomorrow: "내일"
+          next_week: "다음 주"
+          next_month: "다음 달"
+      slow_mode_notice:
+        edit: "편집"
+        units:
+          minute:
+            other: "%{count}분"
+          hour:
+            other: "%{count}시간"
+          hours_label:
+            other: "%{count}시간"
+          minutes_label:
+            other: "%{count}분"
       topic_status_update:
         title: "글 타이머"
         save: "타이머 설정"
@@ -4958,7 +4965,6 @@ ko:
           details: "상세 정보"
           previous_value: "이전"
           new_value: "새값"
-          show: "표시"
           modal_title: "상세 정보"
           no_previous: "이전 값이 없습니다."
           deleted: "새 값이 없습니다. 기록이 삭제되었습니다."
@@ -5493,6 +5499,7 @@ ko:
         save: "저장"
         cancel: "취소"
       site_settings:
+        no_category: "카테고리 없음"
         emoji_list:
           invalid_input: "이모티콘 목록에는 유효한 이모티콘 이름만 포함되어야 합니다(예: 포옹)."
           add_emoji_button:

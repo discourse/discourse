@@ -1,4 +1,5 @@
 import Component from "@glimmer/component";
+import { ajax } from "discourse/lib/ajax";
 import { helperContext } from "discourse/lib/helpers";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import Category from "discourse/models/category";
@@ -171,11 +172,14 @@ function customizePostMenu(api) {
 }
 
 function handleMessages(api) {
-  const callback = async (controller, message) => {
+  const callback = async (controller) => {
     const topic = controller.model;
 
     if (topic) {
-      setAcceptedSolutions(topic, message.accepted_answers);
+      const acceptedAnswers = await ajax("/solution/accepted_answers.json", {
+        data: { topic_id: topic.id },
+      });
+      setAcceptedSolutions(topic, acceptedAnswers);
     }
   };
 
@@ -200,7 +204,7 @@ export default {
     withPluginApi(initializeWithApi);
 
     withPluginApi((api) => {
-      api.addUserNavSidebarLink("activity", {
+      api.registerCommandCenterUserLink("activity", {
         name: "activity-solved",
         route: "userActivity.solved",
         label: "solved.title",

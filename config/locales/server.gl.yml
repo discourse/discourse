@@ -335,7 +335,6 @@ gl:
   removed_direct_reply_full_quotes: "Cita de toda a publicación anterior retirada automaticamente."
   watched_words_auto_tag: "Tema etiquetado automaticamente"
   create_pm_on_existing_topic: "Sentímolo, non pode crear unha mensaxe privada nun tema existente."
-  slow_mode_enabled: "Este tema está en modo lento."
   just_posted_that: "é moi semellante ao que xa publicou hai pouco"
   invalid_characters: "contén caracteres non válidos"
   is_invalid: "parece pouco claro, é unha oración completa?"
@@ -811,30 +810,14 @@ gl:
   unsubscribed:
     title: "Preferencias de correo electrónico actualizadas!"
     topic_description: "Para volver subscribirse a%{link}, utilice o control de notificacións na parte inferior ou á dereita do tema."
-    private_topic_description: "Para volver subscribirse, utilice o control de notificacións na parte inferior ou á dereita do tema."
   uploads:
     marked_insecure_from_theme_component_reason: "subida utilizada no compoñente do tema"
   unsubscribe:
     unsubscribe: "Cancelar subscrición"
-    stop_watching_topic: "Deixar de seguir este tema, %{link}"
-    mute_topic: "Silenciar todas as notificacións para este tema, %{link}"
     unwatch_category: "Deixar de seguir todos os temas en %{category}"
-    mailing_list_mode: "Desactivar o modo de listaxe de correo"
     all: "Non me envíe ningún correo electrónico de %{sitename}"
     different_user_description: "Actualmente ten a sesión iniciada cun usuario diferente ao que lle enviamos un correo electrónico. Saia, ou entre en modo anónimo, e vólvao tentar."
     log_out: "Saír da sesión"
-    submit: "Gardar preferencias"
-    digest_frequency:
-      title: "Está a recibir correos electrónicos de resumo %{frequency}"
-      never_title: "Non está a recibir correos electrónicos de resumo"
-      select_title: "Estabelecer a frecuencia dos correos electrónicos de resumo:"
-      never: "nunca"
-      every_30_minutes: "cada 30 minutos"
-      every_hour: "cada hora"
-      daily: "diariamente"
-      weekly: "semanalmente"
-      every_month: "cada mes"
-      every_six_months: "cada seis meses"
   user_api_key:
     authorize: "Autorizar"
     deny: "Cancelar"

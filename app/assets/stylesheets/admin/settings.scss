@@ -130,6 +130,11 @@
       display: none;
     }
 
+    .combo-box > .select-kit-header {
+      min-height: 2.25em;
+      padding-block: 0;
+    }
+
     .setting-value {
       input[type="checkbox"],
       input[type="radio"] {

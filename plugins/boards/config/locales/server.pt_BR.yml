@@ -53,6 +53,8 @@ pt_BR:
       topic_already_in_column: "Este tópico já tem um cartão nessa coluna."
       invalid_assignee: "Não foi possível encontrar um usuário ou grupo chamado \"%{name}\"."
       topic_does_not_match_constraints: "Este tópico não corresponde às restrições de categoria e tag do quadro."
+      column_tags_not_applied: "Não foi possível aplicar as tags da coluna a este tópico."
+      column_assignment_not_applied: "Não foi possível aplicar a atribuição da coluna a este tópico."
       topic_outside_column_retention_limit: "A coluna de destino mantém apenas os tópicos com atividade mais recente, e este tópico está fora desse limite."
       unknown_tag_name: "Nome de tag desconhecido: \"%{tag_name}\""
       unknown_tag_names: "Nomes de tag desconhecidos: %{tag_names}"

@@ -27,8 +27,22 @@ require_relative "lib/discourse_chat_integration/chat_integration_reference_post
 after_initialize do
   require_relative "app/initializers/discourse_chat_integration"
 
-  require_relative "app/services/problem_check/channel_errors"
-  require_relative "app/services/problem_check/telegram_webhook_secret_missing"
+  reloadable_patch do
+    %w[
+      app/jobs/regular/notify_chats
+      app/jobs/onceoff/add_type_field
+      app/jobs/onceoff/migrate_from_slack_official
+      app/services/problem_check/channel_errors
+      app/services/problem_check/telegram_webhook_secret_missing
+    ].each do |file|
+      load "#{__dir__}/#{file}.rb" # rubocop:disable Discourse/Plugins/UseRequireRelative
+    end
+  end
+
+  register_topic_custom_field_type(
+    DiscourseChatIntegration::Provider::SlackProvider::THREAD_LEGACY,
+    :string,
+  )
 
   register_problem_check ProblemCheck::ChannelErrors
   register_problem_check ProblemCheck::TelegramWebhookSecretMissing

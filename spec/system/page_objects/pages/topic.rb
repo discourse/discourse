@@ -385,6 +385,10 @@ module PageObjects
         find(".quote-button .quote-edit-label").click
       end
 
+      def has_no_selection_toolbar?
+        has_no_css?(".quote-button", visible: :all)
+      end
+
       def fast_edit_input
         @fast_edit_component.fast_edit_input
       end

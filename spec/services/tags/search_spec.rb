@@ -113,6 +113,17 @@ RSpec.describe(Tags::Search) do
       end
     end
 
+    context "with a selected tag whose name is numeric" do
+      fab!(:numeric_tag) { Fabricate(:tag, name: "2024") }
+
+      let(:params) { { q: "", selected_tags: [numeric_tag.name] } }
+
+      it "excludes the selected tag from the results" do
+        expect(result).to run_successfully
+        expect(result[:tags].map { |tag| tag[:name] }).to contain_exactly("alpha", "beta")
+      end
+    end
+
     context "with filterForInput returning disabled tags for one_per_topic groups" do
       fab!(:tag3) { Fabricate(:tag, name: "gamma") }
       fab!(:tag_group) do

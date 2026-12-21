@@ -1114,6 +1114,22 @@ module DiscourseEvents::Events
           private_event.reload
           expect(private_event.raw_invitees).to be_nil
         end
+
+        it "doesn't invite a group whose members the actor can't see when the identifier is an array" do
+          hidden_group =
+            Fabricate(:group, members_visibility_level: Group.visibility_levels[:owners])
+          hidden_group.add(Fabricate(:user))
+
+          post "/discourse-post-event/events/#{private_event.id}/bulk-invite.json",
+               params: {
+                 invitees: [{ "identifier" => [hidden_group.name], "attendance" => "going" }],
+               },
+               as: :json
+
+          expect(response.status).to eq(200)
+          expect(private_event.reload.raw_invitees).to be_nil
+          expect(DiscourseEvents::Events::Invitee.where(post_id: private_event.id)).to be_empty
+        end
       end
     end
   end

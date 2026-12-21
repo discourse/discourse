@@ -2,93 +2,116 @@
 
 module Boards
   class TopicMutator
-    def self.apply!(topic:, column:, guardian:)
-      return unless mutates_topic?(column)
-
-      user = guardian.user
-      raise Discourse::InvalidAccess.new unless user
-      raise Discourse::InvalidAccess.new unless guardian.can_edit?(topic)
-
-      move_topic_to_category(topic, column, guardian, user)
-      move_topic_tags(topic, column, guardian)
-      move_topic_assignment(topic, column, guardian, user)
-      move_topic_status(topic, column, guardian, user)
+    def self.apply!(**args)
+      new(**args).apply!
     end
 
-    def self.mutates_topic?(column)
-      return true if column.move_to_category_id.present?
-      return true if column.move_to_status.present?
-      return true if column.move_to_assigned.present?
-      column.board.columns.any? { |c| c.tag_id.present? }
+    def initialize(
+      topic:,
+      column:,
+      guardian:,
+      changes: ColumnTopicChanges.new(topic:, column:, guardian:)
+    )
+      @topic = topic
+      @column = column
+      @guardian = guardian
+      @changes = changes
+      @assigner = ::Assigner.new(topic, guardian.user) if defined?(::Assigner) &&
+        SiteSetting.assign_enabled
     end
 
-    def self.move_topic_to_category(topic, column, guardian, user)
-      return if column.move_to_category_id.blank?
-
-      category = Category.find_by(id: column.move_to_category_id)
-      raise Discourse::NotFound.new if category.blank?
-
-      guardian.ensure_can_move_topic_to_category!(category)
-
-      options = {
-        bypass_bump: true,
-        validate_post: false,
-        bypass_rate_limiter: true,
-        skip_revision: true,
-      }
-
-      topic.first_post.revise(user, { category_id: category.id }, options)
+    def apply!
+      apply_category_and_tags!
+      apply_assignment! if @assigner
+      apply_status!
     end
 
-    def self.move_topic_tags(topic, column, guardian)
-      resolved_tag_ids = ColumnTagResolver.resolve_tag_ids(current_tag_ids: topic.tag_ids, column:)
-      return if resolved_tag_ids.sort == topic.tag_ids.sort
+    private
 
-      updated_tags = Card.ordered_tags(resolved_tag_ids).map(&:name)
-      DiscourseTagging.tag_topic_by_names(topic, guardian, updated_tags)
+    def apply_category_and_tags!
+      if @changes.new_category
+        @guardian.ensure_can_edit!(@topic)
+        @guardian.ensure_can_move_topic_to_category!(@changes.new_category)
+      end
+
+      selection = @changes.tag_selection
+      missing_tags = @changes.missing_tags?
+      editing_tags = missing_tags || selection&.changed?
+      @guardian.ensure_can_edit_tags!(@topic) if editing_tags
+      constraint_error! unless @column.board.matches_constraints?(@changes)
+      return unless @changes.new_category || editing_tags
+
+      if missing_tags || (selection && !selection.valid?)
+        raise Discourse::InvalidParameters.new(I18n.t("boards.errors.column_tags_not_applied"))
+      end
+
+      @changes.new_category ? revise_category! : selection.apply
     end
 
-    def self.move_topic_assignment(topic, column, guardian, user)
-      return if column.move_to_assigned.blank?
-      return unless defined?(::Assigner)
+    def revise_category!
+      first_post = @topic.first_post || @topic.posts.with_deleted.order(:post_number).first
+      raise Discourse::NotFound unless first_post
 
-      return if column.move_to_assigned == "*"
-
-      validate_assignment_permission!(topic, guardian)
-
-      assigner = ::Assigner.new(topic, user)
-
-      case column.move_to_assigned
-      when "nobody"
-        assigner.unassign
-        topic
-          .posts
-          .joins(:assignment)
-          .where(assignments: { active: true })
-          .find_each { |post| ::Assigner.new(post, user).unassign }
-      else
-        target = User.find_by(username_lower: column.move_to_assigned.downcase)
-        target ||= Group.find_by(name: column.move_to_assigned)
-        assigner.assign(target) if target
+      fields = { category_id: @changes.category_id }
+      fields[:tags] = @changes.tag_names if @changes.tag_selection
+      revised =
+        first_post.revise(
+          @guardian.user,
+          fields,
+          guardian: @guardian,
+          bypass_bump: true,
+          validate_post: false,
+          bypass_rate_limiter: true,
+          skip_revision: true,
+          skip_tag_change_notifications: true,
+        )
+      unless revised && @topic.reload.category_id == @changes.category_id &&
+               @topic.tag_ids.sort == @changes.tag_ids.sort
+        constraint_error!
       end
     end
 
-    def self.move_topic_status(topic, column, guardian, user)
-      return if column.move_to_status.blank?
+    def apply_assignment!
+      name = @column.move_to_assigned
+      return if name.blank? || name == "*"
 
-      enabled = column.move_to_status == "closed"
-      validate_status_permission!(topic, guardian, enabled)
-      topic.update_status("closed", enabled, user)
+      if name == "nobody"
+        return unless @assigner.any_assignments?
+        @guardian.ensure_can_edit!(@topic) unless @changes.new_category
+        return @assigner.unassign_all
+      end
+
+      assignee = User.find_by_username(name) || Group.find_by(name:)
+      return if !@changes.new_category && @assigner.assigned_to?(assignee)
+
+      @guardian.ensure_can_edit!(@topic) unless @changes.new_category
+      result = @assigner.assign_or_reactivate(assignee)
+      raise Discourse::InvalidAccess if result[:reason] == :forbidden_assigner_not_allowed
+      assignment_error! unless result[:success]
     end
 
-    def self.validate_assignment_permission!(topic, guardian)
-      raise Discourse::InvalidAccess.new unless guardian.respond_to?(:can_assign?)
-      raise Discourse::InvalidAccess.new unless guardian.can_assign?(topic)
+    def apply_status!
+      return if @column.move_to_status.blank?
+
+      closing = @column.move_to_status == "closed"
+      return if @topic.closed? == closing
+
+      @guardian.ensure_can_edit!(@topic) unless @changes.new_category
+      allowed = closing ? @guardian.can_close_topic?(@topic) : @guardian.can_open_topic?(@topic)
+      raise Discourse::InvalidAccess unless allowed
+
+      assignment_error! if !closing && @assigner && !@assigner.can_reassign_on_open?
+      @topic.update_status("closed", closing, @guardian.user)
     end
 
-    def self.validate_status_permission!(topic, guardian, closing)
-      allowed = closing ? guardian.can_close_topic?(topic) : guardian.can_open_topic?(topic)
-      raise Discourse::InvalidAccess.new unless allowed
+    def assignment_error!
+      raise Discourse::InvalidParameters.new(I18n.t("boards.errors.column_assignment_not_applied"))
+    end
+
+    def constraint_error!
+      raise Discourse::InvalidParameters.new(
+              I18n.t("boards.errors.topic_does_not_match_constraints"),
+            )
     end
   end
 end

@@ -112,7 +112,7 @@ describe DiscourseReactions::CustomReactionsController do
         end
       expect(messages.count).to eq(6)
       expect(messages.map(&:data).map { |m| m[:type] }.uniq).to match_array(
-        %i[acted liked unliked stats],
+        %i[reactions_changed liked unliked stats],
       )
 
       messages =

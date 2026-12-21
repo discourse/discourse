@@ -190,7 +190,7 @@ acceptance("Forgot password - email codes", function (needs) {
     const redirect = sinon.stub(DiscourseURL, "redirectTo");
     pretender.post("/session/password-reset-code/verify", (request) => {
       assert.strictEqual(
-        new URLSearchParams(request.requestBody).get("code"),
+        new URLSearchParams(request.requestBody).get("login_code"),
         "123456",
         "submits the entered code"
       );

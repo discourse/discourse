@@ -602,7 +602,6 @@ tr_TR:
         create_category: "Yeni bir kategori oluştur"
         change_topic_category: "Bir konuyu başka bir kategoriye taşı"
         set_topic_timer: "Bir konuyu kapatmak, açmak, silmek veya öne çıkarmak için zamanlayıcı ayarla"
-        set_slow_mode: "Bir konuda yavaş modu etkinleştirme veya devre dışı bırakma"
         move_posts: "Gönderileri yeni veya mevcut bir konuya taşı"
         grant_badge: "Bir kullanıcıya rozet ver"
         list_reviewables: "İnceleme kuyruğundaki öğeleri isteğe bağlı filtrelemeyle listele"

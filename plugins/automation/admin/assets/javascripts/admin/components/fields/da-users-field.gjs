@@ -11,12 +11,12 @@ export default class UsersField extends BaseField {
   @service siteSettings;
 
   @action
-  onChangeUsers(users) {
+  onChangeUsers(users, items) {
     if (isBlank(users)) {
       users = undefined;
     }
 
-    this.mutValue(users);
+    this.mutValue(users, items);
   }
 
   <template>

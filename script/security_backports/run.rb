@@ -18,8 +18,8 @@ class SecurityBackports
   MAIN = "main"
   RELEASE = "release/"
   CHECK = "Backport Readiness"
-  SKIP = "skip-backport"
-  CLOSED_BY_SKIP = "<!-- Closed by skip-backport -->"
+  SKIP = "skip-automated-backport"
+  CLOSED_BY_SKIP = "<!-- Closed by #{SKIP} -->"
   IN_FLIGHT = %w[requested queued pending waiting in_progress]
   BACKPORT = %r{\Abackport/(\d{4}\.\d{1,2})/([1-9]\d*)\z}
   private_constant :BACKPORT,
@@ -41,13 +41,18 @@ class SecurityBackports
     @errors = []
   end
 
+  def list_sources
+    numbers =
+      supported_repository? ? source_numbers.select { |n| eligible?(api("pulls/#{n}")) } : []
+    File.write(ENV.fetch("GITHUB_OUTPUT"), "sources=#{JSON.generate(numbers)}\n", mode: "a")
+  end
+
   def run
-    return if [REPOSITORY, MIRROR].none?(@repository)
-    source_numbers.each do |number|
-      @check = nil
+    return unless supported_repository?
+    number = Integer(ENV.fetch("SOURCE"))
+    begin
       source = api("pulls/#{number}")
-      next unless eligible?(source)
-      process(source)
+      process(source) if eligible?(source)
     rescue StandardError => e
       @errors << "Source ##{number}: #{e.message}"
       fail_unfinished_check
@@ -56,6 +61,8 @@ class SecurityBackports
   end
 
   private
+
+  def supported_repository? = [REPOSITORY, MIRROR].include?(@repository)
 
   def api(path, method: "GET", bot: false, paginate: false, **params)
     endpoint = path.start_with?("/") ? path : "repos/#{@repository}/#{path}"
@@ -93,8 +100,9 @@ class SecurityBackports
   end
 
   def eligible?(pr)
-    pr.dig("user", "login") == "tgxworld" && pr.fetch("title").start_with?("SECURITY:") &&
-      pr.dig("base", "ref") == MAIN && pr.dig("head", "repo", "full_name") == @repository
+    !pr["draft"] && pr.dig("user", "login") == "tgxworld" &&
+      pr.fetch("title").start_with?("SECURITY:") && pr.dig("base", "ref") == MAIN &&
+      pr.dig("head", "repo", "full_name") == @repository
   end
 
   def versions
@@ -131,7 +139,7 @@ class SecurityBackports
   def report_closing
     report(
       title: "Closing backports",
-      summary: "Closing drafts for the `skip-backport` label.",
+      summary: "Closing drafts for the `#{SKIP}` label.",
       pending: true,
     )
   end
@@ -168,13 +176,13 @@ class SecurityBackports
       return(
         report(
           title: "Backports need verification",
-          summary: "The `skip-backport` label was removed. Wait for the next readiness check.",
+          summary: "The `#{SKIP}` label was removed. Wait for the next readiness check.",
           pending: true,
         )
       )
     end
     return if already_skipped
-    summary = "The `skip-backport` label disables automatic backports."
+    summary = "The `#{SKIP}` label disables automatic backports."
     summary += " Already published to #{published.join(", ")}." if published.any?
     report(
       title:
@@ -205,27 +213,11 @@ class SecurityBackports
     @number = source.fetch("number")
     @sha = source.fetch("head").fetch("sha")
     @id = "security-backports-#{@number}"
-    publish =
-      @payload["action"] == "closed" && @event&.fetch("number") == @number && @event["merged"] &&
-        source["merged"]
-    resume =
-      source["merged"] &&
-        (@backport || @branch.to_s.start_with?(RELEASE) || ENV["GITHUB_EVENT_NAME"] == "push")
-    label_event =
-      source["merged"] && @event&.fetch("number") == @number &&
-        %w[labeled unlabeled].include?(@payload["action"])
-    return unless publish || source["state"] == "open" || resume || label_event
+    merge_event = @payload["action"] == "closed" && @event&.fetch("number") == @number
+    return unless source["state"] == "open" || source["merged"]
 
-    pages =
-      api(
-        "commits/#{@sha}/check-runs?check_name=#{URI.encode_www_form_component(CHECK)}&filter=all&per_page=100",
-        paginate: true,
-      )
-    @check =
-      pages
-        .flat_map { |page| page.fetch("check_runs") }
-        .select { |c| c.dig("app", "slug") == "github-actions" && c["external_id"] == @id }
-        .max_by { |c| c.fetch("id") }
+    @check = check_runs("all").max_by { |c| c.fetch("id") }
+    @hidden = @check && check_runs("latest").none? { |c| c["id"] == @check["id"] }
     @before = nil
     @recovery = nil
     @mismatches = {}
@@ -244,25 +236,26 @@ class SecurityBackports
         return skip_backports
       end
       @recovery = state["recover"] if state.is_a?(Hash)
-      return skip_backports if (publish && skip?(@event)) || skip?(source)
-      return if label_event
+      return skip_backports if (merge_event && skip?(@event)) || skip?(source)
       unless @recovery
-        return unless publish
         if skipped
+          return unless merge_event
           report(
             title: "Backports were not verified",
             summary:
-              "The source merged before backports passed after removing `skip-backport`. Backport manually.",
+              "The source merged before backports passed after removing `#{SKIP}`. Backport manually.",
           )
           raise "Missing passing readiness check"
         end
         if state.is_a?(Hash) && state["rechecking"]
           @recovery = state.fetch("rechecking")
-        else
-          unless state.is_a?(Array) && @check&.fetch("conclusion") == "success"
-            raise "Missing passing readiness check"
-          end
+        elsif state.is_a?(Array) && @check&.fetch("conclusion") == "success"
           @recovery = state
+        elsif @check&.fetch("status") == "in_progress"
+          @recovery = []
+        else
+          return unless merge_event
+          raise "Missing passing readiness check"
         end
         report(
           title: "Publishing backports",
@@ -293,6 +286,15 @@ class SecurityBackports
     check_backports(approved: approved)
   rescue ReleaseChanged
     check_backports
+  end
+
+  def check_runs(filter)
+    api(
+      "commits/#{@sha}/check-runs?check_name=#{URI.encode_www_form_component(CHECK)}&filter=#{filter}&per_page=100",
+      paginate: true,
+    )
+      .flat_map { |page| page.fetch("check_runs") }
+      .select { |c| c.dig("app", "slug") == "github-actions" && c["external_id"] == @id }
   end
 
   def previous_main
@@ -370,10 +372,11 @@ class SecurityBackports
     else
       result.merge!(status: "completed", conclusion: ready ? "success" : "failure")
     end
-    if @check && !(in_progress && @check["status"] == "completed")
+    if @check && !@hidden && !(in_progress && @check["status"] == "completed")
       @check = api("check-runs/#{@check.fetch("id")}", method: "PATCH", **result)
     else
       @check = api("check-runs", method: "POST", head_sha: @sha, external_id: @id, **result)
+      @hidden = false
     end
   end
 
@@ -500,11 +503,10 @@ class SecurityBackports
   end
 
   def verify_revision(pr:, branch:, version:, release:)
-    head = pr.dig("head", "ref")
-    base = pr.dig("base", "ref")
     number = pr.fetch("number")
     revision = pr.fetch("head").fetch("sha")
     label = "[#{version} · ##{number}](#{pr.fetch("html_url")})"
+    return wait_for_change(label) if moved?(pr: pr, release: release)
     problem = branch.problem(revision)
     if problem
       @results << "#{label} #{problem}. Check out the backport with \`gh pr checkout #{number}\`."
@@ -521,11 +523,7 @@ class SecurityBackports
       @results << "#{label} · #{statuses.join(", ")}"
       return
     end
-    if tip(head) != revision || tip(base) != release
-      @waiting += 1
-      @results << "#{label} changed during verification"
-      return
-    end
+    return wait_for_change(label) if moved?(pr: pr, release: release)
     tree = api("git/commits/#{revision}").fetch("tree").fetch("sha")
     @results << "#{label} passed"
     {
@@ -535,6 +533,16 @@ class SecurityBackports
       "base" => release,
       "tree" => tree,
     }
+  end
+
+  def moved?(pr:, release:)
+    tip(pr.dig("head", "ref")) != pr.dig("head", "sha") || tip(pr.dig("base", "ref")) != release
+  end
+
+  def wait_for_change(label)
+    @waiting += 1
+    @results << "#{label} changed during verification"
+    nil
   end
 
   def blocking_workflows(pr:, release:)
@@ -686,4 +694,6 @@ class SecurityBackports
   end
 end
 
-SecurityBackports.new.run if $PROGRAM_NAME == __FILE__
+if $PROGRAM_NAME == __FILE__
+  ARGV.first == "sources" ? SecurityBackports.new.list_sources : SecurityBackports.new.run
+end

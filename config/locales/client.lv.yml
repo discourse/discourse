@@ -2072,7 +2072,20 @@ lv:
       deleted: "Tēma ir dzēsta "
       slow_mode_update:
         enable: "Ieslēgt"
-        remove: "Atslēgt"
+        hours: "stunda"
+        minutes: "minūte"
+        ends_options:
+          later_today: "Vēlāk šodien"
+          tomorrow: "Rītdien"
+          next_week: "Nākamā nedēļā"
+          next_month: "Nākamā mēnesī"
+      slow_mode_notice:
+        edit: "Labot"
+        units:
+          hours_label:
+            zero: "%{count} stundas"
+            one: "%{count} stunda"
+            other: "%{count} stundas"
       topic_status_update:
         save: "Uzstādīt taimeri "
         num_of_hours: "Stundu skaits:"
@@ -3667,7 +3680,6 @@ lv:
           details: "Detaļas"
           previous_value: "Iepriekšējais"
           new_value: "jauns"
-          show: "Parādīt"
           modal_title: "Detaļas"
           no_previous: "Nav iepriekšējās vērtības."
           deleted: "Nav jaunu vērtību. Atskaite tika dzēsta."
@@ -4008,6 +4020,7 @@ lv:
         save: "saglabāt"
         cancel: "atcelt"
       site_settings:
+        no_category: "Nav sadaļas"
         nav_title: "Iestatījumi"
         no_results: "Nekas nav atrasts."
         sections:

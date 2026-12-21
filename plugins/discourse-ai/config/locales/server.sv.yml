@@ -984,7 +984,25 @@ sv:
           max_invocations:
             name: "Högsta antal anrop"
             description: "Högsta antal gånger verktyget får köras under en och samma körning. Lämna tomt för obegränsat antal"
+        discourse_get_post_replies:
+          read_private:
+            name: "Läs privata inlägg"
+        discourse_get_user:
+          read_private:
+            name: "Läs privata inlägg"
+        discourse_get_user_summary:
+          read_private:
+            name: "Läs privata inlägg"
+        discourse_list_user_posts:
+          read_private:
+            name: "Läs privata inlägg"
         discourse_get_topic_view_stats:
+          read_private:
+            name: "Läs privata inlägg"
+        discourse_list_latest_posts:
+          read_private:
+            name: "Läs privata inlägg"
+        discourse_topic_list:
           read_private:
             name: "Läs privata inlägg"
         search:
@@ -1133,7 +1151,6 @@ sv:
         delete_category: "Ta bort en tom kategori"
         change_topic_category: "Flytta ett ämne till en annan kategori"
         set_topic_timer: "Ställ in en timer för att stänga, öppna, radera eller flytta upp ämnet"
-        set_slow_mode: "Aktivera eller inaktivera långsamt läge för ett ämne"
         move_posts: "Flytta inlägg till ett nytt eller befintligt ämne"
         grant_badge: "Tilldela en användare en utmärkelse"
         list_reviewables: "Visa väntande objekt i granskningskön, med valfri filtrering"

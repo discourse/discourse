@@ -12,8 +12,8 @@ export default class UserField extends BaseField {
   @service siteSettings;
 
   @action
-  onChangeUsername(usernames) {
-    this.mutValue(usernames[0]);
+  onChangeUsername(usernames, items) {
+    this.mutValue(usernames?.[0], items);
   }
 
   /** The trigger's contexts, offered ahead of the users. */

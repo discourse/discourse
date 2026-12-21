@@ -45,16 +45,14 @@ hu:
               label: "Válasz"
     discourse_ai:
       review_assessment:
+        show_details: "Részletek"
+        action: "Művelet"
         outcome_spam: "Kéretlen tartalom"
         outcome_inappropriate: "Nem ideillő"
       review_bulk:
         refresh: "Újratöltés"
-        columns:
-          user: "Felhasználó"
-          reason: "Ok"
-          created: "Létrehozott"
-          status: "Állapot"
       review_scan:
+        all: "Összes"
         pagination:
           previous: "Vissza"
           next: "Következő"
@@ -355,7 +353,6 @@ hu:
         views:
           list: "Lista"
         activity:
-          views: "Megtekintések"
           posts: "Bejegyzések"
           topics: "Témák"
           neutral: "Semleges"
