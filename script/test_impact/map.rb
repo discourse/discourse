@@ -581,15 +581,16 @@ module TestImpact
                 .dig(path, "ranges")
                 &.each do |first, last, callers|
                   next unless line.zero? || line.between?(first, last)
-                  # Browser imports follow their own graph. For Ruby, keep method
-                  # callers unless the referencing statement was observed to be skipped.
+                  # Browser imports follow their own graph. Only indirect Ruby
+                  # edges use statement and provider coverage.
                   if scope_system && name != plugin
                     callers =
                       if line.zero?
                         without_system_specs(callers)
                       else
                         callers.reject do |id|
-                          @missed_references.dig(id.to_s, path)&.include?(line)
+                          @missed_references.dig(id.to_s, path)&.include?(line) ||
+                            missing_provider_coverage?(name, id)
                         end
                       end
                   end
@@ -600,8 +601,35 @@ module TestImpact
       end
     end
 
+    # A transitive reference can check a plugin constant without ever running
+    # the provider. Only narrow shadow predictions for measured providers.
+    def missing_provider_coverage?(plugin, id)
+      return false unless @data.key?("missed_references") && system_spec_ids.include?(id)
+
+      @provider_callers ||= ruby_system_callers
+      callers = @provider_callers[plugin]
+      callers && !callers.include?(id)
+    end
+
+    def ruby_system_callers
+      groups = {}
+      @files.each do |path, file|
+        next unless path.end_with?(".rb") && !path.include?("/spec/")
+        next unless (owner = path[PLUGIN, 1])
+        callers = groups[owner] ||= Set.new
+        file["ranges"].each { |_, _, ids| callers.merge(ids) }
+      end
+      groups.transform_values! { |ids| ids & system_spec_ids }
+      groups.reject { |_, ids| ids.empty? }
+    end
+
+    def system_spec_ids
+      @system_spec_ids ||=
+        @specs.each_index.select { |id| @specs[id].match?(%r{(?:\A|/)spec/system/}) }.to_set
+    end
+
     def without_system_specs(ids)
-      ids.reject { |id| @specs[id].match?(%r{(?:\A|/)spec/system/}) }
+      ids.reject { |id| system_spec_ids.include?(id) }
     end
 
     # Include foreign specs that executed the plugin even if they never named it.

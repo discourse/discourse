@@ -94,6 +94,16 @@ line and no hits in that statement let the shadow prediction omit that
 reference only when all groups in the spec agree. Older maps, ambiguous
 counters and direct edits keep method coverage.
 
+The shadow prediction also checks whether a system spec ran Ruby code
+in the plugin named by an indirect reference. For example, if C checks
+a constant from B and B references A, an edit to A can reach C through
+that check. If other system specs ran B but this one never did, omit
+that route. Keep the previous prediction when B has no system coverage
+or the map predates statement tracking. Direct references, explicit
+spec dependencies and whole-file reads still select independently.
+Boot-time effects and constants can matter without a recorded call,
+so this remains an experiment against full runs.
+
 Browser changes follow transitive plugin module imports and stylesheet
 references. Each importing plugin contributes its own browser tests and
 recorded callers of the importing files. A reference inside a test selects

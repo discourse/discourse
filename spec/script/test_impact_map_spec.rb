@@ -571,6 +571,57 @@ RSpec.describe TestImpact::Map do
       )
     end
 
+    it "requires provider execution for indirect Ruby callers only in measured shadow predictions" do
+      provider = "plugins/two/lib/provider.rb"
+      integration = "plugins/three/lib/integration.rb"
+      specs = %w[
+        plugins/two/spec/system/direct_spec.rb
+        plugins/three/spec/system/caller_spec.rb
+        plugins/three/spec/system/constant_check_spec.rb
+        plugins/three/spec/system/reader_spec.rb
+        spec/requests/backend_spec.rb
+      ]
+      data = {
+        "specs" => specs,
+        "plugin_consumers" => {
+          "one" => ["two"],
+          "two" => ["three"],
+        },
+        "backend_references" => {
+          "one" => [["plugins/two/plugin.rb", 1]],
+          "two" => [[integration, 4]],
+        },
+        "browser_references" => {
+        },
+        "missed_references" => {
+        },
+        "reads" => {
+          integration => [3],
+        },
+        "files" => {
+          provider => {
+            "ranges" => [[1, 2, [1]]],
+          },
+          integration => {
+            "ranges" => [[3, 5, [1, 2, 3, 4]]],
+          },
+        },
+      }
+      changes = [TestImpact::Diff::Change.new(new_path: "plugins/one/lib/item.rb")]
+      recording = described_class.new(data)
+
+      expect(recording.select(changes).specs).to match_array(specs)
+      expect(recording.select(changes, scope_system: true).specs).to match_array(
+        specs - ["plugins/three/spec/system/constant_check_spec.rb"],
+      )
+      legacy = described_class.new(data.except("missed_references"))
+      expect(legacy.select(changes, scope_system: true).specs).to match_array(specs)
+
+      data["files"][provider]["ranges"] = [[1, 2, [4]]]
+      unmeasured = described_class.new(data)
+      expect(unmeasured.select(changes, scope_system: true).specs).to match_array(specs)
+    end
+
     it "keeps browser imports but drops unrelated page loads only for scoped shadow edits" do
       patch = diff("plugins/one/lib/item.rb", "@@ -2 +2 @@")
       selection = map.select(TestImpact::Diff.parse(patch), scope_system: true)
