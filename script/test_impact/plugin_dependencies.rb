@@ -4,6 +4,9 @@ module TestImpact
   # Scan in each checkout, before the jobs discard their official plugins.
   # An optional integration may never execute in the recorded suite.
   class PluginDependencies
+    REFERENCE =
+      %r{(?:plugins/|requires_plugin\s+["'])([\w-]+)|\b(\w+)(?=::)|\b(?:SiteSetting|siteSettings)\.(\w+)}
+
     def self.scan(root)
       providers = {}
       plugins = Dir.glob("plugins/*/plugin.rb", base: root)
@@ -27,9 +30,7 @@ module TestImpact
           next if file.include?("/vendor/") || file.include?("/node_modules/")
           source = File.read(File.join(root, file))
           references = Set.new
-          source.scan(
-            %r{(?:plugins/|requires_plugin\s+["'])([\w-]+)|\b(\w+)(?=::)|\b(?:SiteSetting|siteSettings)\.(\w+)},
-          ) do |plugin, namespace, setting|
+          source.scan(REFERENCE) do |plugin, namespace, setting|
             provider = plugin || providers[namespace || setting]
             next if !provider || provider == name
             references << provider

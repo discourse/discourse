@@ -27,8 +27,10 @@ require "digest"
 require "fileutils"
 require "json"
 require "open3"
+require "prism"
 require "socket"
 require "tmpdir"
+require_relative "plugin_dependencies"
 
 module TestImpact
   class Recorder
@@ -62,6 +64,7 @@ module TestImpact
 
     def initialize
       @methods = {}
+      @reference_statements = {}
       @notes = NOTES.to_h { |kind| [kind, Set.new] }
       @css_rules = Hash.new { |h, sheet| h[sheet] = Set.new }
       @js_ran = Hash.new { |h, script| h[script] = Set.new }
@@ -271,12 +274,14 @@ module TestImpact
       # Ignore work between groups without building a second whole-process snapshot.
       Coverage.suspend
       spec = spec.delete_prefix("./")
-      files = collect_files
+      misses = {} if spec.match?(%r{(?:\A|/)spec/system/})
+      files = collect_files(misses)
       @loaded.delete(spec)&.each { |kind, values| @notes[kind].merge(values) }
       notes = @notes.transform_values { |values| values.to_a.sort }
       # What selecting the spec costs, recording included.
       seconds = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - @started).round(2)
       js = @js_ran.transform_values { |ranges| ranges.to_a.sort }
+      notes[:missed_references] = misses if misses&.any?
       notes[:cssRules] = @css_rules.transform_values(&:to_a) if @css_rules.any?
       @css_rules.clear
       out.puts(JSON.generate(spec:, seconds:, files:, **notes, js:))
@@ -337,7 +342,7 @@ module TestImpact
       path if !EXCLUDED.match?(path)
     end
 
-    def collect_files
+    def collect_files(misses)
       Coverage
         .result(stop: false, clear: true)
         .each_with_object({}) do |(absolute, coverage), files|
@@ -347,8 +352,49 @@ module TestImpact
           end
           path = relative(absolute) or next
           ran = ran(path, coverage)
-          files[path] = ran if ran.any?
+          next if ran.empty?
+          files[path] = ran
+          if misses && coverage[:lines] && path.start_with?("plugins/") && path.end_with?(".rb")
+            statements = @reference_statements[path] ||= reference_statements(absolute)
+            lines = coverage[:lines]
+            skipped =
+              statements.filter_map do |line, first, last, method|
+                next unless lines[first - 1] == 0 && ran.include?(method)
+                line if (first..last).none? { |n| lines[n - 1].to_i > 0 }
+              end
+            misses[path] = skipped if skipped.any?
+          end
         end
+    end
+
+    # A multiline reference can have no counter of its own. Only use a
+    # statement directly in a method body, never a nearby executable line.
+    def reference_statements(absolute)
+      source = File.read(absolute)
+      return [] unless PluginDependencies::REFERENCE.match?(source)
+      parsed = Prism.parse(source)
+      return [] unless parsed.success?
+      lines = source.lines
+      statements = []
+      parsed
+        .value
+        .breadth_first_search_all { |node| node.is_a?(Prism::DefNode) }
+        .each do |method|
+          next unless method.body.is_a?(Prism::StatementsNode)
+          range = [method.location.start_line, method.location.end_line]
+          method.body.body.each do |statement|
+            first = statement.location.start_line
+            last = statement.location.end_line
+            (first..last).each do |line|
+              if PluginDependencies::REFERENCE.match?(lines[line - 1])
+                statements << [line, first, last, range]
+              end
+            end
+          end
+        end
+      statements
+    rescue Errno::ENOENT
+      []
     end
 
     # The gem a loaded file belongs to, by its install directory

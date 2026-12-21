@@ -53,6 +53,7 @@ module TestImpact
       specs = []
       spec_ids = {}
       empty_specs = {}
+      missed_references = {}
       css = Hash.new { |h, path| h[path] = Hash.new { |lines, line| lines[line] = Set.new } }
       ranges = Hash.new { |h, path| h[path] = Hash.new { |r, range| r[range] = Set.new } }
       methods = Hash.new { |h, path| h[path] = Set.new }
@@ -94,6 +95,16 @@ module TestImpact
               next
             end
             id = spec_ids[entry["spec"]] ||= (specs << entry["spec"]).size - 1
+            if entry["spec"].match?(%r{(?:\A|/)spec/system/})
+              # Every group for this spec must agree. Older recordings have no evidence.
+              misses = entry.fetch("missed_references", {})
+              if previous = missed_references[id]
+                previous.each { |file, lines| lines.replace(lines & misses.fetch(file, [])) }
+                previous.delete_if { |_, lines| lines.empty? }
+              else
+                missed_references[id] = misses
+              end
+            end
             seconds[id] += entry["seconds"].to_f
             entry["css"]&.each do |file, lines|
               lines.each { |number| css[file][number.to_s] << id }
@@ -113,6 +124,8 @@ module TestImpact
         }
       end
       new(
+        "missed_references" =>
+          missed_references.reject { |_, paths| paths.empty? }.transform_keys(&:to_s),
         "commit" => commit,
         "branch" => branch,
         "image" => image,
@@ -143,6 +156,7 @@ module TestImpact
           paths.group_by { |path, _| path[PLUGIN, 1] }
         end
       @browser_references = data["browser_references"]
+      @missed_references = data["missed_references"] || {}
       @consumers = data["plugin_consumers"] || {}
       @files = data["files"]
       @indexes = INDEXES.to_h { |kind| [kind, data[kind] || {}] }
@@ -567,10 +581,17 @@ module TestImpact
                 .dig(path, "ranges")
                 &.each do |first, last, callers|
                   next unless line.zero? || line.between?(first, last)
-                  # A transitive browser reference has only file-level coverage.
-                  # Follow browser imports separately instead of charging every page load.
-                  if scope_system && name != plugin && line.zero?
-                    callers = without_system_specs(callers)
+                  # Browser imports follow their own graph. For Ruby, keep method
+                  # callers unless the referencing statement was observed to be skipped.
+                  if scope_system && name != plugin
+                    callers =
+                      if line.zero?
+                        without_system_specs(callers)
+                      else
+                        callers.reject do |id|
+                          @missed_references.dig(id.to_s, path)&.include?(line)
+                        end
+                      end
                   end
                   ids.merge(callers)
                 end

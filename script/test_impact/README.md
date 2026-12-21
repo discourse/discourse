@@ -88,6 +88,12 @@ Loading an unrelated module from a consumer or a browser file that references an
 indirect dependency no longer selects a system spec by itself. Shadow jobs
 still run the full suite.
 
+For transitive Ruby references, system recordings use the line counters
+for the enclosing statement directly inside a method. A zero on the first
+line and no hits in that statement let the shadow prediction omit that
+reference only when all groups in the spec agree. Older maps, ambiguous
+counters and direct edits keep method coverage.
+
 Browser changes follow transitive plugin module imports and stylesheet
 references. Each importing plugin contributes its own browser tests and
 recorded callers of the importing files. A reference inside a test selects
