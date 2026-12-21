@@ -13,6 +13,18 @@ features:
     toggle_setting: chat_enabled
   tabs:
   - id: settings
+    groups:
+    - id: who_can_chat
+      settings:
+      - enable_public_channels
+      - chat_allowed_groups
+      - direct_message_enabled_groups
+      - chat_allow_uploads
+    - id: retention
+      settings:
+      - chat_channel_retention_days
+      - chat_dm_retention_days
+      - chat_allow_archiving_channels
   - id: incoming-webhooks
     route: adminPlugins.show.discourse-chat-incoming-webhooks
     route_models:

@@ -13,3 +13,15 @@ features:
     toggle_setting: enable_discourse_github_plugin
   tabs:
   - id: settings
+    groups:
+    - id: links
+      settings:
+      - github_linkback_enabled
+      - github_linkback_projects
+      - github_linkback_access_token
+      - github_permalinks_enabled
+      - github_pr_status_enabled
+    - id: badges
+      settings:
+      - github_badges_enabled
+      - github_badges_repos

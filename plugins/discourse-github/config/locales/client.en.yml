@@ -10,6 +10,9 @@ en:
   admin_js:
     admin:
       new_navigation:
+        settings_form:
+          groups:
+            badges: "Badges"
         registry:
           items:
             github:

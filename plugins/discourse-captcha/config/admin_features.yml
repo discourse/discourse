@@ -7,6 +7,16 @@ tabs:
   tab:
     id: captcha
     toggle_setting: discourse_captcha_enabled
+    groups:
+    - id: provider
+      settings:
+      - discourse_captcha_provider
+    - id: credentials
+      settings:
+      - hcaptcha_site_key
+      - hcaptcha_secret_key
+      - recaptcha_v3_site_key
+      - recaptcha_v3_secret_key
 - section: site
   item: security
   after: captcha

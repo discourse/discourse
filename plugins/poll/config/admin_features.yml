@@ -7,4 +7,18 @@ tabs:
   tab:
     id: polls
     toggle_setting: poll_enabled
+    groups:
+    - id: who_can_use
+      settings:
+      - poll_create_allowed_groups
+    - id: polls
+      settings:
+      - poll_maximum_options
+      - poll_edit_window_mins
+      - poll_default_public
+    - id: results
+      settings:
+      - poll_groupable_user_fields
+      - poll_export_data_explorer_query_id
+      - poll_export_ranked_choice_data_explorer_query_id
 settings_tab: composer/polls

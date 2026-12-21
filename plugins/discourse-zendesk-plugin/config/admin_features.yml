@@ -13,3 +13,16 @@ features:
     toggle_setting: zendesk_enabled
   tabs:
   - id: settings
+    groups:
+    - id: credentials
+      settings:
+      - zendesk_url
+      - zendesk_jobs_api_token
+      - zendesk_jobs_email
+    - id: who_can_use
+      settings:
+      - zendesk_create_ticket_allowed_groups
+    - id: sync
+      settings:
+      - zendesk_autogenerate_categories
+      - sync_comments_from_zendesk

@@ -10,6 +10,15 @@ tabs:
     route_models:
     - oidc
     toggle_setting: openid_connect_enabled
+    groups:
+    - id: provider
+      settings:
+      - openid_connect_discovery_document
+      - openid_connect_authorize_scope
+    - id: credentials
+      settings:
+      - openid_connect_client_id
+      - openid_connect_client_secret
 redirects:
 - from: /admin/config/login-and-authentication/oidc
   to: /admin/features/login-and-authentication/single-sign-on/openid-connect

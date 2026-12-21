@@ -2,6 +2,9 @@ en:
   admin_js:
     admin:
       new_navigation:
+        settings_form:
+          groups:
+            scoring: "Scoring"
         registry:
           items:
             gamification:

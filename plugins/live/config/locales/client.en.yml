@@ -645,6 +645,9 @@ en:
   admin_js:
     admin:
       new_navigation:
+        settings_form:
+          groups:
+            rooms: "Rooms"
         registry:
           items:
             live:

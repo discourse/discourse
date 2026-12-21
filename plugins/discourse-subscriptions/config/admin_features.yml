@@ -28,3 +28,23 @@ features:
     - discourse-subscriptions
     plugin: discourse-subscriptions
   - id: settings
+    groups:
+    - id: stripe
+      settings:
+      - discourse_subscriptions_public_key
+      - discourse_subscriptions_secret_key
+      - discourse_subscriptions_webhook_secret
+      - discourse_subscriptions_currency
+    - id: interface
+      settings:
+      - discourse_subscriptions_extra_nav_subscribe
+    - id: campaign
+      settings:
+      - discourse_subscriptions_campaign_enabled
+      - discourse_subscriptions_campaign_product
+      - discourse_subscriptions_campaign_type
+      - discourse_subscriptions_campaign_goal
+      - discourse_subscriptions_campaign_banner_location
+      - discourse_subscriptions_campaign_banner_bg_image
+      - discourse_subscriptions_campaign_banner_shadow_color
+      - discourse_subscriptions_campaign_show_contributors

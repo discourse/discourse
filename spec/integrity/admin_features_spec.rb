@@ -42,4 +42,78 @@ RSpec.describe "Bundled plugins' admin features" do
 
     expect(linking).to match_array(exceptions)
   end
+
+  # A tab's `groups:` put its simple form's settings in named cards
+  # (admin-ia-forms.gjs). Read from the files, so core's CI (no plugins
+  # loaded) checks plugins too.
+  it "groups a simple form from its tab's settings, each once, under named cards" do
+    tabs = Hash.new { |h, k| h[k] = [] }
+    settings_files.each do |file, settings_tab|
+      YAML
+        .safe_load_file(file, aliases: true)
+        .values
+        .flat_map { _1.is_a?(Hash) ? _1.to_a : [] }
+        .each do |name, opts|
+          opts = {} if !opts.is_a?(Hash)
+          tab = opts["admin_tab"] || settings_tab
+          tabs[tab] << name if tab && !opts["hidden"]
+        end
+    end
+    # …and what's placed in code.
+    SiteSetting.admin_placements.each { |name, at| tabs[at[:tab]] << name.to_s }
+    headings =
+      [
+        Rails.root.join("config/locales/client.en.yml"),
+        *Dir[Rails.root.join("plugins/*/config/locales/client.en.yml")],
+      ].flat_map do |file|
+        YAML
+          .safe_load_file(file)
+          .dig("en", "admin_js", "admin", "new_navigation", "settings_form", "groups")
+          &.keys || []
+      end
+    seen = Hash.new { |h, k| h[k] = [] }
+    problems =
+      [
+        AdminFeatures.core,
+        *Dir[Rails.root.join("plugins/*/config/admin_features.yml")].map { AdminFeatures.load(_1) },
+      ].flat_map do |declared|
+        declared_tabs(declared).flat_map do |item, tab|
+          key = "#{item}/#{tab[:id]}"
+          (tab[:groups] || []).flat_map do |group|
+            group[:settings].each { seen[_1] << key }
+            [
+              *(group[:settings] - tabs[key]).map { "#{key}: #{_1} isn't on the tab" },
+              *("#{key}: no heading for #{group[:id]}" if headings.exclude?(group[:id].to_s)),
+            ]
+          end
+        end
+      end
+    twice = seen.select { _2.size > 1 }.map { |name, keys| "#{name}: #{keys.join(", ")}" }
+
+    expect(problems + twice).to eq([])
+  end
+
+  # `[file, settings_tab]` for core's and each bundled plugin's settings file;
+  # a plugin's settings without an admin_tab sit on its `settings_tab`.
+  def settings_files
+    [
+      [Rails.root.join("config/site_settings.yml"), nil],
+      *Dir[Rails.root.join("plugins/*/config/settings.yml")].map do |file|
+        [
+          file,
+          AdminFeatures.load(File.join(File.dirname(file), "admin_features.yml"))[:settings_tab],
+        ]
+      end,
+    ]
+  end
+
+  # `[item id, tab]` for each tab a file declares, on its features or others'.
+  def declared_tabs(declared)
+    [
+      *declared[:features]&.flat_map do |feature|
+        feature[:tabs].map { [feature.dig(:item, :id), _1] }
+      end,
+      *declared[:tabs]&.map { [_1[:item], _1[:tab]] },
+    ]
+  end
 end

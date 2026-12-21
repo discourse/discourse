@@ -18,3 +18,13 @@ features:
     - discourse-rss-polling
     plugin: discourse-rss-polling
   - id: settings
+    groups:
+    - id: polling
+      settings:
+      - rss_polling_frequency
+      - rss_polling_feed_request_timeout
+      - rss_polling_use_pubdate
+      - rss_polling_update_tags
+    - id: logging
+      settings:
+      - rss_polling_verbose_logging

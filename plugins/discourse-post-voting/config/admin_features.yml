@@ -13,3 +13,13 @@ features:
     toggle_setting: post_voting_enabled
   tabs:
   - id: settings
+    groups:
+    - id: voting
+      settings:
+      - post_voting_undo_vote_action_window
+      - post_voting_enable_likes_on_answers
+    - id: comments
+      settings:
+      - post_voting_comment_enabled
+      - post_voting_comment_limit_per_post
+      - flag_posts_voting_comments_allowed_groups
