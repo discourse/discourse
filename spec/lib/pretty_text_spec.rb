@@ -2164,6 +2164,42 @@ HTML
   describe "watched words - replace & link" do
     after { Discourse.redis.flushdb }
 
+    it "cooks bounded leading and inner wildcards across censor, replace, link, and emoji" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*r*d c*t")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*red cap",
+        replacement: ":smile:",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "cat",
+        replacement: "cat food",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "*blue cat",
+        replacement: "https://example.com/",
+      )
+
+      censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
+      prefixed_censored = WordWatcher::REPLACEMENT_LETTER * "infrared cat".size
+
+      expect(PrettyText.cook("red cat/infrared cat")).to eq(
+        "<p>#{censored}/#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat和infrared cat")).to eq(
+        "<p>#{censored}和#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("red cap/infrared cap").scan('title=":smile:"').size).to eq(2)
+      expect(PrettyText.cook("CAT :smile:")).to include("<p>cat food <img ")
+      expect(PrettyText.cook("[RED CAP](https://example.com/)")).to include(">RED CAP</a>")
+      expect(PrettyText.cook("blue cat/blue cat").scan("https://example.com/").size).to eq(2)
+    end
+
     # Makes sure that mini_racer/libv8-node env doesn't regress
     it "finishes in a timely matter" do
       sql = 1500.times.map { |i| <<~SQL }.join
