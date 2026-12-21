@@ -1,6 +1,8 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { getOwner } from "@ember/owner";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { service } from "@ember/service";
 import AdminOnboardingBanner from "discourse/components/admin-onboarding/banner";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -9,8 +11,10 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import Navbar from "discourse/plugins/chat/discourse/components/chat/navbar";
 import NavbarActions from "discourse/plugins/chat/discourse/components/chat/navbar/actions";
 import NavbarChannelTitle from "discourse/plugins/chat/discourse/components/chat/navbar/channel-title";
+import ChatChannelFilter from "discourse/plugins/chat/discourse/components/chat-channel-filter";
 import ChatSidePanel from "discourse/plugins/chat/discourse/components/chat-side-panel";
 import FullPageChat from "discourse/plugins/chat/discourse/components/full-page-chat";
+import ChatChannelFilterState from "discourse/plugins/chat/discourse/lib/chat-channel-filter-state";
 
 const ChannelActions = <template>
   <NavbarActions as |a|>
@@ -22,7 +26,6 @@ const ChannelActions = <template>
     <a.ChannelMenu
       @canSearchChat={{@canSearchChat}}
       @channel={{@channel}}
-      @isFiltering={{@isFiltering}}
       @onToggleFilter={{@onToggleFilter}}
     />
     <a.OpenDrawerButton />
@@ -39,11 +42,17 @@ export default class ChatRoutesChannel extends Component {
   @service currentUser;
   @service mobileTabBar;
 
-  @tracked isFiltering = false;
+  @tracked channelFilter = null;
 
   get headerNavbarSlot() {
     return this.mobileTabBar.enabled
       ? this.chatStateManager.headerNavbarSlot
+      : null;
+  }
+
+  get filter() {
+    return this.channelFilter?.channel === this.args.channel
+      ? this.channelFilter
       : null;
   }
 
@@ -90,8 +99,15 @@ export default class ChatRoutesChannel extends Component {
   }
 
   @action
+  resetFilter() {
+    this.channelFilter = null;
+  }
+
+  @action
   toggleIsFiltering() {
-    this.isFiltering = !this.isFiltering;
+    this.channelFilter = this.filter
+      ? null
+      : new ChatChannelFilterState(getOwner(this), this.args.channel);
     this.chat.activeMessage = null;
   }
 
@@ -101,22 +117,34 @@ export default class ChatRoutesChannel extends Component {
         "c-routes --channel"
         (if this.headerNavbarSlot "--navbar-in-header")
       }}
+      {{didUpdate this.resetFilter @channel}}
     >
       {{#if this.headerNavbarSlot}}
         {{#in-element this.headerNavbarSlot insertBefore=null}}
           <nav class="c-navbar">
-            <NavbarChannelTitle @channel={{@channel}} />
-            <ChannelActions
-              @canSearchChat={{this.canSearchChat}}
-              @channel={{@channel}}
-              @isFiltering={{this.isFiltering}}
-              @onToggleFilter={{this.toggleIsFiltering}}
-            />
+            {{#if this.filter}}
+              <ChatChannelFilter
+                @filter={{this.filter}}
+                @onClose={{this.toggleIsFiltering}}
+              />
+            {{else}}
+              <NavbarChannelTitle @channel={{@channel}} />
+              <ChannelActions
+                @canSearchChat={{this.canSearchChat}}
+                @channel={{@channel}}
+                @onToggleFilter={{this.toggleIsFiltering}}
+              />
+            {{/if}}
           </nav>
         {{/in-element}}
       {{else}}
         <Navbar as |navbar|>
-          {{#if this.site.mobileView}}
+          {{#if this.filter}}
+            <ChatChannelFilter
+              @filter={{this.filter}}
+              @onClose={{this.toggleIsFiltering}}
+            />
+          {{else if this.site.mobileView}}
             <navbar.BackButton
               @hasUnreadThreads={{this.otherChannelsHasUnreadThreads}}
               @mentionCount={{this.otherChannelsMentionCount}}
@@ -125,20 +153,20 @@ export default class ChatRoutesChannel extends Component {
               @urgentCount={{this.otherChannelsUrgentCount}}
             />
           {{/if}}
-          <navbar.ChannelTitle @channel={{@channel}} />
-          <ChannelActions
-            @canSearchChat={{this.canSearchChat}}
-            @channel={{@channel}}
-            @isFiltering={{this.isFiltering}}
-            @onToggleFilter={{this.toggleIsFiltering}}
-          />
+          {{#unless this.filter}}
+            <navbar.ChannelTitle @channel={{@channel}} />
+            <ChannelActions
+              @canSearchChat={{this.canSearchChat}}
+              @channel={{@channel}}
+              @onToggleFilter={{this.toggleIsFiltering}}
+            />
+          {{/unless}}
         </Navbar>
       {{/if}}
 
       <FullPageChat
         @channel={{@channel}}
-        @isFiltering={{this.isFiltering}}
-        @onToggleFilter={{this.toggleIsFiltering}}
+        @filter={{this.filter}}
         @targetMessageId={{@targetMessageId}}
       >
         <:aboveMessages>

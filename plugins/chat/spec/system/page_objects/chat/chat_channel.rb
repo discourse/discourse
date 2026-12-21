@@ -295,10 +295,9 @@ module PageObjects
 
       def click_navbar_action(id)
         target = find(".c-navbar__#{id}-btn, .c-navbar__channel-menu-trigger")
+        is_menu = target[:class].include?("c-navbar__channel-menu-trigger")
         target.click
-        if target[:class].include?("c-navbar__channel-menu-trigger")
-          find(".c-navbar__channel-menu .c-navbar__#{id}-btn").click
-        end
+        find(".c-navbar__channel-menu .c-navbar__#{id}-btn").click if is_menu
         self
       end
 

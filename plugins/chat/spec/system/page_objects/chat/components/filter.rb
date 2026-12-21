@@ -46,17 +46,17 @@ module PageObjects
         end
 
         def has_state?(results: nil, position: nil)
-          filter_bar.locator(".chat-channel__filter-position-total", hasText: results) &&
-            filter_bar.locator(".chat-channel__filter-position-index", hasText: position)
+          has_css?(".chat-channel__filter-position-total", text: results) &&
+            has_css?(".chat-channel__filter-position-index", text: position)
         end
 
         def navigate_to_previous_result
-          filter_bar.locator(".chat-channel__prev-result").click
+          find(".chat-channel__prev-result").click
           self
         end
 
         def navigate_to_next_result
-          filter_bar.locator(".chat-channel__next-result").click
+          find(".chat-channel__next-result").click
           self
         end
       end

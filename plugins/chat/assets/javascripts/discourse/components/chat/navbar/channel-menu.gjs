@@ -27,7 +27,6 @@ export default class ChatNavbarChannelMenu extends Component {
         icon: "discourse-chat-search",
         label: "chat.search.short_title",
         displayed: () => this.args.canSearchChat,
-        active: () => this.args.isFiltering,
         action: () => this.args.onToggleFilter(),
       },
       {

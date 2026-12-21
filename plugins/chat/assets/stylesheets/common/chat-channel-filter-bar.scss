@@ -1,62 +1,52 @@
-@use "lib/viewport";
-
 .chat-channel__filter-bar {
-  pointer-events: none;
-  padding: var(--space-2) var(--space-4) 0;
-  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--chat-header-offset);
+  padding-inline: var(--space-2);
+}
 
-  @include viewport.until(sm) {
-    padding: var(--space-2) var(--space-2) 0;
-  }
-
-  .chat-drawer & {
-    padding: var(--space-2) var(--space-2) 0;
-  }
-
-  .chat-channel__filter-input {
-    margin-right: auto;
-    width: 100%;
-  }
-
-  .chat-channel__filter-position {
-    white-space: nowrap;
-    min-width: 40px;
-    text-align: center;
-    font-size: var(--font-down-1);
-  }
+.chat-channel__filter-input {
+  flex: 1 1 auto;
 }
 
 .chat-channel__filter-close {
   padding-right: 0;
 }
 
-.chat-channel__filter-no-results {
-  border-top: 1px solid var(--content-border-color);
-  padding: var(--space-2) var(--space-4) var(--space-3);
-}
-
-.chat-channel__filter-card {
-  pointer-events: auto;
+.chat-channel__filter-stepper {
   display: flex;
-  flex-direction: column;
-  background: var(--secondary);
-  border: 1px solid var(--content-border-color);
-  border-radius: var(--d-border-radius-large);
-  box-shadow: var(--shadow-dropdown);
-  overflow: hidden;
+  justify-content: center;
+  position: relative;
 }
 
-.chat-channel__filter-row {
+.chat-channel__filter-results {
+  position: absolute;
+  bottom: var(--space-2);
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-4);
+  padding-inline: var(--space-2);
+  background: var(--primary-medium);
+  color: var(--secondary);
+  border-radius: var(--d-button-border-radius);
+  z-index: z("dropdown");
 
-  @include viewport.until(sm) {
-    padding: var(--space-2);
+  --d-button-transparent-text-color--hover: var(--secondary);
+  --d-button-transparent-icon-color: var(--secondary);
+
+  &.--results {
+    padding-right: 0;
   }
 
-  .chat-drawer & {
-    padding: var(--space-2);
+  .btn .d-icon {
+    font-size: var(--font-down-2);
   }
+}
+
+.chat-channel__filter-position {
+  margin-right: var(--space-2);
+  white-space: nowrap;
+  font-size: var(--font-down-1);
 }
