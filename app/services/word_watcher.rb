@@ -101,9 +101,10 @@ class WordWatcher
     words = cached_words_for_action(action)
     return if words.blank?
 
-<<<<<<< refs/backport/target
+    bounded_wildcards = js_action?(action)
+
     words.each_with_object({}) do |(_, attrs), hash|
-      regexp = word_to_regexp(attrs[:word])
+      regexp = word_to_regexp(attrs[:word], bounded_wildcards: bounded_wildcards)
       begin
         Regexp.new(regexp)
         hash[regexp] = attrs
@@ -111,21 +112,6 @@ class WordWatcher
         Rails.logger.warn(
           "Watched word '#{attrs[:word]}' has invalid regex '#{regexp}' for #{action}: #{e.message}",
         )
-=======
-    bounded_wildcards = js_action?(action)
-
-    words
-      .each_with_object({}) do |(_, attrs), hash|
-        regexp = word_to_regexp(attrs[:word], bounded_wildcards: bounded_wildcards)
-        begin
-          Regexp.new(regexp)
-          hash[regexp] = attrs.freeze
-        rescue RegexpError => e
-          Rails.logger.warn(
-            "Watched word '#{attrs[:word]}' has invalid regex '#{regexp}' for #{action}: #{e.message}",
-          )
-        end
->>>>>>> refs/backport/source
       end
     end
   end
