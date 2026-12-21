@@ -8034,6 +8034,9 @@ en:
           legacy_hidden:
             one: "%{count} legacy setting is hidden. Search All settings to find it."
             other: "%{count} legacy settings are hidden. Search All settings to find them."
+        settings_form:
+          groups:
+            settings: "Settings"
         problems:
           empty: "Nothing needs your attention right now."
         toggle:

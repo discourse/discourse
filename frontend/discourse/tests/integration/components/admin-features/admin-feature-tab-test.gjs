@@ -1,6 +1,7 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -45,6 +46,9 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .dom(".admin-settings-form .admin-settings-form__card [data-name='logo']")
       .exists();
     assert.dom("[data-name='logo_small']").doesNotExist();
+    assert
+      .dom(".admin-settings-form .admin-config-area-card__title")
+      .doesNotExist("the tab's settings need no heading of their own");
     assert.dom(".admin-site-settings").doesNotExist("not today's list");
     assert
       .dom(".admin-feature-tab__advanced")
@@ -131,6 +135,38 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert
       .dom("[data-name='mcp_server_enabled']")
       .doesNotExist("the feature's switch already edits it");
+  });
+
+  test("a simple form under an embedded list is headed Settings and ends with the plugins' outlet", async function (assert) {
+    withPluginApi((api) =>
+      api.renderInOutlet(
+        "admin-feature-tab-after-settings",
+        <template>
+          <span class="test-after-settings">{{@outletArgs.tab.id}}</span>
+        </template>
+      )
+    );
+    pretender.get("/admin/permalinks.json", () => response([]));
+    const item = { id: "tracking-and-seo" };
+    const tab = { id: "permalinks", name: "Permalinks", hasSettings: true };
+    const settings = { common: ["permalink_normalizations"] };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-feature-tab__page-embed").exists();
+    assert
+      .dom("[data-group='settings'] .admin-config-area-card__title")
+      .hasText(i18n("admin.new_navigation.settings_form.groups.settings"));
+    assert
+      .dom("[data-group='settings'] [data-name='permalink_normalizations']")
+      .exists();
+    assert
+      .dom(".admin-settings-form .test-after-settings")
+      .hasText("permalinks", "the outlet gets the tab");
   });
 
   test("a purpose-built form keeps today's list of the common settings under it", async function (assert) {

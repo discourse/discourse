@@ -7,6 +7,8 @@ import {
   showsSimpleForm,
 } from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-plugin-features";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import lazyHash from "discourse/helpers/lazy-hash";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
@@ -55,6 +57,21 @@ export default class AdminFeatureTab extends Component {
       return this.common;
     }
     return [...this.common, ...this.#withoutToggles(this.args.settings.form)];
+  }
+
+  // Under an embedded page, an untitled card wouldn't say whose settings
+  // these are.
+  get formGroups() {
+    if (!this.embeddedPage) {
+      return null;
+    }
+    return [
+      {
+        id: "settings",
+        heading: "admin.new_navigation.settings_form.groups.settings",
+        settings: this.shownSettings,
+      },
+    ];
   }
 
   // Everything the All settings link opens for this tab: the common
@@ -149,7 +166,16 @@ export default class AdminFeatureTab extends Component {
 
       {{#if this.shownSettings.length}}
         {{#if this.simpleForm}}
-          <AdminSettingsForm @names={{this.shownSettings}} />
+          <AdminSettingsForm
+            @groups={{this.formGroups}}
+            @names={{this.shownSettings}}
+          >
+            {{! A plugin's cards that build on the tab's settings follow them }}
+            <PluginOutlet
+              @name="admin-feature-tab-after-settings"
+              @outletArgs={{lazyHash item=@item tab=@tab}}
+            />
+          </AdminSettingsForm>
         {{else}}
           <AdminAreaSettings
             @formKitRows={{true}}
