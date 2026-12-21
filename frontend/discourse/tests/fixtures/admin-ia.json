@@ -223,11 +223,12 @@
       "tabs": [
         {
           "id": "setup-wizard",
-          "href": "/wizard"
+          "href": "/wizard",
+          "requiresUser": "can_run_setup_wizard"
         },
         {
           "id": "design-wizard",
-          "href": "/wizard"
+          "requiresUser": "can_run_design_wizard"
         }
       ]
     },

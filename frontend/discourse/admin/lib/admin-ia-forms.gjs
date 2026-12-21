@@ -1,5 +1,6 @@
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import Components from "discourse/admin/components/admin-config-areas/components";
+import AdminDesignWizardLaunch from "discourse/admin/components/admin-design-wizard-launch";
 import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
 import AdminFeatureApiKeys from "discourse/admin/components/admin-feature-api-keys";
 import AdminFeatureBackupsFiles from "discourse/admin/components/admin-feature-backups-files";
@@ -353,6 +354,11 @@ const ADMIN_IA_FORMS = {
     queryParams: ["filter"],
   },
   "webhooks/settings": { component: AdminFeatureWebhooks, embedsPage: true },
+  // Opens over the page rather than at a URL.
+  "setup-wizard/design-wizard": {
+    component: AdminDesignWizardLaunch,
+    embedsPage: true,
+  },
 };
 
 // A login provider's tab (a plugin's, on today's

@@ -470,3 +470,36 @@ acceptance(
     });
   }
 );
+
+acceptance(
+  "Admin - features, new navigation on, setup wizard",
+  function (needs) {
+    needs.user({
+      admin: true,
+      can_run_setup_wizard: false,
+      can_run_design_wizard: true,
+    });
+    needs.settings({ admin_new_navigation: true });
+    featureData(needs);
+
+    test("Design wizard starts the wizard from its tab; Setup wizard waits for the wizard to be enabled", async function (assert) {
+      await visit("/admin/features/appearance");
+      await click(
+        ".admin-feature-card[data-feature-id='setup-wizard'] .admin-feature-card__link"
+      );
+
+      assert.strictEqual(
+        currentURL(),
+        "/admin/features/appearance/setup-wizard/design-wizard"
+      );
+      assert
+        .dom(".admin-feature-item__tab[data-tab-id='setup-wizard']")
+        .doesNotExist("/wizard is off");
+      assert
+        .dom(
+          ".admin-feature-tab__page-embed .admin-design-wizard-launch__button"
+        )
+        .exists();
+    });
+  }
+);

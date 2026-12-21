@@ -284,6 +284,7 @@ export interface UserFields {
   can_post_anonymously?: boolean;
   can_review?: boolean;
   can_run_design_wizard?: true;
+  can_run_setup_wizard?: true;
   can_see_emails?: boolean;
   can_see_ip?: boolean;
   can_send_private_email_messages?: boolean;

@@ -25,6 +25,7 @@ import {
   addAdminFeature,
   addAdminFeatureTab,
 } from "discourse/tests/helpers/admin-ia-helpers";
+import { logIn } from "discourse/tests/helpers/qunit-helpers";
 
 const navSection = (id) => adminIaNavSections().find((s) => s.id === id);
 
@@ -351,7 +352,6 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       findAdminIaItem(section, item).tabs.map((tab) => tab.id);
 
     assert.deepEqual(tabIds("analytics", "dashboard"), ["highlights"]);
-    assert.deepEqual(tabIds("appearance", "setup-wizard"), ["setup-wizard"]);
     assert.deepEqual(
       tabIds("members", "badges"),
       ["badges", "settings"],
@@ -461,6 +461,40 @@ module(
 
       siteSettings.enable_form_templates = true;
       assert.true(tabIds().includes("form-templates"));
+    });
+
+    test("Design wizard shows only where the wizard is offered", function (assert) {
+      const tabIds = () =>
+        findAdminIaItem("appearance", "setup-wizard").tabs.map((tab) => tab.id);
+      const currentUser = logIn(this.owner);
+      currentUser.set("can_run_setup_wizard", false);
+
+      currentUser.set("can_run_design_wizard", false);
+      assert.strictEqual(
+        findAdminIaItem("appearance", "setup-wizard"),
+        undefined
+      );
+
+      currentUser.set("can_run_design_wizard", true);
+      assert.deepEqual(tabIds(), ["design-wizard"]);
+
+      currentUser.set("can_run_setup_wizard", true);
+      assert.deepEqual(tabIds(), ["setup-wizard", "design-wizard"]);
+    });
+
+    test("Setup wizard shows only while the wizard is enabled", function (assert) {
+      const item = () => findAdminIaItem("appearance", "setup-wizard");
+      const currentUser = logIn(this.owner);
+      currentUser.set("can_run_design_wizard", false);
+
+      currentUser.set("can_run_setup_wizard", true);
+      assert.deepEqual(
+        item().tabs.map((tab) => tab.id),
+        ["setup-wizard"]
+      );
+
+      currentUser.set("can_run_setup_wizard", false);
+      assert.strictEqual(item(), undefined, "no tab left, so no tile");
     });
   }
 );

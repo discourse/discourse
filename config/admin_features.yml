@@ -6,7 +6,8 @@
 # Edit it directly; AdminFeatures.core loads it.
 #
 # Tabs take the keys plugins' tabs take, plus `covers`/`details` (routes it
-# highlights) and `requires_setting` (only while that setting is on). A tab
+# highlights), `requires_setting` (only while that setting is on) and
+# `requires_user` (only for a current user with that flag). A tab
 # shows the settings placed on it with `admin_tab` in site_settings.yml.
 # `toggle_setting` names the setting that switches a feature or tab on.
 # `groups` puts a simple form's settings in named cards, in order (`id`, its
@@ -106,8 +107,9 @@ features:
   tabs:
   - id: setup-wizard
     href: "/wizard"
+    requires_user: can_run_setup_wizard
   - id: design-wizard
-    href: "/wizard"
+    requires_user: can_run_design_wizard
 - section: appearance
   item:
     id: branding

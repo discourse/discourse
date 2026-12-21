@@ -68,12 +68,15 @@ function withModeratorShortcuts(sections) {
 }
 
 // Tabs that exist only while a setting is on (`requiresSetting`), like
-// today's sidebar links.
+// today's sidebar links, or for what the current user is offered
+// (`requiresUser`), like today's buttons.
 function tabEnabled(tab) {
-  const setting = tab.requiresSetting;
+  const owner = getOwnerWithFallback();
   return (
-    !setting ||
-    Boolean(getOwnerWithFallback().lookup("service:site-settings")[setting])
+    (!tab.requiresSetting ||
+      Boolean(owner.lookup("service:site-settings")[tab.requiresSetting])) &&
+    (!tab.requiresUser ||
+      Boolean(owner.lookup("service:current-user")?.[tab.requiresUser]))
   );
 }
 

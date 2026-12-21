@@ -1,6 +1,8 @@
+import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { adminIaRuleBreaks } from "discourse/admin/lib/admin-ia-rules";
+import { logIn } from "discourse/tests/helpers/qunit-helpers";
 
 // All settings is its own page by design; the rest live outside the admin
 // (/sidekiq, /logs, /safe-mode, /wizard).
@@ -20,7 +22,17 @@ const coreItems = () =>
     .flatMap((section) => section.items)
     .filter((item) => !item.shortcut);
 
-module("Unit | Lib | admin IA coherence", function () {
+module("Unit | Lib | admin IA coherence", function (hooks) {
+  setupTest(hooks);
+
+  // Tabs only some admins are offered (`requiresUser`) are checked too.
+  hooks.beforeEach(function () {
+    logIn(this.owner).setProperties({
+      can_run_setup_wizard: true,
+      can_run_design_wizard: true,
+    });
+  });
+
   test("every tab renders inside its feature page, apart from the listed ones", function (assert) {
     assert.deepEqual(adminIaRuleBreaks(coreItems()).opensElsewhere, OWN_PAGE);
   });

@@ -184,6 +184,7 @@ module AdminRedirects
       username
     ],
     "review/settings" => [],
+    "setup-wizard/design-wizard" => [],
     "themes-and-components/components" => %w[filter status],
     "themes-and-components/theme-site-settings" => [],
     "themes-and-components/themes" => %w[repoName repoUrl],
