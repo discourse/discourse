@@ -2,9 +2,14 @@ import { settingHomes } from "discourse/admin/lib/admin-ia-all-settings";
 import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
 import {
   adminIaSections,
+  findAdminIaPage,
   visibleAdminIaSections,
 } from "discourse/admin/lib/admin-ia-registry";
-import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
+import { adminIaGroupOf } from "discourse/lib/admin-ia-groups";
+import {
+  adminIaNavSidebar,
+  toggleSettingFor,
+} from "discourse/lib/admin-ia-sections";
 import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
 
@@ -153,13 +158,42 @@ function tabKeywords(tab) {
   );
 }
 
+// The pages of cards the admin sidebar links to (Appearance, Member
+// experience…), as admins see them.
+function sidebarPages(user) {
+  if (!user?.admin) {
+    return [];
+  }
+  return adminIaNavSidebar()
+    .flatMap((heading) => heading.links)
+    .filter((link) => link.group)
+    .map((link) => findAdminIaPage(link.group, user))
+    .filter((page) => page?.items?.length);
+}
+
 // The command center's admin pages; `settingTitles` names each setting's home.
+// A feature is named by the sidebar's page it is on (Member experience ›
+// Search), so a result reads like the link it lights up.
 export function featureSearchIndex(user, router) {
-  const pages = [];
+  const sidebar = sidebarPages(user);
+  const pageName = (section) =>
+    sidebar.find((page) => page.id === adminIaGroupOf(section.id)?.id)?.name ??
+    section.name;
+
+  const pages = sidebar.map((page) =>
+    featurePage(`page/${page.id}`, {
+      label: page.name,
+      description: page.description,
+      icon: page.icon,
+      url: getURL(`/admin/features/${page.id}`),
+      keywords: [page.name, page.id, ...(page.parts ?? []).map((p) => p.title)],
+      primary: true,
+    })
+  );
 
   for (const section of visibleAdminIaSections(user)) {
     for (const item of section.items.filter((i) => !i.shortcut)) {
-      const label = `${section.name} › ${item.name}`;
+      const label = `${pageName(section)} › ${item.name}`;
       const tabNames = item.tabs.map((tab) => tab.name);
       pages.push(
         featurePage(`${section.id}/${item.id}`, {
@@ -168,6 +202,7 @@ export function featureSearchIndex(user, router) {
           icon: item.icon,
           url: getURL(`/admin/features/${item.id}`),
           keywords: [
+            pageName(section),
             section.name,
             item.name,
             item.id,
@@ -189,6 +224,7 @@ export function featureSearchIndex(user, router) {
                 ? pageUrl(tab, router)
                 : getURL(`/admin/features/${item.id}/${tab.id}`),
               keywords: [
+                pageName(section),
                 section.name,
                 item.name,
                 tab.name,

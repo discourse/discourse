@@ -57,4 +57,32 @@ module("Unit | Lib | admin IA search index", function (hooks) {
       "Site details › Updates › What's new",
     ]);
   });
+
+  test("lists the sidebar's pages, and names features by the page they're on", function (assert) {
+    const index = featureSearchIndex({ admin: true }, router);
+    const byId = (id) => index.pages.find((page) => page.id === id);
+
+    assert.strictEqual(
+      byId("admin:feature:page/members").url,
+      "/admin/features/members"
+    );
+    assert.strictEqual(
+      byId("admin:feature:page/members").label,
+      "Member experience"
+    );
+    assert.strictEqual(
+      byId("admin:feature:engagement/search").label,
+      "Member experience › Search"
+    );
+    assert.true(
+      found("Engagement").includes("Member experience"),
+      "a page is found by its parts' headings"
+    );
+  });
+
+  test("moderators get features only, by their section", function (assert) {
+    const pages = featureSearchIndex({ moderator: true }, router).pages;
+
+    assert.false(pages.some((page) => page.id.includes(":page/")));
+  });
 });
