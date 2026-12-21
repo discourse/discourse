@@ -2249,7 +2249,7 @@ HTML
       )
       expect(PrettyText.cook("red cap/infrared cap").scan('title=":smile:"').size).to eq(2)
       expect(PrettyText.cook("CAT :smile:")).to include("<p>cat food <img ")
-      expect(PrettyText.cook("[CAT](https://example.com/)")).to include(">CAT</a>")
+      expect(PrettyText.cook("[RED CAP](https://example.com/)")).to include(">RED CAP</a>")
       expect(PrettyText.cook("blue cat/blue cat").scan("https://example.com/").size).to eq(2)
     end
 

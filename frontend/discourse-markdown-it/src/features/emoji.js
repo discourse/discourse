@@ -343,6 +343,49 @@ function applyOnlyEmojiClass(token) {
   });
 }
 
+function replacementHasEmoji(
+  replacement,
+  emojiUnicodeReplacer,
+  enableShortcuts,
+  customEmojiTranslation
+) {
+  if (replacement.includes(":")) {
+    return true;
+  }
+
+  if (
+    emojiUnicodeReplacer &&
+    emojiUnicodeReplacer(replacement) !== replacement
+  ) {
+    return true;
+  }
+
+  if (enableShortcuts) {
+    translationTree ||= buildTranslationTree(customEmojiTranslation);
+
+    for (let i = 0; i < replacement.length; i++) {
+      let node = translationTree;
+
+      for (let j = i; j < replacement.length; j++) {
+        const code = replacement.charCodeAt(j);
+        const match = node.find((entry) => entry[0] === code);
+
+        if (!match) {
+          break;
+        }
+
+        if (match[2]) {
+          return true;
+        }
+
+        node = match[1];
+      }
+    }
+  }
+
+  return false;
+}
+
 export function setup(helper) {
   helper.registerOptions((opts, siteSettings, state) => {
     opts.features.emoji = !state.disableEmojis && !!siteSettings.enable_emoji;
@@ -358,9 +401,21 @@ export function setup(helper) {
     const watchedWordReplacers = [];
 
     if (md.options.discourse.watchedWordsReplace) {
+      const { emojiUnicodeReplacer, customEmojiTranslation, features } =
+        md.options.discourse;
+
       Object.entries(md.options.discourse.watchedWordsReplace).forEach(
         ([regexpString, options]) => {
-          if (!options.replacement || options.html) {
+          if (
+            !options.replacement ||
+            options.html ||
+            !replacementHasEmoji(
+              options.replacement,
+              emojiUnicodeReplacer,
+              features.emojiShortcuts,
+              customEmojiTranslation
+            )
+          ) {
             return;
           }
 
