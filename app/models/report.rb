@@ -213,6 +213,12 @@ class Report
 
   def self.cache_key(report)
     guardian = report.guardian || report.current_user&.guardian
+    audience =
+      if ADMIN_ONLY_REPORTS.include?(report.type) && guardian&.is_admin?
+        "admins:#{I18n.locale}:#{SiteSetting.login_required}:#{Discourse.current_hostname}"
+      else
+        guardian&.user&.id || report.current_user&.id
+      end
 
     [
       "reports",
@@ -223,7 +229,7 @@ class Report
       report.limit,
       report.filters.blank? ? nil : MultiJson.dump(report.filters),
       SCHEMA_VERSION,
-      guardian&.user&.id || report.current_user&.id,
+      audience,
       guardian&.can_see_ip?,
       CrawlerScorer.enabled?,
     ].compact.map(&:to_s).join(":")

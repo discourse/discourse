@@ -65,10 +65,6 @@ class AdminDashboardSiteTraffic
       start_date: start_date,
       end_date: end_date,
       guardian: guardian,
-      filters: {
-        login_required: SiteSetting.login_required,
-        host: Discourse.current_hostname,
-      },
       wrap_exceptions_in_test: true,
     }
 

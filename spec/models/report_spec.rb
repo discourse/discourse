@@ -16,6 +16,21 @@ RSpec.describe Report do
       expect(Report.admin_only_related_items_report_types).to include("my_custom_report")
     end
 
+    it "keeps admin-only plugin reports cached separately for each admin" do
+      Report.add_report("my_custom_report", admin_only: true) do |report|
+        report.data = [{ user_id: report.current_user.id }]
+      end
+      admin = Fabricate(:admin)
+      other_admin = Fabricate(:admin)
+
+      Report.cache(Report.find("my_custom_report", guardian: admin.guardian))
+
+      expect(Report.find_cached("my_custom_report", guardian: admin.guardian)[:data]).to eq(
+        [{ user_id: admin.id }],
+      )
+      expect(Report.find_cached("my_custom_report", guardian: other_admin.guardian)).to be_nil
+    end
+
     it "does not record report options by default" do
       Report.add_report("my_custom_report") { |report| }
       expect(Report.dashboard_excluded_report_types).not_to include("my_custom_report")
@@ -2172,6 +2187,22 @@ RSpec.describe Report do
         .expects(:write)
         .with(Report.cache_key(valid_report), valid_report.as_json, expires_in: 60.minutes)
       Report.cache(valid_report)
+    end
+
+    it "shares built-in admin reports between admins with the same locale" do
+      SiteSetting.moderators_view_ips = true
+      admin = Fabricate(:admin)
+      other_admin = Fabricate(:admin)
+      moderator = Fabricate(:moderator)
+
+      Report.cache(Report.find("admin_logins", guardian: admin.guardian))
+
+      expect(Report.find_cached("admin_logins", guardian: other_admin.guardian)).to be_present
+      expect(Report.find_cached("admin_logins", guardian: moderator.guardian)).to be_nil
+
+      I18n.with_locale(:fr) do
+        expect(Report.find_cached("admin_logins", guardian: other_admin.guardian)).to be_nil
+      end
     end
 
     it "does not read or write cached related-item reports" do
