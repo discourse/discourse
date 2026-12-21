@@ -246,6 +246,8 @@
   - admin/value-list
 - [#48177](https://github.com/discourse/discourse/pull/48177)
   - search-advanced-options
+- [#48218](https://github.com/discourse/discourse/pull/48218) (follow-up)
+  - search-advanced-options outlet API
 
 ## Plugins, themes and tools outside core
 
