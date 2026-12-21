@@ -9,7 +9,7 @@
 # filter_words: query params that become words of the target's `filter`.
 # note: why the target is only a next-best match.
 #
-# The app reads a copy, frontend/discourse/admin/lib/admin-redirects-data.js.
+# The app gets core's with the admin navigation's map (AdminFeatures.core_json).
 redirects:
 - from: /admin/site_settings
   to: /admin/all-settings

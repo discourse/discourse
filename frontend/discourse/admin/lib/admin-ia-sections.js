@@ -1,774 +1,138 @@
-// The admin navigation's sections, for the admin sidebar, which is in the app
-// bundle. admin/lib/admin-ia.js holds the full registry.
+// The admin navigation's map as the server resolves it for the current user
+// (`adminIa` from GET /admin/features/registry.json, see AdminFeatureData):
+// its sections, the groups the sidebar's Features section links to, the
+// features hidden from their section's page, and the features with their
+// tabs, plugins' placed among core's.
+import { tracked } from "@glimmer/tracking";
+import PreloadStore from "discourse/lib/preload-store";
 
-export const ADMIN_IA_NAV_SECTIONS = [
-  {
-    id: "appearance",
-    icon: "paintbrush",
-    routes: [
-      "adminColorPalette",
-      "adminConfig.adminWelcomeBanner",
-      "adminConfig.colorPalettes",
-      "adminConfig.customize.components",
-      "adminConfig.customize.themeSiteSettings",
-      "adminConfig.customize.themes",
-      "adminConfig.fonts",
-      "adminConfig.interface",
-      "adminConfig.logo",
-      "adminConfig.navigation.settings",
-      "adminCustomizeThemes",
-    ],
-    plugins: [],
-    items: [
-      {
-        id: "themes-and-components",
-        icon: "paintbrush",
-        routes: [
-          "adminConfig.customize.components",
-          "adminConfig.customize.themeSiteSettings",
-          "adminConfig.customize.themes",
-          "adminCustomizeThemes",
-        ],
-      },
-      {
-        id: "setup-wizard",
-        icon: "wand-magic",
-      },
-      {
-        id: "branding",
-        icon: "palette",
-        routes: [
-          "adminColorPalette",
-          "adminConfig.colorPalettes",
-          "adminConfig.fonts",
-          "adminConfig.logo",
-        ],
-      },
-      {
-        id: "interface-and-layout",
-        icon: "table-cells",
-        routes: [
-          "adminConfig.adminWelcomeBanner",
-          "adminConfig.interface",
-          "adminConfig.navigation.settings",
-        ],
-      },
-    ],
-  },
-  {
-    id: "moderation",
-    icon: "shield-halved",
-    routes: [
-      "adminConfig.flags",
-      "adminConfig.flags.index",
-      "adminConfig.flags.settings",
-      "adminConfig.spam.settings",
-      "adminConfig.trustLevels.settings",
-      "adminFlag",
-      "adminFlagNew",
-      "adminLogs",
-      "adminLogs.screenedEmails",
-      "adminLogs.screenedIpAddresses",
-      "adminLogs.screenedUrls",
-      "adminLogs.staffActionLogs",
-      "adminSearchLogs",
-      "adminWatchedWords",
-      "adminWatchedWords.action",
-      "review",
-      "review.settings",
-    ],
-    plugins: [],
-    items: [
-      {
-        id: "review",
-        icon: "flag",
-        routes: ["review", "review.settings"],
-        moderator: true,
-      },
-      {
-        id: "logs-and-screening",
-        icon: "user-shield",
-        routes: [
-          "adminLogs",
-          "adminLogs.screenedEmails",
-          "adminLogs.screenedIpAddresses",
-          "adminLogs.screenedUrls",
-          "adminLogs.staffActionLogs",
-          "adminSearchLogs",
-        ],
-        moderator: true,
-      },
-      {
-        id: "moderation",
-        icon: "gavel",
-        routes: [
-          "adminConfig.flags",
-          "adminConfig.flags.index",
-          "adminConfig.flags.settings",
-          "adminFlag",
-          "adminFlagNew",
-        ],
-      },
-      {
-        id: "watched-words",
-        icon: "eye",
-        routes: ["adminWatchedWords", "adminWatchedWords.action"],
-        moderator: true,
-      },
-      {
-        id: "trust-levels",
-        icon: "user-shield",
-        routes: ["adminConfig.trustLevels.settings"],
-      },
-      {
-        id: "spam",
-        icon: "robot",
-        routes: ["adminConfig.spam.settings"],
-      },
-    ],
-    moderator: true,
-  },
-  {
-    id: "login-and-authentication",
-    icon: "right-to-bracket",
-    routes: [
-      "adminConfig.login",
-      "adminConfig.login.authenticators",
-      "adminConfig.login.discourse-id",
-      "adminConfig.login.discourseconnect",
-      "adminConfig.login.settings",
-    ],
-    plugins: [
-      "discourse-apple-auth",
-      "discourse-login-with-amazon",
-      "discourse-lti",
-      "discourse-microsoft-auth",
-      "discourse-oauth2-basic",
-      "discourse-openid-connect",
-    ],
-    items: [
-      {
-        id: "sign-up-and-login",
-        icon: "unlock",
-        routes: ["adminConfig.login", "adminConfig.login.settings"],
-      },
-      {
-        id: "discourse-id",
-        icon: "id-card",
-        routes: ["adminConfig.login.discourse-id"],
-      },
-      {
-        id: "social-login",
-        icon: "user-group",
-        routes: ["adminConfig.login.authenticators"],
-      },
-      {
-        id: "single-sign-on",
-        icon: "key",
-        routes: ["adminConfig.login.discourseconnect"],
-      },
-    ],
-  },
-  {
-    id: "spaces",
-    icon: "layer-group",
-    routes: [
-      "adminConfig.categoryManagement",
-      "adminConfig.categoryManagement.settings",
-      "adminConfig.categoryManagement.type",
-      "adminConfig.content",
-      "adminConfig.content.categoriesAndTags",
-      "adminConfig.content.postsAndTopics",
-      "adminConfig.content.sharing",
-      "adminConfig.content.statsAndThresholds",
-    ],
-    plugins: [],
-    items: [
-      {
-        id: "discussion",
-        icon: "comment-dots",
-        routes: [
-          "adminConfig.categoryManagement",
-          "adminConfig.categoryManagement.settings",
-          "adminConfig.categoryManagement.type",
-          "adminConfig.content",
-          "adminConfig.content.categoriesAndTags",
-          "adminConfig.content.postsAndTopics",
-          "adminConfig.content.sharing",
-          "adminConfig.content.statsAndThresholds",
-        ],
-      },
-    ],
-  },
-  {
-    id: "community",
-    icon: "comments",
-    routes: [
-      "adminConfig.files.settings",
-      "adminConfig.gifs.settings",
-      "adminConfig.onebox.settings",
-      "adminCustomizeFormTemplates",
-      "adminEmojiImport",
-      "adminEmojiNew",
-      "adminEmojis",
-      "adminEmojis.settings",
-      "adminFormTemplateEdit",
-      "adminFormTemplateNew",
-      "adminFormTemplateTranslations",
-    ],
-    plugins: [
-      "checklist",
-      "discourse-details",
-      "discourse-graphviz",
-      "discourse-lazy-videos",
-      "discourse-local-dates",
-      "discourse-math",
-      "discourse-reactions",
-      "discourse-templates",
-      "footnote",
-      "poll",
-      "spoiler-alert",
-    ],
-    items: [
-      {
-        id: "composer",
-        icon: "pen-to-square",
-        routes: [
-          "adminCustomizeFormTemplates",
-          "adminFormTemplateEdit",
-          "adminFormTemplateNew",
-          "adminFormTemplateTranslations",
-        ],
-      },
-      {
-        id: "emoji-and-reactions",
-        icon: "face-grin-hearts",
-        routes: [
-          "adminConfig.gifs.settings",
-          "adminEmojiImport",
-          "adminEmojiNew",
-          "adminEmojis",
-          "adminEmojis.settings",
-        ],
-      },
-      {
-        id: "uploads-and-previews",
-        icon: "file-image",
-        routes: ["adminConfig.files.settings", "adminConfig.onebox.settings"],
-      },
-    ],
-  },
-  {
-    id: "members",
-    icon: "users",
-    routes: [
-      "adminBadge",
-      "adminBadgeAward",
-      "adminBadges",
-      "adminBadges.settings",
-      "adminBotNew",
-      "adminBotsNew",
-      "adminConfig.groupPermissions.settings",
-      "adminGroups",
-      "adminGroups.settings",
-      "adminUser",
-      "adminUserBadges",
-      "adminUserPage",
-      "adminUserTl3Requirements",
-      "adminUserFieldEdit",
-      "adminUserFieldNew",
-      "adminUserFields",
-      "adminUsers",
-      "adminUsers.settings",
-      "adminUsersList.show",
-    ],
-    plugins: ["discourse-user-notes"],
-    items: [
-      {
-        id: "users",
-        icon: "users",
-        routes: [
-          "adminBotNew",
-          "adminBotsNew",
-          "adminUser",
-          "adminUserBadges",
-          "adminUserPage",
-          "adminUserTl3Requirements",
-          "adminUsers",
-          "adminUsers.settings",
-          "adminUsersList.show",
-        ],
-        moderator: true,
-      },
-      {
-        id: "groups",
-        icon: "user-group",
-        routes: [
-          "adminConfig.groupPermissions.settings",
-          "adminGroups",
-          "adminGroups.settings",
-        ],
-        moderator: true,
-      },
-      {
-        id: "invites",
-        icon: "paper-plane",
-      },
-      {
-        id: "user-fields",
-        icon: "user-pen",
-        routes: ["adminUserFieldEdit", "adminUserFieldNew", "adminUserFields"],
-      },
-      {
-        id: "badges",
-        icon: "certificate",
-        routes: [
-          "adminBadge",
-          "adminBadgeAward",
-          "adminBadges",
-          "adminBadges.settings",
-        ],
-      },
-    ],
-    moderator: true,
-  },
-  {
-    id: "site",
-    icon: "globe",
-    routes: [
-      "admin.whatsNew",
-      "adminAnalytics",
-      "adminConfig.about",
-      "adminConfig.experimental.settings",
-      "adminConfig.legal.settings",
-      "adminConfig.localization.settings",
-      "adminConfig.notifications.settings",
-      "adminConfig.search.settings",
-      "adminConfig.security.settings",
-      "adminConfig.siteAdmin",
-      "adminConfig.upcomingChanges",
-      "adminConfig.userDefaults.settings",
-      "adminCustomizeEmailStyle",
-      "adminCustomizeEmailStyle.edit",
-      "adminCustomizeRobotsTxt",
-      "adminEmail",
-      "adminEmail.advancedTest",
-      "adminEmail.previewDigest",
-      "adminEmail.serverSettings",
-      "adminEmailTemplateEdit",
-      "adminEmailTemplates",
-      "adminPermalink",
-      "adminPermalinkNew",
-      "adminPermalinks",
-      "adminPermalinks.settings",
-      "adminSiteText",
-      "adminSiteTextEdit",
-    ],
-    plugins: ["discourse-captcha"],
-    items: [
-      {
-        id: "about-your-site",
-        icon: "circle-info",
-        routes: [
-          "adminConfig.about",
-          "adminConfig.legal.settings",
-          "adminConfig.siteAdmin",
-        ],
-      },
-      {
-        id: "domain",
-        icon: "link",
-      },
-      {
-        id: "tracking-and-seo",
-        icon: "chart-pie",
-        routes: [
-          "adminAnalytics",
-          "adminCustomizeRobotsTxt",
-          "adminPermalink",
-          "adminPermalinkNew",
-          "adminPermalinks",
-          "adminPermalinks.settings",
-        ],
-      },
-      {
-        id: "user-defaults",
-        icon: "circle-user",
-        routes: ["adminConfig.userDefaults.settings"],
-      },
-      {
-        id: "notifications",
-        icon: "bell",
-        routes: ["adminConfig.notifications.settings"],
-      },
-      {
-        id: "localization",
-        icon: "globe",
-        routes: [
-          "adminConfig.localization.settings",
-          "adminSiteText",
-          "adminSiteTextEdit",
-        ],
-      },
-      {
-        id: "search",
-        icon: "magnifying-glass",
-        routes: ["adminConfig.search.settings"],
-      },
-      {
-        id: "security",
-        icon: "lock",
-        routes: ["adminConfig.security.settings"],
-      },
-      {
-        id: "email-settings",
-        icon: "gear",
-        routes: [
-          "adminCustomizeEmailStyle",
-          "adminCustomizeEmailStyle.edit",
-          "adminEmail",
-          "adminEmail.advancedTest",
-          "adminEmail.previewDigest",
-          "adminEmail.serverSettings",
-          "adminEmailTemplateEdit",
-          "adminEmailTemplates",
-        ],
-      },
-      {
-        id: "updates",
-        icon: "arrows-rotate",
-        routes: [
-          "admin.whatsNew",
-          "adminConfig.experimental.settings",
-          "adminConfig.upcomingChanges",
-        ],
-        moderator: true,
-      },
-      {
-        id: "manage-account",
-        icon: "id-card",
-        empty: true,
-      },
-      {
-        id: "support",
-        icon: "life-ring",
-        empty: true,
-      },
-    ],
-    moderator: true,
-  },
-  {
-    id: "monetization",
-    icon: "coins",
-    routes: [],
-    plugins: [],
-    items: [],
-  },
-  {
-    id: "analytics",
-    icon: "chart-line",
-    routes: [
-      "adminDashboard",
-      "adminReport",
-      "adminReports",
-      "adminReports.dashboardSettings",
-    ],
-    plugins: [],
-    items: [
-      {
-        id: "dashboard",
-        icon: "gauge-high",
-        routes: ["adminDashboard"],
-        moderator: true,
-      },
-      {
-        id: "reports",
-        icon: "chart-bar",
-        routes: [
-          "adminReport",
-          "adminReports",
-          "adminReports.dashboardSettings",
-        ],
-        moderator: true,
-      },
-    ],
-    moderator: true,
-  },
-  {
-    id: "ai",
-    icon: "wand-magic-sparkles",
-    routes: [],
-    plugins: [],
-    items: [],
-  },
-  {
-    id: "integrations",
-    icon: "plug",
-    routes: [],
-    plugins: [],
-    items: [],
-  },
-  {
-    id: "developers",
-    icon: "code",
-    routes: [
-      "adminApiKey",
-      "adminApiKeyNew",
-      "adminApiKeys",
-      "adminApiKeys.settings",
-      "adminConfig.developer.settings",
-      "adminConfig.mcp.access",
-      "adminConfig.mcp.activity",
-      "adminConfig.mcp.authorizations",
-      "adminConfig.mcp.capabilities",
-      "adminConfig.mcp.clients",
-      "adminConfig.mcp.index",
-      "adminConfig.mcp.settings",
-      "adminConfig.rate-limits.settings",
-      "adminEmbedding",
-      "adminEmbedding.crawlers",
-      "adminEmbedding.index",
-      "adminEmbedding.postsAndTopics",
-      "adminEmbedding.settings",
-      "adminMcpAccessEdit",
-      "adminMcpAccessNew",
-      "adminMcpClient",
-      "adminMcpClientEdit",
-      "adminMcpClientNew",
-      "adminWebHook",
-      "adminWebHookEdit",
-      "adminWebHookNew",
-      "adminWebHooks",
-    ],
-    plugins: ["styleguide"],
-    items: [
-      {
-        id: "api-keys",
-        icon: "key",
-        routes: [
-          "adminApiKey",
-          "adminApiKeyNew",
-          "adminApiKeys",
-          "adminApiKeys.settings",
-        ],
-      },
-      {
-        id: "webhooks",
-        icon: "arrows-rotate",
-        routes: [
-          "adminWebHook",
-          "adminWebHookEdit",
-          "adminWebHookNew",
-          "adminWebHooks",
-        ],
-      },
-      {
-        id: "mcp-server",
-        icon: "plug",
-        routes: [
-          "adminConfig.mcp.access",
-          "adminConfig.mcp.activity",
-          "adminConfig.mcp.authorizations",
-          "adminConfig.mcp.capabilities",
-          "adminConfig.mcp.clients",
-          "adminConfig.mcp.index",
-          "adminConfig.mcp.settings",
-          "adminMcpAccessEdit",
-          "adminMcpAccessNew",
-          "adminMcpClient",
-          "adminMcpClientEdit",
-          "adminMcpClientNew",
-        ],
-      },
-      {
-        id: "embed-on-your-site",
-        icon: "code",
-        routes: [
-          "adminEmbedding",
-          "adminEmbedding.crawlers",
-          "adminEmbedding.index",
-          "adminEmbedding.postsAndTopics",
-          "adminEmbedding.settings",
-        ],
-      },
-      {
-        id: "developer",
-        icon: "keyboard",
-        routes: ["adminConfig.developer.settings"],
-      },
-      {
-        id: "rate-limits",
-        icon: "rocket",
-        routes: ["adminConfig.rate-limits.settings"],
-      },
-    ],
-  },
-  {
-    id: "advanced",
-    icon: "screwdriver-wrench",
-    routes: [
-      "admin.backups",
-      "admin.backups.logs",
-      "admin.backups.settings",
-      "adminAllSettings",
-      "adminEmailLogs",
-      "adminEmailLogs.bounced",
-      "adminEmailLogs.received",
-      "adminEmailLogs.rejected",
-      "adminEmailLogs.sent",
-      "adminEmailLogs.skipped",
-      "adminPlugins.index",
-      "adminProblemChecks",
-      "adminSiteSettings",
-      "adminSiteSettingsCategory",
-    ],
-    plugins: [],
-    items: [
-      {
-        id: "all-settings",
-        icon: "gears",
-        routes: [
-          "adminAllSettings",
-          "adminSiteSettings",
-          "adminSiteSettingsCategory",
-        ],
-      },
-      {
-        id: "plugins",
-        icon: "puzzle-piece",
-        routes: ["adminPlugins.index"],
-      },
-      {
-        id: "backups",
-        icon: "box-archive",
-        routes: [
-          "admin.backups",
-          "admin.backups.logs",
-          "admin.backups.settings",
-        ],
-      },
-      {
-        id: "email-logs",
-        icon: "square-envelope",
-        routes: [
-          "adminEmailLogs",
-          "adminEmailLogs.bounced",
-          "adminEmailLogs.received",
-          "adminEmailLogs.rejected",
-          "adminEmailLogs.sent",
-          "adminEmailLogs.skipped",
-        ],
-      },
-      {
-        id: "problem-checks",
-        icon: "heart-pulse",
-        routes: ["adminProblemChecks"],
-        moderator: true,
-      },
-    ],
-    moderator: true,
-  },
-];
+const EMPTY = { sections: [], groups: [], hidden: [], features: [] };
 
-// The groups the sidebar's Features section links to. A group's id is
-// its own section's; its page of cards shows that section's features and each
-// `card` section as one card (`after` a feature), minus the hidden features.
-export const ADMIN_IA_NAV_GROUPS = [
-  {
-    id: "appearance",
-    entries: [
-      {
-        section: "appearance",
-      },
-    ],
-  },
-  {
-    id: "community",
-    entries: [
-      {
-        section: "moderation",
-        card: true,
-      },
-      {
-        section: "login-and-authentication",
-        card: true,
-      },
-      {
-        section: "spaces",
-        card: true,
-      },
-      {
-        section: "community",
-      },
-    ],
-  },
-  {
-    id: "members",
-    entries: [
-      {
-        section: "members",
-      },
-    ],
-  },
-  {
-    id: "site",
-    entries: [
-      {
-        section: "site",
-      },
-      {
-        section: "monetization",
-        card: true,
-        after: "security",
-      },
-    ],
-  },
-  {
-    id: "analytics",
-    entries: [
-      {
-        section: "analytics",
-      },
-    ],
-  },
-  {
-    id: "ai",
-    entries: [
-      {
-        section: "ai",
-        card: true,
-      },
-    ],
-  },
-  {
-    id: "integrations",
-    entries: [
-      {
-        section: "integrations",
-      },
-    ],
-  },
-  {
-    id: "developers",
-    entries: [
-      {
-        section: "developers",
-      },
-    ],
-  },
-  {
-    id: "advanced",
-    entries: [
-      {
-        section: "advanced",
-      },
-    ],
-  },
-];
+// Bumped when the map arrives, so what reads it recomputes.
+class AdminIaState {
+  @tracked version = 0;
+}
+const state = new AdminIaState();
 
-export const ADMIN_IA_HIDDEN_ITEMS = [
-  "dashboard",
-  "updates",
-  "manage-account",
-  "support",
-];
+let cached;
+
+export function adminIaChanged() {
+  cached = undefined;
+  state.version++;
+}
+
+export function adminIaData() {
+  // Read so callers recompute once the map arrives.
+  // eslint-disable-next-line no-unused-expressions
+  state.version;
+  return PreloadStore.get("adminIa") ?? EMPTY;
+}
+
+const toItem = ({ item, tabs }) => ({ ...item, tabs: tabs ?? [] });
+
+// Recomputed only when the map changes (a test stores a new one).
+function derived() {
+  const data = adminIaData();
+  if (cached?.data !== data) {
+    const sectionIds = new Set(data.sections.map((s) => s.id));
+    cached = {
+      data,
+      sections: data.sections.map((section) => ({
+        id: section.id,
+        icon: section.icon,
+        items: data.features
+          .filter((f) => f.section === section.id)
+          .map(toItem),
+      })),
+      unplaced: data.features.filter((f) => !sectionIds.has(f.section)),
+      navSections: data.sections.map((section) =>
+        navSection(
+          section,
+          data.features.filter((f) => f.section === section.id)
+        )
+      ),
+    };
+  }
+  return cached;
+}
+
+// Routes a core feature's own tabs open, cover or show details of, for
+// highlighting.
+const coreRoutes = (tabs) =>
+  [
+    ...new Set(
+      tabs
+        .filter((tab) => !tab.plugin)
+        .flatMap((tab) => [
+          tab.route,
+          ...(tab.covers ?? []),
+          ...(tab.details ?? []),
+        ])
+        .filter(Boolean)
+    ),
+  ].sort();
+
+// A sidebar section: core's features by the routes their tabs cover,
+// plugins' features as they are.
+function navSection(section, features) {
+  const items = features.map(({ item, tabs = [] }) => {
+    if (item.plugin) {
+      return toItem({ item, tabs });
+    }
+    const routes = coreRoutes(tabs);
+    return {
+      id: item.id,
+      icon: item.icon,
+      ...(routes.length && { routes }),
+      ...(item.moderator && { moderator: true }),
+      ...(!tabs.length && { empty: true }),
+    };
+  });
+  const coreFeatures = features.filter(({ item }) => !item.plugin);
+  return {
+    id: section.id,
+    icon: section.icon,
+    routes: [
+      ...new Set(coreFeatures.flatMap(({ tabs = [] }) => coreRoutes(tabs))),
+    ].sort(),
+    plugins: section.plugins ?? [],
+    items,
+    ...(coreFeatures.some(({ item }) => item.moderator) && { moderator: true }),
+  };
+}
+
+/**
+ * The sections with their features (`items`) and tabs.
+ *
+ * @returns {Array<object>}
+ */
+export function adminIaMapSections() {
+  return derived().sections;
+}
+
+/**
+ * Plugins' features whose section doesn't exist.
+ *
+ * @returns {Array<object>} `{ section, item, tabs }`s
+ */
+export function adminIaUnplacedFeatures() {
+  return derived().unplaced;
+}
+
+/**
+ * The sidebar's sections: each feature's routes, and the plugins whose
+ * settings sit in the section.
+ *
+ * @returns {Array<object>}
+ */
+export function adminIaBaseNavSections() {
+  return derived().navSections;
+}
+
+export function adminIaNavGroups() {
+  return adminIaData().groups;
+}
+
+export function adminIaHiddenItems() {
+  return adminIaData().hidden;
+}

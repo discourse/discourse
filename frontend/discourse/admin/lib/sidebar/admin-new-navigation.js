@@ -11,7 +11,7 @@ import {
   loadAdminFeatureData,
   unplacedFeatureLinks,
 } from "discourse/admin/lib/admin-ia-plugin-features";
-import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/admin/lib/admin-ia-sections";
+import { adminIaHiddenItems } from "discourse/admin/lib/admin-ia-sections";
 import FavoritesEmptyState from "discourse/components/sidebar/admin/favorites-empty-state";
 import { ADMIN_NAV_MAP } from "discourse/lib/sidebar/admin-nav-map";
 import { i18n } from "discourse-i18n";
@@ -20,7 +20,7 @@ const hasCards = (sections, id) =>
   sections
     .find((s) => s.id === id)
     ?.items.some(
-      (item) => !item.shortcut && !ADMIN_IA_HIDDEN_ITEMS.includes(item.id)
+      (item) => !item.shortcut && !adminIaHiddenItems().includes(item.id)
     );
 
 // A tab that opens a route for given models owns it only for those models.
@@ -188,7 +188,7 @@ const MODERATOR_ROOT_ITEMS = ["dashboard", "review", "users"];
 export function moderatorFeatureLinks(router) {
   const sections = adminIaNavSections().filter((section) => section.moderator);
   const moderation = sections.find((s) => s.id === MODERATION_SECTION);
-  const skipped = new Set([...MODERATOR_ROOT_ITEMS, ...ADMIN_IA_HIDDEN_ITEMS]);
+  const skipped = new Set([...MODERATOR_ROOT_ITEMS, ...adminIaHiddenItems()]);
 
   return [
     ...(moderation?.items ?? [])
@@ -241,7 +241,7 @@ export function featuresSection({ router, moderator = false }) {
           icon: section.icon,
           currentWhen: () =>
             ids.includes(activeSectionId(router.currentRoute)) &&
-            !ADMIN_IA_HIDDEN_ITEMS.includes(activeItemId(router.currentRoute)),
+            !adminIaHiddenItems().includes(activeItemId(router.currentRoute)),
         };
       })
       .filter(Boolean);

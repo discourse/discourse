@@ -1,6 +1,5 @@
-// The admin IA registry, including features plugins added with
-// `api.addAdminFeature`.
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+// The admin IA registry: the map the server sends (adminIaMapSections),
+// including features plugins added with `api.addAdminFeature`.
 import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
 import {
   adminIaGroupCards,
@@ -22,12 +21,16 @@ import {
   settingLevels,
 } from "discourse/admin/lib/admin-ia-plugin-features";
 import { tabRouteLoaded } from "discourse/admin/lib/admin-ia-routes";
-import { ADMIN_IA_HIDDEN_ITEMS } from "discourse/admin/lib/admin-ia-sections";
+import {
+  adminIaData,
+  adminIaHiddenItems,
+  adminIaMapSections,
+} from "discourse/admin/lib/admin-ia-sections";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import PreloadStore from "discourse/lib/preload-store";
 
 const sectionName = (id) =>
-  localizeAdminIaSection(ADMIN_IA_SECTIONS.find((s) => s.id === id)).name;
+  localizeAdminIaSection(adminIaData().sections.find((s) => s.id === id)).name;
 
 const destination = (tab) =>
   !tab.hasSettings &&
@@ -72,7 +75,7 @@ function withModeratorShortcuts(sections) {
     canonicalSection: section.id,
     // Hidden features (Dashboard is pinned, Home covers Updates) aren't on
     // their section's page, so the card doesn't send you looking there.
-    canonicalSectionName: ADMIN_IA_HIDDEN_ITEMS.includes(item.id)
+    canonicalSectionName: adminIaHiddenItems().includes(item.id)
       ? undefined
       : section.name,
   }));
@@ -84,13 +87,10 @@ function withModeratorShortcuts(sections) {
   );
 }
 
-// Tabs that exist only while a setting is on, like today's sidebar links.
-const TAB_SETTINGS = {
-  "composer/form-templates": "enable_form_templates",
-};
-
-function tabEnabled(item, tab) {
-  const setting = TAB_SETTINGS[`${item.id}/${tab.id}`];
+// Tabs that exist only while a setting is on (`requiresSetting`), like
+// today's sidebar links.
+function tabEnabled(tab) {
+  const setting = tab.requiresSetting;
   return (
     !setting ||
     Boolean(getOwnerWithFallback().lookup("service:site-settings")[setting])
@@ -112,17 +112,17 @@ function withoutUnloadedTabs(item) {
   return item.tabs
     ? {
         ...item,
-        tabs: item.tabs.filter(
-          (tab) => tabRouteLoaded(tab) && tabEnabled(item, tab)
-        ),
+        tabs: item.tabs.filter((tab) => tabRouteLoaded(tab) && tabEnabled(tab)),
       }
     : item;
 }
 
 export function adminIaSections() {
-  const sections = ADMIN_IA_SECTIONS.map((section) => {
+  const sections = adminIaMapSections().map((section) => {
     const items = placeAfter(
-      section.items.map((item) => withoutSamePageTabs(withPluginTabs(item))),
+      section.items.map((item) =>
+        item.plugin ? item : withoutSamePageTabs(withPluginTabs(item))
+      ),
       pluginFeatures(section.id).map(({ after, before, item }) => ({
         after,
         before,
@@ -198,7 +198,7 @@ export function findAdminIaPage(id, user = { admin: true }) {
   const items = adminIaGroupCards(group, sections);
   if (items.length) {
     const own = localizeAdminIaSection(
-      ADMIN_IA_SECTIONS.find((s) => s.id === id)
+      adminIaData().sections.find((s) => s.id === id)
     );
     return { ...own, items };
   }

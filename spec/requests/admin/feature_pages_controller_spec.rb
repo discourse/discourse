@@ -84,33 +84,35 @@ RSpec.describe Admin::FeaturePagesController do
     context "when the new admin navigation is on" do
       before { SiteSetting.admin_new_navigation = true }
 
-      it "gives what plugins declare, camelCased (redirects as declared), naming the plugin, and the Overviews moderators see" do
+      it "gives the admin navigation's map with plugins' features and tabs placed, plugins' redirects, and the Overviews moderators see" do
         sign_in(admin)
 
         get "/admin/features/registry.json"
 
         expect(response.status).to eq(200)
+        admin_ia = response.parsed_body["adminIa"]
+        expect(admin_ia.keys).to contain_exactly(
+          "sections",
+          "groups",
+          "hidden",
+          "features",
+          "redirects",
+        )
+        expect(admin_ia["features"].last).to eq(
+          "section" => "talk-together",
+          "item" => {
+            "plugin" => "sample-plugin",
+            "id" => "chat",
+            "toggleSetting" => "chat_enabled",
+          },
+          "tabs" => [],
+        )
+        composer = admin_ia["features"].find { _1.dig("item", "id") == "composer" }
+        expect(composer["tabs"].last).to include("plugin" => "sample-plugin", "id" => "polls")
+        expect(admin_ia["redirects"]).to include(
+          include("from" => "/admin/site_settings", "to" => "/admin/all-settings"),
+        )
         expect(response.parsed_body["adminFeatures"]).to eq(
-          "features" => [
-            {
-              "section" => "talk-together",
-              "item" => {
-                "plugin" => "sample-plugin",
-                "id" => "chat",
-                "toggleSetting" => "chat_enabled",
-              },
-            },
-          ],
-          "tabs" => [
-            {
-              "section" => "writing",
-              "item" => "composer",
-              "tab" => {
-                "plugin" => "sample-plugin",
-                "id" => "polls",
-              },
-            },
-          ],
           "redirects" => [
             {
               "from" => "/admin/plugins/sample/old",
@@ -125,13 +127,26 @@ RSpec.describe Admin::FeaturePagesController do
         ).to include("title")
       end
 
-      it "is for moderators too" do
+      it "gives moderators only the features and tabs they can use" do
         sign_in(moderator)
 
         get "/admin/features/registry.json"
 
         expect(response.status).to eq(200)
-        expect(response.parsed_body.keys).to contain_exactly("adminFeatures", "adminTabSettings")
+        expect(response.parsed_body.keys).to contain_exactly(
+          "adminIa",
+          "adminFeatures",
+          "adminTabSettings",
+        )
+        features = response.parsed_body.dig("adminIa", "features")
+        ids = features.map { _1.dig("item", "id") }
+        expect(ids).to include("review", "users", "problem-checks")
+        expect(ids).not_to include("themes-and-components", "chat", "composer")
+        expect(features.map { _1["item"] }).to all(include("moderator" => true))
+        users = features.find { _1.dig("item", "id") == "users" }
+        expect(users["tabs"]).to all(include("moderator" => true))
+        problem_checks = features.find { _1.dig("item", "id") == "problem-checks" }
+        expect(problem_checks["tabs"].map { _1["id"] }).to eq(%w[overview problems])
       end
 
       it "is not for other users" do

@@ -12,11 +12,11 @@ class Admin::FeaturePagesController < Admin::StaffController
     render body: nil
   end
 
-  # The plugin features and tab settings the new admin navigation reads
+  # The admin navigation's map, resolved for the user, and tab settings
   # (AdminFeatureData), loaded once per admin session rather than preloaded on
   # every page.
   def registry
-    render json: AdminFeatureData.as_json
+    render json: AdminFeatureData.as_json(guardian)
   end
 
   # Which of these feature switches can't be turned on yet, and why: their

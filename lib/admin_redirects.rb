@@ -242,8 +242,19 @@ module AdminRedirects
     /admin/features/analytics/reports/reports/:type
   ].freeze
 
-  # Tabs that exist only while a setting is on, as in the app's registry.
-  TAB_SETTINGS = { "composer/form-templates" => :enable_form_templates }.freeze
+  # Tabs that exist only while a setting is on (`requires_setting` in
+  # config/admin_features.yml).
+  TAB_SETTINGS =
+    AdminFeatures.core[:features]
+      .flat_map do |feature|
+        (feature[:tabs] || []).filter_map do |tab|
+          if tab[:requires_setting]
+            ["#{feature[:item][:id]}/#{tab[:id]}", tab[:requires_setting].to_sym]
+          end
+        end
+      end
+      .to_h
+      .freeze
 
   # The new page an old URL now opens, only while that page is the old page's
   # home: a feature tab that shows its settings or a page in place, a detail

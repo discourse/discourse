@@ -1,6 +1,6 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+import { adminIaMapSections } from "discourse/admin/lib/admin-ia-sections";
 import {
   adminRedirectEntries,
   adminRedirectTarget,
@@ -16,7 +16,7 @@ function isFeaturePage(path) {
     path.match(
       /^\/admin\/features\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?(?:\/.*)?$/
     ) ?? [];
-  const section = ADMIN_IA_SECTIONS.find((s) => s.id === sectionId);
+  const section = adminIaMapSections().find((s) => s.id === sectionId);
   const item = itemId ? section?.items.find((i) => i.id === itemId) : section;
   const tab =
     tabId && !tabId.startsWith(":")

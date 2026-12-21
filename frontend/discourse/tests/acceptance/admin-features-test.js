@@ -1,6 +1,6 @@
 import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+import { adminIaMapSections } from "discourse/admin/lib/admin-ia-sections";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
@@ -345,7 +345,7 @@ acceptance("Admin - features, new navigation on", function (needs) {
     await visit("/admin/features");
     const router = this.owner.lookup("service:router");
 
-    const missing = ADMIN_IA_SECTIONS.flatMap((section) =>
+    const missing = adminIaMapSections().flatMap((section) =>
       section.items.flatMap((item) =>
         (item.tabs ?? [])
           .filter((tab) => tab.route)

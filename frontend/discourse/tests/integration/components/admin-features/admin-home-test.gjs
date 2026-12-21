@@ -1,13 +1,13 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import {
   addAdminFeature,
   addAdminFeatureTab,
   resetAdminFeatures,
 } from "discourse/admin/lib/admin-ia-plugin-features";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { adminIaMapSections } from "discourse/admin/lib/admin-ia-sections";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -351,7 +351,7 @@ module("Integration | Component | AdminHome", function (hooks) {
 
   test("Support links to the Support feature once it has tabs", async function (assert) {
     addAdminFeatureTab({
-      section: ADMIN_IA_SECTIONS.find((s) =>
+      section: adminIaMapSections().find((s) =>
         s.items.some((i) => i.id === "support")
       ).id,
       item: "support",

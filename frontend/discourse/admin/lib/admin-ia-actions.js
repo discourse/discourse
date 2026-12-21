@@ -1,11 +1,11 @@
 import { settingHomes } from "discourse/admin/lib/admin-ia-all-settings";
 import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
 import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
+import { toggleSettingFor } from "discourse/admin/lib/admin-ia-plugin-features";
 import {
   adminIaSections,
   visibleAdminIaSections,
 } from "discourse/admin/lib/admin-ia-registry";
-import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
 

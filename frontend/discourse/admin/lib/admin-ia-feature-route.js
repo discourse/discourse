@@ -1,8 +1,8 @@
 // Today's admin routes → the feature tab that owns them, for the admin
 // navigation, and the URLs of features and their tabs.
-import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
 import { pluginFeatureItems } from "discourse/admin/lib/admin-ia-plugin-features";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { adminIaMapSections } from "discourse/admin/lib/admin-ia-sections";
 
 function routeInfos(routeInfo) {
   const infos = [];
@@ -61,9 +61,10 @@ function isDetail(tab, route) {
 function sectionOf(itemId, fallback) {
   const has = (items) =>
     items.some((item) => item.id === itemId && !item.shortcut);
+  const sections = adminIaMapSections();
   const section =
-    ADMIN_IA_SECTIONS.find((s) => has(s.items)) ??
-    ADMIN_IA_SECTIONS.find((s) => has(pluginFeatureItems(s.id)));
+    sections.find((s) => has(s.items)) ??
+    sections.find((s) => has(pluginFeatureItems(s.id)));
   return section?.id ?? fallback;
 }
 

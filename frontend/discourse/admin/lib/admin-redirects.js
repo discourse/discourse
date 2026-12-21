@@ -1,9 +1,9 @@
 // Old admin URLs and where their pages live now, as lib/admin_redirects.rb
 // has them on the server. The app uses the same entries for links to old URLs
-// it follows in place: core's from config/admin_redirects.yml (copied into
-// admin-redirects-data.js), plugins' from the `redirects` of their
-// config/admin_features.yml (preloaded with the admin features).
-import CORE_REDIRECTS from "discourse/admin/lib/admin-redirects-data";
+// it follows in place: core's from config/admin_redirects.yml (sent with the
+// admin navigation's map), plugins' from the `redirects` of their
+// config/admin_features.yml (sent with the admin features).
+import { adminIaData } from "discourse/admin/lib/admin-ia-sections";
 import PreloadStore from "discourse/lib/preload-store";
 
 let exact;
@@ -11,7 +11,7 @@ let patterns;
 
 export function adminRedirectEntries() {
   return [
-    ...CORE_REDIRECTS,
+    ...(adminIaData().redirects ?? []),
     ...(PreloadStore.get("adminFeatures")?.redirects ?? []),
   ];
 }

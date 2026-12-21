@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
 import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
-import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
+import { toggleSettingFor } from "discourse/admin/lib/admin-ia-plugin-features";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";

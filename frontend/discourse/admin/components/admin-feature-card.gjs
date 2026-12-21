@@ -8,7 +8,7 @@ import {
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
 import { featureTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
-import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
+import { toggleSettingFor } from "discourse/admin/lib/admin-ia-plugin-features";
 import getURL from "discourse/lib/get-url";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";

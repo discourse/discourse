@@ -282,29 +282,21 @@ RSpec.describe AdminRedirects do
             [key, body[/queryParams: \[([^\]]*)\]/, 1].to_s.scan(/"([^"]+)"/).flatten]
           end
 
-      registry = File.read(Rails.root.join("frontend/discourse/admin/lib/admin-ia.js"))
-      items = registry.to_enum(:scan, /id: "([^"]+)",\s+icon:/).map { [$~.begin(0), $1] }
-      registry
-        .to_enum(:scan, /id: "([^"]+)",\s+(?:route: "[^"]+",\s+)?overview: true/)
-        .each do
-          position = $~.begin(0)
-          tab = $1
-          item = items.select { |start, _| start < position }.last[1]
-          app["#{item}/#{tab}"] = []
+      AdminFeatures.core[:features].each do |feature|
+        (feature[:tabs] || []).each do |tab|
+          app["#{feature[:item][:id]}/#{tab[:id]}"] = [] if tab[:overview]
         end
+      end
 
       expect(described_class::PAGE_TABS).to eq(app.sort.to_h)
     end
   end
 
   describe "TAB_SETTINGS" do
-    it "match the app's tabs that exist only while a setting is on" do
-      registry = File.read(Rails.root.join("frontend/discourse/admin/lib/admin-ia-registry.js"))
-      block = registry[/^const TAB_SETTINGS = \{\n(.*?)^\};/m, 1]
-      app = block.to_s.scan(%r{"([\w-]+/[\w-]+)": "(\w+)"}).to_h
-
-      expect(app).not_to be_empty
-      expect(described_class::TAB_SETTINGS.transform_values(&:to_s)).to eq(app)
+    it "come from the tabs' `requires_setting` in config/admin_features.yml" do
+      expect(described_class::TAB_SETTINGS).to eq(
+        "composer/form-templates" => :enable_form_templates,
+      )
     end
 
     it "name settings the app can read" do
@@ -333,14 +325,6 @@ RSpec.describe AdminRedirects do
     it "have a target each, from paths only once" do
       expect(core).to all(include("from", "to"))
       expect(core.map { _1["from"] }).to eq(core.map { _1["from"] }.uniq)
-    end
-
-    it "match the app's copy" do
-      copy = File.read(Rails.root.join("frontend/discourse/admin/lib/admin-redirects-data.js"))
-
-      expect(copy.scan(/from: "([^"]+)",\s+to: "([^"]+)"/)).to eq(
-        core.map { [_1["from"], _1["to"]] },
-      )
     end
   end
 end

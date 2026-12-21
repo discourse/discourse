@@ -1,6 +1,6 @@
 import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
+import { toggleSettingFor } from "discourse/admin/lib/admin-ia-plugin-features";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
-import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import { i18n } from "discourse-i18n";
 
 function featureForSetting(setting) {

@@ -1,11 +1,15 @@
 // Features plugins add to the admin IA, in config/admin_features.yml or with
 // `api.addAdminFeature`. The API keeps its registrations in the app bundle.
-import { tracked } from "@glimmer/tracking";
 import {
   localizeAdminIaItem,
   localizeAdminIaSection,
 } from "discourse/admin/lib/admin-ia-i18n";
-import { ADMIN_IA_NAV_SECTIONS } from "discourse/admin/lib/admin-ia-sections";
+import {
+  adminIaBaseNavSections,
+  adminIaChanged,
+  adminIaData,
+  adminIaUnplacedFeatures,
+} from "discourse/admin/lib/admin-ia-sections";
 import {
   adminFeatureRegistrations,
   registerAdminFeature,
@@ -19,14 +23,8 @@ let preloaded;
 let added;
 let loading;
 
-// Bumped when the staff feature data arrives, so what reads it recomputes.
-class FeatureData {
-  @tracked version = 0;
-}
-const featureData = new FeatureData();
-
 /**
- * Loads what plugins declare for the admin navigation and each tab's
+ * Loads the admin navigation's map, plugins' redirects and each tab's
  * settings (GET /admin/features/registry.json) once, on the first admin page
  * rather than preloaded on every page. Data already in the PreloadStore
  * (tests) is kept.
@@ -39,14 +37,14 @@ export function loadAdminFeatureData() {
   }
   loading ??= ajax("/admin/features/registry.json")
     .then((data) => {
-      for (const key of ["adminFeatures", "adminTabSettings"]) {
+      for (const key of ["adminIa", "adminFeatures", "adminTabSettings"]) {
         if (!PreloadStore.get(key)) {
           PreloadStore.store(key, data[key]);
         }
       }
       preloaded = undefined;
       added = undefined;
-      featureData.version++;
+      adminIaChanged();
     })
     .finally(() => (loading = undefined));
   return loading;
@@ -98,12 +96,11 @@ const featureTab = ({ section, item, after, before, tab }) => ({
 
 const count = ({ features, tabs }) => features.length + tabs.length;
 
-// Features plugins declare in config/admin_features.yml (loaded for staff,
-// enabled or not) and those added with the JS API.
+// Features plugins add with the JS API (or tests preload as
+// `adminFeatures`); the server places those in config/admin_features.yml.
 function registered() {
   // Read so callers recompute once the staff feature data arrives.
-  // eslint-disable-next-line no-unused-expressions
-  featureData.version;
+  adminIaData();
   if (!preloaded) {
     const data = PreloadStore.get("adminFeatures");
     preloaded = {
@@ -170,6 +167,26 @@ export function pluginToggleSetting(itemId, tabId) {
   return tabs.find((tab) => tab.id === tabId)?.toggleSetting;
 }
 
+// The site setting that switches a feature (or one of its tabs) on and off:
+// its `toggleSetting`. Settings a site doesn't have (plugin not installed) are
+// skipped at runtime, so a feature only gets a toggle where it can be
+// switched.
+export function toggleSettingFor(itemId, tabId) {
+  const placed = adminIaData().features.find((f) => f.item.id === itemId);
+  const own = tabId
+    ? placed?.tabs?.find((tab) => tab.id === tabId)?.toggleSetting
+    : placed?.item.toggleSetting;
+  return pluginToggleSetting(itemId, tabId) ?? own;
+}
+
+export function allToggleSettings() {
+  const own = adminIaData()
+    .features.flatMap(({ item, tabs = [] }) => [item, ...tabs])
+    .map((entry) => entry.toggleSetting)
+    .filter(Boolean);
+  return [...new Set([...own, ...pluginToggleSettings()])];
+}
+
 // Every setting plugins named to switch a feature or tab on and off.
 export function pluginToggleSettings() {
   const { features, tabs } = registered();
@@ -214,7 +231,7 @@ export function placeAfter(list, entries) {
 }
 
 const isPlaced = ({ section }) =>
-  ADMIN_IA_NAV_SECTIONS.some((s) => s.id === section);
+  adminIaData().sections.some((s) => s.id === section);
 
 export function pluginFeatures(sectionId) {
   return registered().features.filter(({ section }) => section === sectionId);
@@ -227,22 +244,25 @@ export function pluginFeatureItems(sectionId) {
 // Features whose section doesn't exist; the sidebar lists their first page
 // under "Other pages" so it stays reachable.
 export function unplacedFeatureLinks() {
-  return registered()
-    .features.filter((f) => !isPlaced(f))
-    .flatMap(({ item }) => {
-      const tab = item.tabs.find((t) => t.route || t.href);
-      if (!tab) {
-        return [];
-      }
-      return {
-        name: `admin_ia_feature_${item.id}`,
-        route: tab.route,
-        routeModels: tab.routeModels,
-        href: tab.href,
-        text: localizeAdminIaItem(item).name,
-        icon: item.icon,
-      };
-    });
+  return [
+    ...adminIaUnplacedFeatures().map(({ item, tabs }) => ({
+      item: { ...item, tabs: tabs ?? [] },
+    })),
+    ...registered().features.filter((f) => !isPlaced(f)),
+  ].flatMap(({ item }) => {
+    const tab = item.tabs.find((t) => t.route || t.href);
+    if (!tab) {
+      return [];
+    }
+    return {
+      name: `admin_ia_feature_${item.id}`,
+      route: tab.route,
+      routeModels: tab.routeModels,
+      href: tab.href,
+      text: localizeAdminIaItem(item).name,
+      icon: item.icon,
+    };
+  });
 }
 
 // A nav section's items, with the features plugins add (in place) and the core
@@ -269,19 +289,26 @@ function navItems(section, pluginTabs) {
 }
 
 // The sidebar's sections, with their items, and the routes and plugins that
-// added features cover, for highlighting and for keeping placed plugins out of
-// "Other pages".
+// plugins' features and tabs cover, for highlighting and for keeping placed
+// plugins out of "Other pages".
 export function adminIaNavSections() {
-  return ADMIN_IA_NAV_SECTIONS.map((navSection) => {
+  const features = adminIaData().features;
+  return adminIaBaseNavSections().map((navSection) => {
     const section = localizeAdminIaSection(navSection);
+    const inSection = features.filter((f) => f.section === section.id);
+    const placedItems = inSection
+      .filter(({ item }) => item.plugin)
+      .map(({ item, tabs }) => ({ ...item, tabs: tabs ?? [] }));
+    const placedTabs = inSection
+      .filter(({ item }) => !item.plugin)
+      .flatMap(({ tabs }) => (tabs ?? []).filter((tab) => tab.plugin));
     const pluginTabs = registered().tabs.filter(
       (t) => t.section === section.id
     );
     const items = navItems(section, pluginTabs);
-    const tabs = [
-      ...pluginFeatureItems(section.id).flatMap((item) => item.tabs),
-      ...pluginTabs.map((t) => t.tab),
-    ];
+    const addedItems = [...placedItems, ...pluginFeatureItems(section.id)];
+    const addedTabs = [...placedTabs, ...pluginTabs.map((t) => t.tab)];
+    const tabs = [...addedItems.flatMap((item) => item.tabs), ...addedTabs];
     if (!tabs.length) {
       return { ...section, items };
     }
@@ -299,10 +326,8 @@ export function adminIaNavSections() {
       routeTargets: tabs.filter((tab) => tab.route && tab.routeModels),
       plugins: [
         ...section.plugins,
-        ...pluginFeatureItems(section.id)
-          .map((item) => item.plugin)
-          .filter(Boolean),
-        ...pluginTabs.map((t) => t.tab.plugin).filter(Boolean),
+        ...addedItems.map((item) => item.plugin).filter(Boolean),
+        ...addedTabs.map((tab) => tab.plugin).filter(Boolean),
       ],
     };
   });
