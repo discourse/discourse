@@ -29,10 +29,6 @@
       "icon": "list-check"
     },
     {
-      "id": "security",
-      "icon": "lock"
-    },
-    {
       "id": "members",
       "icon": "users"
     },
@@ -224,9 +220,6 @@
       "links": [
         {
           "group": "site"
-        },
-        {
-          "item": "security"
         },
         {
           "group": "developers"
@@ -1155,42 +1148,6 @@
       ]
     },
     {
-      "section": "security",
-      "item": {
-        "id": "security",
-        "icon": "lock"
-      },
-      "tabs": [
-        {
-          "id": "settings",
-          "covers": [
-            "adminConfig.security.settings"
-          ],
-          "groups": [
-            {
-              "id": "site_security",
-              "settings": [
-                "force_https",
-                "content_security_policy",
-                "cors_origins",
-                "allowed_iframes",
-                "use_admin_ip_allowlist"
-              ]
-            },
-            {
-              "id": "moderators",
-              "settings": [
-                "moderators_manage_categories",
-                "moderators_view_emails",
-                "moderators_change_trust_levels"
-              ]
-            }
-          ],
-          "hasSettings": true
-        }
-      ]
-    },
-    {
       "section": "members",
       "item": {
         "id": "users",
@@ -1912,7 +1869,28 @@
         "id": "manage-account",
         "icon": "id-card"
       },
-      "tabs": []
+      "tabs": [
+        {
+          "id": "plan",
+          "requiresSetting": "admin_spike_hosted",
+          "linkCard": {
+            "href": "https://www.discourse.org/pricing",
+            "description": "admin.new_navigation.manage_account.plan_description",
+            "label": "admin.new_navigation.manage_account.see_plans"
+          },
+          "hasSettings": false
+        },
+        {
+          "id": "billing",
+          "requiresSetting": "admin_spike_hosted",
+          "linkCard": {
+            "href": "https://www.discourse.org/pricing",
+            "description": "admin.new_navigation.manage_account.billing_description",
+            "label": "admin.new_navigation.manage_account.see_plans"
+          },
+          "hasSettings": false
+        }
+      ]
     },
     {
       "section": "site",
@@ -2194,6 +2172,42 @@
               "settings": [
                 "max_topics_in_first_day",
                 "max_replies_in_first_day"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "advanced",
+      "item": {
+        "id": "security",
+        "icon": "lock"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "covers": [
+            "adminConfig.security.settings"
+          ],
+          "groups": [
+            {
+              "id": "site_security",
+              "settings": [
+                "force_https",
+                "content_security_policy",
+                "cors_origins",
+                "allowed_iframes",
+                "use_admin_ip_allowlist"
+              ]
+            },
+            {
+              "id": "moderators",
+              "settings": [
+                "moderators_manage_categories",
+                "moderators_view_emails",
+                "moderators_change_trust_levels"
               ]
             }
           ],

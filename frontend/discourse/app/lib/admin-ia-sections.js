@@ -4,6 +4,7 @@
 // resolves it from the config/admin_features.yml files (`adminIa`, preloaded
 // with an admin page or loaded by loadAdminFeatureData).
 import { tracked } from "@glimmer/tracking";
+import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import PreloadStore from "discourse/lib/preload-store";
 
 // Bumped when the staff feature data arrives, so what reads it (the sidebar)
@@ -31,6 +32,19 @@ export const tabRoutes = (tabs) =>
     ),
   ].sort();
 
+// A tab that exists only while a setting is on (`requires_setting`), e.g.
+// Manage account's placeholder pages on a sandbox acting as hosted.
+function settingAllows(tab) {
+  return (
+    !tab.requiresSetting ||
+    Boolean(
+      getOwnerWithFallback().lookup("service:site-settings")?.[
+        tab.requiresSetting
+      ]
+    )
+  );
+}
+
 // What the sidebar needs of a feature: core's are highlighted on the routes
 // of their own tabs, plugins' features keep their tabs and plugin.
 function navItem(item) {
@@ -39,7 +53,7 @@ function navItem(item) {
   }
   const own = item.tabs.filter((tab) => !tab.plugin);
   const nav = { id: item.id, icon: item.icon };
-  if (!item.tabs.length) {
+  if (!item.tabs.some(settingAllows)) {
     nav.empty = true;
   }
   const routes = tabRoutes(own);

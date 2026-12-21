@@ -324,7 +324,8 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       item: { id: "insights", icon: "eye" },
       tabs: [{ id: "overview", route: "adminReports", moderator: true }],
     });
-    const shortcuts = findAdminIaSection("moderation")
+    const moderator = { admin: false, moderator: true };
+    const shortcuts = findAdminIaSection("moderation", moderator)
       .items.filter((item) => item.shortcut)
       .map((item) => [item.canonicalSection, item.id]);
 
@@ -337,8 +338,12 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       ["analytics", "insights"],
       ["advanced", "problem-checks"],
     ]);
+    assert.false(
+      findAdminIaSection("moderation").items.some((item) => item.shortcut),
+      "admins reach them from their own pages"
+    );
     assert.true(
-      findAdminIaSection("moderation").items.some(
+      findAdminIaSection("moderation", moderator).items.some(
         (item) => item.id === "logs-and-screening" && !item.shortcut
       ),
       "Logs & screening lives in Moderation"
@@ -347,7 +352,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
 
   test("a shortcut to a feature its section's page leaves out names no section", function (assert) {
     const livesIn = Object.fromEntries(
-      findAdminIaSection("moderation")
+      findAdminIaSection("moderation", { admin: false, moderator: true })
         .items.filter((item) => item.shortcut)
         .map((item) => [item.id, item.canonicalSectionName])
     );
@@ -405,13 +410,8 @@ module("Unit | Lib | admin IA registry", function (hooks) {
         "watched-words",
         "trust-levels",
         "spam",
-        "users",
-        "groups",
-        "dashboard",
-        "reports",
-        "problem-checks",
       ],
-      "its features, then shortcuts to the ones moderators use elsewhere"
+      "only its own features (PM 420271 post 236)"
     );
     assert.true(
       ["user-defaults", "notifications"].every((id) =>

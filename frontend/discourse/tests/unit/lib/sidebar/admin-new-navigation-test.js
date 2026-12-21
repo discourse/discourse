@@ -1,4 +1,6 @@
 import { module, test } from "qunit";
+import { resetAdminIaCore } from "discourse/lib/admin-ia-sections";
+import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import {
   activeItemId,
   activeSectionId,
@@ -234,6 +236,21 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.deepEqual(account.routeModels, ["manage-account"]);
   });
 
+  test("a sandbox acting as hosted gets Account and its placeholder pages", function (assert) {
+    const siteSettings = getOwnerWithFallback().lookup("service:site-settings");
+    siteSettings.admin_spike_hosted = true;
+    resetAdminIaCore();
+    try {
+      assert.deepEqual(
+        newNavigationSections({ router: {} })[0].links.map((l) => l.name),
+        ["admin_ia_home", "admin_ia_account"]
+      );
+    } finally {
+      siteSettings.admin_spike_hosted = false;
+      resetAdminIaCore();
+    }
+  });
+
   test("admins get Home pinned, then the headings", function (assert) {
     const sections = newNavigationSections({ router: {} });
 
@@ -256,7 +273,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       [
         ["appearance", "login-and-authentication", "members", "community"],
         ["analytics", "moderation"],
-        ["site", "security", "developers", "advanced"],
+        ["site", "developers", "advanced"],
       ],
       "pages of cards and features; without plugins: no AI, Workflows, Monetization or Integrations"
     );
@@ -315,16 +332,16 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.true(link("community").currentWhen(), "Community");
   });
 
-  test("a direct feature link highlights on its pages, not its section's link", function (assert) {
+  test("Security is a card on Advanced, which highlights on its page", function (assert) {
     const router = {
       currentRoute: route("adminFeatures.item", { item_id: "security" }),
     };
     const links = newNavigationSections({ router }).flatMap((s) => s.links);
     const find = (name) => links.find((l) => l.name === name);
 
-    assert.true(find("admin_ia_feature_security").currentWhen());
+    assert.strictEqual(find("admin_ia_feature_security"), undefined);
+    assert.true(find("admin_ia_section_advanced").currentWhen());
     assert.false(find("admin_ia_section_site").currentWhen());
-    assert.false(find("admin_ia_section_advanced").currentWhen());
   });
 
   test("movedUrls", function (assert) {

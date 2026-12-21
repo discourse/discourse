@@ -53,6 +53,7 @@ function withModeratorShortcuts(sections) {
     description: item.description,
     moderator: true,
     shortcut: true,
+    moderatorShortcut: true,
     canonicalItem: item.id,
     canonicalSection: section.id,
     // Hidden features (Home covers Updates and Support) aren't on
@@ -155,7 +156,16 @@ export function adminIaSections() {
 export function visibleAdminIaSections(user) {
   const sections = adminIaSections();
   if (user?.admin) {
-    return sections;
+    // Admins reach Users, Groups, Reports… from their own pages, so
+    // Moderation lists only its own features (PM 420271 post 236).
+    return sections.map((section) =>
+      section.id === MODERATION_SECTION
+        ? {
+            ...section,
+            items: section.items.filter((item) => !item.moderatorShortcut),
+          }
+        : section
+    );
   }
 
   return sections

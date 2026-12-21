@@ -4962,6 +4962,10 @@ search:
     admin_level: common
 
 uncategorized:
+  admin_spike_hosted:
+    client: true
+    default: false
+    hidden: true
   version_checks:
     client: true
     default: true

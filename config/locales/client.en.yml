@@ -8176,6 +8176,10 @@ en:
           add_form_template: "Add form template"
           add_group: "Add group"
           add_tag_group: "Add tag group"
+        manage_account:
+          plan_description: "Placeholder: on a hosted site, your plan, what it includes and your usage show here."
+          billing_description: "Placeholder: on a hosted site, your invoices and payment method show here."
+          see_plans: "See plans"
         setup_wizard:
           description: "Answer a few questions about your site's name, audience and look. Your current settings are filled in, so you only change what you want."
           open: "Open setup wizard"
@@ -8454,6 +8458,11 @@ en:
                 name: "Components"
               theme_site_settings:
                 name: "Theme site settings"
+            manage_account:
+              plan:
+                name: "Plan"
+              billing:
+                name: "Billing"
             setup_wizard:
               setup_wizard:
                 name: "Setup wizard"

@@ -34,10 +34,8 @@ acceptance("Admin - features: sections and cards", function (needs) {
       .dom(".sidebar-section-link[data-link-name='admin_ia_feature_branding']")
       .doesNotExist("Appearance's features are cards, not sidebar links");
     assert
-      .dom(
-        ".sidebar-section[data-section-name='admin-admin'] .sidebar-section-link[data-link-name='admin_ia_feature_security']"
-      )
-      .exists("Security is a direct link");
+      .dom(".sidebar-section-link[data-link-name='admin_ia_feature_security']")
+      .doesNotExist("Security is a card on Advanced");
 
     await click(
       ".sidebar-section-link[data-link-name='admin_ia_section_members']"

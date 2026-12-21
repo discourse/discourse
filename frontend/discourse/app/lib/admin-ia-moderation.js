@@ -27,15 +27,6 @@ export function moderatorShortcuts(sections) {
     );
 }
 
-// Moderation's features for admins: what moderators can use (its own and the
-// shortcuts) first, then what only admins can.
-export function moderationGroups(items) {
-  return [
-    { id: "moderators", items: items.filter((item) => item.moderator) },
-    { id: "admins", items: items.filter((item) => !item.moderator) },
-  ].filter((group) => group.items.length);
-}
-
 // Whether `user` can open a page from their History or Favorites, which can
 // hold pages saved while they were an admin. The server already leaves out
 // other pages only admins can open; feature pages are served to all staff.

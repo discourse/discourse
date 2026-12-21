@@ -81,7 +81,6 @@ describe "Admin | Sidebar Navigation" do
     )
     expect(link_names("admin")).to include(
       "admin_ia_section_site",
-      "admin_ia_feature_security",
       "admin_ia_section_developers",
       "admin_ia_section_advanced",
     )

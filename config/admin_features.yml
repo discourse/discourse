@@ -28,8 +28,6 @@ sections:
     icon: pen-to-square
   - id: management
     icon: list-check
-  - id: security
-    icon: lock
   - id: members
     icon: users
   - id: engagement
@@ -113,7 +111,6 @@ sidebar:
   - id: admin
     links:
       - group: site
-      - item: security
       - group: developers
       - group: advanced
 hidden:
@@ -947,7 +944,7 @@ features:
         route: adminSiteText
         details:
           - adminSiteTextEdit
-  - section: security
+  - section: advanced
     item:
       id: security
       icon: lock
@@ -1042,7 +1039,21 @@ features:
     item:
       id: manage-account
       icon: id-card
-    tabs: []
+    # Hosting gives Manage account its pages. Spike: the sandbox pretends to
+    # be hosted (admin_spike_hosted, PM 420271 post 236) with placeholder tabs.
+    tabs:
+      - id: plan
+        requires_setting: admin_spike_hosted
+        link_card:
+          href: https://www.discourse.org/pricing
+          description: admin.new_navigation.manage_account.plan_description
+          label: admin.new_navigation.manage_account.see_plans
+      - id: billing
+        requires_setting: admin_spike_hosted
+        link_card:
+          href: https://www.discourse.org/pricing
+          description: admin.new_navigation.manage_account.billing_description
+          label: admin.new_navigation.manage_account.see_plans
   - section: site
     item:
       id: support

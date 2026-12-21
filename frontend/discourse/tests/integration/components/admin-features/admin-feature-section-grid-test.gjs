@@ -31,28 +31,11 @@ module("Integration | Component | AdminFeatureSectionGrid", function (hooks) {
     );
   };
 
-  test("admins see Moderation split by who can use it", async function (assert) {
+  test("Moderation is one grid, with no parts", async function (assert) {
     await renderFor(this.owner, { admin: true }, "moderation");
 
-    assert
-      .dom("[data-feature-group='moderators'] [data-feature-id]")
-      .exists({ count: 2 }, "own features and shortcuts");
-    assert
-      .dom("[data-feature-group='admins'] [data-feature-id='spam']")
-      .exists();
-    assert.dom(".admin-feature-list__note").exists();
-  });
-
-  test("other sections and moderators get one grid", async function (assert) {
-    await renderFor(this.owner, { admin: true }, "people");
-    assert.dom("[data-feature-group]").doesNotExist("another section");
-
-    await renderFor(
-      this.owner,
-      { admin: false, moderator: true },
-      "moderation"
-    );
-    assert.dom("[data-feature-group]").doesNotExist("a moderator");
+    assert.dom("[data-feature-group]").doesNotExist();
+    assert.dom(".admin-feature-list__note").doesNotExist();
     assert.dom("[data-feature-id]").exists({ count: 3 });
   });
 });

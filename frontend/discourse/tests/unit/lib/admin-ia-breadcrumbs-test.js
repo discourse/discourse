@@ -19,8 +19,11 @@ module("Unit | Lib | admin-ia-breadcrumbs", function (hooks) {
     ]);
   });
 
-  test("a feature the sidebar links to sits right under Admin", function (assert) {
-    assert.deepEqual(paths("security"), ["/admin/features/security"]);
+  test("Security sits under Advanced, where its card is", function (assert) {
+    assert.deepEqual(paths("security"), [
+      "/admin/features/advanced",
+      "/admin/features/security",
+    ]);
   });
 
   test("a feature on a page of cards sits under that page", function (assert) {
