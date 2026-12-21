@@ -97,8 +97,12 @@ export default class AdminFeatureTab extends Component {
     return getURL(`/admin/all-settings?tab=${encodeURIComponent(this.key)}`);
   }
 
+  // A tab that stands in for today's page has no button to it.
   get hasPage() {
-    return Boolean(this.args.tab.route || this.args.tab.href);
+    return (
+      !this.form?.replacesPage &&
+      Boolean(this.args.tab.route || this.args.tab.href)
+    );
   }
 
   // The feature's and the tab's on/off switches already edit their setting

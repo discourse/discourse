@@ -282,6 +282,14 @@ RSpec.describe AdminRedirects do
 
       expect(described_class.plugin_page_tabs).to eq(["anniversaries/rewind"])
     end
+
+    it "lists the plugin tabs that stand in for the page their route opens" do
+      allow(Discourse).to receive(:plugins_sorted_by_name).and_return(
+        [plugin_named("discourse-adplugin")],
+      )
+
+      expect(described_class.plugin_page_tabs).to eq(["ads/dfp-gam"])
+    end
   end
 
   describe "PAGE_TABS" do

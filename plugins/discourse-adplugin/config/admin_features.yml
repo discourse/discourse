@@ -85,6 +85,7 @@ features:
     route_models:
     - discourse-adplugin
     plugin: discourse-adplugin
+    replaces_page: true
     groups:
     - id: ad_network_setup
       settings:
@@ -237,3 +238,6 @@ redirects:
 - from: /admin/features/monetization/ads/ad-slots
   to: /admin/features/monetization/ads/general
   note: Ad slots became General; each ad network's slots are on its own tab.
+- from: /admin/plugins/discourse-adplugin/dfp-settings
+  to: /admin/features/monetization/ads/dfp-gam
+  note: DFP / GAM category targeting follows the global DFP settings it overrides, on their tab.

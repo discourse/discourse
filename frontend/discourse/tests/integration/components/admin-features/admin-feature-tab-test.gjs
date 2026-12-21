@@ -336,6 +336,30 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .hasAttribute("href", "/admin/all-settings?tab=branding%2Ffonts");
   });
 
+  test("a replaces_page tab stands in for its route's page: its settings, no button to it", async function (assert) {
+    const item = { id: "example-feature" };
+    const tab = {
+      id: "example",
+      name: "Example",
+      hasSettings: true,
+      route: "adminPlugins.show.example",
+      routeModels: ["example-plugin"],
+      replacesPage: true,
+    };
+    const settings = { common: ["example_allowed_groups"] };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
+    assert
+      .dom(".admin-settings-form [data-name='example_allowed_groups']")
+      .exists("its settings as a simple form");
+  });
+
   test("a link_card tab opens its page from a card, its settings following", async function (assert) {
     const item = { id: "example-feature" };
     const tab = {

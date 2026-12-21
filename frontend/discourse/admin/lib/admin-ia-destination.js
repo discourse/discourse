@@ -10,9 +10,10 @@ export function rendersInPlace(tab) {
 }
 
 // The tab shows its settings or a page of its own (an embedded list, an
-// Overview) where it is.
+// Overview) where it is, or stands in for today's page (`replacesPage`).
 export function showsInPlace(item, tab) {
-  return rendersInPlace(tab) || Boolean(adminIaForm(item, tab)?.embedsPage);
+  const form = adminIaForm(item, tab);
+  return rendersInPlace(tab) || Boolean(form?.embedsPage || form?.replacesPage);
 }
 
 export function opensElsewhere(item, tab) {

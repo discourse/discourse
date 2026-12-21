@@ -19,4 +19,25 @@ describe "Admin Ads settings" do
     expect(page).to have_no_css(".d-floating-control-bar")
     expect(SiteSetting.dfp_publisher_id).to eq("1234")
   end
+
+  it "adds a category's DFP targeting from the DFP / GAM tab, which stands in for today's page" do
+    category = Fabricate(:category)
+    visit("/admin/plugins/discourse-adplugin/dfp-settings")
+
+    expect(page).to have_current_path("/admin/features/monetization/ads/dfp-gam")
+    expect(page).to have_no_css(".admin-feature-tab__page")
+    within(".discourse-adplugin__dfp-category-targeting") do
+      find(".admin-config-area-empty-list__cta-button").click
+    end
+    form = PageObjects::Components::FormKit.new(".dfp-category-setting-form .form-kit")
+    chooser = PageObjects::Components::SelectKit.new(".dfp-category-setting-form .category-chooser")
+    chooser.expand
+    chooser.select_row_by_value(category.id)
+    form.field("gam_adunit").fill_in("/6355419/Travel")
+    form.submit
+
+    expect(page).to have_current_path("/admin/features/monetization/ads/dfp-gam")
+    expect(page).to have_css("[data-name='dfp_publisher_id']")
+    expect(page).to have_css(".dfp-category-settings__row", text: "/6355419/Travel")
+  end
 end

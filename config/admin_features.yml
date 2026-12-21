@@ -14,6 +14,9 @@
 # `description` and `label` translation keys).
 # `upcoming_change` names the upcoming change whose switch the tab's card
 # shows (its setting is hidden, so no settings list would show it).
+# `replaces_page` makes a tab with a `route` stand in for the page it opens:
+# the tab shows its settings without a button to that page, and a
+# `redirects` entry sends the page's URL to the tab.
 # `groups` puts a simple form's settings in named cards, in order (`id`, its
 # `settings`); the tab's other settings follow in a card without a title.
 # Card headings: `admin_js.admin.new_navigation.settings_form.groups.<id>`.

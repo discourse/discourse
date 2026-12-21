@@ -430,14 +430,19 @@ const declaredForms = new Map();
 
 // A tab's form as its feature declares it in admin_features.yml (`groups`: a
 // simple form's named cards, in order; `link_card`: a card that opens its
-// page elsewhere; `upcoming_change`: the setting its card switches) and the
-// component a plugin registered for it (`api.registerAdminFeatureTabComponent`).
+// page elsewhere; `upcoming_change`: the setting its card switches;
+// `replaces_page`: the tab stands in for today's page its route opens, so it
+// has no button to it, its settings are a simple form, and the redirect map
+// sends that page's URL here) and
+// the component a plugin registered for it
+// (`api.registerAdminFeatureTabComponent`).
 function declaredForm(key, tab) {
   const registered = adminFeatureTabComponent(key);
   const groups = tab?.groups;
   const card = tab?.linkCard;
   const setting = tab?.upcomingChange;
-  if (!registered && !groups && !card && !setting) {
+  const replacesPage = Boolean(tab?.replacesPage);
+  if (!registered && !groups && !card && !setting && !replacesPage) {
     return;
   }
   const cached = declaredForms.get(key);
@@ -446,7 +451,8 @@ function declaredForm(key, tab) {
     cached.registered === registered &&
     cached.groups === groups &&
     cached.card === card &&
-    cached.setting === setting
+    cached.setting === setting &&
+    cached.replacesPage === replacesPage
   ) {
     return cached.form;
   }
@@ -454,9 +460,17 @@ function declaredForm(key, tab) {
     ...(groups && { simpleForm: true, groups: groups.map(group) }),
     ...(card && linkCard(card)),
     ...(setting && upcomingChange(setting)),
+    ...(replacesPage && { replacesPage: true, simpleForm: true }),
     ...registered,
   };
-  declaredForms.set(key, { registered, groups, card, setting, form });
+  declaredForms.set(key, {
+    registered,
+    groups,
+    card,
+    setting,
+    replacesPage,
+    form,
+  });
   return form;
 }
 
@@ -510,7 +524,7 @@ export function showsSimpleForm(item, tab) {
  *
  * @param {object} item - The feature, from the registry.
  * @param {object} tab - One of its tabs.
- * @returns {{ component?: object, embedsPage?: boolean, isForm?: boolean, queryParams?: string[], simpleForm?: boolean, groups?: object[] } | undefined}
+ * @returns {{ component?: object, embedsPage?: boolean, isForm?: boolean, queryParams?: string[], simpleForm?: boolean, groups?: object[], replacesPage?: boolean } | undefined}
  */
 export function adminIaForm(item, tab) {
   if (tab?.overview) {

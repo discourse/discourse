@@ -334,10 +334,13 @@ module AdminRedirects
     plugin_tabs.filter_map { |key, tab| key if tab[:settings_page] }
   end
 
-  # Plugin tabs that show a page in place: their feature's Overview, or the
-  # card switching their upcoming change.
+  # Plugin tabs that show a page in place: their feature's Overview, the
+  # card switching their upcoming change, or a tab standing in for today's
+  # page (`replaces_page`).
   def self.plugin_page_tabs
-    plugin_tabs.filter_map { |key, tab| key if tab[:overview] || tab[:upcoming_change] }
+    plugin_tabs.filter_map do |key, tab|
+      key if tab[:overview] || tab[:upcoming_change] || tab[:replaces_page]
+    end
   end
 
   def self.plugin_tabs
