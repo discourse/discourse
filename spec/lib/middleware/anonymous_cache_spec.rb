@@ -208,6 +208,131 @@ RSpec.describe Middleware::AnonymousCache do
       expect(key1).not_to eq(key2)
     end
 
+    describe "#key_is_crawler?" do
+      let(:crawler_user_agent) do
+        "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X) AppleWebKit/537.36 " \
+          "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 " \
+          "(compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+      end
+      let(:browser_user_agent) do
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " \
+          "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+      end
+
+      it "keeps the crawler identity independent of the rendered layout" do
+        expect(new_helper("HTTP_USER_AGENT" => crawler_user_agent).key_is_crawler?).to eq(true)
+        expect(new_helper("HTTP_USER_AGENT" => browser_user_agent).key_is_crawler?).to eq(false)
+        expect(
+          new_helper(
+            "HTTP_USER_AGENT" => crawler_user_agent,
+            "HTTP_DISCOURSE_RENDER" => "desktop",
+          ).key_is_crawler?,
+        ).to eq(true)
+        expect(
+          new_helper(
+            "HTTP_USER_AGENT" => browser_user_agent,
+            "HTTP_DISCOURSE_RENDER" => "crawler",
+          ).key_is_crawler?,
+        ).to eq(true)
+      end
+    end
+
+    describe "#key_is_crawler_layout?" do
+      let(:crawler_user_agent) do
+        "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X) AppleWebKit/537.36 " \
+          "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 " \
+          "(compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+      end
+      let(:browser_user_agent) do
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " \
+          "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+      end
+
+      it "follows the layout for crawler user agents" do
+        expect(new_helper("HTTP_USER_AGENT" => crawler_user_agent).key_is_crawler_layout?).to eq(
+          true,
+        )
+        expect(new_helper("HTTP_USER_AGENT" => browser_user_agent).key_is_crawler_layout?).to eq(
+          false,
+        )
+      end
+
+      it "keys a non-HTML content type as the application layout" do
+        helper =
+          new_helper("HTTP_USER_AGENT" => crawler_user_agent, "CONTENT_TYPE" => "application/json")
+
+        expect(helper.key_is_crawler_layout?).to eq(false)
+      end
+
+      it "keys an empty user agent as the application layout" do
+        expect(new_helper("HTTP_USER_AGENT" => "").key_is_crawler_layout?).to eq(false)
+      end
+
+      it "follows the Discourse-Render header" do
+        expect(
+          new_helper(
+            "HTTP_USER_AGENT" => crawler_user_agent,
+            "HTTP_DISCOURSE_RENDER" => "desktop",
+          ).key_is_crawler_layout?,
+        ).to eq(false)
+
+        expect(
+          new_helper(
+            "HTTP_USER_AGENT" => browser_user_agent,
+            "HTTP_DISCOURSE_RENDER" => "crawler",
+          ).key_is_crawler_layout?,
+        ).to eq(true)
+      end
+
+      it "keys the print and old browser layouts as the crawler layout" do
+        expect(
+          new_helper(
+            "HTTP_USER_AGENT" => browser_user_agent,
+            :path => "/path?print=true",
+          ).key_is_crawler_layout?,
+        ).to eq(true)
+        expect(new_helper("HTTP_USER_AGENT" => "MSIE 9.0").key_is_crawler_layout?).to eq(true)
+      end
+    end
+
+    describe "#key_crawler_layout_decision" do
+      let(:crawler_user_agent) { "Googlebot/2.1 (+http://www.google.com/bot.html)" }
+      let(:browser_user_agent) do
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " \
+          "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+      end
+
+      it "distinguishes crawler, browser and blocked requests" do
+        expect(
+          new_helper("HTTP_USER_AGENT" => crawler_user_agent).key_crawler_layout_decision,
+        ).to eq("crawler")
+        expect(
+          new_helper("HTTP_USER_AGENT" => browser_user_agent).key_crawler_layout_decision,
+        ).to eq("browser")
+        expect(
+          new_helper(
+            "HTTP_USER_AGENT" => crawler_user_agent,
+            "CONTENT_TYPE" => "application/json",
+          ).key_crawler_layout_decision,
+        ).to eq("blocked")
+        expect(new_helper("HTTP_USER_AGENT" => "").key_crawler_layout_decision).to eq("blocked")
+      end
+
+      it "keeps a blocked request out of the bucket of a request the route decides" do
+        url = "/t/a-topic/1/print"
+
+        print_view = new_helper("HTTP_USER_AGENT" => browser_user_agent, :path => url)
+        printed_by_attacker =
+          new_helper(
+            "HTTP_USER_AGENT" => browser_user_agent,
+            :path => url,
+            "CONTENT_TYPE" => "application/json",
+          )
+
+        expect(print_view.cache_key).not_to eq(printed_by_attacker.cache_key)
+      end
+    end
+
     it "handles user agents with invalid bytes" do
       agent = (+"Evil Googlebot String \xc3\x28").force_encoding("ASCII")
       expect {

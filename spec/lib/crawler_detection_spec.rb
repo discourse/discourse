@@ -101,6 +101,30 @@ RSpec.describe CrawlerDetection do
     end
   end
 
+  describe ".crawler_layout_blocked?" do
+    it "is true for inputs the crawler layout rejects regardless of the route" do
+      empty_user_agent = Rack::Request.new(Rack::MockRequest.env_for("/", "HTTP_USER_AGENT" => ""))
+      json_content_type =
+        Rack::Request.new(
+          Rack::MockRequest.env_for(
+            "/",
+            "HTTP_USER_AGENT" => "Googlebot",
+            "CONTENT_TYPE" => "application/json",
+          ),
+        )
+      json_format =
+        Rack::Request.new(
+          Rack::MockRequest.env_for("/?format=json", "HTTP_USER_AGENT" => "Googlebot"),
+        )
+      crawler = Rack::Request.new(Rack::MockRequest.env_for("/", "HTTP_USER_AGENT" => "Googlebot"))
+
+      expect(CrawlerDetection.crawler_layout_blocked?(empty_user_agent)).to eq(true)
+      expect(CrawlerDetection.crawler_layout_blocked?(json_content_type)).to eq(true)
+      expect(CrawlerDetection.crawler_layout_blocked?(json_format)).to eq(true)
+      expect(CrawlerDetection.crawler_layout_blocked?(crawler)).to eq(false)
+    end
+  end
+
   describe ".crawler_layout_request?" do
     it "returns true for crawler HTML requests" do
       request = ActionDispatch::TestRequest.create("HTTP_USER_AGENT" => "Googlebot")
@@ -134,6 +158,26 @@ RSpec.describe CrawlerDetection do
       SiteSetting.enable_escaped_fragments = true
 
       expect(CrawlerDetection.crawler_layout_request?(request)).to eq(true)
+    end
+
+    it "works with a plain Rack request" do
+      crawler = Rack::Request.new(Rack::MockRequest.env_for("/", "HTTP_USER_AGENT" => "Googlebot"))
+      print_view =
+        Rack::Request.new(
+          Rack::MockRequest.env_for("/?print=true", "HTTP_USER_AGENT" => "Googlebot"),
+        )
+      json =
+        Rack::Request.new(
+          Rack::MockRequest.env_for(
+            "/",
+            "HTTP_USER_AGENT" => "Googlebot",
+            "CONTENT_TYPE" => "application/json",
+          ),
+        )
+
+      expect(CrawlerDetection.crawler_layout_request?(crawler)).to eq(true)
+      expect(CrawlerDetection.crawler_layout_request?(print_view)).to eq(true)
+      expect(CrawlerDetection.crawler_layout_request?(json)).to eq(false)
     end
   end
 

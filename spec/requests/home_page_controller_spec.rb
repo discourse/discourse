@@ -129,6 +129,44 @@ RSpec.describe HomePageController do
         expect(response.body).not_to include("crawler-view-anon-menu")
       end
 
+      it "does not serve the crawler route page to a visitor from the forced desktop crawler entry" do
+        ThemeModifierHelper.any_instance.stubs(:custom_homepage).returns(true)
+        SiteSetting.custom_homepage_crawler_route = "categories"
+        global_setting :anon_cache_store_threshold, 2
+        Middleware::AnonymousCache.enable_anon_cache
+        Middleware::AnonymousCache.clear_all_cache!
+
+        crawler_user_agent =
+          "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 " \
+            "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 " \
+            "(compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+        visitor_user_agent =
+          "Mozilla/5.0 (Linux; Android 10; Pixel 4) AppleWebKit/537.36 " \
+            "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+
+        2.times do
+          get "/",
+              headers: {
+                "HTTP_USER_AGENT" => crawler_user_agent,
+                "Discourse-Render" => "desktop",
+              }
+        end
+
+        expect(response.headers["X-Discourse-Cached"]).to eq("store")
+        expect(response.body).to include(
+          '<meta name="discourse_current_homepage" content="categories">',
+        )
+
+        get "/", headers: { "HTTP_USER_AGENT" => visitor_user_agent }
+
+        expect(response.headers["X-Discourse-Cached"]).not_to eq("true")
+        expect(response.body).to include(
+          '<meta name="discourse_current_homepage" content="custom">',
+        )
+      ensure
+        Middleware::AnonymousCache.clear_all_cache!
+      end
+
       it "does not display the site description on another route" do
         get "/top", headers: { "HTTP_USER_AGENT" => "Googlebot" }
 
