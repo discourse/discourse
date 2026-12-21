@@ -153,6 +153,18 @@ const group = ({ id, settings, component, description, required }) => ({
   required,
 });
 
+// The card a tab shows to open its page elsewhere (or over this one), as
+// wide as a simple form.
+const LinkCard = <template>
+  <AdminConfigAreaCard
+    class="admin-feature-link-card"
+    @description={{@description}}
+    @heading={{@heading}}
+  >
+    <:content>{{yield}}</:content>
+  </AdminConfigAreaCard>
+</template>;
+
 const ADMIN_IA_FORMS = {
   "debug/debug": {
     component: AdminFeatureDebug,
@@ -190,12 +202,9 @@ const ADMIN_IA_FORMS = {
   // tab shows.
   "setup-wizard/design-wizard": {
     component: <template>
-      <AdminConfigAreaCard
-        class="admin-feature-link-card"
+      <LinkCard
         @heading="admin.new_navigation.registry.tabs.setup_wizard.design_wizard.name"
-      >
-        <:content><AdminDesignWizardLaunch /></:content>
-      </AdminConfigAreaCard>
+      ><AdminDesignWizardLaunch /></LinkCard>
     </template>,
     embedsPage: true,
     isForm: true,
@@ -413,15 +422,9 @@ function declaredForm(key, tab) {
 // as a simple form, the tab's settings following it.
 const linkCard = (heading, { href, description, label }) => ({
   component: <template>
-    <AdminConfigAreaCard
-      class="admin-feature-link-card"
-      @description={{description}}
-      @heading={{heading}}
-    >
-      <:content>
-        <DButton class="btn-default" @href={{href}} @label={{label}} />
-      </:content>
-    </AdminConfigAreaCard>
+    <LinkCard @description={{description}} @heading={{heading}}>
+      <DButton class="btn-default" @href={{href}} @label={{label}} />
+    </LinkCard>
   </template>,
   embedsPage: true,
   isForm: true,
