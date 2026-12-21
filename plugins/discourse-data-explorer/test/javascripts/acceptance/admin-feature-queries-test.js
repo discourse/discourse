@@ -87,6 +87,15 @@ acceptance("Data explorer queries, new navigation on", function (needs) {
       )
       .exists("the tab's own page is embedded like core tabs' pages");
   });
+
+  test("the Queries tab's page is named after its tab", async function (assert) {
+    addDataExplorerFeature();
+
+    await visit("/admin/plugins/discourse-data-explorer/queries");
+
+    assert.true(document.title.includes("Queries"), document.title);
+    assert.false(document.title.includes("Data Explorer"), document.title);
+  });
 });
 
 acceptance("Data explorer queries, new navigation off", function (needs) {
@@ -102,5 +111,6 @@ acceptance("Data explorer queries, new navigation off", function (needs) {
     assert.dom(".recent-queries").exists();
     assert.dom(".admin-feature-item").doesNotExist();
     assert.dom(".admin-feature-tab__page-embed").doesNotExist();
+    assert.true(document.title.includes("Data Explorer"), document.title);
   });
 });
