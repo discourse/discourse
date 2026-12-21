@@ -127,27 +127,50 @@ function pageUrl(tab, router) {
   }
 }
 
+// The admin pages outside the features: Recent activity (its Recent views
+// and, for admins, Recent changes tabs) and Explore; All features and All
+// settings for admins.
 function otherPages(user) {
+  const t = (key) => i18n(`admin.new_navigation.${key}`);
+  const activity = t("recent_activity.title");
   const pages = [
-    ["history", "/admin/history", "clock-rotate-left"],
-    ["recent_changes", "/admin/recent-changes", "list-check"],
+    [
+      "history",
+      activity,
+      "/admin/history",
+      "clock-rotate-left",
+      [t("recent_activity.views"), t("history.title")],
+    ],
+    ["explore", t("explore_page.title"), "/admin/explore", "lightbulb", []],
   ];
   if (user?.admin) {
     pages.push(
-      ["features", "/admin/features", "table-cells"],
-      ["all_settings", "/admin/all-settings", "sliders"]
+      [
+        "recent_changes",
+        `${activity} › ${t("recent_activity.changes")}`,
+        "/admin/recent-changes",
+        "list-check",
+        [activity, t("recent_activity.changes")],
+      ],
+      ["features", t("features.title"), "/admin/features", "table-cells", []],
+      [
+        "all_settings",
+        t("all_settings.title"),
+        "/admin/all-settings",
+        "sliders",
+        [],
+      ]
     );
   }
-  return pages.map(([key, path, icon]) => {
-    const label = i18n(`admin.new_navigation.${key}.title`);
-    return featurePage(key, {
+  return pages.map(([id, label, path, icon, keywords]) =>
+    featurePage(id, {
       label,
       icon,
       url: getURL(path),
-      keywords: [label],
+      keywords: [label, ...keywords],
       primary: true,
-    });
-  });
+    })
+  );
 }
 
 // The words a tab's `keywords` translations list (`|`-separated), like

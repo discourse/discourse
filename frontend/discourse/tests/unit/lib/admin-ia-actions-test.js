@@ -80,6 +80,26 @@ module("Unit | Lib | admin IA search index", function (hooks) {
     );
   });
 
+  test("names the pages outside the features as their headers do", function (assert) {
+    const labelOf = (id, user = { admin: true }) =>
+      featureSearchIndex(user, router).pages.find(
+        (page) => page.id === `admin:feature:${id}`
+      )?.label;
+
+    assert.strictEqual(labelOf("history"), "Recent activity");
+    assert.strictEqual(
+      labelOf("recent_changes"),
+      "Recent activity › Recent changes"
+    );
+    assert.strictEqual(labelOf("explore"), "Explore");
+    assert.true(found("History").includes("Recent activity"));
+    assert.strictEqual(
+      labelOf("recent_changes", { moderator: true }),
+      undefined,
+      "moderators don't see the setting changes"
+    );
+  });
+
   test("moderators get features only, by their section", function (assert) {
     const pages = featureSearchIndex({ moderator: true }, router).pages;
 
