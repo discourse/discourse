@@ -76,6 +76,7 @@ module Jobs
           username: @creator.username,
           chat_message_id: @chat_message.id,
           tag: ::Chat::Notifier.push_notification_tag(:mention, @chat_channel.id),
+          limit_alerts: identifier_type != :direct_mentions,
           excerpt: @chat_message.push_notification_excerpt,
           post_url: post_url,
           channel_id: @chat_channel.id,

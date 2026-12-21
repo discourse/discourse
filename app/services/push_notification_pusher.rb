@@ -8,6 +8,7 @@ class PushNotificationPusher
   MAX_UNTRUSTED_SUBSCRIPTIONS_PER_USER = 2
   MAX_UNTRUSTED_ERRORS = 2
   SUBSCRIBE_RATE_LIMIT_PER_HOUR = 10
+  ALERT_INTERVAL = 3.minutes
 
   def self.push_icon_exists?(notification_icon_name)
     @push_icon_exists ||= {}
@@ -41,6 +42,16 @@ class PushNotificationPusher
 
       message[:actions] = payload[:actions] if payload[:actions].present?
       message[:action_data] = payload[:action_data] if payload[:action_data].present?
+
+      if payload.key?(:limit_alerts)
+        message[:renotify] = !payload[:limit_alerts] ||
+          Discourse.redis.set(
+            "push-alert:#{user.id}:#{message[:tag]}",
+            1,
+            nx: true,
+            ex: ALERT_INTERVAL.to_i,
+          )
+      end
 
       trusted, untrusted = subscriptions(user).partition { |subscription| trusted?(subscription) }
       trusted.each { |subscription| send_notification(user, subscription, message) }

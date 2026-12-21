@@ -63,6 +63,19 @@ RSpec.describe PushNotificationPusher do
       expect(message[:icon]).to match(%r{\A/assets/push-notifications/mentioned-\w{8}.png\z})
     end
 
+    it "limits how often general activity alerts again for the same tag" do
+      freeze_time
+      payload = { notification_type: 1, translated_title: "New message", tag: "channel-1" }
+      general = payload.merge(limit_alerts: true)
+
+      expect(described_class.push(user, general)[:renotify]).to eq(true)
+      expect(described_class.push(user, general)[:renotify]).to eq(false)
+      expect(described_class.push(user, payload)).not_to have_key(:renotify)
+      expect(described_class.push(user, payload.merge(limit_alerts: false))[:renotify]).to eq(true)
+      expect(described_class.push(user, general.merge(tag: "channel-2"))[:renotify]).to eq(true)
+      expect(described_class.push(Fabricate(:user), general)[:renotify]).to eq(true)
+    end
+
     it "forwards actions and action_data when present in the payload" do
       actions = [
         {

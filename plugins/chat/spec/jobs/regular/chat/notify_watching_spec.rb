@@ -56,6 +56,7 @@ RSpec.describe Jobs::Chat::NotifyWatching do
               { username: user1.username, channel: channel.title(user2) },
             ),
           tag: Chat::Notifier.push_notification_tag(:message, channel.id),
+          limit_alerts: true,
           excerpt: message.message,
         },
       )
@@ -412,6 +413,7 @@ RSpec.describe Jobs::Chat::NotifyWatching do
                 { username: user1.username, channel: channel.title(user2) },
               ),
             tag: Chat::Notifier.push_notification_tag(:message, channel.id),
+            limit_alerts: true,
             excerpt: message.push_notification_excerpt,
           },
         )
@@ -439,6 +441,7 @@ RSpec.describe Jobs::Chat::NotifyWatching do
                 { username: user1.username },
               ),
             tag: Chat::Notifier.push_notification_tag(:message, channel.id),
+            limit_alerts: false,
             excerpt: message.push_notification_excerpt,
           },
         )

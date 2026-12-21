@@ -1686,6 +1686,24 @@ RSpec.describe PostAlerter do
       expect(messages.first.data[:post_url]).to eq(post.url)
     end
 
+    it "limits push alerts for watched topics but not for replies" do
+      Fabricate(:bound_push_subscription, user: evil_trout)
+
+      %i[posted watching_category_or_tag group_mentioned replied].each do |type|
+        PostAlerter.create_notification_alert(
+          user: evil_trout,
+          post: post,
+          notification_type: Notification.types[type],
+        )
+      end
+
+      limits =
+        Jobs::DeliverPushNotification.jobs.map do |job|
+          job["args"].first["payload"]["limit_alerts"]
+        end
+      expect(limits).to eq([true, true, true, false])
+    end
+
     it "publishes a private live alert for an interactive bot that has never visited" do
       bot = Fabricate(:bot, interactive_bot: true, last_seen_at: nil)
 

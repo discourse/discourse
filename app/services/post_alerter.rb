@@ -110,6 +110,12 @@ class PostAlerter
       delay = (push_window - (Time.now - user.last_seen_at) / 60)
     end
 
+    if payload[:post_id]
+      general_types =
+        Notification.types.values_at(:posted, :watching_category_or_tag, :group_mentioned)
+      payload = payload.merge(limit_alerts: general_types.include?(payload[:notification_type]))
+    end
+
     job_args = { user_id: user.id, payload: payload }
     job_args[:keep_excerpt] = true if keep_excerpt
 
