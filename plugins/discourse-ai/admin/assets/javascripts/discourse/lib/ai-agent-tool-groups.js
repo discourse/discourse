@@ -12,6 +12,7 @@ const TOOL_GROUPS = {
     "GetTopicViewStats",
     "ListLatestPosts",
     "ListTopics",
+    "ListEvents",
     "Search",
     "SearchUploadedDocuments",
     "Researcher",

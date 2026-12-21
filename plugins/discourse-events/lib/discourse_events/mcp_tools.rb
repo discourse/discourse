@@ -26,15 +26,26 @@ module DiscourseEvents
         )
 
       def self.call(arguments:, request_context:)
+        DiscourseMcp::ToolHelpers.text_and_structured(
+          list!(
+            arguments,
+            guardian: request_context.guardian,
+            private_messages:
+              request_context.has_scopes?(DiscourseMcp::Scopes::PRIVATE_MESSAGES_READ),
+          ),
+        )
+      end
+
+      def self.list!(arguments, guardian:, private_messages:)
         limit = arguments.fetch("limit", 50).to_i.clamp(1, 100)
         events =
           DiscourseEvents::Events::Finder.search(
-            request_context.user,
+            guardian.user,
             after: "now",
             include_ongoing: true,
             limit:,
           )
-        if !request_context.has_scopes?(DiscourseMcp::Scopes::PRIVATE_MESSAGES_READ)
+        if !private_messages
           events = events.where.not(topics: { archetype: Archetype.private_message })
         end
         events = events.preload(post: :topic)
@@ -50,7 +61,7 @@ module DiscourseEvents
               status: event.status,
             }
           end
-        DiscourseMcp::ToolHelpers.text_and_structured(events: values)
+        { events: values }
       end
     end
   end
