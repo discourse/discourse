@@ -111,20 +111,13 @@ describe "Viewing reviewable item" do
       review_page.click_timeline_tab
       review_note_form.add_note("This is a review note.")
       expect(review_page).to have_note("This is a review note.")
+      expect(review_note_form.textarea_resize).to eq("vertical")
 
       review_page.click_insights_tab
       expect(page).to have_text("flagged@example.com")
 
       review_page.click_timeline_tab
       expect(review_page).to have_note("This is a review note.")
-    end
-
-    it "allows the note textarea to be resized vertically" do
-      review_page.visit_reviewable(reviewable_flagged_post)
-      review_page.click_timeline_tab
-
-      expect(review_note_form.form).to have_field_with_name("content")
-      expect(review_note_form.textarea_resize).to eq("vertical")
     end
 
     it "only shows a note on the reviewable it was added to" do
