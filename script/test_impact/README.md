@@ -88,6 +88,14 @@ Loading an unrelated module from a consumer or a browser file that references an
 indirect dependency no longer selects a system spec by itself. Shadow jobs
 still run the full suite.
 
+For plugin backend predictions, shadow mode keeps every backend spec of a
+direct consumer with a non-spec reference. For indirect consumers and
+spec-only references, it keeps the referencing specs, recorded callers and
+whole-file readers. A plugin can still be reached through another edge.
+Missing reference locations keep the broader selection. This can miss
+effects of registration or callbacks that the recording did not observe,
+so regular selection still includes the consumer suites.
+
 For transitive Ruby references, system recordings use the line counters
 for the enclosing statement directly inside a method. A zero on the first
 line and no hits in that statement let the shadow prediction omit that

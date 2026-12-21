@@ -275,6 +275,7 @@ module TestImpact
       changes,
       css_source: nil,
       scope_system: false,
+      scope_backend: false,
       source: ->(_path) {},
       translate: ->(_path, hunks) { hunks }
     )
@@ -320,6 +321,7 @@ module TestImpact
             browser:,
             scoped:,
             scope_system: scoped && scope_system,
+            scope_backend: scoped && scope_backend,
           )
         end
 
@@ -539,7 +541,7 @@ module TestImpact
         end
     end
 
-    def add_plugin_consumers(plugin, ids, specs, browser:, scoped:, scope_system:)
+    def add_plugin_consumers(plugin, ids, specs, browser:, scoped:, scope_system:, scope_backend:)
       seen = Set[plugin]
       pending = [plugin]
       while (name = pending.pop)
@@ -561,9 +563,11 @@ module TestImpact
               @owned_tests ||= @specs.each_index.group_by { |id| @specs[id][PLUGIN, 1] }
               owned = @owned_tests.fetch(consumer, [])
               browser_callers = scope_system ? [] : plugin_tests(consumer, browser: true)
-              if scope_system &&
+              # A spec-only reference does not make the entire plugin a caller.
+              if (scope_system || scope_backend) &&
                    (name != plugin || references.all? { |path, _| path.end_with?("_spec.rb") })
-                owned = without_system_specs(owned)
+                owned =
+                  owned.reject { |id| system_spec_ids.include?(id) ? scope_system : scope_backend }
               end
               if scoped
                 owned = owned.reject { |id| QUNIT_TEST.match?(@specs[id]) }
@@ -573,7 +577,8 @@ module TestImpact
               ids.merge(browser_callers)
             end
             references.each do |path, line|
-              if scope_system && path.include?("/spec/system/") && path.end_with?("_spec.rb")
+              if path.include?("/spec/") && path.end_with?("_spec.rb") &&
+                   (path.include?("/spec/system/") ? scope_system : scope_backend)
                 specs << path
               end
               ids.merge(@indexes["reads"][path] || [])
