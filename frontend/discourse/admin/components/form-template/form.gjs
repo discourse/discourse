@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
-import { action } from "@ember/object";
+import { action, set } from "@ember/object";
 import { service } from "@ember/service";
 import FormTemplateValidationOptionsModal from "discourse/admin/components/modal/form-template-validation-options";
 import { templateFormFields } from "discourse/admin/lib/template-form-fields";
@@ -140,6 +140,11 @@ export default class FormTemplateForm extends Component {
     return Boolean(!this.templateName.length || !this.templateContent.length);
   }
 
+  /** A new template must not change before it exists, or the next save creates it again. */
+  get isCreating() {
+    return this.formSubmitted && !this.isEditing;
+  }
+
   get disableSubmitButton() {
     return (
       Boolean(!this.templateName.length || !this.templateContent.length) ||
@@ -252,7 +257,10 @@ export default class FormTemplateForm extends Component {
         this.#savedOutput = postData.output_template;
         this.toasts.success({ data: { message: i18n("saved") } });
 
-        if (!this.isEditing) {
+        if (this.isEditing) {
+          set(this.args.model, "name", postData.name);
+        } else {
+          this.#leaving = true;
           this.router.transitionTo(
             "adminCustomizeFormTemplates.edit",
             form_template.id
@@ -295,6 +303,7 @@ export default class FormTemplateForm extends Component {
         </label>
         <DTextField
           class="form-templates__form-name-input"
+          @disabled={{this.isCreating}}
           @name="template-name"
           @placeholderKey="admin.form_templates.new_template_form.name.placeholder"
           @value={{this.templateName}}
@@ -332,6 +341,7 @@ export default class FormTemplateForm extends Component {
       <div class="control-group">
         <CodeEditor
           class="form-templates__structure-editor"
+          @disabled={{this.isCreating}}
           @language="yaml"
           @onChange={{fn (mut this.templateContent)}}
           @value={{this.templateContent}}
@@ -349,6 +359,7 @@ export default class FormTemplateForm extends Component {
             "admin.form_templates.new_template_form.output.description"
             example=this.outputAnswerExample
           }}
+          @disabled={{this.isCreating}}
           @name="outputTemplate"
           @title={{i18n "admin.form_templates.new_template_form.output.label"}}
           @type="custom"

@@ -63,13 +63,15 @@ describe "Admin Customize Form Templates" do
       expect(suggestions).not_to include("include", "render")
     end
 
-    it "saves and reloads an output template" do
+    it "saves a new name and output template and stays on the edit page" do
       visit("/admin/customize/form-templates/#{form_template.id}")
       output = "## Report\n{{ answers.name }}"
       output_editor.set_input(output)
+      form_template_page.type_in_template_name("Renamed template")
       form_template_page.click_save_button
       expect(toasts).to have_success(I18n.t("js.saved"))
       expect(page).to have_current_path("/admin/customize/form-templates/#{form_template.id}")
+      expect(form_template_page).to have_header_title("Renamed template")
       visit("/admin/customize/form-templates/#{form_template.id}")
       expect(output_editor).to have_value(output)
     end
