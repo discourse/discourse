@@ -87,7 +87,10 @@ export default class LivestreamZoomPage extends Component {
   }
 
   get useExternalZoom() {
-    return usesExternalZoom(this.event);
+    return (
+      usesExternalZoom(this.event) ||
+      (this.event?.isZoomLivestream === false && Boolean(this.zoomUrl))
+    );
   }
 
   get topicUrl() {

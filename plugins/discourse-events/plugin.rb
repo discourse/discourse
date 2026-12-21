@@ -512,7 +512,8 @@ after_initialize do
 
   # A revision can include the previous, public invitation when a host first adds a form.
   add_model_callback(:post_revision, :before_save) do
-    if modifications["raw"]&.any? { |raw| raw&.match?(/zoom\.us/i) } && post&.event_zoom_link
+    if modifications["raw"]&.any? { |raw| raw&.match?(/zoom\.us/i) } &&
+         post&.event_zoom_link&.persisted?
       DiscourseEvents::Livestream::ProtectedZoomLink.redact_revision!(self, post)
     end
   end
