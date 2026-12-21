@@ -719,6 +719,12 @@
   gap: var(--space-4);
 }
 
+// Email logs and the email server's settings only open in feature tabs,
+// whose layout owns the space above them: no table margin of their own.
+.admin-contents :is(.email-list, .admin-email-server-settings__table) {
+  margin-top: 0;
+}
+
 .admin-email-server-settings {
   &__test {
     display: flex;

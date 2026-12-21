@@ -69,7 +69,7 @@ export default class AdminEmailServerSettings extends Component {
 
   <template>
     <DConditionalLoadingSpinner @condition={{if this.emailSettings false true}}>
-      <table class="table">
+      <table class="table admin-email-server-settings__table">
         <tbody>
           <tr>
             <th>{{i18n "admin.email.delivery_method"}}</th>
