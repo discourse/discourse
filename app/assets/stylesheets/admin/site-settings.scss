@@ -6,9 +6,17 @@
   max-width: 300px;
 }
 
-// The page or tab around the list owns the space above it.
+// The page or tab around the list owns the space above it. On phones rows
+// have no rule between them, so the first row's top padding would only
+// push the list down.
 .admin-filtered-site-settings {
   padding-bottom: 1em;
+
+  @include viewport.until(sm) {
+    > .row.setting:first-child > .form-kit.--horizontal {
+      padding-top: 0;
+    }
+  }
 }
 
 .admin-theme-site-settings-row {

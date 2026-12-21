@@ -861,6 +861,13 @@ $mobile-breakpoint: 700px;
   .hide-emails {
     margin-left: auto;
   }
+
+  // A period with its dates fits a phone, as on the users directory.
+  @include viewport.until(md) {
+    .period-chooser .period-chooser-header h2.selected-name {
+      font-size: var(--font-up-1);
+    }
+  }
 }
 
 .admin-controls {
