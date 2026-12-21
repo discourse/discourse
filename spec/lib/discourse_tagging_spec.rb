@@ -1442,6 +1442,49 @@ RSpec.describe DiscourseTagging do
         expect(topic.reload.tags.map(&:name)).to eq([tag1.name])
       end
 
+      it "blocks auto-added parent tags restricted by tag group or category" do
+        readonly_parent = Fabricate(:tag, name: "readonly-parent")
+        Fabricate(
+          :tag_group,
+          tags: [readonly_parent],
+          permissions: {
+            "staff" => :full,
+            "everyone" => :readonly,
+          },
+        )
+        child_of_readonly = Fabricate(:tag, name: "child-readonly")
+        Fabricate(:tag_group, tags: [child_of_readonly], parent_tag_id: readonly_parent.id)
+
+        hidden_parent = Fabricate(:tag, name: "hidden-parent")
+        Fabricate(:tag_group, tags: [hidden_parent], permissions: { "staff" => :full })
+        child_of_hidden = Fabricate(:tag, name: "child-hidden")
+        Fabricate(:tag_group, tags: [child_of_hidden], parent_tag_id: hidden_parent.id)
+
+        private_category = Fabricate(:private_category, group: Fabricate(:group))
+        private_cat_parent = Fabricate(:tag, name: "private-cat-parent")
+        CategoryTag.create!(category: private_category, tag: private_cat_parent)
+        child_of_private_cat = Fabricate(:tag, name: "child-private-cat")
+        Fabricate(:tag_group, tags: [child_of_private_cat], parent_tag_id: private_cat_parent.id)
+
+        [child_of_readonly, child_of_hidden, child_of_private_cat].each do |child|
+          user_topic = Fabricate(:topic, user:)
+          expect(DiscourseTagging.tag_topic_by_names(user_topic, guardian, [child.name])).to eq(
+            false,
+          )
+          expect(user_topic.reload.tags).to be_empty
+          expect(user_topic.errors.full_messages.join).not_to include(
+            hidden_parent.name,
+            private_cat_parent.name,
+          )
+        end
+
+        staff_topic = Fabricate(:topic, user: admin)
+        expect(
+          DiscourseTagging.tag_topic_by_names(staff_topic, admin_guardian, [child_of_hidden.name]),
+        ).to eq(true)
+        expect(staff_topic.reload.tags).to contain_exactly(child_of_hidden, hidden_parent)
+      end
+
       it "can tag with parent and a tag" do
         valid =
           DiscourseTagging.tag_topic_by_names(topic, Guardian.new(user), [tag1.name, tag3.name])
