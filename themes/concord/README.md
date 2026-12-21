@@ -206,7 +206,7 @@ members can be found. Names open user cards, as they do on the page.
 System specs (`spec/system`) drive the whole thing in a browser, against a
 Discourse checkout with the chat and voice plugins:
 
-    LOAD_PLUGINS=1 bin/rspec themes/concord/spec/system/concord_sidebar_spec.rb
+    LOAD_PLUGINS=1 bin/rspec themes/concord/spec/system
 
 Unit tests (`test/unit`) cover the logic on its own: sections, privacy
 permissions, member list sorting, long press, link badges and the settings
