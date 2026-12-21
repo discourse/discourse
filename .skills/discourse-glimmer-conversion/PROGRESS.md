@@ -313,6 +313,8 @@
   - search-advanced-options
 - [discourse/discourse-emach-theme#6](https://github.com/discourse/discourse-emach-theme/pull/6) ✅
   - search-advanced-options
+- [discourse/discourse-group-tracker#121](https://github.com/discourse/discourse-group-tracker/pull/121)
+  - composer-body
 
 ## Third-party repos
 
@@ -334,3 +336,7 @@
   - composer-title
 - [paviliondev/discourse-custom-wizard#347](https://github.com/paviliondev/discourse-custom-wizard/pull/347) ☑️
   - ui-kit/d-date-input
+- [merefield/discourse-locations#194](https://github.com/merefield/discourse-locations/pull/194)
+  - composer-body
+- [paviliondev/discourse-ratings#87](https://github.com/paviliondev/discourse-ratings/pull/87)
+  - composer-body
