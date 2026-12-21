@@ -301,10 +301,16 @@
   - discourse-topic
 - [discourse/discourse-ea-theme#104](https://github.com/discourse/discourse-ea-theme/pull/104) ☑️
   - discourse-topic
-- [discourse/discourse-group-membership-ip-block#58](https://github.com/discourse/discourse-group-membership-ip-block/pull/58) ✅
+- [discourse/discourse-group-membership-ip-block#58](https://github.com/discourse/discourse-group-membership-ip-block/pull/58) ☑️
   - admin/value-list
-- [discourse/discourse-circles#160](https://github.com/discourse/discourse-circles/pull/160) ✅
+- [discourse/discourse-circles#160](https://github.com/discourse/discourse-circles/pull/160) ☑️
   - admin/value-list
+- [discourse/discourse-category-experts#244](https://github.com/discourse/discourse-category-experts/pull/244)
+  - search-advanced-options
+- [discourse/discourse-global-communities#1469](https://github.com/discourse/discourse-global-communities/pull/1469)
+  - search-advanced-options
+- [discourse/discourse-emach-theme#6](https://github.com/discourse/discourse-emach-theme/pull/6)
+  - search-advanced-options
 
 ## Third-party repos
 
