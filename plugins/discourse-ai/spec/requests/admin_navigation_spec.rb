@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-RSpec.describe "LLMs & usage in the new admin navigation" do
+RSpec.describe "Discourse AI in the new admin navigation" do
   fab!(:admin)
 
   before do
@@ -19,6 +19,21 @@ RSpec.describe "LLMs & usage in the new admin navigation" do
     expect(SiteSetting.admin_tab_settings["llms-and-usage/logs"]["form"]).to contain_exactly(
       "ai_audit_logs_detailed_retention_days",
       "ai_audit_logs_purge_after_days",
+    )
+  end
+
+  it "puts AI spam detection's setting on its Spam tab, which opens the spam page and keeps one switch" do
+    features = AdminFeatureData.as_json(admin.guardian)["adminIa"]["features"]
+    tab =
+      features.find { _1["item"]["id"] == "spam" }["tabs"].find { _1["id"] == "ai-spam-detection" }
+
+    expect(tab).to include("settingsPage" => true)
+    expect(tab).not_to have_key("toggleSetting")
+    expect(SiteSetting.admin_tab_settings["spam/ai-spam-detection"]["form"]).to eq(
+      %w[ai_spam_detection_enabled],
+    )
+    expect(SiteSetting.admin_tab_settings["llms-and-usage/settings"].values.flatten).not_to include(
+      "ai_spam_detection_enabled",
     )
   end
 end

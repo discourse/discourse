@@ -842,8 +842,8 @@ discourse_ai:
   ai_spam_detection_enabled:
     default: false
     validator: "DiscourseAi::Configuration::SpamDetectionValidator"
-    admin_tab: llms-and-usage/settings
-    admin_level: advanced
+    admin_tab: spam/ai-spam-detection
+    admin_level: form
   ai_spam_detection_user_id:
     default: ""
     hidden: true

@@ -110,11 +110,14 @@ RSpec.describe "Bundled plugins' admin features" do
     stubs =
       Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
         declared = YAML.safe_load_file(file, symbolize_names: true)
-        (declared[:features] || []).flat_map do |feature|
-          feature[:tabs].filter_map do |tab|
-            key = "#{feature.dig(:item, :id)}/#{tab[:id]}"
-            key if tab[:route] && !tab[:settings_page] && form_tabs.include?(key)
+        own_tabs =
+          (declared[:features] || []).flat_map do |feature|
+            feature[:tabs].map { [feature.dig(:item, :id), _1] }
           end
+        added_tabs = (declared[:tabs] || []).map { [_1[:item], _1[:tab]] }
+        (own_tabs + added_tabs).filter_map do |item_id, tab|
+          key = "#{item_id}/#{tab[:id]}"
+          key if tab[:route] && !tab[:settings_page] && form_tabs.include?(key)
         end
       end
 
