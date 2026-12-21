@@ -243,7 +243,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       sections.slice(1).map((s) => [s.name, s.text, s.collapsedByDefault]),
       [
         ["customize", "Customize", false],
-        ["manage", "Manage", false],
+        ["manage", "Management", false],
         ["admin", "Admin", false],
       ],
       "expanded until the admin collapses them"

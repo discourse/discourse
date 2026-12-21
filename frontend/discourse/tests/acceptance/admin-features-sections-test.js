@@ -21,7 +21,7 @@ acceptance("Admin - features: sections and cards", function (needs) {
 
     for (const [name, text] of [
       ["customize", "Customize"],
-      ["manage", "Manage"],
+      ["manage", "Management"],
       ["admin", "Admin"],
     ]) {
       assert
