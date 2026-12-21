@@ -6,6 +6,7 @@ import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { service } from "@ember/service";
 import type { ArgSchema } from "discourse/blocks/types";
 import Form from "discourse/components/form";
+import { ERROR_CODES } from "discourse/lib/blocks/-internals/validation/error-codes";
 import type Site from "discourse/models/site";
 import type SiteSettingsService from "discourse/services/site-settings";
 import { i18n } from "discourse-i18n";
@@ -117,32 +118,48 @@ export default class InspectorForm extends Component {
   @service declare wireframeInspectorArgs: WireframeInspectorArgsService;
   @service declare wireframeSelection: WireframeSelectionService;
 
-  /**
-   * FormKit API exposed via `<Form @onRegisterApi>`. Used to push the
-   * blocks-API's structured validation errors into FormKit's per-field
-   * error slot (`addError`), so each failing arg renders with FormKit's
-   * native red border + triangle-exclamation + message under the input.
-   *
-   * Plain field (not `@tracked`) — the sync side-effect runs from
-   * `{{didInsert}}` / `{{didUpdate}}` modifiers driven by the
-   * `errorSyncKey` getter, which IS tracked. We never read this field
-   * from the template.
-   */
   #formApi: FormExternalErrorApi | null = null;
 
-  /**
-   * Subscribes the surrounding tracking frame to the wireframe service's
-   * structured field-errors map. Used as the dependency argument to the
-   * `{{didUpdate}}` modifier so the FormKit sync re-runs whenever the
-   * validator's stamps change (an arg edit clears stamps, a republish
-   * re-runs validation and may add new ones).
-   *
-   * Returns the map itself so we can iterate it inside the sync method
-   * without taking a second tracked dep.
-   */
+  /** Missing content is expected while composing. Keep other errors in FormKit's summary. */
   @cached
-  get fieldErrors() {
-    return this.wireframeSelection.selectedBlockFieldErrors;
+  get feedback() {
+    const hints = new Map<string, string>();
+    const fields = this.wireframeSelection.selectedBlockFieldErrors;
+    const inlineFields = new Set(
+      this.fieldGroups.flatMap((group) =>
+        group.collapsed ? [] : group.fields.map((field) => field.name)
+      )
+    );
+    const errors = Object.entries(fields).flatMap(([name, details]) =>
+      details.flatMap((detail) => {
+        if (
+          detail.code === ERROR_CODES.REQUIRED_MISSING &&
+          inlineFields.has(name)
+        ) {
+          hints.set(name, friendlyErrorMessage(detail));
+          return [];
+        }
+        return [{ name, detail }];
+      })
+    );
+    const blockErrors =
+      this.wireframeSelection.selectedBlockNonFieldErrors.filter((detail) => {
+        const names = detail.expected?.fields;
+        if (
+          detail.code === ERROR_CODES.CONSTRAINT_VIOLATION &&
+          detail.expected?.constraint === "atLeastOne" &&
+          Array.isArray(names) &&
+          names.length === 2 &&
+          names.includes("label") &&
+          names.includes("icon") &&
+          inlineFields.has("label")
+        ) {
+          hints.set("label", i18n("wireframe.inspector.errors.label_or_icon"));
+          return false;
+        }
+        return true;
+      });
+    return { fields, hints, errors, blockErrors };
   }
 
   /**
@@ -275,27 +292,29 @@ export default class InspectorForm extends Component {
   ): InspectorFieldDescriptor[] {
     const visible = fields.filter(
       (field) =>
-        this.fieldErrors[field.name]?.length > 0 ||
+        this.feedback.fields[field.name]?.length > 0 ||
+        this.feedback.hints.has(field.name) ||
         isFieldVisible(field, values, {
           site: this.site,
           siteSettings: this.siteSettings,
         })
     );
     const locked = this.lockedArgs;
-    if (!locked) {
-      return visible;
-    }
-    // Annotate locked fields with a hint so the disabled control reads as
-    // "locked by the composite" rather than mysteriously inert.
-    const hint = i18n("wireframe.inspector.locked_field_hint");
-    return visible.map((field) =>
-      locked === "all" || locked.has(field.name)
-        ? {
-            ...field,
-            helpText: field.helpText ? `${field.helpText} ${hint}` : hint,
-          }
-        : field
-    );
+    return visible.map((field) => {
+      const hint = this.feedback.hints.get(field.name);
+      const isLocked = locked === "all" || locked?.has(field.name);
+      if (!hint && !isLocked) {
+        return field;
+      }
+      const helpText = [
+        hint,
+        field.helpText,
+        isLocked && i18n("wireframe.inspector.locked_field_hint"),
+      ]
+        .filter(Boolean)
+        .join(" ");
+      return { ...field, helpText };
+    });
   }
 
   @action
@@ -397,28 +416,6 @@ export default class InspectorForm extends Component {
     this.#formApi = api;
   }
 
-  /**
-   * Pushes the wireframe service's structured validation errors into
-   * FormKit. FormKit then renders each one under its matching field
-   * (red border + triangle-exclamation + message under the input) AND
-   * lists them in the form-level `<FKErrorsSummary>` it auto-mounts at
-   * the top of the form. The summary uses the `title` we pass — which
-   * is the arg's `ui.label` when declared — so users see "Button link"
-   * instead of the raw arg name `ctaHref`.
-   *
-   * Called on mount (via `{{didInsert}}`) and whenever `fieldErrors`
-   * changes (via `{{didUpdate}}`).
-   *
-   * Non-field errors (constraint violations, structural problems —
-   * anything without a `field` on the structured detail) are routed
-   * through synthetic `_block:<n>` keys. They never collide with real
-   * arg names (real args can't start with `_`, see
-   * `frontend/discourse/app/lib/blocks/-internals/validation/args.js`
-   * `isReservedArgName`). We add them WITHOUT a title, so FormKit's
-   * summary renders them as form-level errors — the message on its own,
-   * with no field-focus link or label prefix (the constraint message,
-   * e.g. "Set at least one of: …", is already self-describing).
-   */
   @action
   syncErrors() {
     const formApi = this.#formApi;
@@ -436,17 +433,14 @@ export default class InspectorForm extends Component {
       return;
     }
 
-    for (const [field, details] of Object.entries(this.fieldErrors)) {
-      const label = this.schema?.[field]?.ui?.label ?? field;
-      for (const d of details) {
-        formApi.addError(field, {
-          title: label,
-          message: friendlyErrorMessage(d),
-        });
-      }
+    for (const { name, detail } of this.feedback.errors) {
+      formApi.addError(name, {
+        title: this.schema?.[name]?.ui?.label ?? name,
+        message: friendlyErrorMessage(detail),
+      });
     }
 
-    this.wireframeSelection.selectedBlockNonFieldErrors.forEach((d, i) => {
+    this.feedback.blockErrors.forEach((d, i) => {
       formApi.addError(`_block:${i}`, {
         message: friendlyErrorMessage(d),
       });
@@ -458,7 +452,7 @@ export default class InspectorForm extends Component {
       <div
         class="wireframe-inspector-form-host"
         {{didInsert this.syncErrors}}
-        {{didUpdate this.syncErrors this.fieldErrors}}
+        {{didUpdate this.syncErrors this.feedback}}
       >
         <Form
           class="wireframe-inspector-form"
@@ -476,7 +470,7 @@ export default class InspectorForm extends Component {
                 >
                   <summary>{{group.label}}</summary>
                   <div class="wireframe-inspector-form__advanced-body">
-                    {{#each group.fields as |field|}}
+                    {{#each group.fields key="name" as |field|}}
                       <InspectorField
                         @blockKey={{this.wireframeSelection.selectedBlockKey}}
                         @disabled={{this.isFieldDisabled field}}
@@ -491,7 +485,7 @@ export default class InspectorForm extends Component {
                 </details>
               {{else}}
                 <form.Section @title={{group.title}}>
-                  {{#each group.fields as |field|}}
+                  {{#each group.fields key="name" as |field|}}
                     <InspectorField
                       @blockKey={{this.wireframeSelection.selectedBlockKey}}
                       @disabled={{this.isFieldDisabled field}}

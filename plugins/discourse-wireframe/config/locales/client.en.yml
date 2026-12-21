@@ -172,6 +172,7 @@ en:
         errors:
           field_scoped: "%{field}: %{message}"
           required: "Required."
+          label_or_icon: "Add a label or an icon."
           type: "Wrong value type."
           pattern: "Doesn't match the expected format."
           enum: "Must be one of: %{allowed}."

@@ -202,11 +202,14 @@ module(
         .dom(".wireframe-image-field .file-uploader input[type=file]")
         .exists("the default upload is directly available");
       assert
-        .dom(".form-kit__field.has-error")
+        .dom("#control-image .form-kit__container-help-text")
         .includesText(
           "Required.",
           "validation remains attached to the default chooser"
         );
+      assert
+        .dom(".form-kit__errors-summary")
+        .doesNotExist("no duplicate banner");
     });
 
     test("closed image sources accept variant-specific drops and show pending and failed uploads", async function (assert) {
@@ -659,6 +662,48 @@ module(
       assert.dom(".mini-tag-chooser").exists();
     });
 
+    test("an empty button shows its label or icon requirement inline", async function (assert) {
+      stubWireframe(
+        this.owner,
+        {
+          metadata: {
+            args: {
+              label: { type: "string" },
+              icon: { type: "string" },
+              href: { type: "string", required: true },
+            },
+          },
+          argsSnapshot: {},
+          fieldErrors: {
+            href: [{ code: ERROR_CODES.REQUIRED_MISSING, field: "href" }],
+          },
+        },
+        {
+          nonFieldErrors: [
+            {
+              code: ERROR_CODES.CONSTRAINT_VIOLATION,
+              expected: { constraint: "atLeastOne", fields: ["label", "icon"] },
+            },
+          ],
+        }
+      );
+
+      await render(<template><InspectorForm /></template>);
+
+      assert
+        .dom("#control-label .form-kit__container-help-text")
+        .hasText(
+          "Add a label or an icon.",
+          "the choice is explained next to the label"
+        );
+      assert
+        .dom("#control-href .form-kit__container-help-text")
+        .hasText("Required.", "the link has its own hint");
+      assert
+        .dom(".form-kit__errors-summary")
+        .doesNotExist("neither hint triggers a banner");
+    });
+
     test("renders a block-level constraint error as a bare message with no field prefix", async function (assert) {
       // Constraint violations aren't tied to one input, so the inspector
       // routes them through FormKit as form-level (titleless) errors. The
@@ -679,7 +724,7 @@ module(
           nonFieldErrors: [
             {
               code: ERROR_CODES.CONSTRAINT_VIOLATION,
-              expected: { constraint: "atLeastOne", fields: ["label", "icon"] },
+              expected: { constraint: "atMostOne", fields: ["label", "icon"] },
             },
           ],
         }
@@ -694,7 +739,7 @@ module(
       assert
         .dom(item)
         .hasText(
-          'Set at least one of: "label", "icon".',
+          'Set at most one of: "label", "icon".',
           "shows the bare constraint message, no 'Block:' prefix"
         );
       assert
