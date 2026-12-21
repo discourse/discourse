@@ -11,6 +11,8 @@
 # The visited query string carries over and wins over `to`'s. `filter_words`
 # names query params that become words of the target's `filter` instead
 # (`dependsOn: "depends_on:"` turns `?dependsOn=x` into `filter=depends_on:x`).
+# `admin_only: true` keeps an entry from moderators when its target is an
+# admin-only page: they open the old URL as before (the app sends them Home).
 module AdminRedirects
   CORE_FILE = Rails.root.join("config/admin_redirects.yml")
 
@@ -38,10 +40,14 @@ module AdminRedirects
 
   # The URL an old admin path (and its query string) now opens, if any.
   def self.target_for(path, query_string = nil)
-    path = normalize(path)
-    entry, params = exact[path], {}
-    entry, params = match_pattern(path.split("/")) if !entry
+    entry, params = entry_for(path)
     build(entry, params, query_string) if entry
+  end
+
+  # The entry an old admin path matches, with its named segments.
+  def self.entry_for(path)
+    path = normalize(path)
+    exact[path] ? [exact[path], {}] : match_pattern(path.split("/"))
   end
 
   def self.normalize(path)
@@ -107,9 +113,10 @@ module AdminRedirects
   # anyone else sees what they saw before (not found).
   class Constraint
     def matches?(request)
-      (request.get? || request.head?) && !request.xhr? && request.format.html? &&
-        AdminRedirects.target_for(request.path_info).present? &&
-        StaffConstraint.new.matches?(request)
+      return false if !(request.get? || request.head?) || request.xhr? || !request.format.html?
+      entry, _ = AdminRedirects.entry_for(request.path_info)
+      return false if !entry
+      (entry["admin_only"] ? AdminConstraint : StaffConstraint).new.matches?(request)
     end
   end
 

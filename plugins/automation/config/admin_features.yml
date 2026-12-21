@@ -4,5 +4,7 @@ redirects:
 - from: /admin/features/automation
   to: /admin/plugins/automation
   note: Automation has no place in the admin navigation; this is its plugin page.
+  admin_only: true
 - from: /admin/features/automation/:tab
   to: /admin/plugins/automation
+  admin_only: true

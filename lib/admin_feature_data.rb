@@ -177,7 +177,18 @@ module AdminFeatureData
         feature.merge("tabs" => tabs) if item["moderator"] || tabs.any?
       end
 
-    data.merge("adminIa" => data["adminIa"].merge("features" => features))
+    without_admin_only = ->(redirects) { redirects.reject { _1["admin_only"] } }
+    data.merge(
+      "adminIa" =>
+        data["adminIa"].merge(
+          "features" => features,
+          "redirects" => without_admin_only.(data["adminIa"]["redirects"]),
+        ),
+      "adminFeatures" =>
+        data["adminFeatures"].merge(
+          "redirects" => without_admin_only.(data["adminFeatures"]["redirects"]),
+        ),
+    )
   end
 
   def self.only_legacy_settings?(plugin)

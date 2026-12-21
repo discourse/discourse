@@ -131,6 +131,21 @@ RSpec.describe AdminFeatureData do
     expect(tabs.map { _1["hasSettings"] }).to eq([true, true, false])
   end
 
+  it "keeps admin-only redirects from moderators" do
+    plugin.stubs(:admin_features).returns(
+      redirects: [
+        { from: "/admin/features/old", to: "/admin/plugins/sample-plugin", admin_only: true },
+      ],
+    )
+    Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
+    redirects = ->(user) do
+      described_class.as_json(Guardian.new(user)).dig("adminFeatures", "redirects")
+    end
+
+    expect(redirects.(Fabricate(:admin)).map { _1["from"] }).to eq(["/admin/features/old"])
+    expect(redirects.(Fabricate(:moderator))).to be_empty
+  end
+
   it "builds the navigation once per process and locale in production, then trims it per user" do
     Rails.env.stubs(:local?).returns(false)
     described_class.instance_variable_set(:@full_json, nil)
