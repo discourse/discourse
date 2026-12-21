@@ -2164,6 +2164,104 @@ HTML
   describe "watched words - replace & link" do
     after { Discourse.redis.flushdb }
 
+    it "keeps censoring occurrences that follow an earlier match in the same run" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*red cat")
+
+      censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
+      expect(PrettyText.cook("red cat/red cat")).to eq("<p>#{censored}/#{censored}</p>")
+      expect(PrettyText.cook("red cat/infrared cat")).to eq(
+        "<p>#{censored}/#{WordWatcher::REPLACEMENT_LETTER * "infrared cat".size}</p>",
+      )
+    end
+
+    it "keeps censoring leading wildcards with two inner wildcards across repeated and consecutive matches" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*r*d c*t")
+
+      censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
+      prefixed_censored = WordWatcher::REPLACEMENT_LETTER * "infrared cat".size
+      checklist_censored = WordWatcher::REPLACEMENT_LETTER * "red checklist".size
+      prefixed_checklist_censored = WordWatcher::REPLACEMENT_LETTER * "infrared checklist".size
+      long_inner = "r#{"e" * 20}d c#{"a" * 20}t"
+
+      expect(PrettyText.cook("red cat/infrared cat")).to eq(
+        "<p>#{censored}/#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat/deep-infrared cat")).to eq(
+        "<p>#{censored}/deep-#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat和infrared cat")).to eq(
+        "<p>#{censored}和#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook(long_inner)).to eq(
+        "<p>#{WordWatcher::REPLACEMENT_LETTER * long_inner.size}</p>",
+      )
+      expect(PrettyText.cook("red checklist/red checklist")).to eq(
+        "<p>#{checklist_censored}/#{checklist_censored}</p>",
+      )
+      expect(PrettyText.cook("infrared checklist/infrared checklist")).to eq(
+        "<p>#{prefixed_checklist_censored}/#{prefixed_checklist_censored}</p>",
+      )
+
+      WatchedWord.destroy_all
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*r*d c*t",
+        replacement: "good",
+      )
+      expect(PrettyText.cook("red checklist/red checklist")).to eq("<p>good/good</p>")
+      expect(PrettyText.cook("infrared checklist/infrared checklist")).to eq("<p>good/good</p>")
+    end
+
+    it "keeps replacing and linking words that follow an earlier match in the same run" do
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*red cat",
+        replacement: "good",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "*blue cat",
+        replacement: "https://example.com/",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*red cap",
+        replacement: ":smile:",
+      )
+
+      expect(PrettyText.cook("red cat/red cat")).to eq("<p>good/good</p>")
+      expect(PrettyText.cook("red cat/infrared cat :smile:")).to include("<p>good/good <img ")
+      expect(PrettyText.cook("blue cat/blue cat").scan("https://example.com/").size).to eq(2)
+      expect(PrettyText.cook("red cap/infrared cap").scan('title=":smile:"').size).to eq(2)
+    end
+
+    it "cooks words with more than two inner wildcards for replace, link, and censor" do
+      %i[replace link censor].each do |action|
+        WatchedWord.destroy_all
+        replacement = action == :link ? "https://example.com/" : "fudge"
+        Fabricate(
+          :watched_word,
+          action: WatchedWord.actions[action],
+          word: "*a*a*a*a*a*b",
+          replacement:,
+        )
+        WordWatcher.clear_cache!
+
+        case action
+        when :replace
+          expect(PrettyText.cook("aaaaab")).to match_html("<p>fudge</p>")
+        when :link
+          expect(PrettyText.cook("aaaaab")).to include('href="https://example.com/"')
+        when :censor
+          expect(PrettyText.cook("aaaaab")).to include(WordWatcher::REPLACEMENT_LETTER)
+        end
+      end
+    end
+
     # Makes sure that mini_racer/libv8-node env doesn't regress
     it "finishes in a timely matter" do
       sql = 1500.times.map { |i| <<~SQL }.join
