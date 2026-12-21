@@ -112,6 +112,11 @@
     gap: var(--space-2);
   }
 
+  // Leads the Capabilities tab, whose layout owns the space above it.
+  &__primitives-description {
+    margin-top: 0;
+  }
+
   &__primitive-filters {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
