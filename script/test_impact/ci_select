@@ -43,8 +43,9 @@ def select_jobs(options)
   bundled = IO.popen(%w[git ls-tree --name-only -d HEAD plugins/], &:read).lines(chomp: true)
   raise "cannot list bundled plugins" unless $?.success?
   css_source = TestImpact::Diff.css_source(base, map.commit)
-  scope_system = ENV["TEST_IMPACT_SHADOW"] == "1"
-  selection = map.select(changes, source:, translate:, css_source:, scope_system:)
+  shadow = ENV["TEST_IMPACT_SHADOW"] == "1"
+  selection =
+    map.select(changes, source:, translate:, css_source:, scope_system: shadow, scope_backend: shadow)
   names = options[:empty_jobs] ? TestImpact::Job::PRECHECK : [options.fetch(:job)]
   names.to_h do |name|
     job = TestImpact::Job.new(name)

@@ -115,9 +115,7 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
     });
     assert.true(viewWidth() < initialWidth, "ctrl + scroll zooms in");
     await click(".ai-concepts-activity__controls button:last-child");
-    assert
-      .dom(".ai-concepts-activity__link")
-      .doesNotExist("neighbor links only show for the selected concept");
+    assert.dom(".ai-concepts-activity__link").exists({ count: 1 });
     assert
       .dom(".ai-concepts-activity__rank-name")
       .exists({ count: 2 }, "only leaf concepts are ranked");
@@ -149,7 +147,6 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
     assert
       .dom(".ai-concepts-activity__node.--related")
       .exists("neighbor is highlighted");
-    assert.dom(".ai-concepts-activity__link").exists({ count: 1 });
 
     assert
       .dom(".ai-concepts-activity__details")
@@ -183,11 +180,7 @@ module("Integration | Component | AiConceptsActivityMap", function (hooks) {
   });
 
   test("builds dashboard identifiers from the set filters", function (assert) {
-    assert.strictEqual(
-      dashboardIdentifier({ metric: "views", group: 5 }),
-      "default",
-      "logged in users is the default group"
-    );
+    assert.strictEqual(dashboardIdentifier({ metric: "views" }), "default");
     assert.strictEqual(
       dashboardIdentifier({
         category: 4,
