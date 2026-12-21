@@ -152,6 +152,68 @@ module("Unit | Service | site-setting-change-tracker", function (hooks) {
     });
   }
 
+  for (const [choice, leaves] of [
+    ["dismiss", false],
+    ["discard", true],
+    ["save", true],
+  ]) {
+    test(`leaving a new navigation page with unsaved changes: ${choice} ${leaves ? "leaves" : "stays"}`, async function (assert) {
+      let writes = 0;
+      pretender.put("/admin/site_settings/bulk_update.json", () => {
+        writes++;
+        return response({ success: "OK" });
+      });
+      const title = stubHandle();
+      this.tracker.add(title);
+
+      const leaving = this.tracker.confirmLeave();
+      const dialog = this.tracker.dialog;
+      await waitUntil(() => dialog.show);
+      if (choice === "dismiss") {
+        dialog.hide();
+      } else {
+        dialog.buttons[choice === "save" ? 0 : 1].action();
+        dialog.cancel();
+      }
+
+      assert.strictEqual(await leaving, leaves);
+      assert.strictEqual(writes, choice === "save" ? 1 : 0);
+      assert.strictEqual(title.rolledBack, choice === "discard");
+      assert.strictEqual(this.tracker.count, choice === "dismiss" ? 1 : 0);
+    });
+  }
+
+  test("leaving a new navigation page stays when the save fails", async function (assert) {
+    pretender.put("/admin/site_settings/bulk_update.json", () =>
+      response(422, { errors: ["nope"] })
+    );
+    sinon.stub(this.tracker.dialog, "alert");
+    this.tracker.add(stubHandle());
+
+    const leaving = this.tracker.confirmLeave();
+    const dialog = this.tracker.dialog;
+    await waitUntil(() => dialog.show);
+    dialog.buttons[0].action();
+    dialog.cancel();
+
+    assert.false(await leaving);
+    assert.strictEqual(this.tracker.count, 1);
+  });
+
+  test("save announces the saved values", async function (assert) {
+    pretender.put("/admin/site_settings/bulk_update.json", () =>
+      response({ success: "OK" })
+    );
+    const saved = sinon.spy();
+    this.tracker.appEvents.on("site-settings:saved", saved);
+
+    this.tracker.add(stubHandle());
+    await this.tracker.save();
+    this.tracker.appEvents.off("site-settings:saved", saved);
+
+    assert.true(saved.calledOnceWith({ title: "new" }));
+  });
+
   test("a failed bulk update leaves settings dirty and uncommitted", async function (assert) {
     pretender.put("/admin/site_settings/bulk_update.json", () =>
       response(422, { errors: ["nope"] })

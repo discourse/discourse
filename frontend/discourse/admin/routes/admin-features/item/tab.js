@@ -72,9 +72,9 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
         return;
       }
 
-      await this.siteSettingChangeTracker.confirmTransition();
-
-      transition.retry();
+      if (await this.siteSettingChangeTracker.confirmLeave()) {
+        transition.retry();
+      }
     }
   }
 
