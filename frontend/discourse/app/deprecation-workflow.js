@@ -337,12 +337,6 @@ const workflows = [
     matchId: "discourse.select-kit-rollout.legacy-render",
     env: ["development", "production"],
   },
-  // The component is deprecated but still under test until it is removed.
-  {
-    handler: "silence",
-    matchId: "discourse.ace-editor",
-    env: "qunit-test",
-  },
   {
     handler: "silence",
     matchId: "discourse.d-time-input",
