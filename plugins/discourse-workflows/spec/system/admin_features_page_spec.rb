@@ -4,6 +4,7 @@ RSpec.describe "Discourse Workflows - admin page of cards" do
   fab!(:admin)
 
   before do
+    SiteSetting.enable_discourse_workflows = true
     SiteSetting.navigation_menu = "sidebar"
     sign_in(admin)
   end
