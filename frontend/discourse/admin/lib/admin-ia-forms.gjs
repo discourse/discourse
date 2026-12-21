@@ -1,4 +1,3 @@
-import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import AdminConfigAreasAboutContactInformation from "discourse/admin/components/admin-config-area-cards/about/contact-information";
 import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
@@ -64,15 +63,6 @@ import DButton from "discourse/ui-kit/d-button";
 
 const Overview = <template>
   <AdminFeatureOverview @feature={{@item.id}} />
-</template>;
-
-// The settings of an area, as today's page for that area lists them.
-const areaForm = (area) => <template>
-  <AdminAreaSettings
-    @area={{area}}
-    @hideFilter={{true}}
-    @showBreadcrumb={{false}}
-  />
 </template>;
 
 // Today's routes check these permissions; a tab renders the page only for
@@ -393,29 +383,6 @@ const ADMIN_IA_FORMS = {
   },
 };
 
-// A login provider's tab (a plugin's, on today's
-// /admin/config/login-and-authentication/<area> page) renders that page's
-// settings in place: they are `admin_level: form`, so the tab has no list
-// of its own. No plugin names in core: any tab on that route qualifies.
-const LOGIN_PROVIDER_ROUTE = "adminConfig.login.plugin-tab";
-const loginProviderForms = new Map();
-
-function loginProviderForm(tab) {
-  const area = tab?.route === LOGIN_PROVIDER_ROUTE && tab.routeModels?.[0];
-  if (!area) {
-    return;
-  }
-  if (!loginProviderForms.has(area)) {
-    loginProviderForms.set(area, {
-      component: areaForm(area),
-      embedsPage: true,
-      isForm: true,
-      ownsSettings: true,
-    });
-  }
-  return loginProviderForms.get(area);
-}
-
 // Components a simple form's card (`groups:` on the tab in
 // admin_features.yml) can name with `component:` to render its settings; a
 // card without one shows each setting as a field.
@@ -526,10 +493,9 @@ export function showsSimpleForm(item, tab) {
  * Its `component` is invoked with the tab's `@item` and `@tab`, and with
  * `@queryParams` and `@onChangeQueryParams` for the tab's query params (see
  * the tab's controller); `embedsPage` says it renders in place. Overview
- * tabs (`overview: true` in the registry) show the feature's summary, and a
- * login provider's tab its page's settings. A tab that declares `groups`
- * (admin_features.yml) is a simple form with those named cards, and a
- * plugin's tab can render a component it registered.
+ * tabs (`overview: true` in the registry) show the feature's summary. A tab
+ * that declares `groups` (admin_features.yml) is a simple form with those
+ * named cards, and a plugin's tab can render a component it registered.
  *
  * @param {object} item - The feature, from the registry.
  * @param {object} tab - One of its tabs.
@@ -540,7 +506,5 @@ export function adminIaForm(item, tab) {
     return { component: Overview, embedsPage: true };
   }
   const key = `${item?.id}/${tab?.id}`;
-  return (
-    ADMIN_IA_FORMS[key] ?? loginProviderForm(tab) ?? declaredForm(key, tab)
-  );
+  return ADMIN_IA_FORMS[key] ?? declaredForm(key, tab);
 }

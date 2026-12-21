@@ -63,24 +63,12 @@ module("Unit | Lib | admin IA forms", function () {
     }
   });
 
-  test("a purpose-built form or a login provider's page wins over `groups`", function (assert) {
+  test("a purpose-built form wins over `groups`", function (assert) {
     const groups = [{ id: "credentials", settings: ["foo_key"] }];
 
     assert.false(
       showsSimpleForm({ id: "review" }, { id: "settings", groups }),
       "a purpose-built form keeps today's list"
-    );
-    assert.true(
-      adminIaForm(
-        { id: "single-sign-on" },
-        {
-          id: "oauth2",
-          groups,
-          route: "adminConfig.login.plugin-tab",
-          routeModels: ["oauth2"],
-        }
-      ).ownsSettings,
-      "the provider's page edits its settings"
     );
   });
 
