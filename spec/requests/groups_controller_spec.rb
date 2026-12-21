@@ -4102,6 +4102,14 @@ RSpec.describe GroupsController do
       expect(response.status).to eq(200)
       expect(response.parsed_body["available"]).to eq(true)
     end
+
+    it "returns 400 when group_name is not a string" do
+      sign_in(Fabricate(:user))
+
+      get "/groups/check-name.json", params: { group_name: ["group"] }
+
+      expect(response.status).to eq(400)
+    end
   end
 
   describe "#permissions" do

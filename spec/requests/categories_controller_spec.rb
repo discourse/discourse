@@ -2351,6 +2351,29 @@ RSpec.describe CategoriesController do
 
         expect(response.status).to eq(404)
       end
+
+      it "does not perform N+1 queries when finding multiple categories" do
+        form_template = Fabricate(:form_template)
+        categories =
+          3.times.map do |index|
+            Fabricate(:category, name: "Find perf #{index}", form_template_ids: [form_template.id])
+          end
+        ids = categories.map(&:id)
+
+        get "/categories/find.json", params: { ids: [ids.first], include_permissions: true }
+        single_queries =
+          track_sql_queries do
+            get "/categories/find.json", params: { ids: [ids.first], include_permissions: true }
+          end
+        multi_queries =
+          track_sql_queries do
+            get "/categories/find.json", params: { ids: ids, include_permissions: true }
+          end
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["categories"].map { |cat| cat["id"] }).to contain_exactly(*ids)
+        expect(multi_queries.length).to eq(single_queries.length)
+      end
     end
 
     context "with slug path" do
