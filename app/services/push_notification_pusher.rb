@@ -8,7 +8,6 @@ class PushNotificationPusher
   MAX_UNTRUSTED_SUBSCRIPTIONS_PER_USER = 2
   MAX_UNTRUSTED_ERRORS = 2
   SUBSCRIBE_RATE_LIMIT_PER_HOUR = 10
-  ALERT_INTERVAL = 3.minutes
 
   def self.push_icon_exists?(notification_icon_name)
     @push_icon_exists ||= {}
@@ -39,10 +38,6 @@ class PushNotificationPusher
         base_url: Discourse.base_url,
         url: payload[:post_url]&.delete_prefix(Discourse.base_path),
       }
-
-      alert_key = "push-alert:#{user.id}:#{message[:tag]}"
-      first_alert = Discourse.redis.set(alert_key, 1, nx: true, ex: ALERT_INTERVAL.to_i)
-      message[:renotify] = !payload[:limit_alerts] || first_alert
 
       message[:expires_at] = payload[:expires_at] if payload[:expires_at]
       message[:actions] = payload[:actions] if payload[:actions].present?

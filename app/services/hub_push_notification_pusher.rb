@@ -10,7 +10,6 @@ class HubPushNotificationPusher
       Discourse.base_path + notification["post_url"],
     )
     notification.delete("post_url")
-    notification.delete("limit_alerts")
 
     hub_payload = {
       secret_key: SiteSetting.push_api_secret_key,
