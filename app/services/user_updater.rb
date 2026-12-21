@@ -16,6 +16,19 @@ class UserUpdater
     muted_tags: :muted,
   }
 
+  MAX_LIST_SIZE = 1_000
+  MAX_LIST_BYTES = 256.kilobytes
+
+  STRING_LIST_ATTR = [:muted_usernames, :allowed_pm_usernames, *TAG_NAMES.keys].freeze
+  ARRAY_LIST_ATTR = [
+    :sidebar_category_ids,
+    :sidebar_tag_names,
+    :theme_ids,
+    :seen_popups,
+    *CATEGORY_IDS.keys,
+  ].freeze
+  LIST_ATTR = (STRING_LIST_ATTR + ARRAY_LIST_ATTR).freeze
+
   OPTION_ATTR = %i[
     mailing_list_mode
     mailing_list_mode_frequency
@@ -81,6 +94,8 @@ class UserUpdater
   end
 
   def update(attributes = {})
+    ensure_list_sizes!(attributes)
+
     user_profile = user.user_profile
     user_profile.dismissed_banner_key = attributes[:dismissed_banner_key] if attributes[
       :dismissed_banner_key
@@ -346,6 +361,38 @@ class UserUpdater
   end
 
   private
+
+  def ensure_list_sizes!(attributes)
+    STRING_LIST_ATTR.each do |attr|
+      next if (value = attributes[attr]).nil?
+
+      if !value.is_a?(String) || !value.valid_encoding? || !value.encoding.ascii_compatible? ||
+           value.bytesize > MAX_LIST_BYTES || value.count(",") >= MAX_LIST_SIZE
+        raise Discourse::InvalidParameters.new(attr)
+      end
+    end
+
+    ARRAY_LIST_ATTR.each do |attr|
+      next if (values = attributes[attr]).nil? || (attr == :seen_popups && values == "")
+
+      if !values.is_a?(Array) || values.size > MAX_LIST_SIZE
+        raise Discourse::InvalidParameters.new(attr)
+      end
+
+      total_bytes = 0
+      values.each do |item|
+        if !item.nil? && !item.is_a?(String) && !item.is_a?(Integer)
+          raise Discourse::InvalidParameters.new(attr)
+        end
+        if item.is_a?(String) && (!item.valid_encoding? || !item.encoding.ascii_compatible?)
+          raise Discourse::InvalidParameters.new(attr)
+        end
+
+        total_bytes += item.to_s.bytesize
+        raise Discourse::InvalidParameters.new(attr) if total_bytes > MAX_LIST_BYTES
+      end
+    end
+  end
 
   def update_user_status(status)
     if status.blank?
