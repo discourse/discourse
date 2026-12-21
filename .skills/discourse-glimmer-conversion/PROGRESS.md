@@ -246,7 +246,7 @@
   - admin/value-list
 - [#48177](https://github.com/discourse/discourse/pull/48177) ☑️
   - search-advanced-options
-- [#48218](https://github.com/discourse/discourse/pull/48218) ✅ (follow-up)
+- [#48218](https://github.com/discourse/discourse/pull/48218) ☑️ (follow-up)
   - search-advanced-options outlet API
 - [#48221](https://github.com/discourse/discourse/pull/48221) ☑️
   - admin/edit-category-localizations
@@ -307,13 +307,13 @@
   - admin/value-list
 - [discourse/discourse-circles#160](https://github.com/discourse/discourse-circles/pull/160) ☑️
   - admin/value-list
-- [discourse/discourse-category-experts#244](https://github.com/discourse/discourse-category-experts/pull/244)
+- [discourse/discourse-category-experts#244](https://github.com/discourse/discourse-category-experts/pull/244) ☑️
   - search-advanced-options
-- [discourse/discourse-global-communities#1469](https://github.com/discourse/discourse-global-communities/pull/1469)
+- [discourse/discourse-global-communities#1469](https://github.com/discourse/discourse-global-communities/pull/1469) ✅
   - search-advanced-options
-- [discourse/discourse-emach-theme#6](https://github.com/discourse/discourse-emach-theme/pull/6) ✅
+- [discourse/discourse-emach-theme#6](https://github.com/discourse/discourse-emach-theme/pull/6) ☑️
   - search-advanced-options
-- [discourse/discourse-group-tracker#121](https://github.com/discourse/discourse-group-tracker/pull/121)
+- [discourse/discourse-group-tracker#121](https://github.com/discourse/discourse-group-tracker/pull/121) ✅
   - composer-body
 
 ## Third-party repos
@@ -338,5 +338,5 @@
   - ui-kit/d-date-input
 - [merefield/discourse-locations#194](https://github.com/merefield/discourse-locations/pull/194)
   - composer-body
-- [paviliondev/discourse-ratings#87](https://github.com/paviliondev/discourse-ratings/pull/87)
+- [paviliondev/discourse-ratings#87](https://github.com/paviliondev/discourse-ratings/pull/87) ☑️
   - composer-body
