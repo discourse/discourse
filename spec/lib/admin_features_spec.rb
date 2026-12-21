@@ -29,4 +29,28 @@ RSpec.describe AdminFeatures do
 
     expect(plugin.admin_features[:features].first[:item]).to include(id: "chat")
   end
+
+  # Main's admin search matched these words (`admin.config.<area>.keywords`)
+  # to its sidebar links; the command center matches them to the tab that
+  # holds that page now.
+  it "gives each of main's admin search keyword lists a tab" do
+    areas =
+      YAML.safe_load_file(Rails.root.join("config/locales/client.en.yml")).dig(
+        "en",
+        "admin_js",
+        "admin",
+        "config",
+      )
+    keys =
+      areas.filter_map do |area, strings|
+        "admin.config.#{area}.keywords" if strings.is_a?(Hash) && strings["keywords"]
+      end
+    tabs =
+      [described_class.core, *Discourse.plugins.map(&:admin_features)].flat_map do |declared|
+        [*declared[:features]&.flat_map { _1[:tabs] }, *declared[:tabs]&.map { _1[:tab] }]
+      end
+
+    expect(keys).to include("admin.config.email.keywords")
+    expect(keys - tabs.flat_map { _1[:keywords] || [] }).to be_empty
+  end
 end

@@ -145,6 +145,14 @@ function otherPages(user) {
   });
 }
 
+// The words a tab's `keywords` translations list (`|`-separated), like
+// "smtp" for Email › Server.
+function tabKeywords(tab) {
+  return (tab.keywords ?? []).flatMap((key) =>
+    i18n(key).toLowerCase().split("|")
+  );
+}
+
 // The command center's admin pages; `settingTitles` names each setting's home.
 export function featureSearchIndex(user, router) {
   const pages = [];
@@ -159,7 +167,13 @@ export function featureSearchIndex(user, router) {
           description: item.description,
           icon: item.icon,
           url: getURL(`/admin/features/${item.id}`),
-          keywords: [section.name, item.name, item.id, ...tabNames],
+          keywords: [
+            section.name,
+            item.name,
+            item.id,
+            ...tabNames,
+            ...item.tabs.flatMap(tabKeywords),
+          ],
           primary: true,
         })
       );
@@ -174,7 +188,12 @@ export function featureSearchIndex(user, router) {
               url: opensElsewhere(item, tab)
                 ? pageUrl(tab, router)
                 : getURL(`/admin/features/${item.id}/${tab.id}`),
-              keywords: [section.name, item.name, tab.name],
+              keywords: [
+                section.name,
+                item.name,
+                tab.name,
+                ...tabKeywords(tab),
+              ],
             })
           );
         }

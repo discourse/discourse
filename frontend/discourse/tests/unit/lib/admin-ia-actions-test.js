@@ -1,5 +1,8 @@
 import { module, test } from "qunit";
-import { homeActions } from "discourse/admin/lib/admin-ia-actions";
+import {
+  featureSearchIndex,
+  homeActions,
+} from "discourse/admin/lib/admin-ia-actions";
 import { setupPluginFeatures } from "discourse/tests/helpers/admin-ia-helpers";
 
 const site = { chat_enabled: true, enable_gifs: false };
@@ -31,5 +34,27 @@ module("Unit | Lib | admin IA actions", function (hooks) {
   test("skips features the site doesn't have, and empty queries", function (assert) {
     assert.deepEqual(labels(homeActions("solved", isOn)), ["solved"]);
     assert.deepEqual(homeActions("  ", isOn), []);
+  });
+});
+
+module("Unit | Lib | admin IA search index", function (hooks) {
+  setupPluginFeatures(hooks);
+
+  const router = { urlFor: () => "/admin/elsewhere" };
+  const found = (word) =>
+    featureSearchIndex({ admin: true }, router)
+      .pages.filter((page) => page.keywords.includes(word))
+      .map((page) => page.label);
+
+  test("finds a tab, and its feature, by main's admin search keywords", function (assert) {
+    assert.deepEqual(found("smtp"), [
+      "Site › Email settings",
+      "Site › Email settings › Server",
+    ]);
+    assert.deepEqual(found("sendgrid"), found("smtp"));
+    assert.deepEqual(found("changelog"), [
+      "Site › Updates",
+      "Site › Updates › What's new",
+    ]);
   });
 });

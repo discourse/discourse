@@ -164,6 +164,9 @@
       "tabs": [
         {
           "id": "themes",
+          "keywords": [
+            "admin.config.themes_and_components.keywords"
+          ],
           "route": "adminConfig.customize.themes",
           "details": [
             "adminCustomizeThemes"
@@ -172,6 +175,9 @@
         },
         {
           "id": "components",
+          "keywords": [
+            "admin.config.components.keywords"
+          ],
           "route": "adminConfig.customize.components",
           "hasSettings": false
         },
@@ -253,6 +259,9 @@
       "tabs": [
         {
           "id": "settings",
+          "keywords": [
+            "admin.config.interface.keywords"
+          ],
           "covers": [
             "adminConfig.interface"
           ],
@@ -338,6 +347,9 @@
       "tabs": [
         {
           "id": "staff-actions",
+          "keywords": [
+            "admin.config.staff_action_logs.keywords"
+          ],
           "route": "adminLogs.staffActionLogs",
           "covers": [
             "adminLogs"
@@ -380,6 +392,9 @@
       "tabs": [
         {
           "id": "flags",
+          "keywords": [
+            "admin.config.flags.keywords"
+          ],
           "route": "adminConfig.flags.index",
           "covers": [
             "adminConfig.flags"
@@ -842,6 +857,10 @@
         },
         {
           "id": "categories",
+          "keywords": [
+            "admin.config.content.keywords",
+            "admin.config.category_management.keywords"
+          ],
           "route": "adminConfig.categoryManagement.type",
           "routeModels": [
             "all"
@@ -1313,6 +1332,9 @@
         },
         {
           "id": "site-admin",
+          "keywords": [
+            "admin.config.site_admin.keywords"
+          ],
           "covers": [
             "adminConfig.siteAdmin"
           ],
@@ -1371,6 +1393,9 @@
       "tabs": [
         {
           "id": "analytics",
+          "keywords": [
+            "admin.config.analytics.keywords"
+          ],
           "covers": [
             "adminAnalytics"
           ],
@@ -1433,6 +1458,9 @@
       "tabs": [
         {
           "id": "settings",
+          "keywords": [
+            "admin.config.user_defaults.keywords"
+          ],
           "covers": [
             "adminConfig.userDefaults.settings"
           ],
@@ -1515,6 +1543,9 @@
       "tabs": [
         {
           "id": "languages",
+          "keywords": [
+            "admin.config.localization.keywords"
+          ],
           "covers": [
             "adminConfig.localization.settings"
           ],
@@ -1678,6 +1709,9 @@
         },
         {
           "id": "server",
+          "keywords": [
+            "admin.config.email.keywords"
+          ],
           "route": "adminEmail.serverSettings",
           "hasSettings": false
         },
@@ -1723,6 +1757,9 @@
       "tabs": [
         {
           "id": "what-s-new",
+          "keywords": [
+            "admin.config.whats_new.keywords"
+          ],
           "route": "admin.whatsNew",
           "moderator": true,
           "hasSettings": false
@@ -1820,6 +1857,9 @@
       "tabs": [
         {
           "id": "api-keys",
+          "keywords": [
+            "admin.config.api_keys.keywords"
+          ],
           "route": "adminApiKeys",
           "details": [
             "adminApiKey",
@@ -1866,6 +1906,9 @@
       "tabs": [
         {
           "id": "settings",
+          "keywords": [
+            "admin.config.webhooks.keywords"
+          ],
           "route": "adminWebHooks",
           "details": [
             "adminWebHook",
@@ -2146,6 +2189,9 @@
       "tabs": [
         {
           "id": "sent",
+          "keywords": [
+            "admin.config.email_logs.keywords"
+          ],
           "route": "adminEmailLogs.sent",
           "covers": [
             "adminEmailLogs"

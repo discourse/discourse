@@ -8,7 +8,8 @@
 # Tabs take the keys plugins' tabs take, plus `covers`/`details` (routes it
 # highlights), `requires_setting` (only while that setting is on) and
 # `requires_user` (only for a current user with that flag). A tab shows the
-# settings placed on it with `admin_tab`.
+# settings placed on it with `admin_tab`. `keywords` lists translation keys of
+# `|`-separated words admin search also matches the tab and its feature by.
 #
 # Names and descriptions are strings looked up by id:
 # `admin_js.admin.new_navigation.registry.{sections,items,tabs}…`.
@@ -92,10 +93,12 @@ features:
       icon: paintbrush
     tabs:
       - id: themes
+        keywords: [admin.config.themes_and_components.keywords]
         route: adminConfig.customize.themes
         details:
           - adminCustomizeThemes
       - id: components
+        keywords: [admin.config.components.keywords]
         route: adminConfig.customize.components
       - id: theme-site-settings
         route: adminConfig.customize.themeSiteSettings
@@ -135,6 +138,7 @@ features:
       icon: table-cells
     tabs:
       - id: settings
+        keywords: [admin.config.interface.keywords]
         covers:
           - adminConfig.interface
         groups:
@@ -181,6 +185,7 @@ features:
       moderator: true
     tabs:
       - id: staff-actions
+        keywords: [admin.config.staff_action_logs.keywords]
         route: adminLogs.staffActionLogs
         covers:
           - adminLogs
@@ -203,6 +208,7 @@ features:
       icon: gavel
     tabs:
       - id: flags
+        keywords: [admin.config.flags.keywords]
         route: adminConfig.flags.index
         covers:
           - adminConfig.flags
@@ -462,6 +468,9 @@ features:
               - share_links
               - enable_page_publishing
       - id: categories
+        keywords:
+          - admin.config.content.keywords
+          - admin.config.category_management.keywords
         route: adminConfig.categoryManagement.type
         route_models:
           - all
@@ -737,6 +746,7 @@ features:
               - log_anonymizer_details
               - display_eu_visitor_stats
       - id: site-admin
+        keywords: [admin.config.site_admin.keywords]
         covers:
           - adminConfig.siteAdmin
         groups:
@@ -767,6 +777,7 @@ features:
       icon: chart-pie
     tabs:
       - id: analytics
+        keywords: [admin.config.analytics.keywords]
         covers:
           - adminAnalytics
         groups:
@@ -799,6 +810,7 @@ features:
       icon: circle-user
     tabs:
       - id: settings
+        keywords: [admin.config.user_defaults.keywords]
         covers:
           - adminConfig.userDefaults.settings
         groups:
@@ -845,6 +857,7 @@ features:
       icon: globe
     tabs:
       - id: languages
+        keywords: [admin.config.localization.keywords]
         covers:
           - adminConfig.localization.settings
         groups:
@@ -936,6 +949,7 @@ features:
               - email_accent_bg_color
               - email_link_color
       - id: server
+        keywords: [admin.config.email.keywords]
         route: adminEmail.serverSettings
       - id: incoming
       - id: appearance
@@ -957,6 +971,7 @@ features:
       moderator: true
     tabs:
       - id: what-s-new
+        keywords: [admin.config.whats_new.keywords]
         route: admin.whatsNew
         moderator: true
       - id: upcoming-changes
@@ -1012,6 +1027,7 @@ features:
       icon: key
     tabs:
       - id: api-keys
+        keywords: [admin.config.api_keys.keywords]
         route: adminApiKeys
         details:
           - adminApiKey
@@ -1036,6 +1052,7 @@ features:
       icon: arrows-rotate
     tabs:
       - id: settings
+        keywords: [admin.config.webhooks.keywords]
         route: adminWebHooks
         details:
           - adminWebHook
@@ -1185,6 +1202,7 @@ features:
       icon: square-envelope
     tabs:
       - id: sent
+        keywords: [admin.config.email_logs.keywords]
         route: adminEmailLogs.sent
         covers:
           - adminEmailLogs
