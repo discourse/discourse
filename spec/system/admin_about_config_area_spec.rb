@@ -358,4 +358,60 @@ describe "Admin About Config Area Page" do
       ".d-page-header a[href='https://meta.discourse.org/t/understanding-and-customizing-the-about-page/332161']",
     )
   end
+
+  context "with the new admin navigation" do
+    let(:form) { PageObjects::Components::FormKit.new(".admin-feature-tab .admin-settings-form") }
+    let(:save_bar) { ".d-floating-control-bar" }
+
+    before { SiteSetting.admin_new_navigation = true }
+
+    it "saves Community's About card from the Save bar" do
+      visit("/admin/features/site/about-your-site/community")
+
+      form.field("title").fill_in("My new forum")
+      form.field("extended_site_description").fill_in("A **new** description")
+      find("#{save_bar} .btn-primary").click
+
+      expect(page).to have_no_css(save_bar)
+      expect(SiteSetting.title).to eq("My new forum")
+      expect(SiteSetting.extended_site_description).to eq("A **new** description")
+      expect(SiteSetting.extended_site_description_cooked).to include("<strong>new</strong>")
+    end
+
+    it "saves Organization's company name from the Save bar" do
+      visit("/admin/features/site/about-your-site/organization")
+
+      form.field("company_name").fill_in("Kitty Inc.")
+      find("#{save_bar} .btn-primary").click
+
+      expect(page).to have_no_css(save_bar)
+      expect(SiteSetting.company_name).to eq("Kitty Inc.")
+    end
+
+    it "saves a translation of the About card on its own" do
+      SiteSetting.allowed_user_locales = "all"
+      SiteSetting.content_localization_enabled = true
+      SiteSetting.content_localization_supported_locales = "ja"
+      SiteSetting.title = "English community"
+
+      visit("/admin/features/site/about-your-site/community")
+      config_area.select_locale("ja")
+      form.field("about_translation.title").fill_in("日本語コミュニティ")
+
+      expect(page).to have_no_css(save_bar)
+
+      find(".admin-config-area-about__save-translation").click
+
+      expect(config_area.general_settings_section).to have_saved_successfully
+      expect(SiteSettingLocalization.find_by(setting_name: "title", locale: "ja").value).to eq(
+        "日本語コミュニティ",
+      )
+      expect(SiteSetting.title).to eq("English community")
+
+      page.refresh
+      config_area.select_locale("ja")
+
+      expect(form.field("about_translation.title").value).to eq("日本語コミュニティ")
+    end
+  end
 end
