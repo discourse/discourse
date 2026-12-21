@@ -173,7 +173,13 @@ module PageObjects
 
         def open
           if root.matches_css?(".--typeahead", wait: 0)
-            controller.click
+            # A typeahead as wide as its held value leaves its input no width until it opens,
+            # so a user clicks the value instead.
+            if page.evaluate_script("arguments[0].offsetWidth", controller).zero?
+              root.find(".d-select__presentation").click
+            else
+              controller.click
+            end
           else
             open_trigger
           end
