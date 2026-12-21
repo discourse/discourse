@@ -59,8 +59,8 @@ const ControlsCell = <template>
 const canLoadMore = (loadMore, can) => Boolean(loadMore && can);
 
 /**
- * The admin list table shared by Reports and Groups, in the shape of Data
- * Explorer's and Workflows' lists: an overview cell (linked name, about line,
+ * The admin list table shared by Reports, Groups and Data Explorer's queries,
+ * in the shape of Workflows' list: an overview cell (linked name, about line,
  * badges), detail cells with their phone labels, and a controls cell.
  *
  * @component AdminList
