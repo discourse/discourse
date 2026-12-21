@@ -1208,4 +1208,9 @@ after_initialize do
     end,
     default_enabled: true,
   )
+
+  if defined?(DiscourseAi)
+    require_relative "lib/discourse_events/agent_tools"
+    DiscourseAi.register_tools([DiscourseEvents::AgentTools::ListEvents], plugin: self)
+  end
 end
