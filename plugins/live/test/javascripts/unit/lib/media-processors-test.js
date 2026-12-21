@@ -254,6 +254,50 @@ module("Live | Unit | Lib | media-processors", function (hooks) {
     manager.destroy();
   });
 
+  test("LocalVideoManager falls back past an external processor that fails without disabling itself", async function (assert) {
+    const rawTrack = createFakeTrack("raw-cam", "video");
+    const rawStream = createFakeStream("raw-stream", rawTrack);
+    const fallbackTrack = createFakeTrack("fallback-cam", "video");
+    const fallbackStream = createFakeStream("fallback-stream", fallbackTrack);
+    let failures = 0;
+
+    registerLiveVideoProcessor({
+      id: "broken-fx",
+      priority: 10,
+      isEnabled: () => true,
+      create: () => ({
+        async setup() {
+          throw new Error("boom");
+        },
+        teardown() {},
+      }),
+      onFailure() {
+        failures++;
+      },
+    });
+
+    registerLiveVideoProcessor({
+      id: "fallback-fx",
+      priority: 1,
+      isEnabled: () => true,
+      create: () => ({
+        setup: async () => fallbackStream,
+        teardown() {},
+      }),
+    });
+
+    const manager = buildVideoManager();
+    manager.stream = rawStream;
+    manager.kind = "camera";
+
+    await manager.reconcileEffects();
+
+    assert.strictEqual(failures, 1);
+    assert.strictEqual(manager.activeProcessorId, "fallback-fx");
+    assert.strictEqual(manager.stream, fallbackStream);
+    manager.destroy();
+  });
+
   test("LocalAudioPipeline wraps mic with post-suppression audio processors and reconciles cleanly", async function (assert) {
     const rawTrack = createFakeTrack("raw-mic", "audio");
     const rawStream = createFakeStream("raw-mic-stream", rawTrack);
@@ -302,6 +346,44 @@ module("Live | Unit | Lib | media-processors", function (hooks) {
     assert.strictEqual(pipeline.stream, rawStream);
     assert.strictEqual(teardownCount, 1);
     assert.strictEqual(peerReplaceCount, 2);
+
+    pipeline.stop();
+  });
+
+  test("LocalAudioPipeline re-enables a muted input once a processor wraps it", async function (assert) {
+    const rawTrack = createFakeTrack("raw-mic", "audio");
+    const rawStream = createFakeStream("raw-mic-stream", rawTrack);
+    const mixedTrack = createFakeTrack("mixed-mic", "audio");
+    const mixedStream = createFakeStream("mixed-mic-stream", mixedTrack);
+
+    navigator.mediaDevices.getUserMedia = async () => rawStream;
+
+    let enabled = false;
+    registerLiveAudioProcessor({
+      id: "sfx-mixer",
+      isEnabled: () => enabled,
+      create: () => ({ setup: async () => mixedStream, teardown() {} }),
+    });
+
+    const pipeline = new LocalAudioPipeline({
+      onStreamChanged() {},
+      onSuppressionFailed() {},
+      replaceTrackOnPeers: async () => {},
+    });
+
+    pipeline.noiseSuppressionMode = "none";
+    await pipeline.acquireMicrophone();
+    assert.strictEqual(pipeline.stream, rawStream);
+
+    // Muting disables the published track, which is the raw mic here.
+    rawTrack.enabled = false;
+
+    enabled = true;
+    await pipeline.reconcileAudioProcessors();
+    assert.strictEqual(pipeline.stream, mixedStream);
+
+    pipeline.enableInputTracks();
+    assert.true(rawTrack.enabled, "the wrapped mic is audible after unmute");
 
     pipeline.stop();
   });

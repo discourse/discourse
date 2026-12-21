@@ -8,7 +8,7 @@ import {
   preferredVideoInputDeviceId,
   setPreferredVideoInputDeviceId,
 } from "./media-devices.js";
-import { activeLiveVideoProcessor } from "./media-processors.js";
+import { activeLiveVideoProcessors } from "./media-processors.js";
 import PeerManager from "./peer-manager.js";
 import { SCREEN_CONTENT_MOTION } from "./quality-preferences.js";
 import {
@@ -445,12 +445,19 @@ export default class LocalVideoManager {
     await this.#reconcileEffectsOp();
   }
 
-  #resolveDesiredProcessor() {
-    const external = activeLiveVideoProcessor();
+  #resolveDesiredProcessor(skipIds = new Set()) {
+    const external = activeLiveVideoProcessors().find(
+      (processor) => !skipIds.has(processor.id)
+    );
     if (external) {
       return { id: external.id, external };
     }
-    if (this.blurEnabled && this.#isBlurAllowed() && this.blurSupported) {
+    if (
+      !skipIds.has(BUILTIN_BLUR_ID) &&
+      this.blurEnabled &&
+      this.#isBlurAllowed() &&
+      this.blurSupported
+    ) {
       return { id: BUILTIN_BLUR_ID, external: null };
     }
     return null;
@@ -465,9 +472,7 @@ export default class LocalVideoManager {
       return;
     }
 
-    const desired = this.#resolveDesiredProcessor();
-    const desiredId = desired?.id ?? null;
-
+    const desiredId = this.#resolveDesiredProcessor()?.id ?? null;
     if (desiredId === this.activeProcessorId) {
       return;
     }
@@ -477,47 +482,38 @@ export default class LocalVideoManager {
       return;
     }
 
-    if (desired) {
-      const epoch = this.#epoch;
-      const previousStream = this.stream;
-      const result = await this.#createProcessor(desired, raw);
+    const epoch = this.#epoch;
+    const previousStream = this.stream;
+    const effect = await this.#startEffect(
+      raw,
+      () =>
+        epoch === this.#epoch &&
+        (this.#rawStream ?? this.stream) === raw &&
+        this.stream === previousStream,
+      { keepId: this.activeProcessorId }
+    );
 
-      // The camera may have been stopped or replaced while the processor loaded.
-      if (
-        epoch !== this.#epoch ||
-        (this.#rawStream ?? this.stream) !== raw ||
-        this.stream !== previousStream
-      ) {
-        result?.manager?.teardown();
-        return;
-      }
+    // Stale, or the fallback landed on the effect that is already running.
+    if (!effect || effect.id === this.activeProcessorId) {
+      return;
+    }
 
-      if (!result.manager) {
-        this.#handleProcessorFailure(desired, result.error);
-        // The failed processor may have reverted its own preference; re-check
-        // whether we should fall back to another effect or raw stream.
-        const fallback = this.#resolveDesiredProcessor();
-        if (
-          (fallback?.id ?? null) !== this.activeProcessorId &&
-          fallback?.id !== desired.id
-        ) {
-          await this.#reconcileEffectsOp();
-        }
-        return;
-      }
+    // Preferences changed while the effect loaded.
+    if (
+      effect.manager &&
+      this.#resolveDesiredProcessor(effect.failedIds)?.id !== effect.id
+    ) {
+      effect.manager.teardown();
+      await this.#reconcileEffectsOp();
+      return;
+    }
 
-      const currentDesired = this.#resolveDesiredProcessor();
-      if (currentDesired?.id !== desired.id) {
-        result.manager.teardown();
-        await this.#reconcileEffectsOp();
-        return;
-      }
-
+    if (effect.manager) {
       this.#activeProcessor?.teardown();
-      this.#activeProcessor = result.manager;
-      this.activeProcessorId = desired.id;
+      this.#activeProcessor = effect.manager;
+      this.activeProcessorId = effect.id;
       this.#rawStream = raw;
-      this.stream = result.processed;
+      this.stream = effect.processed;
     } else {
       this.stream = raw;
       this.#teardownEffects();
@@ -688,16 +684,21 @@ export default class LocalVideoManager {
     return true;
   }
 
-  // Starts the effect the preferences resolve to. A failed external
-  // processor's onFailure may disable it and uncover a lower-priority effect,
-  // so preferences are resolved again until one starts or nothing new is
-  // left. Returns null when `isCurrent` says the pipeline moved on mid-setup.
-  async #startEffect(stream, isCurrent, { silent = false } = {}) {
-    const attempted = new Set();
+  // Starts the effect the preferences resolve to, falling through to the next
+  // one whenever an effect fails: an external processor may fail without its
+  // onFailure disabling it, so failed ids are skipped rather than re-resolved.
+  // Stops early when the resolution reaches `keepId`, an effect that is
+  // already running. Returns null when `isCurrent` says the pipeline moved on
+  // mid-setup.
+  async #startEffect(
+    stream,
+    isCurrent,
+    { silent = false, keepId = null } = {}
+  ) {
+    const failedIds = new Set();
     let desired = this.#resolveDesiredProcessor();
 
-    while (desired && !attempted.has(desired.id)) {
-      attempted.add(desired.id);
+    while (desired && desired.id !== keepId) {
       const result = await this.#createProcessor(desired, stream);
 
       if (!isCurrent()) {
@@ -710,14 +711,21 @@ export default class LocalVideoManager {
           id: desired.id,
           manager: result.manager,
           processed: result.processed,
+          failedIds,
         };
       }
 
       this.#handleProcessorFailure(desired, result.error, { silent });
-      desired = this.#resolveDesiredProcessor();
+      failedIds.add(desired.id);
+      desired = this.#resolveDesiredProcessor(failedIds);
     }
 
-    return { id: null, manager: null, processed: null };
+    return {
+      id: desired?.id ?? null,
+      manager: null,
+      processed: null,
+      failedIds,
+    };
   }
 
   #handleProcessorFailure(desired, error, { silent = false } = {}) {

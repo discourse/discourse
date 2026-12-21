@@ -110,6 +110,17 @@ export default class LocalAudioPipeline {
     return this.#serialize(() => this.#reconcileAudioProcessors());
   }
 
+  // Mute only disables the published track. A track muted while it was
+  // published directly stays disabled once the gate or a processor wraps it,
+  // so unmuting has to re-enable the pipeline's inputs as well.
+  enableInputTracks() {
+    for (const stream of new Set([this.#rawStream, this.#upstream])) {
+      for (const track of stream?.getAudioTracks() || []) {
+        track.enabled = true;
+      }
+    }
+  }
+
   async setGateThreshold(value) {
     const clamped = Math.max(0, Math.min(100, Math.round(value)));
     this.gateThreshold = clamped;

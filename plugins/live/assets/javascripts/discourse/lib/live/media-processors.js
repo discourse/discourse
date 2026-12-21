@@ -74,12 +74,14 @@ export function getRegisteredLiveVideoProcessors() {
   return sortedProcessors(videoProcessors);
 }
 
-export function activeLiveVideoProcessor() {
-  return (
-    getRegisteredLiveVideoProcessors().find((processor) =>
-      isProcessorActive(processor)
-    ) || null
+export function activeLiveVideoProcessors() {
+  return getRegisteredLiveVideoProcessors().filter((processor) =>
+    isProcessorActive(processor)
   );
+}
+
+export function activeLiveVideoProcessor() {
+  return activeLiveVideoProcessors()[0] || null;
 }
 
 export function registerLiveAudioProcessor(processor) {

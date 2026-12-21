@@ -2204,6 +2204,9 @@ export default class LiveWebrtcService extends Service {
     // acquires the microphone.
     enabled &&= !this.#microphoneDeferred;
     this.audioEnabled = enabled;
+    if (enabled) {
+      this.#localAudio.enableInputTracks();
+    }
     for (const track of this.localStream?.getAudioTracks() || []) {
       track.enabled = enabled;
     }
