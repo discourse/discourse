@@ -17,7 +17,6 @@ zh_TW:
     unassign_on_close: "主題關閉時自動取消指派。注意：不會建立追蹤貼文。"
     reassign_on_open: "主題開啟時，重新指派先前獲指派的使用者／群組"
     invite_on_assign: "私人訊息指派給使用者或群組時，若其尚未參與，請邀請其加入私人訊息。"
-    assign_mailer: "何時傳送指派通知電子郵件"
     remind_assigns: "提醒使用者尚待處理的指派。"
     remind_assigns_frequency: "提醒使用者已指派主題的頻率。"
     pending_assign_reminder_threshold: "觸發提醒通知的待處理指派數量。"

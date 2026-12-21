@@ -96,7 +96,7 @@ ru:
         help: "Назначить тему себе"
       assign_mailer:
         never: "Никогда"
-        different_users: "Только если текущий ответственный и назначаемый ответственный являются разными пользователями"
+        different_users: "Только при назначении другим пользователем"
         always: "Всегда"
       reminders_frequency:
         description: "Частота напоминаний о назначенных темах"
@@ -113,6 +113,8 @@ ru:
               assignable_levels:
                 title: "Кто может назначить эту группу"
     user:
+      email_level_when_assigned:
+        label: "Уведомлять по электронной почте, когда мне назначают тему или сообщение"
       notification_level_when_assigned:
         label: "Когда назначено"
         watch_topic: "Наблюдать за темой"

@@ -681,19 +681,9 @@ body.has-sidebar-page #main-outlet-wrapper:has(.live-room-header) {
   padding-top: 0;
 }
 
-// Split "combo" button (mic/camera) shared by LiveCallControls in both the
-// room page and the widget: the main toggle and its caret read as one button.
-// The main button drops its trailing border so the caret's leading border is
-// the only divider between them.
 .live-call-controls__combo {
-  display: inline-flex;
-  align-items: stretch;
-
   .live-call-controls__combo-main {
     position: relative;
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-    border-inline-end: none !important; // ensure core hover/active/focus rules don't restore the border
   }
 
   // Same look as the sidebar room lock: a tiny unobtrusive glyph tucked
@@ -712,14 +702,6 @@ body.has-sidebar-page #main-outlet-wrapper:has(.live-room-header) {
     &.--starting {
       animation: live-ns-badge-pulse 1s ease-in-out infinite;
     }
-  }
-
-  .live-call-controls__combo-caret {
-    margin-inline-start: 0;
-    padding-inline: 0.4em;
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-    border-inline-start: 1px solid var(--primary-low-mid);
   }
 }
 

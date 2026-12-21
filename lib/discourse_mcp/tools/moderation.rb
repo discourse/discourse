@@ -25,8 +25,12 @@ module DiscourseMcp
         guardian.ensure_can_see_review_queue!
       end
 
-      def without_private_messages(scope, request_context)
-        return scope if request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ)
+      def private_messages?(request_context)
+        request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ)
+      end
+
+      def without_private_messages(scope, private_messages)
+        return scope if private_messages
 
         private_message_topic_ids =
           Topic.unscoped.where(archetype: Archetype.private_message).select(:id)
@@ -34,10 +38,14 @@ module DiscourseMcp
       end
 
       def ensure_private_message_scope!(reviewable, request_context, access:)
-        topic = reviewable.topic || Topic.unscoped.find_by(id: reviewable.topic_id)
+        topic = topic_of(reviewable)
         return if topic.blank?
 
         ToolHelpers.ensure_private_message_scope!(topic, request_context, access:)
+      end
+
+      def topic_of(reviewable)
+        reviewable.topic || Topic.unscoped.find_by(id: reviewable.topic_id)
       end
 
       def with_deleted_content(guardian, &block)
@@ -76,8 +84,7 @@ module DiscourseMcp
         raise ToolError, I18n.t("mcp.errors.invalid_date")
       end
 
-      def serialize_reviewables(reviewables, request_context)
-        guardian = request_context.guardian
+      def serialize_reviewables(reviewables, guardian, private_messages)
         claimed_topics =
           ReviewableClaimedTopic.claimed_hash(reviewables.map(&:topic_id).compact.uniq)
         Reviewable.preload_author_penalties(reviewables)
@@ -92,8 +99,7 @@ module DiscourseMcp
                 hash: side_loads,
                 scope: guardian,
                 claimed_topics:,
-                include_private_conversations:
-                  request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
+                include_private_conversations: private_messages,
               )
               .as_json
           end
@@ -102,8 +108,8 @@ module DiscourseMcp
         [bounded(serialized), bounded(side_loads).deep_symbolize_keys]
       end
 
-      def serialize_reviewable(reviewable, request_context)
-        reviewables, side_loads = serialize_reviewables([reviewable], request_context)
+      def serialize_reviewable(reviewable, guardian, private_messages)
+        reviewables, side_loads = serialize_reviewables([reviewable], guardian, private_messages)
         { reviewable: reviewables.first, **side_loads }
       end
 
@@ -200,16 +206,24 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        ModerationSupport.ensure_queue_access!(guardian)
-        scope = Reviewable.list_for(request_context.user)
-        scope = ModerationSupport.without_private_messages(scope, request_context)
         ToolHelpers.text_and_structured(
+          count!(
+            guardian: request_context.guardian,
+            private_messages: ModerationSupport.private_messages?(request_context),
+          ),
+        )
+      end
+
+      def self.count!(guardian:, private_messages:)
+        ModerationSupport.ensure_queue_access!(guardian)
+        scope = Reviewable.list_for(guardian.user)
+        scope = ModerationSupport.without_private_messages(scope, private_messages)
+        {
           count: scope.count,
           unit: "pending_reviewable_queue_items",
           status: "pending",
           scope: "visible_to_authenticated_user",
-        )
+        }
       end
     end
 
@@ -243,10 +257,12 @@ module DiscourseMcp
 
         ModerationSupport.with_deleted_content(guardian) do
           query = Reviewable.list_for(request_context.user, **filters)
-          query = ModerationSupport.without_private_messages(query, request_context)
+          private_messages = ModerationSupport.private_messages?(request_context)
+          query = ModerationSupport.without_private_messages(query, private_messages)
           total = query.count
           reviewables = query.limit(ModerationSupport::PER_PAGE).offset(offset).to_a
-          rows, side_loads = ModerationSupport.serialize_reviewables(reviewables, request_context)
+          rows, side_loads =
+            ModerationSupport.serialize_reviewables(reviewables, guardian, private_messages)
           has_more = offset + rows.length < total
           ToolHelpers.text_and_structured(
             reviewables: rows,
@@ -281,15 +297,25 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(
+          list!(
+            guardian: request_context.guardian,
+            offset: arguments["offset"],
+            limit: arguments["limit"],
+            private_messages: ModerationSupport.private_messages?(request_context),
+          ),
+        )
+      end
+
+      def self.list!(guardian:, private_messages:, offset: nil, limit: nil)
         ModerationSupport.ensure_queue_access!(guardian)
-        offset = arguments.fetch("offset", 0)
-        limit = arguments.fetch("limit", 100)
+        offset ||= 0
+        limit ||= 100
         reviewable_scope =
           ModerationSupport
             .without_private_messages(
-              Reviewable.viewable_by(request_context.user, preload: false),
-              request_context,
+              Reviewable.viewable_by(guardian.user, preload: false),
+              private_messages,
             )
             .pending
             .where("score >= ?", Reviewable.min_score_for_priority)
@@ -329,7 +355,7 @@ module DiscourseMcp
           end
         has_more = offset + serialized_topics.length < total
 
-        ToolHelpers.text_and_structured(
+        {
           topics: ModerationSupport.bounded(serialized_topics),
           meta: {
             exhaustive: false,
@@ -341,7 +367,7 @@ module DiscourseMcp
             next_offset: has_more ? offset + serialized_topics.length : nil,
             scope: "pending topics at or above the review priority threshold",
           },
-        )
+        }
       end
     end
 
@@ -356,22 +382,34 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition::OBJECT
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(
+          read!(
+            arguments.fetch("reviewable_id"),
+            guardian: request_context.guardian,
+            include_explanation: arguments["include_explanation"],
+            private_messages: ModerationSupport.private_messages?(request_context),
+          ) do |reviewable|
+            ModerationSupport.ensure_private_message_scope!(
+              reviewable,
+              request_context,
+              access: :read,
+            )
+          end,
+        )
+      end
+
+      # The block runs each caller's own check on the reviewable before it is serialized.
+      def self.read!(reviewable_id, guardian:, private_messages:, include_explanation: false)
         ModerationSupport.ensure_queue_access!(guardian)
         ModerationSupport.with_deleted_content(guardian) do
-          reviewable =
-            ModerationSupport.find_reviewable!(
-              arguments.fetch("reviewable_id"),
-              request_context.user,
-            )
-          ModerationSupport.ensure_private_message_scope!(
-            reviewable,
-            request_context,
-            access: :read,
-          )
-          result = ModerationSupport.serialize_reviewable(reviewable, request_context)
-          result[:explanation] = reviewable.explain_score if arguments["include_explanation"]
-          ToolHelpers.text_and_structured(ModerationSupport.bounded(result))
+          reviewable = ModerationSupport.find_reviewable!(reviewable_id, guardian.user)
+          yield reviewable if block_given?
+          if !private_messages && ModerationSupport.topic_of(reviewable)&.private_message?
+            raise ToolError, I18n.t("mcp.errors.reviewable_not_found")
+          end
+          result = ModerationSupport.serialize_reviewable(reviewable, guardian, private_messages)
+          result[:explanation] = reviewable.explain_score if include_explanation
+          ModerationSupport.bounded(result)
         end
       end
     end
@@ -393,11 +431,17 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        user = User.find_by_username(arguments.fetch("username"))
+        ToolHelpers.text_and_structured(
+          read!(arguments.fetch("username"), guardian: request_context.guardian),
+        )
+      end
+
+      def self.read!(username, guardian:)
+        user = User.find_by_username(username)
         raise ToolError, I18n.t("mcp.errors.user_not_found") if user.blank?
 
-        request_context.guardian.ensure_can_see_staff_info!(user)
-        ToolHelpers.text_and_structured(
+        guardian.ensure_can_see_staff_info!(user)
+        {
           username: user.username,
           deleted_posts: user.number_of_deleted_posts,
           flags_received: user.number_of_flags,
@@ -406,7 +450,7 @@ module DiscourseMcp
           suspensions: user.number_of_suspensions,
           warnings_received: user.warnings_received_count,
           rejected_posts: user.number_of_rejected_posts,
-        )
+        }
       end
     end
 
@@ -424,14 +468,30 @@ module DiscourseMcp
       OUTPUT_SCHEMA = SchemaDefinition::OBJECT
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(
+          read!(
+            arguments.fetch("post_id"),
+            guardian: request_context.guardian,
+            private_messages: ModerationSupport.private_messages?(request_context),
+            revision: arguments["revision"],
+          ) do |post|
+            ToolHelpers.ensure_private_message_scope!(post.topic, request_context, access: :read)
+          end,
+        )
+      end
+
+      # The block runs each caller's own check on the post before its revision loads.
+      def self.read!(post_id, guardian:, private_messages:, revision: nil)
         ModerationSupport.ensure_queue_access!(guardian)
-        post = ModerationSupport.find_visible_post!(arguments.fetch("post_id"), guardian)
-        ToolHelpers.ensure_private_message_scope!(post.topic, request_context, access: :read)
+        post = ModerationSupport.find_visible_post!(post_id, guardian)
+        yield post if block_given?
+        if !private_messages && post.topic.private_message?
+          raise ToolError, I18n.t("mcp.errors.post_not_found")
+        end
 
         finder = PostRevision.where(post_id: post.id)
         finder = finder.where(hidden: false) if !guardian.can_view_hidden_post_revisions?
-        requested_revision = arguments.fetch("revision", "latest")
+        requested_revision = revision || "latest"
         post_revision =
           if requested_revision == "latest"
             finder.order(:number).last
@@ -447,7 +507,7 @@ module DiscourseMcp
             .new(post_revision, root: false, scope: guardian)
             .as_json
             .deep_symbolize_keys
-        ToolHelpers.text_and_structured(ModerationSupport.bounded(result))
+        ModerationSupport.bounded(result)
       end
     end
 

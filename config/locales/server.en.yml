@@ -927,7 +927,16 @@ en:
   removed_direct_reply_full_quotes: "Automatically removed quote of whole previous post."
   watched_words_auto_tag: "Automatically tagged topic"
   create_pm_on_existing_topic: "Sorry, you can't create a PM on an existing topic."
-  slow_mode_enabled: "This topic is in slow mode."
+  slow_mode_enabled: "This topic is in slow mode. You can post again in %{time}."
+  slow_mode:
+    invalid_groups: "One or more selected groups could not be found."
+    staff_only_groups: "Slow mode on this topic is limited to groups you can't see. Ask an admin to change it."
+    restricted_groups: "Only members of %{groups} can reply while slow mode is on."
+    restricted_certain_groups: "Only certain groups can reply while slow mode is on."
+    groups_list:
+      words_connector: ", "
+      two_words_connector: " or "
+      last_word_connector: ", or "
 
   just_posted_that: "is too similar to what you recently posted"
   invalid_characters: "contains invalid characters"
@@ -1131,6 +1140,7 @@ en:
               unable_to_update: "There was an error updating that topic."
               unable_to_tag: "There was an error tagging the topic."
               unable_to_unlist: "Sorry, you cannot create an unlisted topic."
+              featured_links_disabled: "Featured links are disabled on this site."
             featured_link:
               invalid: "is invalid. URL should include http:// or https://."
               not_allowed: "is not allowed in this category."
@@ -3409,7 +3419,6 @@ en:
     update_pending_users_reminder_default: "We are updating the default for the {{setting:pending_users_reminder_delay_minutes}} setting to 30 minutes so that staff are promptly notified when a new member is waiting for approval. If you have previously changed this setting, this change will have no effect."
     enable_new_default_for_hide_suspension_reasons_and_hide_silencing_reasons: "We are updating the defaults for the {{setting:hide_suspension_reasons}} and {{setting:hide_silencing_reasons}} settings to hide these reasons from public view. If you have previously changed either setting, this change will have no effect on that setting."
     update_whispers_allowed_groups_default: "We are updating the default for the {{setting:whispers_allowed_groups}} setting to allow staff to post whispers by default. If you have previously changed this setting, your configuration will not change unless you reset the setting."
-    sidebar_user_navigation: "Moves the navigation for user pages — profile, activity, notifications, messages, invites and preferences — out of the horizontal tab bars and into a dedicated sidebar panel, the way the admin area works. On mobile the panel is served from the hamburger menu."
     mobile_footer_navigation: "Replaces the mobile header's menu button with a tab bar at the bottom of the screen. The footer navigation has a tab for each area of the site, a global menu button, and a button for writing new content. Plugins can add their own menu items and secondary menus using a new API."
     user_profile_redesign: "Redesigns user profiles with a slim header that shows the user's name, status and groups on every profile page, and adds About me, Stats and Badges sections to the Summary tab."
     mobile_footer_navigation_tabs: "Choose which tabs appear and in what order when {{setting:mobile_footer_navigation}} is enabled. The default follows the tabs registered by the site and its plugins. Users only see tabs for sections they can access."
@@ -3562,6 +3571,7 @@ en:
     results_page: "Search results for '%{term}'"
     audio: "[audio]"
     video: "[video]"
+    term_too_long: "Your search query is too long. Please shorten it and try again."
 
   posts_filter:
     description:
@@ -6844,7 +6854,7 @@ en:
         complete: "Topic approved and restored."
       approve_and_unhide:
         title: "Yes"
-        action_title: "Approve and unhide post"
+        action_title: "Approve and unhide"
         complete: "Post approved and unhidden"
       silence_user:
         title: "Silence user"

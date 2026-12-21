@@ -261,17 +261,12 @@ fi:
         chat_channel_2: "[%{site_name}] Uusia viestejä kanavalta %{channel_1} ja %{channel_2}"
         chat_channel_and_dm: "[%{site_name}] Uusia viestejä kanavalla %{channel} ja käyttäjältä %{name}"
       unsubscribe: "Tämä chat-yhteenveto lähetetään sivustolta %{site_link}, kun olet poissa. Määritä %{email_preferences_link} tai %{unsubscribe_link} peruuttaaksesi tilauksen."
-      unsubscribe_no_link: "Tämä chat-yhteenveto lähetetään sivustolta %{site_link}, kun olet poissa. Määritä %{email_preferences_link}."
       view_messages:
         one: "Näytä viesti"
         other: "Näytä %{count} viestiä"
       view_more:
         one: "Näytä %{count} viesti lisää"
         other: "Näytä %{count} viestiä lisää"
-  unsubscribe:
-    chat_summary:
-      never: Ei koskaan
-      when_away: Vain poissa ollessa
   category:
     cannot_delete:
       has_chat_channels: "Tätä aluetta ei voi poistaa, koska siinä on chat-kanavia."

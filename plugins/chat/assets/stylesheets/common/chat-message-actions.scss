@@ -35,35 +35,62 @@
 }
 
 .chat-message-actions {
-  border-radius: var(--d-border-radius);
-  display: flex;
+  &[role="toolbar"] {
+    --chat-action-radius: calc(var(--d-border-radius) - 1px);
+    --d-button-border: 0;
+    --d-button-border-radius: 0;
+    --d-button-flat-bg-color--hover: var(--primary-low);
+    display: flex;
+    background: var(--secondary);
+    border: 1px solid var(--primary-300);
+    border-radius: var(--d-border-radius);
 
-  :is(button, summary):focus-visible {
+    > button:first-child,
+    > .more-buttons:first-child .select-kit-header {
+      border-start-start-radius: var(--chat-action-radius);
+      border-end-start-radius: var(--chat-action-radius);
+    }
+
+    > button:last-child,
+    > .more-buttons:last-child .select-kit-header {
+      border-start-end-radius: var(--chat-action-radius);
+      border-end-end-radius: var(--chat-action-radius);
+    }
+  }
+
+  button:focus-visible,
+  .more-buttons.dropdown-select-box .select-kit-header:focus-visible {
     @include default-focus;
-    z-index: 2;
   }
 
-  .link-to-message-btn {
-    .d-icon {
-      transition: all 0.25s ease-in-out;
-    }
+  .chat-message-reaction {
+    @include chat-reaction;
+    border: 0;
+    border-radius: 0;
+    box-sizing: border-box;
+    font-size: var(--font-0);
+    justify-content: center;
+    margin: 0;
 
-    &.copied {
-      .d-icon {
-        transform: scale(1.1);
-        color: var(--tertiary);
-      }
+    .emoji {
+      margin: 0;
     }
   }
 
+  .chat-message-reaction,
+  .more-buttons .select-kit-header,
+  &__inline-action,
   .react-btn,
   .reply-btn,
-  .chat-message-thread-btn,
   .bookmark-btn {
-    margin-right: -1px;
     padding: 0.5em 0;
     width: 2.5em;
+  }
 
+  &__inline-action,
+  .react-btn,
+  .reply-btn,
+  .bookmark-btn {
     > * {
       pointer-events: none;
     }
@@ -72,11 +99,6 @@
       .d-icon {
         color: var(--primary);
       }
-    }
-
-    &:first-child:not(:hover) {
-      border-color: var(--primary-300);
-      border-right-color: transparent;
     }
 
     .d-icon {
@@ -88,33 +110,10 @@
     }
   }
 
-  &.has-no-secondary-actions {
-    .reply-btn {
-      border-right: 1px solid var(--primary-300);
-      border-top: 1px solid var(--primary-300);
-      border-bottom: 1px solid var(--primary-300);
-    }
-  }
-
   .more-buttons.dropdown-select-box {
     .select-kit-header {
       background: none;
-      border: 1px solid var(--primary-300);
-      border-left-color: transparent;
-      padding: 0.5em 0;
-      width: 2.5em;
-      transition: var(--d-button-transition);
-      border-radius: var(--d-border-radius);
-      border-top-left-radius: 0;
-      border-bottom-left-radius: 0;
-
-      &:focus-visible {
-        background: var(--primary-low);
-
-        .select-kit-header-wrapper .d-icon {
-          color: var(--primary);
-        }
-      }
+      border: 0;
 
       .select-kit-header-wrapper {
         justify-content: center;
@@ -125,24 +124,14 @@
         }
       }
 
+      &:focus-visible,
       &:hover {
         background: var(--primary-low);
-        border-color: var(--primary-low-mid);
 
-        .select-kit-header-wrapper {
-          .d-icon {
-            color: var(--primary);
-          }
+        .select-kit-header-wrapper .d-icon {
+          color: var(--primary);
         }
       }
-    }
-
-    &:first-child .select-kit-header:not(:hover) {
-      border-left-color: var(--primary-300);
-    }
-
-    &:first-child .select-kit-header {
-      border-radius: var(--d-border-radius);
     }
 
     .select-kit-row {
@@ -155,38 +144,6 @@
         font-size: var(--font-0);
         color: var(--primary-medium);
       }
-    }
-  }
-
-  .chat-message-reaction {
-    @include chat-reaction;
-    align-items: center;
-    border-radius: 0;
-    border-left-color: transparent;
-    border-right-color: transparent;
-    box-sizing: border-box;
-    font-size: var(--font-0);
-    justify-content: center;
-    margin: 0;
-    margin-right: -1px;
-    padding: 0.5em 0;
-    width: 2.5em;
-
-    &:first-child {
-      border-left-color: var(--primary-300);
-      border-top-left-radius: var(--d-border-radius);
-      border-bottom-left-radius: var(--d-border-radius);
-    }
-
-    &.reacted {
-      border-left-color: var(--tertiary-medium);
-      z-index: 1;
-    }
-
-    .emoji {
-      height: 15px;
-      width: auto;
-      margin: 0;
     }
   }
 }

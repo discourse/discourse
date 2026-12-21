@@ -186,8 +186,7 @@ describe PostRevisor do
       parent = Fabricate(:tag)
       child = Fabricate(:tag, name: "child")
       Fabricate(:tag_group, tags: [child], parent_tag_id: parent.id)
-      required_group =
-        Fabricate(:tag_group, tags: [parent], permissions: { "everyone" => :readonly })
+      required_group = Fabricate(:tag_group, tags: [parent])
       category =
         Fabricate(
           :category,
@@ -1203,6 +1202,12 @@ describe PostRevisor do
 
       it "has no description by default" do
         expect(category.description).to be_blank
+      end
+
+      it "can sync the category description without revising the post" do
+        post.update_column(:cooked, "<p>#{new_description}</p>")
+        post_revisor.update_category_description
+        expect(category.reload.description).to eq(new_description)
       end
 
       context "with one paragraph description" do

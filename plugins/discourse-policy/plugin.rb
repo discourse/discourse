@@ -26,7 +26,9 @@ after_initialize do
   require_relative "app/models/policy_user"
   require_relative "app/models/post_policy_group"
   require_relative "app/models/post_policy"
-  require_relative "jobs/scheduled/check_policy"
+  reloadable_patch do
+    load "#{__dir__}/jobs/scheduled/check_policy.rb" # rubocop:disable Discourse/Plugins/UseRequireRelative
+  end
   require_relative "lib/extensions/post_extension"
   require_relative "lib/extensions/post_serializer_extension"
   require_relative "lib/extensions/user_notifications_extension"
@@ -36,12 +38,14 @@ after_initialize do
 
   Discourse::Application.routes.append { mount DiscoursePolicy::Engine, at: "/policy" }
 
-  Post.prepend DiscoursePolicy::PostExtension
-  PostSerializer.prepend DiscoursePolicy::PostSerializerExtension
-  UserNotifications.prepend DiscoursePolicy::UserNotificationsExtension
-  UserOption.prepend DiscoursePolicy::UserOptionExtension
+  reloadable_patch do
+    Post.prepend DiscoursePolicy::PostExtension
+    PostSerializer.prepend DiscoursePolicy::PostSerializerExtension
+    UserNotifications.prepend DiscoursePolicy::UserNotificationsExtension
+    UserOption.prepend DiscoursePolicy::UserOptionExtension
+  end
 
-  UserUpdater::OPTION_ATTR.push(:policy_email_frequency)
+  register_editable_user_option(:policy_email_frequency)
 
   UserNotifications.append_view_path(File.expand_path("../app/views", __FILE__))
 
@@ -56,7 +60,7 @@ after_initialize do
 
   register_email_unsubscribe_option("policy_email", :policy_email_frequency)
 
-  TopicView.default_post_custom_fields << DiscoursePolicy::HAS_POLICY
+  topic_view_post_custom_fields_allowlister { [DiscoursePolicy::HAS_POLICY] }
 
   validate(:post, :validate_policy) do
     return unless raw_changed? || wiki_changed?

@@ -36,7 +36,11 @@ export default <template>
           />
           {{#if @controller.isDigest}}
             <label for="last-seen">{{i18n "admin.email.last_seen_user"}}</label>
-            <DatePickerPast @id="last-seen" @value={{@controller.lastSeen}} />
+            <DatePickerPast
+              @id="last-seen"
+              @onSelect={{fn (mut @controller.lastSeen)}}
+              @value={{@controller.lastSeen}}
+            />
           {{/if}}
           <label>{{i18n "admin.email.user"}}:</label>
           <EmailGroupUserChooser

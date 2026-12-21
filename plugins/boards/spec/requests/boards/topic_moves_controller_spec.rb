@@ -73,6 +73,65 @@ RSpec.describe Boards::Api::TopicMovesController do
   end
 
   describe "#create" do
+    it "allows a wiki editor to add the column tag and preserves hidden tags" do
+      SiteSetting.tagging_enabled = true
+      SiteSetting.edit_wiki_post_allowed_groups = write_group.id.to_s
+      Group.refresh_automatic_groups_for_user!(writer)
+      board = Fabricate(:boards_board, created_by: admin)
+      Fabricate(
+        :access_control_list_with_groups,
+        target: board,
+        permission: "edit",
+        groups: [write_group],
+      )
+      column_tag = Fabricate(:tag)
+      column = Fabricate(:boards_column, board:, tag: column_tag)
+      hidden_tag = Fabricate(:tag)
+      Fabricate(:tag_group, tags: [hidden_tag], permissions: { "staff" => :full })
+      wiki = Fabricate(:post, user: admin, wiki: true)
+      wiki.topic.tags = [hidden_tag]
+      sign_in(writer)
+
+      post "/boards/api/boards/#{board.id}/topic-moves.json",
+           params: {
+             topic_id: wiki.topic_id,
+             to_column_id: column.id,
+           }
+
+      expect(response.status).to eq(201)
+      expect(wiki.topic.reload.tags).to contain_exactly(hidden_tag, column_tag)
+    end
+
+    it "rejects retaining an assigned group with a member who cannot see the final category" do
+      SiteSetting.assign_enabled = true
+      board = Fabricate(:boards_board, created_by: admin)
+      assigned_group = Fabricate(:group, assignable_level: Group::ALIAS_LEVELS[:everyone])
+      assigned_group.add(assignee)
+      destination = Fabricate(:private_category, group: Fabricate(:group))
+      column =
+        Fabricate(
+          :boards_column,
+          board:,
+          move_to_category_id: destination.id,
+          move_to_assigned: assigned_group.name,
+        )
+      moved_topic = Fabricate(:topic_with_op, category:)
+      saved_assignment =
+        Fabricate(:topic_assignment, topic: moved_topic, assigned_to: assigned_group)
+      sign_in(admin)
+
+      post "/boards/api/boards/#{board.id}/topic-moves.json",
+           params: {
+             topic_id: moved_topic.id,
+             to_column_id: column.id,
+           }
+
+      expect(response.status).to eq(400)
+      expect(moved_topic.reload.category).to eq(category)
+      expect(saved_assignment.reload).to be_active
+      expect(column.cards).to be_empty
+    end
+
     it "rejects moving an older topic into a full tagged column" do
       SiteSetting.tagging_enabled = true
       board = Fabricate(:boards_board, created_by: admin, category_ids: [category.id])

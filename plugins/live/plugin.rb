@@ -112,7 +112,10 @@ after_initialize do
 
   Discourse::Application.routes.append { mount ::Live::Engine, at: "/live" }
 
-  Guardian.prepend Live::GuardianExtension
+  reloadable_patch do
+    Guardian.prepend Live::GuardianExtension
+    User.include Live::UserExtension
+  end
 
   register_reviewable_type ReviewableLiveUser
 
@@ -144,12 +147,14 @@ after_initialize do
   register_hashtag_type_priority_for_context("room", "topic-composer", 5)
   refresh_chat_hashtag_configurations
 
-  Oneboxer.register_local_handler("live/page") do |url, route|
-    Live::OneboxHandler.handle(url, route)
-  end
+  reloadable_patch do
+    Oneboxer.register_local_handler("live/page") do |url, route|
+      Live::OneboxHandler.handle(url, route)
+    end
 
-  InlineOneboxer.register_local_handler("live/page") do |url, route|
-    Live::InlineOneboxHandler.handle(url, route)
+    InlineOneboxer.register_local_handler("live/page") do |url, route|
+      Live::InlineOneboxHandler.handle(url, route)
+    end
   end
 
   # Gates the user-card call button: the viewer needs the direct-call

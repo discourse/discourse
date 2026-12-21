@@ -4,8 +4,9 @@ module DiscourseAi
   module InferredConcepts
     # Aggregates topic activity per concept for the admin activity map.
     #
-    # - views: topic_view_stats in the date range, or, when a group is given,
-    #   post_timings by group members on posts created in the range
+    # - views: logged-in views from topic_view_stats in the date range, or, when
+    #   a group is given, post_timings by group members on posts created in the
+    #   range. Anonymous traffic is never counted.
     # - posts: posts created in the range (by group members when a group is given)
     # - sentiment: posts above the sentiment threshold for the active model
     #
@@ -34,8 +35,9 @@ module DiscourseAi
         @guardian = guardian
         @category_ids = Array(category_ids).map(&:to_i).reject(&:zero?)
         @group_id = group_id.presence&.to_i
-        # "everyone" has no group_users rows; it means no group filter.
-        @group_id = nil if @group_id == Group::AUTO_GROUPS[:everyone]
+        # Activity is always that of logged-in users: these groups have no
+        # group_users rows and mean "no group filter".
+        @group_id = nil if ActivityReport::ALL_LOGGED_IN_GROUP_IDS.include?(@group_id)
       end
 
       def call
@@ -423,7 +425,7 @@ module DiscourseAi
           SQL
         else
           <<~SQL
-            SELECT tvs.topic_id, SUM(tvs.anonymous_views + tvs.logged_in_views) AS views
+            SELECT tvs.topic_id, SUM(tvs.logged_in_views) AS views
             FROM topic_view_stats tvs
             WHERE tvs.viewed_at >= :start_date::date AND tvs.viewed_at <= :end_date::date
             GROUP BY tvs.topic_id

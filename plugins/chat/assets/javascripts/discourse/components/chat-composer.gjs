@@ -110,7 +110,7 @@ export default class ChatComposer extends Component {
   }
 
   get showFormattingRow() {
-    return this.showFormattingBar && this.editor && !this.disabled;
+    return this.showFormattingBar && !this.disabled;
   }
 
   get canUseRichEditor() {
@@ -857,6 +857,7 @@ export default class ChatComposer extends Component {
               <div
                 aria-label={{i18n "chat.composer.formatting"}}
                 class="chat-composer__formatting-bar"
+                inert={{not this.editor}}
                 role="toolbar"
                 {{on "mousedown" this.trapMouseDown}}
               >

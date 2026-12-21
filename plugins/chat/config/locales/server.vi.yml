@@ -59,7 +59,3 @@ vi:
   user_notifications:
     chat_summary:
       deleted_user: "Người dùng đã bị xóa"
-  unsubscribe:
-    chat_summary:
-      never: Không bao giờ
-      when_away: Khi vắng mặt

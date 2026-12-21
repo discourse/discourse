@@ -402,7 +402,7 @@ export default class CodeLoginForm extends Component {
 
     const data = {
       email: this.email,
-      code: this.code,
+      login_code: this.code,
       timezone: moment.tz.guess(),
     };
 

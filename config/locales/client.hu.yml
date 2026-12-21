@@ -3099,8 +3099,6 @@ hu:
       yourself_confirm:
         title: "Elfelejtett címzettet hozzáadni?"
         body: "Jelenleg ez az üzenet csak saját magának lett elküldve."
-      slow_mode:
-        error: "Ez a téma lassú módban van. Nemrég már tett közzé bejegyzést; %{timeLeft} múlva teheti meg újra."
       user_not_seen_in_a_while:
         single: "A személy, akinek üzenetet küldene, <b>%{usernames}</b>, nagyon régóta nem volt itt – %{time_ago}. Előfordulhat, hogy nem kapja meg az üzenetét. Érdemes alternatív módokat keresnie a kapcsolatfelvételre vele: %{usernames}."
         multiple: "A személy, akinek üzenetet küldene, <b>%{usernames}</b>, nagyon régóta nem volt itt – %{time_ago}. Előfordulhat, hogy nem kapja meg az üzenetét. Érdemes alternatív módokat keresnie a kapcsolatfelvételre."
@@ -3735,29 +3733,43 @@ hu:
       deleted: "A téma törölve lett"
       slow_mode_update:
         title: "Lassú mód"
-        select: "A felhasználók ennyi időnként csak egyszer tehetnek közzé bejegyzést:"
-        description: "A gyorsan változó vagy vitás témák átgondolt megvitatásának elősegítése érdekében a felhasználóknak várniuk kell, mielőtt újra hozzászólnának ebben a témában."
+        limit_groups_placeholder: "Csoportok kiválasztása…"
         enable: "Engedélyezés"
         update: "Frissítés"
-        enabled_until: "Engedélyezve eddig:"
-        remove: "Letiltás"
-        hours: "Óráig:"
-        minutes: "Percig:"
-        seconds: "Másodpercig:"
+        hours: "óra"
+        minutes: "perc"
         durations:
           10_minutes: "10 percig"
           15_minutes: "15 percig"
           30_minutes: "30 percig"
-          45_minutes: "45 percig"
           1_hour: "1 óráig"
           2_hours: "2 óráig"
           4_hours: "4 óráig"
           8_hours: "8 óráig"
           12_hours: "12 óráig"
           24_hours: "24 óráig"
-          custom: "Egyéni időtartam"
+          custom: "Egyéni"
+        ends_options:
+          later_today: "Ma később"
+          tomorrow: "Holnap"
+          next_week: "Jövő hét"
+          next_month: "Jövő hónap"
       slow_mode_notice:
-        duration: "Kérlek, várj %{duration} a témában tett hozzászólásaid között"
+        edit: "Szerkesztés"
+        ends_on: "Véget ér: %{date}"
+        units:
+          minute:
+            one: "perc"
+            other: "%{count} perc"
+          hour:
+            one: "óra"
+            other: "%{count} óra"
+          hours_label:
+            one: "%{count} óra"
+            other: "%{count} óra"
+          minutes_label:
+            one: "%{count} perc"
+            other: "%{count} perc"
       topic_status_update:
         title: "Téma időzítése"
         save: "Időzítő beállítása"
@@ -7532,7 +7544,6 @@ hu:
           details: "Részletek"
           previous_value: "Előző"
           new_value: "Új"
-          show: "Mutat"
           modal_title: "Részletek"
           no_previous: "Nincsen előzőleges érték"
           deleted: "Nincs új érték. A feljegyzés törölve lett"
@@ -8325,6 +8336,7 @@ hu:
       site_settings:
         title: "Webhely beállítások"
         description: "Konfigurálja a Discourse webhely beállításait a megjelenés, a funkcionalitás és a felhasználói élmény testreszabása érdekében."
+        no_category: "Nincs kategória"
         discard:
           one: "Változás elvetése"
           other: "Változások elvetése"

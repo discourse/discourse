@@ -383,6 +383,9 @@
     "uncategorized_category_id": {
       "type": "integer"
     },
+    "uncategorized_category_default_name": {
+      "type": "string"
+    },
     "user_field_max_length": {
       "type": "integer"
     },
@@ -1086,6 +1089,7 @@
     "top_menu_items",
     "anonymous_top_menu_items",
     "uncategorized_category_id",
+    "uncategorized_category_default_name",
     "user_field_max_length",
     "post_action_types",
     "topic_flag_types",

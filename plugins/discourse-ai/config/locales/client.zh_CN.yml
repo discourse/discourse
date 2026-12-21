@@ -316,7 +316,8 @@ zh_CN:
       title: "AI"
       apply_review_suggestion: "应用 AI 建议： %{action}"
       review_assessment:
-        custom_instructions: "自定义指令"
+        show_details: "详细信息"
+        action: "操作"
         outcome_not_spam: "非垃圾信息"
         outcome_spam: "垃圾内容"
         outcome_inappropriate: "不当言论"
@@ -326,16 +327,10 @@ zh_CN:
           other: "应用 %{count} 建议"
         refresh: "刷新"
         select_item: "选择要审核的项目 %{id}"
-        untitled: "审核项目 %{id}"
         confirm:
           other: "将建议的操作应用于 %{count} 项审核项目？"
         columns:
           item: "项目"
-          user: "用户"
-          reason: "原因"
-          created: "创建时间"
-          action: "建议的操作"
-          status: "状态"
         status:
           applying: "应用…"
           applied: "已应用"
@@ -346,6 +341,7 @@ zh_CN:
         updated: "分类已更新"
         no_suggestion: "人工智能无法给出分类建议。"
       review_scan:
+        all: "所有"
         pagination:
           previous: "上一步"
           next: "下一步"
@@ -1370,7 +1366,6 @@ zh_CN:
           list: "列表"
           tree: "树"
         activity:
-          views: "浏览量"
           posts: "帖子"
           topics: "话题"
           negative: "消极"

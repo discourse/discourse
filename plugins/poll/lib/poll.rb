@@ -321,7 +321,7 @@ class DiscoursePoll::Poll
 
     poll =
       Poll.includes(:poll_options, :poll_votes, post: :topic).find_by(
-        post_id: post_id,
+        post_id: post.id,
         name: poll_name,
       )
     raise Discourse::InvalidParameters.new(:poll_name) unless poll

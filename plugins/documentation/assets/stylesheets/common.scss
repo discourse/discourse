@@ -88,6 +88,41 @@
   }
 }
 
+.doc-index-button.btn {
+  --d-button-default-bg-color: var(--header_background);
+  --d-button-default-bg-color--hover: var(--d-hover);
+  --d-button-default-text-color: var(--header_primary);
+  --d-button-default-text-color--hover: var(--header_primary);
+  --d-button-default-icon-color: var(--header_primary-high);
+  --d-button-default-icon-color--hover: var(--header_primary);
+  --d-button-default-border: 0;
+  --d-button-default-border--hover: 0;
+  flex: none;
+  max-width: 40%;
+  height: var(--mobile-tab-bar-views-height);
+  padding-inline: var(--space-3);
+  border-radius: var(--mobile-tab-bar-radius);
+  box-shadow: var(--mobile-tab-bar-shadow);
+  font-size: var(--font-down-1);
+
+  .d-button-label {
+    @include ellipsis;
+  }
+
+  @container mobile-tab-bar-views (width < 16rem) {
+    width: var(--mobile-tab-bar-views-height);
+    padding: 0;
+
+    .d-icon {
+      margin: 0;
+    }
+
+    .d-button-label {
+      display: none;
+    }
+  }
+}
+
 .discourse-docs-sidebar-panel {
   .sidebar-section-wrapper {
     border-block-end: 0;
@@ -219,6 +254,10 @@ body.doc-simple-mode {
     display: inline-flex;
     align-items: center;
     gap: 0.35em;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    white-space: normal;
+    text-align: start;
   }
 
   &__mode-option {
@@ -341,12 +380,10 @@ body.doc-simple-mode {
   }
 
   &__missing-topics-text {
+    // Keep the sections below stable as the loading message changes to a count.
     flex: 1 1 12em;
-
-    @include container.until(sm, doc-index-notice) {
-      min-block-size: 2lh;
-      align-content: center;
-    }
+    min-block-size: 2lh;
+    align-content: center;
   }
 
   &__missing-topics-actions {
@@ -355,8 +392,17 @@ body.doc-simple-mode {
     gap: var(--space-2);
     max-inline-size: 100%;
 
+    // Reviewing the last topic can replace two actions with a single shorter one.
+    @include container.until(sm, doc-index-notice) {
+      flex-basis: 100%;
+    }
+
     .btn-link {
       white-space: normal;
+
+      @include container.until(xs, doc-index-notice) {
+        min-block-size: 2lh;
+      }
     }
   }
 
