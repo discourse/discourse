@@ -565,8 +565,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
       );
       assert.deepEqual(offsets, [0, 2], "the source is asked for it");
       assert
-        .dom(".d-select__empty")
-        .doesNotExist("the list never claims there are no results");
+        .dSelect()
+        .hasNoMessage("empty", "the list never claims there are no results");
     });
 
     test("DSelectList hideSelected shows the narrow hint when the cap stops paging over held rows", async function (assert) {
@@ -595,16 +595,16 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         .dom(".d-select__narrow")
         .exists("the hint says narrowing the search finds more");
       assert
-        .dom(".d-select__empty")
-        .doesNotExist("the list doesn't claim there are no results");
+        .dSelect()
+        .hasNoMessage("empty", "the list doesn't claim there are no results");
 
       await type("a");
       assert
         .dom(".d-select__narrow")
         .exists("a search held back by the cap shows the hint too");
       assert
-        .dom(".d-select__empty")
-        .doesNotExist("and doesn't claim there are no results either");
+        .dSelect()
+        .hasNoMessage("empty", "and doesn't claim there are no results either");
     });
 
     test("DSelectList hideSelected shows the narrow hint when a lowered cap leaves only held rows", async function (assert) {
@@ -638,8 +638,8 @@ module("Integration | ui-kit | select | DSelectList", function (hooks) {
         .dom(".d-select__narrow")
         .exists("the hint says narrowing the search finds more");
       assert
-        .dom(".d-select__empty")
-        .doesNotExist("the list doesn't claim there are no results");
+        .dSelect()
+        .hasNoMessage("empty", "the list doesn't claim there are no results");
     });
 
     test("DSelectList hideSelected drops the per-row selection marker", async function (assert) {
