@@ -167,17 +167,6 @@ interface WelcomeBannerSignature {
         placeholder: I18n.lookup("welcome_banner.header.logged_in_members"),
       },
     },
-    headerAnonymousMembers: {
-      type: "string",
-      ui: {
-        group: i18n("blocks.builtin.welcome_banner.groups.text"),
-        label: i18n("blocks.builtin.welcome_banner.header_anonymous_members"),
-        helpText: i18n("blocks.builtin.welcome_banner.variable", {
-          variable: "%{site_name}",
-        }),
-        placeholder: I18n.lookup("welcome_banner.header.anonymous_members"),
-      },
-    },
     subheaderLoggedInMembers: {
       type: "string",
       ui: {
@@ -189,6 +178,17 @@ interface WelcomeBannerSignature {
         helpText: i18n(
           "blocks.builtin.welcome_banner.subheader_logged_in_members_help"
         ),
+      },
+    },
+    headerAnonymousMembers: {
+      type: "string",
+      ui: {
+        group: i18n("blocks.builtin.welcome_banner.groups.text"),
+        label: i18n("blocks.builtin.welcome_banner.header_anonymous_members"),
+        helpText: i18n("blocks.builtin.welcome_banner.variable", {
+          variable: "%{site_name}",
+        }),
+        placeholder: I18n.lookup("welcome_banner.header.anonymous_members"),
       },
     },
     subheaderAnonymousMembers: {
