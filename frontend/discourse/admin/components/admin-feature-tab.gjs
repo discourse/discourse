@@ -59,11 +59,11 @@ export default class AdminFeatureTab extends Component {
     return [...this.common, ...this.#withoutToggles(this.args.settings.form)];
   }
 
-  // Under an embedded page, an untitled card wouldn't say whose settings
-  // these are.
+  // The tab's declared cards; under an embedded page, an untitled card
+  // wouldn't say whose settings these are.
   get formGroups() {
-    if (!this.embeddedPage) {
-      return null;
+    if (this.form?.groups || !this.embeddedPage) {
+      return this.form?.groups ?? null;
     }
     return [
       {

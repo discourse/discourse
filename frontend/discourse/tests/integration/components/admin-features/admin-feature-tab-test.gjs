@@ -137,6 +137,61 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .doesNotExist("the feature's switch already edits it");
   });
 
+  test("a tab's declared groups are named cards in order, its other settings last", async function (assert) {
+    const item = { id: "spam" };
+    const tab = {
+      id: "settings",
+      name: "Settings",
+      hasSettings: true,
+      groups: [
+        {
+          id: "new_accounts",
+          settings: ["max_new_accounts_per_registration_ip"],
+        },
+        { id: "links", settings: ["newuser_spam_host_threshold"] },
+      ],
+    };
+    const settings = {
+      common: [
+        "hide_post_sensitivity",
+        "newuser_spam_host_threshold",
+        "max_new_accounts_per_registration_ip",
+      ],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    const cards = [...document.querySelectorAll(".admin-settings-form__card")];
+    assert.deepEqual(
+      cards.map((card) => [
+        card
+          .querySelector(".admin-config-area-card__title")
+          ?.textContent.trim(),
+        [
+          ...new Set(
+            [...card.querySelectorAll("[data-name]")].map((f) => f.dataset.name)
+          ),
+        ],
+      ]),
+      [
+        [
+          i18n("admin.new_navigation.settings_form.groups.new_accounts"),
+          ["max_new_accounts_per_registration_ip"],
+        ],
+        [
+          i18n("admin.new_navigation.settings_form.groups.links"),
+          ["newuser_spam_host_threshold"],
+        ],
+        [undefined, ["hide_post_sensitivity"]],
+      ]
+    );
+    assert.dom(".admin-config-area-card__toggle-button").doesNotExist();
+  });
+
   test("a simple form under an embedded list is headed Settings and ends with the plugins' outlet", async function (assert) {
     withPluginApi((api) =>
       api.renderInOutlet(

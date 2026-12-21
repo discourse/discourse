@@ -377,6 +377,38 @@ function loginProviderForm(tab) {
   return loginProviderForms.get(area);
 }
 
+// Components a simple form's card (`groups:` on the tab in
+// admin_features.yml) can name with `component:` to render its settings; a
+// card without one shows each setting as a field.
+const GROUP_COMPONENTS = {};
+
+const group = ({ id, settings, component, description, required }) => ({
+  id,
+  heading: `admin.new_navigation.settings_form.groups.${id}`,
+  settings,
+  component: GROUP_COMPONENTS[component],
+  description,
+  required,
+});
+
+const declaredForms = new Map();
+
+// A tab's simple form as its feature declares it in admin_features.yml:
+// `groups` are its named cards, in order.
+function declaredForm(key, tab) {
+  const groups = tab?.groups;
+  if (!groups) {
+    return;
+  }
+  const cached = declaredForms.get(key);
+  if (cached?.groups === groups) {
+    return cached.form;
+  }
+  const form = { simpleForm: true, groups: groups.map(group) };
+  declaredForms.set(key, { groups, form });
+  return form;
+}
+
 /**
  * Whether a tab shows its settings as a simple form (cards, one Save bar),
  * the default kind, also under an embedded page that lists things. A tab
@@ -388,7 +420,7 @@ function loginProviderForm(tab) {
  */
 export function showsSimpleForm(item, tab) {
   const form = adminIaForm(item, tab);
-  return !form || (form.embedsPage && !form.isForm);
+  return !form || Boolean(form.simpleForm || (form.embedsPage && !form.isForm));
 }
 
 /**
@@ -397,15 +429,19 @@ export function showsSimpleForm(item, tab) {
  * `@queryParams` and `@onChangeQueryParams` for the tab's query params (see
  * the tab's controller); `embedsPage` says it renders in place. Overview
  * tabs (`overview: true` in the registry) show the feature's summary, and a
- * login provider's tab its page's settings.
+ * login provider's tab its page's settings. A tab that declares `groups`
+ * (admin_features.yml) is a simple form with those named cards.
  *
  * @param {object} item - The feature, from the registry.
  * @param {object} tab - One of its tabs.
- * @returns {{ component: object, embedsPage: boolean, isForm?: boolean, queryParams?: string[] } | undefined}
+ * @returns {{ component?: object, embedsPage?: boolean, isForm?: boolean, queryParams?: string[], simpleForm?: boolean, groups?: object[] } | undefined}
  */
 export function adminIaForm(item, tab) {
   if (tab?.overview) {
     return { component: Overview, embedsPage: true };
   }
-  return ADMIN_IA_FORMS[`${item?.id}/${tab?.id}`] ?? loginProviderForm(tab);
+  const key = `${item?.id}/${tab?.id}`;
+  return (
+    ADMIN_IA_FORMS[key] ?? loginProviderForm(tab) ?? declaredForm(key, tab)
+  );
 }
