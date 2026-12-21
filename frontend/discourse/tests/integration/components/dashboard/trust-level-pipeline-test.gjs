@@ -73,7 +73,7 @@ module(
         .dom("a.db-section__row-block-title")
         .hasAttribute(
           "href",
-          /\/admin\/features\/analytics\/reports\/reports\/trust_level_pipeline/
+          /\/admin\/features\/reports\/reports\/trust_level_pipeline/
         );
     });
 

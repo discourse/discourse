@@ -85,7 +85,7 @@ module(
         .hasText("Activity by category")
         .hasAttribute(
           "href",
-          /\/admin\/features\/analytics\/reports\/reports\/activity_by_category/
+          /\/admin\/features\/reports\/reports\/activity_by_category/
         );
     });
 
