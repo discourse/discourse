@@ -54,7 +54,7 @@ function withModeratorShortcuts(sections) {
     shortcut: true,
     canonicalItem: item.id,
     canonicalSection: section.id,
-    // Hidden features (Dashboard is pinned, Home covers Updates) aren't on
+    // Hidden features (Home covers Updates and Support) aren't on
     // their section's page, so the card doesn't send you looking there.
     canonicalSectionName: adminIaHiddenItems().includes(item.id)
       ? undefined

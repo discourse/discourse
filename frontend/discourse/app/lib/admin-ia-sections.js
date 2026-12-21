@@ -175,8 +175,8 @@ export function adminIaNavSidebar() {
   return coreMap().sidebar;
 }
 
-// Features that aren't on their section's page (Dashboard is pinned, Home
-// covers Updates).
+// Features that aren't on their section's page (Home covers Updates,
+// Manage account and Support).
 export function adminIaHiddenItems() {
   return coreMap().hidden;
 }

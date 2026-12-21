@@ -60,14 +60,9 @@ describe "Admin | Sidebar Navigation" do
     visit("/admin")
     expect(sidebar).to have_panel_header
 
-    expect(link_names("root")).to eq(%w[admin_ia_home admin_ia_dashboard])
+    expect(link_names("root")).to eq(%w[admin_ia_home])
     expect(link_names("favorites")).to eq(
-      %w[
-        admin_ia_favorite_/admin/features/review
-        admin_ia_favorite_/admin/features/users
-        admin_ia_favorite_/admin/features/groups
-        admin_ia_favorite_/admin/features/categories
-      ],
+      %w[admin_ia_favorite_/admin/features/dashboard admin_ia_favorite_/admin/features/review],
     )
     expect(link_names("community")).to eq(
       %w[

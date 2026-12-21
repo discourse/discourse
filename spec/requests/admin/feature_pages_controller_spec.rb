@@ -163,32 +163,29 @@ RSpec.describe Admin::FeaturePagesController do
       expect(urls).not_to include("/admin/backups")
     end
 
-    it "starts admins with Review, Users, Groups and Categories, once" do
-      seeds = %w[
-        /admin/features/review
-        /admin/features/users
-        /admin/features/groups
-        /admin/features/categories
-      ]
+    it "starts admins with Dashboard and Review, once" do
+      seeds = %w[/admin/features/dashboard /admin/features/review]
       get "/admin/features/favorites.json"
       expect(urls).to eq(seeds)
-      expect(response.parsed_body["pages"].first["title"]).to eq("Review")
+      expect(response.parsed_body["pages"].first["title"]).to eq("Dashboard")
 
       delete "/admin/features/favorites.json", params: { url: seeds.first }
       get "/admin/features/favorites.json"
       expect(urls).to eq(seeds.drop(1))
     end
 
-    it "gives admins seeded before Categories joined the seeds just Categories, after theirs" do
+    it "moves admins seeded before onto the new seeds once, keeping their own favorites" do
       admin.upsert_custom_fields(AdminFavoritePage::SEEDED_CUSTOM_FIELD => true)
-      AdminFavoritePage.create!(user: admin, url: "/admin/backups", title: "Backups", position: 1)
+      %w[/admin/features/review /admin/features/users /admin/backups].each_with_index do |url, i|
+        AdminFavoritePage.create!(user: admin, url:, title: url, position: i + 1)
+      end
 
       get "/admin/features/favorites.json"
-      expect(urls).to eq(%w[/admin/backups /admin/features/categories])
+      expect(urls).to eq(%w[/admin/features/review /admin/backups /admin/features/dashboard])
 
-      delete "/admin/features/favorites.json", params: { url: "/admin/features/categories" }
+      add("/admin/features/users")
       get "/admin/features/favorites.json"
-      expect(urls).to eq(%w[/admin/backups])
+      expect(urls).to include("/admin/features/users")
     end
 
     it "rejects urls outside the admin and too many favorites" do

@@ -174,13 +174,14 @@ describe "Admin new navigation" do
     try_until_success { expect(SiteSetting.enable_badges).to eq(false) }
   end
 
-  it "reverts a setting from Recent changes, found from Home" do
+  it "reverts a setting from Recent activity's Recent changes tab, found from Home" do
     StaffActionLogger.new(admin).log_site_setting_change("title", "Old title", "New title")
     SiteSetting.title = "New title"
 
     visit "/admin"
-    expect(page).to have_css(".admin-home__recent-changes", text: "New title")
-    find(".admin-home__recent-changes .admin-home__view-all").click
+    find(".admin-home__recent-activity").click
+    expect(page).to have_current_path("/admin/history")
+    find(".d-page-header a[href='/admin/recent-changes']").click
 
     find("tr", text: "New title").find(".admin-recent-changes__revert").click
 

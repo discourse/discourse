@@ -87,11 +87,9 @@ acceptance("Admin - features: sections and cards", function (needs) {
       .dom(".sidebar-section-link[data-link-name='admin_ia_home']")
       .hasClass("active", "/admin is Home");
 
-    await click(".sidebar-section-link[data-link-name='admin_ia_dashboard']");
-    assert.strictEqual(
-      currentURL(),
-      adminFeatureUrl("dashboard", "highlights")
-    );
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_ia_dashboard']")
+      .doesNotExist("Dashboard is a Favorite now");
   });
 
   test("section page lists that section's features", async function (assert) {
@@ -152,13 +150,15 @@ acceptance("Admin - features: sections and cards", function (needs) {
   });
 
   test("a section with one feature opens it", async function (assert) {
-    await visit(adminFeatureUrl("analytics"));
+    addAdminFeature({
+      section: "monetization",
+      item: { id: "ads", name: "Ads", icon: "rectangle-ad" },
+      tabs: [{ id: "settings", name: "Settings", settings: ["title"] }],
+    });
+    await visit(adminFeatureUrl("monetization"));
 
-    assert.true(
-      currentURL().startsWith(adminFeatureUrl("reports")),
-      "Analytics without plugins is just Reports (Dashboard is pinned)"
-    );
-    assert.dom(".admin-feature-item[data-feature-id='reports']").exists();
+    assert.strictEqual(currentURL(), adminFeatureUrl("ads", "settings"));
+    assert.dom(".admin-feature-item[data-feature-id='ads']").exists();
   });
 
   test("Features has Categories and Tags as cards", async function (assert) {

@@ -249,7 +249,6 @@
     }
   ],
   "hidden": [
-    "dashboard",
     "updates",
     "manage-account",
     "support"
@@ -3036,6 +3035,11 @@
     {
       "from": "/admin/features/management",
       "to": "/admin/features/members"
+    },
+    {
+      "from": "/admin/features/site",
+      "to": "/admin",
+      "note": "Site's features are direct sidebar links now (About your site, Domain…) or on Home (Updates, Manage account, Support), so its page of cards went away."
     }
   ]
 }

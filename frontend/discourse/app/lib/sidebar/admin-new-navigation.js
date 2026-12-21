@@ -17,19 +17,11 @@ import { i18n } from "discourse-i18n";
 
 // Spike: the admin sidebar (registry-driven).
 
-// Home and Dashboard sit above Favorites; then the headings (Community,
-// Management…) link to pages of cards and features. Updates, Manage account
-// and Support are on Home only (PM 420271 post 213).
-const PINNED = [
-  ["admin_ia_home", "admin.dashboard", "home", "house"],
-  [
-    "admin_ia_dashboard",
-    "adminFeatures.item",
-    "dashboard",
-    "gauge-high",
-    ["dashboard"],
-  ],
-];
+// Home sits above Favorites (seeded with Dashboard and Review); then the
+// headings (Community, Management…) link to pages of cards and features.
+// Updates, Manage account and Support are on Home only (PM 420271 posts 213
+// and 223).
+const PINNED = [["admin_ia_home", "admin.dashboard", "home", "house"]];
 
 // Moderators get Home and the Dashboard too, then the
 // pages today's moderator sidebar pins; `item` is the feature each one opens.
@@ -124,7 +116,7 @@ export function moderatorFeatureLinks(router) {
 }
 
 // A link to a group's page of cards, highlighted on the pages of its
-// sections and their features (but not on the pinned ones, e.g. Dashboard).
+// sections and their features (but not on hidden ones, e.g. Updates).
 function groupLink(router, sections, groupId) {
   const group = adminIaGroups().find((g) => g.id === groupId);
   const section = sections.find((s) => s.id === groupId);

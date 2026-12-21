@@ -231,12 +231,13 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     );
   });
 
-  test("admins get Home and Dashboard pinned, then the headings", function (assert) {
+  test("admins get Home pinned, then the headings", function (assert) {
     const sections = newNavigationSections({ router: {} });
 
     assert.deepEqual(
       sections[0].links.map((l) => l.name),
-      ["admin_ia_home", "admin_ia_dashboard"]
+      ["admin_ia_home"],
+      "Dashboard is a Favorite (seeded)"
     );
     assert.deepEqual(
       sections.slice(1).map((s) => [s.name, s.text, s.collapsedByDefault]),
@@ -316,7 +317,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.true(link("moderation").currentWhen(), "a section's feature");
     assert.false(link("members").currentWhen());
     router.currentRoute = feature("dashboard");
-    assert.false(link("analytics").currentWhen(), "Dashboard is pinned");
+    assert.true(link("analytics").currentWhen(), "Dashboard is Analytics'");
     router.currentRoute = feature("user-defaults");
     assert.true(link("members").currentWhen(), "moved to Members");
   });

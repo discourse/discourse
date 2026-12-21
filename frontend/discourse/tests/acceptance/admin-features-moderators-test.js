@@ -98,8 +98,10 @@ acceptance("Admin - features for moderators", function (needs) {
 
     assert.dom(".admin-home__greeting").exists();
     assert
-      .dom("[data-group='recent'] .admin-feature-tile__title")
-      .hasText("Users", "pages only admins can open stay out");
+      .dom(
+        "[data-group='management'] .admin-feature-tile[href='/admin/features/tags']"
+      )
+      .doesNotExist("pages only admins can open stay out");
     assert
       .dom(".sidebar-section-link[data-link-name='admin_ia_home']")
       .hasClass("active");

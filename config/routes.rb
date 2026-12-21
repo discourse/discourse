@@ -180,6 +180,7 @@ Discourse::Application.routes.draw do
       get "search" => "search#index"
       get "menu" => "admin#index"
       get "history" => "staff#index", :constraints => staff_html
+      get "explore" => "staff#index", :constraints => staff_html
       get "all-settings" => "staff#index", :constraints => staff_html
       get "recent-changes" => "staff#index", :constraints => staff_html
       get "features" => "staff#index", :constraints => staff_html

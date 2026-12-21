@@ -354,7 +354,11 @@ module("Unit | Lib | admin IA registry", function (hooks) {
 
     assert.strictEqual(livesIn.users, "Members");
     assert.strictEqual(livesIn.updates, undefined, "Home covers Updates");
-    assert.strictEqual(livesIn.dashboard, undefined, "Dashboard is pinned");
+    assert.strictEqual(
+      livesIn.dashboard,
+      "Analytics",
+      "Dashboard is a Favorite, not pinned"
+    );
   });
 
   test("moderators reach their features through Moderation", function (assert) {
@@ -403,6 +407,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
         "spam",
         "users",
         "groups",
+        "dashboard",
         "reports",
         "problem-checks",
       ],
@@ -414,7 +419,10 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       ),
       "Members holds User defaults and Notifications"
     );
-    assert.false(cards("analytics").includes("dashboard"), "pinned");
+    assert.true(
+      cards("analytics").includes("dashboard"),
+      "Dashboard is Analytics' (a Favorite, not pinned)"
+    );
     assert.false(cards("site").includes("updates"), "on Home");
 
     addAdminFeature({

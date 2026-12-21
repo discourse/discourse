@@ -116,7 +116,6 @@ sidebar:
       - group: developers
       - group: advanced
 hidden:
-  - dashboard
   - updates
   - manage-account
   - support

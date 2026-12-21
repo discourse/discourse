@@ -10,11 +10,12 @@ class AdminFavoritePage < ActiveRecord::Base
   # them; once seeded, removed ones don't come back.
   SEEDED_CUSTOM_FIELD = "admin_favorites_seeded"
   SEEDS = [
+    { url: "/admin/features/dashboard", item: "dashboard", icon: "gauge-high" },
     { url: "/admin/features/review", item: "review", icon: "flag" },
-    { url: "/admin/features/users", item: "users", icon: "users" },
-    { url: "/admin/features/groups", item: "groups", icon: "user-group" },
-    { url: "/admin/features/categories", item: "categories", icon: "folder-open" },
   ]
+  # Seeds that were dropped (PM 420271 post 223); admins who were given them
+  # lose them once, unless they've added them back since.
+  RETIRED_SEEDS = %w[/admin/features/users /admin/features/groups /admin/features/categories]
 
   belongs_to :user
 
@@ -36,9 +37,11 @@ class AdminFavoritePage < ActiveRecord::Base
 
     offered = offered_seeds(user)
     fresh = SEEDS.reject { offered.include?(_1[:url]) }
-    return if fresh.empty?
+    retired = offered & RETIRED_SEEDS
+    return if fresh.empty? && retired.empty?
 
     transaction do
+      where(user:, url: retired).delete_all if retired.present?
       offset = where(user:).maximum(:position).to_i
       fresh.each_with_index do |seed, index|
         title = I18n.t("admin_js.admin.new_navigation.registry.items.#{seed[:item]}.name")
@@ -54,11 +57,15 @@ class AdminFavoritePage < ActiveRecord::Base
   end
 
   # The seed URLs this admin was given. Before seeds were listed, the field
-  # was `true` for the first three.
+  # was `true` for the first three: Review, Users and Groups.
   def self.offered_seeds(user)
     value = user.custom_fields[SEEDED_CUSTOM_FIELD].to_s
     return [] if value.blank?
-    value.include?("/") ? value.split(",") : SEEDS.first(3).map { _1[:url] }
+    if value.include?("/")
+      value.split(",")
+    else
+      %w[/admin/features/review /admin/features/users /admin/features/groups]
+    end
   end
 
   private

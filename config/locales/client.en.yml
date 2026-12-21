@@ -8140,6 +8140,28 @@ en:
           support: "Support"
           support_hosted: "Get help from the Discourse team"
           support_community: "Ask the Discourse community on Meta"
+          management: "Management"
+          discourse: "Discourse"
+          recent_activity: "View recent activity"
+          whats_new:
+            title: "What's new"
+            description: "New features and changes in recent Discourse releases."
+          upcoming_changes:
+            title: "Upcoming changes"
+            description: "Changes coming to your site, and when."
+          explore_card:
+            title: "Explore"
+            description: "Features you haven't tried yet, and ideas for your site."
+        recent_activity:
+          title: "Recent activity"
+          description: "Admin pages you've viewed lately, and the latest setting changes."
+          views: "Recent views"
+          changes: "Recent changes"
+        explore_page:
+          title: "Explore"
+          description: "Features you haven't tried yet and suggestions for your site."
+          empty: "Nothing to suggest right now."
+          all_features: "Browse all features"
         overview:
           load_error: "This overview couldn't load."
           retry: "Try again"
