@@ -116,4 +116,15 @@ RSpec.describe AdminFeatureData do
     tabs = features.find { _1["item"]["id"] == "polls" }["tabs"]
     expect(tabs.map { _1["hasSettings"] }).to eq([true, true, false])
   end
+
+  it "builds the navigation once per process in production, then trims it per user" do
+    Rails.env.stubs(:local?).returns(false)
+    described_class.instance_variable_set(:@full_json, nil)
+    moderator = Guardian.new(Fabricate(:moderator))
+
+    expect(described_class.as_json).to be(described_class.as_json(Guardian.new(Fabricate(:admin))))
+    expect(described_class.as_json(moderator)).not_to be(described_class.as_json)
+  ensure
+    described_class.instance_variable_set(:@full_json, nil)
+  end
 end

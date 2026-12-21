@@ -10,14 +10,16 @@
 # (GET /admin/features/registry.json).
 #
 # Resolved per user: moderators get only the features and tabs they can use
-# (`moderator`, or an Overview whose summary they see).
+# (`moderator`, or an Overview whose summary they see). Everything it reads is
+# fixed once the app boots (YAML, plugins, setting definitions), so outside
+# development and test it is built once per process.
 module AdminFeatureData
   def self.as_json(guardian = nil)
-    data = full_json
+    data = Rails.env.local? ? build : (@full_json ||= build)
     guardian.nil? || guardian.is_admin? ? data : for_moderators(data)
   end
 
-  def self.full_json
+  def self.build
     plugins = Discourse.plugins_sorted_by_name(enabled_only: false)
     tab_settings = SiteSetting.admin_tab_settings
     declarations =
@@ -175,7 +177,7 @@ module AdminFeatureData
       entry.merge(key => { plugin: plugin.name }.merge(entry[key]))
     end
   end
-  private_class_method :full_json,
+  private_class_method :build,
                        :for_moderators,
                        :declared,
                        :with_settings_plugins,
