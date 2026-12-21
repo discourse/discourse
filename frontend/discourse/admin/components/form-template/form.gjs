@@ -95,6 +95,7 @@ export default class FormTemplateForm extends Component {
   #leaving = false;
   #savedName = this.args.model?.name || "";
   #savedTemplate = this.args.model?.template || "";
+  #savedOutput = this.args.model?.output_template || "";
 
   #confirmLeave = (transition) => {
     const routeChanging = transition.to?.name !== transition.from?.name;
@@ -150,7 +151,7 @@ export default class FormTemplateForm extends Component {
     return (
       this.templateName !== this.#savedName ||
       this.templateContent !== this.#savedTemplate ||
-      Boolean(this.#outputForm?.isDirty)
+      (this.#outputForm?.get("outputTemplate") || "") !== this.#savedOutput
     );
   }
 
@@ -248,7 +249,7 @@ export default class FormTemplateForm extends Component {
         this.formSubmitted = false;
         this.#savedName = postData.name;
         this.#savedTemplate = postData.template;
-        this.#outputForm?.commit();
+        this.#savedOutput = postData.output_template;
         this.toasts.success({ data: { message: i18n("saved") } });
 
         if (!this.isEditing) {
