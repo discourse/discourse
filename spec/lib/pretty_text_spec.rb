@@ -2173,6 +2173,34 @@ HTML
   describe "watched words - replace & link" do
     after { Discourse.redis.flushdb }
 
+    it "cooks bounded leading and inner wildcards across censor, replace, and link" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*r*d c*t")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*gr*en c*t",
+        replacement: "good",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "*blue cat",
+        replacement: "https://example.com/",
+      )
+
+      censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
+      prefixed_censored = WordWatcher::REPLACEMENT_LETTER * "infrared cat".size
+
+      expect(PrettyText.cook("red cat/infrared cat")).to eq(
+        "<p>#{censored}/#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat和infrared cat")).to eq(
+        "<p>#{censored}和#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("green cat/darkgreen cat")).to eq("<p>good/good</p>")
+      expect(PrettyText.cook("blue cat/blue cat").scan("https://example.com/").size).to eq(2)
+    end
+
     # Makes sure that mini_racer/libv8-node env doesn't regress
     it "finishes in a timely matter" do
       sql = 1500.times.map { |i| <<~SQL }.join
