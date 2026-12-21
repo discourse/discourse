@@ -32,13 +32,23 @@ class DropSectionFromAdminFeaturePageUrls < ActiveRecord::Migration[8.1]
     rules = RENAMES + [["^/admin/features/(#{SECTIONS.join("|")})/(?=[^/?#])", "/admin/features/"]]
 
     rules.each do |pattern, replacement|
-      # A page already saved by its new URL keeps that favorite.
+      # A page already saved by its new URL keeps that favorite, and of a
+      # page saved under two old URLs, the first one stays.
       DB.exec(<<~SQL, pattern:, replacement:)
         DELETE FROM admin_favorite_pages saved
         USING admin_favorite_pages kept
         WHERE saved.url ~ :pattern
           AND kept.user_id = saved.user_id
-          AND kept.url = regexp_replace(saved.url, :pattern, :replacement)
+          AND kept.id <> saved.id
+          AND (
+            kept.url = regexp_replace(saved.url, :pattern, :replacement)
+            OR (
+              kept.url ~ :pattern
+              AND kept.id < saved.id
+              AND regexp_replace(kept.url, :pattern, :replacement) =
+                regexp_replace(saved.url, :pattern, :replacement)
+            )
+          )
       SQL
 
       TABLES.each { |table| DB.exec(<<~SQL, pattern:, replacement:) }
