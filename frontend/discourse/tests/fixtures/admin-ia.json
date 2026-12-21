@@ -1330,6 +1330,11 @@
             }
           ],
           "hasSettings": true
+        },
+        {
+          "id": "advanced",
+          "advanced": true,
+          "hasSettings": true
         }
       ]
     },

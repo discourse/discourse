@@ -22,14 +22,14 @@ export function opensElsewhere(item, tab) {
 
 /**
  * What a tab is, of the kinds the team agreed: `overview`, `ui` (a
- * purpose-built page, embedded or its own), `form` (a purpose-built form) or
- * `simple_form`. `stub` (coming soon) and `link` (settings in place and a
- * button to today's page) are kept while any remain. The dense list is All
- * settings, not a tab.
+ * purpose-built page, embedded or its own), `form` (a purpose-built form),
+ * `simple_form` or `dense_list` (an Advanced tab: the feature's settings its
+ * other tabs leave out). `stub` (coming soon) and `link` (settings in place
+ * and a button to today's page) are kept while any remain.
  *
  * @param {object} item - The feature, from the registry.
  * @param {object} tab - One of its tabs.
- * @returns {"overview"|"ui"|"form"|"simple_form"|"stub"|"link"}
+ * @returns {"overview"|"ui"|"form"|"simple_form"|"dense_list"|"stub"|"link"}
  */
 export function adminTabKind(item, tab) {
   if (tab.stub) {
@@ -37,6 +37,9 @@ export function adminTabKind(item, tab) {
   }
   if (tab.overview) {
     return "overview";
+  }
+  if (tab.advanced) {
+    return "dense_list";
   }
   if (opensElsewhere(item, tab)) {
     return "ui";

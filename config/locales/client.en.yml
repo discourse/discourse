@@ -8558,6 +8558,8 @@ en:
                 name: "Legal"
               site_admin:
                 name: "Site admin"
+              advanced:
+                name: "Advanced"
             domain:
               domain:
                 name: "Domain"

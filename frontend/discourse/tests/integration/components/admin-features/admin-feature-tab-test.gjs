@@ -1,8 +1,12 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
-import { findAdminIaItem } from "discourse/admin/lib/admin-ia-registry";
+import {
+  findAdminIaItem,
+  tabSettings,
+} from "discourse/admin/lib/admin-ia-registry";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import PreloadStore from "discourse/lib/preload-store";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";
@@ -366,6 +370,62 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert
       .dom("[data-setting='welcome_banner_page_visibility']")
       .doesNotExist("its form edits it");
+  });
+
+  test("an Advanced tab lists the feature's other settings as one dense list", async function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "about-your-site/community": { common: ["title"], form: ["extra"] },
+      "about-your-site/legal": { common: ["tos_url"], advanced: ["faq_url"] },
+      "about-your-site/site-admin": {
+        common: ["global_notice"],
+        advanced: ["svg_icon_subset"],
+        legacy: ["old_about"],
+      },
+    });
+    const item = findAdminIaItem("site", "about-your-site");
+    const tab = item.tabs.find((t) => t.advanced);
+    const settings = tabSettings(item, tab);
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-settings-form").doesNotExist("not a simple form");
+    assert.dom(".row.setting").exists({ count: 2 });
+    assert.dom(".row.setting[data-setting='faq_url']").exists();
+    assert.dom(".row.setting[data-setting='svg_icon_subset']").exists();
+    assert.dom(".row.setting .form-kit.--horizontal").exists("FormKit rows");
+    assert.dom(".form-kit__section-title").doesNotExist("no subsections");
+    assert
+      .dom(".admin-feature-tab__legacy")
+      .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
+  });
+
+  test("About your site's other tabs leave their advanced settings to its Advanced tab", async function (assert) {
+    PreloadStore.store("adminTabSettings", {
+      "about-your-site/site-admin": {
+        common: ["global_notice"],
+        advanced: ["svg_icon_subset"],
+      },
+    });
+    const item = findAdminIaItem("site", "about-your-site");
+    const tab = item.tabs.find((t) => t.id === "site-admin");
+    const settings = tabSettings(item, tab);
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-settings-form [data-name='global_notice']").exists();
+    assert.dom("[data-name='svg_icon_subset']").doesNotExist();
+    assert.dom("[data-setting='svg_icon_subset']").doesNotExist();
+    assert
+      .dom(".admin-feature-tab__advanced")
+      .doesNotExist("its Advanced tab lists the rest");
   });
 
   test("has no link to All settings when the tab shows them all", async function (assert) {

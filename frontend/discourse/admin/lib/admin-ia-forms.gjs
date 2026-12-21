@@ -477,13 +477,17 @@ const linkCard = ({ href, description, label }) => ({
 /**
  * Whether a tab shows its settings as a simple form (cards, one Save bar),
  * the default kind, also under an embedded page that lists things. A tab
- * with a purpose-built form (`isForm`) keeps today's settings list under it.
+ * with a purpose-built form (`isForm`) keeps today's settings list under it;
+ * an Advanced tab is that list.
  *
  * @param {object} item - The feature, from the registry.
  * @param {object} tab - One of its tabs.
  * @returns {boolean}
  */
 export function showsSimpleForm(item, tab) {
+  if (tab.advanced) {
+    return false;
+  }
   const form = adminIaForm(item, tab);
   return !form || Boolean(form.simpleForm || (form.embedsPage && !form.isForm));
 }

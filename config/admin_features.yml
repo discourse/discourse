@@ -753,6 +753,8 @@ features:
       - share_anonymized_statistics
       - include_in_discourse_discover
       - enable_powered_by_discourse
+  - id: advanced
+    advanced: true
 - section: site
   item:
     id: domain

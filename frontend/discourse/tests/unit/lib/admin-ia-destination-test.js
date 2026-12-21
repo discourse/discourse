@@ -81,6 +81,21 @@ module("Unit | Lib | admin-ia-destination", function () {
       "simple_form"
     );
     assert.strictEqual(
+      kind("about-your-site", {
+        id: "advanced",
+        advanced: true,
+        hasSettings: true,
+      }),
+      "dense_list",
+      "an Advanced tab"
+    );
+    assert.false(
+      showsSimpleForm(
+        { id: "about-your-site" },
+        { id: "advanced", advanced: true, hasSettings: true }
+      )
+    );
+    assert.strictEqual(
       kind("moderation", {
         id: "settings",
         hasSettings: true,

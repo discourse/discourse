@@ -49,13 +49,14 @@ module AdminFeatureData
   # Core's features with plugins' features placed in their sections and
   # plugins' tabs in their features (`after`/`before` an id, else last); a
   # feature whose section doesn't exist goes last. A tab shows settings when
-  # some are placed on it (`admin_tab`) or it lists them; a feature is for
-  # moderators when one of its tabs is.
+  # some are placed on it (`admin_tab`), it lists them, or it is an Advanced
+  # tab (`advanced`); a feature is for moderators when one of its tabs is.
   def self.placed(core, declarations, tab_settings)
     with_settings = ->(item_id, tab) do
       levels = tab["settings"] || tab_settings["#{item_id}/#{tab["id"]}"] || {}
       levels = { "common" => levels } if levels.is_a?(Array)
-      levels.values.any?(&:present?) ? tab.merge("hasSettings" => true) : tab
+      settings = tab["advanced"] || levels.values.any?(&:present?)
+      settings ? tab.merge("hasSettings" => true) : tab
     end
     extra_tabs = declarations["tabs"].group_by { _1["item"] }
     resolved = ->(feature) do

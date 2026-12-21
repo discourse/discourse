@@ -151,6 +151,16 @@ RSpec.describe AdminFeatureData do
       )
       expect(SiteSetting.admin_tab_settings).not_to have_key("about-your-site/general")
     end
+
+    it "shows settings on About your site's Advanced tab, which has none placed on it" do
+      tabs = admin_ia["features"].find { _1.dig("item", "id") == "about-your-site" }["tabs"]
+
+      expect(tabs.last).to eq("id" => "advanced", "advanced" => true, "hasSettings" => true)
+      expect(SiteSetting.admin_tab_settings).not_to have_key("about-your-site/advanced")
+      expect(SiteSetting.admin_tab_settings["about-your-site/site-admin"]["advanced"]).to include(
+        "svg_icon_subset",
+      )
+    end
   end
 
   describe "moderators' view" do
