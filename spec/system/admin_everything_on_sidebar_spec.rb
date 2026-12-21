@@ -118,4 +118,17 @@ RSpec.describe "Admin sidebar with everything on" do
         ),
     )
   end
+
+  # parity: everything-on.plugin-pages.description
+  it "embeds a tab's own plugin page in the tab layout, keeping its description" do
+    visit("/admin/plugins/chat/hooks")
+    expect(page).to have_css(
+      ".admin-feature-item > .admin-feature-tab > .admin-feature-tab__page-embed.--own-page",
+    )
+    expect(page).to have_no_css(".admin-feature-tab__page-embed .d-page-subheader__title")
+    expect(page).to have_css(".d-page-subheader__description", text: "/hooks/:key")
+
+    visit("/admin/plugins/discourse-ai/ai-tools")
+    expect(page).to have_css(".d-page-subheader__description a", text: "Learn more")
+  end
 end

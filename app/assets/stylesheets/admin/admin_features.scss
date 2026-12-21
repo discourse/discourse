@@ -182,6 +182,49 @@
     align-self: flex-start;
   }
 
+  // A plugin page a tab opens (see AdminFeatureShell) starts as far below
+  // the tabs as it did outside this layout, which has no top spacing here.
+  &__page-embed.--own-page {
+    margin-top: 1em;
+
+    // Its first content starts there too: the page's own leading space (a
+    // section's or header's top margin, an admin-detail's padding) would
+    // add to it.
+    $first: "> :first-child";
+
+    @for $depth from 1 through 8 {
+      #{$first} {
+        margin-top: 0;
+      }
+
+      #{$first}.admin-detail {
+        padding-top: 0;
+      }
+
+      $first: "#{$first} > :first-child";
+    }
+
+    // It renders its subheader's title, which the feature's header already
+    // shows. Hide the title, keep the actions and the description.
+    .d-page-subheader {
+      &__title {
+        display: none;
+      }
+
+      &__title-row {
+        justify-content: flex-end;
+
+        &:not(:has(.d-page-subheader__actions)) {
+          display: none;
+
+          + .d-page-subheader__description {
+            margin-top: 0;
+          }
+        }
+      }
+    }
+  }
+
   &__bar {
     display: flex;
     flex-wrap: wrap;
