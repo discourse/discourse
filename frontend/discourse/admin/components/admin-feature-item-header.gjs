@@ -23,7 +23,7 @@ function secondaryActions(actions) {
 }
 
 // Outside the feature's own route (`@section` given: the header frames a page
-// a tab opens), in-place tabs link with all three models; `@activeTabId` marks
+// a tab opens), in-place tabs link with the feature and tab ids; `@activeTabId` marks
 // the tab owning the framed page. Without `@breadcrumbs` the header shows the
 // trail registered elsewhere (AdminFeatureBreadcrumbs).
 const AdminFeatureItemHeader = <template>
@@ -83,7 +83,7 @@ const AdminFeatureItemHeader = <template>
             data-tab-id={{tab.id}}
             @currentWhen={{eq tab.id @activeTabId}}
             @i18nLabel={{tab.name}}
-            @models={{array @section.id @item.id tab.id}}
+            @models={{array @item.id tab.id}}
             @route="adminFeatures.item.tab"
           />
         {{else}}

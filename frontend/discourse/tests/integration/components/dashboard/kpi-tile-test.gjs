@@ -169,7 +169,7 @@ module("Integration | Component | Dashboard | KpiTile", function (hooks) {
 
     const href = document.querySelector("a.db-kpi").getAttribute("href");
     assert.true(
-      href.includes("/admin/features/analytics/reports/reports/signups"),
+      href.includes("/admin/features/reports/reports/signups"),
       "links to the report route"
     );
     assert.true(

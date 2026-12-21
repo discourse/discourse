@@ -31,8 +31,8 @@ features:
     plugin: discourse-events
 redirects:
 - from: /admin/features/talk-together/events
-  to: /admin/features/spaces/events
+  to: /admin/features/events
 - from: /admin/features/talk-together/events/settings
-  to: /admin/features/spaces/events/settings
+  to: /admin/features/events/settings
 - from: /admin/features/talk-together/events/holidays
-  to: /admin/features/spaces/events/holidays
+  to: /admin/features/events/holidays

@@ -5,7 +5,7 @@ RSpec.describe "Translated Chat setting options" do
 
   it "shows translated options and defaults for the preferred index and archive status" do
     sign_in(admin)
-    visit("/admin/features/spaces/chat/advanced")
+    visit("/admin/features/chat/advanced")
 
     expect(page).to have_select(
       "chat_preferred_index",

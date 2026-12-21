@@ -10,11 +10,9 @@ RSpec.describe Admin::UsersController do
       sign_in(admin)
 
       get "/admin/users/bots/new"
-      expect(response).to redirect_permanently_to(
-        "/admin/features/members/users/all-users/bots/new",
-      )
+      expect(response).to redirect_permanently_to("/admin/features/users/all-users/bots/new")
 
-      get "/admin/features/members/users/all-users/bots/new"
+      get "/admin/features/users/all-users/bots/new"
       expect(response.status).to eq(200)
       expect(response.media_type).to eq("text/html")
     end

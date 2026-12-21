@@ -22,7 +22,7 @@ acceptance("Admin - plugin header actions on feature tabs", function (needs) {
       api.registerPluginHeaderActionComponent("chat", ChatActions)
     );
 
-    await visit("/admin/features/spaces/chat/settings");
+    await visit("/admin/features/chat/settings");
 
     assert.dom(".test-chat-action").exists({ count: 1 });
   });

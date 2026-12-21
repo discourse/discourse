@@ -20,5 +20,5 @@ tabs:
       - login_with_amazon_user_can_revoke
 redirects:
 - from: /admin/features/login-and-security/login-providers/amazon
-  to: /admin/features/login-and-authentication/social-login/amazon
+  to: /admin/features/social-login/amazon
 settings_tab: social-login/amazon

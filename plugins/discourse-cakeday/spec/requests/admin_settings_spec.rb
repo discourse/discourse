@@ -24,6 +24,6 @@ RSpec.describe "Cakeday admin settings" do
     )
 
     get "/admin/plugins/discourse-cakeday/settings"
-    expect(response).to redirect_to("/admin/features/community/anniversaries/cake-day")
+    expect(response).to redirect_to("/admin/features/anniversaries/cake-day")
   end
 end

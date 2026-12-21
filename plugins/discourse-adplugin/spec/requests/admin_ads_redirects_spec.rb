@@ -11,14 +11,14 @@ describe "Old Ads admin URLs" do
   after { AdminRedirects.reset! }
 
   it "redirects the Ad slots tab to General" do
-    get "/admin/features/monetization/ads/ad-slots"
+    get "/admin/features/ads/ad-slots"
 
-    expect(response).to redirect_permanently_to("/admin/features/monetization/ads/general")
+    expect(response).to redirect_permanently_to("/admin/features/ads/general")
   end
 
   it "redirects the DFP / GAM categories tab to DFP / GAM" do
-    get "/admin/features/monetization/ads/dfp-gam-categories"
+    get "/admin/features/ads/dfp-gam-categories"
 
-    expect(response).to redirect_permanently_to("/admin/features/monetization/ads/dfp-gam")
+    expect(response).to redirect_permanently_to("/admin/features/ads/dfp-gam")
   end
 end

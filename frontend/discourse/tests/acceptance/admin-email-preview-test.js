@@ -84,7 +84,7 @@ acceptance("Admin - email-preview", function (needs) {
 
     assert.strictEqual(
       currentURL().split("?")[0],
-      "/admin/features/site/email-settings/preview",
+      "/admin/features/email-settings/preview",
       "opens legacy preview links in the Preview tab"
     );
     assert.strictEqual(lastPreview.email_type, "password_reset");
@@ -125,7 +125,7 @@ acceptance("Admin - email-preview", function (needs) {
 
   test("renders previews, guards stale sends, and sends refreshed selections", async function (assert) {
     previewMissingTranslations = ["header_cta", "footer_note"];
-    await visit("/admin/features/site/email-settings/preview");
+    await visit("/admin/features/email-settings/preview");
 
     assert
       .dom(".email-preview__subject")
@@ -292,7 +292,7 @@ acceptance("Admin - email-preview", function (needs) {
 
   test("a refreshed preview's choices go into the tab's URL", async function (assert) {
     await visit(
-      "/admin/features/site/email-settings/preview?email_type=password_reset"
+      "/admin/features/email-settings/preview?email_type=password_reset"
     );
     await click(".digest-refresh-button");
 

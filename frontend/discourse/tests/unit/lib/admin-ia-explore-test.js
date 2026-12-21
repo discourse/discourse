@@ -16,8 +16,8 @@ module("Unit | Lib | admin IA explore", function () {
       [
         "/wizard",
         "/admin/logs/search_logs",
-        "/admin/features/members/badges",
-        "/admin/features/community/emoji-and-reactions/gifs",
+        "/admin/features/badges",
+        "/admin/features/emoji-and-reactions/gifs",
       ]
     );
     assert.strictEqual(

@@ -37,30 +37,28 @@ export default class AdminFeatureCard extends Component {
 
   // A section's card lists its features; a feature's card, its tabs.
   tabHref = (tab) => {
-    const { item, sectionId } = this.args;
+    const { item } = this.args;
     if (item.sectionCard) {
-      return getURL(`/admin/features/${item.id}/${tab.id}`);
+      return getURL(`/admin/features/${tab.id}`);
     }
     if (opensElsewhere(item, tab)) {
       return tab.href
         ? getURL(tab.href)
         : this.router.urlFor(tab.route, ...(tab.routeModels ?? []));
     }
-    return getURL(`/admin/features/${sectionId}/${item.id}/${tab.id}`);
+    return getURL(`/admin/features/${item.id}/${tab.id}`);
   };
 
   // Shortcuts go to their canonical item. An item whose first tab is a page
   // elsewhere (a list or an editor) goes straight to that page.
   get href() {
-    const { item, sectionId } = this.args;
+    const { item } = this.args;
     if (item.sectionCard) {
       return getURL(`/admin/features/${item.id}`);
     }
     if (item.shortcut) {
       const tab = item.canonicalTab ? `/${item.canonicalTab}` : "";
-      return getURL(
-        `/admin/features/${item.canonicalSection}/${item.canonicalItem}${tab}`
-      );
+      return getURL(`/admin/features/${item.canonicalItem}${tab}`);
     }
 
     const tab = firstTab(item);
@@ -69,7 +67,7 @@ export default class AdminFeatureCard extends Component {
         ? getURL(tab.href)
         : this.router.urlFor(tab.route, ...(tab.routeModels ?? []));
     }
-    return getURL(`/admin/features/${sectionId}/${item.id}`);
+    return getURL(`/admin/features/${item.id}`);
   }
 
   // Invites and Domain are placeholders until they're built.

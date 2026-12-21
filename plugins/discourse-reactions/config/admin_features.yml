@@ -20,5 +20,5 @@ tabs:
       - discourse_reactions_desaturated_reaction_panel
 redirects:
 - from: /admin/features/writing/emoji-and-reactions/reactions
-  to: /admin/features/community/emoji-and-reactions/reactions
+  to: /admin/features/emoji-and-reactions/reactions
 settings_tab: emoji-and-reactions/reactions

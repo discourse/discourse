@@ -453,13 +453,10 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     const opens = (url) => canOpenAdminPage(url, moderator);
 
     assert.true(opens("/admin/features/moderation"));
-    assert.true(opens("/admin/features/members/users/all-users?list=new"));
+    assert.true(opens("/admin/features/users/all-users?list=new"));
     assert.true(opens("/admin/users/list/active"), "the server decides");
     assert.false(opens("/admin/features/appearance"));
-    assert.false(
-      opens("/admin/features/moderation/spam"),
-      "admin-only feature"
-    );
+    assert.false(opens("/admin/features/spam"), "admin-only feature");
     assert.false(opens("/admin/recent-changes"));
     assert.true(canOpenAdminPage("/admin/recent-changes", { admin: true }));
   });

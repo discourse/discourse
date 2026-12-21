@@ -14,6 +14,6 @@ features:
     toggle_setting: cakeday_enabled
 redirects:
 - from: /admin/plugins/discourse-cakeday
-  to: /admin/features/community/anniversaries/cake-day
+  to: /admin/features/anniversaries/cake-day
 - from: /admin/plugins/discourse-cakeday/settings
-  to: /admin/features/community/anniversaries/cake-day
+  to: /admin/features/anniversaries/cake-day

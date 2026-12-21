@@ -11,10 +11,8 @@ describe "Admin Reports" do
     before { SiteSetting.use_legacy_pageviews = true }
 
     it "redirects from site_traffic to consolidated_page_views" do
-      visit "/admin/features/analytics/reports/reports/site_traffic"
-      expect(page).to have_current_path(
-        "/admin/features/analytics/reports/reports/consolidated_page_views",
-      )
+      visit "/admin/features/reports/reports/site_traffic"
+      expect(page).to have_current_path("/admin/features/reports/reports/consolidated_page_views")
     end
   end
 
@@ -22,8 +20,8 @@ describe "Admin Reports" do
     before { SiteSetting.use_legacy_pageviews = false }
 
     it "does not redirect site_traffic to consolidated_page_views" do
-      visit "/admin/features/analytics/reports/reports/site_traffic"
-      expect(page).to have_current_path("/admin/features/analytics/reports/reports/site_traffic")
+      visit "/admin/features/reports/reports/site_traffic"
+      expect(page).to have_current_path("/admin/features/reports/reports/site_traffic")
     end
   end
 
@@ -37,7 +35,7 @@ describe "Admin Reports" do
     expect(reports_page).to have_group("Traffic")
     expect(reports_page).to have_no_report(I18n.t("reports.bookmarks.title"))
 
-    visit "/admin/features/analytics/reports/reports/bookmarks"
+    visit "/admin/features/reports/reports/bookmarks"
 
     expect(page).to have_css(".admin-report")
     expect(page).to have_css(

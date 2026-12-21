@@ -32,7 +32,7 @@ export function formatAdminReportItem(report) {
     subtitle: description || i18n("command_center.subtitles.admin_report"),
     icon: "chart-bar",
     url: getURL(
-      `/admin/features/analytics/reports/reports/${encodeURIComponent(report.type)}`
+      `/admin/features/reports/reports/${encodeURIComponent(report.type)}`
     ),
     group: "reports",
     modes: ["default", "admin"],
@@ -101,7 +101,7 @@ export function formatAdminThemeOrComponentItem(themeOrComponent) {
     subtitle: description ? `${typeLabel} · ${description}` : typeLabel,
     icon: isComponent ? "puzzle-piece" : "paintbrush",
     url: getURL(
-      `/admin/features/appearance/themes-and-components/themes/${themeOrComponent.id}`
+      `/admin/features/themes-and-components/themes/${themeOrComponent.id}`
     ),
     group: "admin",
     modes: ["default", "admin"],

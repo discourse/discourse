@@ -13,7 +13,7 @@ RSpec.describe "Plugin admin pages with everything on" do
   # parity: everything-on.plugin-pages.render
   # AN1: plugin pages that redirect to where their settings live now.
   REDIRECTED = {
-    "discourse-cakeday" => "/admin/features/community/anniversaries/cake-day",
+    "discourse-cakeday" => "/admin/features/anniversaries/cake-day",
     "discourse-narrative-bot" => "/admin/all-settings?filter=plugin%3Adiscourse-narrative-bot",
   }
 
@@ -196,18 +196,18 @@ RSpec.describe "Plugin admin pages with everything on" do
 
   # P2: plugins declare their tabs' forms (admin_features.yml) and components.
   it "renders the forms and components plugins declare for their tabs" do
-    visit("/admin/features/monetization/ads/adbutler")
+    visit("/admin/features/ads/adbutler")
     expect(page).to have_css("[data-group='post_bottom'] [data-name='adbutler_nth_post']")
 
-    visit("/admin/features/community/anniversaries/rewind")
+    visit("/admin/features/anniversaries/rewind")
     expect(page).to have_css(".admin-feature-upcoming-change__toggle")
 
-    visit("/admin/features/developers/styleguide")
+    visit("/admin/features/styleguide")
     expect(page).to have_css(".admin-feature-link-card a[href='/styleguide']")
   end
 
   it "keeps settings an AI editor shows off the feature's Advanced tab" do
-    visit("/admin/features/site/search/advanced")
+    visit("/admin/features/search/advanced")
     expect(page).to have_css("[data-setting='ai_ask_ai_external_sources']")
     expect(page).to have_no_css("[data-setting='ai_discover_agent']")
   end

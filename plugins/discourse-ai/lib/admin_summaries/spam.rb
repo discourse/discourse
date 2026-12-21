@@ -5,7 +5,7 @@ module DiscourseAi
     # Moderation › Spam: whether AI spam detection runs and what it caught in
     # the last 7 days.
     class Spam < ::AdminFeatureSummaries::Base
-      TAB_URL = "/admin/features/moderation/spam/ai-spam-detection"
+      TAB_URL = "/admin/features/spam/ai-spam-detection"
       TOOLTIPS = %i[false_positives false_negatives].freeze
 
       def as_json(*)

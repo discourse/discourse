@@ -70,9 +70,6 @@ acceptance("Admin | House ads | More settings", function (needs) {
     );
     await click(".house-ads-settings .btn-default");
 
-    assert.strictEqual(
-      currentURL(),
-      "/admin/features/monetization/ads/general"
-    );
+    assert.strictEqual(currentURL(), "/admin/features/ads/general");
   });
 });

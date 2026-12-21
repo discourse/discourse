@@ -1,69 +1,64 @@
 import { service } from "@ember/service";
 import { featureBreadcrumbs } from "discourse/admin/lib/admin-ia-breadcrumbs";
 import {
-  findAdminIaItem,
-  findAdminIaSection,
-  visibleAdminIaSections,
+  findAdminIaFeature,
+  findAdminIaPage,
 } from "discourse/admin/lib/admin-ia-registry";
 import { adminRedirectTarget } from "discourse/admin/lib/admin-redirects";
 import DiscourseRoute from "discourse/routes/discourse";
 
+// A feature, or a section's or group's page of cards.
 export default class AdminFeaturesItemRoute extends DiscourseRoute {
   @service currentUser;
   @service router;
 
   model(params, transition) {
-    const section = findAdminIaSection(params.section_id, this.currentUser);
-    const item = findAdminIaItem(
-      params.section_id,
-      params.item_id,
-      this.currentUser
-    );
-    if (!item) {
-      this.#redirectToHome(params, transition);
+    const feature = findAdminIaFeature(params.item_id, this.currentUser);
+    if (feature) {
+      const { section, item } = feature;
+      return {
+        section,
+        item,
+        breadcrumbs: featureBreadcrumbs(section, item, this.currentUser),
+      };
     }
-    if (!section || !item) {
-      return null;
+    const page = findAdminIaPage(params.item_id, this.currentUser);
+    if (page) {
+      return {
+        page: {
+          ...page,
+          breadcrumbs: featureBreadcrumbs(page, null, this.currentUser),
+        },
+      };
     }
-    return {
-      section,
-      item,
-      breadcrumbs: featureBreadcrumbs(section, item, this.currentUser),
-    };
+    // A feature that became a tab, or moved, follows the redirect map.
+    const url = transition.intent?.url ?? `/admin/features/${params.item_id}`;
+    const target = adminRedirectTarget(url);
+    if (target) {
+      this.router.replaceWith(target);
+    }
+    return null;
   }
 
+  // A page with a single card is that card's page.
   afterModel(model, transition) {
-    if (!model && !transition.isAborted) {
-      // Moderators on an admin-only page go Home, like on All settings.
-      this.router.replaceWith(
-        this.currentUser.admin ? "adminFeatures.index" : "admin.dashboard"
-      );
+    if (!model) {
+      if (!transition.isAborted) {
+        // Moderators on an admin-only page go Home, like on All settings.
+        this.router.replaceWith(
+          this.currentUser.admin ? "adminFeatures.index" : "admin.dashboard"
+        );
+      }
+      return;
+    }
+    const [card, ...others] = model.page?.items ?? [];
+    if (card && !others.length && (card.sectionCard || !card.shortcut)) {
+      this.router.replaceWith("adminFeatures.item", card.id);
     }
   }
 
   titleToken() {
-    return this.currentModel?.item?.name;
-  }
-
-  // A feature that moved section keeps its old URLs: same tab, same
-  // query string. One that became a tab follows the redirect map.
-  #redirectToHome(params, transition) {
-    const from = `/admin/features/${params.section_id}/${params.item_id}`;
-    const url = transition.intent?.url;
-    const home = visibleAdminIaSections(this.currentUser).find((s) =>
-      s.items.some((item) => item.id === params.item_id && !item.shortcut)
-    );
-    if (!home) {
-      const target = adminRedirectTarget(url ?? from);
-      if (target) {
-        this.router.replaceWith(target);
-      }
-      return;
-    }
-    url?.startsWith(from)
-      ? this.router.replaceWith(
-          url.replace(from, `/admin/features/${home.id}/${params.item_id}`)
-        )
-      : this.router.replaceWith("adminFeatures.item", home.id, params.item_id);
+    const model = this.currentModel;
+    return model?.item?.name ?? model?.page?.name;
   }
 }

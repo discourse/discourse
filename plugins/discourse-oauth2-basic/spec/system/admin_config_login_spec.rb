@@ -31,8 +31,6 @@ describe "Admin Config Login and Authentication OAuth2 tab" do
       ".command-center-modal [data-command-id='admin:feature:login-and-authentication/single-sign-on/oauth2']",
     ).click
 
-    expect(page).to have_current_path(
-      "/admin/features/login-and-authentication/single-sign-on/oauth2",
-    )
+    expect(page).to have_current_path("/admin/features/single-sign-on/oauth2")
   end
 end

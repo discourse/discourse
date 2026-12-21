@@ -23,7 +23,7 @@ RSpec.describe "Admin EmbeddableHost Management" do
     expect(page).not_to have_css(".admin-embedding-index__code")
 
     admin_embedding_page.click_add_host
-    expect(page).to have_current_path("/admin/features/developers/embed-on-your-site/hosts/new")
+    expect(page).to have_current_path("/admin/features/embed-on-your-site/hosts/new")
 
     admin_embedding_host_form_page.fill_in_allowed_hosts("awesome-discourse-site.local")
     admin_embedding_host_form_page.fill_in_path_allow_list("/blog/.*")
@@ -42,7 +42,7 @@ RSpec.describe "Admin EmbeddableHost Management" do
 
     admin_embedding_page.click_edit_host
     expect(page).to have_current_path(
-      "/admin/features/developers/embed-on-your-site/hosts/#{EmbeddableHost.last.id}",
+      "/admin/features/embed-on-your-site/hosts/#{EmbeddableHost.last.id}",
     )
 
     admin_embedding_host_form_page.fill_in_allowed_hosts("updated-example.com")

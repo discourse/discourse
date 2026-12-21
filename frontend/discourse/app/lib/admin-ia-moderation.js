@@ -48,17 +48,14 @@ export function canOpenAdminPage(url, user) {
     return false;
   }
 
-  const [, sectionId, itemId] =
-    path.match(/^\/admin\/features\/([^/]+)(?:\/([^/]+))?/) ?? [];
-  if (!sectionId) {
+  // A section's page or a feature: their ids don't clash.
+  const [, id] = path.match(/^\/admin\/features\/([^/]+)/) ?? [];
+  if (!id) {
     return true;
   }
-  const section = adminIaNavSections().find(
-    (s) => s.id === sectionId && s.moderator
-  );
-  return Boolean(
-    section &&
-    (!itemId ||
-      section.items.some((item) => item.id === itemId && item.moderator))
+  return adminIaNavSections().some(
+    (s) =>
+      s.moderator &&
+      (s.id === id || s.items.some((item) => item.id === id && item.moderator))
   );
 }

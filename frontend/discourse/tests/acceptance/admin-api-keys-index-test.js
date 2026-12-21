@@ -30,7 +30,7 @@ acceptance("Admin - API keys index", function (needs) {
     await visit("/admin/api/keys?uses_default=true");
     assert.strictEqual(
       currentURL(),
-      "/admin/features/developers/api-keys/api-keys?uses_default=true",
+      "/admin/features/api-keys/api-keys?uses_default=true",
       "opens the API keys tab with the filter"
     );
     assert.deepEqual(query, { uses_default: "true" }, "filters the first page");
@@ -64,7 +64,7 @@ acceptance("Admin - API keys index", function (needs) {
     await click(".admin-api_keys__show-all");
     assert.strictEqual(
       currentURL(),
-      "/admin/features/developers/api-keys/api-keys?order=last_used_at",
+      "/admin/features/api-keys/api-keys?order=last_used_at",
       "clears the filter from the URL"
     );
     assert.deepEqual(query, { order: "last_used_at" }, "keeps only the sort");

@@ -19,7 +19,7 @@ import DiscourseURL from "discourse/lib/url";
 import DesignWizardService from "discourse/services/design-wizard";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
-const THEMES_URL = "/admin/features/appearance/themes-and-components/themes";
+const THEMES_URL = "/admin/features/themes-and-components/themes";
 const LAUNCH_BUTTON = ".admin-design-wizard-launch__button";
 
 const designWizardData = () => ({
@@ -211,7 +211,7 @@ acceptance("Design wizard - admin launch", function (needs) {
 
   // parity: appearance.pbc.design-wizard-launch
   test("Setup wizard's Design wizard tab starts the wizard in place", async function (assert) {
-    await visit("/admin/features/appearance/setup-wizard/design-wizard");
+    await visit("/admin/features/setup-wizard/design-wizard");
     await click(LAUNCH_BUTTON);
 
     assert.dom(".design-wizard__theme-card").exists();

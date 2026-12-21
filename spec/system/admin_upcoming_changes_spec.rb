@@ -496,7 +496,7 @@ describe "Admin upcoming changes" do
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",
     )
 
-    visit "/admin/features/site/updates/upcoming-changes"
+    visit "/admin/features/updates/upcoming-changes"
 
     expect(sidebar.find_section_link("admin_ia_home")).to have_no_css(
       ".sidebar-section-link-suffix.admin-sidebar-nav-link__dot",

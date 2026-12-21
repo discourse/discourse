@@ -30,10 +30,10 @@ function routeInfo(name, params = {}) {
 const tabOf = (url) => url.split("?")[0].split("/").slice(3);
 
 // A feature without a tab opens its first one.
-function tabExists([sectionId, itemId, tabId]) {
+function tabExists([itemId, tabId]) {
   return adminIaSections()
-    .find((section) => section.id === sectionId)
-    ?.items.find((item) => item.id === itemId)
+    .flatMap((section) => section.items)
+    .find((item) => item.id === itemId && !item.shortcut)
     ?.tabs.some((tab) => !tabId || tab.id === tabId);
 }
 
@@ -98,7 +98,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       open(this.owner, "adminApiKeys.index", {
         queryParams: { username: "bot", order: null },
       }),
-      "/admin/features/developers/api-keys/api-keys?username=bot"
+      "/admin/features/api-keys/api-keys?username=bot"
     );
   });
 
@@ -107,11 +107,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       params: { action_id: "require_approval" },
     });
 
-    assert.deepEqual(tabOf(target), [
-      "moderation",
-      "watched-words",
-      "require-approval",
-    ]);
+    assert.deepEqual(tabOf(target), ["watched-words", "require-approval"]);
   });
 
   test("MCP server's lists open their own tabs", function (assert) {
@@ -123,7 +119,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     for (const [name, tab] of Object.entries(tabs)) {
       assert.strictEqual(
         open(this.owner, name),
-        `/admin/features/developers/mcp-server/${tab}`,
+        `/admin/features/mcp-server/${tab}`,
         name
       );
     }
@@ -134,7 +130,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       redirects: [
         {
           from: "/admin/config/login-and-authentication/oidc",
-          to: "/admin/features/login-and-authentication/single-sign-on/openid-connect",
+          to: "/admin/features/single-sign-on/openid-connect",
         },
       ],
     });
@@ -143,7 +139,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
 
     assert.strictEqual(
       open(this.owner, name, { params: { wildcard: "oidc" } }),
-      "/admin/features/login-and-authentication/single-sign-on/openid-connect"
+      "/admin/features/single-sign-on/openid-connect"
     );
     assert.strictEqual(
       open(this.owner, name, { params: { wildcard: "saml" } }),
@@ -159,7 +155,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       redirects: [
         {
           from: "/admin/plugins/automation/settings",
-          to: "/admin/features/community/automation/automations",
+          to: "/admin/features/automation/automations",
         },
       ],
     });
@@ -173,7 +169,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     route.beforeModel({ intent: { url: "/admin/plugins/chat/settings" } });
 
     assert.deepEqual(replaceWith.args, [
-      ["/admin/features/community/automation/automations"],
+      ["/admin/features/automation/automations"],
     ]);
     replaceWith.restore();
     PreloadStore.remove("adminFeatures");
@@ -185,11 +181,11 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
 
     assert.strictEqual(
       open(this.owner, name, { params: { category_type_id: "all" } }),
-      "/admin/features/spaces/discussion/categories"
+      "/admin/features/discussion/categories"
     );
     assert.strictEqual(
       open(this.owner, name, { params: { category_type_id: "support" } }),
-      "/admin/features/spaces/discussion/categories?type=support"
+      "/admin/features/discussion/categories?type=support"
     );
   });
 
@@ -197,33 +193,33 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     const links = {
       "adminConfig.upcomingChanges": [
         { changeNamesFilter: "new_nav" },
-        "/admin/features/site/updates/upcoming-changes?changeNamesFilter=new_nav",
+        "/admin/features/updates/upcoming-changes?changeNamesFilter=new_nav",
       ],
       "admin.whatsNew": [
         { scrollTo: "new_nav" },
-        "/admin/features/site/updates/what-s-new?scrollTo=new_nav",
+        "/admin/features/updates/what-s-new?scrollTo=new_nav",
       ],
       adminDashboard: [
         { range: "weekly" },
-        "/admin/features/analytics/dashboard/highlights?range=weekly",
+        "/admin/features/dashboard/highlights?range=weekly",
       ],
       "adminLogs.staffActionLogs": [
         { filters: { target_user: "bob" } },
-        `/admin/features/moderation/logs-and-screening/staff-actions?filters=${encodeURIComponent('{"target_user":"bob"}')}`,
+        `/admin/features/logs-and-screening/staff-actions?filters=${encodeURIComponent('{"target_user":"bob"}')}`,
       ],
       "adminUsersList.show": [
         { username: "bob" },
-        "/admin/features/members/users/all-users?list=new&username=bob",
+        "/admin/features/users/all-users?list=new&username=bob",
         { filter: "new" },
       ],
       "adminCustomizeEmailStyle.edit": [
         {},
-        "/admin/features/site/email-settings/appearance?field=css",
+        "/admin/features/email-settings/appearance?field=css",
         { field_name: "css" },
       ],
       "adminSearchLogs.index": [
         { period: "weekly" },
-        "/admin/features/moderation/logs-and-screening/search-logs?period=weekly",
+        "/admin/features/logs-and-screening/search-logs?period=weekly",
       ],
     };
     for (const [name, [queryParams, url, params = {}]] of Object.entries(

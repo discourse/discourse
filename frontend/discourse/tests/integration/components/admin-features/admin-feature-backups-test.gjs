@@ -36,7 +36,7 @@ module("Integration | Component | AdminFeatureBackups", function (hooks) {
 
     assert
       .dom(".backup-message a")
-      .hasAttribute("href", "/admin/features/advanced/backups/settings");
+      .hasAttribute("href", "/admin/features/backups/settings");
   });
 
   test("the logs tab can cancel a running operation", async function (assert) {

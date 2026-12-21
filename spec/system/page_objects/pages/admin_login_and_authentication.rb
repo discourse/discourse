@@ -3,7 +3,7 @@
 module PageObjects
   module Pages
     class AdminLoginAndAuthentication < PageObjects::Pages::Base
-      SECTION = "/admin/features/login-and-authentication"
+      FEATURES = "/admin/features"
 
       # Today's tab names → [feature, tab] in the admin navigation.
       TABS = {
@@ -14,13 +14,13 @@ module PageObjects
       }
 
       def visit(tab = nil)
-        page.visit(tab ? tab_path(tab) : "#{SECTION}/sign-up-and-login")
+        page.visit(tab ? tab_path(tab) : "#{FEATURES}/sign-up-and-login")
         self
       end
 
       def click_tab(tab)
         feature, tab_id = TABS.fetch(tab)
-        page.visit("#{SECTION}/#{feature}") if !page.current_path.include?("/#{feature}")
+        page.visit("#{FEATURES}/#{feature}") if !page.current_path.include?("/#{feature}")
         # A feature that is one page has no tabs: it opens on that page.
         find(".d-page-header")
         tab_link = ".admin-feature-item__tab[data-tab-id='#{tab_id}'] a"
@@ -45,7 +45,7 @@ module PageObjects
       private
 
       def tab_path(tab)
-        "#{SECTION}/#{TABS.fetch(tab).join("/")}"
+        "#{FEATURES}/#{TABS.fetch(tab).join("/")}"
       end
     end
   end

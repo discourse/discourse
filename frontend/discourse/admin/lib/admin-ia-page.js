@@ -87,17 +87,23 @@ export async function pageForRoute(routeInfo) {
     return { title: i18n(PAGES[routeInfo.name]), icon: "house" };
   }
 
-  const { section_id, item_id, tab_id } = params(routeInfo);
-  const section = adminIaSections().find((s) => s.id === section_id);
+  // A feature, or a section's page of cards.
+  const { item_id, tab_id } = params(routeInfo);
+  const sections = adminIaSections();
+  const feature = sections
+    .flatMap((s) => s.items)
+    .find((i) => i.id === item_id && !i.shortcut);
+  const section = !feature && sections.find((s) => s.id === item_id);
   if (section) {
-    const item = section.items.find((i) => i.id === item_id && !i.shortcut);
-    const tab = item?.tabs.find((t) => t.id === tab_id);
-    if (!item) {
-      return { title: section.name, icon: section.icon };
-    }
+    return { title: section.name, icon: section.icon };
+  }
+  if (feature) {
+    const tab = feature.tabs.find((t) => t.id === tab_id);
     const title =
-      tab && item.tabs.length > 1 ? `${item.name} › ${tab.name}` : item.name;
-    return { title, icon: item.icon };
+      tab && feature.tabs.length > 1
+        ? `${feature.name} › ${tab.name}`
+        : feature.name;
+    return { title, icon: feature.icon };
   }
 
   const found = featureTabForRoute(routeInfo);

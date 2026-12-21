@@ -27,8 +27,8 @@ features:
       - score_ranking_strategy
 redirects:
 - from: /admin/features/recognition/gamification
-  to: /admin/features/members/gamification
+  to: /admin/features/gamification
 - from: /admin/features/recognition/gamification/leaderboards
-  to: /admin/features/members/gamification/leaderboards
+  to: /admin/features/gamification/leaderboards
 - from: /admin/features/recognition/gamification/settings
-  to: /admin/features/members/gamification/settings
+  to: /admin/features/gamification/settings

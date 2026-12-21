@@ -19,14 +19,12 @@ RSpec.describe Admin::BadgesController do
       # parity: badges.access.admin
       it "opens the badges pages, redirecting the old index" do
         get "/admin/badges"
-        expect(response).to redirect_permanently_to("/admin/features/members/badges/badges")
+        expect(response).to redirect_permanently_to("/admin/features/badges/badges")
 
         get "/admin/badges/award/new"
-        expect(response).to redirect_permanently_to(
-          "/admin/features/members/badges/badges/new/award",
-        )
+        expect(response).to redirect_permanently_to("/admin/features/badges/badges/new/award")
 
-        get "/admin/features/members/badges/badges/new/award"
+        get "/admin/features/badges/badges/new/award"
         expect(response.status).to eq(200)
       end
     end

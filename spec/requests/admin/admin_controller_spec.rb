@@ -80,13 +80,13 @@ RSpec.describe Admin::AdminController do
     end
 
     it "doesn't serve the new pages to non-staff" do
-      %w[/admin/history /admin/features/members/users /admin/dashboard].each do |path|
+      %w[/admin/history /admin/features/users /admin/dashboard].each do |path|
         expect(status_for(Fabricate(:user), path)).to eq(404), path
       end
     end
 
     it "serves feature pages to all staff, leaving what moderators can use to the app" do
-      %w[/admin/features /admin/features/members/users].each do |path|
+      %w[/admin/features /admin/features/users].each do |path|
         expect(status_for(admin, path)).to eq(200), path
         expect(status_for(moderator, path)).to eq(200), path
       end
@@ -96,7 +96,7 @@ RSpec.describe Admin::AdminController do
       sign_in(admin)
 
       get "/admin/dashboard"
-      expect(response).to redirect_permanently_to("/admin/features/analytics/dashboard/highlights")
+      expect(response).to redirect_permanently_to("/admin/features/dashboard/highlights")
 
       get "/admin/dashboard.json"
       expect(response.parsed_body).to be_a(Hash)

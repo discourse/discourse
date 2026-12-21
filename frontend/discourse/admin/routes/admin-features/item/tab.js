@@ -1,11 +1,15 @@
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
-import { tabSettings } from "discourse/admin/lib/admin-ia-registry";
+import {
+  findAdminIaFeature,
+  tabSettings,
+} from "discourse/admin/lib/admin-ia-registry";
 import { adminRedirectTarget } from "discourse/admin/lib/admin-redirects";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
+  @service currentUser;
   @service router;
   @service siteSettingChangeTracker;
 
@@ -118,7 +122,10 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
   // A tab whose page is elsewhere (a link to its URL, a favorite) opens it.
   // A tab that's gone follows the redirect map, or opens the feature.
   afterModel(model, transition) {
-    if (!model) {
+    const { page } = this.modelFor("adminFeatures.item") ?? {};
+    if (!model && page) {
+      this.#openMovedFeature(page, transition);
+    } else if (!model) {
       const target = adminRedirectTarget(transition.intent?.url ?? "");
       target
         ? this.router.replaceWith(target)
@@ -129,5 +136,19 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
         ...(model.tab.routeModels ?? [])
       );
     }
+  }
+
+  // /admin/features/:section/:item, from before features dropped their
+  // section segment, opens the feature.
+  #openMovedFeature(page, transition) {
+    const itemId = transition.to.params.tab_id;
+    const url =
+      transition.intent?.url ?? `/admin/features/${page.id}/${itemId}`;
+    const target = findAdminIaFeature(itemId, this.currentUser)
+      ? url.replace(`/admin/features/${page.id}/`, "/admin/features/")
+      : adminRedirectTarget(url);
+    target
+      ? this.router.replaceWith(target)
+      : this.router.replaceWith("adminFeatures.item.index");
   }
 }

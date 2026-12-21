@@ -5,7 +5,7 @@ module DiscourseAi
     # AI › LLMs & usage: whether AI can run (AI on, an LLM to run it) and how
     # much it ran in the last 30 days.
     class LlmsAndUsage < ::AdminFeatureSummaries::Base
-      TAB_URL = "/admin/features/ai/llms-and-usage"
+      TAB_URL = "/admin/features/llms-and-usage"
 
       def as_json(*)
         llms = LlmModel.count

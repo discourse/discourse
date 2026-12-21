@@ -1,7 +1,6 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
-import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { adminIaCoreSections } from "discourse/lib/admin-ia-sections";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import {
@@ -25,11 +24,6 @@ const asModerator = (owner) =>
   owner
     .lookup("service:current-user")
     .setProperties({ admin: false, moderator: true, staff: true });
-
-const sectionOf = (itemId) =>
-  adminIaSections().find((s) =>
-    s.items.some((i) => i.id === itemId && !i.shortcut)
-  ).id;
 
 module("Integration | Component | AdminHome", function (hooks) {
   setupRenderingTest(hooks);
@@ -143,7 +137,7 @@ module("Integration | Component | AdminHome", function (hooks) {
 
     assert
       .dom(".admin-home__updates .admin-home__view-all")
-      .hasAttribute("href", `/admin/features/${sectionOf("updates")}/updates`);
+      .hasAttribute("href", "/admin/features/updates");
   });
 
   test("Explore shows the server's suggestions first", async function (assert) {
@@ -241,7 +235,7 @@ module("Integration | Component | AdminHome", function (hooks) {
       .hasText("Newer");
     assert
       .dom(".admin-home__updates .admin-home__view-all")
-      .hasAttribute("href", `/admin/features/${sectionOf("updates")}/updates`);
+      .hasAttribute("href", "/admin/features/updates");
   });
 
   test("Updates is empty when What's new can't load", async function (assert) {
@@ -308,6 +302,6 @@ module("Integration | Component | AdminHome", function (hooks) {
 
     assert
       .dom(".admin-home__support-link")
-      .hasAttribute("href", `/admin/features/${sectionOf("support")}/support`);
+      .hasAttribute("href", "/admin/features/support");
   });
 });

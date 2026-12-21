@@ -31,8 +31,8 @@ features:
     plugin: chat
 redirects:
 - from: /admin/features/talk-together/chat
-  to: /admin/features/spaces/chat
+  to: /admin/features/chat
 - from: /admin/features/talk-together/chat/settings
-  to: /admin/features/spaces/chat/settings
+  to: /admin/features/chat/settings
 - from: /admin/features/talk-together/chat/incoming-webhooks
-  to: /admin/features/spaces/chat/incoming-webhooks
+  to: /admin/features/chat/incoming-webhooks

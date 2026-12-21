@@ -12,10 +12,7 @@ const route = (name, params = {}, parent = null, attributes) => ({
   parent,
   attributes,
 });
-const item = route("adminFeatures.item", {
-  section_id: "appearance",
-  item_id: "branding",
-});
+const item = route("adminFeatures.item", { item_id: "branding" });
 
 module("Unit | Lib | admin IA page", function (hooks) {
   setupTest(hooks);
@@ -30,7 +27,7 @@ module("Unit | Lib | admin IA page", function (hooks) {
     );
     assert.deepEqual(
       await pageForRoute(
-        route("adminFeatures.section", { section_id: "appearance" })
+        route("adminFeatures.item", { item_id: "appearance" })
       ),
       { title: "Appearance", icon: "paintbrush" }
     );

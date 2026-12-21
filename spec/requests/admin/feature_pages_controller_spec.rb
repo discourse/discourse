@@ -164,11 +164,7 @@ RSpec.describe Admin::FeaturePagesController do
     end
 
     it "starts admins with Review, Users and Groups, once" do
-      seeds = %w[
-        /admin/features/moderation/review
-        /admin/features/members/users
-        /admin/features/members/groups
-      ]
+      seeds = %w[/admin/features/review /admin/features/users /admin/features/groups]
       get "/admin/features/favorites.json"
       expect(urls).to eq(seeds)
       expect(response.parsed_body["pages"].first["title"]).to eq("Review")

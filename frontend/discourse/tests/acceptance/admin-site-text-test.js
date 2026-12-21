@@ -18,7 +18,7 @@ acceptance("Admin - Site Texts", function (needs) {
     assert.dom(".d-breadcrumbs__item").exists({ count: 3 });
     assert
       .dom(".d-breadcrumbs__item:last-child a")
-      .hasAttribute("href", "/admin/features/site/localization");
+      .hasAttribute("href", "/admin/features/localization");
   });
 
   test("search for a key", async function (assert) {
@@ -28,7 +28,7 @@ acceptance("Admin - Site Texts", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/features/site/localization/site-texts?q=Test"
+      "/admin/features/localization/site-texts?q=Test"
     );
     assert.dom(".site-text").exists();
     assert.dom(".site-text:not(.overridden)").exists();
@@ -40,7 +40,7 @@ acceptance("Admin - Site Texts", function (needs) {
     await click(".search-area .filter-options #toggle-overridden");
     assert.strictEqual(
       currentURL(),
-      "/admin/features/site/localization/site-texts?overridden=true&q=Test"
+      "/admin/features/localization/site-texts?overridden=true&q=Test"
     );
 
     assert.dom(".site-text:not(.overridden)").doesNotExist();
@@ -51,7 +51,7 @@ acceptance("Admin - Site Texts", function (needs) {
     await click(".search-area .filter-options #toggle-outdated");
     assert.strictEqual(
       currentURL(),
-      "/admin/features/site/localization/site-texts?outdated=true&q=Test"
+      "/admin/features/localization/site-texts?outdated=true&q=Test"
     );
   });
 
@@ -136,7 +136,7 @@ acceptance("Admin - Site Texts", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/features/site/localization/site-texts/sample.customized?locale=en",
+      "/admin/features/localization/site-texts/sample.customized?locale=en",
       "Edit opens the same string"
     );
   });

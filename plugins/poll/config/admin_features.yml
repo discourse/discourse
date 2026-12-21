@@ -23,5 +23,5 @@ tabs:
       - poll_export_ranked_choice_data_explorer_query_id
 redirects:
 - from: /admin/features/writing/composer/polls
-  to: /admin/features/community/composer/polls
+  to: /admin/features/composer/polls
 settings_tab: composer/polls

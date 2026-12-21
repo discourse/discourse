@@ -13,6 +13,6 @@ features:
   - id: settings
 redirects:
 - from: /admin/features/organize-and-publish/documentation
-  to: /admin/features/spaces/documentation
+  to: /admin/features/documentation
 - from: /admin/features/organize-and-publish/documentation/settings
-  to: /admin/features/spaces/documentation/settings
+  to: /admin/features/documentation/settings

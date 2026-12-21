@@ -80,7 +80,7 @@ describe "Admin Color Palettes Config Area Page" do
     create_color_palette_modal.base_dropdown.select_row_by_name("Grey Amber")
     create_color_palette_modal.create_button.click
 
-    expect(page).to have_current_path(%r{/admin/features/appearance/branding/color-palettes/\d+})
+    expect(page).to have_current_path(%r{/admin/features/branding/color-palettes/\d+})
   end
 
   it "can create new color palette from custom palette" do
@@ -93,7 +93,7 @@ describe "Admin Color Palettes Config Area Page" do
 
     create_color_palette_modal.create_button.click
 
-    expect(page).to have_current_path(%r{/admin/features/appearance/branding/color-palettes/\d+})
+    expect(page).to have_current_path(%r{/admin/features/branding/color-palettes/\d+})
     expect(page).to have_no_css(".revert")
   end
 

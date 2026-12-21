@@ -133,6 +133,6 @@ describe "Admin Site Setting Bulk Action" do
     settings_page.find(".admin-sidebar-nav-link", text: "Dashboard").click
     dialog.click_no
 
-    expect(settings_page).to have_current_path("/admin/features/analytics/dashboard/highlights")
+    expect(settings_page).to have_current_path("/admin/features/dashboard/highlights")
   end
 end

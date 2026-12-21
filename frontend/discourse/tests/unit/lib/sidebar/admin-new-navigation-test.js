@@ -15,10 +15,7 @@ const route = (name, params = {}, parent = null) => ({ name, params, parent });
 
 module("Unit | Lib | Sidebar | admin new navigation", function () {
   test("activeSectionId", function (assert) {
-    const item = route("adminFeatures.item", {
-      section_id: "appearance",
-      item_id: "branding",
-    });
+    const item = route("adminFeatures.item", { item_id: "branding" });
 
     assert.strictEqual(
       activeSectionId(
@@ -173,12 +170,12 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.deepEqual(
       features.links.map((l) => l.routeModels),
       [
-        ["moderation", "logs-and-screening"],
-        ["moderation", "watched-words"],
-        ["members", "groups"],
-        ["analytics", "reports"],
-        ["analytics", "insights"],
-        ["advanced", "problem-checks"],
+        ["logs-and-screening"],
+        ["watched-words"],
+        ["groups"],
+        ["reports"],
+        ["insights"],
+        ["problem-checks"],
       ],
       "shortcuts open the feature's home; pinned ones aren't repeated"
     );
@@ -202,7 +199,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     };
     const link = (item) =>
       newNavigationSections({ router, moderator: true })[1].links.find(
-        (l) => l.routeModels[1] === item
+        (l) => l.routeModels[0] === item
       );
 
     assert.true(link("sentiment").currentWhen(), "its tab's report");
@@ -224,7 +221,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       item: "manage-account",
       tab: { id: "billing", href: "/admin/billing" },
     });
-    assert.deepEqual(account().routeModels, ["site", "manage-account"]);
+    assert.deepEqual(account().routeModels, ["manage-account"]);
   });
 
   test("admins get Home and Dashboard pinned, then Features", function (assert) {
@@ -259,14 +256,13 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       newNavigationSections({ router })[1].links.find(
         (l) => l.name === `admin_ia_section_${id}`
       );
-    const feature = (section_id, item_id) =>
-      route("adminFeatures.item", { section_id, item_id });
+    const feature = (item_id) => route("adminFeatures.item", { item_id });
 
     assert.true(link("community").currentWhen(), "a page a feature covers");
-    router.currentRoute = feature("moderation", "review");
+    router.currentRoute = feature("review");
     assert.true(link("community").currentWhen(), "a card's feature");
     assert.false(link("members").currentWhen());
-    router.currentRoute = feature("analytics", "dashboard");
+    router.currentRoute = feature("dashboard");
     assert.false(link("analytics").currentWhen(), "Dashboard is pinned");
   });
 

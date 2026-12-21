@@ -31,7 +31,7 @@ RSpec.describe "Admin advanced settings pages" do
   it "redirects staff from the developer settings page but lists its settings to admins only" do
     expect_admin_settings_page(
       "/admin/config/developer",
-      "/admin/features/developers/debug",
+      "/admin/features/debug",
       categories: "developer",
     )
   end
@@ -40,7 +40,7 @@ RSpec.describe "Admin advanced settings pages" do
   it "redirects staff from the rate limit settings page but lists its settings to admins only" do
     expect_admin_settings_page(
       "/admin/config/rate-limits",
-      "/admin/features/developers/rate-limits/settings",
+      "/admin/features/rate-limits/settings",
       categories: "rate_limits",
     )
   end
@@ -49,7 +49,7 @@ RSpec.describe "Admin advanced settings pages" do
   it "redirects staff from the onebox settings page but lists its settings to admins only" do
     expect_admin_settings_page(
       "/admin/config/onebox",
-      "/admin/features/community/uploads-and-previews/onebox",
+      "/admin/features/uploads-and-previews/onebox",
       categories: "onebox",
     )
   end
@@ -58,7 +58,7 @@ RSpec.describe "Admin advanced settings pages" do
   it "redirects staff from the files settings page but lists its settings to admins only" do
     expect_admin_settings_page(
       "/admin/config/files",
-      "/admin/features/community/uploads-and-previews/files",
+      "/admin/features/uploads-and-previews/files",
       categories: "files",
     )
   end
@@ -67,7 +67,7 @@ RSpec.describe "Admin advanced settings pages" do
   it "redirects staff from the search settings page but lists its settings to admins only" do
     expect_admin_settings_page(
       "/admin/config/search",
-      "/admin/features/site/search/settings",
+      "/admin/features/search/settings",
       categories: "search",
     )
   end
@@ -76,7 +76,7 @@ RSpec.describe "Admin advanced settings pages" do
   it "redirects staff from the experimental settings page but lists its settings to admins only" do
     expect_admin_settings_page(
       "/admin/config/experimental",
-      "/admin/features/site/updates/experimental",
+      "/admin/features/updates/experimental",
       filter_area: "experimental",
     )
   end

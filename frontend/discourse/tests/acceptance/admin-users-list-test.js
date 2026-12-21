@@ -141,7 +141,7 @@ acceptance("Admin - Users List", function (needs) {
   });
 
   test("shows Bots without Groups in the users lists", async function (assert) {
-    await visit("/admin/features/members/users/all-users");
+    await visit("/admin/features/users/all-users");
 
     assert
       .dom(".admin-feature-users__lists input[value='groups']")
@@ -154,7 +154,7 @@ acceptance("Admin - Users List", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/features/members/users/all-users?list=bots",
+      "/admin/features/users/all-users?list=bots",
       "opens the bots list"
     );
     assert
@@ -419,7 +419,7 @@ acceptance("Admin - Users List", function (needs) {
   test("hides human activity columns on Bots and keeps the grid aligned", async function (assert) {
     this.siteSettings.must_approve_users = false;
 
-    await visit("/admin/features/members/users/all-users");
+    await visit("/admin/features/users/all-users");
     await click(".admin-users__subheader-show-emails");
     await click(".admin-feature-users__lists input[value='bots']");
 
@@ -563,7 +563,7 @@ acceptance("Admin - Users List", function (needs) {
     const suspectUser = "sam";
     const list = (name) => `.admin-feature-users__lists input[value='${name}']`;
 
-    await visit("/admin/features/members/users/all-users");
+    await visit("/admin/features/users/all-users");
 
     assert
       .dom(".users-list .user:nth-child(1) .username")
@@ -641,7 +641,7 @@ acceptance("Admin - Users List", function (needs) {
     assert.dom(".users-list .user").exists({ count: 2 }, "reloads all users");
     assert.strictEqual(
       currentURL(),
-      "/admin/features/members/users/all-users?list=new&order=username",
+      "/admin/features/users/all-users?list=new&order=username",
       "clears both legacy search and activation while preserving sorting"
     );
   });
@@ -695,7 +695,7 @@ acceptance("Admin - Users List - pagination", function (needs) {
         .trigger();
 
     try {
-      await visit("/admin/features/members/users/all-users");
+      await visit("/admin/features/users/all-users");
       await scrollToBottom();
 
       assert.strictEqual(requestCount, 1, "fetches the complete list once");
@@ -846,7 +846,7 @@ acceptance("Admin - Users List - staff account types", function (needs) {
     );
     assert.strictEqual(
       currentURL(),
-      "/admin/features/members/users/all-users?list=staff&order=username",
+      "/admin/features/users/all-users?list=staff&order=username",
       "clears all filter parameters while preserving sorting"
     );
 
@@ -1022,7 +1022,7 @@ acceptance("Admin - Users List - bulk search", function (needs) {
   });
 
   test("clears the search when switching lists", async function (assert) {
-    await visit("/admin/features/members/users/all-users");
+    await visit("/admin/features/users/all-users");
 
     await fillIn(".d-filter-controls__input", "sam");
     assert.dom(".users-list .user").exists({ count: 1 });

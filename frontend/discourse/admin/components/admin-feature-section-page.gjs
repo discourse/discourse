@@ -5,15 +5,16 @@ import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DPageHeader from "discourse/ui-kit/d-page-header";
 import { i18n } from "discourse-i18n";
 
-export default <template>
+// A section's or group's page: its features as cards.
+const AdminFeatureSectionPage = <template>
   <DPageHeader
-    @descriptionLabel={{@model.description}}
+    @descriptionLabel={{@page.description}}
     @hideTabs={{true}}
-    @titleLabel={{@model.name}}
+    @titleLabel={{@page.name}}
   >
     <:breadcrumbs>
       <DBreadcrumbsItem @label={{i18n "admin_title"}} @path="/admin" />
-      {{#each @model.breadcrumbs as |crumb|}}
+      {{#each @page.breadcrumbs as |crumb|}}
         <DBreadcrumbsItem @label={{crumb.label}} @path={{crumb.path}} />
       {{/each}}
     </:breadcrumbs>
@@ -23,18 +24,17 @@ export default <template>
   </DPageHeader>
 
   <div class="admin-feature-list --section">
-    {{#if @model.items.length}}
-      <AdminFeatureSectionGrid
-        @items={{@model.items}}
-        @sectionId={{@model.id}}
-      />
+    {{#if @page.items.length}}
+      <AdminFeatureSectionGrid @items={{@page.items}} @sectionId={{@page.id}} />
     {{else}}
       <DEmptyState
         @body={{i18n "admin.new_navigation.features.empty_section_body"}}
-        @icon={{@model.icon}}
+        @icon={{@page.icon}}
         @identifier="admin-feature-section-empty"
         @title={{i18n "admin.new_navigation.features.empty_section"}}
       />
     {{/if}}
   </div>
-</template>
+</template>;
+
+export default AdminFeatureSectionPage;

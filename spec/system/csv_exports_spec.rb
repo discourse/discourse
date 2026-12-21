@@ -178,7 +178,7 @@ RSpec.describe "CSV Exports" do
     end
 
     it "exports the Bookmarks report" do
-      visit "/admin/features/analytics/reports/reports/bookmarks"
+      visit "/admin/features/reports/reports/bookmarks"
       click_button "Export"
 
       visit "/u/#{admin.username}/messages"

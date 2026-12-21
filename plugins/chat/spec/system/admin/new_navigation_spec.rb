@@ -9,7 +9,7 @@ describe "Chat in the new admin navigation" do
   end
 
   it "shows the settings chat places with admin_tab in its settings.yml" do
-    visit "/admin/features/spaces/chat/settings"
+    visit "/admin/features/chat/settings"
 
     expect(page).to have_css("[data-setting='chat_enabled']")
     expect(page).to have_no_css("[data-setting='chat_preferred_index']")

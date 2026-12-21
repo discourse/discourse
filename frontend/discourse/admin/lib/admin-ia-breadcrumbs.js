@@ -31,7 +31,7 @@ export function featureBreadcrumbs(section, item, user) {
   if (item) {
     crumbs.push({
       label: item.name,
-      path: `/admin/features/${section.id}/${item.id}`,
+      path: `/admin/features/${item.id}`,
     });
   }
   return crumbs;

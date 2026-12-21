@@ -5,7 +5,7 @@ module DiscourseWorkflows
   # are, and the last 7 days of executions (the same numbers as each
   # workflow's stats).
   class AdminSummary < ::AdminFeatureSummaries::Base
-    TAB_URL = "/admin/features/community/workflows"
+    TAB_URL = "/admin/features/workflows"
 
     def as_json(*)
       stats = Stats::Summary.call(guardian:, params: {})[:stats] || {}

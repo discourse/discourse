@@ -16,5 +16,5 @@ tabs:
       - apple_pem
 redirects:
 - from: /admin/features/login-and-security/login-providers/apple
-  to: /admin/features/login-and-authentication/social-login/apple
+  to: /admin/features/social-login/apple
 settings_tab: social-login/apple

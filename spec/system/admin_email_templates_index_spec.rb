@@ -13,7 +13,7 @@ describe "Admin Email Templates Page" do
     email_templates_page.template("user_notifications.account_exists").edit_button.click
 
     expect(page).to have_current_path(
-      "/admin/features/site/email-settings/templates/user_notifications.account_exists",
+      "/admin/features/email-settings/templates/user_notifications.account_exists",
     )
   end
 
@@ -23,7 +23,7 @@ describe "Admin Email Templates Page" do
     email_templates_page.template("user_notifications.account_exists").name_cell.click
 
     expect(page).to have_current_path(
-      "/admin/features/site/email-settings/templates/user_notifications.account_exists",
+      "/admin/features/email-settings/templates/user_notifications.account_exists",
     )
   end
 

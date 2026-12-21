@@ -10,9 +10,9 @@ class AdminFavoritePage < ActiveRecord::Base
   # them; once seeded, removed ones don't come back.
   SEEDED_CUSTOM_FIELD = "admin_favorites_seeded"
   SEEDS = [
-    { url: "/admin/features/moderation/review", item: "review", icon: "flag" },
-    { url: "/admin/features/members/users", item: "users", icon: "users" },
-    { url: "/admin/features/members/groups", item: "groups", icon: "user-group" },
+    { url: "/admin/features/review", item: "review", icon: "flag" },
+    { url: "/admin/features/users", item: "users", icon: "users" },
+    { url: "/admin/features/groups", item: "groups", icon: "user-group" },
   ]
 
   belongs_to :user

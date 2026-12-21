@@ -161,9 +161,7 @@ describe "Admin Dashboard Redesign | Search section" do
     )
 
     page.go_back
-    expect(page).to have_current_path(
-      "/admin/features/analytics/dashboard/highlights?range=last_7_days",
-    )
+    expect(page).to have_current_path("/admin/features/dashboard/highlights?range=last_7_days")
     expect(dashboard).to have_active_period("last_7_days")
 
     dashboard.select_preset("last_3_months")

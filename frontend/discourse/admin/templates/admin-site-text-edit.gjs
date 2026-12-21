@@ -31,7 +31,7 @@ export default <template>
         <BackButton
           class="go-back"
           @label="admin.site_text.go_back"
-          @models={{array "site" "localization" "site-texts"}}
+          @models={{array "localization" "site-texts"}}
           @query={{hash locale=@controller.locale theme_id=@controller.themeId}}
           @route="adminFeatures.item.tab"
         />

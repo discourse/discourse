@@ -205,21 +205,24 @@ const DETAIL_PAGES = {
 // (some features only show where they're available, e.g. Manage account);
 // a `:name` tab is filled from the old URL. Any other URL is a route the app
 // has.
+// A section's page, a feature or one of its tabs, or another route.
 function isPage(router, path) {
-  const [, sectionId, itemId, tabId] =
-    path.match(/^\/admin\/features\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/) ??
-    [];
-  if (!sectionId) {
+  const [, id, tabId] =
+    path.match(/^\/admin\/features\/([^/]+)(?:\/([^/]+))?$/) ?? [];
+  if (!id) {
     const name = router.recognize(path)?.name;
     return Boolean(name) && name !== "unknown";
   }
-  const section = adminIaCoreSections().find((s) => s.id === sectionId);
-  const item = itemId ? section?.items.find((i) => i.id === itemId) : section;
-  const tab =
-    tabId && !tabId.startsWith(":")
-      ? item?.tabs?.find((t) => t.id === tabId)
-      : item;
-  return Boolean(tab);
+  const sections = adminIaCoreSections();
+  const item = sections
+    .flatMap((section) => section.items)
+    .find((i) => i.id === id && !i.shortcut);
+  if (!item) {
+    return !tabId && sections.some((section) => section.id === id);
+  }
+  return (
+    !tabId || tabId.startsWith(":") || item.tabs.some((t) => t.id === tabId)
+  );
 }
 
 module("Unit | Lib | admin-redirects", function (hooks) {
@@ -233,7 +236,7 @@ module("Unit | Lib | admin-redirects", function (hooks) {
   test("an old path opens its new page with the visited query string", function (assert) {
     assert.strictEqual(
       adminRedirectTarget("/admin/api/keys/?username=sam"),
-      "/admin/features/developers/api-keys/api-keys?username=sam"
+      "/admin/features/api-keys/api-keys?username=sam"
     );
     assert.strictEqual(adminRedirectTarget("/admin/api/keys/12/x"), null);
   });
@@ -311,7 +314,7 @@ module("Unit | Lib | admin-redirects", function (hooks) {
         (item.tabs ?? []).flatMap((tab) =>
           (tab.details ?? []).map((route) => ({
             route,
-            url: `/admin/features/${section.id}/${item.id}/${tab.id}/`,
+            url: `/admin/features/${item.id}/${tab.id}/`,
           }))
         )
       )

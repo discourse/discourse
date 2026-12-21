@@ -23,7 +23,7 @@ describe "Admin Color Palette Config Area Page" do
     config_area.visit(color_scheme.id)
     expect(page).to have_link(
       I18n.t("admin_js.admin.customize.colors.back_to_colors"),
-      href: "/admin/features/appearance/branding/color-palettes",
+      href: "/admin/features/branding/color-palettes",
     )
 
     config_area.edit_name_button.click
@@ -141,9 +141,7 @@ describe "Admin Color Palette Config Area Page" do
 
     config_area.duplicate_button.click
 
-    expect(page).to have_current_path(
-      "/admin/features/appearance/branding/color-palettes/#{max_id + 1}",
-    )
+    expect(page).to have_current_path("/admin/features/branding/color-palettes/#{max_id + 1}")
     expect(config_area).to have_no_unsaved_changes_indicator
     expect(config_area.name_heading.text).to eq(
       I18n.t("admin_js.admin.config_areas.color_palettes.copy_of", name: color_scheme.name),
@@ -161,7 +159,7 @@ describe "Admin Color Palette Config Area Page" do
 
     dialog.click_danger
 
-    expect(page).to have_current_path("/admin/features/appearance/branding/color-palettes")
+    expect(page).to have_current_path("/admin/features/branding/color-palettes")
 
     expect(ColorScheme.exists?(color_scheme.id)).to eq(false)
   end
@@ -253,7 +251,7 @@ describe "Admin Color Palette Config Area Page" do
     config_area.visit(owned.id)
 
     expect(page).to have_css(
-      ".admin-config-color-palettes__theme-owner a[href='/admin/features/appearance/themes-and-components/themes/#{theme.id}']",
+      ".admin-config-color-palettes__theme-owner a[href='/admin/features/themes-and-components/themes/#{theme.id}']",
       text: "Palette Owner",
     )
   end

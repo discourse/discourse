@@ -19,13 +19,13 @@ features:
     plugin: automation
 redirects:
 - from: /admin/features/collaborate/automation
-  to: /admin/features/community/automation
+  to: /admin/features/automation
 - from: /admin/features/collaborate/automation/automations
-  to: /admin/features/community/automation/automations
+  to: /admin/features/automation/automations
 - from: /admin/features/collaborate/automation/settings
-  to: /admin/features/community/automation/automations
-- from: /admin/features/community/automation/settings
-  to: /admin/features/community/automation/automations
+  to: /admin/features/automation/automations
+- from: /admin/features/automation/settings
+  to: /admin/features/automation/automations
 - from: /admin/plugins/automation/settings
-  to: /admin/features/community/automation/automations
+  to: /admin/features/automation/automations
   note: Automation has no settings besides its switch, which its header shows.

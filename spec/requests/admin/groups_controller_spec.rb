@@ -12,10 +12,10 @@ RSpec.describe Admin::GroupsController do
       sign_in(admin)
 
       get "/admin/groups"
-      expect(response).to redirect_permanently_to("/admin/features/members/groups/all-groups")
+      expect(response).to redirect_permanently_to("/admin/features/groups/all-groups")
 
       get "/admin/groups/settings"
-      expect(response).to redirect_permanently_to("/admin/features/members/groups/settings")
+      expect(response).to redirect_permanently_to("/admin/features/groups/settings")
     end
 
     # parity: groups.access.moderator
@@ -23,7 +23,7 @@ RSpec.describe Admin::GroupsController do
       sign_in(moderator)
 
       get "/admin/groups"
-      expect(response).to redirect_permanently_to("/admin/features/members/groups/all-groups")
+      expect(response).to redirect_permanently_to("/admin/features/groups/all-groups")
 
       get "/admin/config/site_settings.json", params: { categories: "groups" }
       expect(response.status).to eq(403)

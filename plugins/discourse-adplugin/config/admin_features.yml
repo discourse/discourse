@@ -236,7 +236,7 @@ features:
       - carbonads_topic_list_top_enabled
       - carbonads_above_post_stream_enabled
 redirects:
-- from: /admin/features/monetization/ads/ad-slots
-  to: /admin/features/monetization/ads/general
-- from: /admin/features/monetization/ads/dfp-gam-categories
-  to: /admin/features/monetization/ads/dfp-gam
+- from: /admin/features/ads/ad-slots
+  to: /admin/features/ads/general
+- from: /admin/features/ads/dfp-gam-categories
+  to: /admin/features/ads/dfp-gam

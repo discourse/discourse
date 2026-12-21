@@ -41,7 +41,7 @@ module("Integration | Component | Dashboard | System", function (hooks) {
       .dom(".db-system__block.--storage .db-system__link")
       .hasAttribute(
         "href",
-        "/admin/features/advanced/backups",
+        "/admin/features/backups",
         "Backups' Overview has the details"
       );
   });
@@ -55,7 +55,7 @@ module("Integration | Component | Dashboard | System", function (hooks) {
     assert.dom(".db-system__value").doesNotExist();
     assert
       .dom(".db-system__block.--version .db-system__link")
-      .hasAttribute("href", "/admin/features/site/updates")
+      .hasAttribute("href", "/admin/features/updates")
       .hasText(i18n("admin.dashboard.sections.system.version_in_updates"));
   });
 });

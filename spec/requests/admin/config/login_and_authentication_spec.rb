@@ -7,12 +7,10 @@ RSpec.describe "Admin login and authentication pages" do
 
   let(:targets) do
     {
-      "/admin/config/login-and-authentication" =>
-        "/admin/features/login-and-authentication/sign-up-and-login/settings",
-      "/admin/config/login-and-authentication/authenticators" =>
-        "/admin/features/login-and-authentication/social-login",
+      "/admin/config/login-and-authentication" => "/admin/features/sign-up-and-login/settings",
+      "/admin/config/login-and-authentication/authenticators" => "/admin/features/social-login",
       "/admin/config/login-and-authentication/discourseconnect" =>
-        "/admin/features/login-and-authentication/single-sign-on/discourseconnect",
+        "/admin/features/single-sign-on/discourseconnect",
     }
   end
 

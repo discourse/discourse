@@ -24,6 +24,6 @@ features:
       - flag_posts_voting_comments_allowed_groups
 redirects:
 - from: /admin/features/organize-and-publish/post-voting
-  to: /admin/features/spaces/post-voting
+  to: /admin/features/post-voting
 - from: /admin/features/organize-and-publish/post-voting/settings
-  to: /admin/features/spaces/post-voting/settings
+  to: /admin/features/post-voting/settings

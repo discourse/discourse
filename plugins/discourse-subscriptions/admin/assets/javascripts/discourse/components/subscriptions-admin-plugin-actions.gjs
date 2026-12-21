@@ -68,7 +68,6 @@ export default class SubscriptionsAdminPluginActions extends Component {
   showSettings() {
     this.router.transitionTo(
       "adminFeatures.item.tab",
-      "monetization",
       "subscriptions",
       "settings"
     );

@@ -32,7 +32,7 @@ export function settingHomes() {
               key,
               level,
               label,
-              url: `/admin/features/${section.id}/${key}`,
+              url: `/admin/features/${key}`,
               section: section.name,
               order: homes.size,
               feature: item.id,
@@ -63,7 +63,7 @@ export function tabFilter(key) {
       const names = new Set(
         item.tabs.flatMap((t) => Object.values(tabSettings(item, t)).flat())
       );
-      const url = `/admin/features/${section.id}/${item.id}`;
+      const url = `/admin/features/${item.id}`;
       // "Back" returns to the feature's first tab.
       const tab = item.tabs[0];
       return { name, names, section, item, tab, url };
@@ -72,7 +72,7 @@ export function tabFilter(key) {
     if (tab) {
       const name = [section.name, item.name, tab.name].join(" › ");
       const names = new Set(Object.values(tabSettings(item, tab)).flat());
-      const url = `/admin/features/${section.id}/${item.id}/${tab.id}`;
+      const url = `/admin/features/${item.id}/${tab.id}`;
       return { name, names, section, item, tab, url };
     }
   }

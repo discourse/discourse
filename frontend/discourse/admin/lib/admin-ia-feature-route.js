@@ -56,8 +56,8 @@ function isDetail(tab, route) {
   return !!tab.details?.includes(route.name);
 }
 
-export function featureTabUrl({ section, item, tab }) {
-  return `/admin/features/${section.id}/${item.id}/${tab.id}`;
+export function featureTabUrl({ item, tab }) {
+  return `/admin/features/${item.id}/${tab.id}`;
 }
 
 // A plugin's own settings page (/admin/plugins/<id>/settings) no tab opens

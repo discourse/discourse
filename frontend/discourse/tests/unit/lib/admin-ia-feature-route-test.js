@@ -61,7 +61,7 @@ module("Unit | Lib | admin IA feature route", function () {
     }
     assert.strictEqual(
       embeddedTabUrl(route("adminApiKeys.index")),
-      "/admin/features/developers/api-keys/api-keys"
+      "/admin/features/api-keys/api-keys"
     );
   });
 
@@ -71,11 +71,11 @@ module("Unit | Lib | admin IA feature route", function () {
 
     assert.strictEqual(
       edit("html"),
-      "/admin/features/site/email-settings/appearance"
+      "/admin/features/email-settings/appearance"
     );
     assert.strictEqual(
       edit("css"),
-      "/admin/features/site/email-settings/appearance?field=css"
+      "/admin/features/email-settings/appearance?field=css"
     );
   });
 
@@ -93,7 +93,7 @@ module("Unit | Lib | admin IA feature route", function () {
     assert.strictEqual(embeddedTabUrl(route("adminBadge")), undefined);
     assert.strictEqual(
       embeddedTabUrl(route("adminApiKeys.index", {}, null, { order: null })),
-      "/admin/features/developers/api-keys/api-keys",
+      "/admin/features/api-keys/api-keys",
       "unset query params don't count"
     );
   });

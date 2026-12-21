@@ -18,5 +18,5 @@ tabs:
       - microsoft_auth_email_verified
 redirects:
 - from: /admin/features/login-and-security/login-providers/microsoft
-  to: /admin/features/login-and-authentication/social-login/microsoft
+  to: /admin/features/social-login/microsoft
 settings_tab: social-login/microsoft

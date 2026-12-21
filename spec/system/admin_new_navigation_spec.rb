@@ -18,13 +18,13 @@ describe "Admin new navigation" do
     find(".d-floating-control-bar .btn-primary").click
 
     expect(page).to have_no_css(".d-floating-control-bar")
-    expect(page).to have_current_path("/admin/features/site/about-your-site/legal")
+    expect(page).to have_current_path("/admin/features/about-your-site/legal")
     expect(page).to have_css("#{section_link("site")}.active")
     expect(SiteSetting.tos_url).to eq("https://example.com/tos")
   end
 
   it "saves About your site › Organization from the changes banner" do
-    visit "/admin/features/site/about-your-site/organization"
+    visit "/admin/features/about-your-site/organization"
     find(".admin-settings-form input[name='community_owner']").fill_in(with: "ACME staff")
     find(".d-floating-control-bar .btn-primary").click
 
@@ -33,8 +33,8 @@ describe "Admin new navigation" do
   end
 
   it "lists About your site's other settings on its Advanced tab, and all of them in All settings" do
-    visit "/admin/features/site/about-your-site/general"
-    expect(page).to have_current_path("/admin/features/site/about-your-site/community")
+    visit "/admin/features/about-your-site/general"
+    expect(page).to have_current_path("/admin/features/about-your-site/community")
     expect(page).to have_css(".admin-settings-form__card[data-group='about']")
     expect(page).to have_css(".admin-settings-form__card[data-group='team']")
     expect(page).to have_no_css(".admin-settings-form__card[data-group='contact']")
@@ -53,38 +53,36 @@ describe "Admin new navigation" do
     expect(page).to have_css("#{section_link("site")}.active")
 
     find(".admin-all-settings__back").click
-    expect(page).to have_current_path("/admin/features/site/about-your-site/community")
+    expect(page).to have_current_path("/admin/features/about-your-site/community")
   end
 
   it "opens a feature with runtime state on its Overview" do
     Fabricate(:admin_notice, identifier: "host_names", priority: "high")
 
-    visit "/admin/features/advanced/problem-checks"
+    visit "/admin/features/problem-checks"
 
     expect(page).to have_css(".admin-feature-item__tab[data-tab-id='overview'] a.active")
     expect(page).to have_css(".admin-feature-overview__status .d-pill.--danger")
     find(".admin-feature-overview__numbers a.d-stat-tile__value", match: :first).click
-    expect(page).to have_current_path("/admin/features/advanced/problem-checks/problems")
+    expect(page).to have_current_path("/admin/features/problem-checks/problems")
   end
 
   it "embeds today's page in the feature's tab" do
     visit "/admin/features/appearance"
     find(card_link("themes-and-components")).click
 
-    expect(page).to have_current_path("/admin/features/appearance/themes-and-components/themes")
+    expect(page).to have_current_path("/admin/features/themes-and-components/themes")
     expect(page).to have_css(".admin-feature-tab__page-embed .themes-cards-container")
   end
 
   it "opens a user from the Users tab, with the feature in the breadcrumbs, and back" do
     user = Fabricate(:user)
-    users_tab = "/admin/features/members/users/all-users"
+    users_tab = "/admin/features/users/all-users"
 
     visit "#{users_tab}?list=new"
     find(".directory-table__row[data-user-id='#{user.id}'] .admin-users-list__username").click
 
-    expect(page).to have_current_path(
-      "/admin/features/members/users/all-users/#{user.id}/#{user.username}",
-    )
+    expect(page).to have_current_path("/admin/features/users/all-users/#{user.id}/#{user.username}")
     expect(page).to have_css(".display-row.username")
     expect(page).to have_css("#{section_link("members")}.active")
     expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/members']")
@@ -95,7 +93,7 @@ describe "Admin new navigation" do
 
   it "searches site texts in their tab and edits one under the feature's breadcrumbs" do
     site_texts = PageObjects::Pages::AdminSiteTexts.new
-    visit "/admin/features/site/localization/site-texts"
+    visit "/admin/features/localization/site-texts"
     site_texts.search("js.skip_to_main_content")
 
     expect(site_texts).to have_translation_key("js.skip_to_main_content")
@@ -104,14 +102,14 @@ describe "Admin new navigation" do
     first(".site-text-edit").click
 
     expect(page).to have_css(".edit-site-text__key")
-    expect(page).to have_current_path(%r{\A/admin/features/site/localization/site-texts/.+})
+    expect(page).to have_current_path(%r{\A/admin/features/localization/site-texts/.+})
     expect(page).to have_css("#{section_link("site")}.active")
-    expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/site/localization']")
+    expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/localization']")
   end
 
   it "regroups, edits and creates badges on the Badges tab" do
     badge = Badge.find(Badge::Autobiographer)
-    visit "/admin/features/members/badges/badges"
+    visit "/admin/features/badges/badges"
 
     find(".admin-badge-groupings__add").click
     find(".admin-badge-groupings__name-input").fill_in(with: "Events")
@@ -148,7 +146,7 @@ describe "Admin new navigation" do
     Fabricate(:admin_notice, identifier: "host_names", priority: "low")
     Fabricate(:admin_notice, identifier: "starttls_disabled", priority: "high")
 
-    visit "/admin/features/advanced/problem-checks/problems"
+    visit "/admin/features/problem-checks/problems"
 
     expect(page).to have_css(
       "[data-test-site-advice-problem]:first-child",
@@ -191,7 +189,7 @@ describe "Admin new navigation" do
   end
 
   it "keeps history and favorites per admin" do
-    visit "/admin/features/appearance/branding/fonts"
+    visit "/admin/features/branding/fonts"
     find(".admin-feature-favorite").click
     visit "/admin/history"
 
@@ -248,11 +246,9 @@ describe "Admin new navigation" do
   it "reviews flagged posts without leaving the admin" do
     Fabricate(:reviewable_flagged_post)
     visit "/admin"
-    find(
-      ".sidebar-section-link[data-link-name='admin_ia_favorite_/admin/features/moderation/review']",
-    ).click
+    find(".sidebar-section-link[data-link-name='admin_ia_favorite_/admin/features/review']").click
 
-    expect(page).to have_current_path("/admin/features/moderation/review/queue")
+    expect(page).to have_current_path("/admin/features/review/queue")
     expect(page).to have_css(".admin-feature-tab__page-embed .review-item")
   end
 
@@ -266,7 +262,7 @@ describe "Admin new navigation" do
       expect(page).to have_css(".admin-home")
       find(".sidebar-section-link[data-link-name='admin_ia_users']").click
 
-      expect(page).to have_current_path("/admin/features/members/users/all-users")
+      expect(page).to have_current_path("/admin/features/users/all-users")
       expect(page).to have_css(".admin-feature-tab__page-embed .users-list.active")
       expect(page).to have_no_css(section_link("appearance"))
     end
@@ -275,7 +271,7 @@ describe "Admin new navigation" do
       ProblemCheck.stubs(:realtime).returns(stub(run_all: nil))
       Fabricate(:admin_notice, identifier: "host_names", priority: "low")
 
-      visit "/admin/features/advanced/problem-checks/problems"
+      visit "/admin/features/problem-checks/problems"
 
       expect(page).to have_css("[data-test-site-advice-problem]", text: "localhost hostname")
       expect(page).to have_no_css("[data-test-site-advice-ignore]")

@@ -47,7 +47,7 @@ describe "Admin Backups Page" do
   end
 
   it "saves a backup setting from the changes banner" do
-    visit("/admin/features/advanced/backups/settings")
+    visit("/admin/features/backups/settings")
     find("input[name='maximum_backups']").fill_in(with: "9")
     find(".d-floating-control-bar .btn-primary").click
 

@@ -18,7 +18,7 @@ RSpec.describe "Admin reports settings" do
       ),
     )
 
-    get "/admin/features/analytics/reports/settings"
+    get "/admin/features/reports/settings"
     expect(response).to redirect_to("/admin/all-settings?filter=site_traffic_explorer_event_limit")
   end
 end

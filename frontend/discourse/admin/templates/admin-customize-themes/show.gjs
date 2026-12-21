@@ -19,7 +19,6 @@ export default <template>
           "admin.config_areas.themes_and_components.themes.back"
         }}
         @models={{array
-          "appearance"
           "themes-and-components"
           (if @controller.model.component "components" "themes")
         }}

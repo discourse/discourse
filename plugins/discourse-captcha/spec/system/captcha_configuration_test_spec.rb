@@ -7,7 +7,7 @@ describe "CAPTCHA admin configuration" do
     SiteSetting.discourse_captcha_enabled = true
     sign_in(admin)
 
-    visit "/admin/features/site/security/captcha"
+    visit "/admin/features/security/captcha"
 
     expect(page).to have_css('[data-name="recaptcha_v2_site_key"]', text: "Recaptcha v2 site key")
     expect(page).to have_css(

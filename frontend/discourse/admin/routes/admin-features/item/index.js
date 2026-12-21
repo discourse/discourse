@@ -9,6 +9,7 @@ export default class AdminFeaturesItemIndexRoute extends DiscourseRoute {
   @service router;
 
   beforeModel() {
+    // A page of cards has no tabs.
     const { item } = this.modelFor("adminFeatures.item") ?? {};
     if (!item) {
       return;

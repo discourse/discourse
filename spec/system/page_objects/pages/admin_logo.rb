@@ -4,7 +4,7 @@ module PageObjects
   module Pages
     class AdminLogo < PageObjects::Pages::Base
       def visit(tab = nil)
-        page.visit(tab ? "/admin/features/appearance/branding/#{tab}" : "/admin/config/logo")
+        page.visit(tab ? "/admin/features/branding/#{tab}" : "/admin/config/logo")
       end
 
       def form

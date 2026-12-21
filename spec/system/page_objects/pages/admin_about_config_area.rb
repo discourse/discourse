@@ -8,7 +8,7 @@ module PageObjects
       end
 
       def visit_organization
-        page.visit("/admin/features/site/about-your-site/organization")
+        page.visit("/admin/features/about-your-site/organization")
       end
 
       def select_locale(locale)

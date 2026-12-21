@@ -55,7 +55,6 @@ module(
       assert.true(
         transitionTo.calledWith(
           "adminFeatures.item.tab",
-          "monetization",
           "subscriptions",
           "settings"
         ),

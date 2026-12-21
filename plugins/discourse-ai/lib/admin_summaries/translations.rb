@@ -6,7 +6,7 @@ module DiscourseAi
     # content it has translated into every language (cached progress, as on
     # the AI translation tab).
     class Translations < ::AdminFeatureSummaries::Base
-      TAB_URL = "/admin/features/site/localization"
+      TAB_URL = "/admin/features/localization"
 
       def as_json(*)
         targets =

@@ -64,7 +64,7 @@ export function getThemeInfo(id) {
     id,
     name,
     path: getURL(
-      `/admin/features/appearance/themes-and-components/themes/${id}?safe_mode=no_themes`
+      `/admin/features/themes-and-components/themes/${id}?safe_mode=no_themes`
     ),
   };
 }

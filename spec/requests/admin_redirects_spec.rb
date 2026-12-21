@@ -14,9 +14,7 @@ RSpec.describe "Old admin URLs" do
       get "/admin/api/keys?username=sam"
 
       expect(response.status).to eq(301)
-      expect(response.location).to end_with(
-        "/admin/features/developers/api-keys/api-keys?username=sam",
-      )
+      expect(response.location).to end_with("/admin/features/api-keys/api-keys?username=sam")
     end
 
     it "redirects with the old path's segments" do
@@ -30,7 +28,7 @@ RSpec.describe "Old admin URLs" do
       get "/admin/config/category-management/support"
 
       expect(response).to redirect_permanently_to(
-        "/admin/features/spaces/discussion/categories?type=support",
+        "/admin/features/discussion/categories?type=support",
       )
     end
 
@@ -38,7 +36,7 @@ RSpec.describe "Old admin URLs" do
       get "/admin/features/appearance/welcome-banner/settings"
 
       expect(response).to redirect_permanently_to(
-        "/admin/features/appearance/interface-and-layout/welcome-banner",
+        "/admin/features/interface-and-layout/welcome-banner",
       )
     end
 
@@ -46,26 +44,24 @@ RSpec.describe "Old admin URLs" do
       get "/admin/users/#{admin.id}/#{admin.username}/badges"
 
       expect(response).to redirect_permanently_to(
-        "/admin/features/members/users/all-users/#{admin.id}/#{admin.username}/badges",
+        "/admin/features/users/all-users/#{admin.id}/#{admin.username}/badges",
       )
 
-      get "/admin/features/members/users/all-users/#{admin.id}/#{admin.username}/badges"
+      get "/admin/features/users/all-users/#{admin.id}/#{admin.username}/badges"
 
       expect(response.status).to eq(200)
     end
 
     it "redirects a badge's page and its mass award page under the Badges tab" do
       get "/admin/badges/award/7"
-      expect(response).to redirect_permanently_to("/admin/features/members/badges/badges/7/award")
+      expect(response).to redirect_permanently_to("/admin/features/badges/badges/7/award")
 
       get "/admin/api/web_hooks/3/edit"
-      expect(response).to redirect_permanently_to(
-        "/admin/features/developers/webhooks/settings/3/edit",
-      )
+      expect(response).to redirect_permanently_to("/admin/features/webhooks/settings/3/edit")
     end
 
     it "serves a detail page whose id has dots" do
-      get "/admin/features/site/localization/site-texts/js.topic.create"
+      get "/admin/features/localization/site-texts/js.topic.create"
 
       expect(response.status).to eq(200)
     end

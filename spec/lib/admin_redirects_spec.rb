@@ -3,7 +3,7 @@
 RSpec.describe AdminRedirects do
   let(:entries) do
     [
-      { "from" => "/admin/api/keys", "to" => "/admin/features/developers/api-keys/api-keys" },
+      { "from" => "/admin/api/keys", "to" => "/admin/features/api-keys/api-keys" },
       {
         "from" => "/admin/site_settings/category/all_results",
         "to" => "/admin/all-settings",
@@ -18,7 +18,7 @@ RSpec.describe AdminRedirects do
           "dependsOn" => "depends_on:",
         },
       },
-      { "from" => "/admin/users/list/:filter", "to" => "/admin/features/members/users/:filter" },
+      { "from" => "/admin/users/list/:filter", "to" => "/admin/features/users/:filter" },
     ]
   end
 
@@ -31,13 +31,13 @@ RSpec.describe AdminRedirects do
 
   it "redirects an old path, ignoring a trailing slash, and carries the query string" do
     expect(described_class.target_for("/admin/api/keys/", "username=sam&asc=true")).to eq(
-      "/admin/features/developers/api-keys/api-keys?username=sam&asc=true",
+      "/admin/features/api-keys/api-keys?username=sam&asc=true",
     )
   end
 
   it "fills a target's segments and query from the old path's segments" do
     expect(described_class.target_for("/admin/users/list/staff")).to eq(
-      "/admin/features/members/users/staff",
+      "/admin/features/users/staff",
     )
     expect(described_class.target_for("/admin/site_settings/category/required")).to eq(
       "/admin/all-settings?filter=category%3Arequired",

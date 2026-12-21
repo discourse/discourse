@@ -154,7 +154,7 @@ export default class AdminAllSettings extends Component {
       {{#if this.tab}}
         <BackButton
           class="admin-all-settings__back"
-          @models={{array this.tab.section.id this.tab.item.id this.tab.tab.id}}
+          @models={{array this.tab.item.id this.tab.tab.id}}
           @route="adminFeatures.item.tab"
           @translatedLabel={{i18n
             "admin.new_navigation.all_settings.back_to_tab"

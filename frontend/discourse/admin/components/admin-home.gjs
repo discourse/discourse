@@ -33,7 +33,7 @@ export function exploreSuggestions(user, visitedUrls, limit = 3) {
       section.items
         .filter((item) => item.isNew && !item.shortcut)
         .map((item) => ({
-          url: `/admin/features/${section.id}/${item.id}`,
+          url: `/admin/features/${item.id}`,
           title: item.name,
           icon: item.icon,
           description: item.description,
@@ -49,7 +49,7 @@ function featureUrl(user, itemId) {
   const section = visibleAdminIaSections(user).find((s) =>
     s.items.some((item) => item.id === itemId && !item.shortcut)
   );
-  return section ? getURL(`/admin/features/${section.id}/${itemId}`) : null;
+  return section ? getURL(`/admin/features/${itemId}`) : null;
 }
 
 const releasedAt = (feature) => feature.released_at || feature.created_at;

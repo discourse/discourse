@@ -31,8 +31,6 @@ describe "Admin Config Login and Authentication OIDC tab" do
       ".command-center-modal [data-command-id='admin:feature:login-and-authentication/single-sign-on/openid-connect']",
     ).click
 
-    expect(page).to have_current_path(
-      "/admin/features/login-and-authentication/single-sign-on/openid-connect",
-    )
+    expect(page).to have_current_path("/admin/features/single-sign-on/openid-connect")
   end
 end

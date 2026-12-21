@@ -295,13 +295,13 @@ RSpec.describe Admin::EmailController do
           }
 
       expect(response).to redirect_permanently_to(
-        "/admin/features/site/email-settings/preview?email_type=password_reset&locale=fr&theme_id=25",
+        "/admin/features/email-settings/preview?email_type=password_reset&locale=fr&theme_id=25",
       )
 
       set_subfolder "/forum"
       get "/admin/email/preview-digest"
 
-      expect(response.location).to eq("/forum/admin/features/site/email-settings/preview")
+      expect(response.location).to eq("/forum/admin/features/email-settings/preview")
     end
   end
 

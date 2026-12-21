@@ -153,27 +153,27 @@ export default function () {
     // U1: detail pages live under their feature tab's URL; today's URLs are
     // in the redirect map.
     this.route("adminBotsNew", {
-      path: "/features/members/users/all-users/bots/new",
+      path: "/features/users/all-users/bots/new",
       resetNamespace: true,
     });
     this.route("adminMcpAccessNew", {
-      path: "/features/developers/mcp-server/access/new",
+      path: "/features/mcp-server/access/new",
       resetNamespace: true,
     });
     this.route("adminMcpAccessEdit", {
-      path: "/features/developers/mcp-server/access/:group_id/edit",
+      path: "/features/mcp-server/access/:group_id/edit",
       resetNamespace: true,
     });
     this.route("adminMcpClientNew", {
-      path: "/features/developers/mcp-server/oauth-clients/new",
+      path: "/features/mcp-server/oauth-clients/new",
       resetNamespace: true,
     });
     this.route("adminMcpClient", {
-      path: "/features/developers/mcp-server/oauth-clients/:id",
+      path: "/features/mcp-server/oauth-clients/:id",
       resetNamespace: true,
     });
     this.route("adminMcpClientEdit", {
-      path: "/features/developers/mcp-server/oauth-clients/:id/edit",
+      path: "/features/mcp-server/oauth-clients/:id/edit",
       resetNamespace: true,
     });
     // A theme's pages sit under the Themes tab. The tab's own URL belongs to
@@ -181,7 +181,7 @@ export default function () {
     this.route(
       "adminCustomizeThemes",
       {
-        path: "/features/appearance/themes-and-components/:type",
+        path: "/features/themes-and-components/:type",
         resetNamespace: true,
       },
       function () {
@@ -193,105 +193,105 @@ export default function () {
       }
     );
     this.route("adminReport", {
-      path: "/features/analytics/reports/reports/:type",
+      path: "/features/reports/reports/:type",
       resetNamespace: true,
     });
     this.route("adminEmbeddingHostNew", {
-      path: "/features/developers/embed-on-your-site/hosts/new",
+      path: "/features/embed-on-your-site/hosts/new",
       resetNamespace: true,
     });
     this.route("adminEmbeddingHost", {
-      path: "/features/developers/embed-on-your-site/hosts/:id",
+      path: "/features/embed-on-your-site/hosts/:id",
       resetNamespace: true,
     });
     this.route("adminApiKeyNew", {
-      path: "/features/developers/api-keys/api-keys/new",
+      path: "/features/api-keys/api-keys/new",
       resetNamespace: true,
     });
     this.route("adminApiKey", {
-      path: "/features/developers/api-keys/api-keys/:api_key_id",
+      path: "/features/api-keys/api-keys/:api_key_id",
       resetNamespace: true,
     });
     this.route("adminWebHookNew", {
-      path: "/features/developers/webhooks/settings/new",
+      path: "/features/webhooks/settings/new",
       resetNamespace: true,
     });
     this.route("adminWebHook", {
-      path: "/features/developers/webhooks/settings/:web_hook_id",
+      path: "/features/webhooks/settings/:web_hook_id",
       resetNamespace: true,
     });
     this.route("adminWebHookEdit", {
-      path: "/features/developers/webhooks/settings/:web_hook_id/edit",
+      path: "/features/webhooks/settings/:web_hook_id/edit",
       resetNamespace: true,
     });
     this.route("adminBadge", {
-      path: "/features/members/badges/badges/:badge_id",
+      path: "/features/badges/badges/:badge_id",
       resetNamespace: true,
     });
     this.route("adminBadgeAward", {
-      path: "/features/members/badges/badges/:badge_id/award",
+      path: "/features/badges/badges/:badge_id/award",
       resetNamespace: true,
     });
     this.route("adminFlagNew", {
-      path: "/features/moderation/flags-and-moderation/flags/new",
+      path: "/features/flags-and-moderation/flags/new",
       resetNamespace: true,
     });
     this.route("adminFlag", {
-      path: "/features/moderation/flags-and-moderation/flags/:flag_id",
+      path: "/features/flags-and-moderation/flags/:flag_id",
       resetNamespace: true,
     });
     this.route("adminPermalinkNew", {
-      path: "/features/site/tracking-and-seo/permalinks/new",
+      path: "/features/tracking-and-seo/permalinks/new",
       resetNamespace: true,
     });
     this.route("adminPermalink", {
-      path: "/features/site/tracking-and-seo/permalinks/:permalink_id",
+      path: "/features/tracking-and-seo/permalinks/:permalink_id",
       resetNamespace: true,
     });
     this.route("adminUserFieldNew", {
-      path: "/features/members/user-fields/user-fields/new",
+      path: "/features/user-fields/user-fields/new",
       resetNamespace: true,
     });
     this.route("adminUserFieldEdit", {
-      path: "/features/members/user-fields/user-fields/:id/edit",
+      path: "/features/user-fields/user-fields/:id/edit",
       resetNamespace: true,
     });
     this.route("adminSiteTextEdit", {
-      path: "/features/site/localization/site-texts/:id",
+      path: "/features/localization/site-texts/:id",
       resetNamespace: true,
     });
     this.route("adminEmailTemplateEdit", {
-      path: "/features/site/email-settings/templates/:id",
+      path: "/features/email-settings/templates/:id",
       resetNamespace: true,
     });
     this.route("adminColorPalette", {
-      path: "/features/appearance/branding/color-palettes/:palette_id",
+      path: "/features/branding/color-palettes/:palette_id",
       resetNamespace: true,
     });
     this.route("adminEmojiNew", {
-      path: "/features/community/emoji-and-reactions/emoji/new",
+      path: "/features/emoji-and-reactions/emoji/new",
       resetNamespace: true,
     });
     this.route("adminEmojiImport", {
-      path: "/features/community/emoji-and-reactions/emoji/import",
+      path: "/features/emoji-and-reactions/emoji/import",
       resetNamespace: true,
     });
     this.route("adminFormTemplateNew", {
-      path: "/features/community/composer/form-templates/new",
+      path: "/features/composer/form-templates/new",
       resetNamespace: true,
     });
     this.route("adminFormTemplateEdit", {
-      path: "/features/community/composer/form-templates/:id",
+      path: "/features/composer/form-templates/:id",
       resetNamespace: true,
     });
     this.route("adminFormTemplateTranslations", {
-      path: "/features/community/composer/form-templates/:id/translations",
+      path: "/features/composer/form-templates/:id/translations",
       resetNamespace: true,
     });
     this.route(
       "adminUser",
       {
-        path: "/features/members/users/all-users/:user_id/:username",
+        path: "/features/users/all-users/:user_id/:username",
         resetNamespace: true,
       },
       function () {
@@ -553,10 +553,13 @@ export default function () {
       "adminFeatures",
       { path: "/features", resetNamespace: true },
       function () {
-        this.route("section", { path: "/:section_id" });
-        this.route("item", { path: "/:section_id/:item_id" }, function () {
+        // A feature, or a section's or group's page of cards: their ids
+        // don't clash.
+        this.route("item", { path: "/:item_id" }, function () {
           this.route("tab", { path: "/:tab_id" });
         });
+        // Feature URLs from before they dropped the section segment.
+        this.route("moved", { path: "/:section_id/:item_id/*rest" });
       }
     );
 

@@ -13,6 +13,6 @@ describe "Old Automation admin URLs" do
   it "redirects the plugin's settings page to Automations" do
     get "/admin/plugins/automation/settings"
 
-    expect(response).to redirect_permanently_to("/admin/features/community/automation/automations")
+    expect(response).to redirect_permanently_to("/admin/features/automation/automations")
   end
 end

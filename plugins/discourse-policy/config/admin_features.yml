@@ -14,6 +14,6 @@ features:
   - id: settings
 redirects:
 - from: /admin/features/organize-and-publish/policies
-  to: /admin/features/spaces/policies
+  to: /admin/features/policies
 - from: /admin/features/organize-and-publish/policies/settings
-  to: /admin/features/spaces/policies/settings
+  to: /admin/features/policies/settings

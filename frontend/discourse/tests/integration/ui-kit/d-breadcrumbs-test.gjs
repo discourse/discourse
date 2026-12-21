@@ -57,7 +57,7 @@ module("Integration | ui-kit | DBreadcrumbs", function (hooks) {
         <DBreadcrumbsItem
           @label="Badges"
           @leadsTrail={{true}}
-          @path="/admin/features/community/badges"
+          @path="/admin/features/badges"
         />
         <DBreadcrumbsItem @label="Admin" @path="/admin" />
         <DBreadcrumbsItem @label="Badges" @path="/admin/badges" />

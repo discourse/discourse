@@ -10,7 +10,7 @@ module PageObjects
 
       def visit_default_dashboard_report
         page.visit(
-          "/admin/features/analytics/reports/reports/#{SeedData::AdminDashboardReports::DEFAULT_BUILTIN_REPORTS.first}",
+          "/admin/features/reports/reports/#{SeedData::AdminDashboardReports::DEFAULT_BUILTIN_REPORTS.first}",
         )
         self
       end
@@ -43,7 +43,7 @@ module PageObjects
       CATEGORY_FILTER = ".admin-report .chart__additional-filters .multiple-categories-selector"
 
       def visit_report(type)
-        page.visit("/admin/features/analytics/reports/reports/#{type}")
+        page.visit("/admin/features/reports/reports/#{type}")
         self
       end
 
@@ -92,7 +92,7 @@ module PageObjects
         (type ? row(type) : page).has_css?(".admin-report-dashboard-toggle", text: label)
       end
 
-      REPORTS_TAB = "/admin/features/analytics/reports/reports"
+      REPORTS_TAB = "/admin/features/reports/reports"
 
       def has_current_all_reports_path?
         page.has_current_path?(REPORTS_TAB)

@@ -226,7 +226,7 @@ acceptance("Command Center - Enabled", function (needs) {
         '[data-group="admin"] [data-command-id="admin:feature:advanced/backups/logs"]'
       )
       .exists("shows the admin feature tab for admins")
-      .hasAttribute("href", "/admin/features/advanced/backups/logs");
+      .hasAttribute("href", "/admin/features/backups/logs");
 
     await fillIn(".command-center__input", "logins");
     assert

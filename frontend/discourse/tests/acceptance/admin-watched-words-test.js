@@ -69,7 +69,7 @@ acceptance("Admin - Watched Words", function (needs) {
       .dom(".watched-words-list .watched-word")
       .exists("Always show the words when checkbox is checked.");
 
-    await click('a[href="/admin/features/moderation/watched-words/censor"]');
+    await click('a[href="/admin/features/watched-words/censor"]');
 
     // parity: watched-words.empty-action-list
     assert.dom(".watched-words-list").exists("Show words holds across tabs");
@@ -460,7 +460,7 @@ acceptance(
     });
 
     test("shows error for invalid regex on main page", async function (assert) {
-      await visit("/admin/features/moderation/watched-words/block");
+      await visit("/admin/features/watched-words/block");
 
       assert.dom(".alert-error").exists({ count: 1 });
       assert

@@ -151,7 +151,7 @@ describe "Admin staff action logs" do
       I18n.t("admin_js.admin.user.show_admin_profile_for_user", username: user.username),
     )
     expect(page).to have_current_path(
-      "/admin/features/members/users/all-users/#{user.id}/#{user.username_lower}",
+      "/admin/features/users/all-users/#{user.id}/#{user.username_lower}",
     )
   end
 

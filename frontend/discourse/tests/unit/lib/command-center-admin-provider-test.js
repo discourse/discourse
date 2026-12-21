@@ -242,7 +242,7 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
     assert.strictEqual(report?.subtitle, "List of admin login times.");
     assert.strictEqual(
       report?.url,
-      "/admin/features/analytics/reports/reports/admin_logins"
+      "/admin/features/reports/reports/admin_logins"
     );
 
     const theme = (await getAsyncItems({ query: "horizon", context })).find(
@@ -251,7 +251,7 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
     assert.strictEqual(theme?.icon, "paintbrush");
     assert.strictEqual(
       theme?.url,
-      "/admin/features/appearance/themes-and-components/themes/10"
+      "/admin/features/themes-and-components/themes/10"
     );
     assert.strictEqual(theme?.subtitle, "Theme · Modern theme.");
 
@@ -261,7 +261,7 @@ module("Unit | Lib | command-center-admin-provider", function (hooks) {
     assert.strictEqual(component?.icon, "puzzle-piece");
     assert.strictEqual(
       component?.url,
-      "/admin/features/appearance/themes-and-components/themes/59"
+      "/admin/features/themes-and-components/themes/59"
     );
 
     const upcoming = (

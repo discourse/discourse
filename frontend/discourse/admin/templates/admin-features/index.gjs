@@ -78,7 +78,7 @@ export default class AdminFeaturesIndex extends Component {
             {{DIcon featureSection.icon}}
             <LinkTo
               @model={{featureSection.id}}
-              @route="adminFeatures.section"
+              @route="adminFeatures.item"
             >{{featureSection.name}}</LinkTo>
           </h2>
           <AdminFeatureGrid

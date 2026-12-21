@@ -7,7 +7,7 @@ describe "Admin logs and screening" do
 
   # parity: logs.screened-ips.happy-path
   it "lets an admin block an IP address and allow it again" do
-    visit("/admin/features/moderation/logs-and-screening/screened-ips")
+    visit("/admin/features/logs-and-screening/screened-ips")
 
     find(".screened-ip-address-form .ip-address-input").fill_in(with: "203.0.113.7")
     find(".screened-ip-address-form button[type='submit']").click

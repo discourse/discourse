@@ -8,7 +8,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DPageSubheader from "discourse/ui-kit/d-page-subheader";
 
-const TAB_URL = "/admin/features/advanced/backups";
+const TAB_URL = "/admin/features/backups";
 
 // Spike: Advanced › Backups › Backups and › Logs are today's backup files and
 // logs, sharing the backup status and operations with /admin/backups.

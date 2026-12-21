@@ -5,7 +5,7 @@ module AdminFeatureSummaries
   # they take, and the latest ones.
   class Backups < Base
     RECENT = 5
-    TAB_URL = "/admin/features/advanced/backups"
+    TAB_URL = "/admin/features/backups"
 
     def as_json(*)
       store = BackupRestore::BackupStore.create

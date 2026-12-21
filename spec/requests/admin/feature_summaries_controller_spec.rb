@@ -69,15 +69,9 @@ RSpec.describe Admin::FeatureSummariesController do
         "copy" => true,
       )
       expect(summary["checklist"].pluck("label", "url")).to contain_exactly(
-        [I18n.t("mcp.admin.site_enabled"), "/admin/features/developers/mcp-server/settings"],
-        [
-          I18n.t("mcp.admin.primitives_enabled"),
-          "/admin/features/developers/mcp-server/capabilities",
-        ],
-        [
-          I18n.t("mcp.admin.client_registered"),
-          "/admin/features/developers/mcp-server/oauth-clients",
-        ],
+        [I18n.t("mcp.admin.site_enabled"), "/admin/features/mcp-server/settings"],
+        [I18n.t("mcp.admin.primitives_enabled"), "/admin/features/mcp-server/capabilities"],
+        [I18n.t("mcp.admin.client_registered"), "/admin/features/mcp-server/oauth-clients"],
       )
       expect(clients_count).to eq(0)
     end

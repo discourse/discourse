@@ -16,7 +16,7 @@ describe "Viewing user staff info as an admin" do
     find(".controls .user-admin").click
 
     expect(page).to have_current_path(
-      "/admin/features/members/users/all-users/#{user.id}/#{user.username_lower}",
+      "/admin/features/users/all-users/#{user.id}/#{user.username_lower}",
     )
     expect(page).to have_css(".display-row.username")
     expect(sidebar).to have_panel_header
@@ -49,7 +49,7 @@ describe "Viewing user staff info as an admin" do
 
       user_page.click_staff_info_silencings_link
       expect(user_page).to have_current_path(
-        "/admin/features/moderation/logs-and-screening/staff-actions",
+        "/admin/features/logs-and-screening/staff-actions",
         ignore_query: true,
       )
 

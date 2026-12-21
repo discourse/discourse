@@ -194,12 +194,9 @@ Discourse::Application.routes.draw do
       post "features/favorites" => "feature_pages#add_favorite"
       put "features/favorites" => "feature_pages#reorder_favorites"
       delete "features/favorites" => "feature_pages#remove_favorite"
-      get "features/:section_id" => "staff#index", :constraints => staff_html
-      get "features/:section_id/:item_id" => "staff#index", :constraints => staff_html
-      get "features/:section_id/:item_id/:tab_id" => "staff#index", :constraints => staff_html
-      get "features/:section_id/:item_id/:tab_id/*detail" => "staff#index",
-          :constraints => staff_html,
-          :format => false
+      # A feature (or a section's page of cards), its tabs and their detail pages.
+      get "features/:id" => "staff#index", :constraints => staff_html
+      get "features/:id/*path" => "staff#index", :constraints => staff_html, :format => false
       get "schema/:setting_name" => "admin#index"
 
       get "plugins" => "plugins#index"

@@ -14,7 +14,7 @@ function featureUrl(itemId, fallback) {
   const section = adminIaSections().find((s) =>
     s.items.some((item) => item.id === itemId && !item.shortcut)
   );
-  return getUrl(section ? `/admin/features/${section.id}/${itemId}` : fallback);
+  return getUrl(section ? `/admin/features/${itemId}` : fallback);
 }
 
 export default class DashboardSystem extends Component {

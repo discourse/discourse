@@ -9,15 +9,15 @@ tabs:
     upcoming_change: discourse_rewind_enabled
 redirects:
 - from: /admin/features/recognition/rewind
-  to: /admin/features/community/anniversaries/rewind
+  to: /admin/features/anniversaries/rewind
 - from: /admin/features/recognition/rewind/settings
-  to: /admin/features/community/anniversaries/rewind
+  to: /admin/features/anniversaries/rewind
 - from: /admin/features/community/rewind
-  to: /admin/features/community/anniversaries/rewind
+  to: /admin/features/anniversaries/rewind
 - from: /admin/features/community/rewind/settings
-  to: /admin/features/community/anniversaries/rewind
+  to: /admin/features/anniversaries/rewind
 - from: /admin/plugins/discourse-rewind
-  to: /admin/features/community/anniversaries/rewind
+  to: /admin/features/anniversaries/rewind
 - from: /admin/plugins/discourse-rewind/settings
-  to: /admin/features/community/anniversaries/rewind
+  to: /admin/features/anniversaries/rewind
   note: Rewind's only setting is its upcoming-change switch, which its tab shows.

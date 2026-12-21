@@ -18,7 +18,7 @@ export default <template>
         <div class="back-to-email-templates">
           <BackButton
             @label="admin.customize.email_templates.back"
-            @models={{array "site" "email-settings" "templates"}}
+            @models={{array "email-settings" "templates"}}
             @route="adminFeatures.item.tab"
           />
         </div>

@@ -118,7 +118,7 @@ module PageObjects
         find(".site-text[data-site-text-id='#{key}']").find(".site-text-edit").click
         query = { locale:, theme_id: }.compact.to_query
         has_current_path?(
-          "/admin/features/site/localization/site-texts/#{key}?#{query}",
+          "/admin/features/localization/site-texts/#{key}?#{query}",
           ignore_query: false,
         )
       end

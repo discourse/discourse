@@ -333,7 +333,7 @@ acceptance("Admin - Emoji", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      "/admin/features/community/emoji-and-reactions/emoji",
+      "/admin/features/emoji-and-reactions/emoji",
       "navigates back to emoji list after confirm"
     );
   });

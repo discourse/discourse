@@ -46,18 +46,18 @@ features:
   - id: settings
 redirects:
 - from: /admin/features/collaborate/workflows
-  to: /admin/features/community/workflows
+  to: /admin/features/workflows
 - from: /admin/features/collaborate/workflows/workflows
-  to: /admin/features/community/workflows/workflows
+  to: /admin/features/workflows/workflows
 - from: /admin/features/collaborate/workflows/executions
-  to: /admin/features/community/workflows/executions
+  to: /admin/features/workflows/executions
 - from: /admin/features/collaborate/workflows/variables
-  to: /admin/features/community/workflows/variables
+  to: /admin/features/workflows/variables
 - from: /admin/features/collaborate/workflows/credentials
-  to: /admin/features/community/workflows/credentials
+  to: /admin/features/workflows/credentials
 - from: /admin/features/collaborate/workflows/data-tables
-  to: /admin/features/community/workflows/data-tables
+  to: /admin/features/workflows/data-tables
 - from: /admin/features/collaborate/workflows/templates
-  to: /admin/features/community/workflows/templates
+  to: /admin/features/workflows/templates
 - from: /admin/features/collaborate/workflows/settings
-  to: /admin/features/community/workflows/settings
+  to: /admin/features/workflows/settings

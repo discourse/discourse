@@ -23,10 +23,10 @@ features:
   - id: settings
 redirects:
 - from: /admin/features/organize-and-publish/blog
-  to: /admin/features/spaces/blog
+  to: /admin/features/blog
 - from: /admin/features/organize-and-publish/blog/blogs
-  to: /admin/features/spaces/blog/blogs
+  to: /admin/features/blog/blogs
 - from: /admin/features/organize-and-publish/blog/themes
-  to: /admin/features/spaces/blog/themes
+  to: /admin/features/blog/themes
 - from: /admin/features/organize-and-publish/blog/settings
-  to: /admin/features/spaces/blog/settings
+  to: /admin/features/blog/settings

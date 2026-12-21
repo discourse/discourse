@@ -28,7 +28,7 @@ RSpec.describe "Admin AI features configuration" do
     )
     expect(page).to have_css(".sidebar-section-link[data-link-name='admin_ia_section_ai'].active")
 
-    visit "/admin/features/site/search/ai-search"
+    visit "/admin/features/search/ai-search"
 
     expect(page).to have_current_path("/admin/plugins/discourse-ai/ai-features/search/edit")
     expect(page).to have_css(".admin-feature-item[data-feature-id='search'] .admin-settings-form")

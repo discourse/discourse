@@ -203,6 +203,16 @@ export function findAdminIaPage(id, user = { admin: true }) {
   }
 }
 
+// A feature by its id (ids are unique), with the section it sits in.
+export function findAdminIaFeature(itemId, user = { admin: true }) {
+  for (const section of visibleAdminIaSections(user)) {
+    const item = section.items.find((i) => i.id === itemId && !i.shortcut);
+    if (item) {
+      return { section, item };
+    }
+  }
+}
+
 export function findAdminIaItem(sectionId, itemId, user = { admin: true }) {
   return findAdminIaSection(sectionId, user)?.items.find(
     (item) => item.id === itemId && !item.shortcut

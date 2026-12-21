@@ -22,7 +22,7 @@ const PINNED = [
     "adminFeatures.item",
     "dashboard",
     "gauge-high",
-    ["analytics", "dashboard"],
+    ["dashboard"],
   ],
   ["admin_ia_account", "adminFeatures.item", "account", "id-card"],
 ];
@@ -39,7 +39,7 @@ const MODERATOR_PINNED = [
   {
     name: "admin_ia_dashboard",
     route: "adminFeatures.item",
-    routeModels: ["analytics", "dashboard"],
+    routeModels: ["dashboard"],
     key: "dashboard",
     icon: "gauge-high",
     item: "dashboard",
@@ -47,7 +47,7 @@ const MODERATOR_PINNED = [
   {
     name: "admin_review",
     route: "adminFeatures.item",
-    routeModels: ["moderation", "review"],
+    routeModels: ["review"],
     key: "review",
     icon: "flag",
     item: "review",
@@ -55,7 +55,7 @@ const MODERATOR_PINNED = [
   {
     name: "admin_ia_users",
     route: "adminFeatures.item",
-    routeModels: ["members", "users"],
+    routeModels: ["users"],
     key: "users",
     icon: "users",
     item: "users",
@@ -88,17 +88,15 @@ function accountModels() {
   const section = adminIaNavSections().find((s) =>
     s.items.some((item) => item.id === "manage-account")
   );
-  return section ? [section.id, "manage-account"] : null;
+  return section ? ["manage-account"] : null;
 }
 
 // A link straight to a feature (a shortcut opens the feature's home).
-function featureLink(section, item) {
+function featureLink(item) {
   return {
     name: `admin_ia_feature_${item.id}`,
     route: "adminFeatures.item",
-    routeModels: item.shortcut
-      ? [item.canonicalSection, item.canonicalItem]
-      : [section.id, item.id],
+    routeModels: [item.shortcut ? item.canonicalItem : item.id],
     text: localizeAdminIaItem(item).name,
     icon: item.icon,
   };
@@ -123,8 +121,8 @@ export function moderatorFeatureLinks(router) {
     ...moderatorShortcuts(sections),
   ]
     .filter(({ item }) => !pinned.has(item.canonicalItem ?? item.id))
-    .map(({ section, item }) => ({
-      ...featureLink(section, item),
+    .map(({ item }) => ({
+      ...featureLink(item),
       currentWhen: () =>
         activeItemId(router.currentRoute) === (item.canonicalItem ?? item.id),
     }));
@@ -144,7 +142,7 @@ function featuresSection(router) {
       }
       return {
         name: `admin_ia_section_${group.id}`,
-        route: "adminFeatures.section",
+        route: "adminFeatures.item",
         routeModels: [group.id],
         text: section.name,
         icon: section.icon,
@@ -175,16 +173,32 @@ const itemRoutes = (item) =>
     .flatMap((tab) => [tab.route, ...(tab.covers ?? [])])
     .filter(Boolean);
 
+// On a features page, the feature it shows and its section, or the section
+// (or group) whose page of cards it is: their ids don't clash.
+function featuresPage(routeInfo) {
+  for (let route = routeInfo; route; route = route.parent) {
+    const id =
+      route.name?.startsWith("adminFeatures.") && route.params?.item_id;
+    if (id) {
+      const section = adminIaNavSections().find((s) =>
+        s.items.some((item) => item.id === id && !item.shortcut)
+      );
+      return section
+        ? { itemId: id, sectionId: section.id }
+        : { sectionId: id };
+    }
+  }
+}
+
 // The feature that owns the current page: the feature of a features page, or
 // the one whose tabs show today's admin route.
 export function activeItemId(routeInfo) {
   if (!routeInfo || routeInfo.name === "admin.dashboard") {
     return; // Home
   }
-  for (let route = routeInfo; route; route = route.parent) {
-    if (route.name?.startsWith("adminFeatures.") && route.params?.item_id) {
-      return route.params.item_id;
-    }
+  const page = featuresPage(routeInfo);
+  if (page) {
+    return page.itemId;
   }
   const tabItem =
     routeInfo.name === "adminAllSettings" &&
@@ -263,10 +277,9 @@ export function activeSectionId(routeInfo) {
   if (routeInfo?.name === "admin.dashboard") {
     return; // Home
   }
-  for (let route = routeInfo; route; route = route.parent) {
-    if (route.name?.startsWith("adminFeatures.") && route.params?.section_id) {
-      return route.params.section_id;
-    }
+  const page = featuresPage(routeInfo);
+  if (page) {
+    return page.sectionId;
   }
 
   // All settings filtered to a tab belongs to that tab's feature.
@@ -328,7 +341,7 @@ function droppedAdminPage(link) {
   }
 }
 
-const REVIEW_URL = "/admin/features/moderation/review";
+const REVIEW_URL = "/admin/features/review";
 const withoutQuery = (url) => url.split(/[?#]/)[0].replace(/\/queue$/, "");
 
 function favoritesSection(favorites) {

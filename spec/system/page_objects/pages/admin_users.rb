@@ -23,7 +23,7 @@ module PageObjects
         end
 
         def username
-          element.find("a[href^='/admin/features/members/users/all-users/']")
+          element.find("a[href^='/admin/features/users/all-users/']")
         end
       end
 

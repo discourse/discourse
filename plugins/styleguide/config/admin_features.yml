@@ -17,4 +17,4 @@ features:
       label: admin.styleguide.tab.open
 redirects:
 - from: /admin/features/developers/developer/styleguide
-  to: /admin/features/developers/styleguide
+  to: /admin/features/styleguide

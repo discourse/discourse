@@ -21,7 +21,7 @@ module PageObjects
 
       def has_custom_range?(from:, to:)
         page.has_current_path?(
-          "/admin/features/analytics/dashboard/highlights?#{custom_range_params(from: from, to: to).to_query}",
+          "/admin/features/dashboard/highlights?#{custom_range_params(from: from, to: to).to_query}",
         )
       end
 

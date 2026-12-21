@@ -144,7 +144,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     const tab = tabFilter("branding/logo");
 
     assert.strictEqual(tab.name, "Appearance › Branding › Logo");
-    assert.strictEqual(tab.url, "/admin/features/appearance/branding/logo");
+    assert.strictEqual(tab.url, "/admin/features/branding/logo");
     assert.deepEqual(titles(groupAllSettings(settings, { names: tab.names })), [
       ["Branding", ["logo_small", "logo"]],
     ]);

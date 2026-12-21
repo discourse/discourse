@@ -188,7 +188,7 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       );
     });
 
-    await visit("/admin/features/appearance/themes-and-components/themes/-1");
+    await visit("/admin/features/themes-and-components/themes/-1");
     assert
       .dom(".included-components-setting .select-kit")
       .doesNotExist(
@@ -215,7 +215,7 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       );
     });
 
-    await visit("/admin/features/appearance/themes-and-components/themes/-1");
+    await visit("/admin/features/themes-and-components/themes/-1");
     assert
       .dom(".translation-selector-container .theme-translation-outlet-test")
       .hasText(
@@ -226,16 +226,16 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
 
   test("controls email theme editing, preview link, and advanced state", async function (assert) {
     await visit(
-      "/admin/features/appearance/themes-and-components/themes/43/email/header/edit"
+      "/admin/features/themes-and-components/themes/43/email/header/edit"
     );
     assert.strictEqual(
       currentURL(),
-      "/admin/features/appearance/themes-and-components/themes/43",
+      "/admin/features/themes-and-components/themes/43",
       "disabled email editors redirect back to the theme page"
     );
 
     await visit(
-      "/admin/features/appearance/themes-and-components/themes/43/common/scss/edit"
+      "/admin/features/themes-and-components/themes/43/common/scss/edit"
     );
     await click(".d-toggle-switch__checkbox");
     assert
@@ -245,14 +245,14 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
 
     this.siteSettings.enable_email_theme_header_and_footer = true;
     await visit(
-      "/admin/features/appearance/themes-and-components/themes/-1/common/scss/edit"
+      "/admin/features/themes-and-components/themes/-1/common/scss/edit"
     );
     assert
       .dom('.edit-main-nav a[href*="/email/"]')
       .doesNotExist("built-in themes have no editable email tab");
 
     await visit(
-      "/admin/features/appearance/themes-and-components/themes/43/email/header/edit"
+      "/admin/features/themes-and-components/themes/43/email/header/edit"
     );
     assert.strictEqual(
       codeEditorValue(".theme-editor__code"),
@@ -275,7 +275,7 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       );
 
     await click(
-      '.theme-editor__fields a[href="/admin/features/appearance/themes-and-components/themes/43/email/footer/edit"]'
+      '.theme-editor__fields a[href="/admin/features/themes-and-components/themes/43/email/footer/edit"]'
     );
     assert.strictEqual(
       codeEditorValue(".theme-editor__code"),
@@ -292,7 +292,7 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       .hasClass("code-editor", "keeps code editor styling");
 
     await click(
-      '.theme-editor__fields a[href="/admin/features/appearance/themes-and-components/themes/43/email/footer_text/edit"]'
+      '.theme-editor__fields a[href="/admin/features/themes-and-components/themes/43/email/footer_text/edit"]'
     );
     assert.strictEqual(
       codeEditorView(".theme-editor__code").state.facet(language),
@@ -302,7 +302,7 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
 
     await click(".d-toggle-switch__checkbox");
     await click(
-      '.edit-main-nav a[href="/admin/features/appearance/themes-and-components/themes/43/common/scss/edit"]'
+      '.edit-main-nav a[href="/admin/features/themes-and-components/themes/43/common/scss/edit"]'
     );
     assert
       .dom(".d-toggle-switch__checkbox")
@@ -320,13 +320,13 @@ acceptance("Admin - Customize - Themes - Show", function (needs) {
       );
     assert
       .dom(
-        '.edit-main-nav a[href="/admin/features/appearance/themes-and-components/themes/43/email/header/edit"]'
+        '.edit-main-nav a[href="/admin/features/themes-and-components/themes/43/email/header/edit"]'
       )
       .exists("the email tab remains visible");
   });
 
   test("shows the compatibility-pinned ref for the pending update", async function (assert) {
-    await visit("/admin/features/appearance/themes-and-components/themes/42");
+    await visit("/admin/features/themes-and-components/themes/42");
 
     assert
       .dom(".status-message")
@@ -398,7 +398,7 @@ acceptance(
     needs.hooks.beforeEach(() => (savedThemes = []));
 
     test("saves the selected light color palette", async function (assert) {
-      await visit("/admin/features/appearance/themes-and-components/themes/7");
+      await visit("/admin/features/themes-and-components/themes/7");
 
       assert
         .dom(".submit-light-edit")
@@ -426,7 +426,7 @@ acceptance(
     });
 
     test("saves the selected dark color palette", async function (assert) {
-      await visit("/admin/features/appearance/themes-and-components/themes/7");
+      await visit("/admin/features/themes-and-components/themes/7");
 
       assert
         .dom(".submit-dark-edit")
@@ -596,7 +596,7 @@ acceptance(
     });
 
     test("keeps an unsaved translation when returning from the object editor", async function (assert) {
-      await visit("/admin/features/appearance/themes-and-components/themes/7");
+      await visit("/admin/features/themes-and-components/themes/7");
       await fillIn(".theme-translation textarea", "Unsaved greeting");
       await click('[data-setting="cards"] .setting-value-edit-button');
       await click(".customize-show-schema__back");
@@ -608,16 +608,14 @@ acceptance(
     test("a delayed response cannot populate another theme after navigation", async function (assert) {
       holdTranslations = true;
       const firstVisit = visit(
-        "/admin/features/appearance/themes-and-components/themes/7"
+        "/admin/features/themes-and-components/themes/7"
       );
       await waitUntil(() => translationRequest);
       const secondVisit = visit(
-        "/admin/features/appearance/themes-and-components/themes/8"
+        "/admin/features/themes-and-components/themes/8"
       );
       await waitUntil(
-        () =>
-          currentURL() ===
-          "/admin/features/appearance/themes-and-components/themes/8"
+        () => currentURL() === "/admin/features/themes-and-components/themes/8"
       );
       pretender.resolve(translationRequest);
       await Promise.all([firstVisit, secondVisit]);
@@ -628,7 +626,7 @@ acceptance(
     });
 
     test("returning to a theme keeps its selected locale and translation text in sync", async function (assert) {
-      await visit("/admin/features/appearance/themes-and-components/themes/8");
+      await visit("/admin/features/themes-and-components/themes/8");
       const selector = selectKit(".translation-selector");
       await selector.expand();
       holdTranslations = true;
@@ -637,18 +635,16 @@ acceptance(
       const pendingRequest = translationRequest;
       holdTranslations = false;
       const otherVisit = visit(
-        "/admin/features/appearance/themes-and-components/themes/7"
+        "/admin/features/themes-and-components/themes/7"
       );
       await waitUntil(
-        () =>
-          currentURL() ===
-          "/admin/features/appearance/themes-and-components/themes/7"
+        () => currentURL() === "/admin/features/themes-and-components/themes/7"
       );
       pretender.resolve(pendingRequest);
       await Promise.all([localeChange, otherVisit]);
 
       assert.dom(".theme-translation textarea").hasValue("Original greeting");
-      await visit("/admin/features/appearance/themes-and-components/themes/8");
+      await visit("/admin/features/themes-and-components/themes/8");
       assert.strictEqual(
         selectKit(".translation-selector").header().value(),
         "fr"
@@ -657,7 +653,7 @@ acceptance(
     });
 
     test("theme-card navigation preserves French text with the selected French locale", async function (assert) {
-      await visit("/admin/features/appearance/themes-and-components/themes/8");
+      await visit("/admin/features/themes-and-components/themes/8");
       const selector = selectKit(".translation-selector");
       await selector.expand();
       await selector.selectRowByValue("fr");
@@ -665,11 +661,11 @@ acceptance(
 
       await click(".back-to-themes-and-components a");
       await click(
-        '.theme-card__title[href="/admin/features/appearance/themes-and-components/themes/7"]'
+        '.theme-card__title[href="/admin/features/themes-and-components/themes/7"]'
       );
       await click(".back-to-themes-and-components a");
       await click(
-        '.theme-card__title[href="/admin/features/appearance/themes-and-components/themes/8"]'
+        '.theme-card__title[href="/admin/features/themes-and-components/themes/8"]'
       );
 
       assert.true(
@@ -685,7 +681,7 @@ acceptance(
 
     test("theme-card navigation preserves English text when the collection locale is French", async function (assert) {
       collectionLocale = "fr";
-      await visit("/admin/features/appearance/themes-and-components/themes/8");
+      await visit("/admin/features/themes-and-components/themes/8");
       const selector = selectKit(".translation-selector");
       await selector.expand();
       await selector.selectRowByValue("en");
@@ -695,11 +691,11 @@ acceptance(
 
       await click(".back-to-themes-and-components a");
       await click(
-        '.theme-card__title[href="/admin/features/appearance/themes-and-components/themes/7"]'
+        '.theme-card__title[href="/admin/features/themes-and-components/themes/7"]'
       );
       await click(".back-to-themes-and-components a");
       await click(
-        '.theme-card__title[href="/admin/features/appearance/themes-and-components/themes/8"]'
+        '.theme-card__title[href="/admin/features/themes-and-components/themes/8"]'
       );
 
       assert.true(
@@ -716,7 +712,7 @@ acceptance(
     });
 
     test("refreshes translations when returning without a draft", async function (assert) {
-      await visit("/admin/features/appearance/themes-and-components/themes/7");
+      await visit("/admin/features/themes-and-components/themes/7");
       await click('[data-setting="cards"] .setting-value-edit-button');
       greeting = "Updated object greeting";
       await click(".customize-show-schema__back");

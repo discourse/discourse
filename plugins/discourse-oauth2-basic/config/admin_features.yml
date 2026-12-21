@@ -23,7 +23,7 @@ tabs:
       - oauth2_button_title
 redirects:
 - from: /admin/features/login-and-security/login-providers/oauth2
-  to: /admin/features/login-and-authentication/single-sign-on/oauth2
+  to: /admin/features/single-sign-on/oauth2
 - from: /admin/config/login-and-authentication/oauth2
-  to: /admin/features/login-and-authentication/single-sign-on/oauth2
+  to: /admin/features/single-sign-on/oauth2
 settings_tab: single-sign-on/oauth2

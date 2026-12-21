@@ -13,6 +13,6 @@ features:
   - id: settings
 redirects:
 - from: /admin/features/member-experience/presence
-  to: /admin/features/community/presence
+  to: /admin/features/presence
 - from: /admin/features/member-experience/presence/settings
-  to: /admin/features/community/presence/settings
+  to: /admin/features/presence/settings

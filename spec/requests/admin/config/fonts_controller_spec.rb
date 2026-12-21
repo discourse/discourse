@@ -10,11 +10,11 @@ RSpec.describe Admin::Config::FontsController do
     it "redirects staff from the old fonts page and hides it from users" do
       sign_in(admin)
       get "/admin/config/fonts"
-      expect(response).to redirect_permanently_to("/admin/features/appearance/branding/fonts")
+      expect(response).to redirect_permanently_to("/admin/features/branding/fonts")
 
       sign_in(moderator)
       get "/admin/config/fonts"
-      expect(response).to redirect_permanently_to("/admin/features/appearance/branding/fonts")
+      expect(response).to redirect_permanently_to("/admin/features/branding/fonts")
 
       sign_in(user)
       get "/admin/config/fonts"

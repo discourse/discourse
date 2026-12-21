@@ -101,7 +101,7 @@ acceptance("Admin Sidebar - Sections", function (needs) {
   });
 
   test("the Review favorite displays the pending count", async function (assert) {
-    const review = "/admin/features/moderation/review";
+    const review = "/admin/features/review";
     pretender.get("/admin/features/favorites.json", () =>
       response({ pages: [{ url: review, title: "Review", icon: "flag" }] })
     );

@@ -5,7 +5,7 @@ module AdminFeatureSummaries
   # what's left to set up. No status: the header's switch already says On
   # or Off, and the checklist says what's missing.
   class McpServer < Base
-    TAB_URL = "/admin/features/developers/mcp-server"
+    TAB_URL = "/admin/features/mcp-server"
 
     def as_json(*)
       enabled = SiteSetting.mcp_server_enabled

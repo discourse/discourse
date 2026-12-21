@@ -1,6 +1,6 @@
 import { action } from "@ember/object";
 import { service } from "@ember/service";
-import { findAdminIaItem } from "discourse/admin/lib/admin-ia-registry";
+import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import DiscourseRoute from "discourse/routes/discourse";
 import { i18n } from "discourse-i18n";
 
@@ -12,13 +12,13 @@ function dashboardTab(from) {
   if (from?.name !== "adminFeatures.item.tab") {
     return;
   }
-  const { section_id, item_id } = from.parent?.params ?? {};
-  const tab = findAdminIaItem(section_id, item_id)?.tabs?.find(
+  const { item_id } = from.parent?.params ?? {};
+  const tab = findAdminIaFeature(item_id)?.item.tabs?.find(
     ({ id }) => id === from.params.tab_id
   );
   const routes = [tab?.route, ...(tab?.covers ?? [])];
   if (routes.some((route) => DASHBOARD_ROUTES.includes(route))) {
-    return [section_id, item_id, tab.id];
+    return [item_id, tab.id];
   }
 }
 

@@ -4,7 +4,7 @@ module AdminFeatureSummaries
   # Advanced › Problem checks: how many problems need attention, by priority,
   # as of the checks' last run. Moderators see it read-only.
   class ProblemChecks < Base
-    TAB_URL = "/admin/features/advanced/problem-checks"
+    TAB_URL = "/admin/features/problem-checks"
 
     def self.moderator? = true
 

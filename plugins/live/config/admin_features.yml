@@ -46,12 +46,12 @@ features:
       - live_chat_enabled
 redirects:
 - from: /admin/features/talk-together/live
-  to: /admin/features/spaces/live
+  to: /admin/features/live
 - from: /admin/features/talk-together/live/live-rooms
-  to: /admin/features/spaces/live/live-rooms
+  to: /admin/features/live/live-rooms
 - from: /admin/features/talk-together/live/recordings
-  to: /admin/features/spaces/live/recordings
+  to: /admin/features/live/recordings
 - from: /admin/features/talk-together/live/reports
-  to: /admin/features/spaces/live/reports
+  to: /admin/features/live/reports
 - from: /admin/features/talk-together/live/settings
-  to: /admin/features/spaces/live/settings
+  to: /admin/features/live/settings

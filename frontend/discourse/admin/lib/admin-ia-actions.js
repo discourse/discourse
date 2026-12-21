@@ -158,7 +158,7 @@ export function featureSearchIndex(user, router) {
           label,
           description: item.description,
           icon: item.icon,
-          url: getURL(`/admin/features/${section.id}/${item.id}`),
+          url: getURL(`/admin/features/${item.id}`),
           keywords: [section.name, item.name, item.id, ...tabNames],
           primary: true,
         })
@@ -173,7 +173,7 @@ export function featureSearchIndex(user, router) {
               icon: item.icon,
               url: opensElsewhere(item, tab)
                 ? pageUrl(tab, router)
-                : getURL(`/admin/features/${section.id}/${item.id}/${tab.id}`),
+                : getURL(`/admin/features/${item.id}/${tab.id}`),
               keywords: [section.name, item.name, tab.name],
             })
           );

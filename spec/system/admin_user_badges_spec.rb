@@ -18,7 +18,7 @@ describe "Admin User Badges Page" do
     badge_row.click_link(granter.username)
     expect(
       page,
-    ).to have_current_path "/admin/features/members/users/all-users/#{granter.id}/#{granter.username}"
+    ).to have_current_path "/admin/features/users/all-users/#{granter.id}/#{granter.username}"
   end
 
   it "shows badges with SQL queries in the grant dropdown" do

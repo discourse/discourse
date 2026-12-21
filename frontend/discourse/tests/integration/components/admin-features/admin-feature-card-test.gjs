@@ -35,10 +35,10 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
     assert.dom(".admin-feature-card__tab.--more").hasText("+2");
     assert
       .dom(".admin-feature-card__link")
-      .hasAttribute("href", "/admin/features/moderation/watched-words");
+      .hasAttribute("href", "/admin/features/watched-words");
     assert
       .dom(".admin-feature-card__tab:first-child a")
-      .hasAttribute("href", "/admin/features/moderation/watched-words/a");
+      .hasAttribute("href", "/admin/features/watched-words/a");
   });
 
   test("a group of moderators' features doesn't badge each one", async function (assert) {
@@ -157,7 +157,7 @@ module("Integration | Component | AdminFeatureCard", function (hooks) {
 
     assert
       .dom(".admin-feature-card.--shortcut .admin-feature-card__link")
-      .hasAttribute("href", "/admin/features/site/localization/ai-translation");
+      .hasAttribute("href", "/admin/features/localization/ai-translation");
     assert.dom(".admin-feature-card__lives-in").hasText(
       i18n("admin.new_navigation.card.lives_in", {
         section: "Member experience",

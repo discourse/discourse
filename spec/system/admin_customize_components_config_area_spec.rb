@@ -127,7 +127,7 @@ describe "Admin Customize Themes Config Area Page" do
 
       config_area.component(enabled_component.id).edit_button.click
       expect(page).to have_current_path(
-        "/admin/features/appearance/themes-and-components/themes/#{enabled_component.id}",
+        "/admin/features/themes-and-components/themes/#{enabled_component.id}",
       )
     end
 
@@ -369,9 +369,7 @@ describe "Admin Customize Themes Config Area Page" do
       I18n.t("admin_js.admin.customize.theme.install_success", theme: "some new component"),
     )
 
-    expect(page).to have_current_path(
-      %r{/admin/features/appearance/themes-and-components/themes/\d+},
-    )
+    expect(page).to have_current_path(%r{/admin/features/themes-and-components/themes/\d+})
 
     theme_page = PageObjects::Pages::AdminCustomizeThemes.new
     theme_page.click_back_to_components

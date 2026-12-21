@@ -22,7 +22,7 @@ describe "Admin Site Setting Category Bulk Action" do
       .find_section_link("admin_ia_section_community")
       .click
 
-    expect(settings_page).to have_current_path("/admin/features/site/notifications/settings")
+    expect(settings_page).to have_current_path("/admin/features/notifications/settings")
 
     expect(dialog).to be_open
     expect(dialog).to have_content("You have 1 unsaved change")

@@ -17,7 +17,7 @@ export default <template>
     </h2>
     {{#if (hasTranslatableFields @model.setting.objects_schema)}}
       <LinkTo
-        @models={{array "site" "localization" "site-texts"}}
+        @models={{array "localization" "site-texts"}}
         @query={{hash theme_id=@model.theme.id}}
         @route="adminFeatures.item.tab"
       >

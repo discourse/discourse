@@ -63,9 +63,9 @@ describe "Admin | Sidebar Navigation" do
     expect(link_names("root")).to eq(%w[admin_ia_home admin_ia_dashboard])
     expect(link_names("favorites")).to eq(
       %w[
-        admin_ia_favorite_/admin/features/moderation/review
-        admin_ia_favorite_/admin/features/members/users
-        admin_ia_favorite_/admin/features/members/groups
+        admin_ia_favorite_/admin/features/review
+        admin_ia_favorite_/admin/features/users
+        admin_ia_favorite_/admin/features/groups
       ],
     )
     expect(link_names("features")).to include(
@@ -105,9 +105,7 @@ describe "Admin | Sidebar Navigation" do
     %w[themes components theme-site-settings].each do |page_name|
       visit("/admin/config/customize/#{page_name}")
 
-      expect(page).to have_current_path(
-        "/admin/features/appearance/themes-and-components/#{page_name}",
-      )
+      expect(page).to have_current_path("/admin/features/themes-and-components/#{page_name}")
       expect(page).to have_css(active_link("admin_ia_section_appearance"))
     end
   end

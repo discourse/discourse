@@ -33,26 +33,24 @@ RSpec.describe "Admin feature pages at three viewports" do
   let(:pages) do
     {
       "/admin" => ".admin-home",
-      "/admin/features/members/users/all-users" => ".admin-feature-users__lists",
-      "/admin/features/moderation/flags-and-moderation/settings" =>
-        ".admin-settings-form .form-kit__field",
-      "/admin/features/login-and-authentication/social-login/google" =>
-        ".admin-settings-form .form-kit__field",
-      "/admin/features/appearance/themes-and-components/themes" => ".admin-feature-item",
-      "/admin/features/analytics/reports/reports/signups" => ".admin-report",
-      "/admin/features/appearance/branding/logo" => ".admin-logo-form",
-      "/admin/features/analytics/dashboard/highlights" => ".db-section__row-block-title",
-      "/admin/features/community/uploads-and-previews/files" => ".file-size-picker",
-      "/admin/features/developers/mcp-server/access" => ".admin-mcp__access-row",
-      "/admin/features/advanced/problem-checks/checks" => ".admin-problem-checks__items tbody tr",
+      "/admin/features/users/all-users" => ".admin-feature-users__lists",
+      "/admin/features/flags-and-moderation/settings" => ".admin-settings-form .form-kit__field",
+      "/admin/features/social-login/google" => ".admin-settings-form .form-kit__field",
+      "/admin/features/themes-and-components/themes" => ".admin-feature-item",
+      "/admin/features/reports/reports/signups" => ".admin-report",
+      "/admin/features/branding/logo" => ".admin-logo-form",
+      "/admin/features/dashboard/highlights" => ".db-section__row-block-title",
+      "/admin/features/uploads-and-previews/files" => ".file-size-picker",
+      "/admin/features/mcp-server/access" => ".admin-mcp__access-row",
+      "/admin/features/problem-checks/checks" => ".admin-problem-checks__items tbody tr",
       "/admin/all-settings" => ".admin-all-settings__group",
-      "/admin/features/site/about-your-site/community" =>
+      "/admin/features/about-your-site/community" =>
         ".admin-settings-form__card[data-group='about']",
-      "/admin/features/site/about-your-site/organization" =>
+      "/admin/features/about-your-site/organization" =>
         ".admin-settings-form__card[data-group='contact']",
-      "/admin/features/site/about-your-site/site-admin" => ".admin-settings-form .form-kit__field",
-      "/admin/features/site/about-your-site/advanced" => ".row.setting",
-      "/admin/features/site/localization/languages" => ".admin-settings-form .form-kit__field",
+      "/admin/features/about-your-site/site-admin" => ".admin-settings-form .form-kit__field",
+      "/admin/features/about-your-site/advanced" => ".row.setting",
+      "/admin/features/localization/languages" => ".admin-settings-form .form-kit__field",
     }.tap do |pages|
       # Core CI runs without plugins.
       if defined?(DiscourseAi)
@@ -100,9 +98,9 @@ RSpec.describe "Admin feature pages at three viewports" do
   it "fits the window for moderators at all three sizes" do
     moderator_pages = {
       "/admin" => ".admin-home",
-      "/admin/features/members/users/all-users" => ".admin-feature-users__lists",
-      "/admin/features/analytics/reports/reports" => ".admin-feature-item",
-      "/admin/features/advanced/problem-checks/overview" => ".admin-feature-item",
+      "/admin/features/users/all-users" => ".admin-feature-users__lists",
+      "/admin/features/reports/reports" => ".admin-feature-item",
+      "/admin/features/problem-checks/overview" => ".admin-feature-item",
     }
 
     [[1280, 832], [390, 844], [744, 1133]].each do |width, height|

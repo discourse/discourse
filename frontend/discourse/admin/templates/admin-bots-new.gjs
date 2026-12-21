@@ -5,7 +5,7 @@ import BackButton from "discourse/components/back-button";
 export default <template>
   <BackButton
     @label="admin.users.bots.back"
-    @models={{array "members" "users" "all-users"}}
+    @models={{array "users" "all-users"}}
     @query={{@model.backQuery}}
     @route="adminFeatures.item.tab"
   />
