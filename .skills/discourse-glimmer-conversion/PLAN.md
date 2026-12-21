@@ -135,10 +135,9 @@ rest. Commit the log with the skill, separately from the conversion.
 ## Next
 
 1. Group ui-kit targets flagged `ts` for TypeScript review.
-2. Convert the `edit-category-panel` factory and its panels together.
-3. Convert the `user-fields` hierarchy and its seven subclasses after the callback redesign.
-4. Handle blocked targets individually. Start with the `getTopicFooterButtons` receiver
+2. Convert the `user-fields` hierarchy and its seven subclasses after the callback redesign.
+3. Handle blocked targets individually. Start with the `getTopicFooterButtons` receiver
    contract. Revisit `discourse-root` once the cause of the earlier revert is understood
    (`27408c7e14b` → `9408ea44617`).
-5. Ship the external fixes from the conversion reports. One that works on both the classic
+4. Ship the external fixes from the conversion reports. One that works on both the classic
    and the Glimmer base can land before the conversion.
