@@ -1,0 +1,83 @@
+import Component from "@glimmer/component";
+import { LinkTo } from "@ember/routing";
+import { service } from "@ember/service";
+import SettingValidationMessage from "discourse/admin/components/setting-validation-message";
+import SiteSettingRow from "discourse/admin/components/site-setting";
+import SettingDefinitionField from "discourse/components/setting-definition-field";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
+import { i18n } from "discourse-i18n";
+
+// Short values keep a compact control; numbers get room for a unit ("days").
+const COMPACT_FORMATS = { integer: "medium", float: "medium", enum: "large" };
+
+// FormKit sizes a textarea to its content unless it's full width.
+const formatFor = (setting) =>
+  setting.settingSubtype === "textarea"
+    ? "full"
+    : (COMPACT_FORMATS[setting.type] ?? "max");
+
+// Settings edited in their own editor (a schema, JSON or objects) keep the
+// settings list's row and its Edit button.
+const editsElsewhere = (setting) =>
+  Boolean(setting.json_schema || setting.schema || setting.objects_schema);
+
+// Locked as in the settings list: the theme manages themeable settings, and
+// the server locks some.
+export const isDisabled = (setting) =>
+  Boolean(setting.themeable || setting.disabled);
+
+export function fieldName(setting) {
+  return setting.setting.replace(/[.-]/g, "_");
+}
+
+/**
+ * One setting in an AdminSettingsForm card: its field with the settings
+ * list's validation message and history link. A card's own component gets it
+ * as `@field` for the settings it doesn't render itself (the card lists their
+ * validation messages after it).
+ *
+ * @param {SiteSetting} setting
+ * @param {FormKit} form - the AdminSettingsForm's form
+ * @param {boolean} [withoutValidation] - leave the validation message to the card
+ */
+export default class AdminSettingsFormField extends Component {
+  @service adminSiteSettingStore;
+
+  // Read on render, so dependents follow their parents' unsaved values.
+  get isShown() {
+    const setting = this.args.setting;
+    return (
+      setting.depends_behavior !== "hidden" ||
+      this.adminSiteSettingStore.dependenciesSatisfied(setting)
+    );
+  }
+
+  <template>
+    {{#if (editsElsewhere @setting)}}
+      <SiteSettingRow @setting={{@setting}} />
+    {{else if this.isShown}}
+      <SettingDefinitionField
+        @definition={{@setting.definition}}
+        @disabled={{isDisabled @setting}}
+        @form={{@form}}
+        @format={{formatFor @setting}}
+        @name={{fieldName @setting}}
+        @showOptional={{false}}
+      >
+        {{#if (and @setting.validationMessage (not @withoutValidation))}}
+          <SettingValidationMessage @message={{@setting.validationMessage}} />
+        {{/if}}
+        {{#if @setting.has_history}}
+          <LinkTo
+            class="admin-settings-form__history staff-action-log-link"
+            @query={{hash filters=@setting.staffLogFilter force_refresh=true}}
+            @route="adminLogs.staffActionLogs"
+          >
+            {{dIcon "clock-rotate-left"}}
+            {{i18n "admin.settings.history"}}
+          </LinkTo>
+        {{/if}}
+      </SettingDefinitionField>
+    {{/if}}
+  </template>
+}

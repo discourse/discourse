@@ -1,0 +1,324 @@
+import { tracked } from "@glimmer/tracking";
+import { click, fillIn, find, render, settled } from "@ember/test-helpers";
+import { module, test } from "qunit";
+import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
+import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
+import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
+
+const SETTINGS = [
+  { setting: "max_likes_per_day", type: "integer", value: "50" },
+  { setting: "allow_restore", type: "bool", value: "false" },
+  { setting: "ga_universal_tracking_code", type: "string", value: "" },
+].map((setting) => ({ ...setting, humanized_name: setting.setting }));
+
+function stubSiteSettings(settings) {
+  pretender.get("/admin/config/site_settings.json", () =>
+    response({ site_settings: settings })
+  );
+}
+
+const SAVE = ".d-floating-control-bar .btn-primary";
+const DISCARD = ".d-floating-control-bar .btn-default";
+
+module("Integration | Component | AdminSettingsForm", function (hooks) {
+  setupRenderingTest(hooks);
+
+  hooks.beforeEach(function () {
+    stubSiteSettings(SETTINGS);
+    this.names = SETTINGS.map(({ setting }) => setting);
+    this.groups = [
+      {
+        id: "general",
+        heading: "admin.config_areas.about.general_settings",
+        settings: ["max_likes_per_day"],
+      },
+    ];
+  });
+
+  test("puts grouped settings in titled cards and the rest in a last card", async function (assert) {
+    await render(
+      <template>
+        <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-settings-form__card .admin-config-area-card__title")
+      .hasText("General settings");
+    assert.dom(".admin-settings-form__card").exists({ count: 2 });
+    assert
+      .dom("[data-group='general'] [data-name='max_likes_per_day']")
+      .exists();
+    assert
+      .dom(
+        ".admin-settings-form__card:last-of-type [data-name='allow_restore']"
+      )
+      .exists();
+    assert
+      .dom(".admin-config-area-card__toggle-button")
+      .doesNotExist("cards are static, never collapsible");
+    assert
+      .dom(".form-kit__container-optional")
+      .doesNotExist("fields aren't marked (optional)");
+  });
+
+  test("loads the new settings when it moves to another tab's", async function (assert) {
+    pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
+      const requested = [
+        queryParams["filter_names[]"] ?? queryParams.filter_names,
+      ].flat();
+      return response({
+        site_settings: SETTINGS.filter(({ setting }) =>
+          requested.includes(setting)
+        ),
+      });
+    });
+    const names = tracked(["max_likes_per_day"]);
+    await render(
+      <template><AdminSettingsForm @names={{names.value}} /></template>
+    );
+
+    names.value = ["allow_restore"];
+    await settled();
+
+    assert.dom("[data-name='allow_restore']").exists();
+    assert.dom("[data-name='max_likes_per_day']").doesNotExist();
+  });
+
+  test("a setting edited in its own editor keeps its row and Edit button", async function (assert) {
+    stubSiteSettings([
+      {
+        setting: "dsa_community_rules",
+        humanized_name: "dsa_community_rules",
+        type: "objects",
+        value: "[]",
+        schema: { name: "Community rule", properties: {} },
+      },
+    ]);
+
+    await render(
+      <template>
+        <AdminSettingsForm @names={{array "dsa_community_rules"}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-settings-form__card [data-setting='dsa_community_rules']")
+      .exists();
+    assert
+      .dom("[data-setting='dsa_community_rules'] .setting-value-edit-button")
+      .exists();
+    assert.dom("[data-name='dsa_community_rules']").doesNotExist();
+  });
+
+  test("a themeable or server-locked setting can't be edited", async function (assert) {
+    stubSiteSettings([
+      { ...SETTINGS[0], themeable: true },
+      { ...SETTINGS[1], disabled: true },
+      SETTINGS[2],
+    ]);
+
+    await render(
+      <template><AdminSettingsForm @names={{this.names}} /></template>
+    );
+
+    assert.dom("[data-name='max_likes_per_day'] input").isDisabled();
+    assert.dom("[data-name='allow_restore'] input").isDisabled();
+    assert
+      .dom("[data-name='ga_universal_tracking_code'] input")
+      .isNotDisabled();
+  });
+
+  test("a card's own component renders other settings as the cards do", async function (assert) {
+    stubSiteSettings([{ ...SETTINGS[1], disabled: true }]);
+    const OwnFields = <template>
+      <p class="own-field">Own</p>
+      {{#each @settings as |setting|}}
+        <@field @setting={{setting}} />
+      {{/each}}
+    </template>;
+    const groups = [
+      {
+        heading: "admin.config_areas.about.general_settings",
+        settings: ["allow_restore"],
+        component: OwnFields,
+      },
+    ];
+
+    await render(
+      <template>
+        <AdminSettingsForm
+          @groups={{groups}}
+          @names={{array "allow_restore"}}
+        />
+      </template>
+    );
+
+    assert.dom(".admin-settings-form__card .own-field").exists();
+    assert.dom("[data-name='allow_restore'] input").isDisabled();
+  });
+
+  test("saves the changed settings from the Save bar, in one request", async function (assert) {
+    const bodies = [];
+    pretender.put("/admin/site_settings/bulk_update.json", (request) => {
+      bodies.push(new URLSearchParams(request.requestBody));
+      return response({});
+    });
+
+    await render(
+      <template>
+        <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+      </template>
+    );
+    await fillIn("input[name='max_likes_per_day']", "80");
+    await click("[data-name='allow_restore'] input");
+    await click(SAVE);
+
+    assert.strictEqual(bodies.length, 1, "one request");
+    assert.strictEqual(
+      bodies[0].get("settings[max_likes_per_day][value]"),
+      "80"
+    );
+    assert.strictEqual(bodies[0].get("settings[allow_restore][value]"), "true");
+    assert.false(
+      bodies[0].has("settings[ga_universal_tracking_code][value]"),
+      "only changed settings are sent"
+    );
+    assert.dom(SAVE).doesNotExist("nothing left to save");
+  });
+
+  test("undoing an edit leaves nothing to save", async function (assert) {
+    await render(
+      <template><AdminSettingsForm @names={{this.names}} /></template>
+    );
+    await fillIn("input[name='max_likes_per_day']", "80");
+    assert.dom(SAVE).exists();
+
+    await fillIn("input[name='max_likes_per_day']", "50");
+    assert.dom(SAVE).doesNotExist();
+  });
+
+  test("editing keeps the same field in place", async function (assert) {
+    await render(
+      <template>
+        <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+      </template>
+    );
+    const input = find("input[name='max_likes_per_day']");
+    await fillIn(input, "80");
+
+    assert.strictEqual(find("input[name='max_likes_per_day']"), input);
+    assert.dom(SAVE).exists();
+  });
+
+  test("discarding puts the saved value back in the form", async function (assert) {
+    await render(
+      <template>
+        <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+      </template>
+    );
+    await fillIn("input[name='max_likes_per_day']", "80");
+    await click(DISCARD);
+
+    assert.dom("input[name='max_likes_per_day']").hasValue("50");
+    assert.dom(SAVE).doesNotExist();
+  });
+
+  test("keeps the edit when the save fails", async function (assert) {
+    pretender.put("/admin/site_settings/bulk_update.json", () =>
+      response(422, { errors: ["max_likes_per_day: too many"] })
+    );
+
+    await render(
+      <template>
+        <DialogHolder />
+        <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+      </template>
+    );
+    await fillIn("input[name='max_likes_per_day']", "80");
+    await click(SAVE);
+
+    assert.dom(".dialog-body").includesText("too many");
+    assert.dom("input[name='max_likes_per_day']").hasValue("80");
+  });
+
+  test("a required setting isn't saved while empty", async function (assert) {
+    stubSiteSettings([
+      {
+        setting: "title",
+        humanized_name: "title",
+        type: "string",
+        value: "My forum",
+      },
+    ]);
+    const groups = [
+      {
+        heading: "admin.config_areas.about.general_settings",
+        settings: ["title"],
+        required: ["title"],
+      },
+    ];
+
+    await render(
+      <template>
+        <AdminSettingsForm @groups={{groups}} @names={{array "title"}} />
+      </template>
+    );
+    await fillIn("input[name='title']", "");
+
+    assert.dom(SAVE).doesNotExist();
+  });
+
+  test("a hidden dependent shows once its parent's unsaved value allows it", async function (assert) {
+    stubSiteSettings(
+      [
+        {
+          setting: "content_localization_enabled",
+          type: "bool",
+          value: "false",
+        },
+        {
+          setting: "content_localization_supported_locales",
+          type: "string",
+          value: "",
+          depends_on: ["content_localization_enabled"],
+          depends_behavior: "hidden",
+        },
+      ].map((setting) => ({ ...setting, humanized_name: setting.setting }))
+    );
+    const names = [
+      "content_localization_enabled",
+      "content_localization_supported_locales",
+    ];
+
+    await render(<template><AdminSettingsForm @names={{names}} /></template>);
+
+    assert
+      .dom("[data-name='content_localization_supported_locales']")
+      .doesNotExist("hidden until its parent is on");
+
+    await click("[data-name='content_localization_enabled'] input");
+
+    assert.dom("[data-name='content_localization_supported_locales']").exists();
+  });
+
+  test("a changed setting links to its history", async function (assert) {
+    stubSiteSettings([{ ...SETTINGS[0], has_history: true }, SETTINGS[1]]);
+
+    await render(
+      <template>
+        <AdminSettingsForm
+          @names={{array "max_likes_per_day" "allow_restore"}}
+        />
+      </template>
+    );
+
+    assert
+      .dom("[data-name='max_likes_per_day'] .admin-settings-form__history")
+      .hasAttribute("href", /staff_action_logs.*max_likes_per_day/);
+    assert
+      .dom("[data-name='allow_restore'] .admin-settings-form__history")
+      .doesNotExist();
+  });
+});
