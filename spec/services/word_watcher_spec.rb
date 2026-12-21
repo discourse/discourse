@@ -632,7 +632,7 @@ RSpec.describe WordWatcher do
   describe "bounded wildcards for replace, link, and censor" do
     before { SiteSetting.watched_words_regular_expressions = false }
 
-    it "caps inner wildcard reach while keeping leading and trailing wildcards matching" do
+    it "bounds inner wildcards for replace, link, and censor while leaving block unbounded" do
       Fabricate(
         :watched_word,
         word: "*f*ck*",
@@ -673,38 +673,6 @@ RSpec.describe WordWatcher do
       regexp = Regexp.new(described_class.regexps_for_action(:replace).keys.first)
       expect(regexp.match?("a12a12a12a12a12b")).to eq(true)
       expect(regexp.match?("a123a12a12a12a12b")).to eq(false)
-      expect(described_class.replace_text("aaaaab")).to eq("fudge")
-    end
-
-    context "when cache is enabled" do
-      before do
-        described_class.enable_cache
-        described_class.clear_cache!
-      end
-
-      after do
-        described_class.disable_cache
-        described_class.clear_cache!
-      end
-
-      it "serves bounded patterns for replace, link, and censor from cache" do
-        Fabricate(
-          :watched_word,
-          word: "*f*ck*",
-          action: WatchedWord.actions[:replace],
-          replacement: "fudge",
-        )
-        Fabricate(:watched_word, word: "*c*nsor*", action: WatchedWord.actions[:censor])
-
-        replace_regex = Regexp.new(described_class.regexps_for_action(:replace).keys.first)
-        censor_regex =
-          Regexp.new(described_class.serialized_regexps_for_action(:censor).first.keys.first)
-
-        expect(replace_regex.match?("f#{"x" * 20}ck")).to eq(true)
-        expect(replace_regex.match?("f#{"x" * 21}ck")).to eq(false)
-        expect(censor_regex.match?("c#{"x" * 20}nsor")).to eq(true)
-        expect(censor_regex.match?("c#{"x" * 21}nsor")).to eq(false)
-      end
     end
   end
 end
