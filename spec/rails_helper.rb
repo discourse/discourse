@@ -124,6 +124,7 @@ RSpec.configure do |config|
   config.silence_filter_announcements = ENV["RSPEC_SILENCE_FILTER_ANNOUNCEMENTS"] == "1"
   ExampleCountAnnouncer.install(config)
   config.extend RedisSnapshotHelper
+  config.extend SelectControlsHelpers
   config.include Helpers
   config.include MessageBus
   config.include RSpecHtmlMatchers
