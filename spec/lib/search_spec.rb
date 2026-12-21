@@ -157,6 +157,22 @@ RSpec.describe Search do
   describe "#execute" do
     before { SiteSetting.tagging_enabled = true }
 
+    it "stops a search whose query runs longer than the statement timeout" do
+      Fabricate(:post, raw: "cartography notes for the expedition")
+      slow_posts = Post.where("(SELECT true FROM pg_sleep(0.3))")
+
+      stub_const(Topic::KeywordSearch, :STATEMENT_TIMEOUT_MS, 50) do
+        expect { slow_posts.scoping { Search.execute("cartography") } }.to raise_error(
+          Discourse::InvalidParameters,
+          I18n.t("search.keyword_search_timeout"),
+        )
+      end
+
+      expect(Search.execute("cartography").posts.map(&:raw)).to contain_exactly(
+        "cartography notes for the expedition",
+      )
+    end
+
     context "with staff tags" do
       fab!(:hidden_tag, :tag)
       let!(:staff_tag_group) do
@@ -628,6 +644,160 @@ RSpec.describe Search do
     expect { Search.execute(words.join(" ")) }.to raise_error(Discourse::InvalidParameters)
     expect { Search.execute(words.join(",")) }.to raise_error(Discourse::InvalidParameters)
     expect { Search.execute("a" * 501) }.to raise_error(Discourse::InvalidParameters)
+  end
+
+  it "limits search text by the operands ranked by PostgreSQL, not by Ruby word count" do
+    too_many = (1..17).map { |number| "word#{number}-part#{number}" }.join(" ")
+    allowed = (1..16).map { |number| "word#{number}-part#{number}" }.join(" ")
+
+    expect(too_many.scan(/[[:alnum:]]+/).length).to eq(34)
+    expect { Search.execute(too_many) }.to raise_error(Discourse::InvalidParameters)
+    expect { Search.execute(allowed) }.not_to raise_error
+  end
+
+  it "avoids extra NUMNODE queries for ordinary ASCII searches" do
+    SiteSetting.use_pg_headlines_for_excerpt = true
+
+    queries = track_sql_queries { Search.execute("discourse sso login") }
+    expect(queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
+
+    punctuated_queries =
+      track_sql_queries do
+        Search.execute("Hello, world! I'm trying to configure rails-7.1/upgrade on my site.")
+      end
+    expect(punctuated_queries.select { |sql| sql.include?("NUMNODE") }).to be_empty
+  end
+
+  it "counts the operands of search text after unaccenting" do
+    SiteSetting.search_ignore_accents = true
+    term = (0...100).map { |index| (97 + index / 26).chr + (97 + index % 26).chr }.join("\u02D0")
+
+    expect(term.scan(/[[:alnum:]]+/).length).to eq(1)
+    expect { Search.execute(term) }.to raise_error(Discourse::InvalidParameters)
+  end
+
+  it "rejects Unicode terms that split past the operand limit in PostgreSQL" do
+    prefixes = (0...166).map { |index| (97 + index / 26).chr + (97 + index % 26).chr }
+    term = prefixes.join("\u088F")
+
+    operands =
+      (
+        DB
+          .query_single("SELECT numnode(to_tsquery('english', :term))", term: "'#{term}'")
+          .first
+          .to_i + 1
+      ) / 2
+    if operands <= Search::MAX_SEARCH_TERM_WORDS
+      skip "PostgreSQL cluster does not split U+088F into separate lexemes"
+    end
+
+    expect { Search.execute(term) }.to raise_error(Discourse::InvalidParameters)
+  end
+
+  it "rejects oversized terms for non-relevance sort orders before parsing tsquery" do
+    SiteSetting.use_pg_headlines_for_excerpt = true
+    oversized_term = "#{"a_" * 250} zebra"
+
+    queries =
+      track_sql_queries do
+        expect { Search.execute("order:latest #{oversized_term}") }.to raise_error(
+          Discourse::InvalidParameters,
+        )
+      end
+
+    expect(queries.grep(/to_tsquery/i)).to be_empty
+  end
+
+  it "rejects over-operand terms before running facet queries" do
+    too_many_operands = (1..51).map { |index| "word#{index}" }.join(" ")
+
+    queries =
+      track_sql_queries do
+        expect { Search.execute(too_many_operands) }.to raise_error(Discourse::InvalidParameters)
+      end
+
+    expect(queries.grep(/FROM "users"|FROM "categories"|FROM "tags"/i)).to be_empty
+    expect { Search.execute("order:latest #{too_many_operands}") }.to raise_error(
+      Discourse::InvalidParameters,
+    )
+  end
+
+  it "enforces simple dictionary operand limits when user search is enabled" do
+    stop_word_padded = ((1..27).map { |index| "word#{index}" } + Array.new(27, "the")).join(" ")
+
+    expect { Search.execute(stop_word_padded, type_filter: "user") }.to raise_error(
+      Discourse::InvalidParameters,
+    )
+    expect { Search.execute(stop_word_padded, type_filter: "exclude_topics") }.to raise_error(
+      Discourse::InvalidParameters,
+    )
+
+    SiteSetting.hide_user_profiles_from_public = true
+    expect { Search.execute(stop_word_padded) }.not_to raise_error
+  end
+
+  it "bounds excerpt plainto_tsquery operands when accented terms normalize to stopwords" do
+    SiteSetting.use_pg_headlines_for_excerpt = true
+    SiteSetting.search_ignore_accents = true
+
+    at_limit = ((1..49).map { |index| "menu#{index}" } + ["thé"]).join(" ")
+    over_limit = ((1..50).map { |index| "menu#{index}" } + ["thé"]).join(" ")
+
+    expect { Search.execute(at_limit) }.not_to raise_error
+    expect { Search.execute(over_limit) }.to raise_error(Discourse::InvalidParameters)
+  end
+
+  it "bounds excerpt plainto_tsquery operands during direct topic URL lookup" do
+    SiteSetting.use_pg_headlines_for_excerpt = true
+    SiteSetting.search_ignore_accents = false
+
+    target_post = Fabricate(:post, raw: "direct lookup post")
+    valid_url = "/t/#{target_post.topic.slug}/#{target_post.topic_id}"
+    url_with_many_words = "#{valid_url}?#{(1..51).map { |index| "w#{index}=v#{index}" }.join("&")}"
+
+    results = Search.execute(valid_url, type_filter: "topic", search_for_id: true)
+    expect(results.posts.map(&:id)).to contain_exactly(target_post.id)
+
+    expect {
+      Search.execute(url_with_many_words, type_filter: "topic", search_for_id: true)
+    }.to raise_error(Discourse::InvalidParameters)
+  end
+
+  it "returns empty results when PostgreSQL rejects the text search configuration" do
+    allow(Search).to receive(:default_ts_config).and_return("'missing_text_search_config'")
+
+    results = Search.execute("awesome", type_filter: "topic")
+    expect(results.posts).to eq([])
+  end
+
+  it "rejects oversized terms and excessive operands directly in Search.ts_query" do
+    expect { Search.ts_query(term: "a" * Search::MAX_SEARCH_TERM_LENGTH) }.not_to raise_error
+    expect { Search.ts_query(term: "a" * (Search::MAX_SEARCH_TERM_LENGTH + 1)) }.to raise_error(
+      Discourse::InvalidParameters,
+      I18n.t("search.term_too_long"),
+    )
+
+    too_many_operands = (1..17).map { |number| "word#{number}-part#{number}" }.join(" ")
+    expect { Search.ts_query(term: too_many_operands) }.to raise_error(
+      Discourse::InvalidParameters,
+      I18n.t("search.term_too_long"),
+    )
+  end
+
+  it "neutralizes question marks and quotes produced by unaccenting in Search.ts_query" do
+    SiteSetting.search_ignore_accents = true
+
+    ["hello\u00BFworld", "hello\u2047world", "hello\uFF1Fworld"].each do |term|
+      sql = Search.ts_query(term: term)
+      expect(sql).not_to include("?")
+      expect { DB.query_single("SELECT (#{sql})::text") }.not_to raise_error
+    end
+
+    ["foo\u2019 | \u2019bar", "foo\u0149 | \u0149bar"].each do |term|
+      sql = Search.ts_query(term: term)
+      parsed = DB.query_single("SELECT (#{sql})::text").first
+      expect(parsed).not_to include("|")
+    end
   end
 
   it "does not search when the search term is too small" do
@@ -3186,6 +3356,51 @@ RSpec.describe Search do
 
         expect(Search.execute("tags:eggs -tags:lunch,sandwiches").posts.map(&:id)).to eq(
           [post2, post1].map(&:id),
+        )
+      end
+
+      it "matches all-tags filters by tag id without invoking to_tsquery" do
+        SiteSetting.max_tags_per_topic = 26
+
+        tags = (1..26).map { |index| Fabricate(:tag, name: "longtagname#{format("%08d", index)}") }
+        matching_topic = Fabricate(:topic, tags: tags)
+        matching_post = Fabricate(:post, topic: matching_topic, raw: "all twenty six tags")
+        Fabricate(:post, topic: Fabricate(:topic, tags: tags.first(25)), raw: "missing one tag")
+
+        results = nil
+        queries =
+          track_sql_queries { results = Search.execute("tags:#{tags.map(&:name).join("+")}") }
+
+        expect(results.posts.map(&:id)).to contain_exactly(matching_post.id)
+        expect(queries.grep(/to_tsquery/i)).to be_empty
+      end
+
+      it "preserves accent-insensitive matching for positive and negative all-tags filters" do
+        SiteSetting.search_ignore_accents = true
+
+        accented_cafe = Fabricate(:tag, name: "café")
+        plain_cafe = Fabricate(:tag, name: "cafe")
+        books = Fabricate(:tag, name: "books")
+
+        accented_books_post =
+          Fabricate(:post, topic: Fabricate(:topic, tags: [accented_cafe, books]), raw: "accented")
+        both_cafes_post =
+          Fabricate(
+            :post,
+            topic: Fabricate(:topic, tags: [accented_cafe, plain_cafe]),
+            raw: "cafes",
+          )
+        books_only_post =
+          Fabricate(:post, topic: Fabricate(:topic, tags: [books]), raw: "books only")
+
+        expect(Search.execute("tags:cafe+books").posts.map(&:id)).to contain_exactly(
+          accented_books_post.id,
+        )
+        expect(Search.execute("tags:books -tags:cafe+books").posts.map(&:id)).to contain_exactly(
+          books_only_post.id,
+        )
+        expect(Search.execute("tags:café -tags:cafe+books").posts.map(&:id)).to contain_exactly(
+          both_cafes_post.id,
         )
       end
 

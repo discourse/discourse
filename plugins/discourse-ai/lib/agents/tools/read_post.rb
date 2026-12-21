@@ -56,6 +56,10 @@ module DiscourseAi
             "read_post"
           end
 
+          def upfront?
+            true
+          end
+
           def custom_system_message
             <<~TEXT
               When an exact topic ID and post number are available, use read_post before searching more broadly.

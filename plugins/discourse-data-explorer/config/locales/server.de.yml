@@ -26,26 +26,47 @@ de:
         find_queries: "Beispielabfragen für %{search} gefunden"
         run_sql: "SQL-Abfrage ausgeführt"
         submit_query: "Generierte Abfrage %{name} wurde übermittelt"
+    tools:
+      catalog_names:
+        get_query: "Daten-Explorer-Abfrage abrufen"
+        run_query: "Daten-Explorer-Abfrage ausführen"
+        create_query: "Daten-Explorer-Abfrage erstellen"
+        update_query: "Daten-Explorer-Abfrage aktualisieren"
+        delete_query: "Daten-Explorer-Abfrage löschen"
   discourse_data_explorer:
     admin_assistant:
-      generating: "Abfrageentwurf wird erstellt und getestet"
-      create_summary: "Diese Data-Explorer-Abfrage speichern?"
-      not_allowed: "Nur Administratoren können Data-Explorer-Abfragen erstellen."
+      generating: "Abfrage wird erstellt und getestet"
+      not_allowed: "Nur Administratoren können Daten-Explorer-Abfragen erstellen."
       invalid_request: "Die Abfrageanfrage ist leer oder zu lang. Gib eine kürzere Beschreibung ein."
-      invalid_draft: "Diese Referenz auf den Abfrageentwurf ist ungültig, nicht verfügbar oder abgelaufen. Bitte erstelle einen neuen Entwurf."
-      incomplete_draft: "Dem generierten Abfrageentwurf fehlt der Name oder das SQL. Bitte erstelle einen neuen Entwurf."
-      requester_not_admin: "Der Administrator, der diese Abfrage angefordert hat, hat keinen Administratorzugriff mehr. Fordere einen neuen Entwurf über ein Administratorkonto an."
-      approval_required: "Zum Speichern dieser Abfrage ist die Genehmigung durch einen Menschen erforderlich."
-      draft_used: "Dieser Abfrageentwurf wurde bereits verwendet oder wird gerade gespeichert. Bitte erstelle einen neuen Entwurf."
       generation_failed: "Die Abfrage konnte nicht erstellt werden. Versuche es erneut oder formuliere deine Anfrage genauer."
-      creation_failed: "Die Abfrage konnte nicht gespeichert werden. Es wurde keine Abfrage erstellt."
-      unavailable_prompt: "Das Erstellen von Data-Explorer-Abfragen ist in dieser Unterhaltung nicht verfügbar. Grund: %{reason} Wenn ein Administrator dich bittet, eine Data-Explorer-Abfrage zu erstellen, nenne ihm diesen Grund. Sage nicht nur, dass dir ein Werkzeug fehlt, und verweise ihn nicht einfach auf Data Explorer, ohne zu erklären, warum."
+      unavailable_prompt: "Das Erstellen von Daten-Explorer-Abfragen ist in dieser Unterhaltung nicht verfügbar. Grund: %{reason} Wenn ein Administrator dich bittet, eine Daten-Explorer-Abfrage zu schreiben, nenne ihm diesen Grund. Sag nicht nur, dass dir ein Werkzeug fehlt, und verweise ihn nicht ohne Erklärung an den Daten-Explorer."
       availability:
-        available: "Das Erstellen von Data-Explorer-Abfragen ist verfügbar. Das Speichern erfordert eine ausdrückliche Genehmigung."
-        restricted: "Das Erstellen von Data-Explorer-Abfragen ist auf dieser Website nicht verfügbar."
-        disabled: "Data Explorer oder Discourse AI ist deaktiviert. Ein Administrator muss die erforderlichen Plug-ins aktivieren, bevor Abfragen erstellt werden können."
-        generation_disabled: "Die KI-Abfragegenerierung ist deaktiviert. Ein Administrator muss sie aktivieren, bevor Abfragen über den Chat erstellt werden können."
+        available: "Das Erstellen von Daten-Explorer-Abfragen ist verfügbar. Zum Speichern ist eine ausdrückliche Genehmigung erforderlich."
+        restricted: "Das Erstellen von Daten-Explorer-Abfragen ist auf dieser Website nicht verfügbar."
+        disabled: "Daten-Explorer oder Discourse AI ist deaktiviert. Ein Administrator muss die erforderlichen Plug-ins aktivieren, bevor Abfragen erstellt werden können."
+        generation_disabled: "Das KI-gestützte Erstellen von Abfragen ist deaktiviert. Ein Administrator muss es aktivieren, bevor Abfragen über den Chat erstellt werden können."
         unconfigured: "Das KI-Modell zur Abfragegenerierung von Data Explorer ist nicht konfiguriert oder nicht verwendbar."
+    agent_tools:
+      not_allowed: "Du darfst dies mit Daten-Explorer-Abfragen nicht tun."
+      approval_required: "Das Ändern einer Daten-Explorer-Abfrage muss von einem Benutzer genehmigt werden."
+      database_error: "Der Daten-Explorer konnte dies aufgrund eines Datenbankfehlers nicht abschließen."
+      no_groups: "Keine (entfernt den Gruppenzugriff)"
+      legacy_request: "Diese Anfrage wurde vor einem Update des Daten-Explorers gestellt und kann nicht gespeichert werden. Lehne sie ab und frag den Assistenten erneut."
+      discourse_get_query:
+        help: "Eine gespeicherte Daten-Explorer-Abfrage lesen"
+        summary: "Lies eine Daten-Explorer-Abfrage"
+      discourse_run_query:
+        help: "Führe eine gespeicherte Daten-Explorer-Abfrage aus"
+        summary: "Daten-Explorer-Abfrage ausgeführt"
+      discourse_create_query:
+        help: "Speichere eine neue Daten-Explorer-Abfrage"
+        summary: "Diese Daten-Explorer-Abfrage speichern?"
+      discourse_update_query:
+        help: "Ändere eine gespeicherte Daten-Explorer-Abfrage"
+        summary: "Diese Daten-Explorer-Abfrage ändern?"
+      discourse_delete_query:
+        help: "Lösche eine gespeicherte Daten-Explorer-Abfrage"
+        summary: "Diese Daten-Explorer-Abfrage löschen?"
     mcp:
       query_failed: "Die Abfrage konnte nicht ausgeführt werden: %{message}"
       query_not_found: "Abfrage nicht gefunden"

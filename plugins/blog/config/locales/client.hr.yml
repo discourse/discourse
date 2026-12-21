@@ -31,7 +31,6 @@ hr:
         edit: Uredi
         activate: Aktivirajte
         preview: Pregled
-        customize: Prilagodba
         export: Izvoz
         active: Aktivno
   js:
@@ -45,7 +44,7 @@ hr:
           body: tijelo
           author: autor
           tags: oznake
-        settings_button: Postavke
+        settings: Postavke
       review:
         create: Kreirajte poveznicu
         copy: Kopija
@@ -69,7 +68,11 @@ hr:
       pages: Stranice
       preview: Pregled
       article_settings:
+        kind: Tip
         kind_page: Stranica
+        tab_general: Općenito
+        tab_seo: SEO
+      path: URL
       author: Autor
       unpublish: Poništi objavljivanje
       appearance_link: Izgled

@@ -11,6 +11,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import ModalContainer from "discourse/components/modal-container";
 import DMenus from "discourse/float-kit/components/d-menus";
+import getURL, { setPrefix } from "discourse/lib/get-url";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
@@ -59,7 +60,7 @@ function allLinks(editor) {
 
 function stubUnindexedTopics(count = 0, topics = []) {
   const requests = [];
-  pretender.post("/documentation/indexes/1/unindexed_topics", (request) => {
+  pretender.post(getURL("/documentation/indexes/1/unindexed_topics"), (request) => {
     requests.push(JSON.parse(request.requestBody));
     return response({
       topics,
@@ -552,6 +553,40 @@ module(
         0,
         "two unfinished rows are not duplicates of each other"
       );
+    });
+
+    test("the forum prefix only affects duplicate detection for topic URLs", async function (assert) {
+      setPrefix("/forum");
+      pretender.get("/forum/session/csrf", () =>
+        response({ csrf: "test-csrf-token" })
+      );
+      stubUnindexedTopics();
+
+      const editor = await renderEditor([
+        {
+          text: "One",
+          links: [
+            { text: "A", href: "/t/same/1" },
+            { text: "External dashboard", href: "/t/tools/dashboard" },
+          ],
+        },
+        {
+          text: "Two",
+          links: [
+            { text: "B", href: "/forum/t/same/1" },
+            { text: "Forum dashboard", href: "/forum/t/tools/dashboard" },
+          ],
+        },
+      ]);
+
+      assert.deepEqual(
+        [...editor.duplicateHrefs],
+        ["/forum/t/same/1"],
+        "only the topic links share a destination"
+      );
+      assert
+        .dom(".doc-category-index-editor__duplicate-icon")
+        .exists({ count: 2 }, "both topic links display a warning");
     });
 
     test("duplicate section titles are matched case insensitively", async function (assert) {

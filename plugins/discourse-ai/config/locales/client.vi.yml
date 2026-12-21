@@ -98,15 +98,14 @@ vi:
               label: "Trả lời"
     discourse_ai:
       review_assessment:
+        show_details: "Chi tiết"
+        action: "Hoạt động"
         outcome_spam: "Rác"
+        outcome_inappropriate: "Không phù hợp"
       review_bulk:
         refresh: "Làm mới"
-        columns:
-          user: "Người dùng"
-          reason: "Lý do"
-          created: "Đã tạo"
-          status: "Trạng thái"
       review_scan:
+        all: "Tất cả"
         pagination:
           previous: "Trước"
           next: "Kế tiếp"
@@ -448,7 +447,6 @@ vi:
         views:
           list: "Danh sách"
         activity:
-          views: "Xem"
           posts: "Số lượng bài viết"
           topics: "Các chủ đề"
           top_topics: "Top chủ đề"

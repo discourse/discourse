@@ -2911,8 +2911,6 @@ it:
       yourself_confirm:
         title: "Hai dimenticato di aggiungere i destinatari?"
         body: "Per ora il messaggio sarà inviato solo a te stesso!"
-      slow_mode:
-        error: "Questo argomento è in modalità lenta. Hai già pubblicato qualcosa di recente, potrai scrivere di nuovo tra %{timeLeft}."
       user_not_seen_in_a_while:
         single: "La persona a cui stai inviando messaggi, <b>%{usernames}</b>, non si fa vedere qui da molto tempo: %{time_ago}. Potrebbe non ricevere il tuo messaggio. Prova a usare metodi alternativi per contattare %{usernames}."
         multiple: "Le seguenti persone a cui stai inviando messaggi: <b>%{usernames}</b>, non si fanno vedere qui da molto tempo: %{time_ago}. Potrebbero non ricevere il tuo messaggio. Prova a usare metodi alternativi per contattarli."
@@ -3498,27 +3496,43 @@ it:
       jump_reply_button: "Vai al messaggio"
       deleted: "L'argomento è stato eliminato"
       slow_mode_update:
-        select: "Gli utenti possono pubblicare in questo argomento solo una volta ogni:"
-        description: "Per promuovere discussioni ponderate in argomenti in rapida evoluzione o controversi, gli utenti devono attendere prima di pubblicare nuovamente in questo argomento."
+        limit_groups_placeholder: "Seleziona gruppi…"
         enable: "Attiva"
         update: "Aggiorna"
-        enabled_until: "Abilitato fino a:"
-        remove: "Disattiva"
-        hours: "Ore:"
-        minutes: "Minuti:"
-        seconds: "Secondi:"
+        hours: "ore"
+        minutes: "minuti"
         durations:
           10_minutes: "10 minuti"
           15_minutes: "15 minuti"
           30_minutes: "30 Minuti"
-          45_minutes: "45 Minuti"
           1_hour: "1 ora"
           2_hours: "2 Ore"
           4_hours: "4 ore"
           8_hours: "8 Ore"
           12_hours: "12 Ore"
           24_hours: "24 Ore"
-          custom: "Durata personalizzata"
+          custom: "Personalizzato…"
+        ends_options:
+          later_today: "Più tardi oggi"
+          tomorrow: "Domani"
+          next_week: "La prossima settimana"
+          next_month: "Il prossimo mese"
+      slow_mode_notice:
+        edit: "Modifica"
+        ends_on: "Termina tra %{date}"
+        units:
+          minute:
+            one: "minuto"
+            other: "%{count} minuti"
+          hour:
+            one: "ora"
+            other: "%{count} ore"
+          hours_label:
+            one: "%{count} ora"
+            other: "%{count} ore"
+          minutes_label:
+            one: "%{count} minuto"
+            other: "%{count} minuti"
       topic_status_update:
         title: "Timer Argomento"
         save: "Imposta Timer"
@@ -4074,15 +4088,8 @@ it:
           edit_post: "Modifica Messaggio"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Mostra il risultato con le aggiunte e le rimozioni in linea"
-            button: "HTML"
-          side_by_side:
-            title: "Mostra le differenze dei risultati affiancati"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Mostra le differenze nei sorgenti affiancati"
-            button: "Sorgente"
+          content: "Contenuto"
+          raw: "Sorgente"
       raw_email:
         displays:
           raw:
@@ -4178,8 +4185,6 @@ it:
       save_error: Si è verificato un errore durante il salvataggio della categoria.
       validations:
         icon_required: "Seleziona un'icona."
-      description_mode:
-        simple: "Modalità semplice"
       icon_search_placeholder: "Cerca…"
       description: "Descrizione"
       logo_description: "Proporzioni consigliate 1:1 con dimensione minima di 200px. Se lasciato vuoto, non verrà mostrata alcuna immagine."
@@ -7034,7 +7039,6 @@ it:
           details: "Dettagli"
           previous_value: "Precedente"
           new_value: "Nuovo"
-          show: "Mostra"
           modal_title: "Dettagli"
           no_previous: "Non c'è un valore precedente."
           deleted: "Nessun nuovo valore. Il registro è stato cancellato."
@@ -7043,6 +7047,7 @@ it:
           api_key_allowed_ips_none: "Nessuna"
           actions:
             permanently_delete_post_revisions: "elimina definitivamente le revisioni dei messaggi"
+            create_user: "Crea utente"
             delete_user: "cancella l'utente"
             change_trust_level: "cambia livello di attendibilità"
             change_username: "cambia nome utente"
@@ -7324,9 +7329,15 @@ it:
               description: "Per i campi di input, puoi specificare il tipo di input previsto (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Anteprima del modello"
-        localizations:
-          title: "Traduzioni"
-          unknown_source_language: "Sconosciuto"
+        tabs:
+          template: "Modello"
+          translations: "Traduzioni"
+        translations:
+          kinds:
+            description: "Descrizione"
+            choice: "Opzione"
+          save: "Salva la traduzione"
+          preview: "Anteprima"
         field_placeholders:
           validations: "inserisci le convalide qui"
           id: "inserisci-id-qui"
@@ -7775,6 +7786,7 @@ it:
       site_settings:
         title: "Impostazioni del sito"
         description: "Configura le impostazioni del tuo sito Discourse per personalizzarne l'aspetto, le funzionalità e l'esperienza utente."
+        no_category: "Nessuna categoria"
         discard:
           one: "Annulla modifica"
           other: "Annulla modifiche"

@@ -34,9 +34,3 @@ zh_TW:
       visit_link_to_respond: "%{visit_topic_link}以回覆。"
       unsubscribe: "變更您的%{email_preferences_link}，或%{unsubscribe_link}以取消訂閱。"
       your_policy_email_settings: "政策電子郵件頻率偏好設定"
-  unsubscribe:
-    policy_emails:
-      select_title: "將政策提醒電子郵件頻率設為："
-      never: 永不
-      when_away: 僅在離開時
-      always: 總是

@@ -2923,8 +2923,6 @@ vi:
       yourself_confirm:
         title: "Bạn có quên chưa thêm người nhận?"
         body: "Ngay bây giờ tin nhắn này chỉ được gửi cho chính bạn!"
-      slow_mode:
-        error: "Chủ đề này đang ở chế độ chậm. Bạn đã đăng gần đây; bạn có thể đăng lại sau %{timeLeft}."
       user_not_seen_in_a_while:
         single: "Người mà bạn đang nhắn tin, <b>%{usernames}</b>, đã không xuất hiện ở đây trong một thời gian rất dài – %{time_ago}. Họ có thể không nhận được tin nhắn của bạn. Bạn có thể muốn tìm các phương thức liên lạc %{usernames} khác."
         multiple: "Những người bạn đang nhắn tin sau đây: <b>%{usernames}</b>, đã không xuất hiện ở đây trong một thời gian rất dài – %{time_ago}. Họ có thể không nhận được tin nhắn của bạn. Bạn nên tìm các phương thức liên lạc khác."
@@ -3499,29 +3497,38 @@ vi:
       deleted: "Chủ đề này đã bị xóa"
       slow_mode_update:
         title: "Chế độ chậm"
-        select: "Người dùng chỉ có thể đăng trong chủ đề này một lần mỗi lần:"
-        description: "Người dùng phải đợi trước khi đăng lại chủ đề này để người khác có thời gian trả lời"
+        limit_groups_placeholder: "Chọn nhóm…"
         enable: "Kích hoạt"
         update: "Cập nhật"
-        enabled_until: "Đã bật cho đến khi:"
-        remove: "Tắt"
-        hours: "Giờ:"
-        minutes: "Phút:"
-        seconds: "Giây:"
+        hours: "tiếng"
+        minutes: "phút"
         durations:
           10_minutes: "10 phút"
           15_minutes: "15 phút"
           30_minutes: "30 Phút"
-          45_minutes: "45 phút"
           1_hour: "1 giờ"
           2_hours: "2 Tiếng"
           4_hours: "4 giờ"
           8_hours: "8 giờ"
           12_hours: "12 giờ"
           24_hours: "24 giờ"
-          custom: "Thời lượng tùy chỉnh"
+          custom: "Tùy chỉnh…"
+        ends_options:
+          later_today: "Cuối ngày hôm nay"
+          tomorrow: "Ngày mai"
+          next_week: "Tuần sau"
+          next_month: "Tháng sau"
       slow_mode_notice:
-        duration: "Vui lòng đợi %{duration} giữa các lần đăng tút của bạn trong chủ đề này"
+        edit: "Sửa"
+        units:
+          minute:
+            other: "%{count} phút"
+          hour:
+            other: "%{count} giờ"
+          hours_label:
+            other: "%{count} giờ"
+          minutes_label:
+            other: "%{count} phút"
       topic_status_update:
         title: "Bộ hẹn giờ chủ đề"
         save: "Đặt hẹn giờ"
@@ -4075,15 +4082,8 @@ vi:
           edit_post: "Sửa tút"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Hiển thị dạng xuất kèm theo các bổ sung và loại bỏ nội tuyến"
-            button: "HTML"
-          side_by_side:
-            title: "Hiển thị dạng xuất với các điểm khác biệt cạnh nhau"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Hiển thị nguyên bản với các điểm khác biệt cạnh nhau"
-            button: "Thô"
+          content: "Nội dung"
+          raw: "Thô"
       raw_email:
         displays:
           raw:
@@ -4189,8 +4189,6 @@ vi:
       validations:
         icon_required: "Chọn một biểu tượng."
       name: "Tên chuyên mục"
-      description_mode:
-        simple: "Chế độ đơn giản"
       icon_search_placeholder: "Tìm kiếm…"
       description: "Mô tả"
       logo: "Logo của chuyên mục"
@@ -7205,7 +7203,6 @@ vi:
           details: "Chi tiết"
           previous_value: "Trước"
           new_value: "Mới"
-          show: "Hiển thị"
           modal_title: "Chi tiết"
           no_previous: "Không có giá trị trước đó."
           deleted: "Không có giá trị mới, bản ghi đã được xóa."
@@ -7506,10 +7503,15 @@ vi:
               description: "Đối với các trường nhập liệu, bạn có thể chỉ định loại dữ liệu đầu vào mong đợi (text|email|date|number|url|tel|color)"
         preview_modal:
           title: "Xem trước template"
-        localizations:
-          title: "Bản dịch"
-          unknown_source_language: "Không biết"
-          remove: "Xóa bản dịch"
+        tabs:
+          template: "Template"
+          translations: "Bản dịch"
+        translations:
+          kinds:
+            description: "Mô tả"
+            choice: "Tùy chọn"
+          save: "Lưu bản dịch"
+          preview: "Xem trước"
         field_placeholders:
           validations: "Nhập các trường hợp xác thực ở đây"
           id: "nhập-id-tại đây"
@@ -7983,6 +7985,7 @@ vi:
       site_settings:
         title: "Cài đặt trang web"
         description: "Cấu hình tất cả các thiết lập cho trang Discourse của bạn để tùy chỉnh giao diện, chức năng và trải nghiệm người dùng."
+        no_category: "Chưa có chuyên mục"
         depends_on_values_notice:
           other: "Cài đặt này chỉ áp dụng khi %{dependencyLinks} được thiết lập giá trị tương thích."
         discard:

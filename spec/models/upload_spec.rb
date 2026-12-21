@@ -270,9 +270,16 @@ RSpec.describe Upload do
 
       upload.fix_dimensions!
 
-      expect(
-        upload.reload.attributes.slice("width", "height", "thumbnail_width", "thumbnail_height"),
-      ).to eq("width" => 115, "height" => 86, "thumbnail_width" => 115, "thumbnail_height" => 86)
+      # Read the persisted columns: the thumbnail_* readers substitute the site
+      # maxima when the column is NULL. tiny.svg is 115.2 x 86.4 px at 96 dpi,
+      # which libvips <= 8.18 rounds to nearest and libvips >= 8.19 rounds up.
+      persisted =
+        upload.reload.attributes.slice("width", "height", "thumbnail_width", "thumbnail_height")
+
+      expect(persisted["width"]).to be_within(1).of(115.2)
+      expect(persisted["height"]).to be_within(1).of(86.4)
+      expect(persisted["thumbnail_width"]).to be_within(1).of(115.2)
+      expect(persisted["thumbnail_height"]).to be_within(1).of(86.4)
     end
 
     it "stores the detected dimensions for a zero-sized SVG" do
@@ -313,6 +320,12 @@ RSpec.describe Upload do
   it "extracts file extension" do
     created_upload = UploadCreator.new(image, image_filename).create_for(user_id)
     expect(created_upload.extension).to eq("png")
+  end
+
+  it "shortens original filenames while preserving the extension" do
+    created_upload = Fabricate(:upload, original_filename: "#{"中" * 300}.png")
+
+    expect(created_upload.reload.original_filename).to eq("#{"中" * 251}.png")
   end
 
   it "creates an invalid upload when the filename is blank" do
@@ -907,6 +920,13 @@ RSpec.describe Upload do
 
       expect(user.user_profile.card_background_upload_id).to eq(nil)
       expect(user.user_profile.profile_background_upload_id).to eq(nil)
+    end
+
+    it "removes the video thumbnail links of a destroyed video or thumbnail" do
+      Fabricate(:video_thumbnail).upload.destroy!
+      Fabricate(:video_thumbnail).thumbnail_upload.destroy!
+
+      expect(VideoThumbnail.count).to eq(0)
     end
   end
 

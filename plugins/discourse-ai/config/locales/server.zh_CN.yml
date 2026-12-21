@@ -930,6 +930,27 @@ zh_CN:
           max_invocations:
             name: "最大调用次数"
             description: "此工具在一次代理回合中可运行的最大次数；留空则无限制。"
+        discourse_get_post_replies:
+          read_private:
+            name: "阅读私信"
+        discourse_get_user:
+          read_private:
+            name: "阅读私信"
+        discourse_get_user_summary:
+          read_private:
+            name: "阅读私信"
+        discourse_list_user_posts:
+          read_private:
+            name: "阅读私信"
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "阅读私信"
+        discourse_list_latest_posts:
+          read_private:
+            name: "阅读私信"
+        discourse_topic_list:
+          read_private:
+            name: "阅读私信"
         search:
           search_private:
             name: "搜索不公开话题"
@@ -1066,7 +1087,6 @@ zh_CN:
         edit_category: "编辑现有类别的名称、描述或颜色"
         change_topic_category: "将话题移动到其他类别"
         set_topic_timer: "为某个话题设置关闭、打开、删除或顶帖的定时器"
-        set_slow_mode: "启用或禁用话题的慢速模式"
         move_posts: "将帖子移动到新话题或现有话题"
         grant_badge: "向用户授予徽章"
         list_reviewables: "列出待审核队列条目，可选择筛选"

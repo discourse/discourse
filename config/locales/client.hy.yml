@@ -2740,14 +2740,38 @@ hy:
       slow_mode_update:
         enable: "Միացնել"
         update: "Թարմացնել"
-        remove: "Անջատել"
+        hours: "ժամ"
+        minutes: "րոպե"
         durations:
+          10_minutes: "10 րոպեով"
+          15_minutes: "15 րոպեով"
+          30_minutes: "30 րոպեով"
           1_hour: "1 ժամ"
           2_hours: "Վերջին 2 ժամվա"
           4_hours: "Վերջին 4 ժամվա"
           8_hours: "Վերջին 8 ժամվա"
           12_hours: "Վերջին 12 ժամվա"
           24_hours: "Վերջին 24 ժամվա"
+        ends_options:
+          later_today: "Այսօր, մի փոքր ուշ"
+          tomorrow: "Վաղը"
+          next_week: "Հաջորդ շաբաթ"
+          next_month: "Հաջորդ ամիս"
+      slow_mode_notice:
+        edit: "Խմբագրել"
+        units:
+          minute:
+            one: "րոպե"
+            other: "%{count} րոպե"
+          hour:
+            one: "ժամ"
+            other: "%{count} ժամ"
+          hours_label:
+            one: "%{count} ժամ"
+            other: "%{count} ժամ"
+          minutes_label:
+            one: "%{count} րոպե"
+            other: "%{count} րոպե"
       topic_status_update:
         title: "Թեմայի Ժամաչափիչ"
         save: "Ժամաչափիչ Դնել"
@@ -3166,15 +3190,7 @@ hy:
           edit_post: "Խմբագրել Գրառումը"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Ցուցադրել ստացված արդյունքը` հավելումներն ու հեռացումները մեկ տեղում"
-            button: "HTML"
-          side_by_side:
-            title: "Ցուցադրել ստացված արդյունքի տարբերությունները կողք կողքի "
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Ցուցադրել սկբնաղբյուրի տարբերությունները կողք կողքի"
-            button: "Չֆորմատավորված"
+          raw: "Չֆորմատավորված"
       raw_email:
         displays:
           raw:
@@ -3233,8 +3249,6 @@ hy:
       save_error: 'Կատեգորիան պահելիս տեղի է ունեցել սխալ:'
       validations:
         icon_required: "Ընտրեք պատկերակ."
-      description_mode:
-        simple: "Հասարակ ռեժիմ"
       icon_search_placeholder: "Որոնել…"
       description: "Նկարագրույթուն"
       background_color: "Գույն"
@@ -4861,7 +4875,6 @@ hy:
           details: "Մանրամասներ"
           previous_value: "Նախորդը"
           new_value: "Նոր"
-          show: "Ցուցադրել"
           modal_title: "Մանրամասներ"
           no_previous: "Նախորդ արժեք չկա:"
           deleted: "Նոր արժեք չկա: Գրառումը ջնջվել է:"
@@ -5033,9 +5046,12 @@ hy:
               type: "ամբողջ թիվ"
             type:
               key: "տիպը"
-        localizations:
-          title: "Թարգմանություններ"
-          unknown_source_language: "Անհայտ"
+        tabs:
+          translations: "Թարգմանություններ"
+        translations:
+          kinds:
+            description: "Նկարագրություն"
+          preview: "Նախադիտում"
       impersonate:
         title: "Մուտք գործել ինչպես օգտատերը"
         help: "Օգտագործեք այս գործիքը՝ վրիպազերծման նպատակով օգտատիրոջ հաշիվը նմանակելու համար: Դուք պետք է ավարտելուց հետո դուրս գրվեք:"
@@ -5319,6 +5335,7 @@ hy:
         save: "պահպանել"
         cancel: "չեղարկել"
       site_settings:
+        no_category: "Կատեգորիա չկա"
         nav_title: "Կարգավորումներ"
         no_results: "Արդյունքներ չեն գտնվել:"
         sections:

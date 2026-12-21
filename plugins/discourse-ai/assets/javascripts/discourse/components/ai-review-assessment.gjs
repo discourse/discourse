@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { trackedSet } from "@ember/reactive/collections";
 import { service } from "@ember/service";
+import DMenu from "discourse/float-kit/components/d-menu";
 import getURL from "discourse/lib/get-url";
 import { PENDING } from "discourse/models/reviewable";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -10,7 +11,7 @@ export const instructionsUrl = getURL(
   "/admin/plugins/discourse-ai/ai-features/15/edit"
 );
 const PREFIX = "discourse_ai.review_assessment";
-const ICONS = {
+export const OUTCOME_ICONS = {
   not_spam: "circle-check",
   spam: "triangle-exclamation",
   other: "discourse-sparkles",
@@ -18,6 +19,37 @@ const ICONS = {
   waiting: "clock",
 };
 const WAITING = { outcome: "waiting" };
+
+// The “Other actions” filter includes both clear verdicts and detected issues.
+export function assessmentStyle({ outcome, detail, verdict }) {
+  if (
+    outcome === "waiting" ||
+    (outcome === "uncertain" && detail !== "action_uncertain")
+  ) {
+    return { mod: `--${outcome}`, icon: OUTCOME_ICONS[outcome] };
+  }
+
+  const result = verdict || outcome;
+  if (["not_spam", "no_issue", "appropriate", "on_topic"].includes(result)) {
+    return {
+      mod: "--clear",
+      icon: OUTCOME_ICONS.not_spam,
+      buttonClass: "btn-success",
+    };
+  }
+  if (["spam", "issue", "inappropriate", "off_topic"].includes(result)) {
+    return {
+      mod: "--issue",
+      icon: OUTCOME_ICONS.spam,
+      buttonClass: "btn-danger",
+    };
+  }
+  return {
+    mod: "--other",
+    icon: OUTCOME_ICONS.other,
+    buttonClass: "btn-primary",
+  };
+}
 
 // A new flag drops the suggestion server-side without changing the version this page holds.
 const attemptedSuggestionIds = trackedSet();
@@ -32,6 +64,32 @@ export function formatConfidence(v, fixed = false) {
   }
   const percent = Math.floor(Math.min(1, Math.max(0, v)) * 1000 + 1e-9) / 10;
   return `${fixed ? percent.toFixed(1) : percent}%`;
+}
+
+// Older action-only scans use confidence for the action.
+function isActionOnly({ outcome, detail, verdict }) {
+  return !verdict && (outcome === "other" || detail === "weak_action");
+}
+
+function actionConfidence(assessment) {
+  return formatConfidence(
+    isActionOnly(assessment)
+      ? assessment.confidence
+      : assessment.action_confidence,
+    Boolean(assessment.ranked_action_label)
+  );
+}
+
+function isQueuedApproval(assessment) {
+  return ["approve_post", "approve_post_closed"].includes(
+    assessment.action_name
+  );
+}
+
+export function suggestedActionLabel(assessment, label = assessment.label) {
+  return assessment.lifts_silence && isQueuedApproval(assessment)
+    ? i18n(`${PREFIX}.approve_and_unsilence`)
+    : label;
 }
 
 export function currentAiAssessment(reviewable) {
@@ -55,89 +113,140 @@ export function currentAiAssessment(reviewable) {
   const action = reviewable.bundled_actions
     ?.flatMap((bundle) => bundle.actions)
     .find((candidate) => candidate.action_name === assessment.action_name);
-  return { assessment, action };
+  return { assessment, action, actionLabel: suggestedActionLabel(assessment) };
+}
+
+export function assessmentScores(assessment, actionLabel) {
+  const { outcome, detail, verdict, confidence, label, ranked_action_label } =
+    assessment;
+  if (detail === "refused") {
+    return [];
+  }
+
+  const scores = [];
+  const detection = !isActionOnly(assessment) && formatConfidence(confidence);
+  if (detection) {
+    scores.push({
+      label: i18n(`${PREFIX}.outcome_${verdict || outcome}`),
+      percent: detection,
+    });
+  }
+
+  const action = actionConfidence(assessment);
+  if (action) {
+    scores.push({
+      label:
+        ranked_action_label || actionLabel || label || i18n(`${PREFIX}.action`),
+      percent: action,
+    });
+  }
+  return scores;
 }
 
 export default class AiReviewAssessment extends Component {
   @service currentUser;
 
   get view() {
-    const {
-      outcome,
-      detail,
-      verdict,
-      confidence,
-      lifts_silence,
-      custom_instructions_used,
-    } = this.args.assessment;
+    const { outcome, detail, verdict } = this.args.assessment;
     const uncertain = outcome === "uncertain";
     const likely = detail === "action_uncertain" && verdict;
-    const badge = likely && verdict === "spam" ? "spam" : outcome;
     const label = !uncertain && verdict ? verdict : outcome;
-    const percent = detail !== "refused" && formatConfidence(confidence);
 
     return {
-      icon: ICONS[badge],
-      mod: `--${badge.replaceAll("_", "-")}`,
+      ...assessmentStyle(this.args.assessment),
       label: likely
-        ? i18n(`${PREFIX}.likely_${verdict}`, { percent })
+        ? i18n(`${PREFIX}.likely_${verdict}`)
         : i18n(`${PREFIX}.outcome_${label}`),
-      meta: [
-        ...this.#details(percent),
-        lifts_silence && i18n(`${PREFIX}.lifts_silence`),
-        custom_instructions_used && i18n(`${PREFIX}.custom_instructions`),
-      ]
-        .filter(Boolean)
-        .join(" · "),
+      showSilenceEffect:
+        this.args.assessment.lifts_silence &&
+        !isQueuedApproval(this.args.assessment),
       canEdit:
         uncertain && this.args.showInstructionsLink && this.currentUser?.admin,
     };
   }
 
-  #details(percent) {
-    const { outcome, detail, verdict, action_confidence, ranked_action_label } =
-      this.args.assessment;
-    if (ranked_action_label) {
-      return [
-        i18n(`${PREFIX}.ranked_action`, {
-          action: ranked_action_label,
-          percent: formatConfidence(action_confidence, true),
-        }),
-      ];
+  get scores() {
+    if (!this.args.inlineDetails) {
+      return assessmentScores(this.args.assessment, this.args.actionLabel);
     }
+  }
 
-    const action = formatConfidence(action_confidence);
-    if (detail === "action_uncertain") {
-      return [i18n(`${PREFIX}.outcome_action_uncertain`), action];
+  get explanation() {
+    const { outcome, detail, verdict } = this.args.assessment;
+    if (detail || outcome === "waiting" || outcome === "not_spam") {
+      return i18n(`${PREFIX}.details.${detail || outcome}`);
     }
-
-    const explanation = outcome === "waiting" ? outcome : detail;
-    return [
-      outcome === "uncertain" && verdict && percent
-        ? i18n(`${PREFIX}.verdict`, {
-            verdict: i18n(`${PREFIX}.outcome_${verdict}`),
-            percent,
-          })
-        : percent,
-      action && i18n(`${PREFIX}.action_confidence`, { percent: action }),
-      explanation && i18n(`${PREFIX}.details.${explanation}`),
-    ];
+    return i18n(
+      `${PREFIX}.details.${!verdict && outcome === "other" ? "action_only" : "suggested"}`
+    );
   }
 
   <template>
-    {{#let this.view as |v|}}
-      <div class="ai-review-assessment {{v.mod}}">
+    {{#let this.view this.scores as |v scores|}}
+      <div class="ai-review-assessment {{v.mod}}" ...attributes>
         <span class="ai-review-assessment__badge">{{dIcon v.icon}}
           {{v.label}}</span>
-        {{#if v.meta}}<span
-            class="ai-review-assessment__meta"
-          >{{v.meta}}</span>{{/if}}
-        {{#if v.canEdit}}<a
-            class="ai-review-assessment__instructions"
-            href={{instructionsUrl}}
-          >{{i18n
-              "discourse_ai.review_assessment.edit_instructions"
-            }}</a>{{/if}}
+        {{#if
+          (or
+            (not @inlineDetails)
+            @assessment.detail
+            (eq @assessment.outcome "waiting")
+          )
+        }}
+          <span
+            class="ai-review-assessment__explanation"
+          >{{this.explanation}}</span>
+        {{/if}}
+        {{#if @inlineDetails}}
+          {{#if @assessment.custom_instructions_used}}
+            <span>{{i18n
+                "discourse_ai.review_assessment.custom_instructions"
+              }}</span>
+          {{/if}}
+        {{else if
+          (or scores.length @assessment.custom_instructions_used v.canEdit)
+        }}
+          <DMenu
+            @ariaLabel={{i18n "discourse_ai.review_assessment.details_label"}}
+            @arrow={{true}}
+            @identifier="ai-review-explanation"
+            @inlineTabOrder={{true}}
+            @label={{i18n "discourse_ai.review_assessment.show_details"}}
+            @maxWidth={{300}}
+            @placement="bottom"
+            @triggerClass="btn-link ai-review-assessment__why"
+          >
+            <div class="ai-review-assessment__details">
+              {{#if scores.length}}
+                <strong>{{i18n
+                    "discourse_ai.review_assessment.confidence"
+                  }}</strong>
+                <dl class="ai-review-assessment__scores">
+                  {{#each scores as |score|}}
+                    <dt>{{score.label}}</dt>
+                    <dd>{{score.percent}}</dd>
+                  {{/each}}
+                </dl>
+              {{/if}}
+              {{#if @assessment.custom_instructions_used}}
+                <span>{{i18n
+                    "discourse_ai.review_assessment.custom_instructions"
+                  }}</span>
+              {{/if}}
+              {{#if v.canEdit}}
+                <a
+                  class="ai-review-assessment__instructions"
+                  href={{instructionsUrl}}
+                >{{i18n "discourse_ai.review_assessment.edit_instructions"}}</a>
+              {{/if}}
+            </div>
+          </DMenu>
+        {{/if}}
+        {{#if v.showSilenceEffect}}
+          <span class="ai-review-assessment__effect">{{i18n
+              "discourse_ai.review_assessment.lifts_silence"
+            }}</span>
+        {{/if}}
       </div>
     {{/let}}
   </template>

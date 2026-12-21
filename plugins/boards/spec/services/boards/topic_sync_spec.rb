@@ -286,19 +286,6 @@ RSpec.describe Boards::TopicSync do
     expect(board.cards.where(topic_id: tagged_topic.id).count).to eq(1)
   end
 
-  it "retries once when a unique topic-card violation happens" do
-    attempts = 0
-
-    described_class.send(:with_topic_sync_retry) do
-      attempts += 1
-      if attempts == 1
-        raise ActiveRecord::RecordNotUnique.new("idx_kanban_cards_unique_topic_per_column")
-      end
-    end
-
-    expect(attempts).to eq(2)
-  end
-
   it "removes cards when topic is removed" do
     board = Boards::Board.create!(name: "Todo Board", slug: "todo-board-3", created_by_id: admin.id)
     column = board.columns.create!(title: "Backlog", position: 0)

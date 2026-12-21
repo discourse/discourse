@@ -31,9 +31,3 @@ he:
       visit_link_to_respond: "%{visit_topic_link} לתגובה."
       unsubscribe: "אפשר לשנות את %{email_preferences_link}, או %{unsubscribe_link} כדי לבטל את המינוי."
       your_policy_email_settings: "העדפת תדירות הודעות דוא״ל על מדיניות"
-  unsubscribe:
-    policy_emails:
-      select_title: "הגדרת תדירות הודעות התראת מדיניות שנשלחות בדוא״ל לכדי:"
-      never: לעולם לא
-      when_away: רק בעת העדרות
-      always: תמיד

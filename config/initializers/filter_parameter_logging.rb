@@ -8,6 +8,7 @@ Rails.application.config.filter_parameters += %i[
   payload_url
   token
   verification_code
+  login_code
   pop3_polling_password
   api_key
   apple_pem

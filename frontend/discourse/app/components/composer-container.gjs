@@ -696,8 +696,8 @@ export default class ComposerContainer extends Component {
                     />
 
                     <ComposerSaveButton
-                      disabled={{this.composer.hasPendingFormTemplateUploads}}
                       @action={{this.composer.saveAction}}
+                      @disabled={{this.composer.hasPendingFormTemplateUploads}}
                       @disableSubmit={{this.composer.disableSubmit}}
                       @forwardEvent={{true}}
                       @label={{this.composer.saveLabel}}
@@ -731,8 +731,8 @@ export default class ComposerContainer extends Component {
 
                 <div class="save-or-cancel">
                   <ComposerSaveButton
-                    disabled={{this.composer.hasPendingFormTemplateUploads}}
                     @action={{this.composer.saveAction}}
+                    @disabled={{this.composer.hasPendingFormTemplateUploads}}
                     @disableSubmit={{this.composer.disableSubmit}}
                     @forwardEvent={{true}}
                     @icon={{this.composer.saveIcon}}

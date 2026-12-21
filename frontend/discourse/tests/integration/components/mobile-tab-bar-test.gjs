@@ -51,7 +51,6 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
   hooks.beforeEach(function () {
     forceMobile();
     this.siteSettings.mobile_footer_navigation = true;
-    this.siteSettings.sidebar_user_navigation = true;
     this.currentUser.set("admin", false);
   });
 
@@ -367,6 +366,35 @@ module("Integration | Component | mobile-tab-bar", function (hooks) {
     await click(".mobile-tab-bar__menu");
 
     assert.false(this.owner.lookup("service:header").hamburgerVisible);
+  });
+
+  test("keeps the forum menu separate from a contextual panel", async function (assert) {
+    addTabPanel("one");
+    const mobileTabBar = this.owner.lookup("service:mobile-tab-bar");
+    await render(<template><MobileTabBar /></template>);
+
+    mobileTabBar.toggleMenu("one");
+    await settled();
+
+    assert.strictEqual(
+      mobileTabBar.openMenuPanelKey,
+      "one",
+      "opens the requested panel"
+    );
+    assert
+      .dom(".mobile-tab-bar__menu")
+      .hasAria("expanded", "false", "the forum menu stays collapsed");
+
+    await click(".mobile-tab-bar__menu");
+
+    assert.strictEqual(
+      mobileTabBar.openMenuPanelKey,
+      "main",
+      "switches to the forum menu"
+    );
+    assert
+      .dom(".mobile-tab-bar__menu")
+      .hasAria("expanded", "true", "the forum menu is expanded");
   });
 
   test("puts the views slot between the menu and create buttons when Topics is the only section", async function (assert) {

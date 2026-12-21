@@ -2125,7 +2125,24 @@ sr:
       deleted: "Tema je obrisana"
       slow_mode_update:
         enable: "Omogući"
-        remove: "Onemogući"
+        durations:
+          2_hours: "2 sata"
+          4_hours: "4 sata"
+          8_hours: "8 sata"
+          12_hours: "12 sata"
+          24_hours: "24 sata"
+        ends_options:
+          later_today: "Kasnije ovog dana"
+          tomorrow: "Sutra"
+          next_week: "Sledeće sedmice"
+          next_month: "Naredni mesec"
+      slow_mode_notice:
+        edit: "Izmeni"
+        units:
+          hours_label:
+            one: "%{count} сат"
+            few: "%{count} сата"
+            other: "%{count} сати"
       topic_status_update:
         when: "Kada:"
       auto_close:
@@ -2328,13 +2345,6 @@ sr:
           previous: "Prethodna revizija"
           next: "Sedeća revizija"
           last: "Poslednja revizija"
-        displays:
-          inline:
-            title: "Prikaži izvedeni ispis s dodavanjima i oduzimanjima u liniji."
-          side_by_side:
-            title: "Prikaži izračunate odlazne podatke s razlikama nasuprot."
-          side_by_side_markdown:
-            title: "Prikaži razlike u sirovom izvoru jednu nasuprot druge."
       bookmarks:
         name: "Ime foruma"
       filtered_replies:
@@ -3579,7 +3589,6 @@ sr:
           details: "Detalji"
           previous_value: "Prethodno"
           new_value: "Novo"
-          show: "Prikaži"
           modal_title: "Detalji"
           no_previous: "Nema prethodne vrednosti."
           deleted: "Nema nove vrednosti. Zapis je obrisan."
@@ -3660,8 +3669,9 @@ sr:
               key: "potrebno"
             type:
               key: "tip"
-        localizations:
-          unknown_source_language: "Nepoznato"
+        translations:
+          kinds:
+            description: "Opis"
       impersonate:
         title: "Predstavi se kao"
         help: "Koristite ovaj alat da se predstavite kao određeni korisnički nalog za potrebe ispravljanja grešaka. Moraćete se odjaviti kad završite."
@@ -3867,6 +3877,7 @@ sr:
         save: "sačuvaj"
         cancel: "otkaži"
       site_settings:
+        no_category: "Nema kategorije"
         nav_title: "Podešavanja"
         no_results: "Nema pronađenih rezultata."
         sections:

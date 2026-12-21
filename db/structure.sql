@@ -12588,6 +12588,40 @@ ALTER SEQUENCE public.topic_search_data_topic_id_seq OWNED BY public.topic_searc
 
 
 --
+-- Name: topic_slow_modes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.topic_slow_modes (
+    id bigint NOT NULL,
+    topic_id bigint NOT NULL,
+    allowed_group_ids integer[] DEFAULT '{}'::integer[] NOT NULL,
+    notice text,
+    cooked_notice text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: topic_slow_modes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.topic_slow_modes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: topic_slow_modes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.topic_slow_modes_id_seq OWNED BY public.topic_slow_modes.id;
+
+
+--
 -- Name: topic_tags; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -14012,7 +14046,8 @@ CREATE TABLE public.user_options (
     chat_channel_list_filter_starred integer DEFAULT 0 NOT NULL,
     chat_channel_list_filter_dms integer DEFAULT 0 NOT NULL,
     event_reminder_preference integer DEFAULT 0 NOT NULL,
-    hidden_composer_toolbar_buttons character varying[] DEFAULT '{}'::character varying[] NOT NULL
+    hidden_composer_toolbar_buttons character varying[] DEFAULT '{}'::character varying[] NOT NULL,
+    email_level_when_assigned integer
 );
 
 
@@ -14481,6 +14516,38 @@ CREATE SEQUENCE public.users_id_seq
 --
 
 ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
+
+
+--
+-- Name: video_thumbnails; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.video_thumbnails (
+    id bigint NOT NULL,
+    upload_id integer NOT NULL,
+    thumbnail_upload_id integer NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: video_thumbnails_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.video_thumbnails_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: video_thumbnails_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.video_thumbnails_id_seq OWNED BY public.video_thumbnails.id;
 
 
 --
@@ -16982,6 +17049,13 @@ ALTER TABLE ONLY public.topic_localizations ALTER COLUMN id SET DEFAULT nextval(
 
 
 --
+-- Name: topic_slow_modes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.topic_slow_modes ALTER COLUMN id SET DEFAULT nextval('public.topic_slow_modes_id_seq'::regclass);
+
+
+--
 -- Name: topic_tags id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -17308,6 +17382,13 @@ ALTER TABLE ONLY public.user_warnings ALTER COLUMN id SET DEFAULT nextval('publi
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+
+--
+-- Name: video_thumbnails id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_thumbnails ALTER COLUMN id SET DEFAULT nextval('public.video_thumbnails_id_seq'::regclass);
 
 
 --
@@ -20024,6 +20105,14 @@ ALTER TABLE ONLY public.topic_search_data
 
 
 --
+-- Name: topic_slow_modes topic_slow_modes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.topic_slow_modes
+    ADD CONSTRAINT topic_slow_modes_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: topic_tags topic_tags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -20421,6 +20510,14 @@ ALTER TABLE ONLY public.users
 
 ALTER TABLE ONLY public.user_search_data
     ADD CONSTRAINT users_search_pkey PRIMARY KEY (user_id);
+
+
+--
+-- Name: video_thumbnails video_thumbnails_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.video_thumbnails
+    ADD CONSTRAINT video_thumbnails_pkey PRIMARY KEY (id);
 
 
 --
@@ -21506,6 +21603,13 @@ CREATE INDEX idx_posts_user_id_deleted_at ON public.posts USING btree (user_id) 
 --
 
 CREATE UNIQUE INDEX idx_rag_document_sources_target_url ON public.rag_document_sources USING btree (target_type, target_id, url_digest);
+
+
+--
+-- Name: idx_reviewable_scores_on_workflow_context; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_reviewable_scores_on_workflow_context ON public.reviewable_scores USING btree (context, reviewable_id) WHERE starts_with((context)::text, 'discourse_workflows:workflow:'::text);
 
 
 --
@@ -25905,6 +26009,13 @@ CREATE INDEX index_topic_search_data_on_topic_id_and_version_and_locale ON publi
 
 
 --
+-- Name: index_topic_slow_modes_on_topic_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_topic_slow_modes_on_topic_id ON public.topic_slow_modes USING btree (topic_id);
+
+
+--
 -- Name: index_topic_tags_on_tag_id_and_topic_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -26836,6 +26947,20 @@ CREATE UNIQUE INDEX index_users_on_username_lower ON public.users USING btree (u
 
 
 --
+-- Name: index_video_thumbnails_on_thumbnail_upload_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_video_thumbnails_on_thumbnail_upload_id ON public.video_thumbnails USING btree (thumbnail_upload_id);
+
+
+--
+-- Name: index_video_thumbnails_on_upload_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_video_thumbnails_on_upload_id ON public.video_thumbnails USING btree (upload_id);
+
+
+--
 -- Name: index_watched_words_on_action_and_word; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -27395,9 +27520,18 @@ ALTER TABLE ONLY public.ad_plugin_house_ads_groups
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261218021026'),
+('20261217174640'),
+('20261217162113'),
+('20261216232543'),
+('20261216232540'),
+('20261216232537'),
 ('20261216225114'),
+('20261216155718'),
 ('20261216114454'),
+('20261215211536'),
 ('20261215163826'),
+('20261215123628'),
 ('20261215055845'),
 ('20261215015105'),
 ('20261215012353'),

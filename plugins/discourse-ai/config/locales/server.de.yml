@@ -210,7 +210,8 @@ de:
     ai_translation_enabled: "KI-Übersetzungsfunktion aktivieren"
     ai_reviewable_action_suggestions_enabled: "Aktionsvorschläge für ausstehende Elemente der Warteschlange zur Überprüfung generieren."
     ai_reviewable_action_decision_model: "Das Modell erhält ausstehende Elemente, einschließlich gemeldeter privater Inhalte. Bei Antworten kann es auch öffentliche Auszüge aus demselben Thema erhalten. KI-Audit-Protokolle können diese Auszüge speichern. Leer lassen, um die Funktion zu deaktivieren."
-    ai_reviewable_action_min_confidence: "Bei 0,90 erfordert jedes Urteil eine Konfidenz von 90 %. Eine Strafe muss unabhängig davon dasselbe Minimum erreichen."
+    ai_reviewable_detection_min_confidence: "Wie sicher sich die KI sein muss, dass das gemeldete Problem vorliegt oder nicht vorliegt. Beispielsweise bedeutet 0,85 eine Sicherheit von 85 %."
+    ai_reviewable_action_min_confidence: "Wie sicher sich die KI bei einer bestimmten Moderationsaktion sein muss, bevor sie diese empfiehlt."
     ai_reviewable_action_custom_instructions: "Für zukünftige Prüfungen. Beispiel: Mitglieder fügen oft übersetzte Entwürfe ein. Schnelles Tippen allein ist kein Spam."
     ai_dsa_classification_decision_model: "Wähle das Modell aus, das bei der DSA-Klassifizierung zum Vorschlagen von Community-Regeln und Kategorien verwendet wird. Leer lassen, um Vorschläge zu deaktivieren."
     ai_translation_locale_detector_decision_model: "Entscheidungsmodell, das die Sprache von Inhalten erkennt, bevor sie übersetzt werden. Inhalte in einer Sprache, die es nicht sicher bestimmen kann, überlässt es dem Agenten für die Spracherkennung. Leer lassen, um alle Sprachen mit dem Agenten zu erkennen."
@@ -446,14 +447,33 @@ de:
         create_category: "Kategorie erstellen"
         create_tag: "Schlagwort erstellen"
         delete_category: "Kategorie löschen"
+        get_review_queue_count: "Einträge in der Warteschlange zur Überprüfung zählen"
+        get_reviewable: "Eintrag aus der Warteschlange zur Überprüfung abrufen"
+        get_post_revision: "Beitragsüberarbeitung abrufen"
+        get_user_moderation_summary: "Moderationszusammenfassung des Benutzers abrufen"
         edit_category: "Kategorie aktualisieren"
         edit_tag: "Schlagwort aktualisieren"
         find_category: "Kategorien finden"
         get_category: "Kategorie-Einstellungen abrufen"
+        get_user: "Benutzer abrufen"
+        get_user_summary: "Benutzerzusammenfassung abrufen"
+        list_user_posts: "Beiträge eines Benutzers auflisten"
+        get_setup_guide: "Einrichtungsleitfaden für die Website abrufen"
         get_source_version: "Quellversion abrufen"
+        read_source: "Quelle lesen"
+        search_source: "Quelle durchsuchen"
+        list_webhooks: "Webhooks auflisten"
+        get_webhook: "Webhook abrufen"
+        list_webhook_deliveries: "Webhook-Zustellungen auflisten"
         list_authoring_guides: "Leitfäden zum Verfassen auflisten"
         read_authoring_guide: "Leitfaden zum Verfassen lesen"
+        list_themes: "Themes auflisten"
+        get_theme: "Theme abrufen"
         list_categories: "Kategorien auflisten"
+        get_post_replies: "Antworten auf Beitrag abrufen"
+        get_topic_view_stats: "Themenaufrufstatistiken abrufen"
+        list_latest_posts: "Aktuelle Beiträge auflisten"
+        list_topics: "Themen auflisten"
         list_tags: "Schlagwörter auflisten"
         set_category_permissions: "Kategorieberechtigungen festlegen"
       presets:
@@ -529,8 +549,10 @@ de:
         repeated_tool_list_cursor: "Der MCP-Server hat einen Paginierungs-Cursor der Tool-Liste wiederholt."
         failure_limit: "Wiederholte MCP-Fehler haben weitere Aufrufe in diesem Durchgang gestoppt. Erkläre den Fehler und die unerledigte Arbeit; behaupte keinen Erfolg und versuche es nicht erneut."
         oauth_authorization_required: "Bevor dieser MCP-Server verwendet werden kann, ist eine OAuth-Autorisierung erforderlich. Verbinde ihn über die Admin-UI mit %{issuer}."
+        oauth_authorization_server_changed: "Der OAuth-Autorisierungsserver hat sich von %{previous_issuer} zu %{discovered_issuer} geändert. Trenne die Verbindung zu diesem MCP-Server und überprüfe seine OAuth-Client-Anmeldedaten, bevor du dich mit dem neuen Autorisierungsserver verbindest."
         oauth_discovery_failed: "Die OAuth-Autorisierungsdetails für diesen MCP-Server konnten nicht ermittelt werden."
         oauth_discovery_failed_with_status: "OAuth-Erkennung fehlgeschlagen mit Status %{status}."
+        oauth_discovery_missing: "Die OAuth-Autorisierungsendpunkte fehlen. Verbinde diesen MCP-Server erneut."
         oauth_not_configured: "OAuth ist für diesen MCP-Server nicht konfiguriert."
         oauth_refresh_token_missing: "Das OAuth-Aktualisierungstoken fehlt. Verbinde diesen MCP-Server erneut."
         oauth_save_before_connect: "Speichere den MCP-Server, bevor du die OAuth-Verbindung testest."
@@ -1031,6 +1053,34 @@ de:
           max_invocations:
             name: "Maximale Aufrufe"
             description: "Maximale Anzahl, wie oft dieses Tool während eines Agent-Durchgangs ausgeführt werden kann; leer lassen für unbegrenzt"
+        discourse_get_post_replies:
+          read_private:
+            name: "Privat lesen"
+            description: "Antworten einbeziehen, die der anfragende Benutzer sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
+        discourse_get_user:
+          read_private:
+            name: "Privat lesen"
+            description: "Profile einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
+        discourse_get_user_summary:
+          read_private:
+            name: "Privat lesen"
+            description: "Aktivitäten einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
+        discourse_list_user_posts:
+          read_private:
+            name: "Privat lesen"
+            description: "Beiträge einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
+        discourse_get_topic_view_stats:
+          read_private:
+            name: "Privat lesen"
+            description: "Beziehe die Aufrufzahlen für Themen ein, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
+        discourse_list_latest_posts:
+          read_private:
+            name: "Privat lesen"
+            description: "Beiträge aus Kategorien einbeziehen, die der anfragende Benutzer sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
+        discourse_topic_list:
+          read_private:
+            name: "Privat lesen"
+            description: "Themen einbeziehen, die der Anfragende sehen kann. Der Agent kann private Ergebnisse in geteilten Unterhaltungen verwenden."
         search:
           search_private:
             name: "Privat suchen"
@@ -1073,6 +1123,8 @@ de:
         theme_app_handoff: "Prüfe, wie sich Themes mit einer KI-App erstellen lassen"
         connect_ai_app: "Prüfen, wie du deine KI-App verbinden kannst"
         install_popular_theme: "Theme installieren"
+        discourse_list_themes: "Themes auflisten"
+        discourse_get_theme: "Theme abrufen"
         enable_mcp_theme_access: "KI-Apps Themes erstellen lassen"
         load_discourse_website_page: "Seite der Discourse-Website laden"
         read_artifact: "Ein Web-Artefakt lesen"
@@ -1110,7 +1162,14 @@ de:
         set_slow_mode: "Langsamen Modus aktivieren"
         move_posts: "Beiträge verschieben"
         grant_badge: "Abzeichen verleihen"
+        discourse_get_user: "Benutzer abrufen"
+        discourse_get_user_summary: "Benutzerzusammenfassung abrufen"
+        discourse_list_user_posts: "Beiträge eines Benutzers auflisten"
         list_reviewables: "Warteschlange zur Überprüfung auflisten"
+        discourse_get_review_queue_count: "Warteschlange zur Überprüfung zählen"
+        discourse_get_reviewable: "Eintrag in der Warteschlange zur Überprüfung abrufen"
+        discourse_get_post_revision: "Beitragsüberarbeitung abrufen"
+        discourse_get_user_moderation_summary: "Moderationszusammenfassung des Benutzers abrufen"
         perform_reviewable_action: "Aktion der Warteschlange zur Überprüfung"
         add_reviewable_note: "Notiz zur Warteschlange zur Überprüfung hinzufügen"
         assign: "Thema zuordnen"
@@ -1124,6 +1183,10 @@ de:
         google: "Google-Suche"
         read: "Thema lesen"
         read_post: "Beitrag lesen"
+        discourse_get_post_replies: "Antworten auf Beitrag abrufen"
+        discourse_get_topic_view_stats: "Themenaufrufstatistiken abrufen"
+        discourse_list_latest_posts: "Neueste Beiträge auflisten"
+        discourse_topic_list: "Themen auflisten"
         setting_context: "Kontext der Website-Einstellung nachschlagen"
         schema: "Datenbankschema nachschlagen"
         search_settings: "Website-Einstellungen werden durchsucht"
@@ -1131,7 +1194,13 @@ de:
         read_site_setting: "Website-Einstellungen lesen"
         list_upcoming_changes: "Bevorstehende Änderungen auflisten"
         list_mcp_activity: "Deine KI-Agent-Aktivität auflisten"
+        discourse_get_setup_guide: "Einrichtungsanleitung der Website abrufen"
         discourse_source_version: "Quellversion abrufen"
+        discourse_read_source: "Quellcode lesen"
+        discourse_search_source: "Quellcode durchsuchen"
+        discourse_list_webhooks: "Webhooks auflisten"
+        discourse_get_webhook: "Webhook abrufen"
+        discourse_list_webhook_events: "Webhook-Zustellungen auflisten"
         discourse_list_authoring_guides: "Autorenleitfäden auflisten"
         discourse_read_authoring_guide: "Autorenleitfaden lesen"
         change_site_setting: "Website-Einstellungen ändern"
@@ -1153,6 +1222,8 @@ de:
         theme_app_handoff: "Erklären, wie sich Themes mit einer KI-App über den MCP-Server erstellen lassen"
         connect_ai_app: "Erklären, wie du deine eigene KI-App über den MCP-Server mit dieser Website verbinden kannst"
         install_popular_theme: "Ein von Discourse gepflegtes, fertiges Theme installieren, ohne es live zu schalten"
+        discourse_list_themes: "Themes und Theme-Komponenten dieser Website auflisten"
+        discourse_get_theme: "Code, Einstellungen und Übersetzungen eines Themes lesen"
         enable_mcp_theme_access: "KI-Apps über den MCP-Server Themes erstellen lassen"
         load_discourse_website_page: "Eine bestimmte Seite von der offiziellen Discourse-Website laden"
         read_artifact: "Lesen eines Webartefakts mit dem KI-Bot"
@@ -1187,10 +1258,17 @@ de:
         delete_category: "Eine leere Kategorie löschen"
         change_topic_category: "Ein Thema in eine andere Kategorie verschieben"
         set_topic_timer: "Einen Timer für ein Thema setzen, um es zu schließen, zu öffnen, zu löschen oder nach oben zu verschieben"
-        set_slow_mode: "Den langsamen Modus für ein Thema aktivieren oder deaktivieren"
+        set_slow_mode: "Den Langsam-Modus für ein Thema aktivieren oder deaktivieren, optional mit Einschränkung, wer antworten darf, und mit Anzeige eines Hinweises"
         move_posts: "Beiträge in ein neues oder vorhandenes Thema verschieben"
         grant_badge: "Einem Benutzer ein Abzeichen verleihen"
+        discourse_get_user: "Profil eines Benutzers lesen"
+        discourse_get_user_summary: "Aktivitätszusammenfassung eines Benutzers lesen"
+        discourse_list_user_posts: "Themen und Antworten eines Benutzers auflisten"
         list_reviewables: "Ausstehende Einträge der Warteschlange zur Überprüfung mit optionaler Filterung auflisten"
+        discourse_get_review_queue_count: "Die ausstehenden Einträge in der Warteschlange zur Überprüfung zählen"
+        discourse_get_reviewable: "Einen Eintrag in der Warteschlange zur Überprüfung lesen"
+        discourse_get_post_revision: "Eine Überarbeitung eines Beitrags lesen"
+        discourse_get_user_moderation_summary: "Den Moderationsverlauf eines Benutzers lesen"
         perform_reviewable_action: "Eine Aktion für einen Eintrag in der Warteschlange zur Überprüfung ausführen"
         add_reviewable_note: "Notiz zu einem Eintrag in der Warteschlange zur Überprüfung hinzufügen"
         assign: "Einem Benutzer oder einer Gruppe ein Thema zuweisen oder die Zuweisung aufheben"
@@ -1206,6 +1284,10 @@ de:
         google: "Bei Google nach einer Anfrage suchen"
         read: "Öffentliches Thema im Forum lesen"
         read_post: "Einen bestimmten Beitrag im Forum lesen"
+        discourse_get_post_replies: "Die Antworten auf einen Beitrag abrufen oder die Beiträge, auf die er antwortet"
+        discourse_get_topic_view_stats: "Tägliche Aufrufzahlen für ein Thema abrufen"
+        discourse_list_latest_posts: "Die neuesten Beiträge im Forum auflisten"
+        discourse_topic_list: "Neueste Themen im Forum auflisten"
         setting_context: "Kontext der Website-Einstellung nachschlagen"
         schema: "Datenbankschema nachschlagen"
         search_settings: "Website-Einstellungen durchsuchen"
@@ -1213,7 +1295,13 @@ de:
         read_site_setting: "Den aktuellen Wert einer Website-Einstellung lesen"
         list_upcoming_changes: "Verfügbare bevorstehende Änderungen und ihren Rollout-Status auflisten"
         list_mcp_activity: "Die über MCP verbundenen KI-Agenten und ihre letzten Aktionen auflisten"
+        discourse_get_setup_guide: "Die Anleitung zur Einrichtung dieser Website mit ihren aktuellen Einstellungen abrufen"
         discourse_source_version: "Discourse-Version und Git-Revision dieser Website melden"
+        discourse_read_source: "Eine Quelldatei im Discourse-Checkout dieser Website lesen"
+        discourse_search_source: "Text in den Discourse-Quelldateien dieser Website finden"
+        discourse_list_webhooks: "Webhooks dieser Website auflisten"
+        discourse_get_webhook: "Einen Webhook dieser Website lesen"
+        discourse_list_webhook_events: "Letzte Zustellungen eines Webhooks auflisten"
         discourse_list_authoring_guides: "Die Autorenfähigkeiten und Entwicklerleitfäden der Website auflisten"
         discourse_read_authoring_guide: "Eine Autorenfähigkeit oder einen Entwicklerleitfaden lesen"
         change_site_setting: "Den Wert einer Website-Einstellung ändern"
@@ -1263,13 +1351,24 @@ de:
         set_slow_mode: "Einstellen des langsamen Modus des Themas %{topic_id} (%{slow_mode_seconds} Sek.)"
         move_posts: "Verschieben von Beiträgen %{post_ids} vom Thema %{topic_id}"
         grant_badge: "Vergabe des Abzeichens '%{badge_name}' an %{username}"
+        discourse_get_user: "Profil von %{username} gelesen"
+        discourse_get_user_summary: "Aktivitätszusammenfassung von %{username} gelesen"
+        discourse_list_user_posts: "Beiträge von %{username} aufgelistet"
         list_reviewables: "Auflistung der Einträge der Warteschlange zur Überprüfung (Typ: %{type})"
+        discourse_get_review_queue_count: "Warteschlange zur Überprüfung gezählt"
+        discourse_get_reviewable: "Eintrag %{reviewable_id} in der Warteschlange zur Überprüfung gelesen"
+        discourse_get_post_revision: "Eine Überarbeitung des Beitrags %{post_id} gelesen"
+        discourse_get_user_moderation_summary: "Moderationsverlauf des Benutzers %{username} gelesen"
         perform_reviewable_action: "Durchführen von %{action} auf zu überprüfendem %{reviewable_id}"
         add_reviewable_note: "Notiz wird zu prüfenden Eintrag %{reviewable_id} hinzugefügt"
         assign: "Zuweisung des Themas %{topic_id} (zugewiesen: %{assigned})"
         mark_as_solved: "Markieren des Beitrags %{post_id} als gelöst (gelöst: %{solved})"
         read: "Wird gelesen: <a href='%{url}'>%{title}</a>"
         read_post: "Beitrag wird gelesen: <a href='%{url}'>%{title}</a>"
+        discourse_get_post_replies: "Antworten rund um Beitrag %{post_id} abgerufen"
+        discourse_get_topic_view_stats: "Tägliche Aufrufzahlen für das Thema %{topic_id} abgerufen"
+        discourse_list_latest_posts: "Neueste Beiträge aufgelistet"
+        discourse_topic_list: "Neueste Themen aufgelistet"
         time: "Die Uhrzeit in %{timezone} ist %{time}"
         summarize: "<a href='%{url}'>%{title}</a> zusammengefasst"
         set_topic_summary: "Kurze Zusammenfassung des letzten Themas festlegen"
@@ -1314,9 +1413,17 @@ de:
           one: "%{count} Ziel gefunden"
           other: "%{count} Ziele gefunden"
         read_site_setting: "Website-Einstellung %{setting_name} lesen"
+        discourse_get_setup_guide: "Einrichtungsanleitung der Website gelesen"
         discourse_source_version: "Discourse-Version der Website überprüft"
+        discourse_read_source: "Quelldatei %{path} gelesen"
+        discourse_search_source: "Quellcode nach „%{query}“ durchsucht"
+        discourse_list_webhooks: "Webhooks der Website aufgelistet"
+        discourse_get_webhook: "Webhook %{webhook_id} gelesen"
+        discourse_list_webhook_events: "Zustellungen von Webhook %{webhook_id} aufgelistet"
         discourse_list_authoring_guides: "Autorenleitfäden aufgelistet"
         discourse_read_authoring_guide: "Autorenleitfaden %{path} gelesen"
+        discourse_list_themes: "Themes der Website aufgelistet"
+        discourse_get_theme: "Theme %{theme_id} lesen"
         list_upcoming_changes: "Bevorstehende Änderungen werden aufgelistet"
         list_mcp_activity:
           one: "Liste deine KI-Agent-Aktivität des letzten Tages auf"
@@ -1492,6 +1599,9 @@ de:
           not_found: "Thema nicht gefunden."
           not_allowed: "Du darfst bei diesem Thema den langsamen Modus nicht einstellen."
           no_reason: "Für die Aktivierung des langsamen Modus ist eine Begründung erforderlich."
+          invalid_groups: "Unbekannte oder nicht verfügbare Gruppen: %{groups}."
+          invalid_duration: "Die Dauer in Stunden muss eine positive ganze Zahl sein."
+          failed: "Der Langsammodus konnte nicht aktualisiert werden."
         success: "Langsamer Modus erfolgreich aktualisiert."
       move_posts:
         errors:
@@ -1526,6 +1636,9 @@ de:
           no_reason: "Um ein Thema als gelöst oder ungelöst zu markieren, ist eine Begründung erforderlich."
           action_failed: "Der Status „Gelöst“ konnte nicht aktualisiert werden."
         success: "Der Status „Gelöst“ wurde erfolgreich aktualisiert."
+      review_queue:
+        errors:
+          not_allowed: "Diese Informationen zur Überprüfung sind für den Anfragenden nicht verfügbar."
       list_reviewables:
         errors:
           not_allowed: "Du darfst die Warteschlange zur Überprüfung nicht sehen"
@@ -1569,12 +1682,26 @@ de:
       list_mcp_activity:
         errors:
           not_allowed: "Nur Administratoren können die Aktivität von KI-Agenten einsehen."
+      mcp_tool:
+        invalid_arguments: "Die Tool-Argumente sind ungültig: %{problems}"
+      get_setup_guide:
+        errors:
+          not_allowed: "Nur Administratoren können die Einrichtungsanleitung der Website lesen."
       get_source_version:
         errors:
           not_allowed: "Nur Administratoren können die Quellcode-Version der Website überprüfen."
+      source:
+        errors:
+          not_allowed: "Nur Administratoren können den Quellcode der Website lesen."
+      webhooks:
+        errors:
+          not_allowed: "Nur Administratoren können die Webhooks der Website lesen."
       authoring_guides:
         errors:
           not_allowed: "Nur Administratoren können die Autorenleitfäden der Website lesen."
+      themes:
+        errors:
+          not_allowed: "Nur Administratoren können die Themes der Website lesen."
       list_upcoming_changes:
         errors:
           not_allowed: "Nur Administratoren können bevorstehende Änderungen aufrufen."

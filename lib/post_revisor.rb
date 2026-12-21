@@ -10,7 +10,7 @@ class PostRevisor
   # changed a value or not. This is needed for things like custom fields.
   class TopicChanges
     attr_reader :topic, :user
-    attr_accessor :silent
+    attr_accessor :silent, :skip_tag_change_notifications
 
     def initialize(topic, user, guardian: nil)
       @topic = topic
@@ -69,6 +69,8 @@ class PostRevisor
       return if prev_tags == new_tags
 
       record_change("tags", prev_tags, new_tags)
+      return if silent || skip_tag_change_notifications
+
       DB.after_commit do
         t = topic.reload
         post = t.ordered_posts.first
@@ -79,7 +81,7 @@ class PostRevisor
         removed_tags = prev_tags - persisted_tag_names
         diff_tags = added_tags | removed_tags
 
-        if diff_tags.present? && !silent
+        if diff_tags.present?
           Jobs.enqueue(:notify_tag_change, post_id: post.id, notified_user_ids:, diff_tags:)
 
           PostRevisor.create_small_action_for_tag_changes(
@@ -108,6 +110,7 @@ class PostRevisor
   attr_reader :category_changed, :post_revision, :opts, :editor
 
   def initialize(post, topic = post.topic)
+    @opts = {}
     @post = post
     @topic = topic
 
@@ -368,6 +371,7 @@ class PostRevisor
   # @option opts [Boolean] :skip_staff_log Skip creating an entry in the staff action log
   # @option opts [Guardian] :guardian Run permission checks with this guardian instead of the editor's
   # @option opts [Boolean] :silent Don't send notifications to user
+  # @option opts [Boolean] :skip_tag_change_notifications Skip tag change notifications and the tag change small action post
   # @option opts [Boolean] :skip_post_alert Do not enqueue a post alert for this revision
   # @option opts [Boolean] :hidden Force the created revision to be hidden from non-staff users
   # @option opts [String] :expected_raw Reject the revision if the post changed before persistence
@@ -453,6 +457,7 @@ class PostRevisor
     @silent = false
     @silent = @opts[:silent] if @opts.has_key?(:silent)
     @topic_changes.silent = @silent
+    @topic_changes.skip_tag_change_notifications = @opts[:skip_tag_change_notifications]
 
     @previous_last_editor_id = @post.last_editor_id
 

@@ -209,6 +209,17 @@ RSpec.describe SiteSerializer do
     end
   end
 
+  describe "#uncategorized_category_default_name" do
+    it "is the name of the Uncategorized category in the site's language" do
+      SiteSetting.default_locale = "de"
+      serialized = described_class.new(Site.new(guardian), scope: guardian, root: false).as_json
+
+      expect(serialized[:uncategorized_category_default_name]).to eq(
+        I18n.t("uncategorized_category_name", locale: :de),
+      )
+    end
+  end
+
   describe "#anonymous_list_filters" do
     it "exposes the filters an anonymous visitor can request" do
       serialized = described_class.new(Site.new(guardian), scope: guardian, root: false).as_json

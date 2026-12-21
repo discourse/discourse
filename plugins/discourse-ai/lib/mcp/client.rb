@@ -295,17 +295,17 @@ module DiscourseAi
           return post_jsonrpc(method, **options.merge(allow_oauth_retry: false))
         end
 
-        discovery =
-          as_authorization_error do
-            DiscourseAi::Mcp::OAuthDiscovery.discover!(server, challenge_header: e.challenge_header)
-          end
-        server.store_oauth_discovery!(discovery) if server.persisted?
+        issuer =
+          server.oauth_issuer.presence ||
+            as_authorization_error do
+              DiscourseAi::Mcp::OAuthDiscovery.discover!(
+                server,
+                challenge_header: e.challenge_header,
+              ).issuer
+            end
 
         raise AuthorizationRequiredError,
-              I18n.t(
-                "discourse_ai.mcp_servers.errors.oauth_authorization_required",
-                issuer: discovery.issuer,
-              )
+              I18n.t("discourse_ai.mcp_servers.errors.oauth_authorization_required", issuer: issuer)
       rescue AuthorizationError
         raise
       rescue FinalDestination::RequestError => e

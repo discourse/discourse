@@ -2132,7 +2132,18 @@ bs_BA:
       deleted: "Ova tema je obrisana"
       slow_mode_update:
         enable: "Omogući"
-        remove: "Onemogući"
+        ends_options:
+          later_today: "Na kraju dana"
+          tomorrow: "Sutra"
+          next_week: "Sljedeće sedmice"
+          next_month: "Sljedeći mjesec"
+      slow_mode_notice:
+        edit: "Izmijeni"
+        units:
+          hours_label:
+            one: "%{count} sat"
+            few: "%{count} sata"
+            other: "%{count} sata"
       topic_status_update:
         title: "Trajanje teme"
         save: "Podesi tajmer"
@@ -2540,15 +2551,7 @@ bs_BA:
           edit_post: "Izmjeni objavu"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Show the rendered output with additions and removals inline"
-            button: "HTML"
-          side_by_side:
-            title: "Show the rendered output diffs side-by-side"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Show the raw source diffs side-by-side"
-            button: "Raw"
+          raw: "Trulo"
       raw_email:
         displays:
           raw:
@@ -2601,8 +2604,6 @@ bs_BA:
       save_error: There was an error saving the category.
       validations:
         icon_required: "Odaberi ikonu."
-      description_mode:
-        simple: "Jednostavan način"
       description: "Description"
       background_color: "Color"
       styles:
@@ -4134,7 +4135,6 @@ bs_BA:
           details: "Details"
           previous_value: "Previous"
           new_value: "New"
-          show: "Show"
           modal_title: "Details"
           no_previous: "There is no previous value."
           deleted: "No new value. The record was deleted."
@@ -4298,9 +4298,12 @@ bs_BA:
               key: "required"
             type:
               key: "tip"
-        localizations:
-          title: "Prevodi"
-          unknown_source_language: "Unknown"
+        tabs:
+          translations: "Prevodi"
+        translations:
+          kinds:
+            description: "Opis"
+          preview: "Pregled"
       impersonate:
         title: "Impersonate"
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished."
@@ -4559,6 +4562,7 @@ bs_BA:
         save: "save"
         cancel: "otkaži"
       site_settings:
+        no_category: "No category"
         nav_title: "Postavke"
         no_results: "No results found."
         sections:

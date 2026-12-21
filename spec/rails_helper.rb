@@ -188,7 +188,22 @@ RSpec.configure do |config|
       %r{spec/spec_helper\.rb},
       %r{spec/rails_helper\.rb},
       %r{lib/rspec/(core|expectations|matchers|mocks)},
+      %r{\A#{Regexp.escape(Rails.root.join("lib/turbo_tests").to_s)}/},
     ]
+  end
+
+  if system_specs_requested
+    # Append after group setup so the clock freezes after the group's sign_in hook.
+    config.on_example_group_definition do |group|
+      group.descendants.each do |descendant|
+        descendant.before(:each, type: :system) do |example|
+          if example.example_group == descendant && (time = example.metadata[:time])
+            freeze_time(time)
+            BrowserTime.freeze(page, time)
+          end
+        end
+      end
+    end
   end
 
   config.before(:suite) do
@@ -205,23 +220,13 @@ RSpec.configure do |config|
 
     WebMock.disable_net_connect!(allow_localhost: true, allow: s3_system_test_urls)
 
-    # Registering this from inside before(:suite) makes it run at the end of the
-    # before(:each) chain. It must run after the specs' `sign_in`, so the auth
-    # cookie is made using the correct (current) time.
-    config.before(:each, type: :system) do |example|
-      if example.metadata[:time]
-        freeze_time(example.metadata[:time])
-        BrowserTime.freeze(page, example.metadata[:time])
-      end
-    end
-
     # Prevents 500 errors for site setting URLs pointing to test.localhost in system specs.
     SiteIconManager.clear_cache!
   end
 
   config.after(:suite) { Downloads.clear } if system_specs_requested
 
-  config.before(:each) { TestSetup.test_setup }
+  config.before(:each) { |example| TestSetup.test_setup(example.metadata[:type]) }
 
   # Match the request hostname to the value in `database.yml`
   config.before(:each, type: %i[request multisite system]) { host! "test.localhost" }
@@ -260,6 +265,13 @@ RSpec.configure do |config|
   end
 
   config.before(:each, type: :system) { MessageBusTestSync.start }
+
+  config.around(:each, type: :system) do |example|
+    raise_on_deprecation = ENV["EMBER_RAISE_ON_DEPRECATION"]
+    example.run
+  ensure
+    ENV["EMBER_RAISE_ON_DEPRECATION"] = raise_on_deprecation
+  end
 
   config.before(:each, type: :system) do |example|
     EmberDeprecations.set_raise_on_deprecation!(example)

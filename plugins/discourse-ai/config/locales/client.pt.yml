@@ -74,15 +74,14 @@ pt:
     discourse_ai:
       title: "IA"
       review_assessment:
+        show_details: "Detalhes"
+        action: "Ação"
         outcome_spam: "Lixo Eletrónico"
+        outcome_inappropriate: "Inapropriado"
       review_bulk:
         refresh: "Atualizar"
-        columns:
-          user: "Utilizador"
-          reason: "Motivo"
-          created: "Criado"
-          status: "Estado"
       review_scan:
+        all: "Todos"
         pagination:
           previous: "Anterior"
           next: "Próximo"
@@ -398,7 +397,6 @@ pt:
           relevance: "Relevância"
         primary_badge: "Principal"
         activity:
-          views: "Visualizações"
           posts: "Mensagens"
           topics: "Tópicos"
           top_topics: "Melhores tópicos"

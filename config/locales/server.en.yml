@@ -927,7 +927,16 @@ en:
   removed_direct_reply_full_quotes: "Automatically removed quote of whole previous post."
   watched_words_auto_tag: "Automatically tagged topic"
   create_pm_on_existing_topic: "Sorry, you can't create a PM on an existing topic."
-  slow_mode_enabled: "This topic is in slow mode."
+  slow_mode_enabled: "This topic is in slow mode. You can post again in %{time}."
+  slow_mode:
+    invalid_groups: "One or more selected groups could not be found."
+    staff_only_groups: "Slow mode on this topic is limited to groups you can't see. Ask an admin to change it."
+    restricted_groups: "Only members of %{groups} can reply while slow mode is on."
+    restricted_certain_groups: "Only certain groups can reply while slow mode is on."
+    groups_list:
+      words_connector: ", "
+      two_words_connector: " or "
+      last_word_connector: ", or "
 
   just_posted_that: "is too similar to what you recently posted"
   invalid_characters: "contains invalid characters"
@@ -1131,6 +1140,7 @@ en:
               unable_to_update: "There was an error updating that topic."
               unable_to_tag: "There was an error tagging the topic."
               unable_to_unlist: "Sorry, you cannot create an unlisted topic."
+              featured_links_disabled: "Featured links are disabled on this site."
             featured_link:
               invalid: "is invalid. URL should include http:// or https://."
               not_allowed: "is not allowed in this category."
@@ -1650,7 +1660,7 @@ en:
     title: "Email preferences updated!"
     description: "Email preferences for <b>%{email}</b> were updated. To change your email settings <a href='%{url}'>visit your user preferences</a>."
     topic_description: "To re-subscribe to %{link}, use the notification control at the bottom or right of the topic."
-    private_topic_description: "To re-subscribe, use the notification control at the bottom or right of the topic."
+    private_topic_description: "To re-subscribe, use the notification control at the bottom or right of the topic or message."
 
   uploads:
     marked_insecure_from_theme_component_reason: "upload used in theme component"
@@ -1658,28 +1668,23 @@ en:
   unsubscribe:
     title: "Unsubscribe %{email}"
     unsubscribe: "Unsubscribe"
-    stop_watching_topic: "Stop watching this topic, %{link}"
-    mute_topic: "Mute all notifications for this topic, %{link}"
+    stop_watching_topic: "Stop watching this topic: %{link}"
+    mute_topic: "Mute this topic: %{link}"
+    stop_watching_message: "Stop watching this message: %{link}"
+    mute_message: "Mute this message: %{link}"
     unwatch_category: "Stop watching all topics in %{category}"
-    mailing_list_mode: "Turn off mailing list mode"
+    unwatch_tags:
+      one: "Stop watching this tag: %{tags}"
+      other: "Stop watching these tags: %{tags}"
+    mailing_list_mode: "Don’t email me every new post (mailing list mode)"
     all: "Don’t send me any mail from %{sitename}"
+    fewer_emails: "Just want fewer emails? Change your <a href='%{url}'>email preferences</a>."
     different_user_description: "You are currently logged in as a different user than the one we emailed. Please log out, or enter anonymous mode, and try again."
     not_found_description: "Sorry, we couldn't find that subscription. It's possible the link in your email is too old and has expired?"
     user_not_found_description: "Sorry, we couldn't find a user for this subscription. You are probably attempting to unsubscribe an account that no longer exists."
     log_out: "Log out"
-    submit: "Save preferences"
-    digest_frequency:
-      title: "You are receiving summary emails %{frequency}"
-      never_title: "You are not receiving summary emails"
-      select_title: "Set summary emails frequency to:"
-
-      never: "never"
-      every_30_minutes: "every 30 minutes"
-      every_hour: "hourly"
-      daily: "daily"
-      weekly: "weekly"
-      every_month: "every month"
-      every_six_months: "every six months"
+    types:
+      digest: "Don’t send me summary emails"
 
   calendar_subscriptions:
     application_name: "Calendar Subscriptions"
@@ -2372,7 +2377,7 @@ en:
     block_onebox_on_redirect: "Prevent oneboxing for URLs that lead to a redirecting page. This configuration stops the creation of a visual card (onebox) for any URL that redirects to a different destination, ensuring that direct, non-redirecting URLs are prioritized for oneboxing."
     allowed_inline_onebox_domains: "A list of domains that will be oneboxed in miniature form if linked without a title"
     enable_inline_onebox_on_all_domains: "Ignore {{setting:allowed_inline_onebox_domains}} site setting and allow inline onebox on all domains."
-    onebox_locale: "The locale sent to onebox providers. If left blank, the default locale will be used"
+    onebox_locale: "The locale sent to onebox providers. If not set, the default locale will be used."
     force_custom_user_agent_hosts: "Hosts for which to use the custom onebox user agent on all requests. (Especially useful for hosts that limit access by user agent)."
     max_oneboxes_per_post: "Set the maximum number of oneboxes that can be included in a single post. Oneboxes provide a preview of linked content within the post."
     facebook_app_access_token: "A token generated from your Facebook app ID and secret. Used to generate Instagram oneboxes."
@@ -3377,6 +3382,7 @@ en:
     content_localization_allow_author_localization: "Allow authors to update localizations of their own topics and posts via the post menu."
     nested_replies_enabled: "Enable the nested replies view for topics."
     nested_replies_default: "Use nested replies as the default view for all topics."
+    nested_replies_minimap_enabled: "Show a thread map beside nested replies on desktop and in a drawer on mobile. When disabled, sorting and the activity log appear above the replies."
     nested_replies_hot_sort_enabled: "Allow people to sort nested replies by a demand-driven hot score. Hot scores are calculated in the background only for topics where hot sorting is requested."
     nested_replies_hot_like_weight: "Weight assigned to each point of a post's like score when calculating nested reply hotness."
     nested_replies_hot_reply_weight: "Weight assigned to each direct reply when calculating nested reply hotness."
@@ -3403,7 +3409,6 @@ en:
     nested_replies_cap_nesting_depth: "Cap reply nesting at the maximum visual depth. When enabled, replies to the deepest level are re-parented as siblings instead of children."
     rename_faq_to_guidelines: "This change renames the FAQ page to Guidelines. The FAQ page will still be available at /faq. The {{setting:faq_url}} setting works as before."
     enable_category_hashtag_cards: "Shows a floating category card when a category hashtag is hovered if the user has permission to view that category."
-    enable_simplified_category_creation: "Enables a simplified category creation flow with fewer options and a cleaner interface."
     enable_composer_picker_and_rich_chat: "Let members write chat messages in the rich text editor, with an optional formatting bar, and combine the emoji and GIF pickers into one tabbed popover on the post and chat composers."
     modernize_foundation_theme: "This change introduces design modifcations to the Foundation theme in Discourse."
     enable_horizon_high_context_topic_cards: "Shows richer topic cards in the Horizon theme, including topic excerpts, tags, and plugin extended information."
@@ -3414,7 +3419,6 @@ en:
     update_pending_users_reminder_default: "We are updating the default for the {{setting:pending_users_reminder_delay_minutes}} setting to 30 minutes so that staff are promptly notified when a new member is waiting for approval. If you have previously changed this setting, this change will have no effect."
     enable_new_default_for_hide_suspension_reasons_and_hide_silencing_reasons: "We are updating the defaults for the {{setting:hide_suspension_reasons}} and {{setting:hide_silencing_reasons}} settings to hide these reasons from public view. If you have previously changed either setting, this change will have no effect on that setting."
     update_whispers_allowed_groups_default: "We are updating the default for the {{setting:whispers_allowed_groups}} setting to allow staff to post whispers by default. If you have previously changed this setting, your configuration will not change unless you reset the setting."
-    sidebar_user_navigation: "Moves the navigation for user pages — profile, activity, notifications, messages, invites and preferences — out of the horizontal tab bars and into a dedicated sidebar panel, the way the admin area works. On mobile the panel is served from the hamburger menu."
     mobile_footer_navigation: "Replaces the mobile header's menu button with a tab bar at the bottom of the screen. The footer navigation has a tab for each area of the site, a global menu button, and a button for writing new content. Plugins can add their own menu items and secondary menus using a new API."
     user_profile_redesign: "Redesigns user profiles with a slim header that shows the user's name, status and groups on every profile page, and adds About me, Stats and Badges sections to the Summary tab."
     mobile_footer_navigation_tabs: "Choose which tabs appear and in what order when {{setting:mobile_footer_navigation}} is enabled. The default follows the tabs registered by the site and its plugins. Users only see tabs for sections they can access."
@@ -3567,6 +3571,7 @@ en:
     results_page: "Search results for '%{term}'"
     audio: "[audio]"
     video: "[video]"
+    term_too_long: "Your search query is too long. Please shorten it and try again."
 
   posts_filter:
     description:
@@ -6849,7 +6854,7 @@ en:
         complete: "Topic approved and restored."
       approve_and_unhide:
         title: "Yes"
-        action_title: "Approve and unhide post"
+        action_title: "Approve and unhide"
         complete: "Post approved and unhidden"
       silence_user:
         title: "Silence user"

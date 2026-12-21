@@ -196,7 +196,7 @@ interface DFilterControlsSignature<T> {
     /** Controls placed beside the search input, outside the drawer. */
     inlineFilters: [];
 
-    /** Filters rendered with the dropdowns, sharing the drawer. */
+    /** Additional controls, such as a date range, that wrap alongside the dropdowns. */
     additionalFilters: [];
 
     /** Actions after the filters. */
@@ -859,7 +859,12 @@ export default class DFilterControls<T = unknown> extends Component<
         {{/if}}
 
         {{#if this.showDropdownFilter}}
-          <div class="d-filter-controls__dropdowns">
+          <div
+            class={{dConcatClass
+              "d-filter-controls__dropdowns"
+              (if (has-block "additionalFilters") "--with-additional-filters")
+            }}
+          >
             {{#if this.hasMultipleDropdowns}}
               {{#each-in this.dropdownOptionsByKey as |key options|}}
                 <DNativeSelect

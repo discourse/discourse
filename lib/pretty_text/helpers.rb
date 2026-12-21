@@ -41,24 +41,23 @@ module PrettyText
     def lookup_upload_urls(urls)
       map = {}
       result = {}
+      video_sha1s = {}
 
       urls.each do |url|
         sha1 = Upload.sha1_from_short_url(url)
-        if url.split(".")[1].nil? # video sha1 without extension for thumbnail
-          thumbnail =
-            Upload.where(
-              "original_filename LIKE ?",
-              "#{Upload.sanitize_sql_like(sha1)}.%",
-            ).last if sha1
-          # Fallback for old posts that don't contain data-video-base62-sha1
-          thumbnail =
-            Upload.where(
-              "original_filename LIKE ?",
-              "#{Upload.sanitize_sql_like(url)}.%",
-            ).last if thumbnail.nil? && sha1.nil?
-          sha1 = thumbnail.sha1 if thumbnail
-        end
+        # video sha1 without extension for thumbnail
+        # Fallback for old posts that don't contain data-video-base62-sha1
+        video_sha1s[url] = sha1 || url if url.split(".")[1].nil?
         map[url] = sha1 if sha1
+      end
+
+      if video_sha1s.present?
+        thumbnails = VideoThumbnail.by_video_sha1(video_sha1s.values.uniq)
+
+        video_sha1s.each do |url, video_sha1|
+          thumbnail = thumbnails[video_sha1]
+          map[url] = thumbnail.sha1 if thumbnail
+        end
       end
 
       if map.length > 0

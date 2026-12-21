@@ -2142,7 +2142,22 @@ ca:
       deleted: "El tema ha estat suprimit"
       slow_mode_update:
         enable: "Activa"
-        remove: "Desactiva"
+        hours: "hores"
+        minutes: "minuts"
+        ends_options:
+          later_today: "Més tard avui"
+          tomorrow: "Demà"
+          next_week: "La setmana que ve"
+          next_month: "El mes que ve"
+      slow_mode_notice:
+        edit: "Edita"
+        units:
+          hours_label:
+            one: "%{count} hora"
+            other: "%{count} hores"
+          minutes_label:
+            one: "%{count} minut"
+            other: "%{count} minuts"
       topic_status_update:
         title: "Temporitzador de tema"
         save: "Estableix el temporitzador"
@@ -2536,15 +2551,7 @@ ca:
           edit_post: "Edita publicació"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Mostra la sortida renderitzada amb afegits i eliminacions en línia"
-            button: "HTML"
-          side_by_side:
-            title: "Mostra les diferències entre versions de costat "
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Mostra de costat les diferències del codi en brut "
-            button: "En brut"
+          raw: "En brut"
       raw_email:
         displays:
           raw:
@@ -2591,8 +2598,6 @@ ca:
       create_long: "Crea una categoria nova"
       creation_error: Hi ha hagut un error en crear aquesta categoria.
       save_error: Hi ha hagut un error en desar la categoria.
-      description_mode:
-        simple: "Mode simple"
       description: "Descripció"
       background_color: "Color"
       color_validations:
@@ -4115,7 +4120,6 @@ ca:
           details: "Detalls"
           previous_value: "Previ"
           new_value: "Nou"
-          show: "Mostra"
           modal_title: "Detalls"
           no_previous: "No hi ha valor previ."
           deleted: "No hi ha valor. S'ha suprimit el registre."
@@ -4276,9 +4280,12 @@ ca:
               key: "necessari"
             type:
               key: "tipus"
-        localizations:
-          title: "Traduccions"
-          unknown_source_language: "Desconegut"
+        tabs:
+          translations: "Traduccions"
+        translations:
+          kinds:
+            description: "Descripció"
+          preview: "Previsualitza"
       impersonate:
         title: "Suplanta"
         help: "Feu servir aquesta eina per a suplantar comptes amb l'objectiu de depurar. Haureu de tancar la sessió quan acabeu."
@@ -4543,6 +4550,7 @@ ca:
         save: "desa"
         cancel: "cancel·la"
       site_settings:
+        no_category: "Sense categoria"
         nav_title: "Configuració"
         no_results: "Sense resultats"
         sections:

@@ -17,7 +17,7 @@ de:
     unassign_on_close: "Hebe die Zuweisung des Themas automatisch auf, wenn es geschlossen wird. HINWEIS: Es wird kein separater Beitrag dabei erstellt."
     reassign_on_open: "Wenn ein Thema eröffnet wird, ordne zuvor zugeordnete Benutzer/Gruppen neu zu"
     invite_on_assign: "Wenn eine persönliche Nachricht einem Benutzer oder einer Gruppe zugeordnet wird, lade ihn/sie zu der PN ein, wenn er/sie nicht bereits Teilnehmer ist."
-    assign_mailer: "Wann für Zuordnungen Benachrichtigungs-E-Mails gesendet werden"
+    assign_mailer: "Standardeinstellung dafür, wann Benutzer per E-Mail über ihnen zugewiesene Themen und Beiträge benachrichtigt werden. Benutzer können dies in ihren E-Mail-Einstellungen überschreiben."
     remind_assigns: "Benutzer an ausstehende Zuordnungen erinnern."
     remind_assigns_frequency: "Häufigkeit, mit der Benutzer an zugeordnete Themen erinnert werden."
     pending_assign_reminder_threshold: "Anzahl ausstehender Zuweisungen zum Auslösen einer Erinnerungsbenachrichtigung."
@@ -82,6 +82,9 @@ de:
 
       Wenn dich das interessiert, klicke auf den folgenden Link:
       [%{topic_link}](%{topic_link})
+  unsubscribe:
+    types:
+      assignment: "Keine E-Mail senden, wenn mir ein Thema oder Beitrag zugewiesen wird"
   pending_assigns_reminder:
     title: "Du hast %{pending_assignments} ausstehende Zuordnungen"
     body: |

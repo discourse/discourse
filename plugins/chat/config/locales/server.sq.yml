@@ -235,13 +235,9 @@ sq:
         chat_channel_2: "[%{site_name}] Mesazhe të reja në %{channel_1} dhe %{channel_2}"
         chat_channel_and_dm: "[%{site_name}] Mesazhe të reja në %{channel} dhe nga %{name}"
       unsubscribe: "Kjo përmbledhje bisede dërgohet nga %{site_link} kur nuk jeni në kanal. Ndrysho %{email_preferences_link}, ose %{unsubscribe_link} për t'u çregjistruar."
-      unsubscribe_no_link: "Kjo përmbledhje bisede dërgohet nga %{site_link} kur jeni në kanal. Ndryshoni %{email_preferences_link}tuaj."
       view_messages:
         one: "Shiko mesazhin"
         other: "Shiko mesazhet %{count}"
-  unsubscribe:
-    chat_summary:
-      never: Asnjëherë
   category:
     cannot_delete:
       has_chat_channels: "Kjo kategori nuk mund të fshihet sepse ka kanale bisede."

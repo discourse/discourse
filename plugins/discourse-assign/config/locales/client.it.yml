@@ -87,7 +87,6 @@ it:
         help: "Assegna l'argomento a te stesso"
       assign_mailer:
         never: "Mai"
-        different_users: "Solo se cedente e assegnatario sono utenti diversi"
         always: "Sempre"
       reminders_frequency:
         description: "Frequenza per la ricezione di promemoria per argomenti assegnati"
