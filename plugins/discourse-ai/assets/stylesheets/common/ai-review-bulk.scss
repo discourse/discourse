@@ -135,6 +135,14 @@
   margin-bottom: 0;
 }
 
+.ai-review-rescan__progress {
+  display: block;
+  width: 100%;
+  height: 0.4em;
+  margin-top: var(--space-2);
+  accent-color: var(--tertiary);
+}
+
 .ai-review-rescan__message {
   flex: 1 1 20em;
 

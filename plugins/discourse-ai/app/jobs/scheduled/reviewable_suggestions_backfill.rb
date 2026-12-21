@@ -11,6 +11,7 @@ module Jobs
     PAUSED_KEY = "ai_reviewable_suggestions_backfill_paused"
     ACTIVE_KEY = "ai_reviewable_suggestions_scanning"
     UNAVAILABLE_KEY = "ai_reviewable_suggestions_rescanning_unavailable"
+    UNAVAILABLE_DONE_KEY = "ai_reviewable_suggestions_rescanned_unavailable"
     RESCAN_TTL = 30.minutes.to_i
     BACKOFF_KEY = "ai_reviewable_suggestions_backoff"
     RETRY_DELAY = 10.minutes
@@ -21,6 +22,12 @@ module Jobs
 
     def self.rescanning_unavailable?
       Discourse.redis.exists?(UNAVAILABLE_KEY)
+    end
+
+    def self.unavailable_progress
+      total, done = Discourse.redis.mget(UNAVAILABLE_KEY, UNAVAILABLE_DONE_KEY)
+      return unless total
+      { total: total.to_i, done: [done.to_i, total.to_i].min }
     end
 
     def self.deferred_until
@@ -51,7 +58,14 @@ module Jobs
         # Replacements have new IDs, even when the model remains uncertain.
         through = AiReviewableSuggestion.maximum(:id)
         if unavailable
-          return unless Discourse.redis.set(UNAVAILABLE_KEY, "1", nx: true, ex: RESCAN_TTL)
+          total =
+            DiscourseAi::AiModeration::ReviewQueue.unavailable_summary(rescan_by.guardian)[
+              :unavailable
+            ]
+          unless total && Discourse.redis.set(UNAVAILABLE_KEY, total, nx: true, ex: RESCAN_TTL)
+            return
+          end
+          Discourse.redis.setex(UNAVAILABLE_DONE_KEY, RESCAN_TTL, 0)
         end
         Jobs.enqueue(self, rescan_by: rescan_by.id, unavailable:, through:)
       else
@@ -74,6 +88,7 @@ module Jobs
         options = args.slice(:rescan_by, :through, :unavailable)
         if args[:unavailable]
           Discourse.redis.expire(UNAVAILABLE_KEY, RESCAN_TTL)
+          Discourse.redis.expire(UNAVAILABLE_DONE_KEY, RESCAN_TTL)
           options[:after] = ids.last.first
         end
         Jobs.enqueue_in(2.seconds, self.class, options)
@@ -81,7 +96,9 @@ module Jobs
       end
     ensure
       Discourse.redis.del(ACTIVE_KEY) unless continuing || args[:rescan_by]
-      Discourse.redis.del(UNAVAILABLE_KEY) if args[:unavailable] && !continuing
+      if args[:unavailable] && !continuing
+        Discourse.redis.del(UNAVAILABLE_KEY, UNAVAILABLE_DONE_KEY)
+      end
     end
 
     private
@@ -111,6 +128,7 @@ module Jobs
           failures += 1
           return false if failures >= MAX_CONSECUTIVE_FAILURES
         end
+        Discourse.redis.incr(UNAVAILABLE_DONE_KEY) if args[:unavailable]
       end
       true
     end

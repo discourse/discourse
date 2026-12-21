@@ -468,6 +468,12 @@ RSpec.describe DiscourseAi::AiModeration::ReviewableSuggestionsController do
       expect(response.status).to eq(204)
       backfill = Jobs::ReviewableSuggestionsBackfill
       args = backfill.jobs.last.fetch("args").sole.symbolize_keys
+      get "/review/bulk/summary.json", params: { include_unavailable: true }
+      expect(response.parsed_body).to include(
+        "rescanning_unavailable" => true,
+        "rescanned" => 0,
+        "rescan_total" => 2,
+      )
       late = suggest("obsolete", target: queued_post)
       stub_const(backfill, :BATCH_SIZE, 1) do
         DiscourseAi::Decisions.with_canned_answers(
@@ -478,6 +484,8 @@ RSpec.describe DiscourseAi::AiModeration::ReviewableSuggestionsController do
           backfill.new.execute(args)
           expect(canned.calls.size).to eq(1)
         end
+        get "/review/bulk/summary.json", params: { include_unavailable: true }
+        expect(response.parsed_body).to include("rescanned" => 1, "rescan_total" => 2)
         continuation = backfill.jobs.last.fetch("args").sole.symbolize_keys
         DiscourseAi::Decisions.with_canned_answers(
           issue: false,

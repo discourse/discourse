@@ -100,7 +100,15 @@ module DiscourseAi
 
       def self.unavailable_summary(guardian)
         backfill = Jobs::ReviewableSuggestionsBackfill
-        return { rescanning_unavailable: true } if backfill.rescanning_unavailable?
+        if (progress = backfill.unavailable_progress)
+          return(
+            {
+              rescanning_unavailable: true,
+              rescanned: progress[:done],
+              rescan_total: progress[:total],
+            }
+          )
+        end
 
         deferred = backfill.deferred_until
         items = Reviewable.list_for(guardian.user, preload: false)

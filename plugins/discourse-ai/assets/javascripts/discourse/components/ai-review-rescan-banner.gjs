@@ -6,13 +6,15 @@ import { modifier } from "ember-modifier";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
-import { i18n } from "discourse-i18n";
+import I18n, { i18n } from "discourse-i18n";
 
 export default class AiReviewRescanBanner extends Component {
   @service dialog;
 
   @tracked count = 0;
   @tracked deferred = 0;
+  @tracked rescanned = 0;
+  @tracked rescanTotal = 0;
   @tracked running = false;
   @tracked submitting = false;
 
@@ -42,6 +44,8 @@ export default class AiReviewRescanBanner extends Component {
 
       const wasRunning = this.running;
       this.running = summary.rescanning_unavailable;
+      this.rescanned = summary.rescanned ?? 0;
+      this.rescanTotal = summary.rescan_total ?? 0;
       this.count = summary.unavailable ?? 0;
       this.deferred = summary.unavailable_deferred ?? 0;
       if (this.running) {
@@ -62,6 +66,13 @@ export default class AiReviewRescanBanner extends Component {
     };
   });
 
+  get progressLabel() {
+    return i18n("discourse_ai.review_bulk.rescan.running_progress", {
+      done: I18n.toNumber(this.rescanned, { precision: 0 }),
+      total: I18n.toNumber(this.rescanTotal, { precision: 0 }),
+    });
+  }
+
   @action
   async confirmRescan() {
     const confirmed = await this.dialog.confirm({
@@ -80,6 +91,8 @@ export default class AiReviewRescanBanner extends Component {
         type: "POST",
         data: { operation: "rescan_unavailable" },
       });
+      this.rescanned = 0;
+      this.rescanTotal = this.count;
       this.running = true;
     } catch (error) {
       popupAjaxError(error);
@@ -94,7 +107,17 @@ export default class AiReviewRescanBanner extends Component {
         <div class="alert alert-info ai-review-rescan" role="status">
           <div class="ai-review-rescan__message">
             {{#if this.running}}
-              {{i18n "discourse_ai.review_bulk.rescan.running"}}
+              {{#if this.rescanTotal}}
+                {{this.progressLabel}}
+                <progress
+                  aria-hidden="true"
+                  class="ai-review-rescan__progress"
+                  max={{this.rescanTotal}}
+                  value={{this.rescanned}}
+                ></progress>
+              {{else}}
+                {{i18n "discourse_ai.review_bulk.rescan.running"}}
+              {{/if}}
             {{else if this.count}}
               <strong>{{i18n
                   "discourse_ai.review_bulk.rescan.title"
