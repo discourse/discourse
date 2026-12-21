@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
-import { sanitize } from "discourse/lib/text";
+import { humanizeList, sanitize } from "discourse/lib/text";
 import dBasePath from "discourse/ui-kit/helpers/d-base-path";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -20,12 +20,16 @@ const QUOTABLE_TYPES = [
 
 /**
  * The notices under a site setting: managed by the theme, default changed by
- * an upcoming change, and the settings it depends on.
+ * an upcoming change, the settings it depends on, and the settings its
+ * unsaved value would leave out of effect.
  *
  * @param {SiteSetting} setting
  * @param {boolean} [showDependsOn] - whether to name the settings it depends on
+ * @param {boolean} [showDependents] - whether to name the settings its unsaved
+ *   value would leave out of effect
  */
 export default class SiteSettingNotices extends Component {
+  @service adminSiteSettingStore;
   @service site;
   @service siteSettings;
 
@@ -70,20 +74,13 @@ export default class SiteSettingNotices extends Component {
   }
 
   get dependsOnNoticeText() {
-    const path = dBasePath();
-    const upcomingChanges = this.siteSettings.currentUserUpcomingChanges ?? {};
     const links = this.setting.depends_on
-      .map((name, index) => {
-        const label = sanitize(
-          this.setting.depends_on_humanized_names?.[index] ||
-            name.replaceAll("_", " ")
-        );
-        const encodedName = encodeURIComponent(name);
-        const destination = Object.hasOwn(upcomingChanges, name)
-          ? `/admin/config/upcoming-changes?changeNamesFilter=${encodedName}`
-          : `/admin/site_settings/category/all_results?filter=${encodedName}`;
-        return `<a href="${path}${destination}">${label}</a>`;
-      })
+      .map((name, index) =>
+        this.#settingLink(
+          name,
+          this.setting.depends_on_humanized_names?.[index]
+        )
+      )
       .join(", ");
     const translationKey =
       Object.keys(this.setting.depends_on_values ?? {}).length > 0
@@ -96,6 +93,36 @@ export default class SiteSettingNotices extends Component {
         dependencyLinks: links,
       })
     );
+  }
+
+  get unmetDependents() {
+    if (!this.args.showDependents) {
+      return [];
+    }
+    return this.adminSiteSettingStore.unmetDependents(this.setting);
+  }
+
+  get dependentsNoticeText() {
+    return trustHTML(
+      i18n("admin.site_settings.dependents_notice", {
+        count: this.unmetDependents.length,
+        dependentLinks: humanizeList(
+          this.unmetDependents.map((dependent) =>
+            this.#settingLink(dependent.setting, dependent.humanized_name)
+          )
+        ),
+      })
+    );
+  }
+
+  #settingLink(name, humanizedName) {
+    const label = sanitize(humanizedName || name.replaceAll("_", " "));
+    const encodedName = encodeURIComponent(name);
+    const upcomingChanges = this.siteSettings.currentUserUpcomingChanges ?? {};
+    const destination = Object.hasOwn(upcomingChanges, name)
+      ? `/admin/config/upcoming-changes?changeNamesFilter=${encodedName}`
+      : `/admin/site_settings/category/all_results?filter=${encodedName}`;
+    return `<a href="${dBasePath()}${destination}">${label}</a>`;
   }
 
   <template>
@@ -120,6 +147,14 @@ export default class SiteSettingNotices extends Component {
         <p class="setting-depends-on-notice__text">
           {{dIcon "link"}}
           {{this.dependsOnNoticeText}}
+        </p>
+      </div>
+    {{/if}}
+    {{#if this.unmetDependents.length}}
+      <div class="setting-override-warning setting-dependents-notice">
+        <p class="setting-dependents-notice__text">
+          {{dIcon "link-slash"}}
+          {{this.dependentsNoticeText}}
         </p>
       </div>
     {{/if}}

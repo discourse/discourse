@@ -380,10 +380,18 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
       .doesNotExist("only dependents name their parents");
   });
 
-  test("a shown setting is muted and names its parent only while the parent leaves it out of effect", async function (assert) {
+  test("turning a parent off names its dependents and mutes the shown ones", async function (assert) {
     stubSiteSettings(
       [
-        { setting: "enable_form_templates", type: "bool", value: "true" },
+        {
+          setting: "enable_form_templates",
+          type: "bool",
+          value: "true",
+          dependents: [
+            { setting: "show_preview", humanized_name: "Show preview" },
+            { setting: "max_length", humanized_name: "Max length" },
+          ],
+        },
         {
           setting: "show_preview",
           type: "string",
@@ -401,8 +409,15 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
       .dom("[data-name='show_preview']")
       .doesNotHaveClass("--not-in-effect");
     assert.dom(".setting-depends-on-notice").doesNotExist();
+    assert.dom(".setting-dependents-notice").doesNotExist();
 
     await click("[data-name='enable_form_templates'] input");
+
+    assert
+      .dom("[data-name='enable_form_templates'] .setting-dependents-notice")
+      .hasText(
+        "Show preview and Max length won't apply until this is back on. Their values are kept."
+      );
 
     assert
       .dom("[data-name='show_preview']")

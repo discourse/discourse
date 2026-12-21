@@ -82,6 +82,7 @@ export default class AdminSettingsFormField extends Component {
       >
         <SiteSettingNotices
           @setting={{@setting}}
+          @showDependents={{true}}
           @showDependsOn={{this.isNotInEffect}}
         />
         <SiteSettingJobStatus @setting={{@setting}} />

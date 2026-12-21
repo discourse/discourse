@@ -795,6 +795,32 @@ RSpec.describe SiteSettingExtension do
       it "is present in all_settings" do
         expect(settings.all_settings.find { |s| s[:setting] == :cool_thing_image }).not_to be_blank
       end
+
+      it "lists the visible dependents on the parent" do
+        settings.setting(:enable_cool_thing, true)
+        settings.setting(:cool_thing_secret_dependent, "", depends_on: [:enable_cool_thing])
+        settings.setting(
+          :cool_thing_scope,
+          "",
+          depends_on: [:enable_cool_thing],
+          depends_on_values: {
+            enable_cool_thing: ["true"],
+          },
+        )
+        settings.refresh!
+        settings.hidden_settings_provider.add_hidden(:cool_thing_secret_dependent)
+
+        parent = settings.all_settings.find { |s| s[:setting] == :enable_cool_thing }
+
+        expect(parent[:dependents]).to contain_exactly(
+          { setting: :cool_thing_image, humanized_name: "Cool thing image" },
+          {
+            setting: :cool_thing_scope,
+            humanized_name: "Cool thing scope",
+            depends_on_values: ["true"],
+          },
+        )
+      end
     end
 
     context "when a dependent setting depends_behavior is hidden" do

@@ -467,12 +467,15 @@ module SiteSettingExtension
     # in a loop, we call it once here.
     current_hidden_settings = hidden_settings
 
+    in_configurable_plugin = ->(setting_name) do
+      plugin_name = plugins[setting_name]
+      !plugin_name || Discourse.plugins_by_name[plugin_name].configurable?
+    end
+
     defaults
       .all(default_locale)
       .reject do |setting_name, _|
-        plugin_name = plugins[setting_name]
-        next false if !plugin_name
-        next false if Discourse.plugins_by_name[plugin_name].configurable?
+        next false if in_configurable_plugin.(setting_name)
 
         # Non-configurable plugin. Surface an upcoming change only when a
         # :hidden_site_settings modifier has explicitly un-hidden it.
@@ -617,6 +620,23 @@ module SiteSettingExtension
           opts_data[:depends_on_upcoming_change_values] = change_values if change_values.present?
           if display = dependent_setting_display[s]
             opts_data[:dependent_setting_display] = display
+          end
+        end
+
+        dependents =
+          type_supervisor
+            .dependencies
+            .dependents(s)
+            .select do |dependent|
+              !current_hidden_settings.include?(dependent) && in_configurable_plugin.(dependent)
+            end
+        if dependents.present?
+          opts_data[:dependents] = dependents.map do |dependent|
+            {
+              setting: dependent,
+              humanized_name: humanized_names(dependent),
+              depends_on_values: dependency_values[dependent]&.with_indifferent_access&.[](s),
+            }.compact
           end
         end
 
