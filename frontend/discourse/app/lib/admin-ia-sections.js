@@ -49,6 +49,14 @@ function navItem(item) {
   if (item.moderator) {
     nav.moderator = true;
   }
+  // Tabs plugins add that open one of their pages for given models (Search ›
+  // AI search): that page belongs to this feature.
+  const targets = item.tabs.filter(
+    (tab) => tab.plugin && tab.route && tab.routeModels
+  );
+  if (targets.length) {
+    nav.routeTargets = targets;
+  }
   return nav;
 }
 

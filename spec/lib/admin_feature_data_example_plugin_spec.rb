@@ -18,7 +18,7 @@ RSpec.describe AdminFeatureData do
       data = AdminFeatureData.as_json
       foo = data.dig("adminIa", "features").find { _1["item"]["id"] == "foo" }
 
-      expect(foo["section"]).to eq("community")
+      expect(foo["section"]).to eq("writing")
       expect(foo["item"]).to include("plugin" => "discourse-foo", "toggleSetting" => "foo_enabled")
       settings, reports = foo["tabs"]
       expect(settings["groups"]).to eq(

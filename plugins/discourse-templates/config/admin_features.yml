@@ -1,7 +1,7 @@
 # Spike: this plugin's features in the admin navigation.
 # See Plugin::Instance#admin_features for the shape.
 tabs:
-- section: community
+- section: writing
   item: composer
   after: polls
   tab:

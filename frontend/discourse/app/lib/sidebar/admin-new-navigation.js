@@ -236,7 +236,7 @@ export function activeItemId(routeInfo) {
   // feature that only shares the route (Reports).
   for (let route = routeInfo; route; route = route.parent) {
     const item = items.find((i) =>
-      (i.tabs ?? []).some(
+      [...(i.tabs ?? []), ...(i.routeTargets ?? [])].some(
         (tab) => tab.route && tab.routeModels && targets(tab, route)
       )
     );

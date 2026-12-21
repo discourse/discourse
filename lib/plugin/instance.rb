@@ -772,7 +772,7 @@ class Plugin::Instance
   #
   #   features:                    # features of their own
   #   - section: spaces            # an admin IA section id
-  #     after: discussion          # or `before:`; last if neither
+  #     after: tags                # or `before:`; last if neither
   #     item: { id: polls, icon: chart-bar, plugin: poll, toggle_setting: poll_enabled }
   #     tabs:
   #     - id: overview             # first, when register_admin_feature_summary is used
@@ -783,7 +783,7 @@ class Plugin::Instance
   #       route_models: [poll]
   #       moderator: true          # moderators can use it too
   #   tabs:                        # tabs on an existing feature
-  #   - { section: community, item: composer, after: formatting, tab: { id: polls } }
+  #   - { section: writing, item: composer, after: formatting, tab: { id: polls } }
   #   settings_tab: composer/polls # where config/settings.yml's settings sit
   #                                # (at `common`) unless they name an admin_tab
   #   redirects:                   # old admin URLs → their new page

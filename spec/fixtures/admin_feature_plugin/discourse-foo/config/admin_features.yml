@@ -1,7 +1,7 @@
 # Its settings sit on Foo › Settings, at `common` unless settings.yml says otherwise.
 settings_tab: foo/settings
 features:
-- section: community
+- section: writing
   item:
     id: foo
     icon: bolt

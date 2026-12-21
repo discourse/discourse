@@ -1,5 +1,6 @@
 import { module, test } from "qunit";
 import {
+  activeItemId,
   activeSectionId,
   movedUrls,
   newNavigationSections,
@@ -86,7 +87,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     );
   });
 
-  test("activeSectionId tells apart tabs that open a route for other models", function (assert) {
+  test("activeSectionId and activeItemId tell apart tabs that open a route for other models", function (assert) {
     const edit = "adminPlugins.show.discourse-ai-features.edit";
     addAdminFeatureTab({
       section: "site",
@@ -117,6 +118,12 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
 
     assert.strictEqual(activeSectionId(editor("summarization")), "ai");
     assert.strictEqual(activeSectionId(editor("search")), "site");
+    assert.strictEqual(activeItemId(editor("summarization")), "summaries");
+    assert.strictEqual(
+      activeItemId(editor("search")),
+      "search",
+      "a plugin's tab on a core feature"
+    );
   });
 
   test("has no section for plugin pages no feature places", function (assert) {
