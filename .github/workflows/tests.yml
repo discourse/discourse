@@ -354,17 +354,7 @@ jobs:
               if [[ "${{ matrix.build_type }}" == frontend ]]; then
                 bin/rake db:migrate
               else
-                cat > tmp/db_timing.rb <<'RUBY'
-                started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-                %w[boot migrate pending clone].each do |phase|
-                  Rake::Task.define_task("timing:#{phase}") do
-                    now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-                    puts format("Database %s: %.3fs", phase, now - started)
-                    started = now
-                  end
-                end
-                RUBY
-                bin/rake -r ./tmp/db_timing.rb timing:boot db:migrate timing:migrate \
+                bin/rake -r ./script/test_impact/db_timing.rb timing:boot db:migrate timing:migrate \
                   db:abort_if_pending_migrations timing:pending parallel:clone timing:clone
               fi
 
