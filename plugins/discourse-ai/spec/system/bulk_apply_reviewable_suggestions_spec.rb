@@ -58,7 +58,7 @@ RSpec.describe "Bulk applying suggested review actions" do
     dialog.click_yes
     expect(page).to have_css(
       ".ai-review-rescan",
-      text: I18n.t("js.discourse_ai.review_bulk.rescan.running"),
+      text: I18n.t("js.discourse_ai.review_bulk.rescan.running_progress", done: 0, total: 1),
     )
     find(".ai-review-bulk__apply").click
     expect(dialog).to be_open
