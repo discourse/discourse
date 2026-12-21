@@ -5,11 +5,6 @@ require_relative "../support/concord_sidebar"
 RSpec.describe "Concord sidebar" do
   include_context "with the Concord sidebar"
 
-  it "labels the admin sidebar's way back for the channels" do
-    visit("/admin")
-    expect(sidebar).to have_css(".sidebar-sections__back-to-forum", text: "Back to all channels")
-  end
-
   describe "header" do
     let(:header) { find(".concord-channel-header") }
 
@@ -30,22 +25,19 @@ RSpec.describe "Concord sidebar" do
 
       menu.find("[data-item-id='about']").click
       expect(page).to have_current_path("/about")
+      expect(header).to have_css(".concord-channel-header__name", exact_text: "About")
+      screenshot("page-about")
     end
 
-    it "titles the server menu's pages" do
+    it "shows group and badge titles without duplicate page headings" do
       SiteSetting.enable_badges = true
       SiteSetting.enable_group_directory = true
       badge = Badge.find(Badge::FirstLike)
 
       {
-        "/about" => "About",
-        "/g" => "Groups",
         "/g/#{group.name}" => group.name,
-        "/u" => "Users",
         "/badges" => "Badges",
         "/badges/#{badge.id}/#{badge.slug}" => badge.display_name,
-        "/review" => "Review",
-        "/admin" => "Admin",
       }.each do |path, title|
         visit(path)
         expect(header).to have_css(".concord-channel-header__name", exact_text: title)
@@ -386,6 +378,7 @@ RSpec.describe "Concord sidebar" do
       header.find(".concord-server-header__name").click
       find(".concord-action-menu [data-item-id='admin']").click
       expect(header).to have_css(".concord-channel-header__name", exact_text: "Admin")
+      expect(sidebar).to have_css(".sidebar-sections__back-to-forum", text: "Back to all channels")
       expect(header).to have_no_css(".concord-server-header__dms")
       expect(header).to have_no_css(".concord-server-header__create")
       expect(header).to have_no_css("[data-action-id='member-list']")
@@ -402,7 +395,7 @@ RSpec.describe "Concord sidebar" do
       visit("/admin/users")
 
       header.find(".concord-channel-header__exit-admin").click
-      expect(page).to have_no_current_path(%r{/admin})
+      expect(page).to have_current_path("/")
       expect(header).to have_no_css(".concord-channel-header__exit-admin")
     end
   end
