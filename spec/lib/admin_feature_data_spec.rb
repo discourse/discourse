@@ -117,13 +117,17 @@ RSpec.describe AdminFeatureData do
     expect(tabs.map { _1["hasSettings"] }).to eq([true, true, false])
   end
 
-  it "builds the navigation once per process in production, then trims it per user" do
+  it "builds the navigation once per process and locale in production, then trims it per user" do
     Rails.env.stubs(:local?).returns(false)
     described_class.instance_variable_set(:@full_json, nil)
     moderator = Guardian.new(Fabricate(:moderator))
+    data = described_class.as_json
 
-    expect(described_class.as_json).to be(described_class.as_json(Guardian.new(Fabricate(:admin))))
-    expect(described_class.as_json(moderator)).not_to be(described_class.as_json)
+    expect(described_class.as_json(Guardian.new(Fabricate(:admin)))).to be(data)
+    expect(described_class.as_json(moderator)).not_to be(data)
+    expect(I18n.with_locale(:fr) { described_class.as_json }).not_to be(data)
+    expect(data.dig("adminIa", "features", 0, "item", "id")).to be_frozen
+    expect(AdminFeatures.core_json.dig("features", 0, "item", "id")).not_to be_frozen
   ensure
     described_class.instance_variable_set(:@full_json, nil)
   end

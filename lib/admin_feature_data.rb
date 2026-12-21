@@ -12,11 +12,25 @@
 # Resolved per user: moderators get only the features and tabs they can use
 # (`moderator`, or an Overview whose summary they see). Everything it reads is
 # fixed once the app boots (YAML, plugins, setting definitions), so outside
-# development and test it is built once per process.
+# development and test it is built once per process and locale: plugins are
+# listed by their names in the request's locale, as today's Plugins page.
 module AdminFeatureData
   def self.as_json(guardian = nil)
-    data = Rails.env.local? ? build : (@full_json ||= build)
+    data = Rails.env.local? ? build : ((@full_json ||= {})[I18n.locale] ||= frozen(build))
     guardian.nil? || guardian.is_admin? ? data : for_moderators(data)
+  end
+
+  # Frozen through and through, as a copy: what it shares with the YAML and
+  # plugins stays as it is.
+  def self.frozen(value)
+    case value
+    when Hash
+      value.to_h { |key, item| [key, frozen(item)] }.freeze
+    when Array
+      value.map { frozen(_1) }.freeze
+    else
+      value.dup.freeze
+    end
   end
 
   def self.build
@@ -178,6 +192,7 @@ module AdminFeatureData
     end
   end
   private_class_method :build,
+                       :frozen,
                        :for_moderators,
                        :declared,
                        :with_settings_plugins,
