@@ -413,7 +413,7 @@ class Report
   end
 
   def self.cache(report)
-    return if report.include_related_items
+    return if report.include_related_items || report.error == :timeout
 
     duration = report.error == :exception ? 1.minute : 60.minutes
     Discourse.cache.write(cache_key(report), report.as_json, expires_in: duration)

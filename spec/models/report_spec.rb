@@ -2173,6 +2173,16 @@ RSpec.describe Report do
       Report.stubs(:report_valid_test)
     end
 
+    it "skips caching timeouts so the next request can retry" do
+      guardian = Discourse.system_user.guardian
+      report = Report._get("top_entry_urls", guardian:)
+      report.error = :timeout
+
+      Report.cache(report)
+
+      expect(Report.find_cached("top_entry_urls", guardian:)).to be_nil
+    end
+
     it "caches exception reports for 1 minute" do
       Discourse
         .cache

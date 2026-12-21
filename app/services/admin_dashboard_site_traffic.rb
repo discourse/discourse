@@ -74,9 +74,7 @@ class AdminDashboardSiteTraffic
     report = Report.find(type, opts)
     return { rows: [], error: "exception" } if report.nil?
 
-    # Timeouts skip the cache so the next request retries instead of being
-    # pinned to the error for the full TTL.
-    Report.cache(report) if report.error != :timeout
+    Report.cache(report)
 
     return { rows: [], error: report.error.to_s } if report.error.present?
 
