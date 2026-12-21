@@ -48,7 +48,8 @@ module DiscourseTagging
     end
 
     def missing_parent_tags
-      @missing_parent_tags ||= Tag.where(id: parents_by_child.values.flatten).to_a
+      @missing_parent_tags ||=
+        Tag.where(id: parents_by_child.values.flatten.uniq & allowed_parent_ids.to_a).to_a
     end
 
     def resolved_tags
@@ -63,8 +64,8 @@ module DiscourseTagging
       return @valid if defined?(@valid)
 
       @valid =
-        permitted? && allowed_in_category? && valid_groups? && meets_requirements? &&
-          valid_selection?
+        permitted? && allowed_in_category? && valid_parent_tags? && valid_groups? &&
+          meets_requirements? && valid_selection?
     end
 
     def apply
@@ -182,6 +183,62 @@ module DiscourseTagging
 
     def parents_by_child
       @parents_by_child ||= DiscourseTagging.missing_tag_parents(existing_tags.map(&:id), category:)
+    end
+
+    def allowed_parent_ids
+      @allowed_parent_ids ||=
+        begin
+          parent_ids = parents_by_child.values.flatten.uniq
+          if parent_ids.empty?
+            Set.new
+          elsif guardian.is_admin?
+            Tag.where(id: parent_ids).pluck(:id).to_set
+          else
+            candidate_tags = Tag.where(id: parent_ids).to_a
+            existing_on_topic_ids =
+              candidate_tags.filter_map { |t| t.id if current_names.include?(t.name) }.to_set
+            visible_ids =
+              DiscourseTagging.visible_tags(guardian).where(id: parent_ids).pluck(:id).to_set
+            readonly = DiscourseTagging.readonly_tag_names(guardian)
+            readonly -= DiscourseTagging.permitted_tag_names(guardian) if readonly.present?
+            restricted_to =
+              DiscourseTagging.restricted_category_ids_by_tag_name(candidate_tags.map(&:name))
+
+            candidate_tags.each_with_object(existing_on_topic_ids.dup) do |tag, allowed|
+              next if visible_ids.exclude?(tag.id)
+              next if readonly.include?(tag.name)
+              if restricted_to.key?(tag.name) &&
+                   (category.blank? || !restricted_to[tag.name].include?(category.id))
+                next
+              end
+              allowed << tag.id
+            end
+          end
+        end
+    end
+
+    def valid_parent_tags?
+      return true if parents_by_child.empty?
+
+      tags_by_id = existing_tags.index_by(&:id)
+      blocked =
+        parents_by_child.filter_map do |child_id, parent_ids|
+          tag = tags_by_id[child_id]
+          next if tag.nil? || (!@moving && current_names.include?(tag.name))
+          tag.name if (parent_ids & allowed_parent_ids.to_a).empty?
+        end
+      return true if blocked.empty?
+
+      visible_blocked =
+        DiscourseTagging.filter_visible(Tag.where(name: blocked), guardian).pluck(:name)
+      msg =
+        if visible_blocked.size == blocked.size
+          I18n.t("tags.restricted_tag_disallowed", tag: blocked.join(" "))
+        else
+          I18n.t("tags.forbidden.invalid", count: blocked.size)
+        end
+      topic.errors.add(:base, msg)
+      false
     end
 
     def valid_groups?
