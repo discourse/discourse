@@ -144,3 +144,44 @@ export function stubSiteSettings(settings) {
     response({ site_settings: settings })
   );
 }
+
+// A feature's URL, or one of its tabs'.
+export function adminFeatureUrl(item, tab) {
+  return tab ? `/admin/features/${item}/${tab}` : `/admin/features/${item}`;
+}
+
+// The requests an admin's feature pages make that the fixtures don't answer.
+export function stubAdminFeatureRequests(server, helper) {
+  server.get("/admin/search/all.json", () =>
+    helper.response({
+      settings: [],
+      themes_and_components: [],
+      reports: [],
+      upcoming_changes: [],
+    })
+  );
+  server.get("/admin/config/site_settings.json", () =>
+    helper.response({ site_settings: [] })
+  );
+  server.get("/admin/site_settings.json", () =>
+    helper.response({ site_settings: [] })
+  );
+  server.get("/admin/api/keys", () => helper.response({ keys: [] }));
+  server.get("/admin/themes", () =>
+    helper.response({
+      themes: [
+        {
+          id: 43,
+          name: "Local theme",
+          component: false,
+          enabled: true,
+          supported: true,
+          settings: [],
+          theme_fields: [],
+          child_themes: [],
+          parent_themes: [],
+        },
+      ],
+    })
+  );
+}

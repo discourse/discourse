@@ -1,0 +1,128 @@
+import { click, currentURL, visit } from "@ember/test-helpers";
+import { test } from "qunit";
+import { adminFeatureUrl } from "discourse/tests/helpers/admin-ia-helpers";
+import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+
+acceptance("Admin - features for moderators", function (needs) {
+  needs.user({ admin: false, moderator: true });
+  needs.settings({ navigation_menu: "sidebar" });
+  needs.pretender((server, helper) => {
+    const page = (url, title) => ({ url, title, icon: "link", at: new Date() });
+    server.get("/admin/features/history.json", () =>
+      helper.response({
+        visits: [
+          page(adminFeatureUrl("users", "all-users"), "Users"),
+          page(adminFeatureUrl("branding", "logo"), "Logo"),
+        ],
+      })
+    );
+    server.post("/admin/features/history.json", () => helper.response({}));
+    server.get("/admin/features/favorites.json", () =>
+      helper.response({ pages: [page("/admin/all-settings", "All settings")] })
+    );
+  });
+
+  test("moderators can star a page, with no sidebar filter", async function (assert) {
+    await visit(adminFeatureUrl("members"));
+
+    assert.dom(".sidebar-filter").doesNotExist();
+    assert
+      .dom(
+        ".sidebar-section[data-section-name='admin-favorites'] .sidebar-section-header-button"
+      )
+      .exists();
+  });
+
+  test("shows only what moderators can use", async function (assert) {
+    await visit(adminFeatureUrl("members"));
+
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_ia_section_appearance']"
+      )
+      .doesNotExist();
+    assert
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_ia_feature_logs-and-screening']"
+      )
+      .exists("Moderation's features, directly");
+    assert.deepEqual(
+      [...document.querySelectorAll(".admin-feature-card")].map(
+        (card) => card.dataset.featureId
+      ),
+      ["users", "groups"],
+      "Members' features moderators can use"
+    );
+    assert
+      .dom(
+        ".admin-feature-card[data-feature-id='users'] .admin-feature-card__link"
+      )
+      .hasAttribute("href", adminFeatureUrl("users"));
+  });
+
+  test("a feature that lives elsewhere leads back through Moderation", async function (assert) {
+    await visit(adminFeatureUrl("users"));
+
+    assert
+      .dom(".d-breadcrumbs__item:nth-child(2) a")
+      .hasAttribute("href", adminFeatureUrl("moderation"))
+      .hasText("Moderation");
+  });
+
+  test("a group's page ends its trail with that group", async function (assert) {
+    await visit(adminFeatureUrl("members"));
+
+    assert.dom(".d-page-header__title").hasText("Members");
+    assert.dom(".d-breadcrumbs__item:last-child").hasText("Members");
+  });
+
+  test("admin-only features and groups send moderators Home", async function (assert) {
+    await visit(adminFeatureUrl("branding"));
+
+    assert.strictEqual(currentURL(), "/admin");
+
+    await visit(adminFeatureUrl("appearance"));
+
+    assert.strictEqual(currentURL(), "/admin");
+  });
+
+  test("admin-only pages send moderators Home", async function (assert) {
+    await visit("/admin/all-settings");
+
+    assert.strictEqual(currentURL(), "/admin");
+    assert.dom(".admin-home").exists();
+  });
+
+  test("Home is theirs too, with the dashboard one link away", async function (assert) {
+    await visit("/admin");
+
+    assert.dom(".admin-home__greeting").exists();
+    assert
+      .dom("[data-group='recent'] .admin-feature-tile__title")
+      .hasText("Users", "pages only admins can open stay out");
+    assert
+      .dom(".sidebar-section-link[data-link-name='admin_ia_home']")
+      .hasClass("active");
+
+    await click(".sidebar-section-link[data-link-name='admin_ia_dashboard']");
+    assert.strictEqual(
+      currentURL(),
+      adminFeatureUrl("dashboard", "highlights")
+    );
+    assert.dom(".d-page-header__title").hasText("Dashboard");
+  });
+
+  test("History and Favorites leave out pages only admins can open", async function (assert) {
+    await visit("/admin/history");
+
+    assert.strictEqual(currentURL(), "/admin/history");
+    const titles = [...document.querySelectorAll(".admin-feature-tile__title")];
+    assert.true(titles.some((title) => title.textContent === "Users"));
+    assert.false(titles.some((title) => title.textContent === "Logo"));
+    assert
+      .dom(
+        ".sidebar-section[data-section-name='favorites'] .sidebar-section-link"
+      )
+      .doesNotExist();
+  });
+});
