@@ -633,3 +633,7 @@
     color: var(--primary-medium);
   }
 }
+
+.admin-feature-link-card {
+  max-width: var(--admin-content-max-width);
+}

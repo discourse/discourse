@@ -10,6 +10,8 @@
 # `requires_user` (only for a current user with that flag). A tab
 # shows the settings placed on it with `admin_tab` in site_settings.yml.
 # `toggle_setting` names the setting that switches a feature or tab on.
+# `link_card` shows a card with a button to a page outside the admin (`href`,
+# `description` and `label` translation keys).
 # `groups` puts a simple form's settings in named cards, in order (`id`, its
 # `settings`); the tab's other settings follow in a card without a title.
 # Card headings: `admin_js.admin.new_navigation.settings_form.groups.<id>`.
@@ -108,6 +110,10 @@ features:
   - id: setup-wizard
     href: "/wizard"
     requires_user: can_run_setup_wizard
+    link_card:
+      href: "/wizard"
+      description: admin.new_navigation.setup_wizard.description
+      label: admin.new_navigation.setup_wizard.open
   - id: design-wizard
     requires_user: can_run_design_wizard
 - section: appearance

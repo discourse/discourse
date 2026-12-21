@@ -8149,6 +8149,9 @@ en:
           copy: "Copy"
           setup: "Setup checklist"
           activity: "Recent activity"
+        setup_wizard:
+          description: "Answer a few questions about your site's name, audience and look. Your current settings are filled in, so you only change what you want."
+          open: "Open setup wizard"
         explore:
           setup_wizard:
             title: "Finish setting up your site"

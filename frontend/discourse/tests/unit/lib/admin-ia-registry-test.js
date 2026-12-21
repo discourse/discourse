@@ -1,5 +1,9 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
+import {
+  opensElsewhere,
+  showsInPlace,
+} from "discourse/admin/lib/admin-ia-destination";
 import { canOpenAdminPage } from "discourse/admin/lib/admin-ia-moderation";
 import {
   adminIaNavSections,
@@ -345,6 +349,30 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       "moderation",
       "a card section's page is the section"
     );
+  });
+
+  test("a plugin feature whose tab is a link_card shows it in place", function (assert) {
+    addAdminFeature({
+      section: "developers",
+      after: "developer",
+      item: { id: "styleguide", icon: "book-open", plugin: "styleguide" },
+      tabs: [
+        {
+          id: "styleguide",
+          linkCard: {
+            href: "/styleguide",
+            description: "admin.styleguide.tab.description",
+            label: "admin.styleguide.tab.open",
+          },
+        },
+      ],
+    });
+
+    const ids = findAdminIaSection("developers").items.map((i) => i.id);
+    assert.strictEqual(ids[ids.indexOf("developer") + 1], "styleguide");
+    const item = findAdminIaItem("developers", "styleguide");
+    assert.true(showsInPlace(item, item.tabs[0]), "its card, not a button");
+    assert.false(opensElsewhere(item, item.tabs[0]));
   });
 
   test("tabs that all open the same page collapse", function (assert) {

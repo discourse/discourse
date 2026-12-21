@@ -1,4 +1,5 @@
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
+import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
 import Components from "discourse/admin/components/admin-config-areas/components";
 import AdminDesignWizardLaunch from "discourse/admin/components/admin-design-wizard-launch";
 import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
@@ -53,6 +54,7 @@ import EmailLogsSent from "discourse/admin/components/email-logs/sent";
 import EmailLogsSkipped from "discourse/admin/components/email-logs/skipped";
 import ThemeSiteSettings from "discourse/admin/components/theme-site-settings";
 import { adminFeatureTabComponent } from "discourse/lib/admin-feature-tab-components";
+import DButton from "discourse/ui-kit/d-button";
 
 const Overview = <template>
   <AdminFeatureOverview @feature={{@item.id}} />
@@ -83,6 +85,24 @@ const allowedIf = (permissions, Page) => <template>
 // on its own, so the tab keeps today's settings list under it (a simple form's
 // Save bar would compete); under a page that lists things the tab's settings
 // are a simple form.
+// The card a tab shows to open its page elsewhere (or over this one), as
+// wide as a simple form.
+const LinkCard = <template>
+  <AdminConfigAreaCard
+    class="admin-feature-link-card"
+    @description={{@description}}
+    @translatedHeading={{@heading}}
+  >
+    <:content>{{yield}}</:content>
+  </AdminConfigAreaCard>
+</template>;
+
+// The design wizard opens over the page rather than at a URL, in the card a
+// `link_card:` tab shows.
+const DesignWizardCard = <template>
+  <LinkCard @heading={{@tab.name}}><AdminDesignWizardLaunch /></LinkCard>
+</template>;
+
 const ADMIN_IA_FORMS = {
   "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
   "backups/backups": { component: AdminFeatureBackupsFiles, embedsPage: true },
@@ -354,10 +374,10 @@ const ADMIN_IA_FORMS = {
     queryParams: ["filter"],
   },
   "webhooks/settings": { component: AdminFeatureWebhooks, embedsPage: true },
-  // Opens over the page rather than at a URL.
   "setup-wizard/design-wizard": {
-    component: AdminDesignWizardLaunch,
+    component: DesignWizardCard,
     embedsPage: true,
+    isForm: true,
   },
 };
 
@@ -401,25 +421,46 @@ const group = ({ id, settings, component, description, required }) => ({
 const declaredForms = new Map();
 
 // A tab's form as its feature declares it in admin_features.yml (`groups`: a
-// simple form's named cards, in order) and the component a plugin registered
-// for it (`api.registerAdminFeatureTabComponent`).
+// simple form's named cards, in order; `link_card`: a card that opens its
+// page elsewhere) and the component a plugin registered for it
+// (`api.registerAdminFeatureTabComponent`).
 function declaredForm(key, tab) {
   const registered = adminFeatureTabComponent(key);
   const groups = tab?.groups;
-  if (!registered && !groups) {
+  const card = tab?.linkCard;
+  if (!registered && !groups && !card) {
     return;
   }
   const cached = declaredForms.get(key);
-  if (cached && cached.registered === registered && cached.groups === groups) {
+  if (
+    cached &&
+    cached.registered === registered &&
+    cached.groups === groups &&
+    cached.card === card
+  ) {
     return cached.form;
   }
   const form = {
     ...(groups && { simpleForm: true, groups: groups.map(group) }),
+    ...(card && linkCard(card)),
     ...registered,
   };
-  declaredForms.set(key, { registered, groups, form });
+  declaredForms.set(key, { registered, groups, card, form });
   return form;
 }
+
+// A tab whose page is elsewhere: a card with a button that opens it, as wide
+// as a simple form, the tab's settings following it.
+const linkCard = ({ href, description, label }) => ({
+  component: <template>
+    <LinkCard @description={{description}} @heading={{@tab.name}}>
+      <DButton class="btn-default" @href={{href}} @label={{label}} />
+    </LinkCard>
+  </template>,
+  embedsPage: true,
+  isForm: true,
+  simpleForm: true,
+});
 
 /**
  * Whether a tab shows its settings as a simple form (cards, one Save bar),

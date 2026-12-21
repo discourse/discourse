@@ -336,6 +336,88 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .hasAttribute("href", "/admin/all-settings?tab=branding%2Ffonts");
   });
 
+  test("a link_card tab opens its page from a card, its settings following", async function (assert) {
+    const item = { id: "example-feature" };
+    const tab = {
+      id: "example",
+      name: "Example",
+      hasSettings: true,
+      linkCard: {
+        href: "/example",
+        description: "admin.new_navigation.setup_wizard.description",
+        label: "admin.new_navigation.setup_wizard.open",
+      },
+    };
+    const settings = { common: ["example_allowed_groups"] };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-feature-link-card .admin-config-area-card__title")
+      .hasText("Example");
+    assert
+      .dom(".admin-feature-link-card a.btn")
+      .hasAttribute("href", "/example")
+      .hasText(i18n("admin.new_navigation.setup_wizard.open"));
+    assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
+    assert
+      .dom(".admin-settings-form [data-name='example_allowed_groups']")
+      .exists("the tab's settings follow as a simple form");
+  });
+
+  test("Setup wizard's tabs open the wizards from cards", async function (assert) {
+    this.owner
+      .lookup("service:current-user")
+      .set("can_run_design_wizard", true);
+    const item = { id: "setup-wizard" };
+    const setupTab = {
+      id: "setup-wizard",
+      name: "Setup wizard",
+      href: "/wizard",
+      linkCard: {
+        href: "/wizard",
+        description: "admin.new_navigation.setup_wizard.description",
+        label: "admin.new_navigation.setup_wizard.open",
+      },
+    };
+    const designTab = { id: "design-wizard", name: "Design wizard" };
+    const settings = {};
+
+    await render(
+      <template>
+        <AdminFeatureTab
+          @item={{item}}
+          @settings={{settings}}
+          @tab={{setupTab}}
+        />
+        <AdminFeatureTab
+          @item={{item}}
+          @settings={{settings}}
+          @tab={{designTab}}
+        />
+      </template>
+    );
+
+    assert
+      .dom("[data-tab-id='setup-wizard'] .admin-feature-link-card a")
+      .hasAttribute("href", "/wizard");
+    assert.dom(".admin-feature-tab__page").doesNotExist();
+    assert
+      .dom(
+        "[data-tab-id='design-wizard'] .admin-feature-link-card .admin-design-wizard-launch__button"
+      )
+      .exists();
+    assert
+      .dom(
+        "[data-tab-id='design-wizard'] .admin-feature-link-card .admin-config-area-card__title"
+      )
+      .hasText("Design wizard");
+  });
+
   test("an Overview tab shows the feature's summary instead of today's page", async function (assert) {
     pretender.get("/admin/feature-summaries/mcp-server.json", () =>
       response({ status: { state: "on", label: "On" } })
