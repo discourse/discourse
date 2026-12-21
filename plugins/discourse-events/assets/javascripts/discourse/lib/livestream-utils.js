@@ -15,8 +15,13 @@ export function eventHasLivestream(event) {
 }
 
 export function usesExternalZoom(event) {
-  if (event?.isZoomLivestream !== false || isEmpty(event.livestreamUrl)) {
+  if (isEmpty(event?.livestreamUrl)) {
     return false;
+  }
+
+  if (event.isZoomLivestream === false) {
+    // A non-Zoom livestream keeps its cached embed when there is one.
+    return isEmpty(event.livestreamOnebox);
   }
 
   return !event.zoomRegistrationRequired;
