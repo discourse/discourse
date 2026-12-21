@@ -37,6 +37,23 @@
   }
 }
 
+// In a setting's FormKit row, notices and inline dependents follow the
+// description in its column, instead of squeezing beside a narrow control.
+.row.setting .setting__after-description {
+  &:not(:has(> *)) {
+    display: none;
+  }
+
+  @include viewport.from(sm) {
+    grid-column: 2;
+  }
+
+  @include viewport.until(sm) {
+    grid-column: 1 / -1;
+    order: 2;
+  }
+}
+
 .settings {
   .setting {
     &.row {

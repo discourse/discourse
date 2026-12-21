@@ -612,6 +612,10 @@ export default class SiteSettingComponent extends Component {
               />
             {{/if}}
             <SiteSettingJobStatus @setting={{this.setting}} />
+          </SettingDefinitionField>
+
+          {{! After the description, as wide as it rather than the control. }}
+          <div class="setting__after-description">
             {{#if this.inlineDependentSettings.length}}
               <div class="inline-dependent-settings">
                 {{#each this.inlineDependentSettings as |dependentSetting|}}
@@ -630,7 +634,7 @@ export default class SiteSettingComponent extends Component {
               @setting={{this.setting}}
               @showDependsOn={{this.showDependsOnNotice}}
             />
-          </SettingDefinitionField>
+          </div>
 
           {{#if
             (or

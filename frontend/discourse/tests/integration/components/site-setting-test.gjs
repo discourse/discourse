@@ -1043,6 +1043,30 @@ module("Integration | Component | SiteSetting", function (hooks) {
     assert.dom(".form-kit__field").hasClass("--max");
   });
 
+  test("horizontal rows put notices after the description, not beside the control", async function (assert) {
+    const setting = SiteSetting.create({
+      setting: "test_int",
+      value: "5",
+      default: "5",
+      type: "integer",
+      depends_on: ["parent_setting"],
+      depends_on_humanized_names: ["Parent setting"],
+    });
+
+    await render(
+      <template>
+        <SiteSettingComponent @formKitRows={{true}} @setting={{setting}} />
+      </template>
+    );
+
+    assert
+      .dom(".form-kit > .setting__after-description .setting-depends-on-notice")
+      .exists();
+    assert
+      .dom(".form-kit__container-content .setting-depends-on-notice")
+      .doesNotExist();
+  });
+
   // parity: settings.form-kit-rows.cancel
   test("horizontal rows restore the saved value on cancel", async function (assert) {
     const setting = SiteSetting.create({
