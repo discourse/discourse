@@ -62,13 +62,8 @@ export default class AdminSettingsFormField extends Component {
   }
 
   // A setting that won't apply says which settings it depends on.
-  get showsDependsOn() {
-    const setting = this.args.setting;
-    return (
-      setting.depends_on?.length > 0 &&
-      setting.depends_behavior !== "hidden" &&
-      !this.adminSiteSettingStore.dependenciesSatisfied(setting)
-    );
+  get isNotInEffect() {
+    return this.adminSiteSettingStore.isNotInEffect(this.args.setting);
   }
 
   <template>
@@ -76,7 +71,7 @@ export default class AdminSettingsFormField extends Component {
       <SiteSettingRow @setting={{@setting}} />
     {{else if this.isShown}}
       <SettingDefinitionField
-        class={{if this.showsDependsOn "--not-in-effect"}}
+        class={{if this.isNotInEffect "--not-in-effect"}}
         @definition={{@setting.definition}}
         @disabled={{isDisabled @setting}}
         @form={{@form}}
@@ -87,7 +82,7 @@ export default class AdminSettingsFormField extends Component {
       >
         <SiteSettingNotices
           @setting={{@setting}}
-          @showDependsOn={{this.showsDependsOn}}
+          @showDependsOn={{this.isNotInEffect}}
         />
         <SiteSettingJobStatus @setting={{@setting}} />
         {{#if (and @setting.validationMessage (not @withoutValidation))}}

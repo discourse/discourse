@@ -213,6 +213,24 @@ module("Unit | Service | admin-site-setting-store", function (hooks) {
     });
   });
 
+  test("a shown setting whose parent is off is not in effect; a hidden one never is", function (assert) {
+    const parent = build({ setting: "parent", type: "bool", value: "false" });
+    const shown = build({ setting: "shown", depends_on: ["parent"] });
+    const hidden = build({
+      setting: "hidden",
+      depends_on: ["parent"],
+      depends_behavior: "hidden",
+    });
+    this.store.register([parent, shown, hidden, build({ setting: "free" })]);
+
+    assert.true(this.store.isNotInEffect(shown));
+    assert.false(this.store.isNotInEffect(hidden));
+    assert.false(this.store.isNotInEffect(this.store.get("free")));
+
+    parent.set("value", "true");
+    assert.false(this.store.isNotInEffect(shown));
+  });
+
   module("inlineDependentSettings", function () {
     test("returns matching inline dependents for a setting", function (assert) {
       const parent = build({ setting: "category_scope", value: "public" });

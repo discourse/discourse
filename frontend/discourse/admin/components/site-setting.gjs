@@ -309,10 +309,7 @@ export default class SiteSettingComponent extends Component {
 
   // Shown and editable while it doesn't apply, so it's muted instead.
   get isNotInEffect() {
-    return (
-      this.setting.depends_behavior !== "hidden" &&
-      !this.adminSiteSettingStore.dependenciesSatisfied(this.setting)
-    );
+    return this.adminSiteSettingStore.isNotInEffect(this.setting);
   }
 
   get isDisabledByDependency() {

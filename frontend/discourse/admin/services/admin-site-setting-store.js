@@ -89,6 +89,14 @@ export default class AdminSiteSettingStore extends Service {
     return this.unmetDependencies(setting).length === 0;
   }
 
+  // A setting shown while a setting it depends on leaves it out of effect.
+  isNotInEffect(setting) {
+    return (
+      setting.depends_behavior !== "hidden" &&
+      !this.dependenciesSatisfied(setting)
+    );
+  }
+
   // The names of the settings this one depends on that leave it out of effect.
   unmetDependencies(setting) {
     return (setting.depends_on ?? []).filter((name) => {
