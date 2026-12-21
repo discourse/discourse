@@ -2014,9 +2014,9 @@ Then, in your connector, you can use the outlet arguments to add custom fields:
 
 ```gjs title="connectors/above-foo-form/bar-input.gjs"
 <template>
-  <@outletArgs.form.Field @name="bar" @title="Bar" @type="input" as |field|>
+  <@form.Field @name="bar" @title="Bar" @type="input" as |field|>
     <field.Control />
-  </@outletArgs.form.Field>
+  </@form.Field>
 </template>
 ```
 
