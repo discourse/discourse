@@ -188,28 +188,37 @@
 
   // An embedded page (a core page a tab embeds, or a plugin page a tab
   // opens, see AdminFeatureShell) starts where every other tab's content
-  // does: its own leading space (a section's or header's top margin, an
-  // admin-detail's padding) would add to the layout's.
+  // does: the pages that lead with their own top margin (kept on their own
+  // pages, under a header) drop it here, where the tab's layout owns the
+  // space above them.
   &__page-embed {
-    $first: "> :first-child";
+    // A filter bar that opens a page (Reports, Upcoming changes, Email
+    // templates, Plugins, Workflow templates); its space below stays.
+    .d-filter-controls:first-child {
+      margin-top: 0;
+    }
 
-    @for $depth from 1 through 8 {
-      #{$first} {
-        margin-top: 0;
-      }
+    // Review (the queue's container, the settings' first heading), email
+    // logs, the email server's settings, the problem checks list, and a
+    // report page (Sentiment analysis) without its back button.
+    .reviewable > .reviewable-container:first-child,
+    .reviewable-settings > h4:first-child,
+    .email-list,
+    > .loading-container > .table:first-child,
+    .admin-problem-checks__items,
+    > .admin-config-page__main-area:first-child {
+      margin-top: 0;
+    }
 
-      #{$first}.admin-detail {
-        padding-top: 0;
-      }
-
-      // A scroll-sync wrapper's top scrollbar comes first; its content leads.
-      #{$first}.horizontal-scroll-sync__container
-        > .horizontal-scroll-sync__content
-        > :first-child {
-        margin-top: 0;
-      }
-
-      $first: "#{$first} > :first-child";
+    // Plugin pages: Live, Blog, Automations, House ads, Chat integrations.
+    .live-rooms-table,
+    .live-dashboard__header,
+    .empty-state__container.--blog-setup,
+    .blog-admin-intro,
+    .admin-plugin-config-area > .discourse-automations-table:first-child,
+    .adplugin-mgmt,
+    .discourse-chat-integration-providers-empty-list {
+      margin-top: 0;
     }
 
     // A subheader with only a description (Theme site settings) still
