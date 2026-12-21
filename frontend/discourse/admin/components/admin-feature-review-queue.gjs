@@ -104,7 +104,7 @@ export default class AdminFeatureReviewQueue extends Component {
 
   <template>
     <DConditionalLoadingSpinner @condition={{not this.loaded}}>
-      <div class="reviewable">
+      <div class="reviewable admin-feature-review-queue">
         <ReviewIndex @controller={{this.queue}} />
       </div>
     </DConditionalLoadingSpinner>

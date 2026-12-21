@@ -4,6 +4,14 @@
   margin-block: var(--space-4) var(--space-8);
 }
 
+// These pages open in feature tabs, whose layout owns the space above them:
+// the AI features list's default LLM box, and a module's list, whose title
+// is the tab's.
+.ai-features > .ai-configure-default-llm:first-child,
+.admin-ai-features-edit > .ai-features-list:first-child {
+  margin-top: 0;
+}
+
 .ai-features-module-row {
   scroll-margin-block-start: calc(var(--header-offset, 0px) + var(--space-3));
 
