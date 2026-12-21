@@ -7,7 +7,6 @@ import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
 import { i18n } from "discourse-i18n";
 import { chatChannelNavbarActions } from "discourse/plugins/chat/discourse/lib/chat-channel-navbar-actions";
-import { hasPinsDismissal } from "discourse/plugins/chat/discourse/lib/chat-pinned-bar-dismissal";
 
 export default class ChatNavbarChannelMenu extends Component {
   @service chatStateManager;
@@ -33,12 +32,14 @@ export default class ChatNavbarChannelMenu extends Component {
         id: "pins",
         icon: "thumbtack",
         label: "chat.pinned_messages.title",
-        displayed: () =>
-          channel.hasPinnedMessages &&
-          hasPinsDismissal(channel) &&
-          this.router.currentRouteName !== "chat.channel.pins",
+        displayed: () => channel.hasPinnedMessages,
         action: () =>
-          this.router.transitionTo("chat.channel.pins", ...channel.routeModels),
+          this.router.transitionTo(
+            this.chatStateManager.isPinnedMessagesPaneOpen
+              ? "chat.channel"
+              : "chat.channel.pins",
+            ...channel.routeModels
+          ),
       },
       ...chatChannelNavbarActions(),
     ].filter((item) => !item.displayed || item.displayed(channel));

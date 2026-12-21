@@ -48,7 +48,6 @@ module("Component | ChatNavbar | ChannelMenu", function (hooks) {
 
   test("groups several actions in a menu", async function (assert) {
     this.channel.pinnedMessagesCount = 1;
-    this.channel.pinsDismissedAboveId = 1;
 
     await render(
       <template>
