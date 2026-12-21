@@ -7,7 +7,4 @@ tabs:
   tab:
     id: user-notes
     toggle_setting: user_notes_enabled
-redirects:
-- from: /admin/features/people/users/user-notes
-  to: /admin/features/users/user-notes
 settings_tab: users/user-notes

@@ -15,6 +15,3 @@ features:
       href: /styleguide
       description: admin.styleguide.tab.description
       label: admin.styleguide.tab.open
-redirects:
-- from: /admin/features/developers/developer/styleguide
-  to: /admin/features/styleguide

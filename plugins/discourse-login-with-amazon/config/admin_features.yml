@@ -18,7 +18,4 @@ tabs:
       - login_with_amazon_overrides_email
       - login_with_amazon_user_can_connect
       - login_with_amazon_user_can_revoke
-redirects:
-- from: /admin/features/login-and-security/login-providers/amazon
-  to: /admin/features/social-login/amazon
 settings_tab: social-login/amazon

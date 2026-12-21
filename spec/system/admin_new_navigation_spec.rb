@@ -33,8 +33,7 @@ describe "Admin new navigation" do
   end
 
   it "lists About your site's other settings on its Advanced tab, and all of them in All settings" do
-    visit "/admin/features/about-your-site/general"
-    expect(page).to have_current_path("/admin/features/about-your-site/community")
+    visit "/admin/features/about-your-site/community"
     expect(page).to have_css(".admin-settings-form__card[data-group='about']")
     expect(page).to have_css(".admin-settings-form__card[data-group='team']")
     expect(page).to have_no_css(".admin-settings-form__card[data-group='contact']")

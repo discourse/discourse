@@ -26,9 +26,4 @@ tabs:
     route_models:
     - discourse-captcha
     plugin: discourse-captcha
-redirects:
-- from: /admin/features/login-and-security/security/captcha
-  to: /admin/features/security/captcha
-- from: /admin/features/login-and-security/security/captcha-test
-  to: /admin/features/security/captcha-test
 settings_tab: security/captcha

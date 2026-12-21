@@ -343,7 +343,3 @@ redirects:
 - from: /admin/plugins/discourse-ai/settings
   to: /admin/all-settings?filter=plugin:discourse-ai
   note: AI's settings live on its features' tabs; All settings lists them all, and a visited filter (a problem check's link) wins.
-- from: /admin/features/member-experience/localization/ai-translation
-  to: /admin/features/localization/ai-translation
-- from: /admin/features/member-experience/search/ai-search
-  to: /admin/features/search/ai-search

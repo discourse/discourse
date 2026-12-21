@@ -17,8 +17,6 @@ tabs:
       - openid_connect_client_id
       - openid_connect_client_secret
 redirects:
-- from: /admin/features/login-and-security/login-providers/openid-connect
-  to: /admin/features/single-sign-on/openid-connect
 - from: /admin/config/login-and-authentication/oidc
   to: /admin/features/single-sign-on/openid-connect
 settings_tab: single-sign-on/openid-connect

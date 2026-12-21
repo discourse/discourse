@@ -12,8 +12,3 @@ features:
     toggle_setting: topic_voting_enabled
   tabs:
   - id: settings
-redirects:
-- from: /admin/features/organize-and-publish/topic-voting
-  to: /admin/features/topic-voting
-- from: /admin/features/organize-and-publish/topic-voting/settings
-  to: /admin/features/topic-voting/settings

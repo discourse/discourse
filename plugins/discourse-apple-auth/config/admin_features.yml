@@ -14,7 +14,4 @@ tabs:
       - apple_team_id
       - apple_key_id
       - apple_pem
-redirects:
-- from: /admin/features/login-and-security/login-providers/apple
-  to: /admin/features/social-login/apple
 settings_tab: social-login/apple

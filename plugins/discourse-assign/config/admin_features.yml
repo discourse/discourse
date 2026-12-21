@@ -27,8 +27,3 @@ features:
       settings:
       - enable_assign_status
       - assign_statuses
-redirects:
-- from: /admin/features/collaborate/assign
-  to: /admin/features/assign
-- from: /admin/features/collaborate/assign/settings
-  to: /admin/features/assign/settings

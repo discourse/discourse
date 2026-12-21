@@ -25,8 +25,3 @@ features:
     - id: topics
       settings:
       - solved_topics_auto_close_hours
-redirects:
-- from: /admin/features/organize-and-publish/solved
-  to: /admin/features/solved
-- from: /admin/features/organize-and-publish/solved/settings
-  to: /admin/features/solved/settings

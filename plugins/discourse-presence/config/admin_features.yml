@@ -11,8 +11,3 @@ features:
     plugin: discourse-presence
   tabs:
   - id: settings
-redirects:
-- from: /admin/features/member-experience/presence
-  to: /admin/features/presence
-- from: /admin/features/member-experience/presence/settings
-  to: /admin/features/presence/settings

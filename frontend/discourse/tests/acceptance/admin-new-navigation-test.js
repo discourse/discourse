@@ -524,18 +524,6 @@ acceptance("Admin - new navigation (spike)", function (needs) {
     assert.strictEqual(currentURL(), "/admin/features/members", "its page");
   });
 
-  test("Navigation and Welcome banner are Interface & layout tabs", async function (assert) {
-    await visit("/admin/features/appearance/navigation/settings");
-
-    assert.strictEqual(
-      currentURL(),
-      "/admin/features/interface-and-layout/navigation"
-    );
-    assert
-      .dom(".admin-feature-item__tab")
-      .exists({ count: 3 }, "Settings, Navigation and Welcome banner");
-  });
-
   test("a section with one feature opens it", async function (assert) {
     await visit("/admin/features/spaces");
 

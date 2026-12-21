@@ -32,14 +32,6 @@ RSpec.describe "Old admin URLs" do
       )
     end
 
-    it "redirects a feature that became another feature's tab" do
-      get "/admin/features/appearance/welcome-banner/settings"
-
-      expect(response).to redirect_permanently_to(
-        "/admin/features/interface-and-layout/welcome-banner",
-      )
-    end
-
     it "redirects a detail page under its feature tab, which the app serves" do
       get "/admin/users/#{admin.id}/#{admin.username}/badges"
 

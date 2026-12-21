@@ -7,7 +7,4 @@ tabs:
   tab:
     id: templates
     toggle_setting: discourse_templates_enabled
-redirects:
-- from: /admin/features/writing/composer/templates
-  to: /admin/features/composer/templates
 settings_tab: composer/templates
