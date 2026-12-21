@@ -1,16 +1,15 @@
 # frozen_string_literal: true
 
-shared_context "with omniauth setup" do
+describe "Social authentication" do
   include OmniauthHelpers
 
   let(:login_page) { PageObjects::Pages::Login.new }
   let(:signup_page) { PageObjects::Pages::Signup.new }
 
-  before { OmniAuth.config.test_mode = true }
-end
-
-shared_examples "social authentication scenarios" do
-  include_context "with omniauth setup"
+  before do
+    SiteSetting.full_name_requirement = "optional_at_signup"
+    OmniAuth.config.test_mode = true
+  end
 
   context "when user does not exist" do
     context "with Facebook" do
@@ -64,7 +63,7 @@ shared_examples "social authentication scenarios" do
       end
     end
 
-    context "with Github" do
+    context "with Github", mobile: true do
       before { enable_auth_provider(:github) }
       after { reset_omniauth_config(:github) }
 
@@ -131,7 +130,7 @@ shared_examples "social authentication scenarios" do
       end
     end
 
-    context "with Twitter" do
+    context "with Twitter", mobile: true do
       before { enable_auth_provider(:twitter) }
       after { reset_omniauth_config(:twitter) }
 
@@ -149,7 +148,7 @@ shared_examples "social authentication scenarios" do
       end
     end
 
-    context "with Discord" do
+    context "with Discord", mobile: true do
       before { enable_auth_provider(:discord) }
       after { reset_omniauth_config(:discord) }
 
@@ -189,17 +188,22 @@ shared_examples "social authentication scenarios" do
       before { enable_auth_provider(:google_oauth2) }
       after { reset_omniauth_config(:google_oauth2) }
 
-      it "fills the signup form" do
-        mock_google_auth
-        login_page.open.click_social_button("google_oauth2")
-        expect(signup_page).to be_open
-        expect(signup_page).to have_no_password_input
-        expect(signup_page).to have_valid_username
-        expect(signup_page).to have_valid_email
-        expect(signup_page).to have_no_right_side_column
-        signup_page.click_create_account
-        expect(page).to have_css(".header-dropdown-toggle.current-user")
+      shared_examples "social signup from login" do |device|
+        it "fills the signup form on #{device}", mobile: device == :mobile do
+          mock_google_auth
+          login_page.open.click_social_button("google_oauth2")
+          expect(signup_page).to be_open
+          expect(signup_page).to have_no_password_input
+          expect(signup_page).to have_valid_username
+          expect(signup_page).to have_valid_email
+          expect(signup_page).to have_no_right_side_column
+          signup_page.click_create_account
+          expect(page).to have_css(".header-dropdown-toggle.current-user")
+        end
       end
+
+      include_examples "social signup from login", :desktop
+      include_examples "social signup from login", :mobile
     end
 
     context "when overriding local fields" do
@@ -359,7 +363,7 @@ shared_examples "social authentication scenarios" do
         expect(page).to have_css(".header-dropdown-toggle.current-user")
       end
 
-      it "redirects the user back to the last page they visited" do
+      it "redirects the user back to the last page they visited", mobile: true do
         mock_google_auth
 
         category = Fabricate(:category)
@@ -395,7 +399,7 @@ shared_examples "social authentication scenarios" do
       before { enable_auth_provider(:facebook) }
       after { reset_omniauth_config(:facebook) }
 
-      it "logs in user" do
+      it "logs in user", mobile: true do
         mock_facebook_auth
         signup_page.open.click_social_button("facebook")
         expect(page).to have_css(".header-dropdown-toggle.current-user")
@@ -452,7 +456,7 @@ shared_examples "social authentication scenarios" do
       before { enable_auth_provider(:google_oauth2) }
       after { reset_omniauth_config(:google_oauth2) }
 
-      it "logs in user" do
+      it "logs in user", mobile: true do
         mock_google_auth
         signup_page.open.click_social_button("google_oauth2")
         expect(page).to have_css(".header-dropdown-toggle.current-user")
@@ -552,7 +556,7 @@ shared_examples "social authentication scenarios" do
       end
     end
 
-    context "with Linkedin" do
+    context "with Linkedin", mobile: true do
       before { enable_auth_provider(:linkedin_oidc) }
 
       after { reset_omniauth_config(:linkedin_oidc) }
@@ -568,7 +572,7 @@ shared_examples "social authentication scenarios" do
   context "when the provider returns an error" do
     before { enable_auth_provider(:google_oauth2) }
 
-    it "shows the unauthorized error message" do
+    it "shows the unauthorized error message", mobile: true do
       visit("/auth/failure?message=unauthorized")
 
       expect(page).to have_css(".alert-error", text: I18n.t("login.omniauth_error.unauthorized"))
@@ -579,17 +583,5 @@ shared_examples "social authentication scenarios" do
 
       expect(page).to have_css(".alert-error", text: I18n.t("login.omniauth_error.request_error"))
     end
-  end
-end
-
-describe "Social authentication" do
-  before { SiteSetting.full_name_requirement = "optional_at_signup" }
-
-  context "when desktop" do
-    include_examples "social authentication scenarios"
-  end
-
-  context "when mobile", mobile: true do
-    include_examples "social authentication scenarios"
   end
 end

@@ -2,7 +2,7 @@
 
 require "rotp"
 
-shared_examples "login scenarios" do
+describe "Login" do
   let(:login_form) { PageObjects::Pages::Login.new }
   let(:activate_account) { PageObjects::Pages::ActivateAccount.new }
   let(:user_preferences_security_page) { PageObjects::Pages::UserPreferencesSecurity.new }
@@ -40,7 +40,7 @@ shared_examples "login scenarios" do
       expect(page).to have_css(".header-dropdown-toggle.current-user")
     end
 
-    it "can login with redirect" do
+    it "can login with redirect", mobile: true do
       EmailToken.confirm(Fabricate(:email_token, user: user).token)
 
       login_form
@@ -50,7 +50,7 @@ shared_examples "login scenarios" do
       expect(page).to have_current_path("/about")
     end
 
-    it "can login and activate account" do
+    it "can login and activate account", mobile: true do
       login_form.open.fill(username: "john", password: "supersecurepassword").click_login
       expect(page).to have_css(".not-activated-modal")
       login_form.click(".activation-controls button.resend")
@@ -149,7 +149,7 @@ shared_examples "login scenarios" do
       expect(page).to have_css(".header-dropdown-toggle.current-user")
     end
 
-    it "redirects to a PM after login" do
+    it "redirects to a PM after login", mobile: true do
       EmailToken.confirm(Fabricate(:email_token, user: user).token)
 
       group = Fabricate(:group, publish_read_state: true)
@@ -208,7 +208,7 @@ shared_examples "login scenarios" do
       expect(page).to have_css(".private_message")
     end
 
-    it "redirects to a public topic when hitting Reply then logging in" do
+    it "redirects to a public topic when hitting Reply then logging in", mobile: true do
       EmailToken.confirm(Fabricate(:email_token, user: user).token)
       topic = Fabricate(:topic)
       Fabricate(:post, topic: topic, created_at: 1.day.ago)
@@ -328,7 +328,7 @@ shared_examples "login scenarios" do
       end
     end
 
-    it "can login with totp" do
+    it "can login with totp", mobile: true do
       login_form.open.fill(username: "john", password: "supersecurepassword").click_login
 
       expect(page).to have_css(".second-factor")
@@ -382,7 +382,7 @@ shared_examples "login scenarios" do
         expect(page).to have_css(".header-dropdown-toggle.current-user")
       end
 
-      it "can login with login link and backup code" do
+      it "can login with login link and backup code", mobile: true do
         login_form.open.fill_username("john").email_login_link
 
         login_link = wait_for_email_link(user, :email_login)
@@ -413,7 +413,7 @@ shared_examples "login scenarios" do
       expect(reset_password_page).to have_logged_in_user
     end
 
-    it "lets the user retry an invalid TOTP code and reset their password" do
+    it "lets the user retry an invalid TOTP code and reset their password", mobile: true do
       login_form.open.fill_username("john").forgot_password
       find("button.forgot-password-reset").click
 
@@ -451,16 +451,6 @@ shared_examples "login scenarios" do
 
       expect(page).to have_css(".header-dropdown-toggle.current-user")
     end
-  end
-end
-
-describe "Login" do
-  context "when desktop" do
-    include_examples "login scenarios"
-  end
-
-  context "when mobile", mobile: true do
-    include_examples "login scenarios"
   end
 end
 

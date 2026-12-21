@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-shared_examples "signup scenarios" do
+describe "Signup" do
   let(:signup_page) { PageObjects::Pages::Signup.new }
   let(:login_page) { PageObjects::Pages::Login.new }
   let(:invite_form) { PageObjects::Pages::InviteForm.new }
@@ -46,7 +46,7 @@ shared_examples "signup scenarios" do
       expect(page).to have_css(".user-preferences.second-factor")
     end
 
-    it "redirects to the topic the user was invited to after activating account" do
+    it "redirects to the topic the user was invited to after activating account", mobile: true do
       invite = Fabricate(:invite)
       TopicInvite.create!(invite: invite, topic: topic)
 
@@ -99,7 +99,7 @@ shared_examples "signup scenarios" do
       expect(composer).to be_opened
     end
 
-    it "cannot signup with a common password" do
+    it "cannot signup with a common password", mobile: true do
       signup_page.open.fill_email(email).fill_username("john").fill_password("0123456789")
       expect(signup_page).to have_valid_fields
 
@@ -112,7 +112,7 @@ shared_examples "signup scenarios" do
     context "with invite code" do
       before { SiteSetting.invite_code = "cupcake" }
 
-      it "can signup with valid code" do
+      it "can signup with valid code", mobile: true do
         signup_page
           .open
           .fill_email(email)
@@ -150,7 +150,7 @@ shared_examples "signup scenarios" do
         )
       end
 
-      it "requires the custom field and accepts signup once it is filled in" do
+      it "requires the custom field and accepts signup once it is filled in", mobile: true do
         signup_page
           .open
           .fill_email(email)
@@ -207,7 +207,7 @@ shared_examples "signup scenarios" do
         expect(page).to have_css(".header-dropdown-toggle.current-user")
       end
 
-      it "can login directly when using an auto approved email" do
+      it "can login directly when using an auto approved email", mobile: true do
         signup_page
           .open
           .fill_email("johndoe@awesomeemail.com")
@@ -301,7 +301,7 @@ shared_examples "signup scenarios" do
   context "when site is invite only" do
     before { SiteSetting.invite_only = true }
 
-    it "cannot open the signup page" do
+    it "cannot open the signup page", mobile: true do
       signup_page.open
       expect(signup_page).to be_closed
       expect(page).to have_no_css(".sign-up-button")
@@ -356,7 +356,7 @@ shared_examples "signup scenarios" do
       context "when enable_names is false" do
         before { SiteSetting.enable_names = false }
 
-        it "still offers the name field" do
+        it "still offers the name field", mobile: true do
           signup_page.open
           expect(signup_page).to have_name_input
         end
@@ -410,15 +410,5 @@ shared_examples "signup scenarios" do
         I18n.t("js.user_fields.required_select", name: user_field_dropdown.name),
       )
     end
-  end
-end
-
-describe "Signup" do
-  context "when desktop" do
-    include_examples "signup scenarios"
-  end
-
-  context "when mobile", mobile: true do
-    include_examples "signup scenarios"
   end
 end

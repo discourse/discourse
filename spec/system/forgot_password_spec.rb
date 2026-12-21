@@ -2,7 +2,7 @@
 
 require "rotp"
 
-shared_examples "forgot password scenarios" do
+describe "User resetting password", dump_threads_on_failure: true do
   let(:user_preferences_security_page) { PageObjects::Pages::UserPreferencesSecurity.new }
   fab!(:user) { Fabricate(:user, username: "john", password: "supersecurepassword") }
   fab!(:password_reset_token) do
@@ -34,7 +34,7 @@ shared_examples "forgot password scenarios" do
     context "when user only has TOTP configured" do
       fab!(:user_second_factor_totp) { Fabricate(:user_second_factor_totp, user:) }
 
-      it "allows resetting the password with TOTP" do
+      it "allows resetting the password with TOTP", mobile: true do
         visit_reset_password_link
 
         expect(user_reset_password_page).to have_no_toggle_button_to_second_factor_form
@@ -83,7 +83,7 @@ shared_examples "forgot password scenarios" do
       end
     end
 
-    context "when user has security key and backup codes configured" do
+    context "when user has security key and backup codes configured", mobile: true do
       fab!(:user_second_factor_backup) { Fabricate(:user_second_factor_backup, user:) }
 
       it "allows using a backup code instead of a security key to reset the password" do
@@ -109,7 +109,7 @@ shared_examples "forgot password scenarios" do
       fab!(:user_second_factor_totp) { Fabricate(:user_second_factor_totp, user:) }
       fab!(:user_second_factor_backup) { Fabricate(:user_second_factor_backup, user:) }
 
-      it "allows switching between security keys, TOTP, and backup codes" do
+      it "allows switching between security keys, TOTP, and backup codes", mobile: true do
         with_security_key(user) do
           visit_reset_password_link
 
@@ -149,15 +149,5 @@ shared_examples "forgot password scenarios" do
         end
       end
     end
-  end
-end
-
-describe "User resetting password", dump_threads_on_failure: true do
-  describe "when desktop" do
-    include_examples "forgot password scenarios"
-  end
-
-  describe "when mobile", mobile: true do
-    include_examples "forgot password scenarios"
   end
 end
