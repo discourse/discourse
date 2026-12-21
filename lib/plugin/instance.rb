@@ -770,13 +770,11 @@ class Plugin::Instance
 
   # The features and tabs this plugin adds to the admin navigation, from
   # config/admin_features.yml. Read whether or not the plugin is enabled, so a
-  # disabled feature can be switched back on.
+  # disabled feature can be switched back on. Its `settings_tab` is where
+  # config/settings.yml's settings sit (at `common`) unless they name an
+  # admin_tab.
   def admin_features
-    @admin_features ||=
-      begin
-        file = File.join(directory, "config", "admin_features.yml")
-        File.exist?(file) ? YAML.safe_load_file(file, symbolize_names: true) : {}
-      end
+    @admin_features ||= AdminFeatures.load(File.join(directory, "config", "admin_features.yml"))
   end
 
   # What the Overview tab of one of this plugin's features shows in the new

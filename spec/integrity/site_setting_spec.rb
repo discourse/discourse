@@ -45,15 +45,22 @@ RSpec.describe "site setting integrity checks" do
         end + Array(features["tabs"]).map { "#{_1["item"]}/#{_1["tab"]["id"]}" }
       end
 
+    # A plugin's settings without an `admin_tab` sit on its `settings_tab`, as
+    # SiteSetting.load_settings places them.
     files = [site_setting_file, *Dir[Rails.root.join("plugins/*/config/settings.yml")]]
     placed =
       files
         .flat_map do |file|
-          YAML
-            .load_file(file, aliases: true)
-            .values
-            .grep(Hash)
-            .flat_map { |category| category.values.grep(Hash).filter_map { _1["admin_tab"] } }
+          plugin = file.start_with?(Rails.root.join("plugins").to_s)
+          settings_tab = plugin && SiteSetting.plugin_settings_tab(file)
+          tabs = []
+          SiteSettings::YamlLoader
+            .new(file)
+            .load do |_category, _name, _default, opts|
+              opts = SiteSetting.plugin_admin_placement(opts, settings_tab) if plugin
+              tabs << opts[:admin_tab] if opts[:admin_tab]
+            end
+          tabs
         end
         .uniq
 
