@@ -8231,8 +8231,8 @@ en:
               name: "Login & authentication"
               description: "How members sign up and log in."
             spaces:
-              name: "Spaces"
-              description: "The places where members talk, meet and publish."
+              name: "Features"
+              description: "Categories, tags and the places where members talk, meet and publish."
             writing:
               name: "Writing"
               description: "How members write posts: the composer, emoji and reactions, uploads and link previews."
@@ -8306,9 +8306,15 @@ en:
             single_sign_on:
               name: "Single sign-on"
               description: "Log in through your own identity provider. Each method is a tab."
-            discussion:
-              name: "Discussion"
-              description: "Topics, categories and tags: the core of every Discourse community, and the rules that shape posts."
+            posting:
+              name: "Posting"
+              description: "Posting rules and limits, mentions, edits and sharing."
+            categories:
+              name: "Categories"
+              description: "Create, arrange and secure categories."
+            tags:
+              name: "Tags"
+              description: "Tag topics, set up tag groups and decide who can tag."
             composer:
               name: "Composer"
               description: "What members can do when they write: formatting extras, polls and templates."
@@ -8514,13 +8520,15 @@ en:
               discourseconnect:
                 name: "DiscourseConnect"
                 description: "Use your own site's accounts with DiscourseConnect."
-            discussion:
+            posting:
               posting:
                 name: "Posting"
                 description: "Posting rules and limits, mentions, edits and sharing."
+            categories:
               categories:
                 name: "Categories"
                 description: "Create, arrange and secure categories."
+            tags:
               tags:
                 name: "Tags"
                 description: "Tag topics, set up tag groups and decide who can tag."

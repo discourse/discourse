@@ -13,6 +13,7 @@ class AdminFavoritePage < ActiveRecord::Base
     { url: "/admin/features/review", item: "review", icon: "flag" },
     { url: "/admin/features/users", item: "users", icon: "users" },
     { url: "/admin/features/groups", item: "groups", icon: "user-group" },
+    { url: "/admin/features/categories", item: "categories", icon: "folder-open" },
   ]
 
   belongs_to :user
@@ -28,12 +29,18 @@ class AdminFavoritePage < ActiveRecord::Base
     end
   end
 
+  # Gives an admin the seeds they haven't been offered yet, after their own
+  # favorites. Removed seeds don't come back; seeds added later do arrive once.
   def self.seed!(user)
-    return if !user.admin? || user.custom_fields[SEEDED_CUSTOM_FIELD]
+    return if !user.admin?
+
+    offered = offered_seeds(user)
+    fresh = SEEDS.reject { offered.include?(_1[:url]) }
+    return if fresh.empty?
 
     transaction do
       offset = where(user:).maximum(:position).to_i
-      SEEDS.each_with_index do |seed, index|
+      fresh.each_with_index do |seed, index|
         title = I18n.t("admin_js.admin.new_navigation.registry.items.#{seed[:item]}.name")
         where(user:, url: seed[:url]).first_or_create!(
           title:,
@@ -41,9 +48,17 @@ class AdminFavoritePage < ActiveRecord::Base
           position: offset + index + 1,
         )
       end
-      user.custom_fields[SEEDED_CUSTOM_FIELD] = true
+      user.custom_fields[SEEDED_CUSTOM_FIELD] = SEEDS.map { _1[:url] }.join(",")
       user.save_custom_fields
     end
+  end
+
+  # The seed URLs this admin was given. Before seeds were listed, the field
+  # was `true` for the first three.
+  def self.offered_seeds(user)
+    value = user.custom_fields[SEEDED_CUSTOM_FIELD].to_s
+    return [] if value.blank?
+    value.include?("/") ? value.split(",") : SEEDS.first(3).map { _1[:url] }
   end
 
   private

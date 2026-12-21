@@ -77,7 +77,7 @@ function store(data) {
 // (preloaded as `adminFeatures`), for tests that need a plugin's feature.
 export const chatFeature = () => ({
   section: "spaces",
-  after: "discussion",
+  after: "tags",
   item: {
     id: "chat",
     name: "Chat",
@@ -110,7 +110,7 @@ export const tabSettings = () => ({
     common: ["logo_small", "logo"],
     advanced: ["digest_logo"],
   },
-  "discussion/posting": { legacy: ["title_prettify", "allow_uppercase_posts"] },
+  "posting/posting": { legacy: ["title_prettify", "allow_uppercase_posts"] },
 });
 
 export function setupTabSettings(hooks) {

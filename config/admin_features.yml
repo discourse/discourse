@@ -90,12 +90,12 @@ sidebar:
     links:
       - group: appearance
       - group: spaces
+      - group: members
       - group: login-and-authentication
       - group: writing
       - item: search
   - id: management
     links:
-      - group: members
       - group: moderation
       - item: workflows
       - item: assign
@@ -467,9 +467,9 @@ features:
             settings:
               - enable_discourse_connect_provider
               - discourse_connect_provider_secrets
-  - section: spaces
+  - section: writing
     item:
-      id: discussion
+      id: posting
       icon: comment-dots
     tabs:
       - id: posting
@@ -504,6 +504,11 @@ features:
             settings:
               - share_links
               - enable_page_publishing
+  - section: spaces
+    item:
+      id: categories
+      icon: folder-open
+    tabs:
       - id: categories
         keywords:
           - admin.config.content.keywords
@@ -515,6 +520,11 @@ features:
           - adminConfig.content.categoriesAndTags
           - adminConfig.categoryManagement
           - adminConfig.categoryManagement.settings
+  - section: spaces
+    item:
+      id: tags
+      icon: tag
+    tabs:
       - id: tags
         href: /tag_groups
         covers:

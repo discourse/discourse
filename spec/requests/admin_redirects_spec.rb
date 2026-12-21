@@ -28,7 +28,7 @@ RSpec.describe "Old admin URLs" do
       get "/admin/config/category-management/support"
 
       expect(response).to redirect_permanently_to(
-        "/admin/features/discussion/categories?type=support",
+        "/admin/features/categories/categories?type=support",
       )
     end
 

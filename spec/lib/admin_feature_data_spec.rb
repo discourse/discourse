@@ -22,8 +22,8 @@ RSpec.describe AdminFeatureData do
       features_with(
         features: [
           plugin_feature("b", after: "a"),
-          plugin_feature("a", after: "discussion"),
-          plugin_feature("first", before: "discussion"),
+          plugin_feature("a", after: "tags"),
+          plugin_feature("first", before: "categories"),
           plugin_feature("last"),
           plugin_feature("lost", after: "nowhere"),
           { section: "nowhere", item: { id: "unlisted" }, tabs: [] },
@@ -31,7 +31,7 @@ RSpec.describe AdminFeatureData do
       )
 
     spaces = ids(features, "spaces")
-    expect(spaces.first(4)).to eq(%w[first discussion a b])
+    expect(spaces.first(5)).to eq(%w[first categories tags a b])
     expect(spaces.last(2)).to eq(%w[last lost])
     expect(features.map { _1["item"]["id"] }).not_to include("unlisted")
   end

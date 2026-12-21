@@ -49,7 +49,7 @@ redirects:
 - from: /admin/customize/email_style/:field_name
   to: /admin/features/email-settings/appearance?field=:field_name
 - from: /admin/config/category-management/all
-  to: /admin/features/discussion/categories
+  to: /admin/features/categories/categories
 - from: /admin/dashboard
   to: /admin/features/dashboard/highlights
   note: Reports' "Back to dashboard" links here; /admin is Home.
@@ -90,26 +90,26 @@ redirects:
 - from: /admin/config/analytics-and-seo
   to: /admin/features/tracking-and-seo/analytics
 - from: /admin/config/category-management
-  to: /admin/features/discussion/categories
+  to: /admin/features/categories/categories
 - from: /admin/config/category-management/settings
-  to: /admin/features/discussion/categories
+  to: /admin/features/categories/categories
 - from: /admin/config/category-management/:category_type_id
-  to: /admin/features/discussion/categories?type=:category_type_id
+  to: /admin/features/categories/categories?type=:category_type_id
   note: A category type's list (e.g. Support, Documentation) is the Categories tab filtered to it.
 - from: /admin/config/colors
   to: /admin/features/branding/color-palettes
 - from: /admin/config/colors/:palette_id
   to: /admin/features/branding/color-palettes/:palette_id
 - from: /admin/config/content
-  to: /admin/features/discussion/categories
+  to: /admin/features/categories/categories
 - from: /admin/config/content/posts-and-topics
-  to: /admin/features/discussion/posting
+  to: /admin/features/posting/posting
 - from: /admin/config/content/settings
-  to: /admin/features/discussion/posting
+  to: /admin/features/posting/posting
 - from: /admin/config/content/sharing
-  to: /admin/features/discussion/posting
+  to: /admin/features/posting/posting
 - from: /admin/config/content/stats-and-thresholds
-  to: /admin/features/discussion/posting
+  to: /admin/features/posting/posting
 - from: /admin/config/customize
   to: /admin/features/themes-and-components/themes
 - from: /admin/config/customize/components

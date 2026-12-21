@@ -197,7 +197,9 @@ describe "Admin new navigation" do
   end
 
   it "reorders Favorites by dragging them in the sidebar" do
-    admin.upsert_custom_fields(AdminFavoritePage::SEEDED_CUSTOM_FIELD => true)
+    admin.upsert_custom_fields(
+      AdminFavoritePage::SEEDED_CUSTOM_FIELD => AdminFavoritePage::SEEDS.map { _1[:url] }.join(","),
+    )
     AdminFavoritePage.create!(user: admin, url: "/admin/backups", title: "Backups", position: 1)
     AdminFavoritePage.create!(user: admin, url: "/admin/badges", title: "Badges", position: 2)
     visit "/admin"

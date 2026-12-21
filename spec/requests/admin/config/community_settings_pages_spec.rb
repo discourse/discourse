@@ -107,7 +107,7 @@ RSpec.describe "Admin community and security settings pages" do
   it "redirects staff from the content settings page but lists its settings to admins only" do
     expect_admin_settings_page(
       "/admin/config/content",
-      "/admin/features/discussion/categories",
+      "/admin/features/categories/categories",
       filter_area: "categories_and_tags",
     )
   end
@@ -134,7 +134,7 @@ RSpec.describe "Admin community and security settings pages" do
   it "redirects staff from category management but lists its categories to admins only" do
     expect_staff_redirect(
       "/admin/config/category-management",
-      "/admin/features/discussion/categories",
+      "/admin/features/categories/categories",
     )
     expect_statuses(
       "/admin/config/category-management/categories.json",

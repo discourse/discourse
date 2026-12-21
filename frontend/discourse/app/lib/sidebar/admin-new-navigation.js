@@ -411,12 +411,24 @@ function favoritesSection(favorites) {
   };
 }
 
+// The sidebar's links are text only; the icons stay on the pages (PM 420271
+// post 220).
+const withoutIcon = (link) =>
+  Object.fromEntries(Object.entries(link).filter(([key]) => key !== "icon"));
+
 // Moderators get the same navigation, trimmed to what they can use.
 export function newNavigationSections({
   router,
   moderator = false,
   favorites,
 }) {
+  return sidebarSections({ router, moderator, favorites }).map((section) => ({
+    ...section,
+    links: section.links.map(withoutIcon),
+  }));
+}
+
+function sidebarSections({ router, moderator, favorites }) {
   return [
     {
       name: "root",

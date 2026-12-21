@@ -298,24 +298,24 @@ basic:
     default: 5
     max: 2000
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   limit_suggested_to_category:
     default: false
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   suggested_topics_unread_max_days_old:
     default: 90
     min: 0
     max: 36500
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   suggested_topics_max_days_old:
     default: 365
     min: 7
     max: 36500
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   ga_version:
     type: enum
     default: v4_gtag
@@ -404,7 +404,7 @@ basic:
       - reply
       - addTranslation
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   post_menu_hidden_items:
     client: true
     type: list
@@ -422,7 +422,7 @@ basic:
       - reply
       - addTranslation
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   share_links:
     client: true
     type: list
@@ -434,13 +434,13 @@ basic:
       - facebook
       - email
     area: "sharing"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   allow_username_in_share_links:
     client: true
     default: true
     area: "sharing"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   share_quote_visibility:
     client: true
     type: enum
@@ -450,7 +450,7 @@ basic:
       - anonymous
       - all
     area: "sharing"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   share_quote_buttons:
     client: true
     type: list
@@ -462,20 +462,20 @@ basic:
       - facebook
       - email
     area: "sharing"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   desktop_category_page_style:
     client: true
     enum: "CategoryPageStyle"
     default: "categories_boxes"
     area: "categories|interface"
-    admin_tab: discussion/categories
+    admin_tab: categories/categories
     admin_level: common
   mobile_category_page_style:
     client: true
     enum: "MobileCategoryPageStyle"
     default: "categories_with_featured_topics"
     area: "categories|interface"
-    admin_tab: discussion/categories
+    admin_tab: categories/categories
     admin_level: common
   category_colors:
     client: true
@@ -483,7 +483,7 @@ basic:
     list_type: color
     default: "BF1E2E|F1592A|F7941D|9EB83B|3AB54A|12A89D|25AAE2|0E76BD|652D90|92278F|ED207B|8C6238|231F20|808281|B3B5B4|E45735"
     area: "categories|interface"
-    admin_tab: discussion/categories
+    admin_tab: categories/categories
     admin_level: common
   max_category_nesting:
     client: true
@@ -507,18 +507,18 @@ basic:
     client: true
     default: 30
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   topics_per_period_in_top_summary:
     default: 20
     min: 1
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   topics_per_period_in_top_page:
     default: 50
     min: 1
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   top_page_default_timeframe:
     client: true
     default: "yearly"
@@ -531,18 +531,18 @@ basic:
       - weekly
       - daily
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   fixed_category_positions:
     client: true
     default: false
     area: "categories|interface"
-    admin_tab: discussion/categories
+    admin_tab: categories/categories
     admin_level: common
   fixed_category_positions_on_create:
     client: true
     default: false
     area: "categories|interface"
-    admin_tab: discussion/categories
+    admin_tab: categories/categories
   enable_badges:
     client: true
     default: true
@@ -1676,7 +1676,7 @@ posting:
       zh_CN: 8
       zh_TW: 8
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   min_first_post_length:
     client: true
@@ -1687,12 +1687,12 @@ posting:
       zh_CN: 8
       zh_TW: 8
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   prevent_uploads_only_posts:
     client: true
     default: false
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   min_personal_message_post_length:
     client: true
     min: 1
@@ -1702,19 +1702,19 @@ posting:
       zh_CN: 3
       zh_TW: 3
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   max_post_length:
     client: true
     default: 32000
     max: 150000
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   topic_featured_link_enabled:
     client: true
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   body_min_entropy:
     default: 7
@@ -1723,13 +1723,13 @@ posting:
       zh_CN: 3
       zh_TW: 3
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   min_topic_views_for_delete_confirm:
     client: true
     default: 5000
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   min_topic_title_length:
     client: true
     default: 15
@@ -1739,7 +1739,7 @@ posting:
       zh_CN: 6
       zh_TW: 6
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   max_topic_title_length:
     client: true
@@ -1747,7 +1747,7 @@ posting:
     min: 5
     max: 255
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   title_min_entropy:
     default: 10
@@ -1756,24 +1756,24 @@ posting:
       zh_CN: 3
       zh_TW: 3
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   allow_uppercase_posts:
     default: false
     locale_default:
       ja: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   max_consecutive_replies:
     default: 3
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   enable_filtered_replies_view:
     default: false
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   title_prettify:
     default: true
     locale_default:
@@ -1781,7 +1781,7 @@ posting:
       zh_CN: false
       zh_TW: false
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   title_remove_extraneous_space:
     default: false
@@ -1789,19 +1789,19 @@ posting:
       en: true
       en_GB: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   title_fancy_entities:
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   min_personal_message_title_length:
     client: true
     default: 2
     min: 1
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   max_emojis_in_title:
     default: 1
     area: "emojis"
@@ -1812,14 +1812,14 @@ posting:
     default: +1|heart|tada
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   allow_uncategorized_topics:
     client: true
     default: false
     refresh: true
     validator: "AllowUncategorizedTopicsValidator"
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   remove_and_replace_uncategorized:
     default: false
@@ -1837,7 +1837,7 @@ posting:
     type: enum
     enum: "DuplicateTopicTitlesSiteSetting"
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   allow_duplicate_topic_titles:
     default: false
     hidden: true
@@ -1852,12 +1852,12 @@ posting:
       zh_CN: 4
       zh_TW: 4
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   enable_system_message_replies:
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   personal_message_enabled_groups:
     default: "1|2|11" # auto group admins, moderators, trust_level_1
     mandatory_values: "1|2" # auto group admins, moderators
@@ -1871,24 +1871,24 @@ posting:
   editing_grace_period:
     default: 300
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   editing_grace_period_max_diff:
     default: 100
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   editing_grace_period_max_diff_high_trust:
     default: 400
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   staff_edit_locks_post:
     default: false
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   shared_drafts_category:
     type: category
     default: ""
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   shared_drafts_allowed_groups:
     default: "1|2" # auto group admins and moderators
     type: group_list
@@ -1903,50 +1903,50 @@ posting:
     default: 1440
     max: 10080
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   tl2_post_edit_time_limit:
     default: 43200
     max: 525600
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   edit_history_visible_to_public:
     client: true
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   delete_removed_posts_after:
     client: true
     default: 24
     max: 876000
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   notify_users_after_responses_deleted_on_flagged_post:
     default: false
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   enable_ai_content_labelling_in_composer:
     client: true
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   traditional_markdown_linebreaks:
     client: true
     default: false
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   enable_markdown_typographer:
     client: true
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   enable_markdown_linkify:
     client: true
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   markdown_linkify_tlds:
     client: true
     type: list
@@ -1954,7 +1954,7 @@ posting:
     list_type: compact
     validator: "MarkdownLinkifyTldsValidator"
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   markdown_typographer_quotation_marks:
     client: true
     type: list
@@ -1966,43 +1966,43 @@ posting:
       cs: "„|“|‚|‘"
       fr: "«\xA0|\xA0»|‹\xA0|\xA0›"
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   suppress_reply_directly_below:
     client: true
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   suppress_reply_directly_above:
     client: true
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   suppress_reply_when_quoting:
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   remove_full_quote:
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   max_reply_history:
     default: 1
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   post_undo_action_window_mins:
     default: 10
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   enable_mentions:
     default: true
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   max_mentions_per_post:
     default: 10
@@ -2013,7 +2013,7 @@ posting:
     default: 50
     min: 0
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   max_users_notified_per_group_mention:
     default: 100
     client: true
@@ -2023,7 +2023,7 @@ posting:
   newuser_max_replies_per_topic:
     default: 3
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   newuser_max_mentions_per_post:
     default: 2
     area: "notifications"
@@ -2033,12 +2033,12 @@ posting:
     validator: "NotUsernameValidator"
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   max_here_mentioned:
     default: 10
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   here_mention_allowed_groups:
     default: "1|2|12" # auto group admins, moderators, trust_level_2
     mandatory_values: "1|2" # auto group admins, moderators
@@ -2057,26 +2057,26 @@ posting:
       zh_CN: 50
       zh_TW: 50
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   allowed_link_domains:
     default: ""
     type: list
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   newuser_max_links:
     default: 2
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   newuser_max_embedded_media:
     client: true
     default: 5
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   newuser_max_attachments:
     client: true
     default: 0
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   post_excerpt_maxlength:
     default: 300
     max: 1000
@@ -2085,7 +2085,7 @@ posting:
       zh_CN: 120
       zh_TW: 120
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   topic_excerpt_maxlength:
     default: 220
     max: 1000
@@ -2094,12 +2094,12 @@ posting:
       zh_CN: 120
       zh_TW: 120
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   default_subcategory_on_read_only_category:
     client: true
     default: false
     area: "posts_and_topics|categories"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   hide_disabled_create_topic_button:
     client: true
     default: false
@@ -2108,36 +2108,36 @@ posting:
     client: true
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   show_pinned_excerpt_desktop:
     client: true
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   display_name_on_posts:
     client: true
     default: false
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   show_time_gap_days:
     default: 7
     max: 36500
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
   default_code_lang:
     client: true
     default: "auto"
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   autohighlight_all_code:
     client: true
     default: false
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   highlighted_languages:
     default: "bash|c|cpp|csharp|css|diff|go|graphql|ini|java|javascript|json|kotlin|lua|makefile|markdown|objectivec|perl|php|php-template|plaintext|python|python-repl|r|ruby|rust|scss|shell|sql|swift|typescript|xml|yaml|wasm"
     choices: "HighlightJs.languages"
@@ -2145,7 +2145,7 @@ posting:
     client: true
     list_type: compact
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   show_copy_button_on_codeblocks:
     client: true
     default: true
@@ -2153,7 +2153,7 @@ posting:
   delete_old_hidden_posts:
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   enable_emoji:
     default: true
     client: true
@@ -2270,7 +2270,7 @@ posting:
   approve_post_count:
     default: 0
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   approve_unless_allowed_groups:
     default: "1|2|10" # auto groups admins, moderators, trust_level_0
     mandatory_values: "1|2" # auto group admins, moderators
@@ -2292,11 +2292,11 @@ posting:
   approve_suspect_users:
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   approve_unless_staged:
     default: false
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   notify_about_queued_posts_after:
     type: float
     default: 24
@@ -2305,15 +2305,15 @@ posting:
     admin_tab: notifications/settings
   auto_close_messages_post_count:
     default: 500
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   auto_close_topics_post_count:
     default: 10000
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   auto_close_topics_create_linked_topic:
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   code_formatting_style:
     client: true
     type: enum
@@ -2322,7 +2322,7 @@ posting:
       - code-fences
       - 4-spaces-indent
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   embed_any_origin:
     default: false
     area: "embedding"
@@ -2367,45 +2367,45 @@ posting:
     type: list
     list_type: compact
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   max_allowed_message_recipients:
     default: 30
     min: 1
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   disable_watched_word_checking_in_user_fields:
     hidden: true
     default: false
   watched_words_regular_expressions:
     client: true
     default: false
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   enable_fast_edit:
     default: true
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   old_post_notice_days:
     default: 14
     max: 36500
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   new_user_notice_tl:
     default: 2
     enum: "TrustLevelSetting"
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   returning_user_notice_tl:
     default: 2
     enum: "TrustLevelSetting"
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   returning_users_days:
     default: 120
     max: 36500
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   skip_review_media_groups:
     default: "1|2|10" # auto groups admins, moderators, trust_level_0
     mandatory_values: "1|2" # auto group admins, moderators
@@ -2419,24 +2419,24 @@ posting:
     default: true
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   enable_page_publishing:
     default: false
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   show_published_pages_login_required:
     default: false
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   skip_auto_delete_reply_likes:
     default: 5
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   review_every_post:
     default: false
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   max_draft_length:
     default: 150_000
     max: 150_000
@@ -2449,7 +2449,7 @@ posting:
     min: 5
     max: 255
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     depends_on:
       - "enable_form_templates"
     depends_behavior: "hidden"
@@ -2457,7 +2457,7 @@ posting:
     default: 5000
     max: 150000
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     depends_on:
       - "enable_form_templates"
     depends_behavior: "hidden"
@@ -2465,7 +2465,7 @@ posting:
     client: true
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     depends_on:
       - "enable_form_templates"
     depends_behavior: "hidden"
@@ -2579,13 +2579,13 @@ nested_replies:
     default: false
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: common
   nested_replies_default:
     default: false
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     depends_on:
       - "nested_replies_enabled"
     depends_behavior: "hidden"
@@ -2593,7 +2593,7 @@ nested_replies:
     default: true
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     depends_on:
       - "nested_replies_enabled"
     depends_behavior: "hidden"
@@ -2601,7 +2601,7 @@ nested_replies:
     default: false
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     depends_on:
       - "nested_replies_enabled"
     depends_behavior: "hidden"
@@ -2723,7 +2723,7 @@ nested_replies:
       - new
       - old
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     depends_on:
       - "nested_replies_enabled"
     depends_behavior: "hidden"
@@ -2734,7 +2734,7 @@ nested_replies:
     min: 1
     max: 10
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     depends_on:
       - "nested_replies_enabled"
     depends_behavior: "hidden"
@@ -2742,7 +2742,7 @@ nested_replies:
     default: true
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     depends_on:
       - "nested_replies_enabled"
     depends_behavior: "hidden"
@@ -4986,7 +4986,7 @@ uncategorized:
     client: true
     default: true
     area: "categories_and_tags"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
 
   header_dropdown_category_count:
     client: true
@@ -5016,7 +5016,7 @@ uncategorized:
   minimum_topics_similar:
     default: 50
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
 
   previous_visit_timeout_hours:
@@ -5025,48 +5025,48 @@ uncategorized:
     admin_tab: users/settings
   staff_like_weight:
     default: 3
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   topic_view_duration_hours:
     default: 8
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   user_profile_view_duration_hours:
     default: 8
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
 
   # Summary mode
   summary_score_threshold:
     default: 15
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   summary_posts_required:
     default: 50
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   summary_likes_required:
     default: 1
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   summary_percent_filter:
     default: 20
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   summary_max_results:
     default: 100
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   summary_timeline_button:
     client: true
     default: false
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
 
   automatic_topic_heat_values:
     default: true
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: advanced
 
   # View heat thresholds
@@ -5074,19 +5074,19 @@ uncategorized:
     client: true
     default: 1000
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: advanced
   topic_views_heat_medium:
     client: true
     default: 2000
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: advanced
   topic_views_heat_high:
     client: true
     default: 3500
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: advanced
 
   # Post/Like heat thresholds
@@ -5094,19 +5094,19 @@ uncategorized:
     client: true
     default: 0.5
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: advanced
   topic_post_like_heat_medium:
     client: true
     default: 1.0
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: advanced
   topic_post_like_heat_high:
     client: true
     default: 2.0
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: advanced
 
   # History edit heat thresholds
@@ -5114,19 +5114,19 @@ uncategorized:
     client: true
     default: 12
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: advanced
   history_hours_medium:
     client: true
     default: 24
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: advanced
   history_hours_high:
     client: true
     default: 48
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: advanced
 
   # Cold map thresholds
@@ -5135,21 +5135,21 @@ uncategorized:
     max: 36500
     client: true
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: advanced
   cold_age_days_medium:
     default: 90
     max: 36500
     client: true
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: advanced
   cold_age_days_high:
     default: 180
     max: 36500
     client: true
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: advanced
 
   # Warnings
@@ -5160,15 +5160,15 @@ uncategorized:
   get_a_room_threshold:
     default: 3
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   dont_feed_the_trolls_threshold:
     default: 2
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   dominating_topic_minimum_percent:
     default: 40
     area: "stats_and_thresholds"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   pm_warn_user_last_seen_months_ago:
     default: 24
     area: "users"
@@ -5215,7 +5215,7 @@ uncategorized:
     default: ""
     validator: "DefaultComposerCategoryValidator"
     area: "posts_and_topics|categories"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
 
   moderator_guide_topic:
     type: "topic"
@@ -5276,13 +5276,13 @@ uncategorized:
     default: 180
     max: 36500
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
 
   delete_merged_stub_topics_after_days:
     default: 7
     min: -1
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
 
   backup_drafts_to_pm_length:
     default: 0
@@ -5314,7 +5314,7 @@ uncategorized:
     default: true
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
 
   read_time_word_count:
     default: 500
@@ -5324,14 +5324,14 @@ uncategorized:
       zh_CN: 350
       zh_TW: 350
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
     admin_level: legacy
 
   topic_page_title_includes_category:
     default: true
     client: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
 
   native_app_install_banner_ios:
     default: false
@@ -5463,13 +5463,13 @@ uncategorized:
     client: true
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
 
   show_topic_map_in_topics_without_replies:
     client: true
     default: true
     area: "posts_and_topics"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
 
   enable_site_owner_onboarding:
     client: true
@@ -5621,34 +5621,34 @@ user_preferences:
     type: category_list
     default: ""
     area: "categories|user_defaults"
-    admin_tab: discussion/categories
+    admin_tab: categories/categories
     admin_level: common
   default_categories_tracking:
     type: category_list
     default: ""
     area: "categories|user_defaults"
-    admin_tab: discussion/categories
+    admin_tab: categories/categories
   default_categories_muted:
     type: category_list
     default: ""
     area: "categories|user_defaults"
-    admin_tab: discussion/categories
+    admin_tab: categories/categories
     admin_level: common
   default_categories_watching_first_post:
     type: category_list
     default: ""
     area: "categories|user_defaults"
-    admin_tab: discussion/categories
+    admin_tab: categories/categories
   default_categories_normal:
     type: category_list
     default: ""
     area: "categories|user_defaults"
-    admin_tab: discussion/categories
+    admin_tab: categories/categories
   mute_all_categories_by_default:
     default: false
     client: true
     area: "categories|user_defaults"
-    admin_tab: discussion/categories
+    admin_tab: categories/categories
 
   default_tags_watching:
     type: tag_list
@@ -5709,16 +5709,16 @@ user_preferences:
     default: 1
     enum: "CompositionModeSiteSetting"
     area: "posts_and_topics|user_defaults"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   default_other_enable_markdown_monospace_font:
     default: true
     area: "posts_and_topics|user_defaults"
-    admin_tab: discussion/posting
+    admin_tab: posting/posting
   default_watched_precedence_over_muted:
     client: true
     default: false
     area: "categories_and_tags|user_defaults"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
 
 mcp:
   mcp_server_enabled:
@@ -5913,7 +5913,7 @@ tags:
     default: true
     refresh: true
     area: "categories_and_tags"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
     admin_level: common
   tag_style:
     client: true
@@ -5925,30 +5925,30 @@ tags:
       - box
     preview: '<div class="discourse-tags"><span class="discourse-tag {{value}}">tag1</span><span class="discourse-tag {{value}}">tag2</span></div>'
     area: "categories_and_tags"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
     admin_level: common
   max_tags_per_topic:
     default: 5
     client: true
     area: "categories_and_tags"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
     admin_level: common
   enable_max_tags_per_email_subject:
     default: false
     client: true
     area: "categories_and_tags"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
   max_tags_per_email_subject:
     default: 5
     client: true
     min: 0
     area: "categories_and_tags"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
   max_tag_length:
     default: 20
     client: true
     area: "categories_and_tags"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
     admin_level: common
   create_tag_allowed_groups:
     default: "1|2|13" # auto group admins, moderators, trust_level_3
@@ -5986,25 +5986,25 @@ tags:
     min: 1
     max: 1000
     area: "categories_and_tags"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
   max_tags_in_filter_list:
     client: true
     default: 30
     min: 1
     refresh: true
     area: "categories_and_tags"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
   tags_sort_alphabetically:
     client: true
     default: false
     refresh: true
     area: "categories_and_tags"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
   tags_listed_by_group:
     client: true
     default: false
     area: "categories_and_tags"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
     admin_level: common
   pm_tags_allowed_for_groups:
     type: group_list
@@ -6019,30 +6019,30 @@ tags:
     default: false
     client: true
     area: "categories_and_tags"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
   remove_muted_tags_from_latest:
     client: true
     type: enum
     default: always
     enum: RemoveMutedTagsFromLatestSiteSetting
     area: "categories_and_tags"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
     admin_level: common
 
   force_lowercase_tags:
     default: true
     client: true
     area: "categories_and_tags"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
     admin_level: common
   create_post_for_category_and_tag_changes:
     default: false
     area: "categories_and_tags|categories"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
   automatically_clean_unused_tags:
     default: false
     area: "categories_and_tags|categories"
-    admin_tab: discussion/tags
+    admin_tab: tags/tags
 
 dashboard:
   site_traffic_explorer_event_limit:

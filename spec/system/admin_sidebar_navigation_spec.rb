@@ -66,20 +66,22 @@ describe "Admin | Sidebar Navigation" do
         admin_ia_favorite_/admin/features/review
         admin_ia_favorite_/admin/features/users
         admin_ia_favorite_/admin/features/groups
+        admin_ia_favorite_/admin/features/categories
       ],
     )
     expect(link_names("community")).to eq(
       %w[
         admin_ia_section_appearance
         admin_ia_section_spaces
+        admin_ia_section_members
         admin_ia_section_login-and-authentication
         admin_ia_section_writing
         admin_ia_feature_search
       ],
     )
-    expect(link_names("management")).to include(
-      "admin_ia_section_members",
-      "admin_ia_section_moderation",
+    expect(link_names("management")).to include("admin_ia_section_moderation")
+    expect(page).to have_no_css(
+      ".sidebar-section[data-section-name='admin-community'] .sidebar-section-link-prefix",
     )
     expect(link_names("site")).to include("admin_ia_feature_about-your-site")
     expect(link_names("admin")).to include(

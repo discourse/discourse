@@ -95,7 +95,7 @@ class SidebarAdminSectionLink extends BaseCustomSidebarSectionLink {
   }
 
   get prefixType() {
-    return "icon";
+    return this.adminSidebarNavLink.icon ? "icon" : null;
   }
 
   get prefixValue() {

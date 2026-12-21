@@ -193,11 +193,11 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureFormTemplates,
     embedsPage: true,
   },
-  "discussion/categories": {
+  "categories/categories": {
     component: AdminFeatureCategories,
     embedsPage: true,
   },
-  "discussion/tags": { component: AdminFeatureTagGroups, embedsPage: true },
+  "tags/tags": { component: AdminFeatureTagGroups, embedsPage: true },
   // Opens over the page rather than at a URL, in the card a `link_card:`
   // tab shows.
   "setup-wizard/design-wizard": {
@@ -214,7 +214,7 @@ const ADMIN_IA_FORMS = {
     embedsPage: true,
   },
   // The heat thresholds' presets, above the list that holds them.
-  "discussion/advanced": { component: AdminHeatPresets },
+  "posting/advanced": { component: AdminHeatPresets },
   "email-logs/sent": { component: EmailLogsSent, embedsPage: true },
   "email-logs/skipped": { component: EmailLogsSkipped, embedsPage: true },
   "email-logs/bounced": { component: EmailLogsBounced, embedsPage: true },

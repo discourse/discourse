@@ -225,7 +225,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     PreloadStore.store("adminTabSettings", {
       "a/settings": { advanced: ["x"] },
     });
-    addAdminFeature(feature("a", "discussion"));
+    addAdminFeature(feature("a", "tags"));
     addAdminFeature(feature("b", "a"));
     addAdminFeatureTab({
       section: "login-and-authentication",
@@ -234,7 +234,11 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     });
 
     const ids = findAdminIaSection("spaces").items.map((i) => i.id);
-    assert.deepEqual(ids.slice(0, 3), ["discussion", "a", "b"], "in order");
+    assert.deepEqual(
+      ids.slice(0, 4),
+      ["categories", "tags", "a", "b"],
+      "in order"
+    );
     const a = findAdminIaItem("spaces", "a");
     assert.true(a.tabs[0].hasSettings, "placed in its settings.yml");
     assert.deepEqual(tabSettings(a, a.tabs.at(-1)), { common: ["x"] });
@@ -383,6 +387,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       findAdminIaPage(id, user).items.map((card) => card.id);
 
     assert.deepEqual(cards("writing"), [
+      "posting",
       "composer",
       "emoji-and-reactions",
       "uploads-and-previews",

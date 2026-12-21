@@ -384,8 +384,8 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .exists();
   });
 
-  test("Discussion's Advanced tab leads with the heat presets", async function (assert) {
-    const item = { id: "discussion" };
+  test("Posting's Advanced tab leads with the heat presets", async function (assert) {
+    const item = { id: "posting" };
     const tab = { id: "advanced", name: "Advanced", advanced: true };
     const settings = {
       common: ["automatic_topic_heat_values", ...THRESHOLDS],

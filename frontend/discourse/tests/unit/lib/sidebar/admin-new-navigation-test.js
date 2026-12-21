@@ -247,11 +247,12 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
         [
           "appearance",
           "spaces",
+          "members",
           "login-and-authentication",
           "writing",
           "search",
         ],
-        ["members", "moderation", "analytics"],
+        ["moderation", "analytics"],
         [
           "about-your-site",
           "domain",
@@ -273,6 +274,10 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
         ),
       "Updates, Manage account and Support are on Home only"
     );
+    assert.false(
+      sections.flatMap((s) => s.links).some((l) => l.icon),
+      "links are text only; icons stay on the pages"
+    );
   });
 
   test("a direct feature link shows up once a plugin adds the feature", function (assert) {
@@ -287,7 +292,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
 
     assert.deepEqual(
       management.links.map((l) => l.routeModels[0]),
-      ["members", "moderation", "workflows", "analytics"]
+      ["moderation", "workflows", "analytics"]
     );
   });
 

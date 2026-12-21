@@ -152,10 +152,21 @@ acceptance("Admin - features: sections and cards", function (needs) {
   });
 
   test("a section with one feature opens it", async function (assert) {
+    await visit(adminFeatureUrl("analytics"));
+
+    assert.true(
+      currentURL().startsWith(adminFeatureUrl("reports")),
+      "Analytics without plugins is just Reports (Dashboard is pinned)"
+    );
+    assert.dom(".admin-feature-item[data-feature-id='reports']").exists();
+  });
+
+  test("Features has Categories and Tags as cards", async function (assert) {
     await visit(adminFeatureUrl("spaces"));
 
-    assert.strictEqual(currentURL(), adminFeatureUrl("discussion", "posting"));
-    assert.dom(".admin-feature-item[data-feature-id='discussion']").exists();
+    assert.dom(".d-page-header__title").hasText("Features");
+    assert.dom(".admin-feature-card[data-feature-id='categories']").exists();
+    assert.dom(".admin-feature-card[data-feature-id='tags']").exists();
   });
 
   test("a group with no features says so", async function (assert) {

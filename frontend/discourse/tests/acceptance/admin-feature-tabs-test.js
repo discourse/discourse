@@ -101,7 +101,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      adminFeatureUrl("discussion", "categories")
+      adminFeatureUrl("categories", "categories")
     );
     assert.dom(".admin-feature-tab .admin-feature-categories__new").exists();
     assert.dom(".admin-feature-tab .admin-category-management-list").exists();
@@ -118,7 +118,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
       response({ types: [], counts: {}, name_conflicts: {} })
     );
 
-    await visit(adminFeatureUrl("discussion", "categories"));
+    await visit(adminFeatureUrl("categories", "categories"));
     await click(".admin-feature-categories__new");
 
     assert.strictEqual(currentURL(), "/new-category/setup");

@@ -68,7 +68,7 @@ module("Integration | Component | admin feature actions", function (hooks) {
 
     assert
       .dom("[data-command-id='admin:feature:spaces/chat']")
-      .includesText("Spaces › Chat");
+      .includesText("Features › Chat");
 
     await fillIn(".command-center__input", "badges");
     assert.dom("[data-command-id='admin:feature:members/badges']").exists();

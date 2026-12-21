@@ -14,7 +14,7 @@ RSpec.describe Admin::FeaturePagesController do
         features: [
           {
             section: "spaces",
-            after: "discussion",
+            after: "tags",
             item: {
               id: "sample",
               toggle_setting: "chat_enabled",
@@ -33,7 +33,7 @@ RSpec.describe Admin::FeaturePagesController do
 
       features = response.parsed_body.dig("adminIa", "features")
       ids = features.select { _1["section"] == "spaces" }.map { _1["item"]["id"] }
-      expect(ids[ids.index("discussion") + 1]).to eq("sample")
+      expect(ids[ids.index("tags") + 1]).to eq("sample")
       expect(features.find { _1["item"]["id"] == "sample" }).to eq(
         "section" => "spaces",
         "item" => {
@@ -163,8 +163,13 @@ RSpec.describe Admin::FeaturePagesController do
       expect(urls).not_to include("/admin/backups")
     end
 
-    it "starts admins with Review, Users and Groups, once" do
-      seeds = %w[/admin/features/review /admin/features/users /admin/features/groups]
+    it "starts admins with Review, Users, Groups and Categories, once" do
+      seeds = %w[
+        /admin/features/review
+        /admin/features/users
+        /admin/features/groups
+        /admin/features/categories
+      ]
       get "/admin/features/favorites.json"
       expect(urls).to eq(seeds)
       expect(response.parsed_body["pages"].first["title"]).to eq("Review")
@@ -172,6 +177,18 @@ RSpec.describe Admin::FeaturePagesController do
       delete "/admin/features/favorites.json", params: { url: seeds.first }
       get "/admin/features/favorites.json"
       expect(urls).to eq(seeds.drop(1))
+    end
+
+    it "gives admins seeded before Categories joined the seeds just Categories, after theirs" do
+      admin.upsert_custom_fields(AdminFavoritePage::SEEDED_CUSTOM_FIELD => true)
+      AdminFavoritePage.create!(user: admin, url: "/admin/backups", title: "Backups", position: 1)
+
+      get "/admin/features/favorites.json"
+      expect(urls).to eq(%w[/admin/backups /admin/features/categories])
+
+      delete "/admin/features/favorites.json", params: { url: "/admin/features/categories" }
+      get "/admin/features/favorites.json"
+      expect(urls).to eq(%w[/admin/backups])
     end
 
     it "rejects urls outside the admin and too many favorites" do

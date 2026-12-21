@@ -181,11 +181,11 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
 
     assert.strictEqual(
       open(this.owner, name, { params: { category_type_id: "all" } }),
-      "/admin/features/discussion/categories"
+      "/admin/features/categories/categories"
     );
     assert.strictEqual(
       open(this.owner, name, { params: { category_type_id: "support" } }),
-      "/admin/features/discussion/categories?type=support"
+      "/admin/features/categories/categories?type=support"
     );
   });
 
