@@ -2,8 +2,16 @@
 
 class WordWatcher
   REPLACEMENT_LETTER = CGI.unescape_html("&#9632;")
-  CACHE_VERSION = 4
+  CACHE_VERSION = 5
   GENERATION_KEY = "generation"
+  JS_ACTIONS = %i[replace link censor].freeze
+  MAX_INNER_WILDCARD_LENGTH = 20
+  MAX_INNER_WILDCARDS = 2
+  MAX_WILDCARD_COMBINATIONS = (MAX_INNER_WILDCARD_LENGTH + 1)**MAX_INNER_WILDCARDS
+  private_constant :JS_ACTIONS,
+                   :MAX_INNER_WILDCARD_LENGTH,
+                   :MAX_INNER_WILDCARDS,
+                   :MAX_WILDCARD_COMBINATIONS
 
   def initialize(raw)
     @raw = raw
@@ -42,7 +50,13 @@ class WordWatcher
     end
   end
 
+  def self.js_action?(action)
+    action.present? && JS_ACTIONS.include?(action.to_sym)
+  end
+
   def self.words_for_action(action)
+    bounded_wildcards = js_action?(action)
+
     WatchedWord
       .where(action: WatchedWord.actions[action.to_sym])
       .limit(WatchedWord::MAX_WORDS_PER_ACTION)
@@ -54,7 +68,7 @@ class WordWatcher
           opts[:replacement] = self_contained_html(opts[:replacement])
           opts[:html] = true
         end
-        [word_to_regexp(w, match_word: false), opts]
+        [word_to_regexp(w, match_word: false, bounded_wildcards: bounded_wildcards), opts]
       end
   end
 
@@ -100,9 +114,11 @@ class WordWatcher
   def self.build_regexps_for_action(action, words: cached_words_for_action(action))
     return if words.blank?
 
+    bounded_wildcards = js_action?(action)
+
     words
       .each_with_object({}) do |(_, attrs), hash|
-        regexp = word_to_regexp(attrs[:word])
+        regexp = word_to_regexp(attrs[:word], bounded_wildcards: bounded_wildcards)
         begin
           Regexp.new(regexp)
           hash[regexp] = attrs.freeze
@@ -162,6 +178,8 @@ class WordWatcher
   )
     return [] if words.blank?
 
+    bounded_wildcards = js_action?(action)
+
     words
       .values
       .group_by { |attrs| attrs[:case_sensitive] ? :case_sensitive : :case_insensitive }
@@ -172,7 +190,12 @@ class WordWatcher
         regexp =
           words
             .map do |word|
-              r = word_to_regexp(word, match_word: SiteSetting.watched_words_regular_expressions?)
+              r =
+                word_to_regexp(
+                  word,
+                  match_word: SiteSetting.watched_words_regular_expressions?,
+                  bounded_wildcards: bounded_wildcards,
+                )
               begin
                 r if Regexp.new(r)
               rescue RegexpError => e
@@ -210,7 +233,7 @@ class WordWatcher
     compiled_regexps_for_action(action).map { |r| { r.source => { case_sensitive: !r.casefold? } } }
   end
 
-  def self.word_to_regexp(word, match_word: true)
+  def self.word_to_regexp(word, match_word: true, bounded_wildcards: false)
     if SiteSetting.watched_words_regular_expressions?
       regexp = word
       regexp = "(#{regexp})" if match_word
@@ -221,6 +244,14 @@ class WordWatcher
       # it should (for example, whitespaces, dashes, etc)
       regexp = word.gsub(/([.*+?^${}()|\[\]\\])/, '\\\\\1')
 
+      if bounded_wildcards
+        regexp = regexp.sub(/\A\\\*/) { leading_wildcard_regexp }
+        if regexp.match?(/\\\*(?!\z)/)
+          inner_length = inner_wildcard_length(word)
+          regexp = regexp.gsub(/\\\*(?!\z)/) { "\\S{0,#{inner_length}}" }
+        end
+      end
+
       # Convert wildcards to regexp
       regexp = regexp.gsub("\\*", '\S*')
 
@@ -228,6 +259,26 @@ class WordWatcher
       regexp
     end
   end
+
+  def self.inner_wildcard_length(word)
+    count = inner_wildcards(word)
+    return MAX_INNER_WILDCARD_LENGTH if count <= MAX_INNER_WILDCARDS
+
+    length = MAX_INNER_WILDCARD_LENGTH
+    length -= 1 while length > 0 && (length + 1)**count > MAX_WILDCARD_COMBINATIONS
+    length
+  end
+  private_class_method :inner_wildcard_length
+
+  def self.inner_wildcards(word)
+    word.to_s.sub(/\A\*/, "").sub(/\*\z/, "").count("*")
+  end
+  private_class_method :inner_wildcards
+
+  def self.leading_wildcard_regexp
+    "(?:(?<!\\S)\\S*|(?<=\\S)(?:(?![#{SPACELESS_SCRIPTS}])#{WORD_CHARS})*)"
+  end
+  private_class_method :leading_wildcard_regexp
 
   def self.censor(html)
     regexps = compiled_regexps_for_action(:censor)
