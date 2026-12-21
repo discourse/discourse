@@ -19,8 +19,6 @@ features:
     is_new: true
     plugin: discourse-workflows
   tabs:
-  - id: overview
-    overview: true
   - id: workflows
     route: adminPlugins.show.discourse-workflows
     route_models:

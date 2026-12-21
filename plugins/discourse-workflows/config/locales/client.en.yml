@@ -41,8 +41,6 @@ en:
               description: How workflows run on your site.
           tabs:
             workflow_list:
-              overview:
-                name: Overview
               workflows:
                 name: Workflows
             workflow_templates:
