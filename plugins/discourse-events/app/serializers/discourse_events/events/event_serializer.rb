@@ -96,7 +96,7 @@ module DiscourseEvents
       end
 
       def include_zoom_registration_required?
-        object.requires_registration? && object.livestream? && object.zoom_link?
+        object.livestream? && object.zoom_link?
       end
 
       def zoom_registration_required
