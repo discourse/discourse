@@ -126,42 +126,101 @@
   }
 }
 
+.ai-review-rescan.alert-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: 0;
+}
+
+.ai-review-rescan__progress {
+  display: block;
+  width: 100%;
+  height: 0.4em;
+  margin-top: var(--space-2);
+  accent-color: var(--tertiary);
+}
+
+.ai-review-rescan__message {
+  flex: 1 1 20em;
+
+  @container (width < 41em) {
+    flex-basis: 100%;
+  }
+}
+
 .ai-review-bulk {
   container-type: inline-size;
 
-  &__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    margin-bottom: var(--space-3);
+  &__summary.ai-scan-summary {
+    margin-bottom: 0;
   }
 
+  &__header,
   &__selection {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    margin-bottom: 0;
-    padding-inline-start: var(--space-2);
-    color: var(--primary-high);
+    gap: var(--space-4);
   }
 
-  &__selection &__select-all {
-    margin-block: 0;
-  }
-
-  &__controls {
-    display: flex;
+  &__header {
     flex-wrap: wrap;
+    justify-content: space-between;
+    margin-block: var(--space-4) var(--space-3);
+  }
+
+  &__select-all-label,
+  &__eligibility {
+    display: flex;
+    align-items: center;
     gap: var(--space-2);
+  }
 
-    @include container.until(xs) {
-      gap: var(--space-1);
+  &__select-all-label,
+  &__eligible-label {
+    margin-bottom: 0;
+    font-weight: normal;
+    cursor: pointer;
+  }
 
-      .btn {
-        padding-inline: var(--space-2);
-      }
+  &__select-all-label {
+    padding-inline-start: var(--space-2);
+  }
+
+  &__eligibility .d-toggle-switch {
+    --toggle-switch-width: 36px;
+    --toggle-switch-height: 20px;
+  }
+
+  &__select-all-label &__select-all {
+    margin: 0;
+  }
+
+  &__apply {
+    margin-inline-start: auto;
+  }
+
+  @container (width < 41em) {
+    &__header {
+      gap: var(--space-2);
+    }
+
+    &__selection {
+      width: 100%;
+      justify-content: space-between;
+      gap: var(--space-2);
+    }
+
+    &__select-all-label,
+    &__eligibility {
+      text-wrap: balance;
+    }
+
+    &__eligibility {
+      flex-shrink: 0;
+      max-width: 48%;
     }
   }
 
@@ -174,6 +233,11 @@
       padding: var(--space-2);
       vertical-align: top;
       overflow-wrap: anywhere;
+    }
+
+    .d-table__header-cell {
+      font-size: var(--font-down-1);
+      font-weight: 600;
     }
 
     .d-table__cell {

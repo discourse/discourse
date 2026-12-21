@@ -2,7 +2,9 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import PluginOutlet from "discourse/components/plugin-outlet";
 import DMenu from "discourse/float-kit/components/d-menu";
+import lazyHash from "discourse/helpers/lazy-hash";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
@@ -716,6 +718,14 @@ export default class LiveCallControls extends Component {
               </DButton>
             </dropdown.item>
             <dropdown.divider />
+            <PluginOutlet
+              @name="live-video-menu-items"
+              @outletArgs={{lazyHash
+                room=this.room
+                dropdown=dropdown
+                closeMenu=videoMenu.close
+              }}
+            />
             <dropdown.item>
               <DButton
                 class="btn-transparent"
@@ -727,6 +737,10 @@ export default class LiveCallControls extends Component {
           </DDropdownMenu>
         </combo.Menu>
       </DComboButton>
+      <PluginOutlet
+        @name="live-call-controls-after-video"
+        @outletArgs={{lazyHash room=this.room}}
+      />
     {{/if}}
     <DButton
       class={{dConcatClass

@@ -353,6 +353,22 @@ RSpec.describe Jobs::SuggestReviewableAction do
     end
   end
 
+  it "omits the system-only ignore choice when a flagged post is hidden" do
+    Jobs.run_later!
+    item = PostActionCreator.create(flagger, opener, :inappropriate).reviewable
+    opener.update!(hidden: true)
+
+    suggestion =
+      assess(item, issue: false, action: "post-disagree_and_restore") do |call|
+        choices = call[:questions].last.choices
+        expect(choices).not_to include("post-ignore_and_do_nothing")
+        expect(choices).to include("post-disagree_and_restore", "post-agree_and_keep_hidden")
+      end
+
+    expect_outcome(suggestion, "other", action_name: "post-disagree_and_restore")
+    expect(opener.reload).to be_hidden
+  end
+
   it "assesses inappropriate flags, sends full flag history for post spam, and discards concurrent edits" do
     Jobs.run_later!
     post = opener
