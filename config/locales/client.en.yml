@@ -7145,6 +7145,14 @@ en:
         group_content: "Content & Health"
         group_moderation_and_security: "Moderation & Security"
         group_other: "Other"
+        name: "Name"
+        filter_by_group: "Show only this group's reports"
+        dashboard:
+          add: "Add to dashboard"
+          remove: "Remove from dashboard"
+          added: "Report added to dashboard"
+          removed: "Report removed from dashboard"
+          unmountable: "This report can't be shown on the dashboard"
         legacy_warning: "This is a legacy report. It will be retired soon. If you need help finding the replacement, contact support."
         chart:
           total: "Total: %{count}"
@@ -8620,8 +8628,8 @@ en:
             reports:
               reports:
                 name: "Reports"
-              settings:
-                name: "Settings"
+              advanced:
+                name: "Advanced"
             api_keys:
               api_keys:
                 name: "API keys"

@@ -1006,7 +1006,8 @@ features:
     details:
     - adminReport
     moderator: true
-  - id: settings
+  - id: advanced
+    advanced: true
     covers:
     - adminReports.dashboardSettings
 - section: developers

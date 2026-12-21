@@ -1787,7 +1787,8 @@
           "moderator": true
         },
         {
-          "id": "settings",
+          "id": "advanced",
+          "advanced": true,
           "covers": [
             "adminReports.dashboardSettings"
           ],
@@ -2759,7 +2760,11 @@
     },
     {
       "from": "/admin/reports/dashboard-settings",
-      "to": "/admin/features/analytics/reports/settings"
+      "to": "/admin/features/analytics/reports/advanced"
+    },
+    {
+      "from": "/admin/features/analytics/reports/settings",
+      "to": "/admin/features/analytics/reports/advanced"
     },
     {
       "from": "/admin/reports/:type",

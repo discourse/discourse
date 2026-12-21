@@ -31,6 +31,7 @@ import AdminFeaturePermalinks from "discourse/admin/components/admin-feature-per
 import AdminFeaturePlugins from "discourse/admin/components/admin-feature-plugins";
 import AdminFeatureProblemChecks from "discourse/admin/components/admin-feature-problem-checks";
 import AdminFeatureProblems from "discourse/admin/components/admin-feature-problems";
+import AdminFeatureReports from "discourse/admin/components/admin-feature-reports";
 import AdminFeatureReviewQueue from "discourse/admin/components/admin-feature-review-queue";
 import AdminFeatureReviewSettings from "discourse/admin/components/admin-feature-review-settings";
 import AdminFeatureRobotsTxt from "discourse/admin/components/admin-feature-robots-txt";
@@ -47,7 +48,6 @@ import AdminFeatureWatchedWords from "discourse/admin/components/admin-feature-w
 import AdminFeatureWebhooks from "discourse/admin/components/admin-feature-webhooks";
 import AdminFeatureWhatsNew from "discourse/admin/components/admin-feature-whats-new";
 import AdminFontsForm from "discourse/admin/components/admin-fonts-form";
-import AdminReports from "discourse/admin/components/admin-reports";
 import AdminScreenedEmails from "discourse/admin/components/admin-screened-emails";
 import AdminScreenedIpAddresses from "discourse/admin/components/admin-screened-ip-addresses";
 import AdminScreenedUrls from "discourse/admin/components/admin-screened-urls";
@@ -257,7 +257,7 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureProblems,
     embedsPage: true,
   },
-  "reports/reports": { component: AdminReports, embedsPage: true },
+  "reports/reports": { component: AdminFeatureReports, embedsPage: true },
   "review/queue": {
     component: AdminFeatureReviewQueue,
     embedsPage: true,

@@ -16,10 +16,51 @@ RSpec.describe Admin::ReportsController do
           *Report::ADMIN_ONLY_REPORTS,
         )
       end
+
+      it "leaves out the dashboard state with the new admin navigation off" do
+        SiteSetting.admin_new_navigation = false
+
+        get "/admin/reports.json"
+
+        expect(response.parsed_body["reports"].first).not_to have_key("dashboard_mounted")
+        expect(response.parsed_body["reports"].first).not_to have_key("dashboard_mountable")
+      end
+
+      context "with the new admin navigation on" do
+        before { SiteSetting.admin_new_navigation = true }
+
+        it "says which reports are on the dashboard and which can be" do
+          AdminDashboardReport.create!(source: "core_report", identifier: "signups")
+          Report.dashboard_excluded_report_types << "topics"
+
+          get "/admin/reports.json"
+
+          reports = response.parsed_body["reports"].index_by { |r| r["type"] }
+          expect(reports["signups"]).to include(
+            "dashboard_mounted" => true,
+            "dashboard_mountable" => true,
+          )
+          expect(reports["posts"]).to include(
+            "dashboard_mounted" => false,
+            "dashboard_mountable" => true,
+          )
+          expect(reports["topics"]).to include("dashboard_mountable" => false)
+        ensure
+          Report.dashboard_excluded_report_types.delete("topics")
+        end
+      end
     end
 
     context "when logged in as a moderator" do
       before { sign_in(moderator) }
+
+      it "leaves out the dashboard state with the new admin navigation on" do
+        SiteSetting.admin_new_navigation = true
+
+        get "/admin/reports.json"
+
+        expect(response.parsed_body["reports"].first).not_to have_key("dashboard_mounted")
+      end
 
       # parity: reports.access.admin-only-reports
       it "excludes admin-only reports" do

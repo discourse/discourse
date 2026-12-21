@@ -51,6 +51,17 @@ RSpec.describe "Old admin URLs" do
         end
       end
 
+      it "sends today's reports settings page and Reports' old Settings tab to its Advanced tab" do
+        %w[
+          /admin/reports/dashboard-settings
+          /admin/features/analytics/reports/settings
+        ].each do |path|
+          get path
+          expect(response.status).to eq(301), path
+          expect(response.location).to end_with("/admin/features/analytics/reports/advanced")
+        end
+      end
+
       it "fills the target from the old path's segments" do
         stub_plugin_redirects(
           { from: "/admin/plugins/old-thing/:tab", to: "/admin/features/appearance/branding/:tab" },

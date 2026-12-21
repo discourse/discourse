@@ -93,4 +93,43 @@ describe "Admin Reports" do
     expect(reports_page).to have_group("Engagement")
     expect(reports_page).to have_group("Traffic")
   end
+
+  describe "in the Analytics › Reports tab" do
+    before { SiteSetting.admin_new_navigation = true }
+
+    it "tags reports with their group and filters the list by a tag" do
+      reports_page.visit_index
+
+      expect(page).to have_current_path("/admin/features/analytics/reports/reports")
+      expect(reports_page.row("signups")).to have_css(
+        ".admin-feature-reports__group",
+        text: "Engagement",
+      )
+
+      reports_page.click_group_tag("signups")
+
+      expect(page).to have_current_path(/group=engagement/)
+      expect(reports_page).to have_listed_report(I18n.t("reports.signups.title"))
+      expect(reports_page).to have_no_listed_report(I18n.t("reports.topics.title"))
+    end
+
+    it "adds a report to the dashboard from the list and removes it from the report" do
+      add = I18n.t("admin_js.admin.reports.dashboard.add")
+      remove = I18n.t("admin_js.admin.reports.dashboard.remove")
+
+      reports_page.visit_index.click_dashboard_toggle("signups")
+
+      expect(reports_page).to have_dashboard_toggle(remove, "signups")
+      expect(AdminDashboardReport.exists?(source: "core_report", identifier: "signups")).to eq(true)
+
+      reports_page.visit_report("signups")
+      expect(reports_page).to have_dashboard_toggle(remove)
+      reports_page.click_dashboard_toggle
+
+      expect(reports_page).to have_dashboard_toggle(add)
+      expect(AdminDashboardReport.exists?(source: "core_report", identifier: "signups")).to eq(
+        false,
+      )
+    end
+  end
 end

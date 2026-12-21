@@ -6033,8 +6033,7 @@ dashboard:
     min: 1
     max: 1000000
     area: "reports"
-    admin_tab: reports/settings
-    admin_level: common
+    admin_tab: reports/advanced
   verbose_user_stat_count_logging:
     hidden: true
     default: false

@@ -35,12 +35,17 @@ export default class AdminReportTemplate extends Component {
             @controller={{@controller}}
             @hideBackButton={{this.hidesBackButton}}
             @model={{@model}}
+            @showDashboardToggle={{this.currentUser.admin}}
           />
         </AdminFeatureShell>
       </div>
     {{else}}
       <AdminDetailPage @className="admin-report-page">
-        <AdminReportsShow @controller={{@controller}} @model={{@model}} />
+        <AdminReportsShow
+          @controller={{@controller}}
+          @model={{@model}}
+          @showDashboardToggle={{this.currentUser.admin}}
+        />
       </AdminDetailPage>
     {{/if}}
   </template>

@@ -1,6 +1,7 @@
-import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
+import { click, currentURL, fillIn, select, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -27,8 +28,20 @@ function reports(needs, features = []) {
     server.get("/admin/reports", () =>
       helper.response({
         reports: [
-          { title: "Signups", description: "New accounts", type: "signups" },
-          { title: "Topics", description: "New topics", type: "topics" },
+          {
+            title: "Signups",
+            description: "New accounts",
+            type: "signups",
+            dashboard_mounted: true,
+            dashboard_mountable: true,
+          },
+          {
+            title: "Topics",
+            description: "New topics",
+            type: "topics",
+            dashboard_mounted: false,
+            dashboard_mountable: true,
+          },
         ],
       })
     );
@@ -57,6 +70,8 @@ acceptance("Admin - Reports feature, new navigation off", function (needs) {
     assert.strictEqual(currentURL(), "/admin/reports");
     assert.dom(".admin-reports-list").includesText("Signups");
     assert.dom(".admin-feature-tab").doesNotExist();
+    assert.dom(".admin-feature-reports").doesNotExist();
+    assert.dom(".admin-report-dashboard-toggle").doesNotExist();
   });
 
   test("today's report page stays, and the page under the tab is not found", async function (assert) {
@@ -66,6 +81,7 @@ acceptance("Admin - Reports feature, new navigation off", function (needs) {
     assert.dom(".export-csv-btn").exists();
     assert.dom(".admin-detail-page__breadcrumbs").doesNotExist();
     assert.dom(".back-button").hasAttribute("href", "/admin/reports");
+    assert.dom(".admin-report-dashboard-toggle").doesNotExist();
 
     await visit(`${TAB}/admin_logins`);
 
@@ -95,7 +111,7 @@ acceptance("Admin - Reports feature, new navigation on", function (needs) {
       "/admin/features/analytics/reports/reports"
     );
     assert
-      .dom(".admin-feature-tab[data-tab-id='reports'] .admin-reports-list")
+      .dom(".admin-feature-tab[data-tab-id='reports'] .admin-feature-reports")
       .includesText("Signups");
     assert.dom(".admin-feature-tab__page").doesNotExist();
 
@@ -105,12 +121,60 @@ acceptance("Admin - Reports feature, new navigation on", function (needs) {
       currentURL(),
       "/admin/features/analytics/reports/reports?filter=topics"
     );
-    assert.dom(".admin-reports-list").doesNotIncludeText("Signups");
+    assert.dom(".admin-feature-reports").doesNotIncludeText("Signups");
 
     await visit("/admin/features/analytics/reports/reports?filter=signups");
 
     assert.dom(".d-filter-controls__input").hasValue("signups");
-    assert.dom(".admin-reports-list").doesNotIncludeText("Topics");
+    assert.dom(".admin-feature-reports").doesNotIncludeText("Topics");
+  });
+
+  test("each report is a row with its description and its group as a tag", async function (assert) {
+    await visit(TAB);
+
+    const row = ".admin-feature-reports__row[data-report-type='signups']";
+    assert.dom(".admin-feature-reports__row").exists({ count: 2 });
+    assert.dom(`${row} .admin-feature-reports__name`).hasText("Signups");
+    assert
+      .dom(`${row} .admin-feature-reports__description`)
+      .hasText("New accounts");
+    assert
+      .dom(`${row} .admin-feature-reports__group`)
+      .hasText(i18n("admin.reports.group_engagement"))
+      .hasAttribute("title", i18n("admin.reports.filter_by_group"));
+    assert.dom(".admin-reports-list").doesNotExist("not today's cards");
+  });
+
+  test("a report's group tag filters the list to that group", async function (assert) {
+    await visit(TAB);
+    await click(
+      ".admin-feature-reports__row[data-report-type='topics'] .admin-feature-reports__group"
+    );
+
+    assert.strictEqual(currentURL(), `${TAB}?group=content`);
+    assert.dom(".d-filter-controls__dropdown").hasValue("content");
+    assert.dom(".admin-feature-reports__row").exists({ count: 1 });
+    assert.dom(".admin-feature-reports__name").hasText("Topics");
+
+    await select(".d-filter-controls__dropdown", "engagement");
+
+    assert.strictEqual(currentURL(), `${TAB}?group=engagement`);
+    assert.dom(".admin-feature-reports__name").hasText("Signups");
+  });
+
+  test("admins add reports to the dashboard from their rows", async function (assert) {
+    await visit(TAB);
+
+    assert
+      .dom(
+        ".admin-feature-reports__row[data-report-type='signups'] .admin-report-dashboard-toggle"
+      )
+      .hasText(i18n("admin.reports.dashboard.remove"));
+    assert
+      .dom(
+        ".admin-feature-reports__row[data-report-type='topics'] .admin-report-dashboard-toggle"
+      )
+      .hasText(i18n("admin.reports.dashboard.add"));
   });
 
   test("today's reports page URL opens the tab", async function (assert) {
@@ -120,9 +184,25 @@ acceptance("Admin - Reports feature, new navigation on", function (needs) {
       currentURL(),
       "/admin/features/analytics/reports/reports"
     );
-    assert.dom(".admin-reports-list").includesText("Signups");
+    assert.dom(".admin-feature-reports").includesText("Signups");
   });
 });
+
+acceptance(
+  "Admin - Reports feature, new navigation on, moderator",
+  function (needs) {
+    needs.user({ admin: false, moderator: true });
+    needs.settings({ admin_new_navigation: true });
+    reports(needs);
+
+    test("the list has no dashboard toggles", async function (assert) {
+      await visit(TAB);
+
+      assert.dom(".admin-feature-reports__row").exists({ count: 2 });
+      assert.dom(".admin-report-dashboard-toggle").doesNotExist();
+    });
+  }
+);
 
 function crumbs() {
   return [
@@ -139,7 +219,9 @@ acceptance("Admin - Report pages, new navigation on", function (needs) {
 
   test("a report opens under the Reports tab, and goes back to it", async function (assert) {
     await visit(TAB);
-    await click(".admin-reports-list .admin-section-landing-item");
+    await click(
+      ".admin-feature-reports__row[data-report-type='signups'] .d-table__overview-link"
+    );
 
     assert.strictEqual(currentURL(), `${TAB}/signups`);
     assert.deepEqual(crumbs(), ["Admin", "Analytics", "Reports", "Reports"]);
@@ -159,6 +241,26 @@ acceptance("Admin - Report pages, new navigation on", function (needs) {
 
     assert.strictEqual(currentURL(), `${TAB}/admin_logins?mode=table`);
     assert.dom(".export-csv-btn").exists();
+  });
+
+  test("admins add the report to the dashboard from its page", async function (assert) {
+    pretender.get("/admin/reports", () =>
+      response({
+        reports: [
+          {
+            type: "admin_logins",
+            dashboard_mounted: false,
+            dashboard_mountable: true,
+          },
+        ],
+      })
+    );
+
+    await visit(`${TAB}/admin_logins`);
+
+    assert
+      .dom(".admin-report .d-page-subheader .admin-report-dashboard-toggle")
+      .hasText(i18n("admin.reports.dashboard.add"));
   });
 
   test("a report opened from the dashboard goes back to it", async function (assert) {

@@ -314,7 +314,9 @@ redirects:
 - from: /admin/reports
   to: /admin/features/analytics/reports/reports
 - from: /admin/reports/dashboard-settings
-  to: /admin/features/analytics/reports/settings
+  to: /admin/features/analytics/reports/advanced
+- from: /admin/features/analytics/reports/settings
+  to: /admin/features/analytics/reports/advanced
 - from: /admin/reports/:type
   to: /admin/features/analytics/reports/reports/:type
 - from: /admin/users
