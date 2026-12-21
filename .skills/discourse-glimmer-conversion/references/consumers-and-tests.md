@@ -124,6 +124,10 @@ Write the tests against the classic component first, then cut them down before p
   tests; only the outlet contract, which needs an inline template, got a new file.
 - Assert each behavior once. Drop a second assertion that observes the same state through
   another element.
+- Record callbacks with `assert.step(value)` and check them with `assert.verifySteps([...])`,
+  not a `this.value = value` capture: it also fails when the callback never fires or fires
+  twice. Keep the capture when the value feeds back into the render (`@value={{this.value}}`),
+  when only the last of many calls matters (typing), or when the args aren't strings.
 - Re-run the negative controls after cutting: each kept assertion must still fail without
   the change it pins.
 
