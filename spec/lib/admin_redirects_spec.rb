@@ -177,7 +177,7 @@ RSpec.describe AdminRedirects do
     end
 
     it "has targets for a plugin's Overview tab" do
-      allow(described_class).to receive(:plugin_overview_tabs).and_return(["workflows/overview"])
+      allow(described_class).to receive(:plugin_page_tabs).and_return(["workflows/overview"])
 
       expect(described_class.page_target_for("/admin/old-flows")).to eq(
         "/admin/features/community/workflows/overview",
@@ -260,14 +260,27 @@ RSpec.describe AdminRedirects do
     end
   end
 
-  describe ".plugin_overview_tabs" do
-    it "lists the plugin tabs that show their feature's Overview" do
-      path = Rails.root.join("plugins/discourse-workflows/plugin.rb").to_s
-      plugin = Plugin::Instance.new(Plugin::Metadata.parse(File.read(path)), path)
-      allow(Discourse).to receive(:plugins_sorted_by_name).and_return([plugin])
+  describe ".plugin_page_tabs" do
+    def plugin_named(name)
+      path = Rails.root.join("plugins/#{name}/plugin.rb").to_s
+      Plugin::Instance.new(Plugin::Metadata.parse(File.read(path)), path)
+    end
 
-      expect(described_class.plugin_overview_tabs).to eq(["workflows/overview"])
+    it "lists the plugin tabs that show their feature's Overview" do
+      allow(Discourse).to receive(:plugins_sorted_by_name).and_return(
+        [plugin_named("discourse-workflows")],
+      )
+
+      expect(described_class.plugin_page_tabs).to eq(["workflows/overview"])
       expect(described_class.settings_page_tabs).not_to include("workflows/overview")
+    end
+
+    it "lists the plugin tabs that switch their upcoming change on a card" do
+      allow(Discourse).to receive(:plugins_sorted_by_name).and_return(
+        [plugin_named("discourse-rewind")],
+      )
+
+      expect(described_class.plugin_page_tabs).to eq(["anniversaries/rewind"])
     end
   end
 

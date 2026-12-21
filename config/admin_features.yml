@@ -12,6 +12,8 @@
 # `toggle_setting` names the setting that switches a feature or tab on.
 # `link_card` shows a card with a button to a page outside the admin (`href`,
 # `description` and `label` translation keys).
+# `upcoming_change` names the upcoming change whose switch the tab's card
+# shows (its setting is hidden, so no settings list would show it).
 # `groups` puts a simple form's settings in named cards, in order (`id`, its
 # `settings`); the tab's other settings follow in a card without a title.
 # Card headings: `admin_js.admin.new_navigation.settings_form.groups.<id>`.

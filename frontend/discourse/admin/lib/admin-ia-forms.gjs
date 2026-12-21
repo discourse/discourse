@@ -36,6 +36,7 @@ import AdminFeatureSiteTexts from "discourse/admin/components/admin-feature-site
 import AdminFeatureStaffActionLogs from "discourse/admin/components/admin-feature-staff-action-logs";
 import AdminFeatureTagGroups from "discourse/admin/components/admin-feature-tag-groups";
 import AdminFeatureThemes from "discourse/admin/components/admin-feature-themes";
+import AdminFeatureUpcomingChange from "discourse/admin/components/admin-feature-upcoming-change";
 import AdminFeatureUpcomingChanges from "discourse/admin/components/admin-feature-upcoming-changes";
 import AdminFeatureUserFields from "discourse/admin/components/admin-feature-user-fields";
 import AdminFeatureUsers from "discourse/admin/components/admin-feature-users";
@@ -429,13 +430,14 @@ const declaredForms = new Map();
 
 // A tab's form as its feature declares it in admin_features.yml (`groups`: a
 // simple form's named cards, in order; `link_card`: a card that opens its
-// page elsewhere) and the component a plugin registered for it
-// (`api.registerAdminFeatureTabComponent`).
+// page elsewhere; `upcoming_change`: the setting its card switches) and the
+// component a plugin registered for it (`api.registerAdminFeatureTabComponent`).
 function declaredForm(key, tab) {
   const registered = adminFeatureTabComponent(key);
   const groups = tab?.groups;
   const card = tab?.linkCard;
-  if (!registered && !groups && !card) {
+  const setting = tab?.upcomingChange;
+  if (!registered && !groups && !card && !setting) {
     return;
   }
   const cached = declaredForms.get(key);
@@ -443,18 +445,31 @@ function declaredForm(key, tab) {
     cached &&
     cached.registered === registered &&
     cached.groups === groups &&
-    cached.card === card
+    cached.card === card &&
+    cached.setting === setting
   ) {
     return cached.form;
   }
   const form = {
     ...(groups && { simpleForm: true, groups: groups.map(group) }),
     ...(card && linkCard(card)),
+    ...(setting && upcomingChange(setting)),
     ...registered,
   };
-  declaredForms.set(key, { registered, groups, card, form });
+  declaredForms.set(key, { registered, groups, card, setting, form });
   return form;
 }
+
+// A feature that is an upcoming change (its setting hidden from settings
+// lists) is switched on its tab's card.
+const upcomingChange = (setting) => ({
+  component: <template>
+    <AdminFeatureUpcomingChange @heading={{@tab.name}} @setting={{setting}} />
+  </template>,
+  embedsPage: true,
+  isForm: true,
+  ownsSettings: true,
+});
 
 // A tab whose page is elsewhere: a card with a button that opens it, as wide
 // as a simple form, the tab's settings following it.

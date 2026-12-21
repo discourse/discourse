@@ -292,7 +292,7 @@ module AdminRedirects
     key = tab_key(tab_path(path))
     return false if !key
     return false if TAB_SETTINGS[key] && !SiteSetting.public_send(TAB_SETTINGS[key])
-    return true if PAGE_TABS.key?(key) || plugin_overview_tabs.include?(key)
+    return true if PAGE_TABS.key?(key) || plugin_page_tabs.include?(key)
     SiteSetting.admin_tab_settings.key?(key) && !settings_page_tabs.include?(key)
   end
 
@@ -317,9 +317,10 @@ module AdminRedirects
     plugin_tabs.filter_map { |key, tab| key if tab[:settings_page] }
   end
 
-  # Plugin tabs that show their feature's Overview.
-  def self.plugin_overview_tabs
-    plugin_tabs.filter_map { |key, tab| key if tab[:overview] }
+  # Plugin tabs that show a page in place: their feature's Overview, or the
+  # card switching their upcoming change.
+  def self.plugin_page_tabs
+    plugin_tabs.filter_map { |key, tab| key if tab[:overview] || tab[:upcoming_change] }
   end
 
   def self.plugin_tabs

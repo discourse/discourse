@@ -1,15 +1,19 @@
 # This plugin's features and tabs in the admin navigation, read by
 # Plugin::Instance#admin_features.
-features:
+tabs:
 - section: community
-  after: automation
-  item:
+  item: anniversaries
+  after: cake-day
+  tab:
     id: rewind
-    icon: clock-rotate-left
-    current_href: /admin/plugins/discourse-rewind
-    is_new: true
-    plugin: discourse-rewind
-    toggle_setting: discourse_rewind_enabled
-  tabs:
-  - id: settings
-    href: /admin/plugins/discourse-rewind
+    upcoming_change: discourse_rewind_enabled
+redirects:
+- from: /admin/plugins/discourse-rewind
+  to: /admin/features/community/anniversaries/rewind
+- from: /admin/plugins/discourse-rewind/settings
+  to: /admin/features/community/anniversaries/rewind
+  note: Rewind's only setting is its upcoming-change switch, which its tab shows.
+- from: /admin/features/community/rewind
+  to: /admin/features/community/anniversaries/rewind
+- from: /admin/features/community/rewind/settings
+  to: /admin/features/community/anniversaries/rewind

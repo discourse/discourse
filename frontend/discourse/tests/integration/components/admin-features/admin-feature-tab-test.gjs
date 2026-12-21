@@ -369,6 +369,51 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .exists("the tab's settings follow as a simple form");
   });
 
+  test("an upcoming_change tab switches its change on a card", async function (assert) {
+    pretender.get("/admin/config/upcoming-changes", () =>
+      response({
+        upcoming_changes: [
+          {
+            setting: "discourse_rewind_enabled",
+            humanized_name: "Discourse rewind enabled",
+            description: "A yearly recap.",
+            value: false,
+            upcoming_change: {
+              enabled_for: "no_one",
+              allow_enabled_for: ["logged_in_users"],
+              learn_more_url: "https://meta.discourse.org/t/-/418257",
+            },
+          },
+        ],
+      })
+    );
+    const item = { id: "anniversaries" };
+    const tab = {
+      id: "rewind",
+      name: "Rewind",
+      upcomingChange: "discourse_rewind_enabled",
+    };
+    const settings = {};
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert
+      .dom(".admin-feature-upcoming-change .admin-config-area-card__title")
+      .hasText("Rewind");
+    assert
+      .dom(".admin-feature-upcoming-change__toggle")
+      .hasAria("checked", "false");
+    assert.dom(".admin-feature-upcoming-change__learn-more").exists();
+    assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
+    assert
+      .dom(".admin-feature-tab")
+      .doesNotIncludeText(i18n("admin.settings.not_found"));
+  });
+
   test("Setup wizard's tabs open the wizards from cards", async function (assert) {
     this.owner
       .lookup("service:current-user")
