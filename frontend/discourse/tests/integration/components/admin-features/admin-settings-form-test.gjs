@@ -114,6 +114,29 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
       .doesNotHaveClass("--max", "a full-width control sets no label width");
   });
 
+  test("cards fill the form and space their fields like FormKit", async function (assert) {
+    await render(
+      <template>
+        <AdminSettingsForm @groups={{this.groups}} @names={{this.names}} />
+      </template>
+    );
+
+    const card = find("[data-group='general']");
+    const content = card.querySelector(".admin-config-area-card__content");
+    const form = find(".admin-settings-form");
+    assert.strictEqual(
+      card.getBoundingClientRect().width,
+      form.getBoundingClientRect().width,
+      "a card is as wide as the form, not its widest control"
+    );
+    assert.strictEqual(getComputedStyle(content).display, "flex");
+    assert.strictEqual(
+      getComputedStyle(content).rowGap,
+      getComputedStyle(form).rowGap,
+      "fields are spaced like the form's own"
+    );
+  });
+
   test("loads the new settings when it moves to another tab's", async function (assert) {
     pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
       const requested = [

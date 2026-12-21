@@ -669,6 +669,26 @@
 .admin-settings-form {
   max-width: var(--admin-content-max-width);
 
+  // FormKit only spaces its direct children, and its cards would otherwise
+  // size to their widest control (an editor's toolbar), past a phone's width.
+  > .admin-settings-form__card {
+    align-self: stretch;
+  }
+
+  &__card
+    .admin-config-area-card__content:has(
+      > .form-kit__field,
+      > .form-kit__object
+    ) {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5em;
+
+    > .admin-config-area-card__description {
+      margin: 0;
+    }
+  }
+
   &__history {
     align-self: flex-start;
     color: var(--primary-medium);
