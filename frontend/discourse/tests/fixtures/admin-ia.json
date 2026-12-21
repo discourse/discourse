@@ -1221,17 +1221,21 @@
           "groups": [
             {
               "id": "about",
+              "component": "about-general",
               "required": [
                 "title"
               ],
               "settings": [
                 "title",
                 "site_description",
-                "short_site_description"
+                "extended_site_description",
+                "short_site_description",
+                "about_banner_image"
               ]
             },
             {
               "id": "team",
+              "component": "about-extra-groups",
               "description": "admin.config_areas.about.team_description",
               "required": [
                 "about_page_extra_groups_order"
@@ -1252,6 +1256,7 @@
           "groups": [
             {
               "id": "your_organization",
+              "component": "about-your-organization",
               "description": "admin.config_areas.about.your_organization_description",
               "settings": [
                 "company_name",
@@ -1260,7 +1265,9 @@
             },
             {
               "id": "contact",
+              "component": "about-contact-information",
               "settings": [
+                "community_owner",
                 "contact_email",
                 "contact_url",
                 "site_contact_username",

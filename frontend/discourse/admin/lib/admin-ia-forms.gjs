@@ -1,5 +1,9 @@
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-card";
+import AdminConfigAreasAboutContactInformation from "discourse/admin/components/admin-config-area-cards/about/contact-information";
+import AdminConfigAreasAboutExtraGroups from "discourse/admin/components/admin-config-area-cards/about/extra-groups";
+import AdminConfigAreasAboutTranslatableGeneralSettings from "discourse/admin/components/admin-config-area-cards/about/translatable-general-settings";
+import AdminConfigAreasAboutYourOrganization from "discourse/admin/components/admin-config-area-cards/about/your-organization";
 import Components from "discourse/admin/components/admin-config-areas/components";
 import AdminDesignWizardLaunch from "discourse/admin/components/admin-design-wizard-launch";
 import AdminFeatureAllowed from "discourse/admin/components/admin-feature-allowed";
@@ -415,7 +419,12 @@ function loginProviderForm(tab) {
 // Components a simple form's card (`groups:` on the tab in
 // admin_features.yml) can name with `component:` to render its settings; a
 // card without one shows each setting as a field.
-const GROUP_COMPONENTS = {};
+const GROUP_COMPONENTS = {
+  "about-contact-information": AdminConfigAreasAboutContactInformation,
+  "about-extra-groups": AdminConfigAreasAboutExtraGroups,
+  "about-general": AdminConfigAreasAboutTranslatableGeneralSettings,
+  "about-your-organization": AdminConfigAreasAboutYourOrganization,
+};
 
 const group = ({ id, settings, component, description, required }) => ({
   id,

@@ -1,6 +1,7 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminFeatureTab from "discourse/admin/components/admin-feature-tab";
+import { findAdminIaItem } from "discourse/admin/lib/admin-ia-registry";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
@@ -225,6 +226,80 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       ]
     );
     assert.dom(".admin-config-area-card__toggle-button").doesNotExist();
+  });
+
+  test("About your site's cards render their settings with their own fields", async function (assert) {
+    const requested = [];
+    const TYPES = {
+      about_page_extra_groups: "group_list",
+      about_page_hidden_groups: "group_list",
+      about_page_extra_groups_initial_members: "integer",
+      site_contact_group_name: "group",
+      site_contact_username: "username",
+    };
+    pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
+      requested.push(...requestedNames(queryParams));
+      return response({
+        site_settings: requestedNames(queryParams).map((name) => ({
+          ...setting(name),
+          type: TYPES[name] ?? "string",
+        })),
+      });
+    });
+    const item = findAdminIaItem("site", "about-your-site");
+    const community = item.tabs.find((t) => t.id === "community");
+    const organization = item.tabs.find((t) => t.id === "organization");
+    const settings = {
+      common: ["title", "site_description", "short_site_description"],
+      form: ["about_page_extra_groups", "about_page_hidden_groups"],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureTab
+          @item={{item}}
+          @settings={{settings}}
+          @tab={{community}}
+        />
+      </template>
+    );
+
+    assert.true(requested.includes("extended_site_description"));
+    assert.true(requested.includes("about_banner_image"));
+    assert
+      .dom("[data-group='about'] [data-name='extended_site_description']")
+      .exists("the card's markdown editor");
+    assert
+      .dom("[data-group='about'] [data-name='about_banner_image']")
+      .exists();
+    assert
+      .dom(
+        "[data-group='team'] [data-name='about_page_extra_groups'] .group-chooser"
+      )
+      .exists();
+    assert
+      .dom("[data-group='team'] [data-name='about_page_hidden_groups']")
+      .exists("a setting the card has no field for keeps its own");
+
+    await render(
+      <template>
+        <AdminFeatureTab
+          @item={{item}}
+          @settings={{settings}}
+          @tab={{organization}}
+        />
+      </template>
+    );
+
+    assert
+      .dom("[data-group='your_organization'] [data-name='company_name']")
+      .exists();
+    assert.dom("[data-group='contact'] [data-name='community_owner']").exists();
+    assert
+      .dom(
+        "[data-group='contact'] [data-name='site_contact_group_name'] .group-chooser"
+      )
+      .exists();
   });
 
   test("a simple form under an embedded list is headed Settings and ends with the plugins' outlet", async function (assert) {

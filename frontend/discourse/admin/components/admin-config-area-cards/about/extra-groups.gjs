@@ -8,6 +8,13 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import GroupChooser from "discourse/select-kit/components/group-chooser";
 import { i18n } from "discourse-i18n";
 
+const OWN_SETTINGS = [
+  "about_page_extra_groups",
+  "about_page_extra_groups_initial_members",
+  "about_page_extra_groups_order",
+  "about_page_extra_groups_show_description",
+];
+
 export default class AdminConfigAreasAboutExtraGroups extends Component {
   @service site;
   @service toasts;
@@ -27,6 +34,14 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
         this.args.extraGroups.aboutPageExtraGroupsShowDescription.value ===
         "true",
     };
+  }
+
+  // The settings form's other settings in this card (e.g. the groups the
+  // About page leaves out) keep their settings list field.
+  get otherSettings() {
+    return (this.args.settings ?? []).filter(
+      (s) => !OWN_SETTINGS.includes(s.setting)
+    );
   }
 
   get orderings() {
@@ -132,6 +147,10 @@ export default class AdminConfigAreasAboutExtraGroups extends Component {
       >
         <field.Control />
       </@form.Field>
+
+      {{#each this.otherSettings as |setting|}}
+        <@field @setting={{setting}} />
+      {{/each}}
     {{else}}
       <Form @data={{this.data}} @onSubmit={{this.save}} as |form|>
         <form.Field

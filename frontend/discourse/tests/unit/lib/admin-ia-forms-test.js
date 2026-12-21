@@ -3,6 +3,7 @@ import {
   adminIaForm,
   showsSimpleForm,
 } from "discourse/admin/lib/admin-ia-forms";
+import { adminIaData } from "discourse/admin/lib/admin-ia-sections";
 import { withPluginApi } from "discourse/lib/plugin-api";
 
 module("Unit | Lib | admin IA forms", function () {
@@ -32,6 +33,34 @@ module("Unit | Lib | admin IA forms", function () {
       form,
       "the same form while the tab's groups are the same"
     );
+  });
+
+  test("each card's `component` in the map is a component", function (assert) {
+    const named = adminIaData().features.flatMap((feature) =>
+      feature.tabs.flatMap((tab) =>
+        (tab.groups ?? [])
+          .filter((group) => group.component)
+          .map((group) => [feature.item, tab, group])
+      )
+    );
+
+    assert.deepEqual(
+      named.map(([, , group]) => group.component),
+      [
+        "about-general",
+        "about-extra-groups",
+        "about-your-organization",
+        "about-contact-information",
+      ]
+    );
+    for (const [item, tab, { id }] of named) {
+      const group = adminIaForm(item, tab).groups.find((g) => g.id === id);
+      assert.notStrictEqual(
+        group.component,
+        undefined,
+        `${item.id}/${tab.id}: ${id}`
+      );
+    }
   });
 
   test("a purpose-built form or a login provider's page wins over `groups`", function (assert) {

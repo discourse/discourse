@@ -162,8 +162,13 @@ RSpec.describe "Bundled plugins' admin features" do
           key = "#{item}/#{tab[:id]}"
           (tab[:groups] || []).flat_map do |group|
             group[:settings].each { seen[_1] << key }
+            # A card's own component (`component:`) also edits the hidden
+            # settings config areas may load.
+            editable_hidden = group[:component] ? config_area_hidden_settings : []
             [
-              *(group[:settings] - tabs[key]).map { "#{key}: #{_1} isn't on the tab" },
+              *(group[:settings] - tabs[key] - editable_hidden).map do
+                "#{key}: #{_1} isn't on the tab"
+              end,
               *("#{key}: no heading for #{group[:id]}" if headings.exclude?(group[:id].to_s)),
             ]
           end
@@ -172,6 +177,10 @@ RSpec.describe "Bundled plugins' admin features" do
     twice = seen.select { _2.size > 1 }.map { |name, keys| "#{name}: #{keys.join(", ")}" }
 
     expect(problems + twice).to eq([])
+  end
+
+  def config_area_hidden_settings
+    Admin::Config::SiteSettingsController::ADMIN_CONFIG_AREA_ALLOWLISTED_HIDDEN_SETTINGS.map(&:to_s)
   end
 
   # `[file, settings_tab]` for core's and each bundled plugin's settings file;
