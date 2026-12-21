@@ -228,7 +228,7 @@
   - modal/sidebar-section-form
   - plugins/discourse-local-dates/modal/local-dates-create
   - plugins/discourse-subscriptions/campaign-banner
-- [#47303](https://github.com/discourse/discourse/pull/47303) ✅
+- [#47303](https://github.com/discourse/discourse/pull/47303) ☑️
   - admin/admin-theme-editor
   - date-picker-future
   - date-picker-past
