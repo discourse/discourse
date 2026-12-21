@@ -176,7 +176,9 @@ module PrettyText
 
     protect do
       DiscourseEvent.trigger(:markdown_context, v8)
-      v8.call("__PrettyText.cook", text, opt_input)
+      PrettyText::Helpers.with_hashtag_lookup_cache do
+        v8.call("__PrettyText.cook", text, opt_input)
+      end
     end
   end
 
@@ -228,6 +230,8 @@ module PrettyText
     opt_input[:oneboxLimit] = opts[:onebox_limit] if opts[:onebox_limit]
     opt_input[:userId] = opts[:user_id].to_i if opts[:user_id]
     opt_input[:hashtagUserIds] = opts[:hashtag_user_ids] if opts[:hashtag_user_ids].present?
+    hashtag_audience = HashtagAudience.for_cook_options(opts)
+    opt_input[:hashtagAudience] = hashtag_audience if hashtag_audience.present?
     # keeps any HTML from the input, so only for input that is already safe
     opt_input[:disableSanitizer] = true if opts[:sanitize] == false
 

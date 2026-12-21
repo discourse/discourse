@@ -388,13 +388,7 @@ class Post < ActiveRecord::Base
     # may provide a rendering user whose permissions bound the copied raw
     # without changing its displayed authorship or edit attribution.
     options[:user_id] = rendering_user_id || last_editor_id
-    options[:hashtag_user_ids] = [
-      user_id,
-      last_editor_id,
-      rendering_user_id,
-      *post_revisions.pluck(:user_id),
-      *system_message_recipient_ids,
-    ].compact
+    options[:hashtag_audience] = HashtagAudience.for_post(self)
     options[:omit_nofollow] = true if omit_nofollow?
     options[:post_id] = id
     options

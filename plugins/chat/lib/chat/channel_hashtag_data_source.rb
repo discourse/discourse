@@ -44,11 +44,34 @@ module Chat
     end
 
     def self.lookup(guardian, slugs)
-      return [] if !guardian.can_chat?
+      return [] if !can_lookup?(guardian)
       Chat::ChannelFetcher
         .secured_public_channel_slug_lookup(guardian, slugs)
         .map { |channel| channel_to_hashtag_item(guardian, channel) }
     end
+
+    def self.can_lookup?(guardian)
+      return true if guardian.can_chat?
+      return false if !guardian.is_a?(HashtagAudience::AudienceGuardian)
+      if guardian.audience_context == "chat"
+        return SiteSetting.chat_enabled && SiteSetting.enable_public_channels
+      end
+      return false if !guardian.anonymous?
+
+      Chat.anonymous_public_channel_access_allowed? ||
+        (
+          SiteSetting.chat_enabled && SiteSetting.enable_public_channels &&
+            (
+              Chat.allowed_group_ids &
+                [
+                  Group::AUTO_GROUPS[:everyone],
+                  Group::AUTO_GROUPS[:logged_in_users],
+                  Group::AUTO_GROUPS[:trust_level_0],
+                ]
+            ).any?
+        )
+    end
+    private_class_method :can_lookup?
 
     def self.search(
       guardian,

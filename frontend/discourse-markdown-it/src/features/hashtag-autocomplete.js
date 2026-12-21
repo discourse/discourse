@@ -58,7 +58,7 @@ function addHashtag(buffer, matches, state) {
         slug,
         hashtagLookup(
           slug,
-          options.hashtagUserIds ?? options.userId,
+          options.hashtagAudience ?? options.hashtagUserIds ?? options.userId,
           options.hashtagTypesInPriorityOrder
         )
       );

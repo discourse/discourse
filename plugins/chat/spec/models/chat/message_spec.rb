@@ -1051,22 +1051,35 @@ describe Chat::Message do
         SiteSetting.suppress_secured_categories_from_admin = true
       end
 
-      it "keeps the same hashtags the user has permission to after rebake" do
+      it "keeps the same hashtags visible to the channel audience after rebake" do
         group.add(chat_message.user)
-        chat_message.chat_channel.add(chat_message.user)
+        private_channel = Fabricate(:category_channel, chatable: secure_category)
+        private_channel.add(chat_message.user)
+        private_message =
+          Fabricate(:chat_message, chat_channel: private_channel, user: chat_message.user)
 
+        update_message!(
+          private_message,
+          user: chat_message.user,
+          text:
+            "this is the message ##{category.slug} ##{secure_category.slug} ##{private_channel.slug}",
+        )
+
+        expect(private_message.reload.cooked).to include(secure_category.name)
+
+        private_message.rebake!
+
+        expect(private_message.reload.cooked).to include(secure_category.name)
+
+        chat_message.chat_channel.add(chat_message.user)
         update_message!(
           chat_message,
           user: chat_message.user,
-          text:
-            "this is the message ##{category.slug} ##{secure_category.slug} ##{chat_message.chat_channel.slug}",
+          text: "public channel ##{category.slug} ##{secure_category.slug}",
         )
 
-        expect(chat_message.reload.cooked).to include(secure_category.name)
-
-        chat_message.rebake!
-
-        expect(chat_message.reload.cooked).to include(secure_category.name)
+        expect(chat_message.reload.cooked).to include(category.name)
+        expect(chat_message.reload.cooked).not_to include(secure_category.name)
       end
     end
   end

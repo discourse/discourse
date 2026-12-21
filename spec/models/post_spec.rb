@@ -1451,7 +1451,7 @@ RSpec.describe Post do
           {
             cook_method: Post.cook_methods[:regular],
             user_id: post.last_editor_id,
-            hashtag_user_ids: [post.user_id, post.last_editor_id],
+            hashtag_audience: HashtagAudience::PUBLIC,
             post_id: post.id,
           },
         )
@@ -1466,7 +1466,7 @@ RSpec.describe Post do
           {
             cook_method: Post.cook_methods[:regular],
             user_id: user_editor.id,
-            hashtag_user_ids: [post.user_id, user_editor.id],
+            hashtag_audience: HashtagAudience::PUBLIC,
             post_id: post.id,
           },
         )
@@ -1489,7 +1489,7 @@ RSpec.describe Post do
           {
             cook_method: Post.cook_methods[:regular],
             user_id: rendering_user.id,
-            hashtag_user_ids: [post.user_id, post.last_editor_id, rendering_user.id],
+            hashtag_audience: HashtagAudience::PUBLIC.merge("user_ids" => [rendering_user.id]),
             post_id: post.id,
           },
         )
