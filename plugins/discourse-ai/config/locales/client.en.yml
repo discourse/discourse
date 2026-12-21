@@ -367,10 +367,26 @@ en:
           one: "Apply %{count} suggestion"
           other: "Apply %{count} suggestions"
         refresh: "Refresh"
+        rescan:
+          title:
+            one: "%{count} suggestion needs updating"
+            other: "%{count} suggestions need updating"
+          description: "Some actions are no longer available. Re-scan all affected items."
+          action: "Re-scan"
+          confirm:
+            one: "Re-scan %{count} item with an unavailable action? This may use AI credits. No moderation actions will be applied."
+            other: "Re-scan %{count} items with unavailable actions across the entire queue? This may use AI credits. No moderation actions will be applied."
+          running: "Re-scanning suggestions with unavailable actions…"
+          running_progress: "Re-scanning suggestions with unavailable actions: %{done} of %{total} done. You can leave this page."
+          deferred:
+            one: "AI couldn’t update %{count} suggestion. You can retry it after a 10-minute delay."
+            other: "AI couldn’t update %{count} suggestions. You can retry them after a 10-minute delay."
+        eligible_only: "Eligible only"
         select_all: "Select eligible on this page"
         select_item: "Select review item %{id}"
         open_item: "Open review item %{id}"
         none: "There are no matching pending review items."
+        none_eligible: "No matching items are eligible for bulk actions."
         user_conflict: "Conflicting actions selected for %{users}."
         confirm:
           one: "Apply the suggested action to %{count} review item?"
@@ -410,7 +426,6 @@ en:
           one: "%{scanned} of %{count} item scanned"
           other: "%{scanned} of %{count} items scanned"
         all: "All"
-        in_filter: "In filter:"
         scan_remaining: "Scan remaining"
         pause_scan: "Pause scan"
         instructions: "AI instructions"
@@ -433,7 +448,7 @@ en:
           rescan_uncertain:
             one: "Re-scan %{count} uncertain item"
             other: "Re-scan %{count} uncertain items"
-          rescan_description: "Uses the model when you save. No actions are applied."
+          rescan_description: "Uses the AI model when you save and may consume credits. No moderation actions are applied."
           rescan_failed: "Settings saved, but the re-scan could not start."
           saved_and_rescanning: "Saved. Re-scanning uncertain items."
       copied: "Copied"
