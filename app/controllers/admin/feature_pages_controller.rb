@@ -13,8 +13,8 @@ class Admin::FeaturePagesController < Admin::StaffController
   end
 
   # The admin navigation's map, resolved for the user, and tab settings
-  # (AdminFeatureData), loaded once per admin session rather than preloaded on
-  # every page.
+  # (AdminFeatureData), for an admin session whose first page didn't carry
+  # them (AdminNavigationPreload).
   def registry
     render json: AdminFeatureData.as_json(guardian)
   end

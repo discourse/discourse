@@ -2,6 +2,7 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import {
   loadAdminFeatureData,
+  moderatorOverview,
   pluginFeatureItems,
   resetAdminFeatures,
 } from "discourse/admin/lib/admin-ia-plugin-features";
@@ -17,7 +18,7 @@ module("Unit | Lib | admin-ia-plugin-features", function (hooks) {
     resetAdminFeatures();
   });
 
-  test("loadAdminFeatureData loads the staff feature data once", async function (assert) {
+  test("loadAdminFeatureData fetches the staff feature data once without a preload", async function (assert) {
     let requests = 0;
     pretender.get("/admin/features/registry.json", () => {
       requests++;
@@ -47,5 +48,22 @@ module("Unit | Lib | admin-ia-plugin-features", function (hooks) {
       { kept: {} },
       "keeps data already there"
     );
+  });
+
+  test("loadAdminFeatureData uses the data an admin page preloaded", async function (assert) {
+    let requests = 0;
+    pretender.get("/admin/features/registry.json", () => {
+      requests++;
+      return response({});
+    });
+    PreloadStore.store("adminFeatures", {
+      redirects: [],
+      moderatorOverviews: ["dashboard"],
+    });
+
+    await loadAdminFeatureData();
+
+    assert.strictEqual(requests, 0, "doesn't fetch the registry");
+    assert.true(moderatorOverview("dashboard"));
   });
 });

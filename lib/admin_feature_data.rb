@@ -5,8 +5,9 @@
 # plugins declare in theirs placed in it (each naming its plugin), the
 # redirects of old URLs (core's in `adminIa`, plugins' as declared, see
 # AdminRedirects), the features whose Overview moderators see, and each tab's
-# settings by level. Staff load it on their first admin page
-# (GET /admin/features/registry.json) instead of every page preloading it.
+# settings by level. With the new navigation on, an admin page's first load
+# carries it (AdminNavigationPreload); otherwise staff load it on their first
+# admin page (GET /admin/features/registry.json).
 #
 # Resolved per user: moderators get only the features and tabs they can use
 # (`moderator`, or an Overview whose summary they see).

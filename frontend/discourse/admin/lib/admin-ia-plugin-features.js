@@ -25,9 +25,8 @@ let loading;
 
 /**
  * Loads the admin navigation's map, plugins' redirects and each tab's
- * settings (GET /admin/features/registry.json) once, on the first admin page
- * rather than preloaded on every page. Data already in the PreloadStore
- * (tests) is kept.
+ * settings (GET /admin/features/registry.json) once, unless an admin page's
+ * first load preloaded them. Data already in the PreloadStore (tests) is kept.
  *
  * @returns {Promise<void>}
  */
