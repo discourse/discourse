@@ -631,7 +631,6 @@ module PrettyText
 
     ["https://vimeo.com", video_id, vimeo_unlisted_hash(uri.query)].compact.join("/")
   rescue ArgumentError, URI::Error, Addressable::URI::InvalidURIError
-    # data-original-href is attacker controlled and cannot be assumed to be a valid URL
     nil
   end
 

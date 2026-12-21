@@ -192,8 +192,6 @@ class UrlHelper
     u.to_s
   end
 
-  # The IDNA backends raise backend specific errors for a host they cannot convert,
-  # while callers of normalized_encode only expect Addressable::URI::InvalidURIError.
   def self.to_ascii_host(host)
     ::Addressable::IDNA.to_ascii(host)
   rescue StandardError

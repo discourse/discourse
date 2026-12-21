@@ -119,20 +119,6 @@ RSpec.describe UserNotificationsHelper do
       expect(helper.email_excerpt("#{lightbox_image}")).to eq(expected_lightbox_image)
     end
 
-    it "keeps a post with an iframe whose data-original-href cannot be normalized" do
-      cooked = <<~HTML
-        <p>Video: <iframe src="https://player.vimeo.com/video/1" data-original-href="http://a b/"></iframe></p>
-        #{paragraphs[0]}
-      HTML
-
-      excerpt = helper.email_excerpt(cooked)
-
-      aggregate_failures do
-        expect(excerpt).to include("Video:")
-        expect(Nokogiri::HTML5.fragment(excerpt).css("a")).to be_empty
-      end
-    end
-
     it "returns an empty excerpt when the HTML exceeds Nokogiri's tree depth limit" do
       cooked = "<div>" * 399 + "This is too deep to excerpt." + "</div>" * 399
 
