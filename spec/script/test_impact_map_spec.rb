@@ -513,6 +513,76 @@ RSpec.describe TestImpact::Map do
       )
     end
 
+    it "keeps direct consumers, integration callers and readers in the system shadow prediction" do
+      source = "plugins/one/lib/item.rb"
+      integration = "plugins/three/lib/integration.rb"
+      asset = "plugins/three/assets/panel.js"
+      explicit = "plugins/three/spec/system/integration_spec.rb"
+      compatibility = "plugins/four/spec/system/compatibility_spec.rb"
+      specs =
+        %w[
+          plugins/two/spec/system/direct_spec.rb
+          plugins/three/spec/system/unrelated_spec.rb
+          spec/system/caller_spec.rb
+          spec/system/reader_spec.rb
+          spec/system/page_spec.rb
+          plugins/three/spec/backend_spec.rb
+          plugins/four/spec/system/unrelated_spec.rb
+        ] + [explicit, compatibility]
+      recording =
+        described_class.new(
+          "specs" => specs,
+          "plugin_consumers" => {
+            "one" => %w[two four],
+            "two" => ["three"],
+          },
+          "backend_references" => {
+            "one" => [["plugins/two/plugin.rb", 1], [compatibility, 2]],
+            "two" => [[integration, 4], [asset, 0], [explicit, 1]],
+          },
+          "browser_references" => {
+          },
+          "reads" => {
+            asset => [3],
+          },
+          "files" => {
+            source => {
+              "methods" => [],
+              "ranges" => [[1, 1, []]],
+            },
+            integration => {
+              "ranges" => [[3, 5, [2]]],
+            },
+            asset => {
+              "ranges" => [[1, 3, [4]]],
+            },
+          },
+        )
+      changes = TestImpact::Diff.parse(diff(source, "@@ -1 +1 @@"))
+
+      expect(recording.select(changes).specs).to match_array(specs)
+      expect(recording.select(changes, scope_system: true).specs).to contain_exactly(
+        "plugins/two/spec/system/direct_spec.rb",
+        "spec/system/caller_spec.rb",
+        "spec/system/reader_spec.rb",
+        "plugins/three/spec/backend_spec.rb",
+        explicit,
+        compatibility,
+      )
+    end
+
+    it "keeps browser imports but drops unrelated page loads only for scoped shadow edits" do
+      patch = diff("plugins/one/lib/item.rb", "@@ -2 +2 @@")
+      selection = map.select(TestImpact::Diff.parse(patch), scope_system: true)
+      expect(selection.specs).to include("spec/system/integration_spec.rb")
+      expect(selection.specs).not_to include("spec/system/unrelated_spec.rb")
+
+      patch += diff("plugins/one/plugin.rb", "@@ -1 +1 @@")
+      expect(map.select(TestImpact::Diff.parse(patch), scope_system: true).specs).to include(
+        "spec/system/unrelated_spec.rb",
+      )
+    end
+
     it "keeps backend and system consumers but scopes QUnit to browser integrations" do
       expect(changed("plugins/one/lib/item.rb").specs).to contain_exactly(
         "spec/system/page_spec.rb",

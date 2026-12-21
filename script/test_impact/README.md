@@ -80,6 +80,14 @@ that executed a reference to the provider. Non-Ruby references use the
 entire file because recorded line numbers may differ from the source.
 Maps built with older plugin recordings keep all callers of each consumer.
 
+In shadow mode only, the same app, library and client locale edits predict
+system specs using direct consumer ownership, browser imports and references,
+whole-file reads and recorded Ruby integration calls at any depth. If only
+RSpec files reference a provider, those specs are included individually.
+Loading an unrelated module from a consumer or a browser file that references an
+indirect dependency no longer selects a system spec by itself. Shadow jobs
+still run the full suite.
+
 Browser changes follow transitive plugin module imports and stylesheet
 references. Each importing plugin contributes its own browser tests and
 recorded callers of the importing files. A reference inside a test selects

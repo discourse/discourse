@@ -260,6 +260,7 @@ module TestImpact
     def select(
       changes,
       css_source: nil,
+      scope_system: false,
       source: ->(_path) {},
       translate: ->(_path, hunks) { hunks }
     )
@@ -298,7 +299,14 @@ module TestImpact
           end
           next if browser && @browser_references
           next unless expanded.add?([plugin, browser, scoped])
-          add_plugin_consumers(plugin, ids, browser:, scoped:)
+          add_plugin_consumers(
+            plugin,
+            ids,
+            specs,
+            browser:,
+            scoped:,
+            scope_system: scoped && scope_system,
+          )
         end
 
         if DEPENDENCIES.match?(path)
@@ -517,7 +525,7 @@ module TestImpact
         end
     end
 
-    def add_plugin_consumers(plugin, ids, browser:, scoped:)
+    def add_plugin_consumers(plugin, ids, specs, browser:, scoped:, scope_system:)
       seen = Set[plugin]
       pending = [plugin]
       while (name = pending.pop)
@@ -538,7 +546,11 @@ module TestImpact
             if first_visit
               @owned_tests ||= @specs.each_index.group_by { |id| @specs[id][PLUGIN, 1] }
               owned = @owned_tests.fetch(consumer, [])
-              browser_callers = plugin_tests(consumer, browser: true)
+              browser_callers = scope_system ? [] : plugin_tests(consumer, browser: true)
+              if scope_system &&
+                   (name != plugin || references.all? { |path, _| path.end_with?("_spec.rb") })
+                owned = without_system_specs(owned)
+              end
               if scoped
                 owned = owned.reject { |id| QUNIT_TEST.match?(@specs[id]) }
                 browser_callers = browser_callers.reject { |id| QUNIT_TEST.match?(@specs[id]) }
@@ -547,15 +559,28 @@ module TestImpact
               ids.merge(browser_callers)
             end
             references.each do |path, line|
+              if scope_system && path.include?("/spec/system/") && path.end_with?("_spec.rb")
+                specs << path
+              end
               ids.merge(@indexes["reads"][path] || [])
               @files
                 .dig(path, "ranges")
                 &.each do |first, last, callers|
-                  ids.merge(callers) if line.zero? || line.between?(first, last)
+                  next unless line.zero? || line.between?(first, last)
+                  # A transitive browser reference has only file-level coverage.
+                  # Follow browser imports separately instead of charging every page load.
+                  if scope_system && name != plugin && line.zero?
+                    callers = without_system_specs(callers)
+                  end
+                  ids.merge(callers)
                 end
             end
           end
       end
+    end
+
+    def without_system_specs(ids)
+      ids.reject { |id| @specs[id].match?(%r{(?:\A|/)spec/system/}) }
     end
 
     # Include foreign specs that executed the plugin even if they never named it.
