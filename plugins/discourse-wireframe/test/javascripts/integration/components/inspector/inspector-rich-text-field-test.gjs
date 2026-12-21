@@ -1,5 +1,11 @@
 import Service from "@ember/service";
-import { render, triggerEvent } from "@ember/test-helpers";
+import {
+  blur,
+  focus,
+  render,
+  settled,
+  triggerEvent,
+} from "@ember/test-helpers";
 import { module, test } from "qunit";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import InspectorRichTextField from "discourse/plugins/discourse-wireframe/discourse/components/editor/inspector/fields/inspector-rich-text-field";
@@ -155,6 +161,59 @@ module("Integration | Wireframe | InspectorRichTextField", function (hooks) {
         "live value",
         "seeds from the live entry args, not the frozen FormKit draft"
       );
+  });
+
+  test("typing updates a block argument while the editor stays focused", async function (assert) {
+    const selection = this.owner.lookup("service:wireframe-selection");
+    selection.selectedBlockData = {
+      metadata: { args: { text: { type: "richInline" } } },
+      args: {},
+    };
+    const custom = makeCustom("");
+    await render(
+      <template>
+        <InspectorRichTextField @custom={{custom}} @schema="heading" />
+      </template>
+    );
+
+    await focus(".wf-rich-text-editor");
+    document.execCommand("insertText", false, "Hello");
+    await settled();
+
+    assert.dom(".wf-rich-text-editor").isFocused("typing retains focus");
+    assert.deepEqual(
+      custom.commits,
+      ["Hello"],
+      "the canvas receives the edit before blur"
+    );
+
+    await blur(".wf-rich-text-editor");
+    assert.deepEqual(
+      custom.commits,
+      ["Hello"],
+      "blur does not repeat the update"
+    );
+  });
+
+  test("container labels still commit once on blur", async function (assert) {
+    const custom = makeCustom("", "label");
+    await render(
+      <template>
+        <InspectorRichTextField @custom={{custom}} @schema="plain" />
+      </template>
+    );
+
+    await focus(".wf-rich-text-editor");
+    document.execCommand("insertText", false, "Tab");
+    await settled();
+    assert.deepEqual(custom.commits, [], "typing avoids a structural update");
+
+    await blur(".wf-rich-text-editor");
+    assert.deepEqual(
+      custom.commits,
+      ["Tab"],
+      "leaving the control commits the label"
+    );
   });
 
   test("does not commit when nothing changed", async function (assert) {

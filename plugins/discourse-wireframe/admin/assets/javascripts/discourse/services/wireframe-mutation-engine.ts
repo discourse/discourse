@@ -54,6 +54,8 @@ type ArgBatch = {
 export type ArgUndoBatch = {
   /** Identifies an argument-edit undo entry. */
   kind: "args";
+  /** Groups consecutive writes to one argument into one undo step. */
+  undoGroup?: symbol;
   /** Resolved entry whose arguments changed. */
   entry: LayoutEntry;
   /** Argument values restored by undo. */
@@ -689,8 +691,14 @@ export default class WireframeMutationEngineService extends Service {
    * @param blockKey - Composite key of the entry to update.
    * @param argName - Name of the argument to update.
    * @param value - Replacement argument value.
+   * @param undoGroup - Shared identity for consecutive edits to this argument.
    */
-  setArg(blockKey: string, argName: string, value: unknown): void {
+  setArg(
+    blockKey: string,
+    argName: string,
+    value: unknown,
+    undoGroup?: symbol
+  ): void {
     const located = this.wireframeLayoutQuery.findEntryAndOutletSync(blockKey);
     if (!located?.entry) {
       return;
@@ -704,7 +712,19 @@ export default class WireframeMutationEngineService extends Service {
     const next = new Map([[argName, value]]);
     this.writeArgs(entry, next);
 
-    this.#undoStack.push({ kind: "args", entry, prev, next });
+    const last = this.#undoStack.at(-1);
+    if (
+      undoGroup &&
+      last?.kind === "args" &&
+      last.undoGroup === undoGroup &&
+      last.entry === entry &&
+      last.next.has(argName) &&
+      !this.#redoStack.length
+    ) {
+      last.next.set(argName, value);
+      return;
+    }
+    this.#undoStack.push({ kind: "args", entry, prev, next, undoGroup });
     this.#redoStack.length = 0;
   }
 

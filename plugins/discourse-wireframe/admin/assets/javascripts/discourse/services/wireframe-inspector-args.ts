@@ -47,6 +47,8 @@ export default class WireframeInspectorArgsService extends Service {
    */
   #pendingArgs = new Map<string, unknown>();
 
+  #typingGroup?: symbol;
+
   /**
    * Creates the service and registers its pre-selection-change flush boundary.
    *
@@ -66,6 +68,7 @@ export default class WireframeInspectorArgsService extends Service {
     // pending. The composition root looks this service up at boot so the
     // subscription exists before the first selection change.
     this.wireframeSelection.registerBeforeChange(() => {
+      this.#endTypingGroup();
       if (this.#pendingArgs.size > 0) {
         this.#flushPendingArgs();
       }
@@ -88,27 +91,46 @@ export default class WireframeInspectorArgsService extends Service {
    * session — the session-draft layer is dropped on exit regardless.
    */
   clear(): void {
+    this.#endTypingGroup();
     this.#pendingArgs.clear();
   }
 
   /**
-   * Records a pending arg change for the currently-selected block and
-   * schedules a debounced flush. A burst of keystrokes within
-   * `FLUSH_DELAY_MS` collapses into a single batch — applied to
-   * `entry.args` at flush time. Because `entry.args` is a `trackedObject`
-   * and the curried block reads through reactive getters, the canvas
-   * updates without re-rendering anything else.
+   * Rich text shares the canvas value immediately and batches only undo.
+   * Other fields and structural part overrides debounce the write itself.
    *
    * @param argName - Name of the selected block argument being edited.
    * @param value - Latest value entered for the argument.
    */
   @action
   updateSelectedArg(argName: string, value: unknown): void {
-    if (!this.wireframeSelection.selectedBlockKey) {
+    const key = this.wireframeSelection.selectedBlockKey;
+    if (!key) {
       return;
     }
+    const schema =
+      this.wireframeSelection.selectedBlockData?.metadata?.args?.[argName];
+    if (
+      schema?.type === "richInline" &&
+      !this.wireframeLayoutQuery.resolvePartContext(key)
+    ) {
+      this.#typingGroup ??= Symbol();
+      this.wireframeMutationEngine.setArg(
+        key,
+        argName,
+        value,
+        this.#typingGroup
+      );
+      discourseDebounce(this, this.#endTypingGroup, FLUSH_DELAY_MS);
+      return;
+    }
+    this.#endTypingGroup();
     this.#pendingArgs.set(argName, value);
     discourseDebounce(this, this.#flushPendingArgs, FLUSH_DELAY_MS);
+  }
+
+  #endTypingGroup(): void {
+    this.#typingGroup = undefined;
   }
 
   /**

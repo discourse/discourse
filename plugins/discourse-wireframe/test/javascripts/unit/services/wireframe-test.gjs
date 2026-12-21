@@ -575,6 +575,36 @@ module("Unit | Discourse Wireframe | service:wireframe", function (hooks) {
       });
     });
 
+    test("rich text updates the live entry immediately and undoes a typing burst together", async function (assert) {
+      const selection = this.editor.wireframeSelection;
+      selection.selectBlock({
+        key: selection.selectedBlockKey,
+        name: "wf:svc-test-tile",
+        metadata: { args: { title: { type: "richInline" } } },
+      });
+      const inspector = this.owner.lookup("service:wireframe-inspector-args");
+      const args = selection.selectedBlockData.args;
+
+      inspector.updateSelectedArg("title", "H");
+      assert.strictEqual(
+        args.title,
+        "H",
+        "the first character is live before the timer fires"
+      );
+      inspector.updateSelectedArg("title", "Hi");
+      assert.strictEqual(args.title, "Hi", "the next character is live too");
+
+      await settled();
+      await engineOf(this.editor).undo();
+      assert.strictEqual(
+        args.title,
+        "Original",
+        "one undo restores the initial text"
+      );
+      await engineOf(this.editor).redo();
+      assert.strictEqual(args.title, "Hi", "redo restores the whole edit");
+    });
+
     test("updateSelectedArg refreshes the selection snapshot", async function (assert) {
       await editArg(this.editor, "title", "Edited");
       assert.strictEqual(

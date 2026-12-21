@@ -98,13 +98,9 @@ function valuesEqual(
  * inspector, with a small bold / italic / link toolbar, so authors can edit
  * formatted text without the canvas (headless / no-canvas editing).
  *
- * The control is draft-independent: it seeds from the field value once, holds
- * the document in ProseMirror during the session, and commits the result
- * (`toStorage` — a plain string when there are no marks, doc-JSON otherwise)
- * back through the FormKit field on blur and on teardown. Committing on blur
- * (not per keystroke) keeps it to one write per edit session, which matters
- * for the container-arg path (tab labels) where each write is an immediate
- * structural mutation.
+ * Block arguments use the inspector's debounced writes while typing.
+ * Container arguments such as tab labels commit on blur or teardown because
+ * each write triggers a structural mutation.
  *
  * Args:
  *   `@custom`  the FormKit FieldData (reads `.value`, writes `.set`, `.name`).
@@ -155,6 +151,12 @@ export default class InspectorRichTextField extends Component<InspectorRichTextF
     return isRichTextSchemaName(raw) ? raw : "plain";
   }
 
+  get #blockArgName(): string | undefined {
+    const name = this.args.custom.name;
+    const args = this.wireframeSelection.selectedBlockData?.metadata?.args;
+    return args && name in args ? name : undefined;
+  }
+
   /** Whether the active schema allows formatting marks. */
   get showToolbar(): boolean {
     return SCHEMAS[this.#schemaName].allowsMarks;
@@ -190,13 +192,13 @@ export default class InspectorRichTextField extends Component<InspectorRichTextF
    */
   get liveValue(): StoredRichTextValue {
     void this.wireframeLayoutSignal.version;
-    const data = this.wireframeSelection.selectedBlockData;
-    const name = this.args.custom.name;
-    if (name && data?.metadata?.args && name in data.metadata.args) {
+    const name = this.#blockArgName;
+    if (name) {
+      const data = this.wireframeSelection.selectedBlockData;
       // TODO(devxp-typescript-pending): the stored arg value is `unknown`; the
       // raw read forwards it (or "") directly rather than coercing at this
       // boundary.
-      return (data.args?.[name] ?? "") as StoredRichTextValue;
+      return (data?.args?.[name] ?? "") as StoredRichTextValue;
     }
     // TODO(devxp-typescript-pending): the form draft value is `unknown`; the
     // raw read forwards it (or "") directly rather than coercing at this
@@ -301,6 +303,9 @@ export default class InspectorRichTextField extends Component<InspectorRichTextF
         }
         view.updateState(view.state.apply(tr));
         this._pmStateVersion++;
+        if (tr.docChanged && this.#blockArgName) {
+          this.#commit();
+        }
       },
     });
   }

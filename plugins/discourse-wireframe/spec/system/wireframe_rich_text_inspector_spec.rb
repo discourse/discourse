@@ -1,11 +1,5 @@
 # frozen_string_literal: true
 
-# Real-browser coverage for the editable rich-inline INSPECTOR control. The
-# canvas inline editor has its own coverage; this proves the other edit surface:
-# selecting a block surfaces an editable ProseMirror editor in the inspector
-# (headless / no-canvas editing), edits commit back to the block on blur, and a
-# mark applied there round-trips (plain string upgrades to doc-JSON, rendering
-# as <strong> on the canvas).
 describe "Wireframe inspector rich-text control" do
   include ThemeScreenshotMarker
 
@@ -38,7 +32,7 @@ describe "Wireframe inspector rich-text control" do
     expect(page).to have_css(RICH_EDITOR, text: "Hello world")
   end
 
-  it "commits an inspector edit back to the block on blur" do
+  it "updates the canvas while the inspector editor remains focused" do
     visit("/custom")
     editor.enter
     find(".d-block-heading").click
@@ -46,13 +40,20 @@ describe "Wireframe inspector rich-text control" do
     rich = find(RICH_EDITOR)
     rich.click
     rich.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "a"])
-    rich.send_keys("Changed in inspector")
+    rich.send_keys(:backspace)
 
-    # Blur out of the control (the empty grid cell, not the heading, avoids
-    # starting a canvas edit) — commit fires and the canvas heading updates.
-    editor.empty_cell(column: 2, row: 1).click
+    expect(page).to have_css("#control-text .form-kit__container-help-text", text: "Required.")
+    expect(page).to have_css("#{RICH_EDITOR}:focus")
+
+    rich.send_keys("Changed")
+    expect(page).to have_css(".d-block-heading", text: "Changed")
+    expect(page).to have_no_css("#control-text .form-kit__container-help-text")
+    expect(page).to have_css("#{RICH_EDITOR}:focus")
+
+    rich.send_keys(" in inspector")
 
     expect(page).to have_css(".d-block-heading", text: "Changed in inspector")
+    expect(page).to have_css("#{RICH_EDITOR}:focus")
   end
 
   it "bolds a selection from the inspector and round-trips to a <strong> on the canvas" do
@@ -64,8 +65,6 @@ describe "Wireframe inspector rich-text control" do
     rich.click
     rich.send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "a"])
     find(".wireframe-inspector-rich-text__btn[aria-label='Bold']").click
-
-    editor.empty_cell(column: 2, row: 1).click
 
     expect(page).to have_css(".d-block-heading strong", text: "Hello world")
   end
