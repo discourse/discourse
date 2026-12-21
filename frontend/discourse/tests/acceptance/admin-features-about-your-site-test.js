@@ -81,6 +81,17 @@ acceptance(
       assert.dom(".admin-settings-form [data-name='title']").doesNotExist();
     });
 
+    test("the Organization tab's cards are static, not collapsible", async function (assert) {
+      await visit(ORGANIZATION);
+
+      assert
+        .dom(".admin-settings-form .admin-settings-form__card")
+        .exists({ count: 2 });
+      assert
+        .dom(".admin-feature-tab .admin-config-area-card__toggle-button")
+        .doesNotExist("groups on a feature tab are static");
+    });
+
     test("the old General tab opens Community", async function (assert) {
       await visit("/admin/features/site/about-your-site/general");
 

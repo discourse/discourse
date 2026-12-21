@@ -32,7 +32,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     );
   });
 
-  test("shows common settings as a simple form and links to the rest in All settings", async function (assert) {
+  test("shows common settings as a simple form, with no link to All settings", async function (assert) {
     const item = { id: "interface-and-layout" };
     const tab = { id: "settings", name: "Settings", hasSettings: true };
     const settings = {
@@ -56,35 +56,14 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .doesNotExist("the tab's settings need no heading of their own");
     assert.dom(".admin-site-settings").doesNotExist("not today's list");
     assert
-      .dom(".admin-feature-tab__advanced")
-      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 2 }))
-      .hasAttribute(
-        "href",
-        "/admin/all-settings?tab=interface-and-layout%2Fsettings"
-      );
+      .dom(".admin-feature-tab a[href*='/admin/all-settings']")
+      .doesNotExist("All settings is in the sidebar and the command center");
+    assert
+      .dom(".admin-feature-tab__bar")
+      .doesNotExist("no switch, so no bar above the settings");
     assert
       .dom(".admin-feature-tab__legacy")
       .hasText(i18n("admin.new_navigation.tab.legacy_hidden", { count: 1 }));
-  });
-
-  test("counts form-level settings in the link to All settings", async function (assert) {
-    const item = { id: "login-and-authentication" };
-    const tab = { id: "github", name: "GitHub", hasSettings: true };
-    const settings = {
-      common: ["github_upgrade_scope"],
-      form: ["github_client_id", "github_client_secret"],
-      advanced: ["github_debug"],
-    };
-
-    await render(
-      <template>
-        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
-      </template>
-    );
-
-    assert
-      .dom(".admin-feature-tab__advanced")
-      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 4 }));
   });
 
   test("a simple form also shows the tab's form-level settings, without the tab's switch", async function (assert) {
@@ -108,9 +87,6 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert
       .dom(".admin-settings-form [data-name='enable_gifs']")
       .doesNotExist("the tab's switch already edits it");
-    assert
-      .dom(".admin-feature-tab__advanced")
-      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 3 }));
   });
 
   test("a login provider's tab switches the provider on in its bar, so its form leaves that setting out", async function (assert) {
@@ -423,12 +399,9 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".admin-settings-form [data-name='global_notice']").exists();
     assert.dom("[data-name='svg_icon_subset']").doesNotExist();
     assert.dom("[data-setting='svg_icon_subset']").doesNotExist();
-    assert
-      .dom(".admin-feature-tab__advanced")
-      .doesNotExist("its Advanced tab lists the rest");
   });
 
-  test("has no link to All settings when the tab shows them all", async function (assert) {
+  test("has no legacy note when the tab has no legacy settings", async function (assert) {
     const item = { id: "branding" };
     const tab = { id: "logo", name: "Logo", hasSettings: true };
     const settings = { common: ["logo"] };
@@ -440,7 +413,6 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     );
 
     assert.dom(".admin-settings-form [data-name='logo']").exists();
-    assert.dom(".admin-feature-tab__advanced").doesNotExist();
     assert.dom(".admin-feature-tab__legacy").doesNotExist();
   });
 
@@ -465,10 +437,6 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom(".admin-feature-tab__page-embed .admin-fonts-form").exists();
     assert.dom(".admin-feature-tab__page").doesNotExist();
     assert.dom("[data-setting]").doesNotExist();
-    assert
-      .dom(".admin-feature-tab__advanced")
-      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 3 }))
-      .hasAttribute("href", "/admin/all-settings?tab=branding%2Ffonts");
   });
 
   test("a replaces_page tab stands in for its route's page: its settings, no button to it", async function (assert) {

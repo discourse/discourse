@@ -1,7 +1,6 @@
 import { currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
-import { i18n } from "discourse-i18n";
 
 const TAB = "/admin/features/appearance/branding/fonts";
 const EMBED = ".admin-feature-tab__page-embed";
@@ -71,9 +70,8 @@ acceptance("Admin - Fonts feature, new navigation on", function (needs) {
       .dom("[data-setting='base_font']")
       .doesNotExist("the form edits the settings, so they show once");
     assert
-      .dom(".admin-feature-tab__advanced")
-      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 3 }))
-      .hasAttribute("href", "/admin/all-settings?tab=branding%2Ffonts");
+      .dom(".admin-feature-tab a[href*='/admin/all-settings']")
+      .doesNotExist("no link to All settings");
   });
 
   test("/admin/config/fonts opens the tab", async function (assert) {

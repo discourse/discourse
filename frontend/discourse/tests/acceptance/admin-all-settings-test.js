@@ -107,7 +107,11 @@ acceptance("Admin - All settings, new navigation on", function (needs) {
     await visit("/admin/features/appearance/branding/logo");
 
     assert.dom(".admin-feature-item__tab[data-tab-id='advanced']").exists();
-    assert.dom(".admin-feature-tab__advanced").doesNotExist();
+    assert.dom(".admin-feature-tab .admin-settings-form__card").exists();
+    assert
+      .dom(".admin-feature-tab .admin-config-area-card__toggle-button")
+      .doesNotExist("a tab's groups are static");
+    assert.dom(".admin-feature-tab .collapsable").doesNotExist();
 
     await click(".admin-feature-item__tab[data-tab-id='advanced'] a");
 

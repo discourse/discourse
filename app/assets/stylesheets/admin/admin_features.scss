@@ -253,15 +253,11 @@
     align-items: center;
     gap: 0.5em 1em;
 
-    // Nothing to show (no switch, no Advanced link): not a block of the
+    // A switch the user can't change renders nothing: not a block of the
     // layout, so the content leads. Template whitespace defeats :empty.
     &:not(:has(> *)) {
       display: none;
     }
-  }
-
-  &__advanced {
-    margin-left: auto;
   }
 
   &__legacy {
