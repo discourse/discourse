@@ -495,4 +495,22 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
 
     assert.dom(".admin-feature-tab__page-embed").hasClass("--form");
   });
+
+  test("Discourse ID's switch is on its card only", async function (assert) {
+    const item = { id: "discourse-id" };
+    const tab = { id: "settings", name: "Settings", hasSettings: true };
+    const settings = { form: ["enable_discourse_id"] };
+    pretender.get("/admin/config/login-and-authentication/discourse-id", () =>
+      response({ enabled: false, configured: true, stats: {} })
+    );
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".discourse-id-admin .d-toggle-switch").exists();
+    assert.dom(".admin-settings-form").doesNotExist();
+  });
 });

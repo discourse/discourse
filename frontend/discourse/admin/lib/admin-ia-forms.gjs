@@ -269,6 +269,8 @@ const ADMIN_IA_FORMS = {
   "discourse-id/settings": {
     component: AdminFeatureDiscourseId,
     embedsPage: true,
+    isForm: true,
+    ownsSettings: true,
   },
   "logs-and-screening/screened-emails": {
     component: allowedIf(["can_see_emails"], AdminScreenedEmails),
