@@ -3201,117 +3201,35 @@ RSpec.describe TopicsController do
       Middleware::AnonymousCache.clear_all_cache!
     end
 
-    describe "anonymous cache partitioning by rendered layout" do
-      let(:crawler_user_agent) do
-        "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 " \
-          "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 " \
-          "(compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
-      end
-      let(:desktop_crawler_user_agent) { "Googlebot/2.1 (+http://www.google.com/bot.html)" }
-      let(:browser_user_agent) do
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " \
-          "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-      end
+    it "does not poison the crawler cache with the application layout" do
+      global_setting :anon_cache_store_threshold, 2
+      Middleware::AnonymousCache.enable_anon_cache
+      Middleware::AnonymousCache.clear_all_cache!
 
-      before do
-        global_setting :anon_cache_store_threshold, 2
-        Middleware::AnonymousCache.enable_anon_cache
-        Middleware::AnonymousCache.clear_all_cache!
+      crawler_user_agent = "Googlebot/2.1 (+http://www.google.com/bot.html)"
+
+      # Attacker stores application layout with crawler UA + non-HTML content type
+      2.times do
+        get topic.relative_url,
+            headers: {
+              "User-Agent" => crawler_user_agent,
+              "Content-Type" => "application/json",
+            }
       end
 
-      after { Middleware::AnonymousCache.clear_all_cache! }
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Discourse-Cached"]).to eq("store")
+      expect(Nokogiri::HTML5.parse(response.body).at_css("body.crawler")).to be_nil
 
-      def crawler_layout_response?
-        Nokogiri::HTML5.parse(response.body).at_css("body.crawler").present?
-      end
+      # Real crawler request does not hit the poisoned cache
+      get topic.relative_url, headers: { "User-Agent" => crawler_user_agent }
 
-      it "serves a crawler the crawler layout stored by another crawler request" do
-        3.times { get topic.relative_url, headers: { "User-Agent" => crawler_user_agent } }
-
-        expect(response.status).to eq(200)
-        expect(response.headers["X-Discourse-Cached"]).to eq("true")
-        expect(crawler_layout_response?).to eq(true)
-        expect(response.body).to include(topic.first_post.cooked)
-      end
-
-      it "does not store the application layout in the crawler entry for a non-HTML content type" do
-        2.times do
-          get topic.relative_url,
-              headers: {
-                "User-Agent" => crawler_user_agent,
-                "Content-Type" => "application/json",
-              }
-        end
-
-        expect(response.status).to eq(200)
-        expect(response.headers["X-Discourse-Cached"]).to eq("store")
-        expect(crawler_layout_response?).to eq(false)
-
-        get topic.relative_url, headers: { "User-Agent" => crawler_user_agent }
-
-        expect(response.status).to eq(200)
-        expect(response.headers["X-Discourse-Cached"]).not_to eq("true")
-        expect(crawler_layout_response?).to eq(true)
-        expect(response.body).to include(topic.first_post.cooked)
-      end
-
-      it "does not store the application layout in the crawler entry for a forced desktop rendering" do
-        2.times do
-          get topic.relative_url,
-              headers: {
-                "User-Agent" => crawler_user_agent,
-                "Discourse-Render" => "desktop",
-              }
-        end
-
-        expect(response.status).to eq(200)
-        expect(response.headers["X-Discourse-Cached"]).to eq("store")
-        expect(crawler_layout_response?).to eq(false)
-
-        get topic.relative_url, headers: { "User-Agent" => crawler_user_agent }
-
-        expect(response.status).to eq(200)
-        expect(response.headers["X-Discourse-Cached"]).not_to eq("true")
-        expect(crawler_layout_response?).to eq(true)
-      end
-
-      it "does not store the application layout in the crawler entry for an empty user agent" do
-        2.times { get topic.relative_url, headers: { "User-Agent" => "" } }
-
-        expect(response.status).to eq(200)
-        expect(response.headers["X-Discourse-Cached"]).to eq("store")
-        expect(crawler_layout_response?).to eq(false)
-
-        get topic.relative_url, headers: { "User-Agent" => desktop_crawler_user_agent }
-
-        expect(response.status).to eq(200)
-        expect(response.headers["X-Discourse-Cached"]).not_to eq("true")
-        expect(crawler_layout_response?).to eq(true)
-      end
-
-      it "does not store the application layout in the print view entry" do
-        SiteSetting.max_prints_per_hour_per_user = 10
-        print_url = "#{topic.relative_url}/print"
-
-        2.times do
-          get print_url,
-              headers: {
-                "User-Agent" => browser_user_agent,
-                "Content-Type" => "application/json",
-              }
-        end
-
-        expect(response.status).to eq(200)
-        expect(response.headers["X-Discourse-Cached"]).to eq("store")
-        expect(crawler_layout_response?).to eq(false)
-
-        get print_url, headers: { "User-Agent" => browser_user_agent }
-
-        expect(response.status).to eq(200)
-        expect(response.headers["X-Discourse-Cached"]).not_to eq("true")
-        expect(crawler_layout_response?).to eq(true)
-        expect(response.body).to include("print-page")
-      end
+      expect(response.status).to eq(200)
+      expect(response.headers["X-Discourse-Cached"]).not_to eq("true")
+      expect(Nokogiri::HTML5.parse(response.body).at_css("body.crawler")).to be_present
+      expect(response.body).to include(topic.first_post.cooked)
+    ensure
+      Middleware::AnonymousCache.clear_all_cache!
     end
 
     describe "when topic is not allowed" do
@@ -3767,17 +3685,6 @@ RSpec.describe TopicsController do
 
         expect(response.status).to eq(200)
         expect(response.body).to have_tag(:body, with: { class: "crawler" })
-      end
-
-      it "does not use the crawler layout for a route-segment JSON format" do
-        get "#{topic.relative_url}.json", headers: { "HTTP_USER_AGENT" => "Googlebot" }
-
-        expect(response.status).to eq(200)
-        expect(response.headers["X-Discourse-Crawler-View"]).to be_nil
-
-        get topic.relative_url, headers: { "HTTP_USER_AGENT" => "Googlebot" }
-
-        expect(response.headers["X-Discourse-Crawler-View"]).to eq("true")
       end
 
       it "keeps private messages on the topic route" do

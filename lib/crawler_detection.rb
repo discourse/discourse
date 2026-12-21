@@ -69,9 +69,6 @@ module CrawlerDetection
     user_agent.match?(matcher)
   end
 
-  # The raw request inputs that rule out the crawler layout regardless of the matched route.
-  # Route defaults (such as the print view) are only known after routing, so a cache key has
-  # to separate requests that differ here.
   def self.crawler_layout_blocked?(request)
     return true if request.blank?
     return true if request.user_agent.blank?

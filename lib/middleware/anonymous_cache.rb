@@ -153,8 +153,6 @@ module Middleware
       end
       alias_method :key_is_crawler?, :is_crawler?
 
-      # The rendered layout is chosen independently of the crawler checks above, so it needs
-      # its own segment. Mirrors ApplicationController#set_layout.
       def key_is_crawler_layout?
         @key_is_crawler_layout ||=
           if @env[DISCOURSE_RENDER] == "desktop"
@@ -169,10 +167,6 @@ module Middleware
         @key_is_crawler_layout == :true
       end
 
-      # Crawler-dependent routing and body content follow the crawler layout request, but
-      # route defaults (e.g. the print view) are applied after this middleware runs. Keep
-      # requests whose raw inputs already rule the crawler layout out in their own bucket so
-      # they cannot share an entry with a request only the route distinguishes.
       def key_crawler_layout_decision
         if CrawlerDetection.crawler_layout_blocked?(@request)
           "blocked"
