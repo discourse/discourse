@@ -88,22 +88,35 @@
   }
 }
 
-.doc-index-button.btn {
+// The bar's secondary row, where the index sits ahead of the category's views
+.mobile-tab-bar__views .doc-index-button.btn {
   --d-button-default-bg-color: var(--header_background);
-  --d-button-default-bg-color--hover: var(--d-hover);
-  --d-button-default-text-color: var(--header_primary);
+  --d-button-default-bg-color--hover: var(--header_primary-low);
+  --d-button-default-text-color: var(--header_primary-very-high);
   --d-button-default-text-color--hover: var(--header_primary);
-  --d-button-default-icon-color: var(--header_primary-high);
+  --d-button-default-icon-color: var(--header_primary-very-high);
   --d-button-default-icon-color--hover: var(--header_primary);
   --d-button-default-border: 0;
   --d-button-default-border--hover: 0;
+  position: relative;
   flex: none;
   max-width: 40%;
   height: var(--mobile-tab-bar-views-height);
   padding-inline: var(--space-3);
-  border-radius: var(--mobile-tab-bar-radius);
-  box-shadow: var(--mobile-tab-bar-shadow);
+  border-radius: var(--mobile-tab-bar-inner-radius);
   font-size: var(--font-down-1);
+
+  // Set off from the views that follow it. A pseudo-element, so no button
+  // border rule can reset it, and shorter than the row so it reads as a
+  // divider rather than the edge of a cell.
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: var(--space-2);
+    inset-inline-end: 0;
+    border-inline-end: 1px solid var(--content-border-color);
+    pointer-events: none;
+  }
 
   .d-button-label {
     @include ellipsis;
