@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { trustHTML } from "@ember/template";
 import DashboardSection from "discourse/admin/components/dashboard/section";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { findFeatureIn } from "discourse/lib/admin-ia-sections";
 import getUrl from "discourse/lib/get-url";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dFormatDate from "discourse/ui-kit/helpers/d-format-date";
@@ -11,10 +12,8 @@ import I18n, { i18n } from "discourse-i18n";
 const PREFIX = "admin.dashboard.sections.system";
 
 function featureUrl(itemId, fallback) {
-  const section = adminIaSections().find((s) =>
-    s.items.some((item) => item.id === itemId && !item.shortcut)
-  );
-  return getUrl(section ? `/admin/features/${itemId}` : fallback);
+  const feature = findFeatureIn(adminIaSections(), itemId);
+  return getUrl(feature ? `/admin/features/${itemId}` : fallback);
 }
 
 export default class DashboardSystem extends Component {

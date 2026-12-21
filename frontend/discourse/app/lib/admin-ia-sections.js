@@ -124,6 +124,24 @@ function coreMap() {
   return core;
 }
 
+/**
+ * The feature with this id and the section it's in, among `sections` (any of
+ * the section lists: all, visible to a user, the sidebar's). Shortcuts are
+ * cards standing for a feature elsewhere, not the feature.
+ *
+ * @param {Array<Object>} sections
+ * @param {string} itemId
+ * @returns {{section: Object, item: Object}|undefined}
+ */
+export function findFeatureIn(sections, itemId) {
+  for (const section of sections) {
+    const item = section.items.find((i) => i.id === itemId && !i.shortcut);
+    if (item) {
+      return { section, item };
+    }
+  }
+}
+
 // The sections, each with its features (core's and plugins') and their tabs.
 export function adminIaCoreSections() {
   return coreMap().sections;

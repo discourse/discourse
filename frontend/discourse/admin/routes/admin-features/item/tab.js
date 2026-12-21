@@ -1,11 +1,11 @@
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
+import { tabSettings } from "discourse/admin/lib/admin-ia-registry";
 import {
-  findAdminIaFeature,
-  tabSettings,
-} from "discourse/admin/lib/admin-ia-registry";
-import { adminRedirectTarget } from "discourse/admin/lib/admin-redirects";
+  adminRedirectTarget,
+  movedFeatureTarget,
+} from "discourse/admin/lib/admin-redirects";
 import DiscourseRoute from "discourse/routes/discourse";
 
 export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
@@ -144,9 +144,7 @@ export default class AdminFeaturesItemTabRoute extends DiscourseRoute {
     const itemId = transition.to.params.tab_id;
     const url =
       transition.intent?.url ?? `/admin/features/${page.id}/${itemId}`;
-    const target = findAdminIaFeature(itemId, this.currentUser)
-      ? url.replace(`/admin/features/${page.id}/`, "/admin/features/")
-      : adminRedirectTarget(url);
+    const target = movedFeatureTarget(url, page.id, itemId, this.currentUser);
     target
       ? this.router.replaceWith(target)
       : this.router.replaceWith("adminFeatures.item.index");

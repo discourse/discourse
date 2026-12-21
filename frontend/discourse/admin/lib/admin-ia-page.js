@@ -1,5 +1,6 @@
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { findFeatureIn } from "discourse/lib/admin-ia-sections";
 import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
 
@@ -90,9 +91,7 @@ export async function pageForRoute(routeInfo) {
   // A feature, or a section's page of cards.
   const { item_id, tab_id } = params(routeInfo);
   const sections = adminIaSections();
-  const feature = sections
-    .flatMap((s) => s.items)
-    .find((i) => i.id === item_id && !i.shortcut);
+  const feature = findFeatureIn(sections, item_id)?.item;
   const section = !feature && sections.find((s) => s.id === item_id);
   if (section) {
     return { title: section.name, icon: section.icon };

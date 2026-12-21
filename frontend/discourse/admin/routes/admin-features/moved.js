@@ -1,6 +1,5 @@
 import { service } from "@ember/service";
-import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
-import { adminRedirectTarget } from "discourse/admin/lib/admin-redirects";
+import { movedFeatureTarget } from "discourse/admin/lib/admin-redirects";
 import DiscourseRoute from "discourse/routes/discourse";
 
 // A feature URL from before features dropped their section segment
@@ -15,9 +14,12 @@ export default class AdminFeaturesMovedRoute extends DiscourseRoute {
     const url =
       transition.intent?.url ??
       `/admin/features/${section_id}/${item_id}/${rest}`;
-    const target = findAdminIaFeature(item_id, this.currentUser)
-      ? url.replace(`/admin/features/${section_id}/`, "/admin/features/")
-      : adminRedirectTarget(url);
+    const target = movedFeatureTarget(
+      url,
+      section_id,
+      item_id,
+      this.currentUser
+    );
     target
       ? this.router.replaceWith(target)
       : this.router.replaceWith("adminFeatures.index");

@@ -2,6 +2,7 @@ import {
   adminIaSections,
   tabSettings,
 } from "discourse/admin/lib/admin-ia-registry";
+import { findFeatureIn } from "discourse/lib/admin-ia-sections";
 import { i18n } from "discourse-i18n";
 
 // Spike: All settings, grouped by the feature each setting lives in, with
@@ -56,25 +57,23 @@ export function settingHomes() {
 // an `item` key is the whole feature (from its Advanced tab).
 export function tabFilter(key) {
   const [itemId, tabId] = (key ?? "").split("/");
-  for (const section of adminIaSections()) {
-    const item = section.items.find((i) => i.id === itemId && !i.shortcut);
-    if (item && tabId === undefined && item.tabs?.length) {
-      const name = [section.name, item.name].join(" › ");
-      const names = new Set(
-        item.tabs.flatMap((t) => Object.values(tabSettings(item, t)).flat())
-      );
-      const url = `/admin/features/${item.id}`;
-      // "Back" returns to the feature's first tab.
-      const tab = item.tabs[0];
-      return { name, names, section, item, tab, url };
-    }
-    const tab = item?.tabs?.find((t) => t.id === tabId);
-    if (tab) {
-      const name = [section.name, item.name, tab.name].join(" › ");
-      const names = new Set(Object.values(tabSettings(item, tab)).flat());
-      const url = `/admin/features/${item.id}/${tab.id}`;
-      return { name, names, section, item, tab, url };
-    }
+  const { section, item } = findFeatureIn(adminIaSections(), itemId) ?? {};
+  if (item && tabId === undefined && item.tabs?.length) {
+    const name = [section.name, item.name].join(" › ");
+    const names = new Set(
+      item.tabs.flatMap((t) => Object.values(tabSettings(item, t)).flat())
+    );
+    const url = `/admin/features/${item.id}`;
+    // "Back" returns to the feature's first tab.
+    const tab = item.tabs[0];
+    return { name, names, section, item, tab, url };
+  }
+  const tab = item?.tabs?.find((t) => t.id === tabId);
+  if (tab) {
+    const name = [section.name, item.name, tab.name].join(" › ");
+    const names = new Set(Object.values(tabSettings(item, tab)).flat());
+    const url = `/admin/features/${item.id}/${tab.id}`;
+    return { name, names, section, item, tab, url };
   }
 }
 

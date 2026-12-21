@@ -21,6 +21,7 @@ import {
 import {
   adminIaCoreSections,
   adminIaHiddenItems,
+  findFeatureIn,
 } from "discourse/lib/admin-ia-sections";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import PreloadStore from "discourse/lib/preload-store";
@@ -205,12 +206,7 @@ export function findAdminIaPage(id, user = { admin: true }) {
 
 // A feature by its id (ids are unique), with the section it sits in.
 export function findAdminIaFeature(itemId, user = { admin: true }) {
-  for (const section of visibleAdminIaSections(user)) {
-    const item = section.items.find((i) => i.id === itemId && !i.shortcut);
-    if (item) {
-      return { section, item };
-    }
-  }
+  return findFeatureIn(visibleAdminIaSections(user), itemId);
 }
 
 // A card standing in another section for a feature (or one of its tabs).

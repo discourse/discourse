@@ -3,6 +3,7 @@
 // uses the same entries for links to old URLs it follows in place: core's
 // from config/admin_redirects.yml, plugins' from the `redirects` of their
 // config/admin_features.yml, both sent with the admin navigation.
+import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import PreloadStore from "discourse/lib/preload-store";
 
 let exact;
@@ -125,4 +126,22 @@ export function adminRedirectTarget(url) {
     }
   }
   return entry ? build(entry, params, queryString) : null;
+}
+
+/**
+ * Where a feature URL from before features dropped their section segment
+ * (/admin/features/:section/:item/...) goes: the same page without the
+ * section, query string included, or for a feature that's gone, the redirect
+ * map's target.
+ *
+ * @param {string} url
+ * @param {string} sectionId the old URL's first segment
+ * @param {string} itemId the old URL's second segment
+ * @param {Object} user
+ * @returns {string|undefined}
+ */
+export function movedFeatureTarget(url, sectionId, itemId, user) {
+  return findAdminIaFeature(itemId, user)
+    ? url.replace(`/admin/features/${sectionId}/`, "/admin/features/")
+    : adminRedirectTarget(url);
 }

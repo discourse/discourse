@@ -6,7 +6,10 @@ import {
   moderatorShortcuts,
 } from "discourse/lib/admin-ia-moderation";
 import { adminIaNavSections } from "discourse/lib/admin-ia-plugin-features";
-import { adminIaHiddenItems } from "discourse/lib/admin-ia-sections";
+import {
+  adminIaHiddenItems,
+  findFeatureIn,
+} from "discourse/lib/admin-ia-sections";
 import { withoutPrefix } from "discourse/lib/get-url";
 import { extractDroppedWebLink } from "discourse/lib/sidebar/link-drop";
 import { i18n } from "discourse-i18n";
@@ -85,10 +88,9 @@ export function pinnedLinks({ moderator = false } = {}) {
 // Manage account has no core pages; it's pinned only once a (hosting) plugin
 // gives the feature tabs.
 function accountModels() {
-  const section = adminIaNavSections().find((s) =>
-    s.items.some((item) => item.id === "manage-account")
-  );
-  return section ? ["manage-account"] : null;
+  return findFeatureIn(adminIaNavSections(), "manage-account")
+    ? ["manage-account"]
+    : null;
 }
 
 // A link straight to a feature (a shortcut opens the feature's home).
@@ -180,11 +182,9 @@ function featuresPage(routeInfo) {
     const id =
       route.name?.startsWith("adminFeatures.") && route.params?.item_id;
     if (id) {
-      const section = adminIaNavSections().find((s) =>
-        s.items.some((item) => item.id === id && !item.shortcut)
-      );
-      return section
-        ? { itemId: id, sectionId: section.id }
+      const feature = findFeatureIn(adminIaNavSections(), id);
+      return feature
+        ? { itemId: id, sectionId: feature.section.id }
         : { sectionId: id };
     }
   }
@@ -287,11 +287,9 @@ export function activeSectionId(routeInfo) {
     routeInfo?.name === "adminAllSettings" &&
     routeInfo.queryParams?.tab?.split("/")[0];
   if (tabItem) {
-    const section = adminIaNavSections().find((s) =>
-      s.items.some((item) => item.id === tabItem)
-    );
-    if (section) {
-      return section.id;
+    const feature = findFeatureIn(adminIaNavSections(), tabItem);
+    if (feature) {
+      return feature.section.id;
     }
   }
 
