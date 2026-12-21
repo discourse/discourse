@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { getOwner } from "@ember/owner";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { service } from "@ember/service";
 import AdminOnboardingBanner from "discourse/components/admin-onboarding/banner";
@@ -14,7 +12,6 @@ import NavbarChannelTitle from "discourse/plugins/chat/discourse/components/chat
 import ChatChannelFilter from "discourse/plugins/chat/discourse/components/chat-channel-filter";
 import ChatSidePanel from "discourse/plugins/chat/discourse/components/chat-side-panel";
 import FullPageChat from "discourse/plugins/chat/discourse/components/full-page-chat";
-import ChatChannelFilterState from "discourse/plugins/chat/discourse/lib/chat-channel-filter-state";
 
 const ChannelActions = <template>
   <NavbarActions as |a|>
@@ -35,14 +32,16 @@ const ChannelActions = <template>
 export default class ChatRoutesChannel extends Component {
   @service site;
   @service siteSettings;
-  @service chat;
   @service chatHistory;
   @service chatStateManager;
   @service chatTrackingStateManager;
   @service currentUser;
   @service mobileTabBar;
 
-  @tracked channelFilter = null;
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.chatStateManager.closeChannelSearch();
+  }
 
   get headerNavbarSlot() {
     return this.mobileTabBar.enabled
@@ -51,9 +50,11 @@ export default class ChatRoutesChannel extends Component {
   }
 
   get filter() {
-    return this.channelFilter?.channel === this.args.channel
-      ? this.channelFilter
-      : null;
+    return this.chatStateManager.channelSearchFor(this.args.channel);
+  }
+
+  get navbarFilter() {
+    return this.chatStateManager.channelSearchSlot ? null : this.filter;
   }
 
   get canSearchChat() {
@@ -100,15 +101,12 @@ export default class ChatRoutesChannel extends Component {
 
   @action
   resetFilter() {
-    this.channelFilter = null;
+    this.chatStateManager.closeChannelSearch();
   }
 
   @action
   toggleIsFiltering() {
-    this.channelFilter = this.filter
-      ? null
-      : new ChatChannelFilterState(getOwner(this), this.args.channel);
-    this.chat.activeMessage = null;
+    this.chatStateManager.toggleChannelSearch(this.args.channel);
   }
 
   <template>
@@ -139,9 +137,9 @@ export default class ChatRoutesChannel extends Component {
         {{/in-element}}
       {{else}}
         <Navbar as |navbar|>
-          {{#if this.filter}}
+          {{#if this.navbarFilter}}
             <ChatChannelFilter
-              @filter={{this.filter}}
+              @filter={{this.navbarFilter}}
               @onClose={{this.toggleIsFiltering}}
             />
           {{else if this.site.mobileView}}
@@ -153,7 +151,7 @@ export default class ChatRoutesChannel extends Component {
               @urgentCount={{this.otherChannelsUrgentCount}}
             />
           {{/if}}
-          {{#unless this.filter}}
+          {{#unless this.navbarFilter}}
             <navbar.ChannelTitle @channel={{@channel}} />
             <ChannelActions
               @canSearchChat={{this.canSearchChat}}
@@ -162,6 +160,19 @@ export default class ChatRoutesChannel extends Component {
             />
           {{/unless}}
         </Navbar>
+      {{/if}}
+
+      {{#if this.chatStateManager.channelSearchSlot}}
+        {{#if this.filter}}
+          {{#in-element
+            this.chatStateManager.channelSearchSlot insertBefore=null
+          }}
+            <ChatChannelFilter
+              @filter={{this.filter}}
+              @onClose={{this.toggleIsFiltering}}
+            />
+          {{/in-element}}
+        {{/if}}
       {{/if}}
 
       <FullPageChat

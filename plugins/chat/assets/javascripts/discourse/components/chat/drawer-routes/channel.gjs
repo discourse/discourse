@@ -1,7 +1,5 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { getOwner } from "@ember/owner";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -9,7 +7,6 @@ import lazyHash from "discourse/helpers/lazy-hash";
 import Navbar from "discourse/plugins/chat/discourse/components/chat/navbar";
 import ChatChannel from "discourse/plugins/chat/discourse/components/chat-channel";
 import ChatChannelFilter from "discourse/plugins/chat/discourse/components/chat-channel-filter";
-import ChatChannelFilterState from "discourse/plugins/chat/discourse/lib/chat-channel-filter-state";
 
 export default class ChatDrawerRoutesChannel extends Component {
   @service chat;
@@ -18,12 +15,13 @@ export default class ChatDrawerRoutesChannel extends Component {
   @service siteSettings;
   @service currentUser;
 
-  @tracked channelFilter = null;
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.chatStateManager.closeChannelSearch();
+  }
 
   get filter() {
-    return this.channelFilter?.channel === this.args.model?.channel
-      ? this.channelFilter
-      : null;
+    return this.chatStateManager.channelSearchFor(this.args.model?.channel);
   }
 
   get canSearchChat() {
@@ -46,14 +44,12 @@ export default class ChatDrawerRoutesChannel extends Component {
 
   @action
   resetFilter() {
-    this.channelFilter = null;
+    this.chatStateManager.closeChannelSearch();
   }
 
   @action
   toggleIsFiltering() {
-    this.channelFilter = this.filter
-      ? null
-      : new ChatChannelFilterState(getOwner(this), this.args.model.channel);
+    this.chatStateManager.toggleChannelSearch(this.args.model.channel);
   }
 
   <template>
