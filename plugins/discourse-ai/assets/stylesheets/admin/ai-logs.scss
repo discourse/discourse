@@ -1,7 +1,8 @@
 @use "lib/viewport";
 
+// The logs open in a feature tab, whose layout owns the space above them.
 .ai-logs {
-  padding: var(--space-4);
+  padding: 0 var(--space-4) var(--space-4);
 
   &__table-wrap {
     position: relative;
@@ -216,7 +217,7 @@
   }
 
   @include viewport.until(lg) {
-    padding: var(--space-2);
+    padding: 0 var(--space-2) var(--space-2);
 
     .d-table {
       display: block;
