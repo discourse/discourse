@@ -198,7 +198,7 @@
         {
           "id": "themes",
           "route": "adminConfig.customize.themes",
-          "covers": [
+          "details": [
             "adminCustomizeThemes"
           ]
         },

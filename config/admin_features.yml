@@ -96,7 +96,7 @@ features:
   tabs:
   - id: themes
     route: adminConfig.customize.themes
-    covers:
+    details:
     - adminCustomizeThemes
   - id: components
     route: adminConfig.customize.components

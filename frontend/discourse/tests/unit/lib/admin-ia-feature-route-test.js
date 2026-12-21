@@ -138,6 +138,24 @@ module("Unit | Lib | admin IA feature route", function () {
     }
   });
 
+  test("a theme's pages are details of the Themes tab", function (assert) {
+    for (const leaf of [
+      "adminCustomizeThemes.show.index",
+      "adminCustomizeThemes.edit",
+    ]) {
+      const names = leaf.endsWith(".index")
+        ? [leaf, "adminCustomizeThemes.show", "adminCustomizeThemes"]
+        : [leaf, "adminCustomizeThemes"];
+      const { item, tab, detail } = featureTabForRoute(chain(names)) ?? {};
+      assert.strictEqual(
+        `${item?.id}/${tab?.id}`,
+        "themes-and-components/themes",
+        leaf
+      );
+      assert.true(detail, `${leaf} is a detail page`);
+    }
+  });
+
   test("a tab with route models owns only those pages", function (assert) {
     const tabOf = (name, params) =>
       featureTabForRoute(route(name, params, route("adminWatchedWords")))?.tab
