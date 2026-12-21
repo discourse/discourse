@@ -1,6 +1,7 @@
 import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminVersionStatus from "discourse/admin/components/admin-version-status";
+import { withPluginApi } from "discourse/lib/plugin-api";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import { i18n } from "discourse-i18n";
 
@@ -83,5 +84,31 @@ module("Integration | Component | AdminVersionStatus", function (hooks) {
     assert
       .dom(".admin-version-status__updated")
       .includesText(i18n("admin.dashboard.sections.system.discourse_updated"));
+  });
+
+  // parity: extension-points.outlet.admin-upgrade-header
+  test("passes the version check to the admin-upgrade-header outlet", async function (assert) {
+    withPluginApi((api) =>
+      api.renderInOutlet(
+        "admin-upgrade-header",
+        <template>
+          <span class="test-upgrade-banner">
+            {{@outletArgs.versionCheck.latest_version}}
+          </span>
+        </template>
+      )
+    );
+    const version = {
+      installed_version: "3.5.0",
+      latest_version: "3.6.0",
+      missing_versions_count: 1,
+      updated_at: "2026-12-18T10:00:00Z",
+    };
+
+    await render(
+      <template><AdminVersionStatus @version={{version}} /></template>
+    );
+
+    assert.dom(".admin-version-status .test-upgrade-banner").hasText("3.6.0");
   });
 });
