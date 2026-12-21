@@ -1016,6 +1016,7 @@ export default class ChatChannel extends Component {
               @context="channel"
               @disableMouseEvents={{this.isScrolling}}
               @fetchMessagesByDate={{this.fetchMessagesByDate}}
+              @highlightTerm={{if @filter (@filter.highlightTermFor message)}}
               @message={{message}}
               @resendStagedMessage={{this.resendStagedMessage}}
             />

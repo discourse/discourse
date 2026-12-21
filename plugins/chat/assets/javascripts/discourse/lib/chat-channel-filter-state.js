@@ -16,6 +16,7 @@ export default class ChatChannelFilterState {
   @tracked query = "";
   @tracked results = null;
   @tracked index = 0;
+  @tracked term = null;
 
   #debouncedSearch;
   #request;
@@ -35,6 +36,13 @@ export default class ChatChannelFilterState {
 
   get hasNoResults() {
     return this.results?.length === 0;
+  }
+
+  @action
+  highlightTermFor(message) {
+    return this.results?.some((result) => result.id === message.id)
+      ? this.term
+      : null;
   }
 
   search(query) {
@@ -62,6 +70,7 @@ export default class ChatChannelFilterState {
     this.query = "";
     this.results = null;
     this.index = 0;
+    this.term = null;
   }
 
   @action
@@ -90,6 +99,7 @@ export default class ChatChannelFilterState {
 
       const response = await this.#request;
       this.index = 0;
+      this.term = query;
       this.results = response.messages;
     } catch (error) {
       popupAjaxError(error);

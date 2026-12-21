@@ -184,6 +184,7 @@ export default class ChatMessageCollapser extends Component {
         <DDecoratedHtml
           @className="chat-cooked"
           @decorate={{@decorate}}
+          @decorateArgs={{@decorateArgs}}
           @html={{trustHTML @cooked}}
         />
 
@@ -214,6 +215,7 @@ export default class ChatMessageCollapser extends Component {
                 <DDecoratedHtml
                   @className="chat-cooked"
                   @decorate={{@decorate}}
+                  @decorateArgs={{@decorateArgs}}
                   @html={{trustHTML cooked.body}}
                 />
               {{/if}}
@@ -222,6 +224,7 @@ export default class ChatMessageCollapser extends Component {
             <DDecoratedHtml
               @className="chat-cooked"
               @decorate={{@decorate}}
+              @decorateArgs={{@decorateArgs}}
               @html={{trustHTML cooked.body}}
             />
           {{/if}}

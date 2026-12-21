@@ -20,6 +20,7 @@ export default class ChatMessageText extends Component {
         <ChatMessageCollapser
           @cooked={{@cooked}}
           @decorate={{@decorate}}
+          @decorateArgs={{@decorateArgs}}
           @onToggleCollapse={{@onToggleCollapse}}
           @uploads={{@uploads}}
         />
@@ -27,6 +28,7 @@ export default class ChatMessageText extends Component {
         <DDecoratedHtml
           @className="chat-cooked"
           @decorate={{@decorate}}
+          @decorateArgs={{@decorateArgs}}
           @html={{trustHTML @cooked}}
         />
       {{/if}}
