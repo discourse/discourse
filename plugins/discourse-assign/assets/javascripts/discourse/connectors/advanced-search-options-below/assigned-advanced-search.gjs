@@ -2,9 +2,15 @@ import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import legacyPickOne from "discourse/lib/legacy-pick-one";
+import {
+  replaceSearchTermFilter,
+  searchTermFilters,
+} from "discourse/lib/search";
 import EmailGroupUserChooser from "discourse/select-kit/components/email-group-user-chooser";
 import DSelectUser from "discourse/ui-kit/select/recipes/users/d-select-user";
 import { i18n } from "discourse-i18n";
+
+const ASSIGNED_FILTER = /^assigned:/i;
 
 export default class AssignedAdvancedSearch extends Component {
   static shouldRender(args, { currentUser }) {
@@ -13,12 +19,20 @@ export default class AssignedAdvancedSearch extends Component {
 
   @service siteSettings;
 
+  get assigned() {
+    const [block] = searchTermFilters(this.args.searchTerm, ASSIGNED_FILTER);
+    return block?.replace(ASSIGNED_FILTER, "").toLowerCase() || null;
+  }
+
   @action
   onChangeAssigned(value) {
-    this.args.onChangeSearchedTermField(
-      "assigned",
-      "updateSearchTermForAssignedUsername",
-      value
+    const [assignee] = value;
+    this.args.onChangeSearchTerm(
+      replaceSearchTermFilter(
+        this.args.searchTerm,
+        ASSIGNED_FILTER,
+        assignee && `assigned:${assignee}`
+      )
     );
   }
 
@@ -43,7 +57,7 @@ export default class AssignedAdvancedSearch extends Component {
               @includeGroups="visible"
               @onChange={{legacyPickOne this.onChangeAssigned}}
               @searchParams={{hash assignableGroups=true}}
-              @value={{@searchedTerms.assigned}}
+              @value={{this.assigned}}
             />
           {{else}}
             {{! TODO (select-kit-replacement-cleanup) }}
@@ -55,7 +69,7 @@ export default class AssignedAdvancedSearch extends Component {
                 includeGroups=true
                 customSearchOptions=(hash assignableGroups=true)
               }}
-              @value={{@searchedTerms.assigned}}
+              @value={{this.assigned}}
             />
           {{/if}}
         </div>

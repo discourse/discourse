@@ -630,6 +630,8 @@ module PrettyText
     return nil if video_id.nil?
 
     ["https://vimeo.com", video_id, vimeo_unlisted_hash(uri.query)].compact.join("/")
+  rescue ArgumentError, URI::Error, Addressable::URI::InvalidURIError
+    nil
   end
 
   def self.vimeo_unlisted_hash(query)

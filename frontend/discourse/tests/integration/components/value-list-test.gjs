@@ -4,11 +4,13 @@ import {
   click,
   fillIn,
   render,
+  rerender,
   settled,
   triggerKeyEvent,
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import ValueList from "discourse/admin/components/value-list";
+import DMenus from "discourse/float-kit/components/d-menus";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
 import dSelect from "discourse/tests/helpers/ui-kit/select/d-select-helper";
@@ -17,10 +19,24 @@ import { i18n } from "discourse-i18n";
 module("Integration | Component | ValueList", function (hooks) {
   setupRenderingTest(hooks);
 
+  hooks.beforeEach(function () {
+    this.changes = [];
+    this.onChange = (values) => this.changes.push(values);
+  });
+
   test("adding a value", async function (assert) {
     this.values = "vinkas\nosama";
 
-    await render(<template><ValueList @values={{this.values}} /></template>);
+    await render(
+      <template>
+        <DMenus />
+        <ValueList @onChange={{this.onChange}} @values={{this.values}} />
+      </template>
+    );
+
+    assert
+      .dom(".d-reorderable-list__handle")
+      .exists("the reorderable arm rendered");
 
     await selectKit().expand();
     await selectKit().fillInFilter("eviltrout");
@@ -30,9 +46,9 @@ module("Integration | Component | ValueList", function (hooks) {
       .dom(".values .value")
       .exists({ count: 3 }, "adds the value to the list of values");
 
-    assert.strictEqual(
-      this.values,
-      "vinkas\nosama\neviltrout",
+    assert.deepEqual(
+      this.changes,
+      [["vinkas", "osama", "eviltrout"]],
       "it adds the value to the list of values"
     );
   });
@@ -40,27 +56,52 @@ module("Integration | Component | ValueList", function (hooks) {
   test("changing a value", async function (assert) {
     this.values = "vinkas\nosama";
 
-    await render(<template><ValueList @values={{this.values}} /></template>);
+    await render(
+      <template>
+        <DMenus />
+        <ValueList @onChange={{this.onChange}} @values={{this.values}} />
+      </template>
+    );
 
-    await fillIn(".values .value[data-index='1'] .value-input", "jarek");
-    await blur(".values .value[data-index='1'] .value-input");
+    await fillIn(
+      ".values .value[data-reorderable-key='1'] .value-input",
+      "jarek"
+    );
+    await blur(".values .value[data-reorderable-key='1'] .value-input");
 
-    assert.dom(".values .value[data-index='1'] .value-input").hasValue("jarek");
-    assert.deepEqual(this.values, "vinkas\njarek", "updates the value list");
+    assert
+      .dom(".values .value[data-reorderable-key='1'] .value-input")
+      .hasValue("jarek");
+    assert.deepEqual(
+      this.changes,
+      [["vinkas", "jarek"]],
+      "updates the value list"
+    );
   });
 
   test("removing a value", async function (assert) {
     this.values = "vinkas\nosama";
 
-    await render(<template><ValueList @values={{this.values}} /></template>);
+    await render(
+      <template>
+        <DMenus />
+        <ValueList @onChange={{this.onChange}} @values={{this.values}} />
+      </template>
+    );
 
-    await click(".values .value[data-index='0'] .remove-value-btn");
+    await click(
+      ".values .value[data-reorderable-key='0'] .d-reorderable-list__remove"
+    );
 
     assert
       .dom(".values .value")
       .exists({ count: 1 }, "removes the value from the list of values");
 
-    assert.strictEqual(this.values, "osama", "it removes the expected value");
+    assert.deepEqual(
+      this.changes,
+      [["osama"]],
+      "it removes the expected value"
+    );
 
     await selectKit().expand();
 
@@ -75,7 +116,12 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await render(
       <template>
-        <ValueList @choices={{this.choices}} @values={{this.values}} />
+        <DMenus />
+        <ValueList
+          @choices={{this.choices}}
+          @onChange={{this.onChange}}
+          @values={{this.values}}
+        />
       </template>
     );
 
@@ -86,9 +132,9 @@ module("Integration | Component | ValueList", function (hooks) {
       .dom(".values .value")
       .exists({ count: 3 }, "adds the value to the list of values");
 
-    assert.strictEqual(
-      this.values,
-      "vinkas\nosama\nmaja",
+    assert.deepEqual(
+      this.changes,
+      [["vinkas", "osama", "maja"]],
       "it adds the value to the list of values"
     );
   });
@@ -98,7 +144,12 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await render(
       <template>
-        <ValueList @inputType="array" @values={{values.value}} />
+        <DMenus />
+        <ValueList
+          @inputType="array"
+          @onChange={{this.onChange}}
+          @values={{values.value}}
+        />
       </template>
     );
 
@@ -111,8 +162,8 @@ module("Integration | Component | ValueList", function (hooks) {
       .exists({ count: 3 }, "adds the value to the list of values");
 
     assert.deepEqual(
-      values.value,
-      ["vinkas", "osama", "eviltrout"],
+      this.changes,
+      [["vinkas", "osama", "eviltrout"]],
       "it adds the value to the list of values"
     );
   });
@@ -122,7 +173,12 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await render(
       <template>
-        <ValueList @inputDelimiter="|" @values={{this.values}} />
+        <DMenus />
+        <ValueList
+          @inputDelimiter="|"
+          @onChange={{this.onChange}}
+          @values={{this.values}}
+        />
       </template>
     );
 
@@ -134,9 +190,9 @@ module("Integration | Component | ValueList", function (hooks) {
       .dom(".values .value")
       .exists({ count: 3 }, "adds the value to the list of values");
 
-    assert.strictEqual(
-      this.values,
-      "vinkas|osama|eviltrout",
+    assert.deepEqual(
+      this.changes,
+      [["vinkas", "osama", "eviltrout"]],
       "it adds the value to the list of values"
     );
   });
@@ -148,7 +204,11 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await render(
       <template>
-        <ValueList @choices={{this.choices}} @values={{this.values}} />
+        <ValueList
+          @choices={{this.choices}}
+          @onChange={{this.onChange}}
+          @values={{this.values}}
+        />
       </template>
     );
 
@@ -162,17 +222,23 @@ module("Integration | Component | ValueList", function (hooks) {
       );
 
     await dSelect(add).select("maja");
-    assert.strictEqual(this.values, "vinkas\nosama\nmaja", "adds a choice");
+    assert.deepEqual(
+      this.changes.at(-1),
+      ["vinkas", "osama", "maja"],
+      "adds a choice"
+    );
     assert.dSelect(add).hasName("", "the add field holds nothing afterwards");
 
     await dSelect(add).selectCreate("eviltrout");
-    assert.strictEqual(
-      this.values,
-      "vinkas\nosama\nmaja\neviltrout",
+    assert.deepEqual(
+      this.changes.at(-1),
+      ["vinkas", "osama", "maja", "eviltrout"],
       "adds a typed value"
     );
 
-    await click(".values .value[data-index='0'] .remove-value-btn");
+    await click(
+      ".values .value[data-reorderable-key='0'] .d-reorderable-list__remove"
+    );
     await dSelect(add).open();
     assert.dSelect(add).hasOption("vinkas", "offers a removed value again");
   });
@@ -236,7 +302,11 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await render(
       <template>
-        <ValueList @inputDelimiter="|" @values={{this.values}} />
+        <ValueList
+          @inputDelimiter="|"
+          @onChange={{this.onChange}}
+          @values={{this.values}}
+        />
       </template>
     );
 
@@ -258,7 +328,11 @@ module("Integration | Component | ValueList", function (hooks) {
     });
     document.querySelector(".value-list .add-value-input").dispatchEvent(enter);
     await settled();
-    assert.strictEqual(this.values, "a|b|c", "Enter adds the value");
+    assert.deepEqual(
+      this.changes.at(-1),
+      ["a", "b", "c"],
+      "Enter adds the value"
+    );
     assert.true(
       enter.defaultPrevented,
       "and doesn't also submit a form around the list"
@@ -269,16 +343,22 @@ module("Integration | Component | ValueList", function (hooks) {
 
     await fillIn(".value-list .add-value-input", "d");
     await click(".value-list .add-value-btn");
-    assert.strictEqual(this.values, "a|b|c|d", "the button adds it too");
+    assert.deepEqual(
+      this.changes.at(-1),
+      ["a", "b", "c", "d"],
+      "the button adds it too"
+    );
 
     await fillIn(".value-list .add-value-input", "x|y");
     assert
       .dom(".value-list .add-value-btn")
       .isDisabled("a value can't hold the list's separator");
     await triggerKeyEvent(".value-list .add-value-input", "keydown", "Enter");
-    assert.strictEqual(this.values, "a|b|c|d", "Enter doesn't add it either");
+    assert.strictEqual(this.changes.length, 2, "Enter doesn't add it either");
 
-    await click(".values .value[data-index='0'] .remove-value-btn");
+    await click(
+      ".values .value[data-reorderable-key='0'] .d-reorderable-list__remove"
+    );
     assert
       .dom(".value-list .d-select")
       .doesNotExist("removing a value keeps the text field");
@@ -334,7 +414,9 @@ module("Integration | Component | ValueList", function (hooks) {
       .doesNotExist("there is nothing left to add");
     assert.dom(".value-list .add-value-input").doesNotExist();
 
-    await click(".values .value[data-index='0'] .remove-value-btn");
+    await click(
+      ".values .value[data-reorderable-key='0'] .d-reorderable-list__remove"
+    );
     assert
       .dom(".value-list .d-select")
       .exists("removing a choice offers it again");
@@ -349,13 +431,14 @@ module("Integration | Component | ValueList", function (hooks) {
         <ValueList
           @choices={{array "a" "b"}}
           @inputDelimiter="|"
+          @onChange={{this.onChange}}
           @values={{this.values}}
         />
       </template>
     );
 
     await dSelect(".value-list .d-select").select("b");
-    assert.strictEqual(this.values, "a|b");
+    assert.deepEqual(this.changes.at(-1), ["a", "b"]);
     assert
       .dom(".value-list .d-select")
       .exists("the field doesn't turn into a text field under the user");
@@ -368,5 +451,22 @@ module("Integration | Component | ValueList", function (hooks) {
         i18n("d_select.type_to_add"),
         "with every choice held, it asks for a typed value"
       );
+  });
+
+  test("updates when @values changes", async function (assert) {
+    const values = tracked("vinkas\nosama");
+
+    await render(<template><ValueList @values={{values.value}} /></template>);
+
+    values.value = "maja";
+    await rerender();
+
+    assert.dom(".values .value-input").hasValue("maja");
+  });
+
+  test("applies attributes to the wrapper", async function (assert) {
+    await render(<template><ValueList class="extra" @values="a" /></template>);
+
+    assert.dom(".value-list.extra").exists();
   });
 });
