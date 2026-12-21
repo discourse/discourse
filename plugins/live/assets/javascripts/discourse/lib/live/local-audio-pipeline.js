@@ -15,6 +15,7 @@ import {
   preferredInputDeviceId,
   setPreferredInputDeviceId,
 } from "./media-devices.js";
+import { activeLiveAudioProcessors } from "./media-processors.js";
 import NoiseSuppressionManager, {
   SupersededError,
 } from "./noise-suppression.js";
@@ -49,6 +50,8 @@ export default class LocalAudioPipeline {
   #upstream = null;
   #noiseSuppression;
   #inputGate;
+  #audioProcessors = [];
+  #audioProcessorEpoch = 0;
   #onStreamChanged;
   #onSuppressionFailed;
   #replaceTrackOnPeers;
@@ -103,6 +106,10 @@ export default class LocalAudioPipeline {
     return this.#serialize(() => this.#setInputDevice(deviceId));
   }
 
+  reconcileAudioProcessors() {
+    return this.#serialize(() => this.#reconcileAudioProcessors());
+  }
+
   async setGateThreshold(value) {
     const clamped = Math.max(0, Math.min(100, Math.round(value)));
     this.gateThreshold = clamped;
@@ -123,7 +130,7 @@ export default class LocalAudioPipeline {
       return;
     }
 
-    this.#setOutgoingStream(this.#upstream);
+    await this.#setOutgoingStream(this.#upstream);
     await this.#replaceTrackOnPeers();
   }
 
@@ -131,9 +138,11 @@ export default class LocalAudioPipeline {
   // effect immediately. teardown() bumps the suppression epoch, so any
   // in-flight setup unwinds as superseded instead of publishing a stream.
   stop() {
+    this.#audioProcessorEpoch++;
     this.#noiseSuppression.teardown();
     this.noiseSuppressionState = "off";
     this.#inputGate.teardown();
+    this.#teardownAudioProcessors();
     this.#upstream = null;
 
     if (this.#rawStream) {
@@ -323,7 +332,7 @@ export default class LocalAudioPipeline {
     const engine = engineForMode(this.noiseSuppressionMode);
     if (!engine) {
       this.noiseSuppressionState = "off";
-      this.#setOutgoingStream(rawStream);
+      await this.#setOutgoingStream(rawStream);
       return true;
     }
 
@@ -333,7 +342,7 @@ export default class LocalAudioPipeline {
         userGesture,
       });
       this.noiseSuppressionState = "on";
-      this.#setOutgoingStream(suppressed);
+      await this.#setOutgoingStream(suppressed);
 
       liveLog.info("[live] AI noise suppression enabled");
       return true;
@@ -344,7 +353,7 @@ export default class LocalAudioPipeline {
 
       liveLog.warn("[live] AI noise suppression setup failed");
       this.noiseSuppressionState = "off";
-      this.#setOutgoingStream(rawStream);
+      await this.#setOutgoingStream(rawStream);
       return false;
     }
   }
@@ -371,17 +380,49 @@ export default class LocalAudioPipeline {
         liveLog.warn("[live] failed to reacquire after suppression breakdown");
         this.#noiseSuppression.teardown();
         this.noiseSuppressionState = "off";
-        this.#setOutgoingStream(this.#rawStream);
+        await this.#setOutgoingStream(this.#rawStream);
         await this.#replaceTrackOnPeers();
       }
     });
   }
 
+  async #reconcileAudioProcessors() {
+    if (!this.#upstream) {
+      return;
+    }
+
+    const desiredIds = activeLiveAudioProcessors().map((p) => p.id);
+    const currentIds = this.#audioProcessors.map((p) => p.id);
+    if (
+      desiredIds.length === currentIds.length &&
+      desiredIds.every((id, index) => id === currentIds[index])
+    ) {
+      return;
+    }
+
+    await this.#setOutgoingStream(this.#upstream);
+    await this.#replaceTrackOnPeers();
+  }
+
+  #teardownAudioProcessors() {
+    for (const entry of this.#audioProcessors) {
+      try {
+        entry.instance?.teardown?.();
+      } catch {
+        // ignore cleanup failure
+      }
+    }
+    this.#audioProcessors = [];
+  }
+
   // Final hop of the pipeline: the `upstream` argument is the raw mic or the
-  // noise-suppressed stream; the gate wraps it when enabled.
+  // noise-suppressed stream; the gate wraps it when enabled, followed by any
+  // registered post-suppression audio processors.
   #setOutgoingStream(upstream) {
+    const epoch = ++this.#audioProcessorEpoch;
     this.#upstream = upstream;
     this.#inputGate.teardown();
+    this.#teardownAudioProcessors();
 
     let stream = upstream;
     if (upstream && this.gateThreshold > 0) {
@@ -396,6 +437,80 @@ export default class LocalAudioPipeline {
       }
     }
 
+    const active = upstream ? activeLiveAudioProcessors() : [];
+    if (active.length === 0) {
+      this.stream = stream;
+      this.#onStreamChanged();
+      return;
+    }
+
+    return this.#applyAudioProcessors(stream, active, epoch);
+  }
+
+  async #applyAudioProcessors(initialStream, processors, epoch) {
+    let stream = initialStream;
+    const created = [];
+
+    for (const processor of processors) {
+      let instance;
+      try {
+        instance = processor.create();
+        const processed = await instance.setup(stream);
+
+        if (epoch !== this.#audioProcessorEpoch) {
+          try {
+            instance?.teardown?.();
+          } catch {
+            // ignore
+          }
+          for (const entry of created) {
+            try {
+              entry.instance?.teardown?.();
+            } catch {
+              // ignore
+            }
+          }
+          return;
+        }
+
+        if (processed) {
+          stream = processed;
+          created.push({ id: processor.id, instance });
+        } else {
+          try {
+            instance?.teardown?.();
+          } catch {
+            // ignore
+          }
+        }
+      } catch (error) {
+        liveLog.warn(
+          `[live] failed to start audio processor "${processor.id}"`,
+          error
+        );
+        try {
+          instance?.teardown?.();
+        } catch {
+          // ignore
+        }
+        if (epoch === this.#audioProcessorEpoch) {
+          processor.onFailure?.(error);
+        }
+      }
+    }
+
+    if (epoch !== this.#audioProcessorEpoch) {
+      for (const entry of created) {
+        try {
+          entry.instance?.teardown?.();
+        } catch {
+          // ignore
+        }
+      }
+      return;
+    }
+
+    this.#audioProcessors = created;
     this.stream = stream;
     this.#onStreamChanged();
   }
