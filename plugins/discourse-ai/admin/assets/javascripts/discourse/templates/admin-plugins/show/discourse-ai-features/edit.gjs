@@ -179,9 +179,6 @@ export default <template>
                   {{/if}}
                   {{#if (@controller.canRescanUncertain data)}}
                     <form.Field
-                      @description={{i18n
-                        "discourse_ai.review_scan.admin.rescan_description"
-                      }}
                       @name="rescanUncertain"
                       @title={{i18n
                         "discourse_ai.review_scan.admin.rescan_uncertain"
@@ -190,7 +187,11 @@ export default <template>
                       @type="checkbox"
                       as |field|
                     >
-                      <field.Control />
+                      <field.Control>
+                        {{i18n
+                          "discourse_ai.review_scan.admin.rescan_description"
+                        }}
+                      </field.Control>
                     </form.Field>
                   {{/if}}
                   <form.Actions>
