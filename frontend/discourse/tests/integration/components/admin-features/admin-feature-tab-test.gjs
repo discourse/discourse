@@ -26,7 +26,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     );
   });
 
-  test("shows common settings and links to the rest in All settings", async function (assert) {
+  test("shows common settings as a simple form and links to the rest in All settings", async function (assert) {
     const item = { id: "interface-and-layout" };
     const tab = { id: "settings", name: "Settings", hasSettings: true };
     const settings = {
@@ -41,8 +41,11 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert.dom("[data-setting='logo']").exists();
-    assert.dom("[data-setting='logo_small']").doesNotExist();
+    assert
+      .dom(".admin-settings-form .admin-settings-form__card [data-name='logo']")
+      .exists();
+    assert.dom("[data-name='logo_small']").doesNotExist();
+    assert.dom(".admin-site-settings").doesNotExist("not today's list");
     assert
       .dom(".admin-feature-tab__advanced")
       .hasText(i18n("admin.new_navigation.tab.advanced", { count: 2 }))
@@ -86,7 +89,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert.dom("[data-setting='logo']").exists();
+    assert.dom(".admin-settings-form [data-name='logo']").exists();
     assert.dom(".admin-feature-tab__advanced").doesNotExist();
     assert.dom(".admin-feature-tab__legacy").doesNotExist();
   });

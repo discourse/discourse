@@ -369,6 +369,19 @@ function loginProviderForm(tab) {
 }
 
 /**
+ * Whether a tab shows its common settings as a simple form (cards, one Save
+ * bar), the default kind. A tab with a purpose-built page or form keeps
+ * today's settings list under it.
+ *
+ * @param {object} item - The feature, from the registry.
+ * @param {object} tab - One of its tabs.
+ * @returns {boolean}
+ */
+export function showsSimpleForm(item, tab) {
+  return !adminIaForm(item, tab);
+}
+
+/**
  * What a feature tab renders of its own, instead of a button to today's page.
  * Its `component` is invoked with the tab's `@item` and `@tab`, and with
  * `@queryParams` and `@onChangeQueryParams` for the tab's query params (see

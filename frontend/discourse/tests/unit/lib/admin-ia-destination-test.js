@@ -1,11 +1,15 @@
 import { module, test } from "qunit";
 import {
+  adminTabKind,
   firstTab,
   leavesAdmin,
   opensElsewhere,
   showsInPlace,
 } from "discourse/admin/lib/admin-ia-destination";
-import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
+import {
+  adminIaForm,
+  showsSimpleForm,
+} from "discourse/admin/lib/admin-ia-forms";
 
 module("Unit | Lib | admin-ia-destination", function () {
   test("tabs with settings render in place, the rest open today's page", function (assert) {
@@ -96,5 +100,53 @@ module("Unit | Lib | admin-ia-destination", function () {
     assert.false(
       leavesAdmin({ id: "flags", route: "adminConfig.flags.index" })
     );
+  });
+
+  test("a tab's kind follows what it renders", function (assert) {
+    const kind = (id, tab) => adminTabKind({ id, tabs: [tab] }, tab);
+
+    assert.strictEqual(
+      kind("branding", { id: "logo", hasSettings: true }),
+      "simple_form"
+    );
+    assert.strictEqual(
+      kind("moderation", {
+        id: "settings",
+        hasSettings: true,
+        route: "adminConfig.flags",
+      }),
+      "link",
+      "settings in place and a button to today's page"
+    );
+    assert.strictEqual(
+      kind("moderation", { id: "elsewhere", route: "adminUsers" }),
+      "ui"
+    );
+    assert.strictEqual(
+      kind("badges", { id: "badges", route: "adminBadges" }),
+      "ui",
+      "an embedded page"
+    );
+    assert.strictEqual(
+      kind("branding", { id: "fonts", hasSettings: true }),
+      "form",
+      "a page that edits the tab's settings"
+    );
+    assert.strictEqual(
+      kind("mcp-server", { id: "overview", overview: true }),
+      "overview"
+    );
+    assert.strictEqual(kind("invites", { id: "invites", stub: true }), "stub");
+  });
+
+  test("only tabs without a purpose-built page or form are simple forms", function (assert) {
+    const item = { id: "backups" };
+
+    assert.true(showsSimpleForm({ id: "branding" }, { id: "logo" }));
+    assert.false(
+      showsSimpleForm(item, { id: "backups" }),
+      "an embedded page keeps today's list under it"
+    );
+    assert.false(showsSimpleForm({ id: "branding" }, { id: "fonts" }));
   });
 });

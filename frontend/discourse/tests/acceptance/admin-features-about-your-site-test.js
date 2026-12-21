@@ -41,7 +41,7 @@ acceptance(
       await visit(GENERAL);
 
       assert.strictEqual(currentURL(), GENERAL);
-      assert.dom("[data-setting='title']").exists();
+      assert.dom(".admin-settings-form [data-name='title']").exists();
       assert
         .dom(".admin-feature-tab__page")
         .doesNotExist("no button to today's page, which opens this tab");

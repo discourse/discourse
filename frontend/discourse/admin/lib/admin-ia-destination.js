@@ -1,7 +1,10 @@
 // Where a feature tab takes you. Tabs with settings or a component of their
 // own (an Overview) render in place; the rest open the admin page that has
 // that functionality today.
-import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
+import {
+  adminIaForm,
+  showsSimpleForm,
+} from "discourse/admin/lib/admin-ia-forms";
 
 // `settingsPage`: the tab's page is where its settings are edited (a plugin's
 // own editor), so the tab opens it instead of listing them.
@@ -17,6 +20,33 @@ export function showsInPlace(item, tab) {
 
 export function opensElsewhere(item, tab) {
   return !showsInPlace(item, tab) && Boolean(tab.route || tab.href);
+}
+
+/**
+ * What a tab is, of the kinds the team agreed: `overview`, `ui` (a
+ * purpose-built page, embedded or its own), `form` (a purpose-built form) or
+ * `simple_form`. `stub` (coming soon) and `link` (settings in place and a
+ * button to today's page) are kept while any remain. The dense list is All
+ * settings, not a tab.
+ *
+ * @param {object} item - The feature, from the registry.
+ * @param {object} tab - One of its tabs.
+ * @returns {"overview"|"ui"|"form"|"simple_form"|"stub"|"link"}
+ */
+export function adminTabKind(item, tab) {
+  if (tab.stub) {
+    return "stub";
+  }
+  if (tab.overview) {
+    return "overview";
+  }
+  if (opensElsewhere(item, tab)) {
+    return "ui";
+  }
+  if (!showsSimpleForm(item, tab)) {
+    return adminIaForm(item, tab).ownsSettings ? "form" : "ui";
+  }
+  return tab.route || tab.href ? "link" : "simple_form";
 }
 
 // A feature opens on its first tab, even when that tab is a page elsewhere.

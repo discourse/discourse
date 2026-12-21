@@ -1,7 +1,11 @@
 import Component from "@glimmer/component";
 import AdminAreaSettings from "discourse/admin/components/admin-area-settings";
 import AdminFeatureToggle from "discourse/admin/components/admin-feature-toggle";
-import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
+import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
+import {
+  adminIaForm,
+  showsSimpleForm,
+} from "discourse/admin/lib/admin-ia-forms";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-plugin-features";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
@@ -10,11 +14,16 @@ import { i18n } from "discourse-i18n";
 
 // One tab of a feature page: what the tab renders of its own (an Overview) or
 // a button to today's page for what isn't a setting (lists, editors, logs),
-// the tab's common settings as a simple form, and a link to all of the tab's
+// the tab's common settings (a simple form, or today's list under a
+// purpose-built page), and a link to all of the tab's
 // settings in All settings.
 export default class AdminFeatureTab extends Component {
   get form() {
     return adminIaForm(this.args.item, this.args.tab);
+  }
+
+  get simpleForm() {
+    return showsSimpleForm(this.args.item, this.args.tab);
   }
 
   get embeddedPage() {
@@ -126,12 +135,16 @@ export default class AdminFeatureTab extends Component {
       {{/if}}
 
       {{#if this.common.length}}
-        <AdminAreaSettings
-          @formKitRows={{true}}
-          @hideFilter={{true}}
-          @names={{this.common}}
-          @showBreadcrumb={{false}}
-        />
+        {{#if this.simpleForm}}
+          <AdminSettingsForm @names={{this.common}} />
+        {{else}}
+          <AdminAreaSettings
+            @formKitRows={{true}}
+            @hideFilter={{true}}
+            @names={{this.common}}
+            @showBreadcrumb={{false}}
+          />
+        {{/if}}
       {{/if}}
 
       {{#if this.legacyCount}}
