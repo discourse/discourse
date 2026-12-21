@@ -54,12 +54,15 @@ export function frameIconArg({
  */
 export function frameArgs({
   withLink = false,
+  linkHrefPlaceholder,
 }: {
   /**
    * Also declare `linkLabel` / `linkHref`, for blocks that don't have a link
    * of their own. They only apply when framed.
    */
   withLink?: boolean;
+  /** Example destination for the optional frame link. */
+  linkHrefPlaceholder?: string;
 } = {}): Record<string, ArgSchema> {
   const args: Record<string, ArgSchema> = {
     frameStyle: {
@@ -93,6 +96,7 @@ export function frameArgs({
       ui: {
         control: "url",
         label: i18n("blocks.frame.link_href"),
+        placeholder: linkHrefPlaceholder,
         conditional: { arg: "frameStyle", oneOf: FRAMED_STYLES },
       },
     };

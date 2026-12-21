@@ -1,8 +1,14 @@
 import { tracked } from "@glimmer/tracking";
+import { hash } from "@ember/helper";
 import Service from "@ember/service";
 import { fillIn, find, render, triggerEvent } from "@ember/test-helpers";
 import { module, test } from "qunit";
+import FeaturedBadges from "discourse/blocks/builtin/featured-badges";
+import FeaturedTags from "discourse/blocks/builtin/featured-tags";
+import FeaturedTopics from "discourse/blocks/builtin/featured-topics";
+import FeaturedUsers from "discourse/blocks/builtin/featured-users";
 import Layout from "discourse/blocks/builtin/layout";
+import RecentTopics from "discourse/blocks/builtin/recent-topics";
 import { imageComposition } from "discourse/blocks/image-value";
 import Form from "discourse/components/form";
 import { getBlockMetadata } from "discourse/lib/blocks/-internals/decorator";
@@ -14,6 +20,48 @@ import InspectorDimensionField from "discourse/plugins/discourse-wireframe/disco
 import InspectorField from "discourse/plugins/discourse-wireframe/discourse/components/editor/inspector/fields/inspector-field";
 import InspectorStepperField from "discourse/plugins/discourse-wireframe/discourse/components/editor/inspector/fields/inspector-stepper-field";
 import InspectorContainerArgsForm from "discourse/plugins/discourse-wireframe/discourse/components/editor/inspector/inspector-container-args-form";
+import { schemaToFields } from "discourse/plugins/discourse-wireframe/discourse/lib/layout/schema-to-fields";
+
+module(
+  "Integration | discourse-wireframe | link placeholders",
+  function (hooks) {
+    setupRenderingTest(hooks);
+
+    for (const [block, path] of [
+      [RecentTopics, "/latest"],
+      [FeaturedTopics, "/hot"],
+      [FeaturedTags, "/tags"],
+      [FeaturedUsers, "/u"],
+      [FeaturedBadges, "/badges"],
+    ]) {
+      test(`${block.name} shows examples without setting a link`, async function (assert) {
+        const { linkLabel, linkHref } = getBlockMetadata(block).args;
+        const fields = schemaToFields({ linkLabel, linkHref });
+        await render(
+          <template>
+            <Form @data={{hash}} as |form|>
+              {{#each fields as |field|}}
+                <InspectorField @field={{field}} @form={{form}} />
+              {{/each}}
+            </Form>
+          </template>
+        );
+        assert
+          .dom("#control-linkLabel input")
+          .hasAttribute(
+            "placeholder",
+            i18n("blocks.frame.show_all"),
+            "suggests link text"
+          )
+          .hasValue("", "link text stays empty");
+        assert
+          .dom("#control-linkHref input")
+          .hasAttribute("placeholder", path, "suggests a relevant path")
+          .hasValue("", "link stays empty");
+      });
+    }
+  }
+);
 
 module(
   "Integration | discourse-wireframe | automatic placement grow",

@@ -11,6 +11,7 @@ import BasicTopicList from "discourse/components/basic-topic-list";
 import { URL_PATTERN } from "discourse/lib/blocks";
 import { VALID_TOPIC_LIST_FILTERS } from "discourse/lib/blocks/-internals/fetch-topic-list";
 import { topicListDataSource } from "discourse/lib/blocks/-internals/sources/topic-list";
+import getURL from "discourse/lib/get-url";
 import dAgeWithTooltip from "discourse/ui-kit/helpers/d-age-with-tooltip";
 import dCategoryLink from "discourse/ui-kit/helpers/d-category-link";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
@@ -151,6 +152,7 @@ interface RecentTopicsSignature {
       type: "string",
       ui: {
         label: i18n("blocks.builtin.recent_topics.link_label"),
+        placeholder: i18n("blocks.frame.show_all"),
       },
     },
     linkHref: {
@@ -159,6 +161,7 @@ interface RecentTopicsSignature {
       ui: {
         control: "url",
         label: i18n("blocks.builtin.recent_topics.link_href"),
+        placeholder: getURL("/latest"),
       },
     },
     showPosters: {

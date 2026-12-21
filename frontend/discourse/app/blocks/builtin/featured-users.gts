@@ -11,6 +11,7 @@ import {
   VALID_USER_ORDERS,
   VALID_USER_PERIODS,
 } from "discourse/lib/blocks/-internals/fetch-users";
+import getURL from "discourse/lib/get-url";
 import type Store from "discourse/services/store";
 import DUserAvatar from "discourse/ui-kit/d-user-avatar";
 import DUserLink from "discourse/ui-kit/d-user-link";
@@ -108,7 +109,7 @@ interface FeaturedUsersSignature {
         label: i18n("blocks.builtin.featured_users.order"),
       },
     },
-    ...frameArgs({ withLink: true }),
+    ...frameArgs({ withLink: true, linkHrefPlaceholder: getURL("/u") }),
   },
   data: {
     source: featuredUsersDataSource,

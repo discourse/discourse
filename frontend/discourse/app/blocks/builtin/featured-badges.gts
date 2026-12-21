@@ -9,6 +9,7 @@ import {
   type BadgeGrant,
   fetchBadgeGrants,
 } from "discourse/lib/blocks/-internals/fetch-badge-grants";
+import getURL from "discourse/lib/get-url";
 import DBadgeButton from "discourse/ui-kit/d-badge-button";
 import DUserAvatar from "discourse/ui-kit/d-user-avatar";
 import DUserLink from "discourse/ui-kit/d-user-link";
@@ -95,7 +96,7 @@ interface FeaturedBadgesSignature {
         label: i18n("blocks.builtin.featured_badges.count"),
       },
     },
-    ...frameArgs({ withLink: true }),
+    ...frameArgs({ withLink: true, linkHrefPlaceholder: getURL("/badges") }),
   },
   data: {
     source: featuredBadgesDataSource,

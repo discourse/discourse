@@ -10,6 +10,7 @@ import {
   fetchTags,
   VALID_TAG_SORTS,
 } from "discourse/lib/blocks/-internals/fetch-tags";
+import getURL from "discourse/lib/get-url";
 import type Store from "discourse/services/store";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dDiscourseTag from "discourse/ui-kit/helpers/d-discourse-tag";
@@ -87,7 +88,7 @@ interface FeaturedTagsSignature {
         label: i18n("blocks.builtin.featured_tags.sort"),
       },
     },
-    ...frameArgs({ withLink: true }),
+    ...frameArgs({ withLink: true, linkHrefPlaceholder: getURL("/tags") }),
   },
   data: {
     source: featuredTagsDataSource,
