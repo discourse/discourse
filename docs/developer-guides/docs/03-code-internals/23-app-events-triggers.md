@@ -283,7 +283,7 @@ No arguments passed to this event.
 
 No arguments passed to this event.
 
-#### composer:find-similar [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.js#L57)
+#### composer:find-similar [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.gjs#L84)
 
 No arguments passed to this event.
 
@@ -336,7 +336,7 @@ No arguments passed to this event.
 | 1        | objectArg1       | object   | True           | -           |
 | -        | objectArg1.model | property | True           | -           |
 
-#### composer:opened [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.js#L81)
+#### composer:opened [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.gjs#L23)
 
 No arguments passed to this event.
 
@@ -383,13 +383,13 @@ No arguments passed to this event.
 
 No arguments passed to this event.
 
-#### composer:resized [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.js#L73)
+#### composer:resized [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.gjs#L126)
 
 No arguments passed to this event.
 
 <details><summary>Detailed List</summary>
 
-##### /frontend/discourse/app/components/composer-body.js#73 [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.js#L73)
+##### /frontend/discourse/app/components/composer-body.gjs#126 [:link:](https://github.com/discourse/discourse/blob/main/frontend/discourse/app/components/composer-body.gjs#L126)
 
 No arguments passed to this event.
 
