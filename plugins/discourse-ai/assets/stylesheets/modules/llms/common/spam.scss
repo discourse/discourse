@@ -3,6 +3,12 @@
   --chart-spam-color: var(--danger);
   padding-top: 15px;
 
+  // In the new admin navigation's Spam tab, the tab's layout owns the space
+  // above the page.
+  .admin-feature-tab__page-embed & {
+    padding-top: 0;
+  }
+
   &__settings {
     margin-bottom: 2em;
   }

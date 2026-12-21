@@ -168,10 +168,14 @@
   color: var(--primary-medium);
 }
 
+// Every kind of tab content (bar, description, embedded page, simple form,
+// settings list) sits in this one layout, which owns the space between the
+// tabs and its content and between blocks: every tab starts at the same place.
 .admin-feature-tab {
   display: flex;
   flex-direction: column;
   gap: 1em;
+  padding-top: 1em;
 
   &__description {
     margin: 0;
@@ -182,14 +186,11 @@
     align-self: flex-start;
   }
 
-  // A plugin page a tab opens (see AdminFeatureShell) starts as far below
-  // the tabs as it did outside this layout, which has no top spacing here.
-  &__page-embed.--own-page {
-    margin-top: 1em;
-
-    // Its first content starts there too: the page's own leading space (a
-    // section's or header's top margin, an admin-detail's padding) would
-    // add to it.
+  // An embedded page (a core page a tab embeds, or a plugin page a tab
+  // opens, see AdminFeatureShell) starts where every other tab's content
+  // does: its own leading space (a section's or header's top margin, an
+  // admin-detail's padding) would add to the layout's.
+  &__page-embed {
     $first: "> :first-child";
 
     @for $depth from 1 through 8 {
@@ -201,11 +202,21 @@
         padding-top: 0;
       }
 
+      // A scroll-sync wrapper's top scrollbar comes first; its content leads.
+      #{$first}.horizontal-scroll-sync__container
+        > .horizontal-scroll-sync__content
+        > :first-child {
+        margin-top: 0;
+      }
+
       $first: "#{$first} > :first-child";
     }
+  }
 
-    // It renders its subheader's title, which the feature's header already
-    // shows. Hide the title, keep the actions and the description.
+  // A plugin page a tab opens is also a page of its own and renders its
+  // subheader's title, which the feature's header already shows. Hide the
+  // title, keep the actions and the description.
+  &__page-embed.--own-page {
     .d-page-subheader {
       &__title {
         display: none;
@@ -231,7 +242,9 @@
     align-items: center;
     gap: 0.5em 1em;
 
-    &:empty {
+    // Nothing to show (no switch, no Advanced link): not a block of the
+    // layout, so the content leads. Template whitespace defeats :empty.
+    &:not(:has(> *)) {
       display: none;
     }
   }
