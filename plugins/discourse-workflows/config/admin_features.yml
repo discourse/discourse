@@ -30,7 +30,6 @@ features:
   item:
     id: workflow-templates
     icon: copy
-    is_new: true
     plugin: discourse-workflows
   tabs:
   - id: templates
@@ -42,7 +41,6 @@ features:
   item:
     id: workflow-executions
     icon: clock-rotate-left
-    is_new: true
     plugin: discourse-workflows
   tabs:
   - id: executions
@@ -54,7 +52,6 @@ features:
   item:
     id: workflow-variables
     icon: code
-    is_new: true
     plugin: discourse-workflows
   tabs:
   - id: variables
@@ -66,7 +63,6 @@ features:
   item:
     id: workflow-credentials
     icon: key
-    is_new: true
     plugin: discourse-workflows
   tabs:
   - id: credentials
@@ -78,7 +74,6 @@ features:
   item:
     id: workflow-data-tables
     icon: table
-    is_new: true
     plugin: discourse-workflows
   tabs:
   - id: data-tables
@@ -90,7 +85,6 @@ features:
   item:
     id: workflow-settings
     icon: gear
-    is_new: true
     plugin: discourse-workflows
   tabs:
   - id: settings
