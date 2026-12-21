@@ -335,10 +335,10 @@
 
   .edit-category__wrapper {
     flex: 1 1 5%;
+    min-width: 0;
 
     @include viewport.until(md) {
       flex-basis: auto;
-      min-width: 0;
     }
 
     .select-kit.combo-box.category-chooser {
