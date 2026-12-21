@@ -38,7 +38,7 @@ RSpec.describe AdminFeatureData do
       expect(data.dig("adminFeatures", "redirects")).to include(
         a_hash_including(
           "from" => "/admin/plugins/discourse-foo/settings",
-          "to" => "/admin/features/community/foo/settings",
+          "to" => "/admin/features/foo/settings",
         ),
       )
     end

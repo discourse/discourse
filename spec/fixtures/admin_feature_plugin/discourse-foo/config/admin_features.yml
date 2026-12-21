@@ -22,4 +22,4 @@ features:
     - discourse-foo
 redirects:
 - from: /admin/plugins/discourse-foo/settings
-  to: /admin/features/community/foo/settings
+  to: /admin/features/foo/settings
