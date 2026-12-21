@@ -945,16 +945,6 @@ export default class InspectorLayoutForm extends Component {
             </f.Control>
           </form.Field>
 
-          <form.Field
-            @name="dense"
-            @onSet={{this.onFieldSet}}
-            @title={{i18n "wireframe.inspector.layout.dense_legend"}}
-            @type="toggle"
-            as |f|
-          >
-            <f.Control />
-          </form.Field>
-
           {{! Advanced disclosure holds the raw track-template escape hatches.
             They keep a bespoke clear button and write on every keystroke, so
             they stay plain inputs rather than fields. }}

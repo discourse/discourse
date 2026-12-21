@@ -117,7 +117,7 @@ module(
         .exists("row offers the wrap segmented control");
     });
 
-    test("grid mode: justify-items, align-content, and dense", async function (assert) {
+    test("grid mode shows alignment controls and hides dense packing", async function (assert) {
       stubWireframe(this.owner, { mode: "grid" });
       await render(<template><InspectorLayoutForm /></template>);
 
@@ -127,7 +127,7 @@ module(
       assert
         .dom("input[name='wireframe-layout-align-content']")
         .exists("align-content segmented renders");
-      assert.dom(".d-toggle-switch").exists("dense toggle renders");
+      assert.dom("#control-dense").doesNotExist("dense packing is hidden");
       assert
         .dom("input[name='wireframe-layout-wrap']")
         .doesNotExist("no wrap control in grid mode");

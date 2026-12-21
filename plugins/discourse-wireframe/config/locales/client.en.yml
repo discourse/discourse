@@ -229,7 +229,6 @@ en:
           align_content_space_between: "Space between"
           align_content_space_around: "Space around"
           align_content_stretch: "Stretch"
-          dense_legend: "Dense packing"
           advanced_templates: "Advanced templates"
           column_template: "Column template"
           row_template: "Row template"
