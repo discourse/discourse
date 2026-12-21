@@ -1,10 +1,8 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
-import { MAIN_FONTS, MORE_FONTS } from "discourse/admin/lib/constants";
 import DSelectFont from "discourse/ui-kit/select/recipes/fonts/d-select-font";
-
-const FONTS = [...MAIN_FONTS, ...MORE_FONTS];
+import { SAMPLE_FONTS } from "../sample-fonts.js";
 
 export default class FontRecipeExample extends Component {
   @tracked value = "inter";
@@ -16,7 +14,7 @@ export default class FontRecipeExample extends Component {
 
   <template>
     <DSelectFont
-      @fonts={{FONTS}}
+      @fonts={{SAMPLE_FONTS}}
       @onChange={{this.change}}
       @value={{this.value}}
       @valueField="key"
