@@ -53,4 +53,26 @@ RSpec.describe AdminFeatures do
     expect(keys).to include("admin.config.email.keywords")
     expect(keys - tabs.flat_map { _1[:keywords] || [] }).to be_empty
   end
+
+  # Plugins gave their admin pages keywords in their configuration nav
+  # (`keywords:` next to `route:`); the tab with that route carries them now.
+  it "gives each plugin page's admin search keywords its tab" do
+    nav_keywords =
+      Dir[Rails.root.join("plugins/*/assets/javascripts/**/*configuration-nav.js")].flat_map do
+        File.read(_1).scan(/route: "([^"]+)",[^{}]*?keywords: "([^"]+)"/)
+      end
+    tabs =
+      Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
+        declared = YAML.safe_load_file(file)
+        [*declared["features"]&.flat_map { _1["tabs"] }, *declared["tabs"]&.map { _1["tab"] }]
+      end
+
+    expect(nav_keywords).to include(
+      %w[adminPlugins.show.discourse-ai-tools discourse_ai.tools.keywords],
+    )
+    nav_keywords.each do |route, key|
+      tab = tabs.find { _1["route"] == route || _1["covers"]&.include?(route) }
+      expect(tab&.dig("keywords")).to include(key), "#{route} lost #{key}"
+    end
+  end
 end
