@@ -192,7 +192,7 @@ module TestImpact
     end
 
     # Coverage goes through script/test_impact/cdp_coverage's own connection:
-    # through the test's Playwright client a page's coverage takes minutes, and
+    # through the test driver a page's coverage takes minutes, and
     # specs can't make HTTP requests (WebMock).
     def start_js(page)
       target_id =

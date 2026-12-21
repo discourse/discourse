@@ -771,9 +771,13 @@ module TestImpact
     def initialize(name)
       @build_type, @target = name.split("/", 2)
       @name = name
+      if name == "frontend/plugins-and-themes"
+        @suites = [Job.new("frontend/plugins"), Job.new("frontend/themes")]
+      end
     end
 
     def test_files(root = ".")
+      return @suites.flat_map { |suite| suite.test_files(root) } if @suites
       directory =
         case @target
         when "core"
@@ -796,6 +800,17 @@ module TestImpact
     # ["full" | "none" | "list", reason, files]. `recorded` is every spec and
     # test file in the map: a job none of them belong to wasn't recorded.
     def run(selection, recorded:, bundled:, exists:, available: [])
+      if @suites
+        files = []
+        @suites.each do |suite|
+          result = suite.run(selection, recorded:, bundled:, exists:, available:)
+          return result if result.first == "full"
+          files.concat(result.last)
+        end
+        return "none", "nothing selected for #{@name}", [] if files.empty?
+        return "list", "#{files.size} of the job's paths", files
+      end
+
       if selection.unmapped.any?
         return "full", "outside the map: #{selection.unmapped.first(5).join(", ")}", []
       end
@@ -827,6 +842,7 @@ module TestImpact
     end
 
     def runs?(path, bundled)
+      return @suites.any? { |suite| suite.runs?(path, bundled) } if @suites
       plugin = path[%r{\Aplugins/([^/]+)/}, 1]
       spec = path.end_with?("_spec.rb")
       system = path.start_with?("spec/system/") || path.include?("/spec/system/")

@@ -55,24 +55,17 @@ module TurboTests
       end
       @reporter.start
 
-      handle_messages
-
-      @reporter.finish
-
-      @threads.each(&:join)
-
-      record_shadow_failures if ENV["TEST_IMPACT_SHADOW"] == "1"
-      @telemetry&.record_first_pass(failed_examples: @reporter.failed_examples, error: @error)
-
-      if @retry_and_log_flaky_tests && @reporter.failed_examples.present?
-        retry_failed_examples_threshold = 10
-
-        if @reporter.failed_examples.length <= retry_failed_examples_threshold
-          STDOUT.puts "Retrying failed examples and logging flaky tests..."
-          return rerun_failed_examples(@reporter.failed_examples)
-        else
-          STDOUT.puts "Retry and log flaky tests was enabled but ignored because there are more than #{retry_failed_examples_threshold} failures."
-          Flaky::Manager.remove_flaky_tests
+      if startup_error
+        infrastructure_error(startup_error)
+      else
+        ids.each do |worker_id|
+          start_worker(worker_id)
+          break if @error
+        end
+        handle_events
+        stop_workers
+        if !@error && !@interrupted && !@stopped_on_failure && unfinished_work?
+          infrastructure_error("RSpec workers finished with unclaimed work.")
         end
       end
       incomplete_run = report_incomplete
@@ -95,6 +88,7 @@ module TurboTests
           .uniq
           .each { |command| @reporter.message("Replay: #{command}") }
       end
+      record_shadow_failures if ENV["TEST_IMPACT_SHADOW"] == "1"
       @telemetry&.record_first_pass(
         failed_examples: @reporter.failed_examples,
         error: @error || @non_example_errors,
@@ -143,12 +137,10 @@ module TurboTests
       warn "Failed to write shadow results: #{e.message}"
     end
 
-    def check_for_migrations
-      ActiveRecord::Tasks::DatabaseTasks.migrations_paths = %w[db/migrate db/post_migrate]
-      ActiveRecord::Migration.check_all_pending!
-    rescue ActiveRecord::PendingMigrationError
-      STDERR.puts "There are pending migrations, run rake parallel:migrate"
-      exit 1
+    def install_signal_handlers
+      %w[INT TERM].to_h do |signal|
+        [signal, Signal.trap(signal) { @events << [nil, { type: "signal", signal: signal }] }]
+      end
     end
 
     def selected_files

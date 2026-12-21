@@ -1089,6 +1089,23 @@ RSpec.describe TestImpact::Job do
     expect(run("frontend/core", specs: [], available:).first).to eq("full")
   end
 
+  it "combines the two QUnit inventories and keeps selections from either suite" do
+    job = "frontend/plugins-and-themes"
+    plugin = "plugins/poll/test/javascripts/poll-test.gjs"
+    theme = "themes/horizon/test/acceptance/card-test.gjs"
+    external = "tmp/themes/example/test/card-test.gjs"
+
+    expect(run(job).last).to contain_exactly(plugin, theme)
+    expect(run(job, specs: [theme]).last).to eq([theme])
+    expect(run(job, specs: [plugin], available: [external]).last).to contain_exactly(
+      plugin,
+      external,
+    )
+    expect(run(job, specs: []).first).to eq("none")
+    expect(run(job, recorded: [plugin]).first).to eq("full")
+    expect(run(job, recorded: [theme]).first).to eq("full")
+  end
+
   it "gives each job the selected files it runs" do
     lists = {
       "backend/core" => ["spec/models/post_spec.rb"],

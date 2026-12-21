@@ -182,7 +182,9 @@ Before starting matrix runners, CI checks core QUnit and the core, Chat and
 bundled plugin system suites against the same map used by the matrix.
 Only jobs with a complete local inventory and an explicit empty selection
 are omitted. A failed check keeps all jobs. Shadow and recording runs keep
-the full matrix. The theme frontend job also runs the asset processor tests.
+the full matrix. The two core system shards split the full inventory before
+filtering so both runners agree on which files belong to each shard.
+The combined plugin and theme frontend job also runs the asset processor tests.
 
 After the official plugin and theme checkouts, each job adds test files that
 exist in its checkout but are absent from the recording. An RSpec worker
@@ -208,8 +210,9 @@ apply to the combined list.
 
 Theme tests, in `themes/` and the official themes cloned into `tmp/themes/`,
 are selected like the rest; theme QUnit runs the selected tests' themes whole
-(`TEST_IMPACT_THEMES`). A job the map records no tests for runs whole. Empty
-jobs skip browser setup and worker databases where possible.
+(`TEST_IMPACT_THEMES`). The combined frontend job runs both suites in full
+if either has no recorded files. Empty selections skip the corresponding
+test commands.
 
 The map has the line numbers of the commit it was recorded at, which
 `build_map` notes. A pull request's base is usually a few commits past it, so

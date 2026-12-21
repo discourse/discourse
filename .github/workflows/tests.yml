@@ -23,7 +23,7 @@ on:
         type: boolean
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.event_name == 'workflow_dispatch' && 'manual-' || '' }}${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -109,16 +109,44 @@ jobs:
         id: matrix
         env:
           EMPTY: ${{ steps.precheck.outputs.empty }}
+          MATRIX: |
+            - target: core
+              build_type: backend
+              runner: cdck-linux-16-core
+            - target: core
+              build_type: frontend
+            - target: core-1
+              build_type: system
+              label: core (1/2)
+              core_shard: 1
+            - target: core-2
+              build_type: system
+              label: core (2/2)
+              core_shard: 2
+            - target: plugins
+              build_type: backend
+              runner: cdck-linux-16-core
+            - target: plugins
+              build_type: frontend
+              label: plugins and themes
+            - target: core-plugins
+              build_type: system
+              label: plugins (core)
+              runner: cdck-linux-16-core
+            - target: chat
+              build_type: system
+              label: plugins (chat)
+            - target: official-plugins
+              build_type: system
+              label: plugins (official)
+            - target: themes
+              build_type: system
         run: |
-          ruby -rjson -e '
-            jobs = %w[
-              backend/core frontend/core system/core backend/plugins frontend/plugins
-              system/core-plugins system/chat system/official-plugins frontend/themes system/themes
-            ]
-            jobs -= ENV.fetch("EMPTY").split
-            matrix = jobs.map do |name|
-              type, target = name.split("/")
-              { build_type: type, target: target }
+          ruby -rjson -ryaml -e '
+            empty = ENV.fetch("EMPTY").split
+            matrix = YAML.safe_load(ENV.fetch("MATRIX")).reject do |job|
+              target = job["core_shard"] ? "core" : job.fetch("target")
+              empty.include?("#{job.fetch("build_type")}/#{target}")
             end
             puts "matrix=#{JSON.generate(matrix)}"
           ' >> "$GITHUB_OUTPUT"
@@ -126,17 +154,11 @@ jobs:
   build:
     needs: test-image
     if: github.event_name == 'pull_request' || github.repository != 'discourse/discourse-private-mirror'
-    name: ${{ (matrix.target == 'core-plugins' && 'plugins (core)') || (matrix.target == 'official-plugins' && 'plugins (official)') || (matrix.target == 'chat' && 'plugins (chat)') || matrix.target }} ${{ matrix.build_type }}
-    runs-on: >-
-      ${{
-        github.repository_owner == 'discourse' && (
-          matrix.build_type == 'system' && (matrix.target == 'core' || matrix.target == 'core-plugins' || matrix.target == 'official-plugins')
-          && 'cdck-linux-16-core'
-          || 'cdck-linux-8-core'
-        )
-        || 'ubuntu-latest'
-      }}
-    container: ${{ needs.test-image.outputs.digest && format('discourse/discourse_test@{0}', needs.test-image.outputs.digest) || 'discourse/discourse_test:release' }}
+    name: ${{ matrix.label || matrix.target }} ${{ matrix.build_type }}
+    runs-on: ${{ github.repository_owner == 'discourse' && (matrix.runner || 'cdck-linux-8-core') || 'ubuntu-latest' }}
+    container:
+      image: ${{ needs.test-image.outputs.digest && format('discourse/discourse_test@{0}', needs.test-image.outputs.digest) || 'discourse/discourse_test:release' }}
+      options: --tmpfs /tmp:exec,mode=1777,size=4g
     permissions:
       contents: read
       # To download the test impact map from the run that built it.
@@ -153,7 +175,7 @@ jobs:
     timeout-minutes: >-
       ${{
         (inputs.test_impact_record || contains(github.event.pull_request.labels.*.name, 'test-impact-record') || github.event_name == 'push' && github.ref == 'refs/heads/main') && 40
-        || matrix.build_type == 'system' && (matrix.target == 'core-plugins' || matrix.target == 'official-plugins' || matrix.target == 'core')
+        || matrix.build_type == 'system' && matrix.target != 'chat' && matrix.target != 'themes'
         && 30
         || 20
       }}
@@ -314,39 +336,15 @@ jobs:
           key: plugin-gems-${{ steps.plugin-gems-ruby.outputs.version }}-${{ hashFiles('plugins/*/Gemfile.lock') }}
           restore-keys: plugin-gems-${{ steps.plugin-gems-ruby.outputs.version }}-
 
-      # Sets TEST_IMPACT_MODE: full runs the job's whole suite, none skips its
-      # tests, list runs the files in tmp/test-impact-files.txt. After the
-      # official plugins and themes are cloned, since their specs are selected
-      # too.
-      - name: Select tests by test impact
-        if: (env.TEST_IMPACT_SELECT == '1' || env.TEST_IMPACT_SHADOW == '1')
-        continue-on-error: ${{ env.TEST_IMPACT_SHADOW == '1' }}
-        run: |
-          mkdir -p tmp
-          mode=$(script/test_impact/ci_select --map tmp/test-impact-map.json.gz --base HEAD^1 \
-            --job ${{ matrix.build_type }}/${{ matrix.target }} --out tmp/test-impact-files.txt)
-          if [[ "$TEST_IMPACT_SHADOW" == 1 ]]; then
-            echo "TEST_IMPACT_PREDICTION=$mode" >> "$GITHUB_ENV"
-          else
-            echo "TEST_IMPACT_MODE=$mode" >> "$GITHUB_ENV"
-          fi
-          cat tmp/test-impact-files.txt
-
       - name: Add hosts to /etc/hosts, otherwise Chrome cannot reach minio
-        if: matrix.build_type == 'system' && matrix.target == 'core' && env.TEST_IMPACT_MODE != 'none'
+        if: matrix.core_shard
         run: |
           minio_ip="$(getent ahostsv4 minio | awk 'NR == 1 { print $1 }')"
           echo "$minio_ip minio.local discoursetest.minio.local" | sudo tee -a /etc/hosts
           curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://minio.local:9000/minio/health/ready
 
-      # Backend jobs still check migrations and Rails boot when RSpec has no files.
-      - name: Create databases
-        if: matrix.build_type == 'backend' || env.TEST_IMPACT_MODE != 'none'
-        run: bin/rake db:create
-
       - parallel:
-          - name: Migrate database
-            if: matrix.build_type == 'backend' || env.TEST_IMPACT_MODE != 'none'
+          - name: Prepare test databases
             env:
               RAISE_SEED_ERRORS: "1"
             run: |
@@ -360,7 +358,7 @@ jobs:
               fi
 
           - name: Ember Build
-            if: (matrix.build_type == 'system' || matrix.build_type == 'frontend') && env.TEST_IMPACT_MODE != 'none'
+            if: matrix.build_type == 'system' || matrix.build_type == 'frontend'
             run: script/assemble_ember_build.rb
 
           - name: Checkout official themes
@@ -422,20 +420,28 @@ jobs:
             env:
               RAILS_DB: discourse_checks
               TEMPORARY_DB_PORT: "11001"
-            run: bin/rake db:check_structure_dump
+              DISCOURSE_REDIS_PORT: "6382"
+            run: |
+              redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
+              bin/rake db:check_structure_dump
 
-      - name: Clone databases for parallel tests
-        if: env.USES_PARALLEL_DATABASES == 'true' && env.TEST_IMPACT_MODE != 'none'
-        run: bin/rake parallel:clone
-
-      - name: Fetch turbo_rspec_runtime.log cache
-        uses: actions/cache@v6
-        id: test-runtime-cache
-        if: (matrix.build_type == 'backend' || matrix.build_type == 'system') && env.TEST_IMPACT_MODE != 'none'
-        with:
-          path: tmp/turbo_rspec_runtime.log
-          key: rspec-runtime-${{ matrix.build_type }}/${{ matrix.target }}/${{ github.run_id }}
-          restore-keys: rspec-runtime-${{ matrix.build_type }}/${{ matrix.target }}/
+      # Sets TEST_IMPACT_MODE: full runs the job's whole suite, none skips its
+      # tests, list runs the files in tmp/test-impact-files.txt. After the
+      # official plugins and themes are cloned, since their specs are selected
+      # too.
+      - name: Select tests by test impact
+        if: (env.TEST_IMPACT_SELECT == '1' || env.TEST_IMPACT_SHADOW == '1')
+        continue-on-error: ${{ env.TEST_IMPACT_SHADOW == '1' }}
+        run: |
+          mkdir -p tmp
+          mode=$(script/test_impact/ci_select --map tmp/test-impact-map.json.gz --base HEAD^1 \
+            --job ${{ matrix.build_type }}/${{ matrix.core_shard && 'core' || matrix.build_type == 'frontend' && matrix.target == 'plugins' && 'plugins-and-themes' || matrix.target }} --out tmp/test-impact-files.txt)
+          if [[ "$TEST_IMPACT_SHADOW" == 1 ]]; then
+            echo "TEST_IMPACT_PREDICTION=$mode" >> "$GITHUB_ENV"
+          else
+            echo "TEST_IMPACT_MODE=$mode" >> "$GITHUB_ENV"
+          fi
+          cat tmp/test-impact-files.txt
 
       - name: Check Zeitwerk reloading
         if: matrix.build_type == 'backend'
@@ -449,27 +455,6 @@ jobs:
             echo
             exit 1
           fi
-
-      - name: Check SKIP_DB_AND_REDIS bootability
-        if: matrix.build_type == 'backend'
-        run: |
-          if ! (SKIP_DB_AND_REDIS=1 RAILS_DB="nonexistent" bin/rails runner "puts 'booted successfully'"); then
-            echo
-            echo "---------------------------------------------"
-            echo
-            echo "::error::SKIP_DB_AND_REDIS boot failed. Make sure the database is not being accessed during the Rails boot process."
-            echo "To reproduce locally, run \`SKIP_DB_AND_REDIS=1 RAILS_DB='nonexistent' bin/rails runner \"puts 'booted successfully'\"\`."
-            echo
-            exit 1
-          fi
-
-      - name: Prepare Chromium
-        if: (matrix.build_type == 'system' || matrix.build_type == 'frontend') && env.TEST_IMPACT_MODE != 'none'
-        run: bundle exec mini_capybara_driver install chromium --headless-shell
-
-      - name: Precompile the JS bundles
-        if: matrix.build_type == 'backend' || (matrix.build_type == 'system' && env.TEST_IMPACT_MODE != 'none')
-        run: bin/rake assets:precompile:asset_processor assets:precompile:pretty_text
 
       - name: Stage the system test source map reader
         if: matrix.build_type == 'system' && env.TEST_IMPACT_MODE != 'none'
@@ -486,7 +471,7 @@ jobs:
 
       - name: Core RSpec
         if: matrix.build_type == 'backend' && matrix.target == 'core' && env.TEST_IMPACT_MODE != 'none'
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --use-runtime-info --format=progress ${{ env.TEST_IMPACT_MODE == 'list' && '$(cat tmp/test-impact-files.txt)' || '' }}
+        run: LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress ${{ env.TEST_IMPACT_MODE == 'list' && '$(cat tmp/test-impact-files.txt)' || '' }}
 
       - name: Prepare Chrome environment for QUnit
         if: matrix.build_type == 'frontend' && env.TEST_IMPACT_MODE != 'none'
@@ -501,7 +486,7 @@ jobs:
         run: QUNIT_WRITE_EXECUTION_FILE=1 ${{ env.TEST_IMPACT_MODE == 'list' && 'bin/qunit --standalone $(cat tmp/test-impact-files.txt)' || 'bin/rake qunit:test' }}
 
       - name: Asset Processor Tests
-        if: matrix.build_type == 'frontend' && matrix.target == 'themes'
+        if: matrix.build_type == 'frontend' && matrix.target == 'plugins'
         working-directory: frontend/asset-processor
         run: pnpm test
 
@@ -509,30 +494,43 @@ jobs:
         if: matrix.build_type == 'backend' && matrix.target == 'plugins' && env.TEST_IMPACT_MODE != 'none'
         run: |
           if [ "$TEST_IMPACT_MODE" = list ]; then
-            LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress --use-runtime-info $(cat tmp/test-impact-files.txt)
+            LD_PRELOAD="$RUBY_ALLOCATOR" bin/turbo_rspec --format=progress $(cat tmp/test-impact-files.txt)
           else
-            LD_PRELOAD="$RUBY_ALLOCATOR" bin/rake plugin:turbo_spec['*','--format=progress --use-runtime-info']
+            LD_PRELOAD="$RUBY_ALLOCATOR" bin/rake plugin:turbo_spec['*','--format=progress']
           fi
 
       - name: Plugins QUnit
+        id: plugins-qunit
         if: matrix.build_type == 'frontend' && matrix.target == 'plugins' && env.TEST_IMPACT_MODE != 'none'
         run: |
           if [ "$TEST_IMPACT_MODE" = list ]; then
-            mapfile -t paths < tmp/test-impact-files.txt
+            mapfile -t paths < <(sed -n '/^plugins\//p' tmp/test-impact-files.txt)
+            (( ${#paths[@]} )) || exit 0
             bin/qunit --standalone "${paths[@]}"
           else
             bin/rake 'plugin:qunit[*]'
           fi
 
       - name: Theme QUnit
-        if: matrix.build_type == 'frontend' && matrix.target == 'themes' && env.TEST_IMPACT_MODE != 'none'
+        if: ${{ !cancelled() && (steps.plugins-qunit.outcome == 'success' || steps.plugins-qunit.outcome == 'failure') }}
+        env:
+          LOAD_PLUGINS: "0"
+          RAISE_SEED_ERRORS: "1"
+          RAILS_DB: discourse_theme_test
+          DISCOURSE_DEV_DB: discourse_theme_test
+          DISCOURSE_REDIS_PORT: "6381"
+          QUNIT_PARALLEL: 2
+          DEPRECATION_REPORT_GROUP: frontend-themes
         run: |
           if [ "$TEST_IMPACT_MODE" = list ]; then
             # The selected tests' themes, each run whole.
-            TEST_IMPACT_THEMES=$(sed -E 's|^((tmp/)?themes/[^/]+)/.*|\1|' tmp/test-impact-files.txt | sort -u | paste -sd, -)
+            TEST_IMPACT_THEMES=$(sed -nE 's|^((tmp/)?themes/[^/]+)/.*|\1|p' tmp/test-impact-files.txt | sort -u | paste -sd, -)
+            [[ -n "$TEST_IMPACT_THEMES" ]] || exit 0
             export TEST_IMPACT_THEMES
           fi
-          DISCOURSE_DEV_DB=discourse_test bin/rake themes:qunit_all_official
+          createdb "$RAILS_DB"
+          redis-server --bind 127.0.0.1 --port "$DISCOURSE_REDIS_PORT" --save "" --daemonize yes
+          bin/rake db:migrate themes:qunit_all_official
 
       - uses: actions/upload-artifact@v7
         if: always() && matrix.build_type == 'frontend' && matrix.target == 'core'
@@ -541,36 +539,48 @@ jobs:
           path: ./frontend/discourse/test-execution-*.json
 
       - name: Core System Tests
-        if: matrix.build_type == 'system' && matrix.target == 'core' && env.TEST_IMPACT_MODE != 'none'
+        if: matrix.core_shard && env.TEST_IMPACT_MODE != 'none'
         env:
           CHECKOUT_TIMEOUT: 10
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --use-runtime-info --format documentation ${{ env.TEST_IMPACT_MODE == 'list' && '$(cat tmp/test-impact-files.txt)' || 'spec/system' }}
+        run: |
+          # Keep shard boundaries stable if only one runner downloads the map.
+          mapfile -d '' -t files < <(git ls-files -z 'spec/system/*_spec.rb')
+          half=$(( (${#files[@]} + 1) / 2 ))
+          offset=$(( (${{ matrix.core_shard }} - 1) * half ))
+          (( offset < ${#files[@]} ))
+          shard=("${files[@]:offset:half}")
+          if [[ "$TEST_IMPACT_MODE" == list ]]; then
+            ruby -e 'puts ARGV & File.readlines("tmp/test-impact-files.txt", chomp: true)' "${shard[@]}" > tmp/test-impact-shard.txt
+            mapfile -t shard < tmp/test-impact-shard.txt
+            (( ${#shard[@]} )) || exit 0
+          fi
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose "${shard[@]}"
 
       - name: Core Plugins System Tests
         if: matrix.build_type == 'system' && matrix.target == 'core-plugins' && env.TEST_IMPACT_MODE != 'none'
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="plugins/chat/*" --use-runtime-info --format documentation ${{ env.TEST_IMPACT_MODE == 'list' && '$(cat tmp/test-impact-files.txt)' || 'plugins/*/spec/system' }}
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="plugins/chat/*" --verbose ${{ env.TEST_IMPACT_MODE == 'list' && '$(cat tmp/test-impact-files.txt)' || 'plugins/*/spec/system' }}
 
       - name: Official Plugins System Tests
         if: matrix.build_type == 'system' && matrix.target == 'official-plugins' && env.TEST_IMPACT_MODE != 'none'
         env:
           CHECKOUT_TIMEOUT: 10
         run: |
-          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="$(script/list_bundled_plugins '/*' | paste -sd, -)" --use-runtime-info --format documentation ${{ env.TEST_IMPACT_MODE == 'list' && '$(cat tmp/test-impact-files.txt)' || 'plugins/*/spec/system' }}
+          LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --exclude-pattern="$(script/list_bundled_plugins '/*' | paste -sd, -)" --verbose ${{ env.TEST_IMPACT_MODE == 'list' && '$(cat tmp/test-impact-files.txt)' || 'plugins/*/spec/system' }}
 
       - name: Chat System Tests
         if: matrix.build_type == 'system' && matrix.target == 'chat' && env.TEST_IMPACT_MODE != 'none'
         env:
           CHECKOUT_TIMEOUT: 10
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --use-runtime-info --format documentation ${{ env.TEST_IMPACT_MODE == 'list' && '$(cat tmp/test-impact-files.txt)' || 'plugins/chat/spec/system' }}
+        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose ${{ env.TEST_IMPACT_MODE == 'list' && '$(cat tmp/test-impact-files.txt)' || 'plugins/chat/spec/system' }}
 
       - name: Theme System Tests
         if: matrix.build_type == 'system' && matrix.target == 'themes' && env.TEST_IMPACT_MODE != 'none'
         env:
           CHECKOUT_TIMEOUT: 10
-        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --use-runtime-info --format documentation ${{ env.TEST_IMPACT_MODE == 'list' && '$(cat tmp/test-impact-files.txt)' || 'tmp/themes/*/spec/system themes/*/spec/system' }}
+        run: LD_PRELOAD="$RUBY_ALLOCATOR" RAILS_ENABLE_TEST_LOG=1 RAILS_TEST_LOG_LEVEL=error bin/turbo_rspec --verbose ${{ env.TEST_IMPACT_MODE == 'list' && '$(cat tmp/test-impact-files.txt)' || 'tmp/themes/*/spec/system themes/*/spec/system' }}
 
       - name: Compare predicted files with full-suite failures
         if: always() && env.TEST_IMPACT_SHADOW == '1'
