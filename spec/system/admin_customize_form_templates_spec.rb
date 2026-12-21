@@ -6,6 +6,7 @@ describe "Admin Customize Form Templates" do
     PageObjects::Components::CodeEditor.new(".form-templates__structure-editor")
   end
   let(:output_editor) { PageObjects::Components::CodeEditor.new(".form-templates__output-editor") }
+  let(:toasts) { PageObjects::Components::Toasts.new }
 
   fab!(:admin)
   fab!(:form_template)
@@ -67,12 +68,15 @@ describe "Admin Customize Form Templates" do
     end
 
     # parity: form-templates.output-template
-    it "saves and reloads an output template" do
+    it "saves a new name and output template and stays on the edit page" do
       visit("/admin/customize/form-templates/#{form_template.id}")
       output = "## Report\n{{ answers.name }}"
       output_editor.set_input(output)
+      form_template_page.type_in_template_name("Renamed template")
       form_template_page.click_save_button
-      expect(form_template_page).to have_form_template(form_template.name)
+      expect(toasts).to have_success(I18n.t("js.saved"))
+      expect(page).to have_current_path("/admin/customize/form-templates/#{form_template.id}")
+      expect(form_template_page).to have_header_title("Renamed template")
       visit("/admin/customize/form-templates/#{form_template.id}")
       expect(output_editor).to have_value(output)
     end
@@ -112,9 +116,8 @@ describe "Admin Customize Form Templates" do
       expect(form_template_page).to have_no_preview_modal
 
       form_template_page.click_save_button
-      expect(page).to have_current_path("/admin/customize/form-templates")
-      expect(form_template_page).to have_form_template_table
-      expect(form_template_page).to have_form_template(sample_name)
+      expect(page).to have_current_path(%r{/admin/customize/form-templates/\d+\z})
+      expect(form_template_page).to have_name_value(sample_name)
     end
 
     # parity: form-templates.new.validations
@@ -129,9 +132,8 @@ describe "Admin Customize Form Templates" do
       form_template_page.type_in_template_name(sample_name)
       structure_editor.type_input("- type: input\n  id: name")
       form_template_page.click_save_button
-      expect(page).to have_current_path("/admin/customize/form-templates")
-      expect(form_template_page).to have_form_template_table
-      expect(form_template_page).to have_form_template(sample_name)
+      expect(page).to have_current_path(%r{/admin/customize/form-templates/\d+\z})
+      expect(form_template_page).to have_name_value(sample_name)
     end
 
     # parity: form-templates.preview.all-types
@@ -298,7 +300,7 @@ describe "Admin Customize Form Templates" do
       expect(translations_page).to have_translation("Device", "Plateforme")
 
       form_template_page.visit_edit(bug_report)
-      structure_editor.set_input(bug_report.reload.template.sub("[PC]", "[Mac]"))
+      structure_editor.set_input(bug_report.reload.template.sub("[PC]", "[Mac, Linux]"))
       form_template_page.click_save_button
       expect(dialog).to have_content(
         I18n.t(
@@ -308,7 +310,12 @@ describe "Admin Customize Form Templates" do
         ),
       )
       dialog.click_yes
-      expect(page).to have_current_path("/admin/customize/form-templates")
+      expect(toasts).to have_success(I18n.t("js.saved"))
+      expect(page).to have_current_path("/admin/customize/form-templates/#{bug_report.id}")
+      form_template_page.click_translate_tab
+      expect(page).to have_current_path(
+        "/admin/customize/form-templates/#{bug_report.id}/translations",
+      )
     end
   end
 end
