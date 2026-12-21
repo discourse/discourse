@@ -3,8 +3,8 @@
 # Settings in config/settings.yml without an admin_tab sit here.
 settings_tab: anniversaries/cake-day
 features:
-- section: community
-  after: automation
+- section: members
+  after: presence
   item:
     id: anniversaries
     icon: cake-candles

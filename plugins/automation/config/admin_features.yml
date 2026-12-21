@@ -1,23 +1,8 @@
-# Spike: this plugin's features in the admin navigation.
-# See Plugin::Instance#admin_features for the shape.
-# Settings in config/settings.yml without an admin_tab sit here.
-settings_tab: automation/automations
-features:
-- section: community
-  after: workflows
-  item:
-    id: automation
-    icon: bolt
-    plugin: automation
-    toggle_setting: discourse_automation_enabled
-  tabs:
-  - id: automations
-    route: adminPlugins.show.automation
-    route_models:
-    - automation
-    settings_page: true
-    plugin: automation
+# Spike: Automation is deliberately left out of the admin navigation (PM
+# 420271 post 213). Its own admin page stays reachable from Advanced › Plugins.
 redirects:
-- from: /admin/plugins/automation/settings
-  to: /admin/features/automation/automations
-  note: Automation has no settings besides its switch, which its header shows.
+- from: /admin/features/automation
+  to: /admin/plugins/automation
+  note: Automation has no place in the admin navigation; this is its plugin page.
+- from: /admin/features/automation/:tab
+  to: /admin/plugins/automation

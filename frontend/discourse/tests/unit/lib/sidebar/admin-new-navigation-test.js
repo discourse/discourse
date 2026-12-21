@@ -34,7 +34,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     );
     assert.strictEqual(
       activeSectionId(route("adminEmojis.settings")),
-      "community",
+      "writing",
       "a page the section covers"
     );
     assert.strictEqual(
@@ -71,7 +71,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
           route("adminPlugins.show", { plugin_id: "poll" })
         )
       ),
-      "community",
+      "writing",
       "a plugin's page, in the section that places the plugin"
     );
     assert.strictEqual(
@@ -131,7 +131,9 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       const sections = newNavigationSections({ router: {}, moderator });
       assert.deepEqual(
         sections.map((s) => s.name),
-        ["root", "features"],
+        moderator
+          ? ["root", "features"]
+          : ["root", "community", "management", "site", "admin"],
         moderator ? "for moderators" : "for admins"
       );
       assert.false(
@@ -208,23 +210,21 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.true(link("reports").currentWhen(), "any other report");
   });
 
-  test("Manage account is pinned once a plugin gives it tabs", function (assert) {
-    const account = () =>
-      newNavigationSections({ router: {} })[0].links.find(
-        (l) => l.name === "admin_ia_account"
-      );
-
-    assert.strictEqual(account(), undefined);
-
+  test("Manage account stays on Home, even once a plugin gives it tabs", function (assert) {
     addAdminFeatureTab({
       section: "site",
       item: "manage-account",
       tab: { id: "billing", href: "/admin/billing" },
     });
-    assert.deepEqual(account().routeModels, ["manage-account"]);
+
+    assert.false(
+      newNavigationSections({ router: {} })
+        .flatMap((section) => section.links)
+        .some((l) => l.routeModels?.[0] === "manage-account")
+    );
   });
 
-  test("admins get Home and Dashboard pinned, then Features", function (assert) {
+  test("admins get Home and Dashboard pinned, then the headings", function (assert) {
     const sections = newNavigationSections({ router: {} });
 
     assert.deepEqual(
@@ -232,38 +232,93 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       ["admin_ia_home", "admin_ia_dashboard"]
     );
     assert.deepEqual(
-      sections.slice(1).map((s) => s.name),
-      ["features"]
+      sections.slice(1).map((s) => [s.name, s.text, s.collapsedByDefault]),
+      [
+        ["community", "Community", false],
+        ["management", "Management", false],
+        ["site", "Site", false],
+        ["admin", "Admin", false],
+      ],
+      "expanded until the admin collapses them"
     );
     assert.deepEqual(
-      sections[1].links.map((l) => [l.text, l.routeModels]),
+      sections.slice(1).map((s) => s.links.map((l) => l.routeModels[0])),
       [
-        ["Appearance", ["appearance"]],
-        ["Community", ["community"]],
-        ["Members", ["members"]],
-        ["Site", ["site"]],
-        ["Analytics", ["analytics"]],
-        ["Developer", ["developers"]],
-        ["Advanced", ["advanced"]],
+        [
+          "appearance",
+          "spaces",
+          "login-and-authentication",
+          "writing",
+          "search",
+        ],
+        ["members", "moderation", "analytics"],
+        [
+          "about-your-site",
+          "domain",
+          "tracking-and-seo",
+          "localization",
+          "email-settings",
+        ],
+        ["security", "developers", "advanced"],
       ],
-      "AI and Integrations have no core features"
+      "pages of cards and features; without plugins: no Workflows, Assign, AI, Monetization or Integrations"
+    );
+    assert.false(
+      sections
+        .flatMap((s) => s.links)
+        .some((l) =>
+          ["updates", "manage-account", "support", "automation"].includes(
+            l.routeModels?.[0]
+          )
+        ),
+      "Updates, Manage account and Support are on Home only"
+    );
+  });
+
+  test("a direct feature link shows up once a plugin adds the feature", function (assert) {
+    addAdminFeature({
+      section: "management",
+      item: { id: "workflows", name: "Workflows", icon: "diagram-project" },
+      tabs: [{ id: "workflows", route: "adminReports" }],
+    });
+    const management = newNavigationSections({ router: {} }).find(
+      (s) => s.name === "management"
+    );
+
+    assert.deepEqual(
+      management.links.map((l) => l.routeModels[0]),
+      ["members", "moderation", "workflows", "analytics"]
     );
   });
 
   test("a group's link highlights on its sections' pages", function (assert) {
     const router = { currentRoute: route("adminEmojis.settings") };
     const link = (id) =>
-      newNavigationSections({ router })[1].links.find(
-        (l) => l.name === `admin_ia_section_${id}`
-      );
+      newNavigationSections({ router })
+        .flatMap((s) => s.links)
+        .find((l) => l.name === `admin_ia_section_${id}`);
     const feature = (item_id) => route("adminFeatures.item", { item_id });
 
-    assert.true(link("community").currentWhen(), "a page a feature covers");
+    assert.true(link("writing").currentWhen(), "a page a feature covers");
     router.currentRoute = feature("review");
-    assert.true(link("community").currentWhen(), "a card's feature");
+    assert.true(link("moderation").currentWhen(), "a section's feature");
     assert.false(link("members").currentWhen());
     router.currentRoute = feature("dashboard");
     assert.false(link("analytics").currentWhen(), "Dashboard is pinned");
+    router.currentRoute = feature("user-defaults");
+    assert.true(link("members").currentWhen(), "moved to Members");
+  });
+
+  test("a direct feature link highlights on its pages, not its section's link", function (assert) {
+    const router = {
+      currentRoute: route("adminFeatures.item", { item_id: "search" }),
+    };
+    const links = newNavigationSections({ router }).flatMap((s) => s.links);
+    const find = (name) => links.find((l) => l.name === name);
+
+    assert.true(find("admin_ia_feature_search").currentWhen());
+    assert.false(find("admin_ia_feature_security").currentWhen());
+    assert.false(find("admin_ia_section_writing").currentWhen());
   });
 
   test("movedUrls", function (assert) {

@@ -19,7 +19,7 @@ describe "Admin Site Setting Category Bulk Action" do
 
     PageObjects::Components::NavigationMenu::Sidebar
       .new
-      .find_section_link("admin_ia_section_community")
+      .find_section_link("admin_ia_section_writing")
       .click
 
     expect(settings_page).to have_current_path("/admin/features/notifications/settings")
@@ -29,6 +29,6 @@ describe "Admin Site Setting Category Bulk Action" do
 
     dialog.click_no
 
-    expect(settings_page).to have_current_path("/admin/features/community")
+    expect(settings_page).to have_current_path("/admin/features/writing")
   end
 end

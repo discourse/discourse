@@ -4,14 +4,14 @@ describe "Admin new navigation" do
   fab!(:admin)
 
   def section_link(id) = ".sidebar-section-link[data-link-name='admin_ia_section_#{id}']"
+  def feature_link(id) = ".sidebar-section-link[data-link-name='admin_ia_feature_#{id}']"
   def card_link(id) = ".admin-feature-card[data-feature-id='#{id}'] .admin-feature-card__link"
 
   before { sign_in(admin) }
 
-  it "finds a feature through Features and changes one of its settings" do
+  it "opens a feature from its sidebar link and changes one of its settings" do
     visit "/admin"
-    find(section_link("site")).click
-    find(card_link("about-your-site")).click
+    find(feature_link("about-your-site")).click
     find(".admin-feature-item__tab[data-tab-id='legal'] a").click
 
     find(".admin-settings-form input[name='tos_url']").fill_in(with: "https://example.com/tos")
@@ -19,7 +19,7 @@ describe "Admin new navigation" do
 
     expect(page).to have_no_css(".d-floating-control-bar")
     expect(page).to have_current_path("/admin/features/about-your-site/legal")
-    expect(page).to have_css("#{section_link("site")}.active")
+    expect(page).to have_css("#{feature_link("about-your-site")}.active")
     expect(SiteSetting.tos_url).to eq("https://example.com/tos")
   end
 
@@ -49,7 +49,7 @@ describe "Admin new navigation" do
       "[data-group='about-your-site'] [data-subheading='advanced'] ~ [data-setting='svg_icon_subset']",
     )
     expect(page).to have_css("[data-setting='tos_url']")
-    expect(page).to have_css("#{section_link("site")}.active")
+    expect(page).to have_css("#{feature_link("about-your-site")}.active")
 
     find(".admin-all-settings__back").click
     expect(page).to have_current_path("/admin/features/about-your-site/community")
@@ -102,7 +102,7 @@ describe "Admin new navigation" do
 
     expect(page).to have_css(".edit-site-text__key")
     expect(page).to have_current_path(%r{\A/admin/features/localization/site-texts/.+})
-    expect(page).to have_css("#{section_link("site")}.active")
+    expect(page).to have_css("#{feature_link("localization")}.active")
     expect(page).to have_css(".d-breadcrumbs__item a[href='/admin/features/localization']")
   end
 

@@ -7987,6 +7987,11 @@ en:
           reports: "Reports"
           users: "Users"
           all_features: "All features"
+          headings:
+            community: "Community"
+            management: "Management"
+            site: "Site"
+            admin: "Admin"
         features:
           title: "All features"
           filter_placeholder: "Filter features or tabs"
@@ -8228,9 +8233,12 @@ en:
             spaces:
               name: "Spaces"
               description: "The places where members talk, meet and publish."
-            community:
-              name: "Community"
-              description: "Moderation, sign-up and login, the spaces where members talk, and the tools around them."
+            writing:
+              name: "Writing"
+              description: "How members write posts: the composer, emoji and reactions, uploads and link previews."
+            management:
+              name: "Management"
+              description: "Tools for running your community day to day."
             members:
               name: "Members"
               description: "The people in your community, their groups and recognition."

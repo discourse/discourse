@@ -3,7 +3,7 @@
 # Settings in config/settings.yml without an admin_tab sit here.
 settings_tab: workflows/settings
 features:
-- section: community
+- section: management
   after: assign
   item:
     id: workflows

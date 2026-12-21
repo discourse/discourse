@@ -16,32 +16,46 @@ acceptance("Admin - features: sections and cards", function (needs) {
   needs.settings({ enable_command_center: false, navigation_menu: "sidebar" });
   needs.pretender(stubAdminFeatureRequests);
 
-  test("Features leads to group, section and feature pages", async function (assert) {
+  test("the headings lead to pages of cards and features", async function (assert) {
     await visit("/admin");
 
-    assert
-      .dom(
-        ".sidebar-section[data-section-name='admin-features'] .sidebar-section-header"
-      )
-      .hasText("Features");
+    for (const [name, text] of [
+      ["community", "Community"],
+      ["management", "Management"],
+      ["site", "Site"],
+      ["admin", "Admin"],
+    ]) {
+      assert
+        .dom(
+          `.sidebar-section[data-section-name='admin-${name}'] .sidebar-section-header`
+        )
+        .hasText(text);
+    }
     assert
       .dom(".sidebar-section-link[data-link-name='admin_ia_feature_branding']")
-      .doesNotExist("features are cards, not sidebar links");
+      .doesNotExist("Appearance's features are cards, not sidebar links");
+    assert
+      .dom(
+        ".sidebar-section[data-section-name='admin-community'] .sidebar-section-link[data-link-name='admin_ia_feature_search']"
+      )
+      .exists("Search is a direct link");
 
     await click(
-      ".sidebar-section-link[data-link-name='admin_ia_section_community']"
+      ".sidebar-section-link[data-link-name='admin_ia_section_writing']"
     );
-    assert.strictEqual(currentURL(), adminFeatureUrl("community"));
+    assert.strictEqual(currentURL(), adminFeatureUrl("writing"));
     assert
       .dom(".admin-feature-card[data-feature-id='composer']")
       .exists("a feature card");
 
     await click(
-      ".admin-feature-card.--section[data-feature-id='moderation'] .admin-feature-card__link"
+      ".sidebar-section-link[data-link-name='admin_ia_section_moderation']"
     );
     assert.strictEqual(currentURL(), adminFeatureUrl("moderation"));
     assert
-      .dom(".sidebar-section-link[data-link-name='admin_ia_section_community']")
+      .dom(
+        ".sidebar-section-link[data-link-name='admin_ia_section_moderation']"
+      )
       .hasClass("active");
 
     await click(
@@ -50,9 +64,15 @@ acceptance("Admin - features: sections and cards", function (needs) {
     assert
       .dom(".d-breadcrumbs")
       .hasText(
-        /Admin\s*Community\s*Moderation\s*Watched words/,
-        "Admin › Community › Moderation › Watched words"
+        /Admin\s*Moderation\s*Watched words/,
+        "Admin › Moderation › Watched words"
       );
+  });
+
+  test("the old Community page of cards is now Writing", async function (assert) {
+    await visit("/admin/features/community");
+
+    assert.strictEqual(currentURL(), adminFeatureUrl("writing"));
   });
 
   test("pinned links sit above the sections, outside any section header", async function (assert) {
@@ -88,7 +108,7 @@ acceptance("Admin - features: sections and cards", function (needs) {
     assert.true(document.title.startsWith("All features - "));
     assert
       .dom(
-        `.admin-feature-list__section-title a[href='/admin/features/community']`
+        `.admin-feature-list__section-title a[href='/admin/features/writing']`
       )
       .exists();
     assert
@@ -120,12 +140,12 @@ acceptance("Admin - features: sections and cards", function (needs) {
 
   test("a group page opened first leaves out features of turned-off plugins", async function (assert) {
     addAdminFeature({
-      section: "community",
+      section: "writing",
       item: { id: "gone", name: "Gone", icon: "bolt", plugin: "gone" },
       tabs: [{ id: "gone", route: "adminPlugins.show.gone", plugin: "gone" }],
     });
 
-    await visit(adminFeatureUrl("community"));
+    await visit(adminFeatureUrl("writing"));
 
     assert.dom(".admin-feature-card[data-feature-id='gone']").doesNotExist();
     assert.dom(".admin-feature-card[data-feature-id='composer']").exists();

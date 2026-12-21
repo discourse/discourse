@@ -22,8 +22,10 @@ sections:
     icon: right-to-bracket
   - id: spaces
     icon: layer-group
-  - id: community
-    icon: comments
+  - id: writing
+    icon: pen-to-square
+  - id: management
+    icon: list-check
   - id: members
     icon: users
   - id: site
@@ -44,31 +46,33 @@ groups:
   - id: appearance
     entries:
       - section: appearance
-  - id: community
+  - id: spaces
     entries:
-      - section: moderation
-        card: true
-      - section: login-and-authentication
-        card: true
       - section: spaces
-        card: true
-      - section: community
+  - id: login-and-authentication
+    entries:
+      - section: login-and-authentication
+  - id: writing
+    entries:
+      - section: writing
   - id: members
     entries:
       - section: members
+  - id: moderation
+    entries:
+      - section: moderation
   - id: site
     entries:
       - section: site
+  - id: monetization
+    entries:
       - section: monetization
-        card: true
-        after: security
   - id: analytics
     entries:
       - section: analytics
   - id: ai
     entries:
       - section: ai
-        card: true
   - id: integrations
     entries:
       - section: integrations
@@ -78,6 +82,39 @@ groups:
   - id: advanced
     entries:
       - section: advanced
+# The admin sidebar below Home, Dashboard and Favorites: collapsible headings,
+# each linking to a group's page of cards (`group`) or straight to a feature
+# (`item`). Moderators get their own trimmed list (admin-new-navigation.js).
+sidebar:
+  - id: community
+    links:
+      - group: appearance
+      - group: spaces
+      - group: login-and-authentication
+      - group: writing
+      - item: search
+  - id: management
+    links:
+      - group: members
+      - group: moderation
+      - item: workflows
+      - item: assign
+      - group: analytics
+      - group: ai
+  - id: site
+    links:
+      - item: about-your-site
+      - item: domain
+      - item: tracking-and-seo
+      - item: localization
+      - group: monetization
+      - item: email-settings
+      - group: integrations
+  - id: admin
+    links:
+      - item: security
+      - group: developers
+      - group: advanced
 hidden:
   - dashboard
   - updates
@@ -482,7 +519,7 @@ features:
         href: /tag_groups
         covers:
           - adminConfig.content.categoriesAndTags
-  - section: community
+  - section: writing
     item:
       id: composer
       icon: pen-to-square
@@ -508,7 +545,7 @@ features:
           - adminFormTemplateEdit
           - adminFormTemplateNew
           - adminFormTemplateTranslations
-  - section: community
+  - section: writing
     item:
       id: emoji-and-reactions
       icon: face-grin-hearts
@@ -537,7 +574,7 @@ features:
               - klipy_file_detail
               - klipy_max_results_limit
               - klipy_limit_infinite_search_results
-  - section: community
+  - section: writing
     item:
       id: uploads-and-previews
       icon: file-image
@@ -804,7 +841,7 @@ features:
           - adminPermalinkNew
       - id: robots-txt
         route: adminCustomizeRobotsTxt
-  - section: site
+  - section: members
     item:
       id: user-defaults
       icon: circle-user
@@ -832,7 +869,7 @@ features:
             settings:
               - default_other_external_links_in_new_tab
               - default_title_count_mode
-  - section: site
+  - section: members
     item:
       id: notifications
       icon: bell

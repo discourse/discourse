@@ -20,7 +20,7 @@ module AdminFeatures
   # app follows in place.
   def self.core_json
     core
-      .slice(:sections, :groups, :hidden, :card_toggles, :features)
+      .slice(:sections, :groups, :sidebar, :hidden, :card_toggles, :features)
       .deep_transform_keys { _1.to_s.camelize(:lower) }
       .merge("redirects" => AdminRedirects.core_entries)
   end

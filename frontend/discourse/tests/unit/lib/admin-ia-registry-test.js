@@ -143,7 +143,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
   // Where plugins' features go is AdminFeatureData's (admin_feature_data_spec.rb).
   test("a plugin feature names its toggle", function (assert) {
     addAdminFeature({
-      ...polls("community"),
+      ...polls("writing"),
       item: { ...polls().item, toggleSetting: "poll_enabled" },
     });
 
@@ -152,7 +152,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
 
   test("a plugin tab joins an existing item", function (assert) {
     addAdminFeatureTab({
-      section: "community",
+      section: "writing",
       item: "composer",
       after: "formatting",
       tab: {
@@ -164,7 +164,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       },
     });
 
-    const item = findAdminIaItem("community", "composer");
+    const item = findAdminIaItem("writing", "composer");
     const tab = item.tabs[1];
     assert.strictEqual(tab.id, "spoilers");
     assert.deepEqual(tabSettings(item, tab), { common: ["spoiler_enabled"] });
@@ -175,7 +175,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
     assert.strictEqual(
       activeSectionId({ name: "adminPlugins.show.spoilers" }),
-      "community"
+      "writing"
     );
   });
 
@@ -264,7 +264,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.strictEqual(findAdminIaItem("nowhere", "polls"), undefined);
     assert.deepEqual(
       newNavigationSections({ router: {} }).map((s) => s.name),
-      ["root", "features"]
+      ["root", "community", "management", "site", "admin"]
     );
   });
 
@@ -378,22 +378,17 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
   });
 
-  test("a group's page shows its card sections and its features", function (assert) {
+  test("a group's page shows its section's features", function (assert) {
     const cards = (id, user) =>
-      findAdminIaPage(id, user).items.map((card) =>
-        card.sectionCard ? `[${card.id}]` : card.id
-      );
+      findAdminIaPage(id, user).items.map((card) => card.id);
 
-    assert.deepEqual(cards("community"), [
-      "[moderation]",
-      "[login-and-authentication]",
-      "[spaces]",
+    assert.deepEqual(cards("writing"), [
       "composer",
       "emoji-and-reactions",
       "uploads-and-previews",
     ]);
     assert.deepEqual(
-      findAdminIaPage("community").items[0].features.map((f) => f.id),
+      cards("moderation"),
       [
         "review",
         "logs-and-screening",
@@ -401,8 +396,18 @@ module("Unit | Lib | admin IA registry", function (hooks) {
         "watched-words",
         "trust-levels",
         "spam",
+        "users",
+        "groups",
+        "reports",
+        "problem-checks",
       ],
-      "a section's card lists its features"
+      "its features, then shortcuts to the ones moderators use elsewhere"
+    );
+    assert.true(
+      ["user-defaults", "notifications"].every((id) =>
+        cards("members").includes(id)
+      ),
+      "Members holds User defaults and Notifications"
     );
     assert.false(cards("analytics").includes("dashboard"), "pinned");
     assert.false(cards("site").includes("updates"), "on Home");
@@ -412,16 +417,11 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       item: { id: "ads", icon: "rectangle-ad" },
       tabs: [{ id: "settings", settings: ["ads_enabled"] }],
     });
-    const site = cards("site");
-    assert.strictEqual(site[site.indexOf("security") + 1], "[monetization]");
+    assert.deepEqual(cards("monetization"), ["ads"]);
 
     const moderator = { admin: false, moderator: true };
-    assert.deepEqual(cards("community", moderator), ["[moderation]"]);
-    assert.deepEqual(
-      findAdminIaPage("moderation").id,
-      "moderation",
-      "a card section's page is the section"
-    );
+    assert.true(cards("moderation", moderator).includes("review"));
+    assert.strictEqual(findAdminIaPage("writing", moderator), undefined);
   });
 
   test("tabs that all open the same page collapse", function (assert) {
@@ -518,7 +518,7 @@ module(
     // parity: form-templates.sidebar-link.disabled
     test("Form templates shows only while form templates are on", function (assert) {
       const tabIds = () =>
-        findAdminIaItem("community", "composer").tabs.map((tab) => tab.id);
+        findAdminIaItem("writing", "composer").tabs.map((tab) => tab.id);
       const siteSettings = this.owner.lookup("service:site-settings");
 
       siteSettings.enable_form_templates = false;

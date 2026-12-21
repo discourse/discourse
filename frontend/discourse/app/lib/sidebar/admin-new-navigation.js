@@ -8,6 +8,7 @@ import {
 import { adminIaNavSections } from "discourse/lib/admin-ia-plugin-features";
 import {
   adminIaHiddenItems,
+  adminIaNavSidebar,
   findFeatureIn,
 } from "discourse/lib/admin-ia-sections";
 import { withoutPrefix } from "discourse/lib/get-url";
@@ -16,8 +17,9 @@ import { i18n } from "discourse-i18n";
 
 // Spike: the admin sidebar (registry-driven).
 
-// Home, Dashboard and Account sit above Favorites;
-// then Features links to each group of features.
+// Home and Dashboard sit above Favorites; then the headings (Community,
+// Management…) link to pages of cards and features. Updates, Manage account
+// and Support are on Home only (PM 420271 post 213).
 const PINNED = [
   ["admin_ia_home", "admin.dashboard", "home", "house"],
   [
@@ -27,7 +29,6 @@ const PINNED = [
     "gauge-high",
     ["dashboard"],
   ],
-  ["admin_ia_account", "adminFeatures.item", "account", "id-card"],
 ];
 
 // Moderators get Home and the Dashboard too, then the
@@ -79,18 +80,10 @@ export function pinnedLinks({ moderator = false } = {}) {
   return PINNED.map(([name, route, key, icon, routeModels]) => ({
     name,
     route,
-    routeModels: name === "admin_ia_account" ? accountModels() : routeModels,
+    routeModels,
     text: i18n(`admin.new_navigation.sidebar.${key}`),
     icon,
-  })).filter((link) => link.routeModels !== null);
-}
-
-// Manage account has no core pages; it's pinned only once a (hosting) plugin
-// gives the feature tabs.
-function accountModels() {
-  return findFeatureIn(adminIaNavSections(), "manage-account")
-    ? ["manage-account"]
-    : null;
+  }));
 }
 
 // A link straight to a feature (a shortcut opens the feature's home).
@@ -130,36 +123,65 @@ export function moderatorFeatureLinks(router) {
     }));
 }
 
-// The Features section links to each group's page of
-// cards, highlighted on the pages of its sections and their features (but not
-// on the pinned ones, e.g. Dashboard).
-function featuresSection(router) {
-  const sections = adminIaNavSections();
-  const links = adminIaGroups()
-    .map((group) => {
-      const section = sections.find((s) => s.id === group.id);
-      const ids = group.entries.map((entry) => entry.section);
-      if (!section || !ids.some((id) => hasCards(sections, id))) {
-        return;
-      }
-      return {
-        name: `admin_ia_section_${group.id}`,
-        route: "adminFeatures.item",
-        routeModels: [group.id],
-        text: section.name,
-        icon: section.icon,
-        currentWhen: () =>
-          ids.includes(activeSectionId(router.currentRoute)) &&
-          !adminIaHiddenItems().includes(activeItemId(router.currentRoute)),
-      };
-    })
-    .filter(Boolean);
+// A link to a group's page of cards, highlighted on the pages of its
+// sections and their features (but not on the pinned ones, e.g. Dashboard).
+function groupLink(router, sections, groupId) {
+  const group = adminIaGroups().find((g) => g.id === groupId);
+  const section = sections.find((s) => s.id === groupId);
+  const ids = group?.entries.map((entry) => entry.section) ?? [];
+  if (!section || !ids.some((id) => hasCards(sections, id))) {
+    return;
+  }
   return {
-    name: "features",
-    text: i18n("admin.new_navigation.sidebar.features"),
-    collapsedByDefault: false,
-    links,
+    name: `admin_ia_section_${groupId}`,
+    route: "adminFeatures.item",
+    routeModels: [groupId],
+    text: section.name,
+    icon: section.icon,
+    currentWhen: () =>
+      ids.includes(activeSectionId(router.currentRoute)) &&
+      !adminIaHiddenItems().includes(activeItemId(router.currentRoute)) &&
+      !directItemIds().includes(activeItemId(router.currentRoute)),
   };
+}
+
+// Features the sidebar links to directly (Search, Workflows, Security…):
+// their pages highlight that link, not their section's.
+const directItemIds = () =>
+  adminIaNavSidebar().flatMap((heading) =>
+    heading.links.map((link) => link.item).filter(Boolean)
+  );
+
+// A link straight to a feature this admin can use (installed and visible).
+function directFeatureLink(router, sections, itemId) {
+  const feature = findFeatureIn(sections, itemId);
+  if (!feature) {
+    return;
+  }
+  return {
+    ...featureLink(feature.item),
+    currentWhen: () => activeItemId(router.currentRoute) === itemId,
+  };
+}
+
+// The headings below Favorites (Community, Management, Site, Admin), from
+// the `sidebar` of config/admin_features.yml. Empty headings are dropped.
+function headingSections(router) {
+  const sections = adminIaNavSections();
+  return adminIaNavSidebar()
+    .map((heading) => ({
+      name: heading.id,
+      text: i18n(`admin.new_navigation.sidebar.headings.${heading.id}`),
+      collapsedByDefault: false,
+      links: heading.links
+        .map((link) =>
+          link.group
+            ? groupLink(router, sections, link.group)
+            : directFeatureLink(router, sections, link.item)
+        )
+        .filter(Boolean),
+    }))
+    .filter((section) => section.links.length);
 }
 
 const hasCards = (sections, id) =>
@@ -411,6 +433,6 @@ export function newNavigationSections({
             links: moderatorFeatureLinks(router),
           },
         ]
-      : [featuresSection(router)]),
+      : headingSections(router)),
   ];
 }

@@ -68,17 +68,32 @@ describe "Admin | Sidebar Navigation" do
         admin_ia_favorite_/admin/features/groups
       ],
     )
-    expect(link_names("features")).to include(
-      "admin_ia_section_appearance",
-      "admin_ia_section_community",
+    expect(link_names("community")).to eq(
+      %w[
+        admin_ia_section_appearance
+        admin_ia_section_spaces
+        admin_ia_section_login-and-authentication
+        admin_ia_section_writing
+        admin_ia_feature_search
+      ],
+    )
+    expect(link_names("management")).to include(
+      "admin_ia_section_members",
+      "admin_ia_section_moderation",
+    )
+    expect(link_names("site")).to include("admin_ia_feature_about-your-site")
+    expect(link_names("admin")).to include(
+      "admin_ia_feature_security",
+      "admin_ia_section_developers",
       "admin_ia_section_advanced",
     )
+    expect(sidebar).to have_section_expanded("admin-community")
 
     sidebar.toggle_all_sections
-    expect(sidebar).to have_section_collapsed("admin-features")
+    expect(sidebar).to have_section_collapsed("admin-community")
 
     sidebar.toggle_all_sections
-    expect(sidebar).to have_section_expanded("admin-features")
+    expect(sidebar).to have_section_expanded("admin-community")
   end
 
   context "when on mobile" do

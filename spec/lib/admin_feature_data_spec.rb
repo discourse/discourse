@@ -41,9 +41,7 @@ RSpec.describe AdminFeatureData do
     Discourse.stubs(:plugins_sorted_by_name).returns([plugin])
     admin_ia = described_class.as_json["adminIa"]
 
-    expect(admin_ia["sections"].find { _1["id"] == "community" }["plugins"]).to eq(
-      ["sample-plugin"],
-    )
+    expect(admin_ia["sections"].find { _1["id"] == "writing" }["plugins"]).to eq(["sample-plugin"])
     composer = admin_ia["features"].find { _1["item"]["id"] == "composer" }
     expect(composer["tabs"].find { _1["id"] == "formatting" }["plugins"]).to eq(["sample-plugin"])
   end

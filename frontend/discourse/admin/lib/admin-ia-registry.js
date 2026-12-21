@@ -202,6 +202,8 @@ export function findAdminIaPage(id, user = { admin: true }) {
     );
     return { ...own, items };
   }
+  // A group without cards (no plugin adds any) is its section's empty page.
+  return sections.find((section) => section.id === id);
 }
 
 // A feature by its id (ids are unique), with the section it sits in.

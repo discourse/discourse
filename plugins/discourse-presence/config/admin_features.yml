@@ -3,8 +3,8 @@
 # Settings in config/settings.yml without an admin_tab sit here.
 settings_tab: presence/settings
 features:
-- section: community
-  after: uploads-and-previews
+- section: members
+  after: notifications
   item:
     id: presence
     icon: signal

@@ -111,6 +111,7 @@ function build(data) {
       )
     ),
     groups: data.groups ?? [],
+    sidebar: data.sidebar ?? [],
     hidden: data.hidden ?? [],
     cardToggles: data.cardToggles ?? [],
   };
@@ -158,6 +159,12 @@ export function adminIaNavCoreSections() {
 // `card` section as one card (`after` a feature), minus the hidden features.
 export function adminIaNavGroups() {
   return coreMap().groups;
+}
+
+// The admin sidebar's headings below Favorites, each with links to groups'
+// pages of cards (`group`) or straight to features (`item`).
+export function adminIaNavSidebar() {
+  return coreMap().sidebar;
 }
 
 // Features that aren't on their section's page (Dashboard is pinned, Home

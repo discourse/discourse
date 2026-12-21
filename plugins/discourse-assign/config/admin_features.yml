@@ -3,7 +3,7 @@
 # Settings in config/settings.yml without an admin_tab sit here.
 settings_tab: assign/settings
 features:
-- section: community
+- section: management
   before: composer
   item:
     id: assign

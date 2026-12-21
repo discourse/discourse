@@ -345,3 +345,8 @@ redirects:
   to: /admin/features/themes-and-components/themes/:theme_id/schema/:setting_name
 - from: /admin/customize/components/:theme_id/:target/:field_name/edit
   to: /admin/features/themes-and-components/themes/:theme_id/:target/:field_name/edit
+- from: /admin/features/community
+  to: /admin/features/writing
+  note: The Community page of cards is now Writing (Spaces, Login & authentication and Moderation have their own pages).
+- from: /admin/features/management
+  to: /admin/features/members

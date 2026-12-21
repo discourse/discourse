@@ -10,9 +10,9 @@ describe "Old Automation admin URLs" do
 
   after { AdminRedirects.reset! }
 
-  it "redirects the plugin's settings page to Automations" do
-    get "/admin/plugins/automation/settings"
+  it "sends Automation's old feature URLs to its plugin page (it has no place in the navigation)" do
+    get "/admin/features/automation/automations"
 
-    expect(response).to redirect_permanently_to("/admin/features/automation/automations")
+    expect(response).to redirect_permanently_to("/admin/plugins/automation")
   end
 end

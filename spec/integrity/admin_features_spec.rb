@@ -73,10 +73,15 @@ RSpec.describe "Bundled plugins' admin features" do
     end
   end
 
+  # Deliberately left out of the navigation; reached from Advanced › Plugins
+  # (PM 420271 post 213).
+  def unplaced_by_design = %w[automation]
+
   it "places every bundled plugin with an admin page or settings" do
     unplaced =
       plugins.filter_map do |plugin|
         name, declared = plugin.values_at(:name, :declared)
+        next if unplaced_by_design.include?(name)
         admin_page = plugin[:source].include?("add_admin_route")
         settings = visible_settings(plugin[:dir])
         next if !admin_page && settings.empty?
@@ -245,7 +250,9 @@ RSpec.describe "Bundled plugins' admin features" do
     homeless =
       [
         Rails.root.join("config/site_settings.yml"),
-        *Dir[Rails.root.join("plugins/*/config/settings.yml")],
+        *Dir[Rails.root.join("plugins/*/config/settings.yml")].reject do |file|
+          unplaced_by_design.include?(File.basename(File.dirname(File.dirname(file))))
+        end,
       ].flat_map do |file|
         settings_in(file).filter_map do |name, opts|
           opts = { "default" => opts } if !opts.is_a?(Hash)
