@@ -8,6 +8,14 @@ export default class AssignedAdvancedSearch extends Component {
     return currentUser?.can_assign_globally;
   }
 
+  get assigned() {
+    return (
+      this.args.searchTerm
+        ?.match(/(?:^|\s)assigned:(\S+)/i)?.[1]
+        .toLowerCase() ?? null
+    );
+  }
+
   @action
   onChangeAssigned(value) {
     this.args.onChangeSearchedTermField(
@@ -33,7 +41,7 @@ export default class AssignedAdvancedSearch extends Component {
               includeGroups=true
               customSearchOptions=(hash assignableGroups=true)
             }}
-            @value={{@searchedTerms.assigned}}
+            @value={{this.assigned}}
           />
         </div>
       </div>

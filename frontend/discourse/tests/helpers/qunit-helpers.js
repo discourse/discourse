@@ -465,6 +465,7 @@ export async function selectDate(selector, date) {
   const evt = new Event("input", { bubbles: true, cancelable: false });
   elem.dispatchEvent(evt);
   elem.blur();
+  await settled();
 }
 
 export function query() {
