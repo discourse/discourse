@@ -20,7 +20,7 @@ module(
     hooks.beforeEach(function () {
       pretender.get("/admin/features/registry.json", () =>
         response({
-          adminFeatures: { features: [], tabs: [], redirects: [] },
+          adminFeatures: { redirects: [] },
           adminTabSettings: tabSettings(),
         })
       );

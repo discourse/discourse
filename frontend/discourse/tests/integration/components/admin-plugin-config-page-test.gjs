@@ -3,9 +3,9 @@ import { render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
 import AdminPluginConfigPage from "discourse/admin/components/admin-plugin-config-page";
-import { addAdminFeature } from "discourse/admin/lib/admin-ia-plugin-features";
 import AdminPlugin from "discourse/admin/models/admin-plugin";
 import { registerAdminPluginConfigNav } from "discourse/lib/admin-plugin-config-nav";
+import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 
 const PLUGIN_ID = "discourse-test-plugin";

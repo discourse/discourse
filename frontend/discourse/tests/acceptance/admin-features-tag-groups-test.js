@@ -19,7 +19,7 @@ function tagGroups(needs) {
     server.get("/tag_groups", () => helper.response({ tag_groups: [COLORS] }));
     server.get("/admin/features/registry.json", () =>
       helper.response({
-        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminFeatures: { redirects: [] },
         adminTabSettings: {},
       })
     );

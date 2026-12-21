@@ -1,10 +1,10 @@
 import { click, fillIn, findAll, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import sinon from "sinon";
-import { addAdminFeature } from "discourse/admin/lib/admin-ia-plugin-features";
 import { AUTO_GROUPS } from "discourse/lib/constants";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import PreloadStore from "discourse/lib/preload-store";
+import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
   acceptance,
@@ -301,7 +301,7 @@ function featureRegistry(needs, requests = []) {
     server.get("/admin/features/registry.json", () => {
       requests.push("registry");
       return helper.response({
-        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminFeatures: { redirects: [] },
         adminTabSettings: {},
       });
     });

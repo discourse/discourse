@@ -2,12 +2,10 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import { canOpenAdminPage } from "discourse/admin/lib/admin-ia-moderation";
 import {
-  addAdminFeature,
-  addAdminFeatureTab,
   adminIaNavSections,
-  pluginToggleSetting,
-  pluginToggleSettings,
+  allToggleSettings,
   resetAdminFeatures,
+  toggleSettingFor,
   unplacedFeatureLinks,
 } from "discourse/admin/lib/admin-ia-plugin-features";
 import {
@@ -23,6 +21,10 @@ import {
   setAdminIaRouter,
 } from "discourse/admin/lib/admin-ia-routes";
 import PreloadStore from "discourse/lib/preload-store";
+import {
+  addAdminFeature,
+  addAdminFeatureTab,
+} from "discourse/tests/helpers/admin-ia-helpers";
 
 const navSection = (id) => adminIaNavSections().find((s) => s.id === id);
 
@@ -67,7 +69,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       common: ["poll_enabled"],
     });
     assert.true(item.tabs[0].hasSettings);
-    assert.false(item.tabs[1].hasSettings);
+    assert.strictEqual(item.tabs[1].hasSettings, undefined);
     assert.true(
       navSection("spaces").routes.includes("adminPlugins.show.poll-reports")
     );
@@ -87,7 +89,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
     const ids = community.items.map((i) => i.id);
     assert.strictEqual(ids[ids.indexOf("composer") + 1], "polls");
-    assert.strictEqual(pluginToggleSetting("polls"), "poll_enabled");
+    assert.strictEqual(toggleSettingFor("polls"), "poll_enabled");
   });
 
   test("a plugin feature can lead its section", function (assert) {
@@ -119,7 +121,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       advanced: ["x"],
     });
     assert.strictEqual(
-      pluginToggleSetting("composer", "spoilers"),
+      toggleSettingFor("composer", "spoilers"),
       "spoiler_enabled"
     );
     assert.true(
@@ -127,7 +129,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
   });
 
-  test("features plugins declare in config/admin_features.yml are preloaded", function (assert) {
+  test("features plugins declare in config/admin_features.yml come placed", function (assert) {
     const feature = (id, after) => ({
       section: "spaces",
       after,
@@ -137,15 +139,12 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     PreloadStore.store("adminTabSettings", {
       "a/settings": { advanced: ["x"] },
     });
-    PreloadStore.store("adminFeatures", {
-      features: [feature("b", "a"), feature("a", "discussion")],
-      tabs: [
-        {
-          section: "login-and-authentication",
-          item: "social-login",
-          tab: { id: "apple", toggleSetting: "apple_enabled" },
-        },
-      ],
+    addAdminFeature(feature("a", "discussion"));
+    addAdminFeature(feature("b", "a"));
+    addAdminFeatureTab({
+      section: "login-and-authentication",
+      item: "social-login",
+      tab: { id: "apple", toggleSetting: "apple_enabled" },
     });
 
     const ids = findAdminIaSection("spaces").items.map((i) => i.id);
@@ -153,19 +152,21 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     const a = findAdminIaItem("spaces", "a");
     assert.true(a.tabs[0].hasSettings, "placed in its settings.yml");
     assert.deepEqual(tabSettings(a, a.tabs[0]), { advanced: ["x"] });
-    assert.false(findAdminIaItem("spaces", "b").tabs[0].hasSettings);
+    assert.strictEqual(
+      findAdminIaItem("spaces", "b").tabs[0].hasSettings,
+      undefined
+    );
     assert.strictEqual(
       findAdminIaItem("login-and-authentication", "social-login").tabs.at(-1)
         .id,
       "apple"
     );
     assert.strictEqual(
-      pluginToggleSetting("social-login", "apple"),
+      toggleSettingFor("social-login", "apple"),
       "apple_enabled"
     );
-    assert.true(pluginToggleSettings().includes("apple_enabled"));
+    assert.true(allToggleSettings().includes("apple_enabled"));
 
-    PreloadStore.remove("adminFeatures");
     PreloadStore.remove("adminTabSettings");
   });
 
@@ -218,8 +219,6 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
 
     PreloadStore.store("adminFeatures", {
-      features: [],
-      tabs: [],
       moderatorOverviews: ["problem-checks"],
     });
     resetAdminFeatures();
@@ -389,20 +388,16 @@ module("Unit | Lib | admin IA registry", function (hooks) {
   });
 
   test("plugin tabs marked `moderator` (admin_features.yml) reach Moderation", function (assert) {
-    PreloadStore.store("adminFeatures", {
-      features: [
+    addAdminFeature({
+      section: "analytics",
+      item: { id: "sentiment-analysis", icon: "face-smile-beam" },
+      tabs: [
+        { id: "settings" },
         {
-          section: "analytics",
-          item: { id: "sentiment-analysis", icon: "face-smile-beam" },
-          tabs: [
-            { id: "settings" },
-            {
-              id: "report",
-              route: "adminReports.show",
-              routeModels: ["sentiment_analysis"],
-              moderator: true,
-            },
-          ],
+          id: "report",
+          route: "adminReports.show",
+          routeModels: ["sentiment_analysis"],
+          moderator: true,
         },
       ],
     });
@@ -419,7 +414,6 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       ),
       ["report"]
     );
-    PreloadStore.remove("adminFeatures");
   });
 
   test("plugin tabs whose route isn't loaded are left out", function (assert) {

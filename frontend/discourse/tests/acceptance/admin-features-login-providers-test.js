@@ -1,5 +1,7 @@
 import { currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import PreloadStore from "discourse/lib/preload-store";
+import { addAdminFeatureTab } from "discourse/tests/helpers/admin-ia-helpers";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 const PAGE = "/admin/config/login-and-authentication/oauth2";
@@ -9,31 +11,29 @@ const EMBED = ".admin-feature-tab__page-embed";
 // A plugin's login provider, like discourse-oauth2-basic: a tab on today's
 // login provider page, whose settings that page edits (`admin_level: form`).
 function loginProvider(needs) {
+  needs.hooks.beforeEach(() => {
+    PreloadStore.store("adminTabSettings", {
+      "single-sign-on/oauth2": {
+        form: ["oauth2_client_id", "oauth2_client_secret"],
+      },
+    });
+    addAdminFeatureTab({
+      section: "login-and-authentication",
+      item: "single-sign-on",
+      after: "discourseconnect",
+      tab: {
+        id: "oauth2",
+        name: "OAuth2",
+        plugin: "discourse-oauth2-basic",
+        route: "adminConfig.login.plugin-tab",
+        routeModels: ["oauth2"],
+      },
+    });
+  });
   needs.pretender((server, helper) => {
     server.get("/admin/features/registry.json", () =>
       helper.response({
-        adminFeatures: {
-          features: [],
-          tabs: [
-            {
-              section: "login-and-authentication",
-              item: "single-sign-on",
-              after: "discourseconnect",
-              tab: {
-                id: "oauth2",
-                name: "OAuth2",
-                route: "adminConfig.login.plugin-tab",
-                routeModels: ["oauth2"],
-              },
-            },
-          ],
-          redirects: [{ from: PAGE, to: TAB }],
-        },
-        adminTabSettings: {
-          "single-sign-on/oauth2": {
-            form: ["oauth2_client_id", "oauth2_client_secret"],
-          },
-        },
+        adminFeatures: { redirects: [{ from: PAGE, to: TAB }] },
       })
     );
     server.get("/admin/config/site_settings.json", (request) =>

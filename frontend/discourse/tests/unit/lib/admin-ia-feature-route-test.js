@@ -5,12 +5,12 @@ import {
   featureTabForRoute,
   featureTabUrl,
 } from "discourse/admin/lib/admin-ia-feature-route";
+import { resetAdminFeatures } from "discourse/admin/lib/admin-ia-plugin-features";
+import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import {
   addAdminFeature,
-  resetAdminFeatures,
-} from "discourse/admin/lib/admin-ia-plugin-features";
-import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
-import { adminFeatureUrl } from "discourse/tests/helpers/admin-ia-helpers";
+  adminFeatureUrl,
+} from "discourse/tests/helpers/admin-ia-helpers";
 
 const route = (name, params = {}, parent = null) => ({
   name,

@@ -1,9 +1,6 @@
 import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
-import {
-  addAdminFeature,
-  resetAdminFeatures,
-} from "discourse/admin/lib/admin-ia-plugin-features";
+import { resetAdminFeatures } from "discourse/admin/lib/admin-ia-plugin-features";
 import { adminPageRedirectTarget } from "discourse/admin/lib/admin-page-redirects";
 import { withoutPrefix } from "discourse/lib/get-url";
 import PreloadStore from "discourse/lib/preload-store";
@@ -22,7 +19,10 @@ import {
   resetAdminProviderCache,
 } from "discourse/static/command-center/providers/admin-provider";
 import adminSearchFixtures from "discourse/tests/fixtures/admin-search-fixtures";
-import { tabSettings } from "discourse/tests/helpers/admin-ia-helpers";
+import {
+  addAdminFeature,
+  tabSettings,
+} from "discourse/tests/helpers/admin-ia-helpers";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import {
   logIn,
@@ -42,7 +42,7 @@ module(
       pretender.get("/admin/features/registry.json", () => {
         registryRequests++;
         return response({
-          adminFeatures: { features: [], tabs: [], redirects: [] },
+          adminFeatures: { redirects: [] },
           adminTabSettings: tabSettings(),
         });
       });

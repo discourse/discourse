@@ -1,10 +1,8 @@
 import { click, fillIn, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminRecentChanges from "discourse/admin/components/admin-recent-changes";
-import {
-  addAdminFeature,
-  resetAdminFeatures,
-} from "discourse/admin/lib/admin-ia-plugin-features";
+import { resetAdminFeatures } from "discourse/admin/lib/admin-ia-plugin-features";
+import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";

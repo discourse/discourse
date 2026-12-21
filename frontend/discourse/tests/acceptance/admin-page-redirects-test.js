@@ -7,7 +7,7 @@ function featureData(needs) {
   needs.pretender((server, helper) => {
     server.get("/admin/features/registry.json", () =>
       helper.response({
-        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminFeatures: { redirects: [] },
         adminTabSettings: {},
       })
     );

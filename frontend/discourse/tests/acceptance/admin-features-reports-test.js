@@ -1,5 +1,6 @@
 import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
 
@@ -21,6 +22,7 @@ const SENTIMENT = {
 };
 
 function reports(needs, features = []) {
+  needs.hooks.beforeEach(() => features.forEach(addAdminFeature));
   needs.pretender((server, helper) => {
     server.get("/admin/reports", () =>
       helper.response({
@@ -38,7 +40,7 @@ function reports(needs, features = []) {
     );
     server.get("/admin/features/registry.json", () =>
       helper.response({
-        adminFeatures: { features, tabs: [], redirects: [] },
+        adminFeatures: { redirects: [] },
         adminTabSettings: {},
       })
     );

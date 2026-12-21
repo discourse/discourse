@@ -1,5 +1,5 @@
 // The admin IA registry: the map the server sends (adminIaMapSections),
-// including features plugins added with `api.addAdminFeature`.
+// with plugins' features and tabs placed in it.
 import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
 import {
   adminIaGroupCards,
@@ -15,9 +15,6 @@ import {
 } from "discourse/admin/lib/admin-ia-moderation";
 import {
   moderatorOverview,
-  placeAfter,
-  pluginFeatures,
-  pluginFeatureTabs,
   settingLevels,
 } from "discourse/admin/lib/admin-ia-plugin-features";
 import { tabRouteLoaded } from "discourse/admin/lib/admin-ia-routes";
@@ -44,23 +41,6 @@ function withoutSamePageTabs(item) {
   return page && rest.length && rest.every((tab) => destination(tab) === page)
     ? { ...item, tabs: [first] }
     : item;
-}
-
-function withPluginTabs(item) {
-  const extra = pluginFeatureTabs(item.id);
-  if (!extra.length) {
-    return item;
-  }
-
-  const tabs = placeAfter(
-    [...item.tabs],
-    extra.map(({ after, before, tab }) => ({ after, before, entry: tab }))
-  );
-  return {
-    ...item,
-    tabs,
-    moderator: item.moderator || extra.some(({ tab }) => tab.moderator),
-  };
 }
 
 function withModeratorShortcuts(sections) {
@@ -119,16 +99,8 @@ function withoutUnloadedTabs(item) {
 
 export function adminIaSections() {
   const sections = adminIaMapSections().map((section) => {
-    const items = placeAfter(
-      section.items.map((item) =>
-        item.plugin ? item : withoutSamePageTabs(withPluginTabs(item))
-      ),
-      pluginFeatures(section.id).map(({ after, before, item }) => ({
-        after,
-        before,
-        entry: item,
-      }))
-    )
+    const items = section.items
+      .map((item) => (item.plugin ? item : withoutSamePageTabs(item)))
       .map(withOverviewAccess)
       .map(withoutUnloadedTabs)
       .filter((item) => item.shortcut || item.tabs.length);

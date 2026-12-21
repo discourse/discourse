@@ -1,14 +1,14 @@
 import { click, render } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import AdminHome from "discourse/admin/components/admin-home";
-import {
-  addAdminFeature,
-  addAdminFeatureTab,
-  resetAdminFeatures,
-} from "discourse/admin/lib/admin-ia-plugin-features";
+import { resetAdminFeatures } from "discourse/admin/lib/admin-ia-plugin-features";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { adminIaMapSections } from "discourse/admin/lib/admin-ia-sections";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import {
+  addAdminFeature,
+  addAdminFeatureTab,
+} from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { i18n } from "discourse-i18n";

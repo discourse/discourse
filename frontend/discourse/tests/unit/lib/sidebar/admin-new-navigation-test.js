@@ -1,9 +1,5 @@
 import { module, test } from "qunit";
 import {
-  addAdminFeature,
-  addAdminFeatureTab,
-} from "discourse/admin/lib/admin-ia-plugin-features";
-import {
   activeItemId,
   activeSectionId,
   featuresSection,
@@ -12,6 +8,10 @@ import {
   pluginRootLinks,
 } from "discourse/admin/lib/sidebar/admin-new-navigation";
 import { ADMIN_NAV_MAP } from "discourse/lib/sidebar/admin-nav-map";
+import {
+  addAdminFeature,
+  addAdminFeatureTab,
+} from "discourse/tests/helpers/admin-ia-helpers";
 
 const route = (name, params = {}, parent = null) => ({ name, params, parent });
 

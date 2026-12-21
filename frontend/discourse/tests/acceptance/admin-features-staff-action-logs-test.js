@@ -27,7 +27,7 @@ function staffActionLogs(needs, state) {
     server.get("/admin/logs/staff_action_logs.json", logs);
     server.get("/admin/features/registry.json", () =>
       helper.response({
-        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminFeatures: { redirects: [] },
         adminTabSettings: {},
       })
     );

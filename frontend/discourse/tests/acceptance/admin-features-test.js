@@ -1,7 +1,7 @@
 import { click, currentURL, fillIn, visit } from "@ember/test-helpers";
 import { test } from "qunit";
 import { adminIaMapSections } from "discourse/admin/lib/admin-ia-sections";
-import { withPluginApi } from "discourse/lib/plugin-api";
+import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 import { i18n } from "discourse-i18n";
@@ -26,7 +26,7 @@ function featureData(needs) {
     );
     server.get("/admin/features/registry.json", () =>
       helper.response({
-        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminFeatures: { redirects: [] },
         adminTabSettings: {},
       })
     );
@@ -373,15 +373,11 @@ acceptance("Admin - features, new navigation on", function (needs) {
   });
 
   test("plugins can add a feature to a section", async function (assert) {
-    withPluginApi((api) =>
-      api.addAdminFeature({
-        section: "spaces",
-        item: { id: "polls", name: "Polls", icon: "chart-bar" },
-        tabs: [
-          { id: "settings", name: "Settings", settings: ["poll_enabled"] },
-        ],
-      })
-    );
+    addAdminFeature({
+      section: "spaces",
+      item: { id: "polls", name: "Polls", icon: "chart-bar" },
+      tabs: [{ id: "settings", name: "Settings", settings: ["poll_enabled"] }],
+    });
 
     await visit("/admin/features/spaces");
     await click(
@@ -452,8 +448,6 @@ acceptance(
       server.get("/admin/features/registry.json", () =>
         helper.response({
           adminFeatures: {
-            features: [],
-            tabs: [],
             redirects: [],
             moderatorOverviews: ["problem-checks"],
           },

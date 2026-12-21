@@ -17,7 +17,7 @@ function fonts(needs) {
     );
     server.get("/admin/features/registry.json", () =>
       helper.response({
-        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminFeatures: { redirects: [] },
         adminTabSettings: { "branding/fonts": { common: FONT_SETTINGS } },
       })
     );

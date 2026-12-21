@@ -1,6 +1,6 @@
 import { click, visit } from "@ember/test-helpers";
 import { test } from "qunit";
-import { addAdminFeature } from "discourse/admin/lib/admin-ia-plugin-features";
+import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 function breadcrumbLabels() {
@@ -193,7 +193,7 @@ acceptance("Admin - Plugins - new navigation", function (needs) {
   needs.pretender((server, helper) => {
     server.get("/admin/features/registry.json", () =>
       helper.response({
-        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminFeatures: { redirects: [] },
         adminTabSettings: {},
       })
     );

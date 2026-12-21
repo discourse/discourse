@@ -1,5 +1,5 @@
-// Features plugins add to the admin IA, in config/admin_features.yml or with
-// `api.addAdminFeature`. The API keeps its registrations in the app bundle.
+// The admin navigation's data the server sends (see AdminFeatureData), with
+// plugins' features and tabs already placed in `adminIa`.
 import {
   localizeAdminIaItem,
   localizeAdminIaSection,
@@ -10,17 +10,9 @@ import {
   adminIaData,
   adminIaUnplacedFeatures,
 } from "discourse/admin/lib/admin-ia-sections";
-import {
-  adminFeatureRegistrations,
-  registerAdminFeature,
-  registerAdminFeatureTab,
-  resetAdminFeatureRegistrations,
-} from "discourse/lib/admin-feature-registrations";
 import { ajax } from "discourse/lib/ajax";
 import PreloadStore from "discourse/lib/preload-store";
 
-let preloaded;
-let added;
 let loading;
 
 /**
@@ -41,8 +33,6 @@ export function loadAdminFeatureData() {
           PreloadStore.store(key, data[key]);
         }
       }
-      preloaded = undefined;
-      added = undefined;
       adminIaChanged();
     })
     .finally(() => (loading = undefined));
@@ -55,115 +45,19 @@ export function settingLevels(settings) {
   return Array.isArray(settings) ? { common: settings } : (settings ?? {});
 }
 
-// Bundled plugins place settings with `admin_tab` in their settings.yml
-// (preloaded as `adminTabSettings`); the JS API can list them on the tab.
-function placedSettings(itemId, tab) {
-  return (
-    tab.settings ??
-    PreloadStore.get("adminTabSettings")?.[`${itemId}/${tab.id}`]
-  );
-}
-
-const pluginTab = (itemId, tab) => ({
-  ...tab,
-  hasSettings: Object.values(settingLevels(placedSettings(itemId, tab))).some(
-    (s) => s.length
-  ),
-});
-
-function feature({ section, after, before, item, tabs = [] }) {
-  const pluginTabs = tabs.map((tab) => pluginTab(item.id, tab));
-  return {
-    section,
-    after,
-    before,
-    item: {
-      ...item,
-      moderator: item.moderator || pluginTabs.some((tab) => tab.moderator),
-      tabs: pluginTabs,
-    },
-  };
-}
-
-const featureTab = ({ section, item, after, before, tab }) => ({
-  section,
-  item,
-  after,
-  before,
-  tab: pluginTab(item, tab),
-});
-
-const count = ({ features, tabs }) => features.length + tabs.length;
-
-// Features plugins add with the JS API (or tests preload as
-// `adminFeatures`); the server places those in config/admin_features.yml.
-function registered() {
-  // Read so callers recompute once the staff feature data arrives.
-  adminIaData();
-  if (!preloaded) {
-    const data = PreloadStore.get("adminFeatures");
-    preloaded = {
-      features: (data?.features ?? []).map(feature),
-      tabs: (data?.tabs ?? []).map(featureTab),
-      moderatorOverviews: data?.moderatorOverviews ?? [],
-    };
-  }
-  const registrations = adminFeatureRegistrations();
-  if (
-    added?.registrations !== registrations ||
-    added.count !== count(registrations)
-  ) {
-    added = {
-      registrations,
-      count: count(registrations),
-      features: registrations.features.map(feature),
-      tabs: registrations.tabs.map(featureTab),
-    };
-  }
-  return {
-    features: [...preloaded.features, ...added.features],
-    tabs: [...preloaded.tabs, ...added.tabs],
-    moderatorOverviews: preloaded.moderatorOverviews,
-  };
-}
-
-export function addAdminFeature(options) {
-  registerAdminFeature(options);
-}
-
-// A tab a plugin adds to an existing item, e.g. "Polls" on Writing › Composer.
-export function addAdminFeatureTab(options) {
-  registerAdminFeatureTab(options);
-}
-
 export function resetAdminFeatures() {
-  resetAdminFeatureRegistrations();
-  added = undefined;
-  preloaded = undefined;
   loading = undefined;
 }
 
 // Whether moderators see the feature's Overview: the server decides it with
 // the feature's summary.
 export function moderatorOverview(itemId) {
-  return registered().moderatorOverviews.includes(itemId);
-}
-
-export function pluginFeatureTabs(itemId) {
-  return registered().tabs.filter(({ item }) => item === itemId);
-}
-
-// The setting a plugin named to switch its feature (or tab) on and off.
-export function pluginToggleSetting(itemId, tabId) {
-  const item = registered().features.find((f) => f.item.id === itemId)?.item;
-  if (!tabId) {
-    return item?.toggleSetting;
-  }
-  const tabs = [
-    ...(item?.tabs ?? []),
-    ...pluginFeatureTabs(itemId).map(({ tab }) => tab),
-  ];
-  return tabs.find((tab) => tab.id === tabId)?.toggleSetting;
+  // Read so callers recompute once the staff feature data arrives.
+  adminIaData();
+  return (
+    PreloadStore.get("adminFeatures")?.moderatorOverviews?.includes(itemId) ??
+    false
+  );
 }
 
 // The site setting that switches a feature (or one of its tabs) on and off:
@@ -172,29 +66,17 @@ export function pluginToggleSetting(itemId, tabId) {
 // switched.
 export function toggleSettingFor(itemId, tabId) {
   const placed = adminIaData().features.find((f) => f.item.id === itemId);
-  const own = tabId
+  return tabId
     ? placed?.tabs?.find((tab) => tab.id === tabId)?.toggleSetting
     : placed?.item.toggleSetting;
-  return pluginToggleSetting(itemId, tabId) ?? own;
 }
 
 export function allToggleSettings() {
-  const own = adminIaData()
+  const settings = adminIaData()
     .features.flatMap(({ item, tabs = [] }) => [item, ...tabs])
     .map((entry) => entry.toggleSetting)
     .filter(Boolean);
-  return [...new Set([...own, ...pluginToggleSettings()])];
-}
-
-// Every setting plugins named to switch a feature or tab on and off.
-export function pluginToggleSettings() {
-  const { features, tabs } = registered();
-  return [
-    ...features.flatMap(({ item }) => [item, ...item.tabs]),
-    ...tabs.map(({ tab }) => tab),
-  ]
-    .map((entry) => entry.toggleSetting)
-    .filter(Boolean);
+  return [...new Set(settings)];
 }
 
 // Places `{ after, entry }`s into `list` after the entry with id `after` (or
@@ -229,27 +111,11 @@ export function placeAfter(list, entries) {
   return list;
 }
 
-const isPlaced = ({ section }) =>
-  adminIaData().sections.some((s) => s.id === section);
-
-export function pluginFeatures(sectionId) {
-  return registered().features.filter(({ section }) => section === sectionId);
-}
-
-export function pluginFeatureItems(sectionId) {
-  return pluginFeatures(sectionId).map(({ item }) => item);
-}
-
 // Features whose section doesn't exist; the sidebar lists their first page
 // under "Other pages" so it stays reachable.
 export function unplacedFeatureLinks() {
-  return [
-    ...adminIaUnplacedFeatures().map(({ item, tabs }) => ({
-      item: { ...item, tabs: tabs ?? [] },
-    })),
-    ...registered().features.filter((f) => !isPlaced(f)),
-  ].flatMap(({ item }) => {
-    const tab = item.tabs.find((t) => t.route || t.href);
+  return adminIaUnplacedFeatures().flatMap(({ item, tabs = [] }) => {
+    const tab = tabs.find((t) => t.route || t.href);
     if (!tab) {
       return [];
     }
@@ -264,49 +130,24 @@ export function unplacedFeatureLinks() {
   });
 }
 
-// A nav section's items, with the features plugins add (in place) and the core
-// items that only plugins give tabs to (kept only when some do).
-function navItems(section, pluginTabs) {
-  const items = section.items.map((item) => {
-    const extra = pluginTabs.filter((t) => t.item === item.id);
-    return extra.length
-      ? {
-          ...item,
-          empty: false,
-          moderator: item.moderator || extra.some((t) => t.tab.moderator),
-        }
-      : item;
-  });
-  return placeAfter(
-    items,
-    pluginFeatures(section.id).map(({ after, before, item }) => ({
-      after,
-      before,
-      entry: item,
-    }))
-  ).filter((item) => item.shortcut || (!item.empty && item.tabs?.length !== 0));
-}
-
-// The sidebar's sections, with their items, and the routes and plugins that
-// plugins' features and tabs cover, for highlighting and for keeping placed
-// plugins out of "Other pages".
+// The sidebar's sections, with their items (core's that have tabs, and
+// plugins'), and the routes and plugins that plugins' features and tabs
+// cover, for highlighting and for keeping placed plugins out of "Other
+// pages".
 export function adminIaNavSections() {
   const features = adminIaData().features;
   return adminIaBaseNavSections().map((navSection) => {
     const section = localizeAdminIaSection(navSection);
     const inSection = features.filter((f) => f.section === section.id);
-    const placedItems = inSection
+    const addedItems = inSection
       .filter(({ item }) => item.plugin)
       .map(({ item, tabs }) => ({ ...item, tabs: tabs ?? [] }));
-    const placedTabs = inSection
+    const addedTabs = inSection
       .filter(({ item }) => !item.plugin)
       .flatMap(({ tabs }) => (tabs ?? []).filter((tab) => tab.plugin));
-    const pluginTabs = registered().tabs.filter(
-      (t) => t.section === section.id
+    const items = section.items.filter(
+      (item) => item.shortcut || (!item.empty && item.tabs?.length !== 0)
     );
-    const items = navItems(section, pluginTabs);
-    const addedItems = [...placedItems, ...pluginFeatureItems(section.id)];
-    const addedTabs = [...placedTabs, ...pluginTabs.map((t) => t.tab)];
     const tabs = [...addedItems.flatMap((item) => item.tabs), ...addedTabs];
     if (!tabs.length) {
       return { ...section, items };

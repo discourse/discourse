@@ -17,7 +17,7 @@ acceptance(
     needs.pretender((server, helper) => {
       server.get("/admin/features/registry.json", () =>
         helper.response({
-          adminFeatures: { features: [], tabs: [], redirects: [] },
+          adminFeatures: { redirects: [] },
           adminTabSettings: {
             "about-your-site/general": { common: SETTINGS },
             "about-your-site/site-admin": { common: SETTINGS },

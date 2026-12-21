@@ -12,7 +12,7 @@ function advancedTest(needs) {
     server.get("/admin/email/server-settings.json", () => helper.response({}));
     server.get("/admin/features/registry.json", () =>
       helper.response({
-        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminFeatures: { redirects: [] },
         adminTabSettings: {},
       })
     );

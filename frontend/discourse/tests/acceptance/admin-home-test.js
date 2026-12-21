@@ -18,7 +18,7 @@ function homeData(needs) {
     const at = new Date().toISOString();
     server.get("/admin/features/registry.json", () =>
       helper.response({
-        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminFeatures: { redirects: [] },
         adminTabSettings: tabSettings(),
       })
     );

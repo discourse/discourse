@@ -3,7 +3,6 @@ import { module, test } from "qunit";
 import {
   loadAdminFeatureData,
   moderatorOverview,
-  pluginFeatureItems,
   resetAdminFeatures,
 } from "discourse/admin/lib/admin-ia-plugin-features";
 import PreloadStore from "discourse/lib/preload-store";
@@ -23,26 +22,19 @@ module("Unit | Lib | admin-ia-plugin-features", function (hooks) {
     pretender.get("/admin/features/registry.json", () => {
       requests++;
       return response({
-        adminFeatures: {
-          features: [{ section: "ai", item: { id: "summaries" }, tabs: [] }],
-          tabs: [],
-          redirects: [],
-        },
+        adminFeatures: { redirects: [], moderatorOverviews: ["summaries"] },
         adminTabSettings: { "summaries/settings": { common: ["x"] } },
       });
     });
     PreloadStore.store("adminTabSettings", { kept: {} });
 
-    assert.deepEqual(pluginFeatureItems("ai"), [], "nothing before it loads");
+    assert.false(moderatorOverview("summaries"), "nothing before it loads");
 
     await Promise.all([loadAdminFeatureData(), loadAdminFeatureData()]);
     await loadAdminFeatureData();
 
     assert.strictEqual(requests, 1);
-    assert.deepEqual(
-      pluginFeatureItems("ai").map((item) => item.id),
-      ["summaries"]
-    );
+    assert.true(moderatorOverview("summaries"));
     assert.deepEqual(
       PreloadStore.get("adminTabSettings"),
       { kept: {} },

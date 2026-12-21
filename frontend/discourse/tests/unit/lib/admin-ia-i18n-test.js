@@ -4,12 +4,10 @@ import {
   localizeAdminIaItem,
   localizeAdminIaSection,
 } from "discourse/admin/lib/admin-ia-i18n";
-import {
-  addAdminFeature,
-  resetAdminFeatures,
-} from "discourse/admin/lib/admin-ia-plugin-features";
+import { resetAdminFeatures } from "discourse/admin/lib/admin-ia-plugin-features";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { adminIaMapSections } from "discourse/admin/lib/admin-ia-sections";
+import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 
 module("Unit | Lib | admin IA i18n", function (hooks) {
   setupTest(hooks);

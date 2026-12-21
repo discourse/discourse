@@ -24,7 +24,7 @@ acceptance("Admin - Plugins feature, new navigation on", function (needs) {
     );
     server.get("/admin/features/registry.json", () =>
       helper.response({
-        adminFeatures: { features: [], tabs: [], redirects: [] },
+        adminFeatures: { redirects: [] },
         adminTabSettings: {},
       })
     );
