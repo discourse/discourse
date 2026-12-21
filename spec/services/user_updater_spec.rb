@@ -162,16 +162,10 @@ RSpec.describe UserUpdater do
     describe "preference list bounds" do
       it "rejects every list attribute exceeding MAX_LIST_SIZE" do
         oversized_count = UserUpdater::MAX_LIST_SIZE + 1
-        array_attrs = %i[
-          sidebar_tag_names
-          seen_popups
-          understood_languages
-          hidden_composer_toolbar_buttons
-        ]
 
         UserUpdater::LIST_ATTR.each do |attr|
           value =
-            if attr.to_s.end_with?("_ids") || array_attrs.include?(attr)
+            if UserUpdater::ARRAY_LIST_ATTR.include?(attr)
               Array.new(oversized_count) { |index| index + 1 }
             else
               Array.new(oversized_count) { |index| "item#{index}" }.join(",")
@@ -184,18 +178,9 @@ RSpec.describe UserUpdater do
         end
       end
 
-      it "rejects a list with a single entry above the item byte limit" do
-        value = "a" * (UserUpdater::MAX_LIST_ITEM_BYTES + 1)
-
-        expect { UserUpdater.new(user, user).update(muted_usernames: value) }.to raise_error(
-          Discourse::InvalidParameters,
-        )
-      end
-
-      it "rejects a list whose total size exceeds the byte limit without querying tags" do
+      it "rejects a string list exceeding MAX_LIST_BYTES without querying tags" do
         SiteSetting.tagging_enabled = true
-        value =
-          Array.new(UserUpdater::MAX_LIST_SIZE) { "a" * UserUpdater::MAX_LIST_ITEM_BYTES }.join(",")
+        value = "a" * (UserUpdater::MAX_LIST_BYTES + 1)
 
         queries =
           track_sql_queries do
@@ -206,6 +191,14 @@ RSpec.describe UserUpdater do
 
         expect(queries.select { |sql| sql.include?("lower(tags.name) IN") }).to be_empty
         expect(TagUser.where(user_id: user.id)).to be_empty
+      end
+
+      it "rejects an array list whose total bytes exceed MAX_LIST_BYTES" do
+        oversized = Array.new(2) { "a" * (UserUpdater::MAX_LIST_BYTES / 2 + 1) }
+
+        expect { UserUpdater.new(user, user).update(sidebar_tag_names: oversized) }.to raise_error(
+          Discourse::InvalidParameters,
+        )
       end
 
       it "clears seen_popups for a form-encoded empty string" do
@@ -221,61 +214,17 @@ RSpec.describe UserUpdater do
         )
       end
 
-      it "allows shrinking a pre-existing list that already exceeds MAX_LIST_SIZE" do
-        stub_const(UserUpdater, :MAX_LIST_SIZE, 2) do
-          muted_users = Array.new(3) { Fabricate(:user) }
-          muted_users.each { |muted| MutedUser.create!(user: user, muted_user: muted) }
-
-          expect(
-            UserUpdater.new(user, user).update(
-              muted_usernames: muted_users.map(&:username).join(","),
-            ),
-          ).to eq(true)
-
-          extra_user = Fabricate(:user)
-          expect {
-            UserUpdater.new(user, user).update(
-              muted_usernames: (muted_users + [extra_user]).map(&:username).join(","),
-            )
-          }.to raise_error(Discourse::InvalidParameters)
-        end
-      end
-
-      it "allows saving a pre-existing string list whose separators push total bytes over MAX_LIST_BYTES" do
-        stub_const(UserUpdater, :MAX_LIST_SIZE, 2) do
-          stub_const(UserUpdater, :MAX_LIST_BYTES, 20) do
-            tags = Array.new(5) { |index| Fabricate(:tag, name: "t#{index}aa") }
-            tags.each do |tag|
-              TagUser.create!(
-                user: user,
-                tag: tag,
-                notification_level: TagUser.notification_levels[:watching],
-              )
-            end
-
-            expect(
-              UserUpdater.new(user, user).update(watched_tags: tags.map(&:name).join(",")),
-            ).to eq(true)
-          end
-        end
-      end
-
-      it "allows preserving and shrinking a pre-existing option array above MAX_LIST_SIZE" do
-        stub_const(UserUpdater, :MAX_LIST_SIZE, 2) do
-          user.user_option.update!(seen_popups: [1, 2, 3])
-
-          expect(UserUpdater.new(user, user).update(seen_popups: [1, 2, 3])).to eq(true)
-          expect { UserUpdater.new(user, user).update(seen_popups: [1, 2, 3, 4]) }.to raise_error(
-            Discourse::InvalidParameters,
-          )
-        end
-      end
-
-      it "rejects mismatched list container types and invalid UTF-8 array elements" do
+      it "rejects mismatched list container types" do
         expect { UserUpdater.new(user, user).update(theme_ids: "1,2") }.to raise_error(
           Discourse::InvalidParameters,
         )
         expect { UserUpdater.new(user, user).update(muted_usernames: ["a"]) }.to raise_error(
+          Discourse::InvalidParameters,
+        )
+      end
+
+      it "rejects array lists with non-scalar or invalid UTF-8 elements" do
+        expect { UserUpdater.new(user, user).update(watched_category_ids: [[1]]) }.to raise_error(
           Discourse::InvalidParameters,
         )
         expect {

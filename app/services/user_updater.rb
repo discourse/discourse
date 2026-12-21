@@ -20,20 +20,16 @@ class UserUpdater
   }
 
   MAX_LIST_SIZE = 1_000
-  MAX_LIST_ITEM_BYTES = 1_000
   MAX_LIST_BYTES = 256.kilobytes
 
   STRING_LIST_ATTR = [:muted_usernames, :allowed_pm_usernames, *TAG_NAMES.keys].freeze
-  OPTION_ARRAY_LIST_ATTR = %i[
-    theme_ids
-    seen_popups
-    understood_languages
-    hidden_composer_toolbar_buttons
-  ].freeze
   ARRAY_LIST_ATTR = [
     :sidebar_category_ids,
     :sidebar_tag_names,
-    *OPTION_ARRAY_LIST_ATTR,
+    :theme_ids,
+    :seen_popups,
+    :understood_languages,
+    :hidden_composer_toolbar_buttons,
     *CATEGORY_IDS.keys,
   ].freeze
   LIST_ATTR = (STRING_LIST_ATTR + ARRAY_LIST_ATTR).freeze
@@ -393,102 +389,33 @@ class UserUpdater
 
   def ensure_list_sizes!(attributes)
     STRING_LIST_ATTR.each do |attr|
-      next if !attributes.key?(attr)
+      next if (value = attributes[attr]).nil?
 
-      value = attributes[attr]
-      next if value.nil?
-      raise Discourse::InvalidParameters.new(attr) if !value.is_a?(String)
-
-      ensure_string_list_bounds!(attr, value)
+      if !value.is_a?(String) || !value.valid_encoding? || !value.encoding.ascii_compatible? ||
+           value.bytesize > MAX_LIST_BYTES || value.count(",") >= MAX_LIST_SIZE
+        raise Discourse::InvalidParameters.new(attr)
+      end
     end
 
     ARRAY_LIST_ATTR.each do |attr|
-      next if !attributes.key?(attr)
+      next if (values = attributes[attr]).nil? || (attr == :seen_popups && values == "")
 
-      value = attributes[attr]
-      next if value.nil? || (attr == :seen_popups && value == "")
-      raise Discourse::InvalidParameters.new(attr) if !value.is_a?(Array)
-
-      ensure_array_list_bounds!(attr, value)
-    end
-  end
-
-  def ensure_string_list_bounds!(attr, value)
-    if !value.valid_encoding? || !value.encoding.ascii_compatible? ||
-         value.bytesize > MAX_LIST_BYTES * 2
-      raise Discourse::InvalidParameters.new(attr)
-    end
-
-    allowed_count = nil
-    if value.bytesize > MAX_LIST_BYTES + MAX_LIST_SIZE
-      allowed_count = [MAX_LIST_SIZE, stored_list_size(attr)].max
-      if value.bytesize > MAX_LIST_BYTES + allowed_count
-        raise Discourse::InvalidParameters.new(attr)
-      end
-    end
-
-    comma_count = value.count(",")
-    count = value.empty? ? 0 : comma_count + 1
-    if count > MAX_LIST_SIZE
-      allowed_count ||= [MAX_LIST_SIZE, stored_list_size(attr)].max
-      raise Discourse::InvalidParameters.new(attr) if count > allowed_count
-    end
-
-    if value.bytesize - comma_count > MAX_LIST_BYTES ||
-         (
-           value.bytesize > MAX_LIST_ITEM_BYTES &&
-             value.split(",").any? { |item| item.bytesize > MAX_LIST_ITEM_BYTES }
-         )
-      raise Discourse::InvalidParameters.new(attr)
-    end
-  end
-
-  def ensure_array_list_bounds!(attr, values)
-    if values.size > MAX_LIST_SIZE && values.size > stored_list_size(attr)
-      raise Discourse::InvalidParameters.new(attr)
-    end
-
-    total_bytes = 0
-    values.each do |item|
-      if !item.nil? && !item.is_a?(String) && !item.is_a?(Integer)
-        raise Discourse::InvalidParameters.new(attr)
-      end
-      if item.is_a?(String) && (!item.valid_encoding? || !item.encoding.ascii_compatible?)
+      if !values.is_a?(Array) || values.size > MAX_LIST_SIZE
         raise Discourse::InvalidParameters.new(attr)
       end
 
-      item_bytes = item.to_s.bytesize
-      total_bytes += item_bytes
-      if item_bytes > MAX_LIST_ITEM_BYTES || total_bytes > MAX_LIST_BYTES
-        raise Discourse::InvalidParameters.new(attr)
-      end
-    end
-  end
+      total_bytes = 0
+      values.each do |item|
+        if !item.nil? && !item.is_a?(String) && !item.is_a?(Integer)
+          raise Discourse::InvalidParameters.new(attr)
+        end
+        if item.is_a?(String) && (!item.valid_encoding? || !item.encoding.ascii_compatible?)
+          raise Discourse::InvalidParameters.new(attr)
+        end
 
-  def stored_list_size(attr)
-    case attr
-    when :muted_usernames
-      MutedUser.where(user_id: user.id).count
-    when :allowed_pm_usernames
-      AllowedPmUser.where(user_id: user.id).count
-    when :sidebar_category_ids
-      SidebarSectionLink.where(user_id: user.id, linkable_type: "Category").count
-    when :sidebar_tag_names
-      SidebarSectionLink.where(user_id: user.id, linkable_type: "Tag").count
-    when *OPTION_ARRAY_LIST_ATTR
-      Array(user.user_option&.public_send(attr)).size
-    when *CATEGORY_IDS.keys
-      CategoryUser.where(
-        user_id: user.id,
-        notification_level: CategoryUser.notification_levels[CATEGORY_IDS[attr]],
-      ).count
-    when *TAG_NAMES.keys
-      TagUser.where(
-        user_id: user.id,
-        notification_level: TagUser.notification_levels[TAG_NAMES[attr]],
-      ).count
-    else
-      0
+        total_bytes += item.to_s.bytesize
+        raise Discourse::InvalidParameters.new(attr) if total_bytes > MAX_LIST_BYTES
+      end
     end
   end
 
