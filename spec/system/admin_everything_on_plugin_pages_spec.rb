@@ -16,6 +16,9 @@ RSpec.describe "Plugin admin pages with everything on" do
     "discourse-cakeday" => "/admin/features/anniversaries/cake-day",
     "discourse-narrative-bot" => "/admin/all-settings?filter=plugin%3Adiscourse-narrative-bot",
   }
+  # Left out of the navigation on purpose (PM post 213): reached only from
+  # Advanced › Plugins, so its pages keep their own trail.
+  UNFRAMED = %w[automation]
 
   it "opens every plugin page on its first tab, inside a feature" do
     REDIRECTED.each do |location, target|
@@ -55,7 +58,7 @@ RSpec.describe "Plugin admin pages with everything on" do
           [location, page.current_path.delete_prefix("/admin/plugins/#{location}/")]
         end
 
-    expect(unframed).to be_empty
+    expect(unframed).to contain_exactly(*UNFRAMED)
     expect(two_primaries).to be_empty
 
     expect(landings).to eq(

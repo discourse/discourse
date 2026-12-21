@@ -1,5 +1,5 @@
-# The admin navigation: its sections, the feature groups the sidebar's
-# Features section links to, the features hidden from their section's page,
+# The admin navigation: its sections, the feature groups (pages of cards) the
+# sidebar's headings link to, the features hidden from their section's page,
 # and core's features with their tabs. Plugins add theirs in their own
 # config/admin_features.yml with the same `features:` / `tabs:` shape (see
 # Plugin::Instance#admin_features). Edit it directly; AdminFeatures loads it

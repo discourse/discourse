@@ -1,5 +1,5 @@
-// The admin navigation: its sections, the feature groups the sidebar's
-// Features section links to, the features hidden from their section's page,
+// The admin navigation: its sections, the feature groups (pages of cards) the
+// sidebar's headings link to, the features hidden from their section's page,
 // and the features with their tabs, plugins' placed among core's. The server
 // resolves it from the config/admin_features.yml files (`adminIa`, preloaded
 // with an admin page or loaded by loadAdminFeatureData).
@@ -162,9 +162,9 @@ export function adminIaNavCoreSections() {
   return coreMap().navSections;
 }
 
-// The groups the sidebar's Features section links to. A group's id is
-// its own section's; its page of cards shows that section's features and each
-// `card` section as one card (`after` a feature), minus the hidden features.
+// The groups (pages of cards) the sidebar's headings link to. A group's id is
+// its own section's: its page shows that section's features, minus the hidden
+// ones.
 export function adminIaNavGroups() {
   return coreMap().groups;
 }

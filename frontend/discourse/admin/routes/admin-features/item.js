@@ -56,7 +56,7 @@ export default class AdminFeaturesItemRoute extends DiscourseRoute {
       return;
     }
     const [card, ...others] = model.page?.items ?? [];
-    if (card && !others.length && (card.sectionCard || !card.shortcut)) {
+    if (card && !others.length && !card.shortcut) {
       this.router.replaceWith("adminFeatures.item", card.id);
     }
   }
