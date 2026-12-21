@@ -318,6 +318,7 @@ export default class FormTemplateForm extends Component {
             <DButton
               class="btn-flat btn-icon-text quick-insert-{{field.type}}"
               @action={{fn this.onInsertField field.type}}
+              @disabled={{this.isCreating}}
               @icon={{field.icon}}
               @label="admin.form_templates.quick_insert_fields.{{field.type}}"
             />
