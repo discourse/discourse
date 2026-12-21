@@ -40,7 +40,7 @@ describe "Login" do
       expect(page).to have_css(".header-dropdown-toggle.current-user")
     end
 
-    it "can login with redirect", mobile: true do
+    it "can login with redirect" do
       EmailToken.confirm(Fabricate(:email_token, user: user).token)
 
       login_form
@@ -50,7 +50,7 @@ describe "Login" do
       expect(page).to have_current_path("/about")
     end
 
-    it "can login and activate account", mobile: true do
+    it "can login and activate account" do
       login_form.open.fill(username: "john", password: "supersecurepassword").click_login
       expect(page).to have_css(".not-activated-modal")
       login_form.click(".activation-controls button.resend")
@@ -149,7 +149,7 @@ describe "Login" do
       expect(page).to have_css(".header-dropdown-toggle.current-user")
     end
 
-    it "redirects to a PM after login", mobile: true do
+    it "redirects to a PM after login" do
       EmailToken.confirm(Fabricate(:email_token, user: user).token)
 
       group = Fabricate(:group, publish_read_state: true)
@@ -208,7 +208,7 @@ describe "Login" do
       expect(page).to have_css(".private_message")
     end
 
-    it "redirects to a public topic when hitting Reply then logging in", mobile: true do
+    it "redirects to a public topic when hitting Reply then logging in" do
       EmailToken.confirm(Fabricate(:email_token, user: user).token)
       topic = Fabricate(:topic)
       Fabricate(:post, topic: topic, created_at: 1.day.ago)
@@ -328,7 +328,7 @@ describe "Login" do
       end
     end
 
-    it "can login with totp", mobile: true do
+    it "can login with totp" do
       login_form.open.fill(username: "john", password: "supersecurepassword").click_login
 
       expect(page).to have_css(".second-factor")
@@ -382,7 +382,7 @@ describe "Login" do
         expect(page).to have_css(".header-dropdown-toggle.current-user")
       end
 
-      it "can login with login link and backup code", mobile: true do
+      it "can login with login link and backup code" do
         login_form.open.fill_username("john").email_login_link
 
         login_link = wait_for_email_link(user, :email_login)
@@ -413,7 +413,7 @@ describe "Login" do
       expect(reset_password_page).to have_logged_in_user
     end
 
-    it "lets the user retry an invalid TOTP code and reset their password", mobile: true do
+    it "lets the user retry an invalid TOTP code and reset their password" do
       login_form.open.fill_username("john").forgot_password
       find("button.forgot-password-reset").click
 

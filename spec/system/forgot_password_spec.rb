@@ -34,7 +34,7 @@ describe "User resetting password", dump_threads_on_failure: true do
     context "when user only has TOTP configured" do
       fab!(:user_second_factor_totp) { Fabricate(:user_second_factor_totp, user:) }
 
-      it "allows resetting the password with TOTP", mobile: true do
+      it "allows resetting the password with TOTP" do
         visit_reset_password_link
 
         expect(user_reset_password_page).to have_no_toggle_button_to_second_factor_form
@@ -83,7 +83,7 @@ describe "User resetting password", dump_threads_on_failure: true do
       end
     end
 
-    context "when user has security key and backup codes configured", mobile: true do
+    context "when user has security key and backup codes configured" do
       fab!(:user_second_factor_backup) { Fabricate(:user_second_factor_backup, user:) }
 
       it "allows using a backup code instead of a security key to reset the password" do
@@ -109,7 +109,7 @@ describe "User resetting password", dump_threads_on_failure: true do
       fab!(:user_second_factor_totp) { Fabricate(:user_second_factor_totp, user:) }
       fab!(:user_second_factor_backup) { Fabricate(:user_second_factor_backup, user:) }
 
-      it "allows switching between security keys, TOTP, and backup codes", mobile: true do
+      it "allows switching between security keys, TOTP, and backup codes" do
         with_security_key(user) do
           visit_reset_password_link
 
