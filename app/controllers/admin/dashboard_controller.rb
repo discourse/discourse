@@ -3,6 +3,8 @@
 class Admin::DashboardController < Admin::StaffController
   BULK_REPORTS_FILTER_KEYS = %i[start_date end_date].freeze
 
+  allow_in_readonly_mode :bulk_reports
+
   before_action :ensure_admin,
                 only: %i[
                   available_reports
