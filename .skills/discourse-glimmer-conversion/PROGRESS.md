@@ -242,16 +242,18 @@
   - search-advanced-options outlets
 - [#47699](https://github.com/discourse/discourse/pull/47699) ☑️
   - ui-kit/d-date-input
-- [#48166](https://github.com/discourse/discourse/pull/48166) ✅
+- [#48166](https://github.com/discourse/discourse/pull/48166) ☑️
   - admin/value-list
-- [#48177](https://github.com/discourse/discourse/pull/48177) ✅
+- [#48177](https://github.com/discourse/discourse/pull/48177) ☑️
   - search-advanced-options
 - [#48218](https://github.com/discourse/discourse/pull/48218) ✅ (follow-up)
   - search-advanced-options outlet API
-- [#48221](https://github.com/discourse/discourse/pull/48221)
+- [#48221](https://github.com/discourse/discourse/pull/48221) ☑️
   - admin/edit-category-localizations
   - admin/edit-category-panel
   - admin/edit-category-topic-template
+- [#48246](https://github.com/discourse/discourse/pull/48246)
+  - composer-body
 
 ## Plugins, themes and tools outside core
 
@@ -309,7 +311,7 @@
   - search-advanced-options
 - [discourse/discourse-global-communities#1469](https://github.com/discourse/discourse-global-communities/pull/1469)
   - search-advanced-options
-- [discourse/discourse-emach-theme#6](https://github.com/discourse/discourse-emach-theme/pull/6)
+- [discourse/discourse-emach-theme#6](https://github.com/discourse/discourse-emach-theme/pull/6) ✅
   - search-advanced-options
 
 ## Third-party repos

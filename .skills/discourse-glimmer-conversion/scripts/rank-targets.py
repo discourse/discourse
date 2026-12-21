@@ -26,8 +26,6 @@ BLOCKED = {
     "frontend/discourse/app/components/anonymous-topic-footer-buttons.gjs": "passes `this` to getTopicFooterButtons, which calls context.get(); needs the plugin API reworked",
     "frontend/discourse/app/components/discourse-root.js": "root element owning event dispatch; glimmerified once and reverted (27408c7e14b)",
     "frontend/discourse/app/components/topic-footer-buttons.gjs": "passes `this` to getTopicFooterButtons/getTopicFooterDropdowns, which call context.get(); needs the plugin API reworked (as anonymous-topic-footer-buttons)",
-    "frontend/discourse/admin/components/edit-category-localizations.gjs": "built by buildCategoryPanel() in edit-category-panel.gjs; convert the factory and every tab built from it together",
-    "frontend/discourse/admin/components/edit-category-topic-template.gjs": "built by buildCategoryPanel() in edit-category-panel.gjs; convert the factory and every tab built from it together",
     "frontend/discourse/app/components/avatar-uploader.gjs": "writes uploadedAvatarId/uploadedAvatarTemplate back into callers, three external plugins included; needs @done(upload) and coordinated external updates",
     "frontend/discourse/app/components/second-factor-form.gjs": "secondFactorMethod/Token flow back through four callers, one via LoginModal -> LocalLoginForm; needs callbacks threaded through",
     "plugins/styleguide/assets/javascripts/discourse/components/styleguide-markdown.js": "cooks its own rendered block via innerHTML; needs a markdown arg instead",
@@ -35,6 +33,7 @@ BLOCKED = {
     "frontend/discourse/app/components/user-fields/base.js": "the subclasses bind `<Input @value={{this.value}}>` to the caller's value; the hierarchy needs a callback redesign across signup and preferences",
     "plugins/chat/assets/javascripts/discourse/components/chat-composer-uploads.gjs": "didReceiveAttrs cancels uploads and re-seeds from @existingUploads on any arg change, and @onUploadChanged feeds draft.uploads back; trace the reset trigger first",
     "frontend/discourse/app/ui-kit/d-textarea.gjs": "the vendored Ember TextArea: @value is two-way and event args (@input, @focusIn, @focusOut) replace its classic handlers; the composer, assign, data-explorer and two external plugins rely on the write-back, so it needs an API redesign",
+    "frontend/discourse/app/components/ember-text-field.gjs": "the vendored Ember TextField behind DTextField: @value is two-way and many callers rely on the write-back; needs the same API redesign as d-textarea",
     "frontend/discourse/app/ui-kit/d-time-shortcut-picker.gjs": "observers turn <Input>-written customDate/customTime into selectShortcut, and the options getter writes state the template reads",
 }
 MUTATING_ARGS =r"value|values|checked|selection|tags|content|status|topicTitle|categoryId|postAction|reason|capsLockOn"
