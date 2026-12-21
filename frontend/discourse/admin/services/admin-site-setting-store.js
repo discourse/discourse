@@ -91,6 +91,14 @@ export default class AdminSiteSettingStore extends Service {
     });
   }
 
+  // A setting shown while a setting it depends on leaves it out of effect.
+  isNotInEffect(setting) {
+    return (
+      setting.depends_behavior !== "hidden" &&
+      !this.dependenciesSatisfied(setting)
+    );
+  }
+
   reveal(name) {
     this.byName.forEach((setting) => {
       if (

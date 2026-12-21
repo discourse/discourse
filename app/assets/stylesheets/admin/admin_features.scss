@@ -607,4 +607,18 @@
     color: var(--primary-medium);
     font-size: var(--font-down-1);
   }
+
+  .form-kit__field.--not-in-effect {
+    .form-kit__container-title,
+    .form-kit__control-checkbox-label {
+      color: var(--primary-medium);
+    }
+
+    .form-kit__control-input,
+    .form-kit__control-textarea,
+    .select-kit-header {
+      color: var(--primary-medium);
+      background: var(--d-input-bg-color--disabled);
+    }
+  }
 }

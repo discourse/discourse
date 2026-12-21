@@ -380,6 +380,40 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
       .doesNotExist("only dependents name their parents");
   });
 
+  test("a shown setting is muted and names its parent only while the parent leaves it out of effect", async function (assert) {
+    stubSiteSettings(
+      [
+        { setting: "enable_form_templates", type: "bool", value: "true" },
+        {
+          setting: "show_preview",
+          type: "string",
+          value: "on",
+          depends_on: ["enable_form_templates"],
+          depends_on_humanized_names: ["Enable form templates"],
+        },
+      ].map((setting) => ({ ...setting, humanized_name: setting.setting }))
+    );
+    const names = ["enable_form_templates", "show_preview"];
+
+    await render(<template><AdminSettingsForm @names={{names}} /></template>);
+
+    assert
+      .dom("[data-name='show_preview']")
+      .doesNotHaveClass("--not-in-effect");
+    assert.dom(".setting-depends-on-notice").doesNotExist();
+
+    await click("[data-name='enable_form_templates'] input");
+
+    assert
+      .dom("[data-name='show_preview']")
+      .hasClass("--not-in-effect")
+      .doesNotHaveAttribute("data-disabled");
+    assert
+      .dom("[data-name='show_preview'] .setting-depends-on-notice a")
+      .hasText("Enable form templates");
+    assert.dom("[data-name='show_preview'] input").isNotDisabled();
+  });
+
   test("a setting waits for the job that applies it to existing records", async function (assert) {
     const channel = "/site_setting/default_categories_test/process";
     stubSiteSettings([

@@ -34,8 +34,6 @@ const editsElsewhere = (setting) =>
 // existing records, so the field waits for it.
 export const isDisabled = (setting) => setting.locked || setting.jobRunning;
 
-const dependsOnOthers = (setting) => setting.depends_on?.length > 0;
-
 export function fieldName(setting) {
   return setting.setting.replace(/[.-]/g, "_");
 }
@@ -62,11 +60,18 @@ export default class AdminSettingsFormField extends Component {
     );
   }
 
+  // Shown and editable while a dependency leaves it out of effect, so it's
+  // muted and says which settings it waits for.
+  get isNotInEffect() {
+    return this.adminSiteSettingStore.isNotInEffect(this.args.setting);
+  }
+
   <template>
     {{#if (editsElsewhere @setting)}}
       <SiteSettingRow @setting={{@setting}} />
     {{else if this.isShown}}
       <SettingDefinitionField
+        class={{if this.isNotInEffect "--not-in-effect"}}
         @definition={{@setting.definition}}
         @disabled={{isDisabled @setting}}
         @form={{@form}}
@@ -77,7 +82,7 @@ export default class AdminSettingsFormField extends Component {
       >
         <SiteSettingNotices
           @setting={{@setting}}
-          @showDependsOn={{dependsOnOthers @setting}}
+          @showDependsOn={{this.isNotInEffect}}
         />
         <SiteSettingJobStatus @setting={{@setting}} />
         {{#if (and @setting.validationMessage (not @withoutValidation))}}
