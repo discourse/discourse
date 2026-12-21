@@ -4244,6 +4244,16 @@ RSpec.describe UsersController do
       end
     end
 
+    it "returns 400 when a preference list exceeds the allowed size" do
+      sign_in(user)
+      usernames = Array.new(UserUpdater::MAX_LIST_SIZE + 1) { |index| "muted#{index}" }.join(",")
+
+      put "/u/#{user.username}.json", params: { muted_usernames: usernames }, as: :json
+
+      expect(response.status).to eq(400)
+      expect(MutedUser.where(user_id: user.id)).to be_empty
+    end
+
     it "does not allow name to be updated if auth auth_overrides_name is enabled" do
       SiteSetting.auth_overrides_name = true
 

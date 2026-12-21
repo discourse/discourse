@@ -128,11 +128,11 @@ describe "Admin Users Page" do
     it "remembers selected users when the user list refreshes due to search" do
       admin_users_page.visit
       admin_users_page.bulk_select_button.click
-      admin_users_page.search_input.fill_in(with: user_1.username)
+      admin_users_page.search_input.fill_in(with: user_1.email)
       expect(admin_users_page).to have_no_users([user_2.id, user_3.id])
       admin_users_page.user_row(user_1.id).bulk_select_checkbox.click
 
-      admin_users_page.search_input.fill_in(with: user_2.username)
+      admin_users_page.search_input.fill_in(with: user_2.email)
       expect(admin_users_page).to have_no_users([user_1.id, user_3.id])
       admin_users_page.user_row(user_2.id).bulk_select_checkbox.click
 

@@ -1,145 +1,410 @@
 # frozen_string_literal: true
 
+require "shellwords"
+require "socket"
+
 module TurboTests
   class Runner
-    def self.run(opts = {})
-      files = opts[:files]
-      formatters = opts[:formatters]
-      seed = opts[:seed]
-      start_time = opts.fetch(:start_time) { Time.now }
-      verbose = opts.fetch(:verbose, false)
-      fail_fast = opts.fetch(:fail_fast, nil)
-      use_runtime_info = opts.fetch(:use_runtime_info, false)
-      retry_and_log_flaky_tests = opts.fetch(:retry_and_log_flaky_tests, false)
+    WorkerConnection =
+      Struct.new(
+        :id,
+        :channel,
+        :process,
+        :reader,
+        :files,
+        :file_order,
+        :finished,
+        :reported_error,
+        keyword_init: true,
+      )
+    private_constant :WorkerConnection
 
-      reporter =
-        Reporter.from_config(
-          formatters,
-          start_time,
-          max_timings_count: opts[:profile_print_slowest_examples_count],
-        )
-
-      if ENV["GITHUB_ACTIONS"]
-        RSpec.configure do |config|
-          # Enable color output in GitHub Actions
-          # This eventually will be `config.color_mode = :on` in RSpec 4?
-          config.tty = true
-          config.color = true
-        end
-      end
-
-      new(
-        reporter: reporter,
-        files: files,
-        verbose: verbose,
-        fail_fast: fail_fast,
-        use_runtime_info: use_runtime_info,
-        seed: seed,
-        profile: opts[:profile],
-        retry_and_log_flaky_tests: retry_and_log_flaky_tests,
-      ).run
-    end
-
-    def initialize(opts)
-      @reporter = opts[:reporter]
-      @files = opts[:files]
-      @verbose = opts[:verbose]
-      @fail_fast = opts[:fail_fast]
-      @use_runtime_info = opts[:use_runtime_info]
-      @seed = opts[:seed]
-      @profile = opts[:profile]
-      @retry_and_log_flaky_tests = opts[:retry_and_log_flaky_tests]
-      @failure_count = 0
-
+    def initialize(
+      reporter:,
+      files:,
+      seed:,
+      fail_fast:,
+      profile:,
+      retry_and_log_flaky_tests:,
+      ordered:
+    )
+      @reporter = reporter
+      @selectors = files.map { |selector| relative_path(selector) }
+      @seed = seed
+      @ordered = ordered
+      @fail_fast = fail_fast
+      @profile = profile
+      @retry_and_log_flaky_tests = retry_and_log_flaky_tests && !ordered
       @telemetry = Telemetry.from_env
-
-      @messages = Queue.new
-      @threads = []
-      @error = false
+      @events = Queue.new
+      @workers = []
+      @regular_queue = []
+      @multisite_queue = []
     end
 
     def run
-      check_for_migrations
+      files = selected_files
+      ids, startup_error = resolve_workers(files)
+      prepare_queues(files:, ids:) unless startup_error
 
-      @num_processes = ParallelTests.determine_number_of_processes(nil)
-
-      group_opts = {}
-      group_opts[:runtime_log] = "tmp/turbo_rspec_runtime.log" if @use_runtime_info
-
-      # Same as ParallelTests::RSpec::Runner.tests_in_groups, keeping the sizes.
-      sized_tests = ParallelTests::RSpec::Runner.tests_with_size(@files, group_opts)
-      predicted_sizes = sized_tests.to_h
-      tests_in_groups =
-        ParallelTests::Grouper.in_even_groups_by_size(sized_tests, @num_processes, group_opts)
-
-      @telemetry&.record_start(
-        seed: @seed,
-        files: @files,
-        groups: tests_in_groups,
-        predicted_sizes:,
-        runtime_log: group_opts[:runtime_log],
-      )
-
-      setup_tmp_dir
-
-      @reporter.add_formatter(Flaky::FailuresLoggerFormatter.new) if @retry_and_log_flaky_tests
-
-      subprocess_opts = { record_runtime: @use_runtime_info }
-
-      start_multisite_subprocess(@files, **subprocess_opts)
-
-      tests_in_groups.each_with_index do |tests, process_id|
-        start_regular_subprocess(tests, process_id + 1, **subprocess_opts)
+      previous_signals = install_signal_handlers
+      @telemetry&.record_start(seed: @seed, files: files)
+      if @retry_and_log_flaky_tests
+        Flaky::Manager.remove_flaky_tests
+        @reporter.add_formatter(Flaky::FailuresLoggerFormatter.new)
       end
-
       @reporter.start
 
-      handle_messages
-
-      @reporter.finish
-
-      @threads.each(&:join)
-
-      @telemetry&.record_first_pass(failed_examples: @reporter.failed_examples, error: @error)
-
-      if @retry_and_log_flaky_tests && @reporter.failed_examples.present?
-        retry_failed_examples_threshold = 10
-
-        if @reporter.failed_examples.length <= retry_failed_examples_threshold
-          STDOUT.puts "Retrying failed examples and logging flaky tests..."
-          return rerun_failed_examples(@reporter.failed_examples)
-        else
-          STDOUT.puts "Retry and log flaky tests was enabled but ignored because there are more than #{retry_failed_examples_threshold} failures."
-          Flaky::Manager.remove_flaky_tests
+      if startup_error
+        infrastructure_error(startup_error)
+      else
+        ids.each do |worker_id|
+          start_worker(worker_id)
+          break if @error
+        end
+        handle_events
+        stop_workers
+        if !@error && !@interrupted && !@stopped_on_failure && unfinished_work?
+          infrastructure_error("RSpec workers finished with unclaimed work.")
         end
       end
+      incomplete_run = report_incomplete
+      unless @reporter.examples_ran? || @error || @interrupted || @non_example_errors
+        if @empty_filter_fallback
+          infrastructure_error(
+            "All examples were filtered out. Use bin/rspec to run with run_all_when_everything_filtered.",
+          )
+        elsif @fail_if_no_examples
+          infrastructure_error(
+            "No examples ran and RSpec is configured to fail on an empty selection.",
+          )
+        end
+      end
+      @reporter.finish do
+        @reporter.message("Randomized with seed #{@seed}") unless startup_error
+        @reporter
+          .failed_examples
+          .map(&:command_string)
+          .uniq
+          .each { |command| @reporter.message("Replay: #{command}") }
+      end
+      @telemetry&.record_first_pass(
+        failed_examples: @reporter.failed_examples,
+        error: @error || @non_example_errors,
+      )
 
-      @reporter.failed_examples.empty? && !@error
+      if @error || @interrupted || @non_example_errors
+        Flaky::Manager.remove_flaky_tests if @retry_and_log_flaky_tests
+        return false
+      end
+
+      failures = @reporter.failed_examples.size
+      if @retry_and_log_flaky_tests && failures.positive?
+        if failures <= 10
+          puts "Retrying failed examples and logging flaky tests..."
+          locations = Flaky::Manager.potential_flaky_tests
+          retry_passed =
+            if @telemetry
+              @telemetry.record_retry(locations) { retry_examples(locations) }
+            else
+              retry_examples(locations)
+            end
+          return retry_passed && !incomplete_run
+        end
+
+        puts "Retry and log flaky tests was enabled but ignored because there are more than 10 failures."
+        Flaky::Manager.remove_flaky_tests
+      end
+
+      failures.zero?
     ensure
+      stop_workers unless @workers.empty?
+      previous_signals.each { |signal, handler| Signal.trap(signal, handler) } if previous_signals
       @telemetry&.finish
     end
 
-    protected
+    private
 
-    def check_for_migrations
-      ActiveRecord::Tasks::DatabaseTasks.migrations_paths = %w[db/migrate db/post_migrate]
-      ActiveRecord::Migration.check_all_pending!
-    rescue ActiveRecord::PendingMigrationError
-      STDERR.puts "There are pending migrations, run rake parallel:migrate"
-      exit 1
+    def install_signal_handlers
+      %w[INT TERM].to_h do |signal|
+        [signal, Signal.trap(signal) { @events << [nil, { type: "signal", signal: signal }] }]
+      end
     end
 
-    def setup_tmp_dir
-      begin
-        FileUtils.rm_r("tmp/test-pipes")
-      rescue Errno::ENOENT
+    def selected_files
+      return [] if @selectors.empty?
+
+      configuration = RSpec::Core::Configuration.new
+      configuration.files_or_directories_to_run = @selectors
+      configuration.files_to_run.map { |file| relative_path(file) }.uniq
+    end
+
+    def relative_path(path)
+      Pathname.new(File.expand_path(path)).relative_path_from(Pathname.pwd).to_s
+    end
+
+    def resolve_workers(files)
+      return [], nil if files.empty?
+
+      return ["1"], nil if @ordered
+
+      databases =
+        PG.connect(dbname: ENV["RAILS_DB"].presence || "discourse_test") do |connection|
+          connection.exec("SELECT datname FROM pg_database WHERE datallowconn").column_values(0)
+        end
+      count = ParallelTests.determine_number_of_processes(nil)
+      raise ArgumentError, "PARALLEL_TEST_PROCESSORS must be positive." unless count.positive?
+
+      @available = (1..count).filter_map { |n| n.to_s if databases.include?("discourse_test_#{n}") }
+      if @available.empty?
+        return [], "No parallel test databases found. Run RAILS_ENV=test bin/rake parallel:clone."
       end
 
-      FileUtils.mkdir_p("tmp/test-pipes/")
+      [[*@available.shift(files.size), "multisite"], nil]
     end
 
-    def rerun_failed_examples(failed_examples)
-      locations = Flaky::Manager.potential_flaky_tests
+    def start_worker(worker_id)
+      channel, child_channel = UNIXSocket.pair
+      env = {
+        "TEST_ENV_NUMBER" => (worker_id unless @ordered || worker_id == "multisite"),
+        "RSPEC_SILENCE_FILTER_ANNOUNCEMENTS" => "1",
+      }
+      env["DISCOURSE_RSPEC_PROFILE_EACH_EXAMPLE"] = "1" if @profile
+      env.merge!(@telemetry.env(worker_id)) if @telemetry
+      process =
+        ProcessSession.new(
+          env: env,
+          command: [RbConfig.ruby, File.join(__dir__, "worker.rb")],
+          redirects: {
+            3 => child_channel,
+          },
+        )
+
+      worker =
+        WorkerConnection.new(id: worker_id, file_order: [], channel: channel, process: process)
+      @workers << worker
+      @telemetry&.process_spawned(worker_id)
+      worker.reader = Thread.new { read_events(worker) }
+    rescue SystemCallError => error
+      channel&.close
+      infrastructure_error("Could not start RSpec worker #{worker_id}: #{error.message}")
+    ensure
+      child_channel&.close
+    end
+
+    def read_events(worker)
+      buffer = +""
+      loop do
+        worker_running = worker.process.running?
+        case chunk = worker.channel.read_nonblock(16_384, exception: false)
+        when String
+          buffer << chunk
+          while (newline = buffer.index("\n"))
+            @events << [worker, JSON.parse(buffer.slice!(0..newline)).symbolize_keys]
+          end
+        when :wait_readable
+          break unless worker_running
+
+          IO.select([worker.channel], nil, nil, 0.1)
+        when nil
+          break
+        end
+      end
+      @events << [worker, { type: "disconnected" }]
+      @events << [worker, { type: "exited", status: worker.process.status }]
+    rescue IOError, SystemCallError, JSON::ParserError => error
+      @events << [worker, { type: "protocol_error", message: error.message }]
+    end
+
+    def handle_events
+      remaining = @workers.size
+      while remaining.positive? && !@error && !@interrupted && !@stopped_on_failure
+        worker, event = @events.pop
+        flushed = false
+        case event.fetch(:type)
+        when "boot"
+          send_command(
+            worker,
+            seed: @seed,
+            selectors: @selectors,
+            multisite: worker.id == "multisite",
+            report_example_counts: worker.id == "multisite" && @regular_worker_count > 1,
+            telemetry_path: @telemetry&.examples_path(worker.id),
+            ordered: @ordered,
+          )
+        when "pending_migrations"
+          if @ordered || worker.id == "multisite"
+            infrastructure_error(
+              "There are pending migrations. Run RAILS_ENV=test bin/rake parallel:migrate.",
+            )
+          else
+            warn "Skipping discourse_test_#{worker.id} with pending migrations. Run RAILS_ENV=test bin/rake parallel:migrate."
+            if replacement = @available.shift
+              start_worker(replacement)
+              remaining += 1
+            end
+          end
+        when "example_counts"
+          prioritize_remaining_files(event.fetch(:counts))
+        when "ready"
+          dispatch(worker)
+        when "example_passed", "example_pending", "example_failed"
+          record_example(worker, event: event)
+          flushed = true
+        when "message"
+          @reporter.message(event.fetch(:message))
+          flushed = true
+        when "non_example_errors"
+          @non_example_errors = true
+          worker.reported_error = true
+          event.fetch(:count).times { @reporter.error_outside_of_examples }
+          flushed = true
+        when "worker_finished"
+          @fail_if_no_examples ||= event.fetch(:fail_if_no_examples)
+          @empty_filter_fallback ||= event.fetch(:empty_filter_fallback)
+          worker.finished = event.fetch(:success)
+          unless worker.finished && !worker.files
+            infrastructure_error(
+              "RSpec worker #{worker.id} could not complete its work.",
+              already_counted: !worker.finished && worker.reported_error,
+            )
+          end
+        when "disconnected"
+          unless worker.finished
+            infrastructure_error(
+              "RSpec worker #{worker.id} disconnected before completing its work.",
+            )
+          end
+        when "exited"
+          remaining -= 1
+          status = event.fetch(:status)
+          @telemetry&.process_exited(worker.id, status.exitstatus)
+          @telemetry&.process_finished(worker.id)
+          unless worker.process.stop
+            infrastructure_error("RSpec worker #{worker.id} left running child processes.")
+          end
+          infrastructure_error("RSpec worker #{worker.id} #{status}.") unless status.success?
+        when "signal"
+          @interrupted = true
+          @reporter.message("Stopping turbo RSpec after SIG#{event.fetch(:signal)}.")
+          flushed = true
+        when "protocol_error"
+          infrastructure_error("Cannot read RSpec worker #{worker.id}: #{event.fetch(:message)}")
+        else
+          infrastructure_error(
+            "Unexpected event from RSpec worker #{worker.id}: #{event.fetch(:type)}",
+          )
+        end
+        STDOUT.flush if flushed || @error
+      end
+    end
+
+    def prepare_queues(files:, ids:)
+      @regular_worker_count = ids.count { |id| id != "multisite" }
+      @files_after_first_round = files.size - @regular_worker_count
+      @regular_queue = @ordered ? files.dup : files.shuffle(random: Random.new(@seed.to_i))
+
+      # Ruby can declare examples only when TEST_ENV_NUMBER is unset.
+      @multisite_queue = ids.include?("multisite") ? files.dup : []
+    end
+
+    def prioritize_remaining_files(counts)
+      return if counts.empty?
+
+      # Preserve the seeded first round even if multisite finishes loading first.
+      waiting = @regular_queue.pop(@files_after_first_round)
+      share = counts.values.sum / @regular_worker_count
+      large, rest = waiting.partition { |file| counts.fetch(file, 0) > share }
+
+      # Start files larger than a worker's share next. Leave short files for the end.
+      tail = rest.pop(rest.size / 2)
+      tail.sort_by! { |file| [-counts.fetch(file, 0), -File.size?(file).to_i] }
+      @regular_queue.concat(large, rest, tail)
+    end
+
+    def dispatch(worker)
+      queue = worker.id == "multisite" ? @multisite_queue : @regular_queue
+      files = queue.shift(worker.id == "multisite" ? queue.size : 1)
+      worker.files = files.presence
+      files.each do |file|
+        worker.file_order << file
+        @telemetry&.record_claim(worker.id, file:)
+      end
+      send_command(worker, files:)
+    end
+
+    def send_command(worker, **command)
+      worker.channel.puts(JSON.generate(command))
+    rescue Errno::EPIPE, Errno::ECONNRESET => error
+      infrastructure_error("Cannot dispatch to RSpec worker #{worker.id}: #{error.message}")
+    end
+
+    def record_example(worker, event:)
+      status = event.fetch(:type)
+      command = replay_command(worker) if status == "example_failed"
+      example =
+        FakeExample.from_obj(event.fetch(:example), process_id: worker.id, command_string: command)
+      @reporter.public_send(status, example)
+      if status == "example_failed" && @fail_fast && @reporter.failed_examples.size >= @fail_fast &&
+           unfinished_work?
+        @stopped_on_failure = true
+        @reporter.message("Stopping turbo RSpec after #{@reporter.failed_examples.size} failures.")
+      end
+    end
+
+    def replay_command(worker)
+      command =
+        if worker.id == "multisite"
+          %w[bin/rspec --tag type:multisite]
+        else
+          %w[bin/turbo_rspec --ordered]
+        end
+      command.push("--seed", @seed)
+      command << "--" if worker.file_order.any? { |path| path.start_with?("-") }
+      Shellwords.join(command + worker.file_order)
+    end
+
+    def unfinished_work?
+      @workers.any?(&:files) || @regular_queue.any? || @multisite_queue.any?
+    end
+
+    def infrastructure_error(message, already_counted: false)
+      @reporter.message(message)
+      @reporter.error_outside_of_examples unless already_counted
+      @error = true
+    end
+
+    def report_incomplete
+      return unless @error || @interrupted || @stopped_on_failure
+
+      active =
+        @workers.filter_map do |worker|
+          worker.files && "[#{worker.id}] #{worker.files.first(5).join(", ")}"
+        end
+      waiting = @regular_queue.size + @multisite_queue.size
+      return if active.empty? && waiting.zero?
+
+      @reporter.message("Incomplete work: #{waiting} waiting, #{active.size} in flight.")
+      active.each { |file| @reporter.message(file) }
+      @regular_queue.first(5).each { |file| @reporter.message("[waiting] #{file}") }
+      @multisite_queue.first(5).each { |file| @reporter.message("[waiting: multisite] #{file}") }
+      true
+    end
+
+    def stop_workers
+      return if @workers.empty? || @workers_stopped
+
+      @workers_stopped = true
+      unless ProcessSession.stop_all(@workers.map(&:process))
+        infrastructure_error("Some RSpec worker processes did not exit.")
+      end
+      @workers.each do |worker|
+        worker.channel.close
+        worker.reader&.join(1)
+      end
+    end
+
+    def retry_examples(locations)
       command = [
         "bundle",
         "exec",
@@ -148,201 +413,30 @@ module TurboTests
         "documentation",
         "--format",
         "TurboTests::Flaky::FlakyDetectorFormatter",
-        *@telemetry&.rspec_args("retry"),
+        *(@telemetry ? @telemetry.rspec_args("retry") : []),
         *locations,
       ]
+      env = { "RSPEC_FAIL_FAST" => nil }
+      env.merge!(@telemetry.env("retry")) if @telemetry
+      process = ProcessSession.new(command:, env:)
+      observer = Thread.new { @events << [nil, { type: "retry_exited", status: process.status }] }
 
-      return system(*command) unless @telemetry
-      @telemetry.record_retry(locations) { system(@telemetry.env("retry"), *command) }
-    end
-
-    def start_multisite_subprocess(tests, **opts)
-      start_subprocess({}, %w[--tag type:multisite], tests, "multisite", **opts)
-    end
-
-    def start_regular_subprocess(tests, process_id, **opts)
-      start_subprocess(
-        { "TEST_ENV_NUMBER" => process_id.to_s },
-        %w[--tag ~type:multisite],
-        tests,
-        process_id,
-        **opts,
-      )
-    end
-
-    def start_subprocess(env, extra_args, tests, process_id, record_runtime:)
-      exit_message = {
-        type: "exit",
-        process_id:,
-        start_time: Process.clock_gettime(Process::CLOCK_MONOTONIC),
-      }
-
-      if tests.empty?
-        @messages << exit_message
-      else
-        tmp_filename = "tmp/test-pipes/subprocess-#{process_id}"
-
-        begin
-          File.mkfifo(tmp_filename)
-        rescue Errno::EEXIST
-        end
-
-        env["RSPEC_SILENCE_FILTER_ANNOUNCEMENTS"] = "1"
-
-        record_runtime_options =
-          if record_runtime
-            %w[--format ParallelTests::RSpec::RuntimeLogger --out tmp/turbo_rspec_runtime.log]
-          else
-            []
-          end
-
-        telemetry_options = []
-        if @telemetry
-          env.merge!(@telemetry.env(process_id))
-          telemetry_options = @telemetry.rspec_args(process_id)
-        end
-
-        command = [
-          "bundle",
-          "exec",
-          "rspec",
-          *extra_args,
-          "--order",
-          "random:#{@seed}",
-          "--format",
-          "TurboTests::JsonRowsFormatter",
-          "--out",
-          tmp_filename,
-          *record_runtime_options,
-          *telemetry_options,
-          *tests,
-        ]
-
-        env["DISCOURSE_RSPEC_PROFILE_EACH_EXAMPLE"] = "1" if @profile
-
-        command_string = [env.map { |k, v| "#{k}=#{v}" }.join(" "), command.join(" ")].join(" ")
-
-        if @verbose
-          STDOUT.puts "::group::[#{process_id}] Run RSpec" if ENV["GITHUB_ACTIONS"]
-          STDOUT.puts "Process #{process_id}: #{command_string}"
-          STDOUT.puts "::endgroup::" if ENV["GITHUB_ACTIONS"]
-        end
-
-        @telemetry&.process_spawned(process_id, files: tests.size)
-        stdin, stdout, stderr, wait_thr = Open3.popen3(env, *command)
-        stdin.close
-
-        @threads << Thread.new do
-          File.open(tmp_filename) do |fd|
-            fd.each_line do |line|
-              message = JSON.parse(line)
-              message = message.symbolize_keys
-              message[:process_id] = process_id
-              message[:command_string] = command_string
-              @messages << message
-            end
-          end
-
-          @messages << exit_message
-        end
-
-        @threads << start_copy_thread(stdout, STDOUT)
-        @threads << start_copy_thread(stderr, STDERR)
-
-        @threads << Thread.new do
-          exit_status = wait_thr.value.exitstatus
-          @telemetry&.process_exited(process_id, exit_status)
-          @messages << { type: "error" } if exit_status != 0
+      loop do
+        _, event = @events.pop
+        case event.fetch(:type)
+        when "retry_exited"
+          status = event.fetch(:status)
+          Flaky::Manager.remove_flaky_tests if status.signaled?
+          return status.success?
+        when "signal"
+          warn "Stopping RSpec retry after SIG#{event.fetch(:signal)}."
+          Flaky::Manager.remove_flaky_tests
+          return false
         end
       end
-    end
-
-    def start_copy_thread(src, dst)
-      Thread.new do
-        while true
-          begin
-            msg = src.readpartial(4096)
-          rescue EOFError
-            src.close
-            break
-          else
-            dst.write(msg)
-          end
-        end
-      end
-    end
-
-    def handle_messages
-      exited = 0
-
-      begin
-        while true
-          message = @messages.pop
-          case message[:type]
-          when "example_passed"
-            example =
-              FakeExample.from_obj(
-                message[:example],
-                process_id: message[:process_id],
-                command_string: message[:command_string],
-              )
-
-            @reporter.example_passed(example)
-          when "example_pending"
-            example =
-              FakeExample.from_obj(
-                message[:example],
-                process_id: message[:process_id],
-                command_string: message[:command_string],
-              )
-
-            @reporter.example_pending(example)
-          when "example_failed"
-            example =
-              FakeExample.from_obj(
-                message[:example],
-                process_id: message[:process_id],
-                command_string: message[:command_string],
-              )
-
-            @reporter.example_failed(example)
-            @failure_count += 1
-            if fail_fast_met
-              @threads.each(&:kill)
-              break
-            end
-          when "message"
-            @reporter.message(message[:message])
-          when "seed"
-          when "close"
-          when "error"
-            @reporter.error_outside_of_examples
-            @error = true
-          when "exit"
-            exited += 1
-            @telemetry&.process_finished(message[:process_id])
-
-            if @reporter.formatters.any? { |f| f.is_a?(DocumentationFormatter) }
-              duration = Process.clock_gettime(Process::CLOCK_MONOTONIC) - message[:start_time]
-
-              @reporter.message(
-                "[#{message[:process_id]}] DONE (#{exited}/#{@num_processes + 1}) #{duration.round(2)}s",
-              )
-            end
-
-            break if exited == @num_processes + 1
-          else
-            STDERR.puts("Unhandled message in main process: #{message}")
-          end
-
-          STDOUT.flush
-        end
-      rescue Interrupt
-      end
-    end
-
-    def fail_fast_met
-      !@fail_fast.nil? && @failure_count >= @fail_fast
+    ensure
+      ProcessSession.stop_all([process]) if process
+      observer&.join(1)
     end
   end
 end
