@@ -35,4 +35,12 @@ describe "Admin Users Page" do
     admin_groups_page.search("group_c")
     expect(admin_groups_page).to have_groups(%w[group_c])
   end
+
+  it "filters by a group's type from its badge" do
+    admin_groups_page.visit
+    admin_groups_page.filter_by_badge("group_a")
+
+    expect(admin_groups_page).to have_groups(%w[group_a group_b group_c])
+    expect(page).to have_current_path(/type=close/)
+  end
 end

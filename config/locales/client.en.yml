@@ -9257,6 +9257,13 @@ en:
           move_up: "Move up"
           move_down: "Move down"
       groups:
+        list:
+          name: "Name"
+          members: "Members"
+          manage: "Manage"
+          join_requests: "Join requests"
+          search_placeholder: "Search groups"
+          filter_by_type: "Show only groups of this type"
         new:
           title: "New group"
           create: "Create"

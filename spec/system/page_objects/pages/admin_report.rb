@@ -72,15 +72,15 @@ module PageObjects
       end
 
       def has_report?(title)
-        page.has_css?(".admin-reports-list__name", text: title)
+        page.has_css?(".admin-reports-list .admin-list__name", text: title)
       end
 
       def has_no_report?(title)
-        page.has_no_css?(".admin-reports-list__name", text: title)
+        page.has_no_css?(".admin-reports-list .admin-list__name", text: title)
       end
 
       def row(type)
-        find(".admin-reports-list__row[data-report-type='#{type}']")
+        find(".admin-reports-list__row[data-item-id='#{type}']")
       end
 
       def click_dashboard_toggle(type = nil)

@@ -12,10 +12,8 @@ acceptance("Reports", function (needs) {
     await visit("/admin/reports");
 
     assert.dom(".admin-reports-list__row").exists({ count: 1 });
-    assert.dom(".admin-reports-list__name").hasText("My report");
-    assert
-      .dom(".admin-reports-list__description")
-      .hasText("List of my activities");
+    assert.dom(".admin-list__name").hasText("My report");
+    assert.dom(".admin-list__about").hasText("List of my activities");
     assert
       .dom(".admin-reports-list__group")
       .hasText(i18n("admin.reports.group_other"), "the group is a tag");
@@ -202,7 +200,7 @@ acceptance("Reports | Filter query params", function (needs) {
     );
     assert.dom(".admin-reports-list__row").exists({ count: 1 });
     assert
-      .dom(".admin-reports-list__name")
+      .dom(".admin-list__name")
       .hasText("Signups", "only shows the matching report");
     assert
       .dom(".d-filter-controls__input")
@@ -251,7 +249,7 @@ acceptance("Reports | Filter query params", function (needs) {
     assert.dom(".d-filter-controls__dropdown").hasValue("content");
     assert.dom(".admin-reports-list__group").exists({ count: 1 });
     assert
-      .dom(".admin-reports-list__name")
+      .dom(".admin-list__name")
       .hasText("Topics", "only shows reports from the group in the URL");
   });
 
@@ -272,14 +270,14 @@ acceptance("Reports | Filter query params", function (needs) {
         "re-selects the dropdown from the new URL"
       );
     assert
-      .dom(".admin-reports-list__name")
+      .dom(".admin-list__name")
       .hasText("Flags", "re-filters to the new group");
   });
 
   test("a report's group tag filters the list to that group", async function (assert) {
     await visit("/admin/reports");
     await click(
-      ".admin-reports-list__row[data-report-type='topics'] .admin-reports-list__group"
+      ".admin-reports-list__row[data-item-id='topics'] .admin-reports-list__group"
     );
 
     assert.strictEqual(
