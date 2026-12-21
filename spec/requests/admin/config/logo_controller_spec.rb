@@ -11,11 +11,11 @@ RSpec.describe Admin::Config::LogoController do
     it "redirects staff from the old logo page and hides it from users" do
       sign_in(admin)
       get "/admin/config/logo"
-      expect(response).to redirect_permanently_to("/admin/features/branding/logo")
+      expect(response).to redirect_permanently_to("/admin/features/logo/logo")
 
       sign_in(moderator)
       get "/admin/config/logo"
-      expect(response).to redirect_permanently_to("/admin/features/branding/logo")
+      expect(response).to redirect_permanently_to("/admin/features/logo/logo")
 
       sign_in(user)
       get "/admin/config/logo"

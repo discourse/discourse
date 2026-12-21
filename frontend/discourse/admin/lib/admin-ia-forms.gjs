@@ -176,16 +176,16 @@ const ADMIN_IA_FORMS = {
   "backups/backups": { component: backups("backups"), embedsPage: true },
   "backups/logs": { component: backups("logs"), embedsPage: true },
   "badges/badges": { component: AdminFeatureBadges, embedsPage: true },
-  "branding/logo": logo("logo"),
-  "branding/mobile": logo("mobile"),
-  "branding/email-and-social": logo("email-and-social"),
-  "branding/fonts": {
+  "logo/logo": logo("logo"),
+  "logo/mobile": logo("mobile"),
+  "logo/email-and-social": logo("email-and-social"),
+  "fonts/fonts": {
     component: AdminFontsForm,
     embedsPage: true,
     isForm: true,
     ownsSettings: true,
   },
-  "branding/color-palettes": {
+  "color-palettes/color-palettes": {
     component: AdminFeatureColorPalettes,
     embedsPage: true,
   },
@@ -308,19 +308,19 @@ const ADMIN_IA_FORMS = {
     component: AdminFeatureFlags,
     embedsPage: true,
   },
-  "themes-and-components/components": {
+  "components/components": {
     component: Components,
     embedsPage: true,
   },
-  "themes-and-components/themes": {
+  "themes/themes": {
     component: AdminFeatureThemes,
     embedsPage: true,
   },
-  "themes-and-components/theme-site-settings": {
+  "themes/theme-site-settings": {
     component: ThemeSiteSettings,
     embedsPage: true,
   },
-  "interface-and-layout/welcome-banner": {
+  "welcome-banner/welcome-banner": {
     component: AdminWelcomeBannerForm,
     embedsPage: true,
     isForm: true,

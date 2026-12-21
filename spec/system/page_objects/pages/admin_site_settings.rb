@@ -201,7 +201,7 @@ module PageObjects
       def has_theme_warning?(setting_name, theme_name, theme_id)
         find_setting(setting_name).find(".setting-theme-warning__text").has_text?(theme_name) &&
           find_setting(setting_name).find(".setting-theme-warning__text").has_link?(
-            href: "/admin/features/themes-and-components/themes/#{theme_id}",
+            href: "/admin/features/themes/themes/#{theme_id}",
           )
       end
 

@@ -63,15 +63,15 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
         i18n("admin.new_navigation.all_settings.setting_count", { count: 2 })
       );
     assert.dom(".row.setting").doesNotExist();
-    assert.dom(toggle("branding")).hasAria("expanded", "false");
+    assert.dom(toggle("logo")).hasAria("expanded", "false");
 
-    await click(toggle("branding"));
+    await click(toggle("logo"));
 
-    assert.dom(toggle("branding")).hasAria("expanded", "true");
-    assert.dom(`${group("branding")} [data-setting='logo']`).exists();
+    assert.dom(toggle("logo")).hasAria("expanded", "true");
+    assert.dom(`${group("logo")} [data-setting='logo']`).exists();
     assert.dom(`${group("legacy")} .row.setting`).doesNotExist();
 
-    await click(toggle("branding"));
+    await click(toggle("logo"));
     assert.dom(".row.setting").doesNotExist();
   });
 
@@ -121,7 +121,7 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     assert
       .dom(".admin-site-settings-filter-controls__input")
       .hasValue("logo", "restores the filter from the URL");
-    assert.dom(`${group("branding")} [data-setting='logo']`).exists();
+    assert.dom(`${group("logo")} [data-setting='logo']`).exists();
 
     await fillIn(".admin-site-settings-filter-controls__input", "prettify");
     assert.strictEqual(reported, "prettify");
@@ -136,28 +136,26 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
     await click(".admin-all-settings__collapse-all");
 
     assert.dom(".row.setting").doesNotExist();
-    assert.dom(toggle("branding")).hasAria("expanded", "false");
+    assert.dom(toggle("logo")).hasAria("expanded", "false");
 
     await click(".admin-all-settings__expand-all");
-    assert.dom(`${group("branding")} [data-setting='logo']`).exists();
+    assert.dom(`${group("logo")} [data-setting='logo']`).exists();
 
-    await click(toggle("branding"));
+    await click(toggle("logo"));
     assert.dom(".row.setting").doesNotExist("toggles one group too");
   });
 
   test("opens on the feature of the tab it came from", async function (assert) {
-    await render(
-      <template><AdminAllSettings @tab="branding/logo" /></template>
-    );
+    await render(<template><AdminAllSettings @tab="logo/logo" /></template>);
 
     assert.dom(".admin-all-settings__group").exists({ count: 1 });
-    assert.dom(`${group("branding")} [data-setting='logo']`).exists();
+    assert.dom(`${group("logo")} [data-setting='logo']`).exists();
     assert
-      .dom(`${group("branding")} [data-setting='digest_logo']`)
+      .dom(`${group("logo")} [data-setting='digest_logo']`)
       .doesNotExist("on the feature's Advanced tab");
     assert
       .dom(".admin-all-settings__back.back-button")
-      .includesText("Branding", "BackButton, named after the feature");
+      .includesText("Logo", "BackButton, named after the feature");
   });
 
   test("a feature's settings sit under its tabs, then Advanced; legacy ones in Legacy", async function (assert) {

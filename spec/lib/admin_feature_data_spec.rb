@@ -91,7 +91,7 @@ RSpec.describe AdminFeatureData do
           [feature["item"]["id"], (feature["tabs"] || []).to_h { [_1["id"], _1["hasSettings"]] }]
         end
 
-    expect(tabs["branding"]).to include("logo" => true)
+    expect(tabs["logo"]).to include("logo" => true)
     expect(tabs["about-your-site"]).to include("advanced" => true)
     expect(tabs["users"]).to include("all-users" => false)
   end

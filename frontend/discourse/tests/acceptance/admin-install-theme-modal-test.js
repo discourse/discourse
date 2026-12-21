@@ -155,7 +155,7 @@ acceptance("Admin - Themes - Install modal", function (needs) {
     await click(".d-modal-cancel");
     assert.strictEqual(
       currentURL(),
-      "/admin/features/themes-and-components/themes",
+      "/admin/features/themes/themes",
       "query params are cleared after dismissing the modal"
     );
   });

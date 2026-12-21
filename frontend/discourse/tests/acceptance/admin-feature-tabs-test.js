@@ -28,11 +28,11 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
   test("item page shows tabs with common settings first", async function (assert) {
     await visit(adminFeatureUrl("appearance"));
     await click(
-      ".admin-feature-card[data-feature-id='branding'] .admin-feature-card__link"
+      ".admin-feature-card[data-feature-id='logo'] .admin-feature-card__link"
     );
 
-    assert.strictEqual(currentURL(), adminFeatureUrl("branding", "logo"));
-    assert.dom(".d-page-header__title").hasText("Branding");
+    assert.strictEqual(currentURL(), adminFeatureUrl("logo", "logo"));
+    assert.dom(".d-page-header__title").hasText("Logo");
     assert
       .dom(".admin-feature-item__tab:first-child")
       .hasAttribute("data-tab-id", "logo");
@@ -41,20 +41,20 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
       .exists("an Advanced tab for the settings the others leave out");
     assert.dom(".admin-feature-tab[data-tab-id='logo']").exists();
 
-    await click(".admin-feature-item__tab[data-tab-id='fonts'] a");
-    assert.strictEqual(currentURL(), adminFeatureUrl("branding", "fonts"));
+    await click(".admin-feature-item__tab[data-tab-id='mobile'] a");
+    assert.strictEqual(currentURL(), adminFeatureUrl("logo", "mobile"));
   });
 
   test("a feature's breadcrumbs and title name its section and tab", async function (assert) {
-    await visit(adminFeatureUrl("branding", "fonts"));
+    await visit(adminFeatureUrl("logo", "mobile"));
 
     assert
       .dom(".d-breadcrumbs__item")
-      .exists({ count: 3 }, "Admin › Appearance › Branding, no Features level");
+      .exists({ count: 3 }, "Admin › Branding › Logo, no Features level");
     assert
       .dom(".d-breadcrumbs__item:nth-child(2) a")
-      .hasAttribute("href", adminFeatureUrl("appearance"));
-    assert.true(document.title.startsWith("Fonts - Branding - "));
+      .hasAttribute("href", adminFeatureUrl("branding"));
+    assert.true(document.title.startsWith("Mobile - Logo - "));
   });
 
   test("a single-tab feature ends the trail with the feature", async function (assert) {
@@ -70,7 +70,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
   });
 
   test("Fonts and Social logins are today's pages, folded into their tabs", async function (assert) {
-    await visit(adminFeatureUrl("branding", "fonts"));
+    await visit(adminFeatureUrl("fonts", "fonts"));
 
     assert.dom(".admin-feature-tab .admin-fonts-form").exists();
     assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
@@ -85,10 +85,10 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
   });
 
   // parity: logo.save
-  test("Branding › Logo is the logo form", async function (assert) {
+  test("Logo is the logo form", async function (assert) {
     await visit("/admin/config/logo");
 
-    assert.strictEqual(currentURL(), adminFeatureUrl("branding", "logo"));
+    assert.strictEqual(currentURL(), adminFeatureUrl("logo", "logo"));
     assert.dom(".admin-logo-form").exists();
   });
 

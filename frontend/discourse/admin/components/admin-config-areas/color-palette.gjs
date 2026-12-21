@@ -254,7 +254,7 @@ export default class AdminConfigAreasColorPalette extends Component {
       <div class="admin-config-color-palettes__back">
         <BackButton
           @label="admin.customize.colors.back_to_colors"
-          @models={{array "branding" "color-palettes"}}
+          @models={{array "color-palettes" "color-palettes"}}
           @route="adminFeatures.item.tab"
         />
       </div>

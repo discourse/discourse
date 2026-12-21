@@ -18,21 +18,21 @@ const route = (name, params = {}, parent = null) => ({ name, params, parent });
 
 module("Unit | Lib | Sidebar | admin new navigation", function () {
   test("activeSectionId", function (assert) {
-    const item = route("adminFeatures.item", { item_id: "branding" });
+    const item = route("adminFeatures.item", { item_id: "logo" });
 
     assert.strictEqual(
       activeSectionId(
         route("adminFeatures.item.tab", { tab_id: "logo" }, item)
       ),
-      "appearance",
+      "branding",
       "a feature page"
     );
     assert.strictEqual(
       activeSectionId({
         ...route("adminAllSettings"),
-        queryParams: { tab: "branding/logo" },
+        queryParams: { tab: "logo/logo" },
       }),
-      "appearance",
+      "branding",
       "All settings filtered to a feature's tab"
     );
     assert.strictEqual(

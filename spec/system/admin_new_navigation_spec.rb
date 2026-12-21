@@ -69,9 +69,9 @@ describe "Admin new navigation" do
 
   it "embeds today's page in the feature's tab" do
     visit "/admin/features/appearance"
-    find(card_link("themes-and-components")).click
+    find(card_link("themes")).click
 
-    expect(page).to have_current_path("/admin/features/themes-and-components/themes")
+    expect(page).to have_current_path("/admin/features/themes/themes")
     expect(page).to have_css(".admin-feature-tab__page-embed .themes-cards-container")
   end
 
@@ -190,7 +190,7 @@ describe "Admin new navigation" do
   end
 
   it "keeps history and favorites per admin" do
-    visit "/admin/features/branding/fonts"
+    visit "/admin/features/fonts/fonts"
     find(".admin-feature-favorite").click
     visit "/admin/history"
 
@@ -231,19 +231,19 @@ describe "Admin new navigation" do
     expect(page).to have_css(".admin-all-settings__group:last-child[data-group='legacy']")
     expect(page).to have_no_css(".admin-all-settings [data-setting='logo']")
 
-    find("[data-group='branding'] .admin-all-settings__group-toggle").click
+    find("[data-group='logo'] .admin-all-settings__group-toggle").click
     expect(page).to have_css(".admin-all-settings [data-setting='logo']")
 
     find(".admin-site-settings-filter-controls__input").fill_in(with: "logo_small")
     expect(page).to have_css(
-      "[data-group='branding'] [data-subheading='logo'] ~ [data-setting='logo_small']",
+      "[data-group='logo'] [data-subheading='logo'] ~ [data-setting='logo_small']",
     )
-    expect(page).to have_no_css("[data-group='branding'] [data-setting='digest_logo']")
+    expect(page).to have_no_css("[data-group='logo'] [data-setting='digest_logo']")
     expect(page).to have_current_path("/admin/all-settings?filter=logo_small")
 
     visit "/admin/all-settings?filter=logo_small"
     expect(page).to have_field(with: "logo_small")
-    expect(page).to have_css("[data-group='branding'] [data-setting='logo_small']")
+    expect(page).to have_css("[data-group='logo'] [data-setting='logo_small']")
   end
 
   it "reviews flagged posts without leaving the admin" do

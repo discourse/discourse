@@ -185,74 +185,74 @@ branding:
     default: -5
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: logo/logo
     admin_level: form
   logo_small:
     default: -6
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: logo/logo
     admin_level: form
   digest_logo:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/email-and-social
+    admin_tab: logo/email-and-social
     admin_level: form
   mobile_logo:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/mobile
+    admin_tab: logo/mobile
     admin_level: form
   logo_dark:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: logo/logo
     admin_level: form
   logo_small_dark:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: logo/logo
     admin_level: form
   mobile_logo_dark:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/mobile
+    admin_tab: logo/mobile
     admin_level: form
   large_icon:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: logo/logo
     admin_level: form
   manifest_icon:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/mobile
+    admin_tab: logo/mobile
     admin_level: form
   manifest_screenshots:
     type: list
     list_type: simple
     client: true
     default: ""
-    admin_tab: branding/mobile
+    admin_tab: logo/mobile
     admin_level: form
   favicon:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: logo/logo
     admin_level: form
   apple_touch_icon:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/mobile
+    admin_tab: logo/mobile
     admin_level: form
   generate_topic_og_image:
     default: false
@@ -262,7 +262,7 @@ branding:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/email-and-social
+    admin_tab: logo/email-and-social
     admin_level: form
   twitter_summary_large_image:
     default: ""
@@ -272,7 +272,7 @@ branding:
     default: ""
     type: upload
     client: true
-    admin_tab: branding/email-and-social
+    admin_tab: logo/email-and-social
     admin_level: form
 
 basic:
@@ -291,7 +291,7 @@ basic:
     default: 0
     validator: "CategoriesTopicsValidator"
     area: "interface"
-    admin_tab: interface-and-layout/settings
+    admin_tab: homepage/settings
     admin_level: common
   suggested_topics:
     client: true
@@ -365,7 +365,7 @@ basic:
     allow_any: false
     choices: "TopMenu.choices"
     area: "interface"
-    admin_tab: interface-and-layout/settings
+    admin_tab: homepage/settings
     admin_level: common
     upcoming_change_default_override:
       upcoming_change: "enable_unified_new"
@@ -377,14 +377,14 @@ basic:
     default: ""
     enum: "HomepageSiteSetting"
     area: "interface"
-    admin_tab: interface-and-layout/settings
+    admin_tab: homepage/settings
     admin_level: common
   custom_homepage_crawler_route:
     type: enum
     default: "latest"
     choices: "TopMenu.crawler_homepage_choices"
     area: "interface"
-    admin_tab: interface-and-layout/settings
+    admin_tab: interface-advanced/advanced
   post_menu:
     client: true
     type: list
@@ -495,7 +495,7 @@ basic:
   enable_direct_s3_uploads:
     client: true
     default: false
-    admin_tab: interface-and-layout/settings
+    admin_tab: interface-advanced/advanced
   enable_upload_debug_mode:
     default: false
     hidden: true
@@ -626,7 +626,7 @@ basic:
   short_title:
     default: ""
     max: 12
-    admin_tab: interface-and-layout/settings
+    admin_tab: headers-and-colors/settings
     admin_level: common
   vapid_public_key_bytes:
     default: ""
@@ -648,7 +648,7 @@ basic:
     type: list
     list_type: font
     area: "fonts"
-    admin_tab: branding/fonts
+    admin_tab: fonts/fonts
     admin_level: common
     allow_any: false
     client: true
@@ -659,7 +659,7 @@ basic:
     type: list
     list_type: font
     area: "fonts"
-    admin_tab: branding/fonts
+    admin_tab: fonts/fonts
     admin_level: common
     allow_any: false
     client: true
@@ -686,12 +686,12 @@ basic:
       - spinner
       - slider
     area: "navigation"
-    admin_tab: interface-and-layout/navigation
+    admin_tab: interface-advanced/advanced
   show_user_menu_avatars:
     client: true
     default: false
     area: "interface"
-    admin_tab: interface-and-layout/settings
+    admin_tab: interface-advanced/advanced
   about_page_hidden_groups:
     default: ""
     type: group_list
@@ -797,7 +797,7 @@ basic:
     enum: "InterfaceColorSelectorSetting"
     default: "disabled"
     area: "interface"
-    admin_tab: interface-and-layout/settings
+    admin_tab: headers-and-colors/settings
     admin_level: common
   promote_upcoming_changes_on_status:
     default: "beta"
@@ -4660,21 +4660,21 @@ navigation:
     type: enum
     enum: "NavigationMenuSiteSetting"
     area: "navigation"
-    admin_tab: interface-and-layout/navigation
+    admin_tab: navigation/navigation
     admin_level: common
   default_navigation_menu_categories:
     type: category_list
     default: ""
     client: true
     area: "navigation|categories"
-    admin_tab: interface-and-layout/navigation
+    admin_tab: navigation/navigation
     admin_level: common
   default_navigation_menu_tags:
     type: tag_list
     default: ""
     client: true
     area: "navigation"
-    admin_tab: interface-and-layout/navigation
+    admin_tab: navigation/navigation
     admin_level: common
   default_sidebar_switch_panel_position:
     default: "bottom"
@@ -4684,14 +4684,14 @@ navigation:
       - "top"
       - "bottom"
     area: "navigation"
-    admin_tab: interface-and-layout/navigation
+    admin_tab: interface-advanced/advanced
   mobile_footer_navigation_tabs:
     default: "*"
     type: list
     list_type: mobile_footer_tabs
     client: true
     area: "navigation"
-    admin_tab: interface-and-layout/navigation
+    admin_tab: navigation/navigation
     admin_level: common
     depends_on:
       - mobile_footer_navigation
@@ -4996,7 +4996,7 @@ uncategorized:
     client: true
     default: 8
     area: "navigation|categories"
-    admin_tab: interface-and-layout/navigation
+    admin_tab: interface-advanced/advanced
 
   slug_generation_method:
     default: "ascii"
@@ -5455,13 +5455,13 @@ uncategorized:
     type: upload
     authorized_extensions: "svg"
     area: "interface"
-    admin_tab: interface-and-layout/settings
+    admin_tab: interface-advanced/advanced
     validator: "UploadSettingValidator"
 
   suggest_weekends_in_date_pickers:
     client: true
     default: true
-    admin_tab: interface-and-layout/settings
+    admin_tab: interface-advanced/advanced
 
   show_bottom_topic_map:
     client: true
@@ -5488,33 +5488,33 @@ uncategorized:
     default: true
     themeable: true
     area: "interface"
-    admin_tab: interface-and-layout/settings
+    admin_tab: headers-and-colors/settings
     admin_level: common
   welcome_banner_image:
     client: true
     default: ""
     type: upload
     area: "interface"
-    admin_tab: interface-and-layout/settings
+    admin_tab: interface-advanced/advanced
   welcome_banner_text_color:
     client: true
     type: color
     default: ""
     validator: "CssColorWithBlankValidator"
     area: "interface"
-    admin_tab: interface-and-layout/settings
+    admin_tab: interface-advanced/advanced
   welcome_banner_location:
     client: true
     enum: "WelcomeBannerLocation"
     default: "above_topic_content"
     area: "interface"
-    admin_tab: interface-and-layout/settings
+    admin_tab: interface-advanced/advanced
   welcome_banner_page_visibility:
     client: true
     enum: "WelcomeBannerPageVisibility"
     default: "top_menu_pages"
     area: "interface"
-    admin_tab: interface-and-layout/settings
+    admin_tab: interface-advanced/advanced
 
 user_preferences:
   default_email_digest_frequency:
@@ -5683,7 +5683,7 @@ user_preferences:
     client: true
     choices: "DefaultTextSizeSetting.values"
     area: "fonts"
-    admin_tab: branding/fonts
+    admin_tab: fonts/fonts
     admin_level: common
 
   default_title_count_mode:
@@ -5703,11 +5703,11 @@ user_preferences:
   default_sidebar_link_to_filtered_list:
     default: false
     area: "navigation"
-    admin_tab: interface-and-layout/navigation
+    admin_tab: interface-advanced/advanced
   default_sidebar_show_count_of_new_items:
     default: false
     area: "navigation"
-    admin_tab: interface-and-layout/navigation
+    admin_tab: navigation/navigation
     admin_level: common
   default_composition_mode:
     default: 1

@@ -100,9 +100,7 @@ export function formatAdminThemeOrComponentItem(themeOrComponent) {
     label: themeOrComponent.name,
     subtitle: description ? `${typeLabel} · ${description}` : typeLabel,
     icon: isComponent ? "puzzle-piece" : "paintbrush",
-    url: getURL(
-      `/admin/features/themes-and-components/themes/${themeOrComponent.id}`
-    ),
+    url: getURL(`/admin/features/themes/themes/${themeOrComponent.id}`),
     group: "admin",
     modes: ["default", "admin"],
     keywords: [

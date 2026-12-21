@@ -97,9 +97,9 @@ redirects:
   to: /admin/features/categories/categories?type=:category_type_id
   note: A category type's list (e.g. Support, Documentation) is the Categories tab filtered to it.
 - from: /admin/config/colors
-  to: /admin/features/branding/color-palettes
+  to: /admin/features/color-palettes/color-palettes
 - from: /admin/config/colors/:palette_id
-  to: /admin/features/branding/color-palettes/:palette_id
+  to: /admin/features/color-palettes/color-palettes/:palette_id
 - from: /admin/config/content
   to: /admin/features/categories/categories
 - from: /admin/config/content/posts-and-topics
@@ -111,13 +111,13 @@ redirects:
 - from: /admin/config/content/stats-and-thresholds
   to: /admin/features/posting/posting
 - from: /admin/config/customize
-  to: /admin/features/themes-and-components/themes
+  to: /admin/features/themes/themes
 - from: /admin/config/customize/components
-  to: /admin/features/themes-and-components/components
+  to: /admin/features/components/components
 - from: /admin/config/customize/theme-site-settings
-  to: /admin/features/themes-and-components/theme-site-settings
+  to: /admin/features/themes/theme-site-settings
 - from: /admin/config/customize/themes
-  to: /admin/features/themes-and-components/themes
+  to: /admin/features/themes/themes
 - from: /admin/config/developer
   to: /admin/features/debug
 - from: /admin/config/emoji
@@ -141,13 +141,13 @@ redirects:
 - from: /admin/config/flags/:flag_id
   to: /admin/features/flags-and-moderation/flags/:flag_id
 - from: /admin/config/fonts
-  to: /admin/features/branding/fonts
+  to: /admin/features/fonts/fonts
 - from: /admin/config/gifs
   to: /admin/features/emoji-and-reactions/gifs
 - from: /admin/config/group-permissions
   to: /admin/features/groups/group-permissions
 - from: /admin/config/interface
-  to: /admin/features/interface-and-layout/settings
+  to: /admin/features/homepage/settings
 - from: /admin/config/legal
   to: /admin/features/about-your-site/legal
 - from: /admin/config/localization
@@ -161,7 +161,7 @@ redirects:
 - from: /admin/config/login-and-authentication/discourseconnect
   to: /admin/features/single-sign-on/discourseconnect
 - from: /admin/config/logo
-  to: /admin/features/branding/logo
+  to: /admin/features/logo/logo
 - from: /admin/config/mcp
   to: /admin/features/mcp-server/overview
 - from: /admin/config/mcp/access
@@ -187,7 +187,7 @@ redirects:
 - from: /admin/config/mcp/clients/:id/edit
   to: /admin/features/mcp-server/oauth-clients/:id/edit
 - from: /admin/config/navigation
-  to: /admin/features/interface-and-layout/navigation
+  to: /admin/features/navigation/navigation
 - from: /admin/config/notifications
   to: /admin/features/notifications/settings
 - from: /admin/config/onebox
@@ -223,13 +223,13 @@ redirects:
 - from: /admin/config/user-fields/:id/edit
   to: /admin/features/user-fields/user-fields/:id/edit
 - from: /admin/config/welcome-banner
-  to: /admin/features/interface-and-layout/welcome-banner
+  to: /admin/features/welcome-banner/welcome-banner
 - from: /admin/customize
-  to: /admin/features/themes-and-components/themes
+  to: /admin/features/themes/themes
 - from: /admin/customize/colors
-  to: /admin/features/branding/color-palettes
+  to: /admin/features/color-palettes/color-palettes
 - from: /admin/customize/colors/:palette_id
-  to: /admin/features/branding/color-palettes/:palette_id
+  to: /admin/features/color-palettes/color-palettes/:palette_id
 - from: /admin/customize/email_style
   to: /admin/features/email-settings/appearance
 - from: /admin/customize/embedding
@@ -330,20 +330,20 @@ redirects:
 - from: /admin/users/list/bots
   to: /admin/features/users/all-users?list=bots
 - from: /admin/customize/themes
-  to: /admin/features/themes-and-components/themes
+  to: /admin/features/themes/themes
 - from: /admin/customize/components
-  to: /admin/features/themes-and-components/components
+  to: /admin/features/components/components
 - from: /admin/customize/themes/:theme_id
-  to: /admin/features/themes-and-components/themes/:theme_id
+  to: /admin/features/themes/themes/:theme_id
 - from: /admin/customize/themes/:theme_id/schema/:setting_name
-  to: /admin/features/themes-and-components/themes/:theme_id/schema/:setting_name
+  to: /admin/features/themes/themes/:theme_id/schema/:setting_name
 - from: /admin/customize/themes/:theme_id/:target/:field_name/edit
-  to: /admin/features/themes-and-components/themes/:theme_id/:target/:field_name/edit
+  to: /admin/features/themes/themes/:theme_id/:target/:field_name/edit
 - from: /admin/customize/components/:theme_id
-  to: /admin/features/themes-and-components/themes/:theme_id
+  to: /admin/features/themes/themes/:theme_id
 - from: /admin/customize/components/:theme_id/schema/:setting_name
-  to: /admin/features/themes-and-components/themes/:theme_id/schema/:setting_name
+  to: /admin/features/themes/themes/:theme_id/schema/:setting_name
 - from: /admin/customize/components/:theme_id/:target/:field_name/edit
-  to: /admin/features/themes-and-components/themes/:theme_id/:target/:field_name/edit
+  to: /admin/features/themes/themes/:theme_id/:target/:field_name/edit
 - from: /admin/features/management
   to: /admin/features/members

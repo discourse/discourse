@@ -34,7 +34,7 @@ export default class EmailStylesEditor extends Component {
 
   get themePageUrl() {
     return getURL(
-      `/admin/features/themes-and-components/themes/${this.defaultTheme.theme_id}`
+      `/admin/features/themes/themes/${this.defaultTheme.theme_id}`
     );
   }
 

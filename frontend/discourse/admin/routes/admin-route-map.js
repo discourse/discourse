@@ -176,12 +176,13 @@ export default function () {
       path: "/features/mcp-server/oauth-clients/:id/edit",
       resetNamespace: true,
     });
-    // A theme's pages sit under the Themes tab. The tab's own URL belongs to
-    // the feature, so the list route this parent needs is out of the way.
+    // A theme's (and a component's) pages sit under the Themes feature. The
+    // tab's own URL belongs to the feature, so the list route this parent
+    // needs is out of the way.
     this.route(
       "adminCustomizeThemes",
       {
-        path: "/features/themes-and-components/:type",
+        path: "/features/themes/:type",
         resetNamespace: true,
       },
       function () {
@@ -265,7 +266,7 @@ export default function () {
       resetNamespace: true,
     });
     this.route("adminColorPalette", {
-      path: "/features/branding/color-palettes/:palette_id",
+      path: "/features/color-palettes/color-palettes/:palette_id",
       resetNamespace: true,
     });
     this.route("adminEmojiNew", {

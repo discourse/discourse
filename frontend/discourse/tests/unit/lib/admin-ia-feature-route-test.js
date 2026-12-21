@@ -24,7 +24,7 @@ const DETAIL_PAGES = [
       "adminCustomizeThemes.show",
       "adminCustomizeThemes",
     ],
-    "themes-and-components/themes",
+    "themes/themes",
   ],
   [["adminApiKey"], "api-keys/api-keys"],
   [["adminWebHook"], "webhooks/settings"],

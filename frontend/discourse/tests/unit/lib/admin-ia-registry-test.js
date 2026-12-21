@@ -53,10 +53,10 @@ module("Unit | Lib | admin IA registry", function (hooks) {
 
   test("core tabs take their settings from site_settings.yml placements", function (assert) {
     PreloadStore.store("adminTabSettings", {
-      "branding/logo": { common: ["logo"], form: ["favicon"] },
+      "logo/logo": { common: ["logo"], form: ["favicon"] },
     });
 
-    const item = findAdminIaItem("appearance", "branding");
+    const item = findAdminIaItem("branding", "logo");
     assert.deepEqual(tabSettings(item, item.tabs[0]), {
       common: ["logo"],
       form: ["favicon"],
@@ -66,12 +66,12 @@ module("Unit | Lib | admin IA registry", function (hooks) {
 
   test("a feature whose tabs leave settings out gets an Advanced tab, last", function (assert) {
     PreloadStore.store("adminTabSettings", {
-      "branding/logo": { common: ["logo"], advanced: ["x"] },
-      "branding/fonts": { advanced: ["y"], legacy: ["old"] },
+      "logo/logo": { common: ["logo"], advanced: ["x"] },
+      "logo/mobile": { advanced: ["y"], legacy: ["old"] },
       "rate-limits/settings": { common: ["unique_posts_mins"] },
     });
 
-    const item = findAdminIaItem("appearance", "branding");
+    const item = findAdminIaItem("branding", "logo");
     const advanced = item.tabs.at(-1);
     assert.strictEqual(advanced.id, "advanced");
     assert.strictEqual(

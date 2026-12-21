@@ -12,7 +12,7 @@ acceptance("Admin - features for moderators", function (needs) {
       helper.response({
         visits: [
           page(adminFeatureUrl("users", "all-users"), "Users"),
-          page(adminFeatureUrl("branding", "logo"), "Logo"),
+          page(adminFeatureUrl("logo", "logo"), "Logo"),
         ],
       })
     );
@@ -77,7 +77,7 @@ acceptance("Admin - features for moderators", function (needs) {
   });
 
   test("admin-only features and groups send moderators Home", async function (assert) {
-    await visit(adminFeatureUrl("branding"));
+    await visit(adminFeatureUrl("logo"));
 
     assert.strictEqual(currentURL(), "/admin");
 

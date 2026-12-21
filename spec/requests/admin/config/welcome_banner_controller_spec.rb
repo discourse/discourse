@@ -11,9 +11,7 @@ RSpec.describe Admin::Config::WelcomeBannerController do
       [admin, moderator].each do |staff|
         sign_in(staff)
         get "/admin/config/welcome-banner"
-        expect(response).to redirect_permanently_to(
-          "/admin/features/interface-and-layout/welcome-banner",
-        )
+        expect(response).to redirect_permanently_to("/admin/features/welcome-banner/welcome-banner")
       end
 
       sign_in(user)

@@ -19,7 +19,7 @@ export default <template>
           "admin.config_areas.themes_and_components.themes.back"
         }}
         @models={{array
-          "themes-and-components"
+          (if @controller.model.component "components" "themes")
           (if @controller.model.component "components" "themes")
         }}
         @route="adminFeatures.item.tab"

@@ -19,7 +19,7 @@ import DiscourseURL from "discourse/lib/url";
 import DesignWizardService from "discourse/services/design-wizard";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
-const THEMES_URL = "/admin/features/themes-and-components/themes";
+const THEMES_URL = "/admin/features/themes/themes";
 const LAUNCH_BUTTON = ".admin-design-wizard-launch__button";
 
 const designWizardData = () => ({

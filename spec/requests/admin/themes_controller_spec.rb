@@ -683,15 +683,15 @@ RSpec.describe Admin::ThemesController do
 
       get "/admin/customize/themes/#{theme.id}/common/scss/edit"
       expect(response).to redirect_permanently_to(
-        "/admin/features/themes-and-components/themes/#{theme.id}/common/scss/edit",
+        "/admin/features/themes/themes/#{theme.id}/common/scss/edit",
       )
 
       get "/admin/customize/components/#{component.id}/common/scss/edit"
       expect(response).to redirect_permanently_to(
-        "/admin/features/themes-and-components/themes/#{component.id}/common/scss/edit",
+        "/admin/features/themes/themes/#{component.id}/common/scss/edit",
       )
 
-      get "/admin/features/themes-and-components/themes/#{component.id}/common/scss/edit"
+      get "/admin/features/themes/themes/#{component.id}/common/scss/edit"
       expect(response.status).to eq(200)
     end
 
@@ -2043,7 +2043,7 @@ RSpec.describe Admin::ThemesController do
     before { sign_in(admin) }
 
     it "returns 200 when customizing a theme's setting of objects type" do
-      get "/admin/features/themes-and-components/themes/#{theme.id}/schema/some_setting_name"
+      get "/admin/features/themes/themes/#{theme.id}/schema/some_setting_name"
 
       expect(response.status).to eq(200)
     end
@@ -2052,7 +2052,7 @@ RSpec.describe Admin::ThemesController do
       get "/admin/customize/components/#{theme_component.id}/schema/some_setting_name"
 
       expect(response).to redirect_permanently_to(
-        "/admin/features/themes-and-components/themes/#{theme_component.id}/schema/some_setting_name",
+        "/admin/features/themes/themes/#{theme_component.id}/schema/some_setting_name",
       )
     end
   end

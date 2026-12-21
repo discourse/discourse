@@ -7960,10 +7960,10 @@ en:
         overridden_value: "Overridden value: %{value}"
         select_setting: "Select a site setting to see current theme values"
         add: "Go to theme site settings"
-        help: "The theme you are currently using is <a href='%{basePath}/admin/features/themes-and-components/themes/%{currentThemeId}'>%{currentTheme}</a>. Go to the <a href='%{basePath}/admin/features/themes-and-components/themes/%{currentThemeId}'>theme config page</a> to alter theme site settings, or click on a linked theme in the table below to edit its settings."
+        help: "The theme you are currently using is <a href='%{basePath}/admin/features/themes/themes/%{currentThemeId}'>%{currentTheme}</a>. Go to the <a href='%{basePath}/admin/features/themes/themes/%{currentThemeId}'>theme config page</a> to alter theme site settings, or click on a linked theme in the table below to edit its settings."
         filter: "Filter theme site settings by setting name, description, or theme name..."
         filter_no_results: "No theme site settings match your filter"
-        site_setting_warning: 'This setting is managed by the default theme for your site (%{defaultThemeName}). You can modify it from <a href="%{basePath}/admin/features/themes-and-components/themes/%{defaultThemeId}">the theme''s edit page</a>.'
+        site_setting_warning: 'This setting is managed by the default theme for your site (%{defaultThemeName}). You can modify it from <a href="%{basePath}/admin/features/themes/themes/%{defaultThemeId}">the theme''s edit page</a>.'
 
       search:
         modal_title: "Search everything in admin"
@@ -8247,10 +8247,17 @@ en:
         registry:
           headings:
             manage: "Manage"
+            themes: "Themes"
           sections:
             appearance:
               name: "Appearance"
               description: "How your site looks: themes, branding, layout and navigation."
+            branding:
+              name: "Branding"
+              description: "Your logo, fonts and color palettes."
+            interface_and_layout:
+              name: "Interface and layout"
+              description: "Homepage, header, navigation and welcome banner."
             moderation:
               name: "Moderation"
               description: "Keep your community healthy: review, logs, flags, trust levels and spam."
@@ -8300,18 +8307,39 @@ en:
               name: "Advanced"
               description: "Every setting, plugins, backups, logs and site health."
           items:
-            themes_and_components:
-              name: "Themes & components"
-              description: "Install, switch and edit themes and the components that extend them."
+            themes:
+              name: "Themes"
+              description: "Install, switch and edit the themes that set your site's look."
+            components:
+              name: "Components"
+              description: "Install and edit the components that extend your themes."
             setup_wizard:
               name: "Setup wizard"
               description: "Walk through the basics of setting up your site again."
-            branding:
-              name: "Branding"
-              description: "Your logo, fonts and color palettes."
-            interface_and_layout:
-              name: "Interface & layout"
-              description: "Homepage, topic list and post layout options."
+            logo:
+              name: "Logo"
+              description: "Your logos and icons for the site, mobile, email and social sharing."
+            fonts:
+              name: "Fonts"
+              description: "The fonts and default text size your site uses."
+            color_palettes:
+              name: "Color palettes"
+              description: "Create and edit the color palettes your themes use."
+            homepage:
+              name: "Homepage"
+              description: "What members land on and which topic lists the top menu offers."
+            headers_and_colors:
+              name: "Headers and colors"
+              description: "Your site's short title, the color mode selector and the welcome banner switch."
+            navigation:
+              name: "Navigation"
+              description: "Sidebar, header and navigation menu defaults."
+            welcome_banner:
+              name: "Welcome banner"
+              description: "Greet visitors at the top of the homepage."
+            interface_advanced:
+              name: "Advanced"
+              description: "More interface and layout settings."
             review:
               name: "Review"
               description: "One queue for flagged posts, new users and anything waiting on approval."
@@ -8451,11 +8479,9 @@ en:
               name: "Problem checks"
               description: "Things on your site that need attention."
           tabs:
-            themes_and_components:
+            themes:
               themes:
                 name: "Themes"
-              components:
-                name: "Components"
               theme_site_settings:
                 name: "Theme site settings"
             manage_account:
@@ -8463,31 +8489,44 @@ en:
                 name: "Plan"
               billing:
                 name: "Billing"
+            components:
+              components:
+                name: "Components"
             setup_wizard:
               setup_wizard:
                 name: "Setup wizard"
               design_wizard:
                 name: "Design wizard"
-            branding:
+            logo:
               logo:
                 name: "Logo"
               mobile:
                 name: "Mobile"
               email_and_social:
                 name: "Email & social"
+            fonts:
               fonts:
                 name: "Fonts"
+            color_palettes:
               color_palettes:
                 name: "Color palettes"
-            interface_and_layout:
+            homepage:
               settings:
                 name: "Settings"
+            headers_and_colors:
+              settings:
+                name: "Settings"
+            navigation:
               navigation:
                 name: "Navigation"
                 description: "Sidebar, header and navigation menu defaults."
+            welcome_banner:
               welcome_banner:
                 name: "Welcome banner"
                 description: "Greet visitors at the top of the homepage."
+            interface_advanced:
+              advanced:
+                name: "Advanced"
             review:
               queue:
                 name: "Queue"

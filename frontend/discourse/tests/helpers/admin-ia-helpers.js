@@ -106,7 +106,7 @@ export const translationShortcut = () => ({
 // A few core tabs' settings as site_settings.yml places them (preloaded as
 // `adminTabSettings`).
 export const tabSettings = () => ({
-  "branding/logo": {
+  "logo/logo": {
     common: ["logo_small", "logo"],
     advanced: ["digest_logo"],
   },

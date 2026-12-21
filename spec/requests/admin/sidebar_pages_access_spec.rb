@@ -34,7 +34,7 @@ RSpec.describe "Admin sidebar pages access" do
       /admin/features/people
       /admin/features/users
       /admin/features/users/all-users
-      /admin/features/branding/logo
+      /admin/features/logo/logo
       /admin/history
       /admin/all-settings
       /admin/recent-changes

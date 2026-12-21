@@ -143,7 +143,7 @@ module("Unit | Utility | deprecated", function (hooks) {
         type: "theme",
         id: "123",
         name: "test-theme",
-        path: "/admin/features/themes-and-components/themes/123?safe_mode=no_themes",
+        path: "/admin/features/themes/themes/123?safe_mode=no_themes",
       },
     });
     assert.strictEqual(this.warnStub.callCount, 1);

@@ -5,6 +5,14 @@
       "icon": "paintbrush"
     },
     {
+      "id": "branding",
+      "icon": "palette"
+    },
+    {
+      "id": "interface-and-layout",
+      "icon": "table-cells"
+    },
+    {
       "id": "moderation",
       "icon": "shield-halved"
     },
@@ -70,7 +78,14 @@
       "id": "appearance",
       "entries": [
         {
-          "section": "appearance"
+          "section": "appearance",
+          "heading": "themes"
+        },
+        {
+          "section": "branding"
+        },
+        {
+          "section": "interface-and-layout"
         }
       ]
     },
@@ -242,7 +257,7 @@
     {
       "section": "appearance",
       "item": {
-        "id": "themes-and-components",
+        "id": "themes",
         "icon": "paintbrush"
       },
       "tabs": [
@@ -258,16 +273,25 @@
           "hasSettings": false
         },
         {
+          "id": "theme-site-settings",
+          "route": "adminConfig.customize.themeSiteSettings",
+          "hasSettings": false
+        }
+      ]
+    },
+    {
+      "section": "appearance",
+      "item": {
+        "id": "components",
+        "icon": "puzzle-piece"
+      },
+      "tabs": [
+        {
           "id": "components",
           "keywords": [
             "admin.config.components.keywords"
           ],
           "route": "adminConfig.customize.components",
-          "hasSettings": false
-        },
-        {
-          "id": "theme-site-settings",
-          "route": "adminConfig.customize.themeSiteSettings",
           "hasSettings": false
         }
       ]
@@ -298,10 +322,10 @@
       ]
     },
     {
-      "section": "appearance",
+      "section": "branding",
       "item": {
-        "id": "branding",
-        "icon": "palette"
+        "id": "logo",
+        "icon": "image"
       },
       "tabs": [
         {
@@ -318,12 +342,30 @@
         {
           "id": "email-and-social",
           "hasSettings": true
-        },
+        }
+      ]
+    },
+    {
+      "section": "branding",
+      "item": {
+        "id": "fonts",
+        "icon": "font"
+      },
+      "tabs": [
         {
           "id": "fonts",
           "route": "adminConfig.fonts",
           "hasSettings": true
-        },
+        }
+      ]
+    },
+    {
+      "section": "branding",
+      "item": {
+        "id": "color-palettes",
+        "icon": "palette"
+      },
+      "tabs": [
         {
           "id": "color-palettes",
           "route": "adminConfig.colorPalettes",
@@ -335,10 +377,10 @@
       ]
     },
     {
-      "section": "appearance",
+      "section": "interface-and-layout",
       "item": {
-        "id": "interface-and-layout",
-        "icon": "table-cells"
+        "id": "homepage",
+        "icon": "house"
       },
       "tabs": [
         {
@@ -349,26 +391,30 @@
           "covers": [
             "adminConfig.interface"
           ],
-          "groups": [
-            {
-              "id": "homepage",
-              "settings": [
-                "default_homepage",
-                "top_menu",
-                "categories_topics"
-              ]
-            },
-            {
-              "id": "header_and_colors",
-              "settings": [
-                "short_title",
-                "interface_color_selector",
-                "enable_welcome_banner"
-              ]
-            }
-          ],
           "hasSettings": true
-        },
+        }
+      ]
+    },
+    {
+      "section": "interface-and-layout",
+      "item": {
+        "id": "headers-and-colors",
+        "icon": "circle-half-stroke"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "interface-and-layout",
+      "item": {
+        "id": "navigation",
+        "icon": "bars"
+      },
+      "tabs": [
         {
           "id": "navigation",
           "covers": [
@@ -392,11 +438,34 @@
             }
           ],
           "hasSettings": true
-        },
+        }
+      ]
+    },
+    {
+      "section": "interface-and-layout",
+      "item": {
+        "id": "welcome-banner",
+        "icon": "face-smile"
+      },
+      "tabs": [
         {
           "id": "welcome-banner",
           "route": "adminConfig.adminWelcomeBanner",
           "hasSettings": false
+        }
+      ]
+    },
+    {
+      "section": "interface-and-layout",
+      "item": {
+        "id": "interface-advanced",
+        "icon": "sliders"
+      },
+      "tabs": [
+        {
+          "id": "advanced",
+          "advanced": true,
+          "hasSettings": true
         }
       ]
     },
@@ -2535,11 +2604,11 @@
     },
     {
       "from": "/admin/config/colors",
-      "to": "/admin/features/branding/color-palettes"
+      "to": "/admin/features/color-palettes/color-palettes"
     },
     {
       "from": "/admin/config/colors/:palette_id",
-      "to": "/admin/features/branding/color-palettes/:palette_id"
+      "to": "/admin/features/color-palettes/color-palettes/:palette_id"
     },
     {
       "from": "/admin/config/content",
@@ -2563,19 +2632,19 @@
     },
     {
       "from": "/admin/config/customize",
-      "to": "/admin/features/themes-and-components/themes"
+      "to": "/admin/features/themes/themes"
     },
     {
       "from": "/admin/config/customize/components",
-      "to": "/admin/features/themes-and-components/components"
+      "to": "/admin/features/components/components"
     },
     {
       "from": "/admin/config/customize/theme-site-settings",
-      "to": "/admin/features/themes-and-components/theme-site-settings"
+      "to": "/admin/features/themes/theme-site-settings"
     },
     {
       "from": "/admin/config/customize/themes",
-      "to": "/admin/features/themes-and-components/themes"
+      "to": "/admin/features/themes/themes"
     },
     {
       "from": "/admin/config/developer",
@@ -2623,7 +2692,7 @@
     },
     {
       "from": "/admin/config/fonts",
-      "to": "/admin/features/branding/fonts"
+      "to": "/admin/features/fonts/fonts"
     },
     {
       "from": "/admin/config/gifs",
@@ -2635,7 +2704,7 @@
     },
     {
       "from": "/admin/config/interface",
-      "to": "/admin/features/interface-and-layout/settings"
+      "to": "/admin/features/homepage/settings"
     },
     {
       "from": "/admin/config/legal",
@@ -2663,7 +2732,7 @@
     },
     {
       "from": "/admin/config/logo",
-      "to": "/admin/features/branding/logo"
+      "to": "/admin/features/logo/logo"
     },
     {
       "from": "/admin/config/mcp",
@@ -2715,7 +2784,7 @@
     },
     {
       "from": "/admin/config/navigation",
-      "to": "/admin/features/interface-and-layout/navigation"
+      "to": "/admin/features/navigation/navigation"
     },
     {
       "from": "/admin/config/notifications",
@@ -2787,19 +2856,19 @@
     },
     {
       "from": "/admin/config/welcome-banner",
-      "to": "/admin/features/interface-and-layout/welcome-banner"
+      "to": "/admin/features/welcome-banner/welcome-banner"
     },
     {
       "from": "/admin/customize",
-      "to": "/admin/features/themes-and-components/themes"
+      "to": "/admin/features/themes/themes"
     },
     {
       "from": "/admin/customize/colors",
-      "to": "/admin/features/branding/color-palettes"
+      "to": "/admin/features/color-palettes/color-palettes"
     },
     {
       "from": "/admin/customize/colors/:palette_id",
-      "to": "/admin/features/branding/color-palettes/:palette_id"
+      "to": "/admin/features/color-palettes/color-palettes/:palette_id"
     },
     {
       "from": "/admin/customize/email_style",
@@ -3000,35 +3069,35 @@
     },
     {
       "from": "/admin/customize/themes",
-      "to": "/admin/features/themes-and-components/themes"
+      "to": "/admin/features/themes/themes"
     },
     {
       "from": "/admin/customize/components",
-      "to": "/admin/features/themes-and-components/components"
+      "to": "/admin/features/components/components"
     },
     {
       "from": "/admin/customize/themes/:theme_id",
-      "to": "/admin/features/themes-and-components/themes/:theme_id"
+      "to": "/admin/features/themes/themes/:theme_id"
     },
     {
       "from": "/admin/customize/themes/:theme_id/schema/:setting_name",
-      "to": "/admin/features/themes-and-components/themes/:theme_id/schema/:setting_name"
+      "to": "/admin/features/themes/themes/:theme_id/schema/:setting_name"
     },
     {
       "from": "/admin/customize/themes/:theme_id/:target/:field_name/edit",
-      "to": "/admin/features/themes-and-components/themes/:theme_id/:target/:field_name/edit"
+      "to": "/admin/features/themes/themes/:theme_id/:target/:field_name/edit"
     },
     {
       "from": "/admin/customize/components/:theme_id",
-      "to": "/admin/features/themes-and-components/themes/:theme_id"
+      "to": "/admin/features/themes/themes/:theme_id"
     },
     {
       "from": "/admin/customize/components/:theme_id/schema/:setting_name",
-      "to": "/admin/features/themes-and-components/themes/:theme_id/schema/:setting_name"
+      "to": "/admin/features/themes/themes/:theme_id/schema/:setting_name"
     },
     {
       "from": "/admin/customize/components/:theme_id/:target/:field_name/edit",
-      "to": "/admin/features/themes-and-components/themes/:theme_id/:target/:field_name/edit"
+      "to": "/admin/features/themes/themes/:theme_id/:target/:field_name/edit"
     },
     {
       "from": "/admin/features/management",

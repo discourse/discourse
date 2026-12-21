@@ -16,6 +16,10 @@
 sections:
   - id: appearance
     icon: paintbrush
+  - id: branding
+    icon: palette
+  - id: interface-and-layout
+    icon: table-cells
   - id: moderation
     icon: shield-halved
   - id: login-and-authentication
@@ -50,6 +54,9 @@ groups:
   - id: appearance
     entries:
       - section: appearance
+        heading: themes
+      - section: branding
+      - section: interface-and-layout
   - id: login-and-authentication
     entries:
       - section: login-and-authentication
@@ -123,7 +130,7 @@ card_toggles:
 features:
   - section: appearance
     item:
-      id: themes-and-components
+      id: themes
       icon: paintbrush
     tabs:
       - id: themes
@@ -131,11 +138,16 @@ features:
         route: adminConfig.customize.themes
         details:
           - adminCustomizeThemes
+      - id: theme-site-settings
+        route: adminConfig.customize.themeSiteSettings
+  - section: appearance
+    item:
+      id: components
+      icon: puzzle-piece
+    tabs:
       - id: components
         keywords: [admin.config.components.keywords]
         route: adminConfig.customize.components
-      - id: theme-site-settings
-        route: adminConfig.customize.themeSiteSettings
   - section: appearance
     item:
       id: setup-wizard
@@ -150,42 +162,52 @@ features:
           label: admin.new_navigation.setup_wizard.open
       - id: design-wizard
         requires_user: can_run_design_wizard
-  - section: appearance
+  - section: branding
     item:
-      id: branding
-      icon: palette
+      id: logo
+      icon: image
     tabs:
       - id: logo
         covers:
           - adminConfig.logo
       - id: mobile
       - id: email-and-social
+  - section: branding
+    item:
+      id: fonts
+      icon: font
+    tabs:
       - id: fonts
         route: adminConfig.fonts
+  - section: branding
+    item:
+      id: color-palettes
+      icon: palette
+    tabs:
       - id: color-palettes
         route: adminConfig.colorPalettes
         details:
           - adminColorPalette
-  - section: appearance
+  - section: interface-and-layout
     item:
-      id: interface-and-layout
-      icon: table-cells
+      id: homepage
+      icon: house
     tabs:
       - id: settings
         keywords: [admin.config.interface.keywords]
         covers:
           - adminConfig.interface
-        groups:
-          - id: homepage
-            settings:
-              - default_homepage
-              - top_menu
-              - categories_topics
-          - id: header_and_colors
-            settings:
-              - short_title
-              - interface_color_selector
-              - enable_welcome_banner
+  - section: interface-and-layout
+    item:
+      id: headers-and-colors
+      icon: circle-half-stroke
+    tabs:
+      - id: settings
+  - section: interface-and-layout
+    item:
+      id: navigation
+      icon: bars
+    tabs:
       - id: navigation
         covers:
           - adminConfig.navigation.settings
@@ -199,8 +221,21 @@ features:
           - id: mobile_footer
             settings:
               - mobile_footer_navigation_tabs
+  - section: interface-and-layout
+    item:
+      id: welcome-banner
+      icon: face-smile
+    tabs:
       - id: welcome-banner
         route: adminConfig.adminWelcomeBanner
+  # The settings the cards above leave out, as one dense list.
+  - section: interface-and-layout
+    item:
+      id: interface-advanced
+      icon: sliders
+    tabs:
+      - id: advanced
+        advanced: true
   - section: moderation
     item:
       id: review

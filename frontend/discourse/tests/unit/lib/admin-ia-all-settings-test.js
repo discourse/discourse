@@ -119,7 +119,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
         common: ["unique_posts_mins"],
         legacy: ["old_rate_limit"],
       },
-      "branding/logo": { legacy: ["old_logo"] },
+      "logo/logo": { legacy: ["old_logo"] },
     });
     const [rateLimits, legacy] = groupAllSettings(
       ["old_rate_limit", "unique_posts_mins", "old_logo"].map((name) =>
@@ -133,7 +133,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     assert.deepEqual(
       subheadings(legacy.siteSettings),
       [
-        ["Branding", ["old_logo"]],
+        ["Logo", ["old_logo"]],
         ["Rate limits", ["old_rate_limit"]],
       ],
       "in IA order"
@@ -141,22 +141,22 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
   });
 
   test("filters to one tab's settings, or a whole feature's", function (assert) {
-    const tab = tabFilter("branding/logo");
+    const tab = tabFilter("logo/logo");
 
-    assert.strictEqual(tab.name, "Appearance › Branding › Logo");
-    assert.strictEqual(tab.url, "/admin/features/branding/logo");
+    assert.strictEqual(tab.name, "Branding › Logo › Logo");
+    assert.strictEqual(tab.url, "/admin/features/logo/logo");
     assert.deepEqual(titles(groupAllSettings(settings, { names: tab.names })), [
-      ["Branding", ["logo_small", "logo"]],
+      ["Logo", ["logo_small", "logo"]],
     ]);
     assert.strictEqual(
       groupAllSettings(settings, { names: tab.names })[0].nameKey,
-      "branding",
+      "logo",
       "keyed by the feature"
     );
-    assert.strictEqual(tabFilter("branding/nope"), undefined);
+    assert.strictEqual(tabFilter("logo/nope"), undefined);
 
-    const feature = tabFilter("branding");
-    assert.strictEqual(feature.name, "Appearance › Branding");
+    const feature = tabFilter("logo");
+    assert.strictEqual(feature.name, "Branding › Logo");
     assert.strictEqual(feature.tab.id, "logo", "back to its first tab");
     assert.strictEqual(tabFilter("about-your-site").tab.id, "community");
     assert.deepEqual([...feature.names], ["logo_small", "logo", "digest_logo"]);

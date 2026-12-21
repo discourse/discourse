@@ -70,7 +70,7 @@ RSpec.describe Admin::FeaturePagesController do
 
       features = response.parsed_body.dig("adminIa", "features").index_by { _1["item"]["id"] }
       expect(features.keys).to include("review", "problem-checks")
-      expect(features.keys).not_to include("backups", "themes-and-components")
+      expect(features.keys).not_to include("backups", "themes")
       expect(features["review"]["tabs"].map { _1["id"] }).to eq(%w[queue])
       expect(features["problem-checks"]["tabs"].map { _1["id"] }).to eq(%w[overview problems])
       expect(features.keys).not_to include("sample")

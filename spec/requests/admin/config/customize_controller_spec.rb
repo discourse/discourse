@@ -23,10 +23,10 @@ RSpec.describe Admin::Config::CustomizeController do
     # parity: themes.access.admin
     it "redirects admins from the old themes, components and theme site settings pages" do
       {
-        "/admin/customize/themes" => "/admin/features/themes-and-components/themes",
-        "/admin/customize/components" => "/admin/features/themes-and-components/components",
+        "/admin/customize/themes" => "/admin/features/themes/themes",
+        "/admin/customize/components" => "/admin/features/components/components",
         "/admin/config/customize/theme-site-settings" =>
-          "/admin/features/themes-and-components/theme-site-settings",
+          "/admin/features/themes/theme-site-settings",
       }.each do |path, target|
         get path
         expect(response).to redirect_permanently_to(target)

@@ -113,11 +113,15 @@ describe "Admin | Sidebar Navigation" do
     end
   end
 
-  it "highlights Appearance on Themes & components' pages" do
-    %w[themes components theme-site-settings].each do |page_name|
+  it "highlights Appearance on the Themes and Components pages" do
+    {
+      "themes" => "themes/themes",
+      "components" => "components/components",
+      "theme-site-settings" => "themes/theme-site-settings",
+    }.each do |page_name, path|
       visit("/admin/config/customize/#{page_name}")
 
-      expect(page).to have_current_path("/admin/features/themes-and-components/#{page_name}")
+      expect(page).to have_current_path("/admin/features/#{path}")
       expect(page).to have_css(active_link("admin_ia_section_appearance"))
     end
   end
