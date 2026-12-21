@@ -126,6 +126,8 @@ features:
   - id: logo
     covers:
     - adminConfig.logo
+  - id: mobile
+  - id: email-and-social
   - id: fonts
     route: adminConfig.fonts
   - id: color-palettes

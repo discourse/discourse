@@ -250,6 +250,14 @@
           "hasSettings": true
         },
         {
+          "id": "mobile",
+          "hasSettings": true
+        },
+        {
+          "id": "email-and-social",
+          "hasSettings": true
+        },
+        {
           "id": "fonts",
           "route": "adminConfig.fonts",
           "hasSettings": true

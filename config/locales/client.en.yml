@@ -8398,6 +8398,10 @@ en:
             branding:
               logo:
                 name: "Logo"
+              mobile:
+                name: "Mobile"
+              email_and_social:
+                name: "Email & social"
               fonts:
                 name: "Fonts"
               color_palettes:

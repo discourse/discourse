@@ -196,12 +196,13 @@ branding:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: branding/email-and-social
+    admin_level: common
   mobile_logo:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: branding/mobile
     admin_level: common
   logo_dark:
     default: ""
@@ -218,7 +219,7 @@ branding:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: branding/mobile
   large_icon:
     default: ""
     client: true
@@ -229,13 +230,13 @@ branding:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: branding/mobile
   manifest_screenshots:
     type: list
     list_type: simple
     client: true
     default: ""
-    admin_tab: branding/logo
+    admin_tab: branding/mobile
   favicon:
     default: ""
     client: true
@@ -246,7 +247,7 @@ branding:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: branding/mobile
   generate_topic_og_image:
     default: false
     client: true
@@ -255,7 +256,7 @@ branding:
     default: ""
     client: true
     type: upload
-    admin_tab: branding/logo
+    admin_tab: branding/email-and-social
     admin_level: common
   twitter_summary_large_image:
     default: ""
@@ -265,7 +266,8 @@ branding:
     default: ""
     type: upload
     client: true
-    admin_tab: branding/logo
+    admin_tab: branding/email-and-social
+    admin_level: common
 
 basic:
   display_local_time_in_user_card:

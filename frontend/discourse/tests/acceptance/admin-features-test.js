@@ -189,7 +189,12 @@ acceptance("Admin - features, new navigation on", function (needs) {
       "/admin/features/appearance/branding/logo"
     );
     assert.dom(".d-page-header__title").hasText("Branding");
-    assert.dom(".admin-feature-item__tab").exists({ count: 3 });
+    assert.deepEqual(
+      [...document.querySelectorAll(".admin-feature-item__tab")].map(
+        (tab) => tab.dataset.tabId
+      ),
+      ["logo", "mobile", "email-and-social", "fonts", "color-palettes"]
+    );
     assert.dom(".admin-feature-tab[data-tab-id='logo']").exists();
 
     await click(".admin-feature-item__tab[data-tab-id='fonts'] a");

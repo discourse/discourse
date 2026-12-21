@@ -113,6 +113,20 @@ RSpec.describe AdminFeatureData do
         "hasSettings" => true,
       )
     end
+
+    it "splits Branding's images over its Logo, Mobile and Email & social tabs" do
+      tabs = admin_ia["features"].find { _1.dig("item", "id") == "branding" }["tabs"]
+
+      expect(tabs.map { _1["id"] }.first(3)).to eq(%w[logo mobile email-and-social])
+      expect(tabs.first(3)).to all(include("hasSettings" => true))
+      expect(SiteSetting.admin_tab_settings).to include(
+        "branding/logo" => include("common" => %w[logo logo_small logo_dark large_icon favicon]),
+        "branding/mobile" => include("common" => %w[mobile_logo]),
+        "branding/email-and-social" => {
+          "common" => %w[digest_logo opengraph_image x_summary_large_image],
+        },
+      )
+    end
   end
 
   describe "moderators' view" do
