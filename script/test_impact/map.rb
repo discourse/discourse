@@ -568,6 +568,8 @@ module TestImpact
                    (name != plugin || references.all? { |path, _| path.end_with?("_spec.rb") })
                 owned =
                   owned.reject { |id| system_spec_ids.include?(id) ? scope_system : scope_backend }
+              elsif scope_system
+                owned = direct_consumer_specs(owned, references)
               end
               if scoped
                 owned = owned.reject { |id| QUNIT_TEST.match?(@specs[id]) }
@@ -604,6 +606,25 @@ module TestImpact
             end
           end
       end
+    end
+
+    # Keep all owned system specs unless the recording covers every integration
+    # file and at least one of the consumer's system specs exercised one.
+    def direct_consumer_specs(owned, references)
+      callers = Set.new
+      references
+        .map(&:first)
+        .uniq
+        .each do |path|
+          next if path.end_with?("_spec.rb") || QUNIT_TEST.match?(path)
+          ranges = @files.dig(path, "ranges")
+          return owned unless ranges&.any? { |_, _, ids| ids.any? }
+          ranges.each { |_, _, ids| callers.merge(ids) }
+          callers.merge(@indexes["reads"][path] || [])
+        end
+      return owned unless owned.any? { |id| system_spec_ids.include?(id) && callers.include?(id) }
+
+      owned.reject { |id| system_spec_ids.include?(id) && !callers.include?(id) }
     end
 
     # A transitive reference can check a plugin constant without ever running
