@@ -244,6 +244,8 @@
   - ui-kit/d-date-input
 - [#48166](https://github.com/discourse/discourse/pull/48166)
   - admin/value-list
+- [#48177](https://github.com/discourse/discourse/pull/48177)
+  - search-advanced-options
 
 ## Plugins, themes and tools outside core
 
