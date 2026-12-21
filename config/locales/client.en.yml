@@ -222,7 +222,6 @@ en:
           search_placeholder_help: "Placeholder text for the search box in the welcome banner."
         featured_categories:
           categories: "Categories"
-          categories_help: "Category IDs separated by `|` (e.g. `1|3|7`)."
           description: "Show descriptions"
           all_categories_link: "Show \"all categories\" link"
           all_categories_label: "\"All categories\" label"

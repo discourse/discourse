@@ -41,7 +41,6 @@ interface FeaturedCategoriesSignature {
       ui: {
         control: "category-select",
         label: i18n("blocks.builtin.featured_categories.categories"),
-        helpText: i18n("blocks.builtin.featured_categories.categories_help"),
       },
     },
     description: {
