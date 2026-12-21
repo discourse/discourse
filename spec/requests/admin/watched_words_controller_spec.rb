@@ -55,7 +55,7 @@ RSpec.describe Admin::WatchedWordsController do
         )
       end
 
-      it "returns bounded wildcard patterns for replace, link, and censor" do
+      it "returns bounded wildcard patterns for replace while leaving block unbounded" do
         replace_word =
           Fabricate(
             :watched_word,
