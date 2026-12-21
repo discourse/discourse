@@ -414,7 +414,12 @@ class CategoriesController < ApplicationController
 
   def find
     categories = []
-    serializer = params[:include_permissions] ? CategorySerializer : SiteCategorySerializer
+    serializer =
+      if params[:include_permissions] && params[:ids].blank?
+        CategorySerializer
+      else
+        SiteCategorySerializer
+      end
 
     if params[:ids].present?
       categories = Category.secured(guardian).where(id: params[:ids]).to_a
@@ -436,11 +441,11 @@ class CategoriesController < ApplicationController
 
     raise Discourse::NotFound if categories.blank?
 
-    Category::Action::EagerLoadAssociations.call(
-      categories:,
-      guardian:,
-      include_permissions: serializer == CategorySerializer,
-    )
+    if serializer == SiteCategorySerializer
+      Category::Action::EagerLoadAssociations.call(categories:, guardian:)
+    else
+      Category.preload_user_fields!(guardian, categories)
+    end
 
     render_serialized(categories, serializer, root: :categories, scope: guardian)
   end

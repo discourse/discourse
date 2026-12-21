@@ -2360,26 +2360,6 @@ RSpec.describe CategoriesController do
           end
         ids = categories.map(&:id)
 
-        get "/categories/find.json", params: { ids: [ids.first] }
-        single_queries =
-          track_sql_queries { get "/categories/find.json", params: { ids: [ids.first] } }
-        multi_queries = track_sql_queries { get "/categories/find.json", params: { ids: ids } }
-
-        expect(response.status).to eq(200)
-        expect(response.parsed_body["categories"].map { |cat| cat["id"] }).to contain_exactly(*ids)
-        expect(multi_queries.length).to eq(single_queries.length)
-      end
-
-      it "does not perform N+1 queries when including permissions" do
-        categories =
-          3.times.map do |index|
-            cat = Fabricate(:category, name: "Find perms #{index}")
-            cat.upsert_custom_fields("custom_key" => "value_#{index}")
-            cat.topic_posting_review_groups << group
-            cat
-          end
-        ids = categories.map(&:id)
-
         get "/categories/find.json", params: { ids: [ids.first], include_permissions: true }
         single_queries =
           track_sql_queries do
@@ -2392,9 +2372,6 @@ RSpec.describe CategoriesController do
 
         expect(response.status).to eq(200)
         expect(response.parsed_body["categories"].map { |cat| cat["id"] }).to contain_exactly(*ids)
-        expect(
-          response.parsed_body["categories"].map { |cat| cat["custom_fields"]["custom_key"] },
-        ).to contain_exactly("value_0", "value_1", "value_2")
         expect(multi_queries.length).to eq(single_queries.length)
       end
     end

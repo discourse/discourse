@@ -227,7 +227,6 @@ class CategorySerializer < SiteCategorySerializer
   end
 
   def allowed_tag_groups
-    return [] if object.tag_groups.empty?
     return object.tag_groups.map(&:name) if can_edit_tags?
 
     TagGroup.visible(scope || Guardian.new).where(id: object.tag_groups.map(&:id)).pluck(:name)
