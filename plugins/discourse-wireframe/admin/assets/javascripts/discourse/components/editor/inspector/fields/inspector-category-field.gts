@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { hash } from "@ember/helper";
 import { action } from "@ember/object";
 import type Owner from "@ember/owner";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
@@ -34,6 +35,8 @@ interface InspectorCategoryFieldSignature {
 const CategoryChooser = CategoryChooserUntyped as unknown as ComponentLike<{
   /** Category chooser arguments. */
   Args: {
+    /** Allow clearing an optional category. */
+    options: { clearable: boolean };
     /** Selected category identifier. */
     value: unknown;
     /** Called with the selected category identifier. */
@@ -171,6 +174,7 @@ export default class InspectorCategoryField extends Component<InspectorCategoryF
     {{else}}
       <CategoryChooser
         @onChange={{this.onChangeSingle}}
+        @options={{hash clearable=(not @schema.required)}}
         @value={{@custom.value}}
       />
     {{/if}}

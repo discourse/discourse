@@ -9,6 +9,8 @@ import {
 } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import FeaturedTopics from "discourse/blocks/builtin/featured-topics";
+import { getBlockMetadata } from "discourse/lib/blocks/-internals/decorator";
 import { ERROR_CODES } from "discourse/lib/blocks/-internals/validation/error-codes";
 import UppyUpload from "discourse/lib/uppy/uppy-upload";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
@@ -619,6 +621,26 @@ module(
       assert
         .dom(".form-kit__section")
         .exists("the non-Advanced group still renders as a FormKit section");
+    });
+
+    test("Topic highlights lets authors clear the category filter", async function (assert) {
+      stubWireframe(this.owner, {
+        metadata: getBlockMetadata(FeaturedTopics),
+        argsSnapshot: { categoryId: 1 },
+      });
+      await render(<template><InspectorForm /></template>);
+
+      await click("#control-categoryId .btn-clear");
+      const stub = this.owner.lookup("service:wireframe-inspector-args");
+
+      assert
+        .dom("#control-categoryId .btn-clear")
+        .doesNotExist("the selection is cleared");
+      assert.deepEqual(
+        stub.updateSelectedArgCalls.at(-1),
+        { name: "categoryId", value: null },
+        "the category filter is removed"
+      );
     });
 
     test("renders a CategoryChooser (not a text input) for category-select args", async function (assert) {
