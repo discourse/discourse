@@ -28,3 +28,11 @@
 .d-block-heading .d-icon {
   margin-right: 0.4em;
 }
+
+.d-block-button-link:has(.d-icon) {
+  gap: 0.5em;
+
+  .d-button-label:empty {
+    display: none;
+  }
+}
