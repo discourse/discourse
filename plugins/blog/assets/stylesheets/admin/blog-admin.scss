@@ -9,7 +9,6 @@
 
   // Tall enough for the links, so tabs without any start at the same height.
   min-height: var(--space-8);
-  margin-top: var(--space-4);
 }
 
 .blog-admin-intro__description {
@@ -40,7 +39,6 @@
 }
 
 .empty-state__container.--blog-setup {
-  margin-top: var(--space-4);
   padding: var(--space-8) var(--space-4);
   border: 2px dashed var(--primary-low);
   border-radius: var(--d-border-radius);
