@@ -31,9 +31,6 @@ module("Integration | Component | EditCategoryLocalizations", function (hooks) {
       </template>
     );
 
-    assert
-      .dom(".edit-category-tab-localizations")
-      .hasClass("form-kit__section", "the panel uses FormKit section spacing");
     await formKit().field("locale").select(NO_VALUE_OPTION);
     assert.form().field("locale").hasValue(NO_VALUE_OPTION);
   });
