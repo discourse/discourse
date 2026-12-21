@@ -261,9 +261,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-3);
-  width: 100%;
+  gap: var(--space-2);
+  flex: 1 1 100%;
   min-width: 0;
+
+  // Offset the title padding and border independently of the text direction.
+  margin-inline: calc(-1 * var(--space-2) - 1px);
 
   @include viewport.until(sm) {
     --edit-topic-title-font-size: var(--font-up-3);
@@ -279,6 +282,7 @@
 
   // font lives here so the expanding textarea's sizing copy inherits it too
   .edit-title__wrapper {
+    --expanding-text-area-padding: var(--space-1) var(--space-2);
     position: relative;
     flex: 1 1 100%;
     min-width: 0;
@@ -286,15 +290,6 @@
     font-size: var(--edit-topic-title-font-size);
     font-weight: var(--heading-font-weight);
     line-height: var(--line-height-medium);
-
-    .expanding-text-area {
-      --expanding-text-area-padding: 0 0 var(--space-1);
-
-      // the textarea has no border, so neither may its sizing copy
-      &::after {
-        border: 0;
-      }
-    }
   }
 
   // Keep the sizing copy and envelope aligned with the textarea's auto direction.
@@ -312,40 +307,21 @@
     display: block;
     width: 100%;
     margin: 0;
-    padding: 0 0 var(--space-1);
     font: inherit;
-    color: var(--primary);
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    outline: none;
+    background-color: var(--d-input-bg-color);
+    border: var(--d-input-border);
+    border-radius: var(--d-input-border-radius);
     overflow: hidden;
 
-    // a shadow, not a border, so the focus line can thicken without shifting layout
-    box-shadow: inset 0 -1px var(--primary-medium);
-
-    &::placeholder {
-      color: var(--primary-low-mid);
-    }
-
-    &:hover {
-      box-shadow: inset 0 -1px var(--primary-high);
-    }
-
     &:focus {
-      box-shadow: inset 0 -2px var(--d-input-focused-color);
-
-      @media (forced-colors: active) {
-        outline: 2px solid Highlight;
-        outline-offset: 2px;
-      }
+      @include default-focus;
     }
   }
 
   .private-message-glyph-wrapper {
     position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
+    inset-block-start: var(--space-1);
+    inset-inline-start: var(--space-2);
     pointer-events: none;
   }
 
@@ -358,12 +334,15 @@
   }
 
   .edit-category__wrapper {
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: 1 1 5%;
+
+    @include viewport.until(md) {
+      flex-basis: auto;
+      min-width: 0;
+    }
 
     .select-kit.combo-box.category-chooser {
-      width: auto;
-      max-width: 100%;
+      width: 100%;
     }
 
     .select-kit .category-row {
@@ -375,20 +354,18 @@
   .edit-tags__wrapper {
     display: flex;
     align-self: stretch; // matches the height of the buttons sharing the row
-
-    // aligns picker content with the title text
-    margin-inline-start: calc(-1 * var(--space-2));
   }
 
   .edit-tags__wrapper {
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: 1 1 33%;
+
+    @include viewport.until(md) {
+      flex-basis: 12em;
+      min-width: 0;
+    }
 
     .mini-tag-chooser {
-      width: auto;
-      min-width: 12em;
-      max-width: 100%;
-      background: transparent;
+      width: 100%;
     }
 
     .select-kit-header--filter {
@@ -410,60 +387,6 @@
     }
   }
 
-  .select-kit.combo-box .select-kit-header,
-  .select-kit.multi-select .multi-select-header {
-    align-items: center;
-    min-height: 2em;
-    padding-block: 0.15em;
-    background: transparent;
-    border-color: transparent;
-    font-weight: normal;
-  }
-
-  .discourse-no-touch & {
-    .select-kit.combo-box:not(.is-expanded) .select-kit-header:hover,
-    .select-kit.multi-select:not(.is-expanded) .multi-select-header:hover {
-      border-color: var(--input-border-color);
-    }
-  }
-
-  .select-kit.is-expanded .select-kit-header,
-  .select-kit .select-kit-header:focus-visible,
-  .select-kit.multi-select .multi-select-header:focus-within {
-    background: var(--d-input-bg-color);
-
-    @include default-focus;
-  }
-
-  .select-kit-header--filter .selected-choice.tag-choice {
-    flex-direction: row-reverse;
-    gap: var(--space-1);
-    color: var(--primary-high);
-    background: var(--primary-very-low);
-    border-color: transparent;
-
-    .d-icon {
-      margin: 0;
-      color: var(--primary-medium);
-    }
-
-    &:hover,
-    &:focus-visible {
-      color: var(--primary);
-      background: var(--primary-low);
-      box-shadow: none;
-
-      .d-icon {
-        color: var(--danger);
-      }
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--d-input-focused-color);
-      outline-offset: -2px;
-    }
-  }
-
   .edit-controls {
     display: flex;
     flex: 0 0 auto;
@@ -472,6 +395,10 @@
     align-items: center;
     gap: var(--space-1);
     margin-inline-start: auto;
+
+    @include viewport.until(sm) {
+      flex-basis: 100%;
+    }
 
     button {
       flex-shrink: 0;
