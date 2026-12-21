@@ -1,6 +1,10 @@
 import { service } from "@ember/service";
 import { featureBreadcrumbs } from "discourse/admin/lib/admin-ia-breadcrumbs";
 import {
+  featurePath,
+  featureRouteModels,
+} from "discourse/admin/lib/admin-ia-feature-route";
+import {
   findAdminIaItem,
   findAdminIaSection,
   visibleAdminIaSections,
@@ -58,9 +62,10 @@ export default class AdminFeaturesItemRoute extends DiscourseRoute {
       return;
     }
     url?.startsWith(from)
-      ? this.router.replaceWith(
-          url.replace(from, `/admin/features/${home.id}/${params.item_id}`)
-        )
-      : this.router.replaceWith("adminFeatures.item", home.id, params.item_id);
+      ? this.router.replaceWith(url.replace(from, featurePath(params.item_id)))
+      : this.router.replaceWith(
+          "adminFeatures.item",
+          ...featureRouteModels(params.item_id, home.id)
+        );
   }
 }

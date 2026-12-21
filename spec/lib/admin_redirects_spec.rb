@@ -215,6 +215,31 @@ RSpec.describe AdminRedirects do
     end
   end
 
+  describe ".tab_key" do
+    it "finds a tab by its feature and tab, whatever the section" do
+      expect(described_class.tab_key("/admin/features/appearance/branding/fonts")).to eq(
+        "branding/fonts",
+      )
+      expect(described_class.tab_key("/admin/features/elsewhere/branding/fonts")).to eq(
+        "branding/fonts",
+      )
+      expect(described_class.tab_key("/admin/features/appearance/branding")).to be_nil
+      expect(described_class.tab_key("/admin/features/site/email-settings/templates/x")).to be_nil
+    end
+  end
+
+  describe ".tab_path" do
+    it "is a page's path to its tab segment" do
+      expect(described_class.tab_path("/admin/features/site/email-settings/templates/x")).to eq(
+        "/admin/features/site/email-settings/templates",
+      )
+      expect(described_class.tab_path("/admin/features/appearance/branding/fonts")).to eq(
+        "/admin/features/appearance/branding/fonts",
+      )
+      expect(described_class.tab_path("/admin/config/logo")).to eq("/admin/config/logo")
+    end
+  end
+
   describe ".settings_page_tabs" do
     it "lists the plugin tabs whose own page edits their settings" do
       path = Rails.root.join("plugins/discourse-ai/plugin.rb").to_s

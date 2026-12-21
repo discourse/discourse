@@ -1,4 +1,5 @@
 // The breadcrumb trail of a feature in the new admin navigation.
+import { featureTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
 import { adminIaGroupOf } from "discourse/admin/lib/admin-ia-groups";
 import { localizeAdminIaSection } from "discourse/admin/lib/admin-ia-i18n";
 import { MODERATION_SECTION } from "discourse/admin/lib/admin-ia-moderation";
@@ -31,7 +32,7 @@ export function featureBreadcrumbs(section, item, user) {
   if (item) {
     crumbs.push({
       label: item.name,
-      path: `/admin/features/${section.id}/${item.id}`,
+      path: featureTabUrl({ section, item }),
     });
   }
   return crumbs;

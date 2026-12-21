@@ -1,5 +1,6 @@
 import { settingHomes } from "discourse/admin/lib/admin-ia-all-settings";
 import { opensElsewhere } from "discourse/admin/lib/admin-ia-destination";
+import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
 import {
   adminIaSections,
   visibleAdminIaSections,
@@ -156,7 +157,7 @@ export function featureSearchIndex(user, router) {
           label,
           description: item.description,
           icon: item.icon,
-          url: getURL(`/admin/features/${section.id}/${item.id}`),
+          url: getURL(featurePath(item.id)),
           keywords: [section.name, item.name, item.id, ...tabNames],
           primary: true,
         })
@@ -171,7 +172,7 @@ export function featureSearchIndex(user, router) {
               icon: item.icon,
               url: opensElsewhere(item, tab)
                 ? pageUrl(tab, router)
-                : getURL(`/admin/features/${section.id}/${item.id}/${tab.id}`),
+                : getURL(featurePath(item.id, tab.id)),
               keywords: [section.name, item.name, tab.name],
             })
           );

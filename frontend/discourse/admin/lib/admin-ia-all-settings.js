@@ -1,3 +1,4 @@
+import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
 import {
   adminIaSections,
   tabSettings,
@@ -16,13 +17,14 @@ export function settingHomes() {
           .filter(Boolean)
           .join(" › ");
         const key = `${item.id}/${tab.id}`;
+        const url = featurePath(item.id, tab.id);
         for (const [level, names] of Object.entries(levels)) {
           for (const name of names) {
             homes.set(name, {
               key,
               level,
               label,
-              url: `/admin/features/${section.id}/${key}`,
+              url,
               section: section.name,
               order: homes.size,
             });
@@ -46,7 +48,7 @@ export function tabFilter(key) {
     if (tab) {
       const name = [section.name, item.name, tab.name].join(" › ");
       const names = new Set(Object.values(tabSettings(item, tab)).flat());
-      const url = `/admin/features/${section.id}/${item.id}/${tab.id}`;
+      const url = featurePath(item.id, tab.id);
       return { name, names, section, item, tab, url };
     }
   }

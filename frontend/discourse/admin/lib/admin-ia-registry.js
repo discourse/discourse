@@ -1,6 +1,7 @@
 // The admin IA registry, including features plugins added with
 // `api.addAdminFeature`.
 import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
 import {
   adminIaGroupCards,
   adminIaGroups,
@@ -168,7 +169,7 @@ export function adminIaFeaturePath(itemId, user) {
   const section = visibleAdminIaSections(user).find((s) =>
     s.items.some((item) => item.id === itemId && !item.shortcut)
   );
-  return section ? `/admin/features/${section.id}/${itemId}` : null;
+  return section ? featurePath(itemId) : null;
 }
 
 // The sections All features lists: moderators reach their features through
@@ -201,6 +202,14 @@ export function findAdminIaPage(id, user = { admin: true }) {
     );
     return { ...own, items };
   }
+}
+
+// A feature the user can see, found by its id alone (feature ids are
+// unique).
+export function findAdminIaFeature(itemId, user = { admin: true }) {
+  return visibleAdminIaSections(user)
+    .flatMap((section) => section.items)
+    .find((item) => item.id === itemId && !item.shortcut);
 }
 
 export function findAdminIaItem(sectionId, itemId, user = { admin: true }) {

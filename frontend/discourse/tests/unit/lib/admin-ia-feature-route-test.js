@@ -1,8 +1,16 @@
 import { module, test } from "qunit";
 import {
+  featurePath,
+  featureRouteModels,
   featureTabForRoute,
   featureTabUrl,
 } from "discourse/admin/lib/admin-ia-feature-route";
+import {
+  addAdminFeature,
+  resetAdminFeatures,
+} from "discourse/admin/lib/admin-ia-plugin-features";
+import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
+import { adminFeatureUrl } from "discourse/tests/helpers/admin-ia-helpers";
 
 const route = (name, params = {}, parent = null) => ({
   name,
@@ -31,6 +39,94 @@ module("Unit | Lib | admin IA feature route", function () {
         item: { id: "branding" },
         tab: { id: "fonts" },
       }),
+      "/admin/features/appearance/branding/fonts"
+    );
+  });
+
+  test("a feature's URL finds its section from the feature", function (assert) {
+    assert.strictEqual(
+      featurePath("branding"),
+      "/admin/features/appearance/branding"
+    );
+    assert.strictEqual(
+      featurePath("branding", "fonts"),
+      "/admin/features/appearance/branding/fonts"
+    );
+    assert.strictEqual(
+      featurePath("moderation", "flags"),
+      "/admin/features/moderation/moderation/flags",
+      "the feature that shares its section's id"
+    );
+    assert.deepEqual(featureRouteModels("users"), ["members", "users"]);
+    assert.strictEqual(
+      featureTabUrl({
+        section: { id: "community" },
+        item: { id: "branding" },
+        tab: { id: "fonts" },
+      }),
+      "/admin/features/appearance/branding/fonts",
+      "the feature's own section wins over the one it's listed in"
+    );
+  });
+
+  test("every feature's URL names the section it's in", function (assert) {
+    for (const section of adminIaSections()) {
+      for (const item of section.items.filter((i) => !i.shortcut)) {
+        for (const tab of item.tabs) {
+          assert.strictEqual(
+            featurePath(item.id, tab.id),
+            `/admin/features/${section.id}/${item.id}/${tab.id}`,
+            `${item.id}/${tab.id}`
+          );
+        }
+      }
+    }
+  });
+
+  test("a plugin's feature has a URL in the section it's placed in", function (assert) {
+    addAdminFeature({
+      section: "spaces",
+      item: { id: "mine", name: "Mine", icon: "plug" },
+      tabs: [{ id: "settings", name: "Settings", settings: ["title"] }],
+    });
+    try {
+      assert.strictEqual(
+        featurePath("mine", "settings"),
+        "/admin/features/spaces/mine/settings"
+      );
+      assert.strictEqual(
+        adminFeatureUrl("mine", "settings"),
+        featurePath("mine", "settings")
+      );
+    } finally {
+      resetAdminFeatures();
+    }
+  });
+
+  test("a feature no section has", function (assert) {
+    assert.strictEqual(featurePath("nowhere"), null, "has no URL");
+    assert.strictEqual(
+      featureTabUrl({
+        section: { id: "somewhere" },
+        item: { id: "nowhere" },
+        tab: { id: "page" },
+      }),
+      "/admin/features/somewhere/nowhere/page",
+      "is found in the section it's listed in"
+    );
+    assert.deepEqual(featureRouteModels("nowhere", "somewhere"), [
+      "somewhere",
+      "nowhere",
+    ]);
+  });
+
+  test("adminFeatureUrl", function (assert) {
+    assert.strictEqual(
+      adminFeatureUrl("branding"),
+      "/admin/features/appearance/branding"
+    );
+    assert.strictEqual(
+      adminFeatureUrl("branding", "fonts"),
       "/admin/features/appearance/branding/fonts"
     );
   });

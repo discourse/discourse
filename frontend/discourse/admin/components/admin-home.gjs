@@ -6,6 +6,7 @@ import AdminConfigAreaCard from "discourse/admin/components/admin-config-area-ca
 import AdminFeatureTile from "discourse/admin/components/admin-feature-tile";
 import { historyPages } from "discourse/admin/components/admin-history";
 import { explorePages } from "discourse/admin/lib/admin-ia-explore";
+import { featurePath } from "discourse/admin/lib/admin-ia-feature-route";
 import {
   adminIaFeaturePath,
   visibleAdminIaSections,
@@ -42,7 +43,7 @@ export function exploreSuggestions(user, visitedUrls, limit = 3) {
       section.items
         .filter((item) => item.isNew && !item.shortcut)
         .map((item) => ({
-          url: `/admin/features/${section.id}/${item.id}`,
+          url: featurePath(item.id),
           title: item.name,
           icon: item.icon,
           description: item.description,

@@ -7,6 +7,7 @@ import {
   leavesAdmin,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
+import { featureTabUrl } from "discourse/admin/lib/admin-ia-feature-route";
 import { toggleSettingFor } from "discourse/admin/lib/admin-ia-toggles";
 import getURL from "discourse/lib/get-url";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
@@ -38,14 +39,14 @@ export default class AdminFeatureCard extends Component {
   tabHref = (tab) => {
     const { item, sectionId } = this.args;
     if (item.sectionCard) {
-      return getURL(`/admin/features/${item.id}/${tab.id}`);
+      return getURL(featureTabUrl({ section: item, item: tab }));
     }
     if (opensElsewhere(item, tab)) {
       return tab.href
         ? getURL(tab.href)
         : this.router.urlFor(tab.route, ...(tab.routeModels ?? []));
     }
-    return getURL(`/admin/features/${sectionId}/${item.id}/${tab.id}`);
+    return getURL(featureTabUrl({ section: { id: sectionId }, item, tab }));
   };
 
   // Shortcuts go to their canonical item. An item whose first tab is a page
@@ -56,9 +57,12 @@ export default class AdminFeatureCard extends Component {
       return getURL(`/admin/features/${item.id}`);
     }
     if (item.shortcut) {
-      const tab = item.canonicalTab ? `/${item.canonicalTab}` : "";
       return getURL(
-        `/admin/features/${item.canonicalSection}/${item.canonicalItem}${tab}`
+        featureTabUrl({
+          section: { id: item.canonicalSection },
+          item: { id: item.canonicalItem },
+          tab: item.canonicalTab && { id: item.canonicalTab },
+        })
       );
     }
 
@@ -68,7 +72,7 @@ export default class AdminFeatureCard extends Component {
         ? getURL(tab.href)
         : this.router.urlFor(tab.route, ...(tab.routeModels ?? []));
     }
-    return getURL(`/admin/features/${sectionId}/${item.id}`);
+    return getURL(featureTabUrl({ section: { id: sectionId }, item }));
   }
 
   // Invites and Domain are placeholders until they're built.

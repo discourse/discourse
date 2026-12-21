@@ -1,13 +1,15 @@
 import { showsInPlace } from "discourse/admin/lib/admin-ia-destination";
 import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
-import { findAdminIaItem } from "discourse/admin/lib/admin-ia-registry";
+import { findAdminIaFeature } from "discourse/admin/lib/admin-ia-registry";
 import {
   adminRedirectEntry,
   adminRedirectTarget,
 } from "discourse/admin/lib/admin-redirects";
 import getURL, { withoutPrefix } from "discourse/lib/get-url";
 
-const TAB_PATH = /^\/admin\/features\/([^/]+)\/([^/]+)\/([^/]+)(\/.+)?$/;
+// A feature tab's path and what's below it. Feature ids are unique, so the
+// section segment isn't needed to find the tab.
+const TAB_PATH = /^\/admin\/features\/[^/]+\/([^/]+)\/([^/]+)(\/.+)?$/;
 const ALL_SETTINGS = "/admin/all-settings";
 
 // Where an old admin URL opens while the new navigation is on, as
@@ -31,11 +33,11 @@ export function adminPageRedirectTarget(url, user, router) {
   if (targetPath === ALL_SETTINGS) {
     return entry.from.startsWith("/admin/site_settings") ? target : null;
   }
-  const [, sectionId, itemId, tabId, detail] = targetPath.match(TAB_PATH) ?? [];
+  const [, itemId, tabId, detail] = targetPath.match(TAB_PATH) ?? [];
   if (!tabId) {
     return null;
   }
-  const item = findAdminIaItem(sectionId, itemId, user);
+  const item = findAdminIaFeature(itemId, user);
   const tab = item?.tabs.find((t) => t.id === tabId);
   if (!tab || !showsInPlace(item, tab)) {
     return null;

@@ -1,5 +1,7 @@
 // Today's admin routes → the feature tab that owns them, for the admin
-// navigation.
+// navigation, and the URLs of features and their tabs.
+import { ADMIN_IA_SECTIONS } from "discourse/admin/lib/admin-ia";
+import { pluginFeatureItems } from "discourse/admin/lib/admin-ia-plugin-features";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 
 function routeInfos(routeInfo) {
@@ -54,8 +56,47 @@ function isDetail(tab, route) {
   return !!tab.details?.includes(route.name);
 }
 
+// The section a feature lives in, found from its id alone (feature ids are
+// unique), or `fallback` when no section has it.
+function sectionOf(itemId, fallback) {
+  const has = (items) =>
+    items.some((item) => item.id === itemId && !item.shortcut);
+  const section =
+    ADMIN_IA_SECTIONS.find((s) => has(s.items)) ??
+    ADMIN_IA_SECTIONS.find((s) => has(pluginFeatureItems(s.id)));
+  return section?.id ?? fallback;
+}
+
+// Today's feature URLs name the section too; this and featureRouteModels
+// are the only places that build them.
+function featureUrl(sectionId, itemId, tabId) {
+  const path = `/admin/features/${sectionId}/${itemId}`;
+  return tabId ? `${path}/${tabId}` : path;
+}
+
+/**
+ * A feature's URL, or one of its tabs'. Null when no section has the
+ * feature.
+ *
+ * @param {string} itemId
+ * @param {string} [tabId]
+ * @returns {string|null}
+ */
+export function featurePath(itemId, tabId) {
+  const sectionId = sectionOf(itemId);
+  return sectionId ? featureUrl(sectionId, itemId, tabId) : null;
+}
+
+// As featurePath, for a feature (and tab) found in `section`, which stands in
+// for one no section has (a test's registry).
 export function featureTabUrl({ section, item, tab }) {
-  return `/admin/features/${section.id}/${item.id}/${tab.id}`;
+  return featureUrl(sectionOf(item.id, section.id), item.id, tab?.id);
+}
+
+// The `adminFeatures.item` route's models for a feature; `sectionId` stands
+// in as in featureTabUrl.
+export function featureRouteModels(itemId, sectionId) {
+  return [sectionOf(itemId, sectionId), itemId];
 }
 
 // A plugin's own settings page (/admin/plugins/<id>/settings) no tab opens

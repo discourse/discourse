@@ -1,5 +1,6 @@
 import { service } from "@ember/service";
 import { featureBreadcrumbs } from "discourse/admin/lib/admin-ia-breadcrumbs";
+import { featureRouteModels } from "discourse/admin/lib/admin-ia-feature-route";
 import { findAdminIaPage } from "discourse/admin/lib/admin-ia-registry";
 import DiscourseRoute from "discourse/routes/discourse";
 
@@ -25,7 +26,10 @@ export default class AdminFeaturesSectionRoute extends DiscourseRoute {
     } else if (item?.sectionCard && !others.length) {
       this.router.replaceWith("adminFeatures.section", item.id);
     } else if (item && !others.length && !item.shortcut) {
-      this.router.replaceWith("adminFeatures.item", model.id, item.id);
+      this.router.replaceWith(
+        "adminFeatures.item",
+        ...featureRouteModels(item.id, model.id)
+      );
     }
   }
 

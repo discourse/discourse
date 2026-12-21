@@ -1,4 +1,5 @@
 // The admin sidebar's entry to the new admin navigation's pages.
+import { featureRouteModels } from "discourse/admin/lib/admin-ia-feature-route";
 import { adminIaGroups } from "discourse/admin/lib/admin-ia-groups";
 import { localizeAdminIaItem } from "discourse/admin/lib/admin-ia-i18n";
 import {
@@ -205,8 +206,8 @@ export function moderatorFeatureLinks(router) {
       name: `admin_ia_feature_${item.id}`,
       route: "adminFeatures.item",
       routeModels: item.shortcut
-        ? [item.canonicalSection, item.canonicalItem]
-        : [section.id, item.id],
+        ? featureRouteModels(item.canonicalItem, item.canonicalSection)
+        : featureRouteModels(item.id, section.id),
       text: localizeAdminIaItem(item).name,
       icon: item.icon,
       currentWhen: () => activeItemId(router.currentRoute) === id,
@@ -297,7 +298,7 @@ function accountLink() {
     return {
       name: "admin_ia_account",
       route: "adminFeatures.item",
-      routeModels: [section.id, item.id],
+      routeModels: featureRouteModels(item.id, section.id),
       text: localizeAdminIaItem(item).name,
       icon: item.icon,
     };

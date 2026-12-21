@@ -265,9 +265,13 @@ module AdminRedirects
     end
   end
 
+  # A feature tab's path and what's below it. Feature ids are unique, so the
+  # section segment isn't needed to find the tab.
+  TAB_PATH = %r{\A(?<tab_path>/admin/features/[^/]+/(?<item>[^/]+)/(?<tab>[^/]+))(?<below>/.*)?\z}
+
   def self.tab_key(path)
-    item_id, tab_id = path.match(%r{\A/admin/features/[^/]+/([^/]+)/([^/]+)\z})&.captures
-    "#{item_id}/#{tab_id}" if tab_id
+    match = TAB_PATH.match(path)
+    "#{match[:item]}/#{match[:tab]}" if match && !match[:below]
   end
 
   def self.renders_in_place?(path)
@@ -291,7 +295,8 @@ module AdminRedirects
 
   # The feature tab a page lives under: the page's path to its tab segment.
   def self.tab_path(path)
-    path.split("/").first(6).join("/")
+    match = TAB_PATH.match(path)
+    match ? match[:tab_path] : path
   end
 
   # Plugin tabs whose own page edits their settings, so they open it instead.
