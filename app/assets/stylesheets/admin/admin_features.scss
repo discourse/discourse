@@ -63,7 +63,12 @@
   }
 
   &__link {
-    color: inherit;
+    &,
+    &:visited,
+    &:hover,
+    &:active {
+      color: inherit;
+    }
 
     &::after {
       content: "";
