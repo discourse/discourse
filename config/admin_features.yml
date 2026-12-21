@@ -24,6 +24,10 @@ sections:
     icon: shield-halved
   - id: login-and-authentication
     icon: right-to-bracket
+  - id: social-logins
+    icon: user-group
+  - id: single-sign-on
+    icon: key
   - id: community
     icon: comments
   - id: spaces
@@ -60,6 +64,9 @@ groups:
   - id: login-and-authentication
     entries:
       - section: login-and-authentication
+        heading: site_access
+      - section: social-logins
+      - section: single-sign-on
   # A page with more than one entry shows each under a heading: `heading`
   # names it (registry.headings), else it's the section's name.
   - id: members
@@ -425,20 +432,13 @@ features:
               - blocked_email_domains
               - allowed_email_domains
               - auto_approve_email_domains
-  - section: login-and-authentication
+  - section: social-logins
     item:
-      id: discourse-id
-      icon: id-card
+      id: discord-login
+      icon: fab-discord
+      toggle_setting: enable_discord_logins
     tabs:
       - id: settings
-        route: adminConfig.login.discourse-id
-  - section: login-and-authentication
-    item:
-      id: social-login
-      icon: user-group
-    tabs:
-      - id: discord
-        toggle_setting: enable_discord_logins
         covers:
           - adminConfig.login.authenticators
         groups:
@@ -446,22 +446,37 @@ features:
             settings:
               - discord_client_id
               - discord_secret
-      - id: facebook
-        toggle_setting: enable_facebook_logins
+  - section: social-logins
+    item:
+      id: facebook-login
+      icon: fab-facebook
+      toggle_setting: enable_facebook_logins
+    tabs:
+      - id: settings
         groups:
           - id: credentials
             settings:
               - facebook_app_id
               - facebook_app_secret
-      - id: github
-        toggle_setting: enable_github_logins
+  - section: social-logins
+    item:
+      id: github-login
+      icon: fab-github
+      toggle_setting: enable_github_logins
+    tabs:
+      - id: settings
         groups:
           - id: credentials
             settings:
               - github_client_id
               - github_client_secret
-      - id: google
-        toggle_setting: enable_google_oauth2_logins
+  - section: social-logins
+    item:
+      id: google-login
+      icon: fab-google
+      toggle_setting: enable_google_oauth2_logins
+    tabs:
+      - id: settings
         groups:
           - id: credentials
             settings:
@@ -474,27 +489,37 @@ features:
               - google_oauth2_hd_groups_allowed
               - google_oauth2_hd_groups_service_account_admin_email
               - google_oauth2_hd_groups_service_account_json
-      - id: linkedin
-        toggle_setting: enable_linkedin_oidc_logins
+  - section: social-logins
+    item:
+      id: linkedin-login
+      icon: fab-linkedin-in
+      toggle_setting: enable_linkedin_oidc_logins
+    tabs:
+      - id: settings
         groups:
           - id: credentials
             settings:
               - linkedin_oidc_client_id
               - linkedin_oidc_client_secret
-      - id: twitter
-        toggle_setting: enable_twitter_logins
+  - section: social-logins
+    item:
+      id: twitter-login
+      icon: fab-twitter
+      toggle_setting: enable_twitter_logins
+    tabs:
+      - id: settings
         groups:
           - id: credentials
             settings:
               - twitter_consumer_key
               - twitter_consumer_secret
-  - section: login-and-authentication
+  - section: single-sign-on
     item:
-      id: single-sign-on
+      id: discourseconnect
       icon: key
+      toggle_setting: enable_discourse_connect
     tabs:
-      - id: discourseconnect
-        toggle_setting: enable_discourse_connect
+      - id: settings
         covers:
           - adminConfig.login.discourseconnect
         groups:
@@ -507,6 +532,13 @@ features:
             settings:
               - enable_discourse_connect_provider
               - discourse_connect_provider_secrets
+  - section: single-sign-on
+    item:
+      id: discourse-id
+      icon: id-card
+    tabs:
+      - id: settings
+        route: adminConfig.login.discourse-id
   - section: writing
     item:
       id: posting

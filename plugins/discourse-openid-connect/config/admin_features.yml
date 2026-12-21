@@ -1,12 +1,16 @@
 # Spike: this plugin's features in the admin navigation.
 # See Plugin::Instance#admin_features for the shape.
-tabs:
-- section: login-and-authentication
-  item: single-sign-on
+settings_tab: openid-connect/settings
+features:
+- section: single-sign-on
   after: oauth2
-  tab:
+  item:
     id: openid-connect
+    icon: address-card
+    plugin: discourse-openid-connect
     toggle_setting: openid_connect_enabled
+  tabs:
+  - id: settings
     groups:
     - id: provider
       settings:
@@ -17,6 +21,9 @@ tabs:
       - openid_connect_client_id
       - openid_connect_client_secret
 redirects:
+- from: /admin/plugins/discourse-openid-connect
+  to: /admin/features/openid-connect/settings
+- from: /admin/plugins/discourse-openid-connect/settings
+  to: /admin/features/openid-connect/settings
 - from: /admin/config/login-and-authentication/oidc
-  to: /admin/features/single-sign-on/openid-connect
-settings_tab: single-sign-on/openid-connect
+  to: /admin/features/openid-connect/settings

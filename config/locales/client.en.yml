@@ -8328,6 +8328,7 @@ en:
         registry:
           headings:
             manage: "Manage"
+            site_access: "Site access"
             themes: "Themes"
           sections:
             appearance:
@@ -8345,6 +8346,12 @@ en:
             login_and_authentication:
               name: "Login & authentication"
               description: "How members sign up and log in."
+            social_logins:
+              name: "Social logins"
+              description: "Let members log in with an account they already have elsewhere."
+            single_sign_on:
+              name: "Single sign-on"
+              description: "Log members in through your own identity provider."
             community:
               name: "Community"
               description: "Categories, tags and rooms, and the spaces where members talk, meet and publish."
@@ -8445,12 +8452,27 @@ en:
             discourse_id:
               name: "Discourse ID"
               description: "Let members log in with a Discourse ID account."
-            social_login:
-              name: "Social login"
-              description: "Log in with an account members already have elsewhere. Each provider is a tab."
-            single_sign_on:
-              name: "Single sign-on"
-              description: "Log in through your own identity provider. Each method is a tab."
+            discord_login:
+              name: "Discord"
+              description: "Let members log in with their Discord account."
+            facebook_login:
+              name: "Facebook"
+              description: "Let members log in with their Facebook account."
+            github_login:
+              name: "GitHub"
+              description: "Let members log in with their GitHub account."
+            google_login:
+              name: "Google"
+              description: "Let members log in with their Google account, optionally limited to your Google Workspace domain."
+            linkedin_login:
+              name: "LinkedIn"
+              description: "Let members log in with their LinkedIn account."
+            twitter_login:
+              name: "Twitter"
+              description: "Let members log in with their X (Twitter) account."
+            discourseconnect:
+              name: "DiscourseConnect"
+              description: "Use your own site's accounts with DiscourseConnect, or make this site a DiscourseConnect provider."
             posting:
               name: "Posting"
               description: "Posting rules and limits, mentions, edits and sharing."
@@ -8658,29 +8680,27 @@ en:
             discourse_id:
               settings:
                 name: "Settings"
-            social_login:
-              discord:
-                name: "Discord"
-                description: "Sign in with Discord."
-              facebook:
-                name: "Facebook"
-                description: "Sign in with Facebook."
-              github:
-                name: "GitHub"
-                description: "Sign in with GitHub."
-              google:
-                name: "Google"
-                description: "Sign in with Google."
-              linkedin:
-                name: "LinkedIn"
-                description: "Sign in with LinkedIn."
-              twitter:
-                name: "Twitter"
-                description: "Sign in with Twitter."
-            single_sign_on:
-              discourseconnect:
-                name: "DiscourseConnect"
-                description: "Use your own site's accounts with DiscourseConnect."
+            discord_login:
+              settings:
+                name: "Settings"
+            facebook_login:
+              settings:
+                name: "Settings"
+            github_login:
+              settings:
+                name: "Settings"
+            google_login:
+              settings:
+                name: "Settings"
+            linkedin_login:
+              settings:
+                name: "Settings"
+            twitter_login:
+              settings:
+                name: "Settings"
+            discourseconnect:
+              settings:
+                name: "Settings"
             posting:
               posting:
                 name: "Posting"

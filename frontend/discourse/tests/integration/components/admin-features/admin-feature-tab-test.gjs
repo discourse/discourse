@@ -168,9 +168,9 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
     assert.dom("[data-name='max_favorite_badges']").exists();
   });
 
-  test("a core login provider turns on with the tab's switch, as the plugins' ones do", async function (assert) {
-    const item = { id: "social-login" };
-    const tab = { id: "discord", name: "Discord", hasSettings: true };
+  test("a login provider's switch is its card's, not a field of its form", async function (assert) {
+    const item = { id: "discord-login" };
+    const tab = { id: "settings", name: "Settings", hasSettings: true };
     const settings = {
       common: ["enable_discord_logins", "discord_client_id", "discord_secret"],
     };
@@ -191,9 +191,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert
-      .dom(".admin-feature-tab__bar .admin-feature-toggle")
-      .hasAttribute("data-setting", "enable_discord_logins");
+    assert.dom(".admin-feature-tab__bar .admin-feature-toggle").doesNotExist();
     assert.dom("[data-name='enable_discord_logins']").doesNotExist();
     assert.dom("[data-name='discord_client_id']").exists();
   });

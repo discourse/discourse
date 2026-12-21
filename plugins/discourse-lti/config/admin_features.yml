@@ -1,12 +1,16 @@
 # Spike: this plugin's features in the admin navigation.
 # See Plugin::Instance#admin_features for the shape.
-tabs:
-- section: login-and-authentication
-  item: single-sign-on
+settings_tab: lti/settings
+features:
+- section: single-sign-on
   after: openid-connect
-  tab:
+  item:
     id: lti
+    icon: graduation-cap
+    plugin: discourse-lti
     toggle_setting: lti_enabled
+  tabs:
+  - id: settings
     groups:
     - id: provider
       settings:
@@ -17,4 +21,8 @@ tabs:
     - id: accounts
       settings:
       - lti_email_verified
-settings_tab: single-sign-on/lti
+redirects:
+- from: /admin/plugins/discourse-lti
+  to: /admin/features/lti/settings
+- from: /admin/plugins/discourse-lti/settings
+  to: /admin/features/lti/settings

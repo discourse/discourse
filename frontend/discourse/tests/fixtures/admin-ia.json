@@ -21,6 +21,14 @@
       "icon": "right-to-bracket"
     },
     {
+      "id": "social-logins",
+      "icon": "user-group"
+    },
+    {
+      "id": "single-sign-on",
+      "icon": "key"
+    },
+    {
       "id": "community",
       "icon": "comments"
     },
@@ -93,7 +101,14 @@
       "id": "login-and-authentication",
       "entries": [
         {
-          "section": "login-and-authentication"
+          "section": "login-and-authentication",
+          "heading": "site_access"
+        },
+        {
+          "section": "social-logins"
+        },
+        {
+          "section": "single-sign-on"
         }
       ]
     },
@@ -812,29 +827,15 @@
       ]
     },
     {
-      "section": "login-and-authentication",
+      "section": "social-logins",
       "item": {
-        "id": "discourse-id",
-        "icon": "id-card"
+        "id": "discord-login",
+        "icon": "fab-discord",
+        "toggleSetting": "enable_discord_logins"
       },
       "tabs": [
         {
           "id": "settings",
-          "route": "adminConfig.login.discourse-id",
-          "hasSettings": true
-        }
-      ]
-    },
-    {
-      "section": "login-and-authentication",
-      "item": {
-        "id": "social-login",
-        "icon": "user-group"
-      },
-      "tabs": [
-        {
-          "id": "discord",
-          "toggleSetting": "enable_discord_logins",
           "covers": [
             "adminConfig.login.authenticators"
           ],
@@ -848,10 +849,19 @@
             }
           ],
           "hasSettings": true
-        },
+        }
+      ]
+    },
+    {
+      "section": "social-logins",
+      "item": {
+        "id": "facebook-login",
+        "icon": "fab-facebook",
+        "toggleSetting": "enable_facebook_logins"
+      },
+      "tabs": [
         {
-          "id": "facebook",
-          "toggleSetting": "enable_facebook_logins",
+          "id": "settings",
           "groups": [
             {
               "id": "credentials",
@@ -862,10 +872,19 @@
             }
           ],
           "hasSettings": true
-        },
+        }
+      ]
+    },
+    {
+      "section": "social-logins",
+      "item": {
+        "id": "github-login",
+        "icon": "fab-github",
+        "toggleSetting": "enable_github_logins"
+      },
+      "tabs": [
         {
-          "id": "github",
-          "toggleSetting": "enable_github_logins",
+          "id": "settings",
           "groups": [
             {
               "id": "credentials",
@@ -876,10 +895,19 @@
             }
           ],
           "hasSettings": true
-        },
+        }
+      ]
+    },
+    {
+      "section": "social-logins",
+      "item": {
+        "id": "google-login",
+        "icon": "fab-google",
+        "toggleSetting": "enable_google_oauth2_logins"
+      },
+      "tabs": [
         {
-          "id": "google",
-          "toggleSetting": "enable_google_oauth2_logins",
+          "id": "settings",
           "groups": [
             {
               "id": "credentials",
@@ -900,10 +928,19 @@
             }
           ],
           "hasSettings": true
-        },
+        }
+      ]
+    },
+    {
+      "section": "social-logins",
+      "item": {
+        "id": "linkedin-login",
+        "icon": "fab-linkedin-in",
+        "toggleSetting": "enable_linkedin_oidc_logins"
+      },
+      "tabs": [
         {
-          "id": "linkedin",
-          "toggleSetting": "enable_linkedin_oidc_logins",
+          "id": "settings",
           "groups": [
             {
               "id": "credentials",
@@ -914,10 +951,19 @@
             }
           ],
           "hasSettings": true
-        },
+        }
+      ]
+    },
+    {
+      "section": "social-logins",
+      "item": {
+        "id": "twitter-login",
+        "icon": "fab-twitter",
+        "toggleSetting": "enable_twitter_logins"
+      },
+      "tabs": [
         {
-          "id": "twitter",
-          "toggleSetting": "enable_twitter_logins",
+          "id": "settings",
           "groups": [
             {
               "id": "credentials",
@@ -932,15 +978,15 @@
       ]
     },
     {
-      "section": "login-and-authentication",
+      "section": "single-sign-on",
       "item": {
-        "id": "single-sign-on",
-        "icon": "key"
+        "id": "discourseconnect",
+        "icon": "key",
+        "toggleSetting": "enable_discourse_connect"
       },
       "tabs": [
         {
-          "id": "discourseconnect",
-          "toggleSetting": "enable_discourse_connect",
+          "id": "settings",
           "covers": [
             "adminConfig.login.discourseconnect"
           ],
@@ -961,6 +1007,20 @@
               ]
             }
           ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "single-sign-on",
+      "item": {
+        "id": "discourse-id",
+        "icon": "id-card"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "route": "adminConfig.login.discourse-id",
           "hasSettings": true
         }
       ]
@@ -2736,7 +2796,7 @@
     },
     {
       "from": "/admin/config/login-and-authentication/authenticators",
-      "to": "/admin/features/social-login"
+      "to": "/admin/features/login-and-authentication"
     },
     {
       "from": "/admin/config/login-and-authentication/discourse-id",
@@ -2744,7 +2804,7 @@
     },
     {
       "from": "/admin/config/login-and-authentication/discourseconnect",
-      "to": "/admin/features/single-sign-on/discourseconnect"
+      "to": "/admin/features/discourseconnect/settings"
     },
     {
       "from": "/admin/config/logo",

@@ -8,8 +8,11 @@ en:
     admin:
       new_navigation:
         registry:
+          items:
+            lti:
+              name: LTI
+              description: Launch Discourse from your learning platform.
           tabs:
-            single_sign_on:
-              lti:
-                name: LTI
-                description: Launch Discourse from your learning platform.
+            lti:
+              settings:
+                name: Settings

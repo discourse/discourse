@@ -7,10 +7,10 @@ module PageObjects
 
       # Today's tab names → [feature, tab] in the admin navigation.
       TABS = {
-        "authenticators" => %w[social-login google],
-        "discourseconnect" => %w[single-sign-on discourseconnect],
-        "oauth2" => %w[single-sign-on oauth2],
-        "oidc" => %w[single-sign-on openid-connect],
+        "authenticators" => %w[google-login settings],
+        "discourseconnect" => %w[discourseconnect settings],
+        "oauth2" => %w[oauth2 settings],
+        "oidc" => %w[openid-connect settings],
       }
 
       def visit(tab = nil)
@@ -37,9 +37,9 @@ module PageObjects
         has_css?(PageObjects::Pages::AdminSiteSettings.new.setting_selector(setting_name))
       end
 
-      # A provider turns on with its tab's switch.
+      # A provider turns on with its card's switch, in its page's header.
       def has_switch?(setting_name)
-        has_css?(".admin-feature-tab__bar .admin-feature-toggle[data-setting='#{setting_name}']")
+        has_css?(".d-page-header .admin-feature-toggle[data-setting='#{setting_name}']")
       end
 
       private

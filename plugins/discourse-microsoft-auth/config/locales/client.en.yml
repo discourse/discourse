@@ -8,8 +8,11 @@ en:
     admin:
       new_navigation:
         registry:
+          items:
+            microsoft_login:
+              name: Microsoft
+              description: Let members log in with their Microsoft or Entra ID account.
           tabs:
-            social_login:
-              microsoft:
-                name: Microsoft
-                description: Sign in with Microsoft and Entra ID accounts.
+            microsoft_login:
+              settings:
+                name: Settings

@@ -1,12 +1,16 @@
 # Spike: this plugin's features in the admin navigation.
 # See Plugin::Instance#admin_features for the shape.
-tabs:
-- section: login-and-authentication
-  item: social-login
-  after: linkedin
-  tab:
-    id: microsoft
+settings_tab: microsoft-login/settings
+features:
+- section: social-logins
+  after: linkedin-login
+  item:
+    id: microsoft-login
+    icon: fab-microsoft
+    plugin: discourse-microsoft-auth
     toggle_setting: microsoft_auth_enabled
+  tabs:
+  - id: settings
     groups:
     - id: credentials
       settings:
@@ -16,4 +20,8 @@ tabs:
     - id: accounts
       settings:
       - microsoft_auth_email_verified
-settings_tab: social-login/microsoft
+redirects:
+- from: /admin/plugins/discourse-microsoft-auth
+  to: /admin/features/microsoft-login/settings
+- from: /admin/plugins/discourse-microsoft-auth/settings
+  to: /admin/features/microsoft-login/settings

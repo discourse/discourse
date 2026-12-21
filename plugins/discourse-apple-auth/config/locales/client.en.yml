@@ -10,8 +10,11 @@ en:
     admin:
       new_navigation:
         registry:
+          items:
+            apple_login:
+              name: Apple
+              description: Let members log in with their Apple account.
           tabs:
-            social_login:
-              apple:
-                name: Apple
-                description: Sign in with Apple.
+            apple_login:
+              settings:
+                name: Settings

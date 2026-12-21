@@ -3,11 +3,14 @@ en:
     admin:
       new_navigation:
         registry:
+          items:
+            amazon_login:
+              name: Amazon
+              description: Let members log in with their Amazon account.
           tabs:
-            social_login:
-              amazon:
-                name: Amazon
-                description: Sign in with an Amazon account.
+            amazon_login:
+              settings:
+                name: Settings
       site_settings:
         categories:
           discourse_login_with_amazon: "Discourse Login with Amazon"

@@ -27,10 +27,8 @@ describe "Admin Config Login and Authentication OAuth2 tab" do
     expect(page).to have_css(".admin-home")
     send_keys([SystemHelpers::PLATFORM_KEY_MODIFIER, "/"])
     command_center.fill_query("oauth2")
-    find(
-      ".command-center-modal [data-command-id='admin:feature:login-and-authentication/single-sign-on/oauth2']",
-    ).click
+    find(".command-center-modal [data-command-id='admin:feature:single-sign-on/oauth2']").click
 
-    expect(page).to have_current_path("/admin/features/single-sign-on/oauth2")
+    expect(page).to have_current_path("/admin/features/oauth2/settings")
   end
 end

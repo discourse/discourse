@@ -1,12 +1,16 @@
 # Spike: this plugin's features in the admin navigation.
 # See Plugin::Instance#admin_features for the shape.
-tabs:
-- section: login-and-authentication
-  item: social-login
-  after: apple
-  tab:
-    id: amazon
+settings_tab: amazon-login/settings
+features:
+- section: social-logins
+  before: apple-login
+  item:
+    id: amazon-login
+    icon: fab-amazon
+    plugin: discourse-login-with-amazon
     toggle_setting: enable_login_with_amazon
+  tabs:
+  - id: settings
     groups:
     - id: credentials
       settings:
@@ -18,4 +22,8 @@ tabs:
       - login_with_amazon_overrides_email
       - login_with_amazon_user_can_connect
       - login_with_amazon_user_can_revoke
-settings_tab: social-login/amazon
+redirects:
+- from: /admin/plugins/discourse-login-with-amazon
+  to: /admin/features/amazon-login/settings
+- from: /admin/plugins/discourse-login-with-amazon/settings
+  to: /admin/features/amazon-login/settings

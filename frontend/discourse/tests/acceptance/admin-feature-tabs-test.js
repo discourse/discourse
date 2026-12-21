@@ -98,7 +98,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
     assert.dom(".d-breadcrumbs").hasText("Admin Engagement Badges");
   });
 
-  test("Fonts and Social logins are today's pages, folded into their tabs", async function (assert) {
+  test("Fonts is today's page, folded into its tab; Social logins open the login page", async function (assert) {
     await visit(adminFeatureUrl("fonts", "fonts"));
 
     assert.dom(".admin-feature-tab .admin-fonts-form").exists();
@@ -108,9 +108,8 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
 
     assert.strictEqual(
       currentURL(),
-      adminFeatureUrl("social-login", "discord")
+      "/admin/features/login-and-authentication"
     );
-    assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
   });
 
   // parity: logo.save

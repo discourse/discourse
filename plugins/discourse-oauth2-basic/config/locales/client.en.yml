@@ -18,8 +18,11 @@ en:
           groups:
             login_button: "Login button"
         registry:
+          items:
+            oauth2:
+              name: OAuth2
+              description: Connect any OAuth2 identity provider.
           tabs:
-            single_sign_on:
-              oauth2:
-                name: OAuth2
-                description: Connect any OAuth2 identity provider.
+            oauth2:
+              settings:
+                name: Settings

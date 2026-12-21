@@ -155,11 +155,11 @@ redirects:
 - from: /admin/config/login-and-authentication
   to: /admin/features/sign-up-and-login/settings
 - from: /admin/config/login-and-authentication/authenticators
-  to: /admin/features/social-login
+  to: /admin/features/login-and-authentication
 - from: /admin/config/login-and-authentication/discourse-id
   to: /admin/features/discourse-id/settings
 - from: /admin/config/login-and-authentication/discourseconnect
-  to: /admin/features/single-sign-on/discourseconnect
+  to: /admin/features/discourseconnect/settings
 - from: /admin/config/logo
   to: /admin/features/logo/logo
 - from: /admin/config/mcp

@@ -228,8 +228,8 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     addAdminFeature(feature("a", "tags"));
     addAdminFeature(feature("b", "a"));
     addAdminFeatureTab({
-      section: "login-and-authentication",
-      item: "social-login",
+      section: "social-logins",
+      item: "discord-login",
       tab: { id: "apple", toggleSetting: "apple_enabled" },
     });
 
@@ -244,12 +244,11 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.deepEqual(tabSettings(a, a.tabs.at(-1)), { common: ["x"] });
     assert.false(findAdminIaItem("community", "b").tabs[0].hasSettings);
     assert.strictEqual(
-      findAdminIaItem("login-and-authentication", "social-login").tabs.at(-1)
-        .id,
+      findAdminIaItem("social-logins", "discord-login").tabs.at(-1).id,
       "apple"
     );
     assert.strictEqual(
-      toggleSettingFor("social-login", "apple"),
+      toggleSettingFor("discord-login", "apple"),
       "apple_enabled"
     );
     assert.true(allToggleSettings().includes("apple_enabled"), "loaded too");

@@ -6,9 +6,11 @@ import { resetAdminRedirects } from "discourse/admin/lib/admin-redirects";
 import FeatureTabRedirectRoute from "discourse/admin/lib/feature-tab-redirect-route";
 import PreloadStore from "discourse/lib/preload-store";
 
-// Redirects with their own tests below (their URLs carry an id).
+// Redirects with their own tests below (their URLs carry an id, or they
+// open a page of cards).
 const TESTED_BELOW = [
   "adminWatchedWords.action",
+  "adminConfig.login.authenticators",
   "adminConfig.login.plugin-tab",
   "adminPlugins.show.settings",
   "adminConfig.categoryManagement.type",
@@ -102,6 +104,13 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
     );
   });
 
+  test("the login providers page opens the providers' cards", function (assert) {
+    assert.strictEqual(
+      open(this.owner, "adminConfig.login.authenticators"),
+      "/admin/features/login-and-authentication"
+    );
+  });
+
   test("watched word actions open their tab", function (assert) {
     const target = open(this.owner, "adminWatchedWords.action", {
       params: { action_id: "require_approval" },
@@ -130,7 +139,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
       redirects: [
         {
           from: "/admin/config/login-and-authentication/oidc",
-          to: "/admin/features/single-sign-on/openid-connect",
+          to: "/admin/features/openid-connect/settings",
         },
       ],
     });
@@ -139,7 +148,7 @@ module("Unit | Route | admin feature tab redirects", function (hooks) {
 
     assert.strictEqual(
       open(this.owner, name, { params: { wildcard: "oidc" } }),
-      "/admin/features/single-sign-on/openid-connect"
+      "/admin/features/openid-connect/settings"
     );
     assert.strictEqual(
       open(this.owner, name, { params: { wildcard: "saml" } }),
