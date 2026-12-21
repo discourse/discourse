@@ -120,16 +120,8 @@ RSpec.describe "Concord sidebar" do
       visit("/chat/c/-/#{chat_channel.id}")
 
       header.find(".concord-channel-header__search").click
-      text_left, input_text_left = page.evaluate_script(<<~JS)
-        (() => {
-          const input = document.querySelector(".chat-channel__filter-bar input");
-          return [
-            document.querySelector(".chat-message-text").getBoundingClientRect().left,
-            input.getBoundingClientRect().left + parseFloat(getComputedStyle(input).paddingLeft),
-          ];
-        })()
-      JS
-      expect(input_text_left).to be_within(1).of(text_left)
+      expect(header).to have_css(".chat-channel__filter-bar")
+      expect(header).to have_no_css(".concord-channel-header__name")
       expect(page).to have_css(".chat-channel__filter-bar input:focus")
       expect(page.evaluate_script(<<~JS)).to eq("solid")
         getComputedStyle(document.querySelector(".chat-channel__filter-bar .filter-input-container")).outlineStyle

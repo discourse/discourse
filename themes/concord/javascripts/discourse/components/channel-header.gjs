@@ -1,7 +1,9 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
+import { getOwner } from "@ember/owner";
 import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
+import { modifier } from "ember-modifier";
 import Notifications from "discourse/components/header/user-dropdown/notifications";
 import LanguageSwitcher from "discourse/components/language-switcher";
 import PluginOutlet from "discourse/components/plugin-outlet";
@@ -44,6 +46,20 @@ export default class ChannelHeader extends Component {
 
   isFolded = (headerAction) =>
     this.moreItems.length > 0 && isCollapsible(headerAction);
+
+  registerChatSearchSlot = modifier((element) => {
+    const chatStateManager = this.#chatStateManager;
+    if (!chatStateManager) {
+      return;
+    }
+
+    chatStateManager.channelSearchSlot = element;
+    return () => {
+      if (chatStateManager.channelSearchSlot === element) {
+        chatStateManager.channelSearchSlot = null;
+      }
+    };
+  });
 
   constructor() {
     super(...arguments);
@@ -146,6 +162,17 @@ export default class ChannelHeader extends Component {
     return category?.parentCategory?.slug === settings.chat_container_category;
   }
 
+  get chatSearch() {
+    const { type, channel } = this.args.currentChannel.value || {};
+    return type === "text"
+      ? this.#chatStateManager?.channelSearchFor(channel)
+      : null;
+  }
+
+  get #chatStateManager() {
+    return getOwner(this).lookup("service:chat-state-manager");
+  }
+
   // Core's search (/) and user menu (p) shortcuts open menus in core's header,
   // which is hidden where this row stands in for it. Core has already
   // handled the event by now, so its menu is closed again and ours opened.
@@ -186,9 +213,9 @@ export default class ChannelHeader extends Component {
     this.appEvents.trigger("header:keyboard-trigger", { type: "user" });
   }
 
-  // In a text channel this is chat's message search, which chat keeps behind
-  // its own (hidden) bar's button; that button is missing when chat search is
-  // off, and then it's site search like anywhere else.
+  // In a text channel this is chat's message search, shown in this row in
+  // place of the channel's name; with chat search off it's site search like
+  // anywhere else.
   @action
   openSearch(event) {
     this.#toggleSearch(event.currentTarget);
@@ -206,11 +233,14 @@ export default class ChannelHeader extends Component {
   }
 
   #toggleSearch(anchor) {
-    const chatFilter = document.querySelector(
-      ".c-routes.--channel .c-navbar__filter"
-    );
-    if (this.args.currentChannel.value?.type === "text" && chatFilter) {
-      chatFilter.click();
+    const { type, channel } = this.args.currentChannel.value || {};
+    if (
+      type === "text" &&
+      this.currentUser &&
+      this.siteSettings.chat_search_enabled &&
+      this.#chatStateManager
+    ) {
+      this.#chatStateManager.toggleChannelSearch(channel);
       return;
     }
 
@@ -360,7 +390,11 @@ export default class ChannelHeader extends Component {
           @icon="bars"
           @title="sidebar.title"
         />
-        {{#if this.channel.name}}
+        <div
+          class="concord-channel-header__chat-search"
+          {{this.registerChatSearchSlot}}
+        ></div>
+        {{#if (and this.channel.name (not this.chatSearch))}}
           {{#if this.channel.back}}
             <a
               class="concord-channel-header__icon concord-channel-header__back"

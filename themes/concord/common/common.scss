@@ -381,41 +381,21 @@ body.concord-header .d-header > .wrap {
   border-bottom: 1px solid var(--primary-low);
 }
 
-// Chat's message search, under the header row: a search icon over the
-// messages' avatars and the typed text in line with theirs. Chat's messages
-// are inset 1rem, with avatars 28px wide in a --message-left-width column.
-.chat-channel__filter-bar {
-  --concord-filter-inset: 0.5rem;
-  padding-left: var(--concord-filter-inset);
+// Chat's message search, in the header row in place of the channel's name.
+.concord-channel-header__chat-search {
+  flex: 1 1 auto;
+  min-width: 0;
 
-  .filter-input-container {
-    position: relative;
-
-    &::before {
-      content: "";
-      position: absolute;
-      left: calc(1rem + 14px - var(--concord-filter-inset) - 1px - 0.5em);
-      width: 1em;
-      height: 1em;
-      background: var(--primary-medium);
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z'/%3E%3C/svg%3E")
-        center / contain no-repeat;
-      pointer-events: none;
-    }
-
-    // Opened from the header row's search button, chat focuses this before
-    // the input's own focus tracking starts, so it never gets its focus ring.
-    &:focus-within {
-      border-color: var(--d-input-focused-color);
-      outline: 2px solid var(--d-input-focused-color);
-      outline-offset: -2px;
-    }
+  &:empty {
+    display: none;
   }
 
-  .filter-input {
-    padding-left: calc(
-      1rem + var(--message-left-width) - var(--concord-filter-inset) - 1px
-    );
+  // Opened from the header row's search button, chat focuses this before the
+  // input's own focus tracking starts, so it never gets its focus ring.
+  .filter-input-container:focus-within {
+    border-color: var(--d-input-focused-color);
+    outline: 2px solid var(--d-input-focused-color);
+    outline-offset: -2px;
   }
 }
 
