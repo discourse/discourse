@@ -86,8 +86,9 @@ RSpec.describe "Admin sidebar with everything on" do
         .to_h do |location|
           visit("/admin/plugins/#{location}")
           expect(page).to have_current_path(%r{\A/admin/plugins/#{location}/})
-          # A plugin page a feature tab opens shows the feature's header instead of its own.
-          expect(page).to have_css(".admin-plugin-config-page")
+          # A plugin page a feature tab opens shows the feature's header instead of its
+          # own; a settings page standing for its feature's Settings tab shows that tab.
+          expect(page).to have_css(".admin-plugin-config-page, .admin-feature-tab")
           expect(page).to have_css(
             ".admin-plugin-config-page .d-page-header__title, .admin-feature-item .d-page-header__title",
           )
@@ -130,5 +131,12 @@ RSpec.describe "Admin sidebar with everything on" do
 
     visit("/admin/plugins/discourse-ai/ai-tools")
     expect(page).to have_css(".d-page-subheader__description a", text: "Learn more")
+  end
+
+  it "shows a plugin's settings page as its feature's Settings tab" do
+    visit("/admin/plugins/discourse-chat-integration/settings")
+    expect(page).to have_css(".admin-feature-item .admin-feature-tab[data-tab-id='settings']")
+    expect(page).to have_no_css(".admin-plugin-config-page")
+    expect(page).to have_no_css("[data-setting='chat_integration_slack_enabled']")
   end
 end

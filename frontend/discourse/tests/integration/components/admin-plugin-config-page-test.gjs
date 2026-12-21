@@ -7,6 +7,7 @@ import AdminPlugin from "discourse/admin/models/admin-plugin";
 import { registerAdminPluginConfigNav } from "discourse/lib/admin-plugin-config-nav";
 import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 
 const PLUGIN_ID = "discourse-test-plugin";
 
@@ -216,15 +217,40 @@ module("Integration | Component | AdminPluginConfigPage", function (hooks) {
         params: {},
         parent: { name: "adminPlugins.show", params: { plugin_id: PLUGIN_ID } },
       }));
+    pretender.get("/admin/config/site_settings.json", () =>
+      response({
+        site_settings: [
+          {
+            setting: "title",
+            description: "title description",
+            default: "",
+            value: "",
+            type: "string",
+            category: "required",
+          },
+        ],
+      })
+    );
     const plugin = new AdminPlugin({ id: PLUGIN_ID, name: PLUGIN_ID });
 
     await render(
-      <template><AdminPluginConfigPage @plugin={{plugin}} /></template>
+      <template>
+        <AdminPluginConfigPage @plugin={{plugin}}>
+          Today's settings list
+        </AdminPluginConfigPage>
+      </template>
     );
 
     assert
       .dom(".admin-feature-item__tab[data-tab-id='settings'] a")
       .hasClass("active");
+    assert
+      .dom(".admin-feature-tab[data-tab-id='settings']")
+      .exists("shows the feature's Settings tab");
+    assert.dom("[data-name='title'], [data-setting='title']").exists();
+    assert
+      .dom(".admin-plugin-config-area")
+      .doesNotExist("not today's list of every plugin setting");
   });
 
   test("keeps its own header while the new admin navigation is off", async function (assert) {
@@ -257,7 +283,7 @@ module("Integration | Component | AdminPluginConfigPage", function (hooks) {
     );
 
     assert.dom(".admin-feature-item").doesNotExist();
-    assert.dom(".admin-feature-tab__page-embed").doesNotExist();
+    assert.dom(".admin-feature-tab").doesNotExist();
     assert.dom(".d-page-header__title").hasText("Test plugin");
   });
 });

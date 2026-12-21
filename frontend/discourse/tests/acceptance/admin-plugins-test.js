@@ -233,12 +233,12 @@ acceptance("Admin - Plugins - new navigation", function (needs) {
   test("a plugin page in a feature has the feature's breadcrumbs once", async function (assert) {
     await visit("/admin/plugins/chat/settings");
 
+    // As on the feature's Settings tab, which the page shows.
     assert.deepEqual(breadcrumbLabels(), [
       "Admin",
       "Community",
       "Spaces",
       "Chat",
-      "Settings",
     ]);
   });
 });
