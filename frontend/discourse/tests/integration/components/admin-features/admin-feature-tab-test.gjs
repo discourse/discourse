@@ -78,6 +78,57 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .hasText(i18n("admin.new_navigation.tab.advanced", { count: 4 }));
   });
 
+  test("a simple form also shows the tab's form-level settings, without the tab's switch", async function (assert) {
+    const item = { id: "emoji-and-reactions" };
+    const tab = { id: "gifs", name: "GIFs", hasSettings: true };
+    const settings = {
+      common: ["giphy_api_key"],
+      form: ["enable_gifs", "giphy_rating"],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-settings-form [data-name='giphy_api_key']").exists();
+    assert
+      .dom(".admin-settings-form [data-name='giphy_rating']")
+      .exists("form-level setting");
+    assert
+      .dom(".admin-settings-form [data-name='enable_gifs']")
+      .doesNotExist("the tab's switch already edits it");
+    assert
+      .dom(".admin-feature-tab__advanced")
+      .hasText(i18n("admin.new_navigation.tab.advanced", { count: 3 }));
+  });
+
+  test("today's list under a purpose-built page keeps only the common settings", async function (assert) {
+    pretender.get("/admin/feature-summaries/mcp-server.json", () =>
+      response({ status: { state: "on", label: "On" } })
+    );
+    const item = { id: "mcp-server" };
+    const tab = { id: "overview", name: "Overview", overview: true };
+    const settings = {
+      common: ["mcp_server_enabled", "mcp_server_max_results"],
+      form: ["mcp_server_rate_limit"],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-settings-form").doesNotExist();
+    assert.dom("[data-setting='mcp_server_max_results']").exists();
+    assert
+      .dom("[data-setting='mcp_server_enabled']")
+      .doesNotExist("the feature's switch already edits it");
+    assert.dom("[data-setting='mcp_server_rate_limit']").doesNotExist();
+  });
+
   test("has no link to All settings when the tab shows them all", async function (assert) {
     const item = { id: "branding" };
     const tab = { id: "logo", name: "Logo", hasSettings: true };

@@ -14,9 +14,9 @@ import { i18n } from "discourse-i18n";
 
 // One tab of a feature page: what the tab renders of its own (an Overview) or
 // a button to today's page for what isn't a setting (lists, editors, logs),
-// the tab's common settings (a simple form, or today's list under a
-// purpose-built page), and a link to all of the tab's
-// settings in All settings.
+// the tab's settings (a simple form with its common and form-level ones, or
+// today's list of the common ones under a purpose-built page), and a link to
+// all of the tab's settings in All settings.
 export default class AdminFeatureTab extends Component {
   get form() {
     return adminIaForm(this.args.item, this.args.tab);
@@ -40,20 +40,21 @@ export default class AdminFeatureTab extends Component {
     return description === this.args.item?.description ? null : description;
   }
 
-  // The feature's and the tab's on/off switches already edit their setting
-  // (and save at once), so the list leaves it out. A page that edits the
-  // tab's settings itself replaces the list.
+  // A page that edits the tab's settings itself replaces the list.
   get common() {
     if (this.form?.ownsSettings) {
       return [];
     }
-    const toggles = [
-      toggleSettingFor(this.args.item?.id),
-      toggleSettingFor(this.args.item?.id, this.args.tab.id),
-    ];
-    return (this.args.settings.common ?? []).filter(
-      (name) => !toggles.includes(name)
-    );
+    return this.#withoutToggles(this.args.settings.common);
+  }
+
+  // A simple form also shows the settings placed on the tab's form; today's
+  // list under a purpose-built page only has the common ones.
+  get shownSettings() {
+    if (!this.simpleForm) {
+      return this.common;
+    }
+    return [...this.common, ...this.#withoutToggles(this.args.settings.form)];
   }
 
   // Everything the All settings link opens for this tab: the common
@@ -66,7 +67,9 @@ export default class AdminFeatureTab extends Component {
 
   // Worth leaving the tab for only when it shows part of its settings.
   get showAdvanced() {
-    return this.settingsCount > this.common.length || this.legacyCount > 0;
+    return (
+      this.settingsCount > this.shownSettings.length || this.legacyCount > 0
+    );
   }
 
   get legacyCount() {
@@ -79,6 +82,16 @@ export default class AdminFeatureTab extends Component {
 
   get hasPage() {
     return Boolean(this.args.tab.route || this.args.tab.href);
+  }
+
+  // The feature's and the tab's on/off switches already edit their setting
+  // (and save at once), so the lists leave it out.
+  #withoutToggles(names) {
+    const toggles = [
+      toggleSettingFor(this.args.item?.id),
+      toggleSettingFor(this.args.item?.id, this.args.tab.id),
+    ];
+    return (names ?? []).filter((name) => !toggles.includes(name));
   }
 
   <template>
@@ -134,9 +147,9 @@ export default class AdminFeatureTab extends Component {
         />
       {{/if}}
 
-      {{#if this.common.length}}
+      {{#if this.shownSettings.length}}
         {{#if this.simpleForm}}
-          <AdminSettingsForm @names={{this.common}} />
+          <AdminSettingsForm @names={{this.shownSettings}} />
         {{else}}
           <AdminAreaSettings
             @formKitRows={{true}}
