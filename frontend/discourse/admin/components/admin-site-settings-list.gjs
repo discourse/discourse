@@ -9,7 +9,11 @@ const AdminSiteSettingsList = <template>
   {{#each @groups key="key" as |group|}}
     {{#if group.name}}
       <div class="form-kit__section-header" data-subheading={{group.key}}>
-        <h2 class="form-kit__section-title">{{group.name}}</h2>
+        <h2
+          class="form-kit__section-title admin-site-settings-list__subheading"
+        >
+          {{group.name}}
+        </h2>
       </div>
     {{/if}}
     {{#each group.siteSettings as |setting|}}

@@ -388,6 +388,13 @@
   font-size: var(--font-up-1);
 }
 
+// A list's group subheadings (tab names) rank below the section and feature
+// headings above them.
+.form-kit__section-title.admin-site-settings-list__subheading {
+  font-size: var(--font-down-1);
+  color: var(--primary-high);
+}
+
 .admin-all-settings__group {
   border-bottom: 1px solid var(--content-border-color);
 
