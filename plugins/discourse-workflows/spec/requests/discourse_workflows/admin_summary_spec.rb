@@ -4,7 +4,7 @@ RSpec.describe "Workflows' Overview" do
   fab!(:admin)
 
   def summary
-    get "/admin/feature-summaries/workflows.json"
+    get "/admin/feature-summaries/workflow-list.json"
     response.parsed_body
   end
 
@@ -17,8 +17,14 @@ RSpec.describe "Workflows' Overview" do
     Fabricate(:discourse_workflows_execution, status: :error)
 
     expect(summary["status"]["state"]).to eq("on")
-    expect(summary.dig("numbers", 0, "items").first(3).pluck("value")).to eq(
-      [DiscourseWorkflows::Workflow.count, 1, 1],
+    items = summary.dig("numbers", 0, "items").first(3)
+    expect(items.pluck("value")).to eq([DiscourseWorkflows::Workflow.count, 1, 1])
+    expect(items.pluck("url")).to eq(
+      %w[
+        /admin/features/workflow-list/workflows
+        /admin/features/workflow-executions/executions
+        /admin/features/workflow-executions/executions
+      ],
     )
   end
 end
