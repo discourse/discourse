@@ -27,7 +27,9 @@ RSpec.describe AdminFeatures do
     plugin = Discourse.plugins.find { _1.name == "chat" }
     skip("needs LOAD_PLUGINS=1") if !plugin
 
-    expect(plugin.admin_features[:features].first[:item]).to include(id: "chat")
+    expect(plugin.admin_features[:features].map { _1[:item] }).to include(
+      a_hash_including(id: "chat", plugin: "chat"),
+    )
   end
 
   # Main's admin search matched these words (`admin.config.<area>.keywords`)
