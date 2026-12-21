@@ -2,18 +2,20 @@
 
 module Chat
   class MessagePushNotification
-    def initialize(user, message_id)
+    def initialize(user, payload)
       @user = user
-      @message = Chat::Message.find_by(id: message_id)
+      @mention = payload[:notification_type] == Notification.types[:chat_mention]
+      @message = Chat::Message.find_by(id: payload[:chat_message_id])
       @membership = @message&.chat_channel&.membership_for(user)
     end
 
     def visible?
       return false if !@membership || @membership.muted? || @membership.notifications_never?
+      return false if !@mention && !@membership.notifications_always?
       return false if @message.chat_channel.public_channel? && !@membership.following?
 
       guardian = @user.guardian
-      guardian.can_chat? && guardian.can_see_chat_message?(@message) &&
+      guardian.recipient_can_chat?(@user) && guardian.can_see_chat_message?(@message) &&
         guardian.can_see_chat_message_thread?(@message)
     end
 

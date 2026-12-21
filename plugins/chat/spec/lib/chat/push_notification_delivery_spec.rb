@@ -4,7 +4,14 @@ RSpec.describe Jobs::DeliverPushNotification do
   fab!(:user)
   fab!(:channel) { Fabricate(:category_channel, threading_enabled: true) }
   fab!(:message) { Fabricate(:chat_message, chat_channel: channel) }
-  fab!(:membership) { Fabricate(:user_chat_channel_membership, user: user, chat_channel: channel) }
+  fab!(:membership) do
+    Fabricate(
+      :user_chat_channel_membership,
+      user: user,
+      chat_channel: channel,
+      notification_level: :always,
+    )
+  end
 
   before do
     SiteSetting.chat_enabled = true
@@ -13,11 +20,11 @@ RSpec.describe Jobs::DeliverPushNotification do
     user.update!(last_seen_at: Time.zone.now)
   end
 
-  def schedule_push(chat_message)
+  def schedule_push(chat_message, type: :chat_message)
     PostAlerter.push_notification(
       user,
       {
-        notification_type: Notification.types[:chat_message],
+        notification_type: Notification.types[type],
         chat_message_id: chat_message.id,
         post_url: chat_message.url,
         excerpt: chat_message.message,
@@ -108,6 +115,20 @@ RSpec.describe Jobs::DeliverPushNotification do
     described_class.new.execute(args)
   end
 
+  it "only delivers mentions after switching from all messages to mentions only" do
+    ordinary = schedule_push(message)
+    user.update!(last_seen_at: Time.zone.now)
+    mention = schedule_push(Fabricate(:chat_message, chat_channel: channel), type: :chat_mention)
+    membership.update!(notification_level: :mention)
+
+    PushNotificationPusher
+      .expects(:push)
+      .with(user, has_entry("notification_type", Notification.types[:chat_mention]))
+      .once
+    described_class.new.execute(ordinary)
+    described_class.new.execute(mention)
+  end
+
   it "skips a push when the recipient leaves the channel during the wait" do
     args = schedule_push(message)
     Chat::LeaveChannel.call(guardian: user.guardian, params: { channel_id: channel.id })
@@ -119,7 +140,7 @@ RSpec.describe Jobs::DeliverPushNotification do
   it "still delivers a direct message mention to a recipient who doesn't follow the conversation" do
     dm_channel = Fabricate(:direct_message_channel, users: [user, Fabricate(:user)])
     dm_channel.membership_for(user).update!(following: false)
-    args = schedule_push(Fabricate(:chat_message, chat_channel: dm_channel))
+    args = schedule_push(Fabricate(:chat_message, chat_channel: dm_channel), type: :chat_mention)
 
     PushNotificationPusher.expects(:push).once
     described_class.new.execute(args)
@@ -129,6 +150,14 @@ RSpec.describe Jobs::DeliverPushNotification do
     membership.mark_read!(message.id)
     args = schedule_push(message)
     membership.update!(notification_level: :never)
+
+    PushNotificationPusher.expects(:push).never
+    described_class.new.execute(args)
+  end
+
+  it "skips messages when the recipient disables chat" do
+    args = schedule_push(message)
+    user.user_option.update!(chat_enabled: false)
 
     PushNotificationPusher.expects(:push).never
     described_class.new.execute(args)

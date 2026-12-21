@@ -33,6 +33,12 @@ module Jobs
 
       return if user.suspended? || user.do_not_disturb?
 
+      # A mention can be added by editing a previously read post. Its own
+      # notification is marked read on a new view or explicit dismissal.
+      if args[:mention_notification_id]
+        return unless user.notifications.exists?(id: args[:mention_notification_id], read: false)
+      end
+
       content = PushNotificationContent.for(user, payload)
       return if !content.visible? || (args[:skip_if_read] && !content.unread?)
 

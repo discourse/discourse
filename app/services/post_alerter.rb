@@ -19,7 +19,8 @@ class PostAlerter
     notification_type:,
     excerpt: nil,
     username: nil,
-    group_name: nil
+    group_name: nil,
+    mention_notification_id: nil
   )
     return if user.suspended?
 
@@ -79,14 +80,20 @@ class PostAlerter
       end
 
       # A caller-provided excerpt isn't the post's text, so its translation doesn't apply.
-      push_notification(user, payload, keep_excerpt: excerpt.present?)
+      push_notification(user, payload, keep_excerpt: excerpt.present?, mention_notification_id:)
 
       # deprecated. use push_notification instead
       DiscourseEvent.trigger(:post_notification_alert, user, payload)
     end
   end
 
-  def self.push_notification(user, payload, keep_excerpt: false, skip_wait: false)
+  def self.push_notification(
+    user,
+    payload,
+    keep_excerpt: false,
+    skip_wait: false,
+    mention_notification_id: nil
+  )
     return if user.do_not_disturb?
 
     # This DiscourseEvent needs to be independent of the push_notification_filters for some use cases.
@@ -115,10 +122,10 @@ class PostAlerter
     # content, like reminders about a post already read, still relies on activity.
     if skip_wait
       job_args[:bypass_time_window] = true
+    elsif mention_notification_id
+      job_args.merge!(bypass_time_window: true, mention_notification_id:)
     elsif PushNotificationContent.for(user, payload).unread?
       job_args.merge!(bypass_time_window: true, skip_if_read: true)
-      # last_seen_at can be a minute behind, so what's left of the window may be too short to read
-      delay = [delay, 1].max if delay
     end
     job_args[:keep_excerpt] = true if keep_excerpt
 
@@ -783,6 +790,7 @@ class PostAlerter
         notification_type: type,
         username: original_username,
         group_name: group&.name,
+        mention_notification_id: type == Notification.types[:mentioned] ? created.id : nil,
       )
     end
 
@@ -795,7 +803,8 @@ class PostAlerter
     notification_type:,
     excerpt: nil,
     username: nil,
-    group_name: nil
+    group_name: nil,
+    mention_notification_id: nil
   )
     self.class.create_notification_alert(
       user: user,
@@ -804,6 +813,7 @@ class PostAlerter
       excerpt: excerpt,
       username: username,
       group_name: group_name,
+      mention_notification_id:,
     )
   end
 

@@ -28,6 +28,16 @@ class PushNotificationContent
   def unread?
     return false if @payload[:topic_id].blank? || @payload[:post_number].blank?
 
+    if @payload[:notification_type] == Notification.types[:mentioned]
+      return(
+        !PostTiming.exists?(
+          user_id: @user.id,
+          topic_id: @payload[:topic_id],
+          post_number: @payload[:post_number],
+        )
+      )
+    end
+
     !TopicUser.exists?(
       user_id: @user.id,
       topic_id: @payload[:topic_id],

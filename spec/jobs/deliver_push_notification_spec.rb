@@ -74,7 +74,7 @@ RSpec.describe Jobs::DeliverPushNotification do
     end
 
     def read_post
-      TopicUser.update_last_read(user, post.topic_id, post.post_number, 1, 1000)
+      PostTiming.process_timings(user, post.topic_id, 1000, [[post.post_number, 1000]])
     end
 
     it "sends an unread push even if the user is still active after the wait" do
@@ -85,13 +85,72 @@ RSpec.describe Jobs::DeliverPushNotification do
       described_class.new.execute(args)
     end
 
-    it "leaves time to read the post, as the last seen time can be a minute old" do
+    it "keeps the remaining window so a later immediate push cannot overtake a longer delay" do
       SiteSetting.push_notification_time_window_mins = 1
       user.update!(last_seen_at: 55.seconds.ago)
 
-      expect_enqueued_with(job: :deliver_push_notification, at: 1.minute.from_now) do
+      expect_enqueued_with(job: :deliver_push_notification, at: 5.seconds.from_now) do
         PostAlerter.push_notification(user, alert_payload)
       end
+    end
+
+    it "keeps an unread mention when the user skips to a later post" do
+      notice = PostAlerter.new.create_notification(user, Notification.types[:mentioned], post)
+      args = described_class.jobs.last["args"].first.symbolize_keys
+      later = Fabricate(:post, topic: post.topic)
+      PostTiming.process_timings(user, post.topic_id, 1000, [[later.post_number, 1000]])
+
+      expect(notice.reload.read).to eq(false)
+      PushNotificationPusher.expects(:push).once
+      described_class.new.execute(args)
+    end
+
+    it "cancels the mention when the user reads its post" do
+      PostAlerter.new.create_notification(user, Notification.types[:mentioned], post)
+      args = described_class.jobs.last["args"].first.symbolize_keys
+      read_post
+
+      PushNotificationPusher.expects(:push).never
+      described_class.new.execute(args)
+    end
+
+    it "honors dismissal of a new mention on a previously read post" do
+      read_post
+      post.revise(post.user, raw: "Added a mention for @#{user.username}")
+      Jobs::PostAlert.new.execute(Jobs::PostAlert.jobs.last["args"].first.symbolize_keys)
+      notice = user.notifications.find_by!(notification_type: Notification.types[:mentioned])
+      args = described_class.jobs.last["args"].first.symbolize_keys
+
+      PushNotificationPusher.expects(:push).once
+      described_class.new.execute(args)
+      Notification.read(user, [notice.id])
+      described_class.new.execute(args)
+    end
+
+    it "cancels a mention when a nested topic visit marks hidden replies read" do
+      SiteSetting.nested_replies_enabled = true
+      SiteSetting.nested_replies_default = true
+      reply = Fabricate(:post, topic: post.topic)
+      PostAlerter.new.create_notification(user, Notification.types[:mentioned], reply)
+      args = described_class.jobs.last["args"].first.symbolize_keys
+      NestedTopicsController.defer_mark_caught_up(post.topic_id, user.id)
+      Scheduler::Defer.do_all_work
+
+      expect(reply.seen?(user)).to eq(false)
+      PushNotificationPusher.expects(:push).never
+      described_class.new.execute(args)
+    end
+
+    it "still honors bulk dismissal of watched topic posts" do
+      read_post
+      reply = Fabricate(:post, topic: post.topic)
+      PostAlerter.new.create_notification(user, Notification.types[:posted], reply)
+      args = described_class.jobs.last["args"].first.symbolize_keys
+      TopicsBulkAction.new(user, [post.topic_id], type: "dismiss_posts").perform!
+      user.update!(last_seen_at: 1.hour.ago)
+
+      PushNotificationPusher.expects(:push).never
+      described_class.new.execute(args)
     end
 
     it "skips a post that was read during the wait" do

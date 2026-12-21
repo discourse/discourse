@@ -126,7 +126,7 @@ after_initialize do
 
   register_modifier(:push_notification_content) do |content, user, payload|
     next content if payload[:chat_message_id].blank?
-    Chat::MessagePushNotification.new(user, payload[:chat_message_id])
+    Chat::MessagePushNotification.new(user, payload)
   end
 
   register_reviewable_type Chat::ReviewableMessage
