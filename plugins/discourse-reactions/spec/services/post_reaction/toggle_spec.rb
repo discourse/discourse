@@ -145,6 +145,25 @@ RSpec.describe DiscourseReactions::PostReaction::Toggle do
         expect(messages.size).to eq(1)
         expect(messages.first.data).to include(post_id: post.id, reactions: [reaction])
       end
+
+      it "publishes the new counts to the topic" do
+        Fabricate(:reaction_user, reaction: Fabricate(:reaction, post:, reaction_value: "hugs"))
+
+        topic_messages = MessageBus.track_publish("/topic/#{post.topic_id}") { result }
+        message = topic_messages.find { |m| m.data[:type] == :reactions_changed }
+
+        expect(message.data).to include(
+          id: post.id,
+          acting_user_id: acting_user.id,
+          reaction_users_count: 2,
+          reactions:
+            contain_exactly(
+              { id: "laughing", type: :emoji, count: 1 },
+              { id: "hugs", type: :emoji, count: 1 },
+            ),
+        )
+        expect(topic_messages.map { |m| m.data[:type] }).not_to include(:acted)
+      end
     end
   end
 end
