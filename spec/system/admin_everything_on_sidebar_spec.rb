@@ -79,10 +79,18 @@ RSpec.describe "Admin sidebar with everything on" do
 
   # parity: everything-on.plugin-pages.render
   it "opens every plugin page on its first tab" do
+    # Plugin pages that redirect to the feature tab their settings live on now.
+    redirected = { "discourse-cakeday" => "/admin/features/community/anniversaries/cake-day" }
+    redirected.each do |location, target|
+      visit("/admin/plugins/#{location}")
+      expect(page).to have_current_path(target)
+    end
+
     landings =
       Discourse
         .visible_plugins
         .filter_map { |plugin| plugin.full_admin_route&.dig(:location) }
+        .excluding(redirected.keys)
         .to_h do |location|
           visit("/admin/plugins/#{location}")
           expect(page).to have_current_path(%r{\A/admin/plugins/#{location}/})
