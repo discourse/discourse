@@ -42,6 +42,7 @@ module SvgSprite
         bold
         bolt
         book
+        book-open
         book-open-reader
         bookmark
         bookmark-delete
