@@ -354,7 +354,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
   test("a plugin feature whose tab is a link_card shows it in place", function (assert) {
     addAdminFeature({
       section: "developers",
-      after: "developer",
+      after: "debug",
       item: { id: "styleguide", icon: "book-open", plugin: "styleguide" },
       tabs: [
         {
@@ -369,7 +369,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     });
 
     const ids = findAdminIaSection("developers").items.map((i) => i.id);
-    assert.strictEqual(ids[ids.indexOf("developer") + 1], "styleguide");
+    assert.strictEqual(ids[ids.indexOf("debug") + 1], "styleguide");
     const item = findAdminIaItem("developers", "styleguide");
     assert.true(showsInPlace(item, item.tabs[0]), "its card, not a button");
     assert.false(opensElsewhere(item, item.tabs[0]));
@@ -387,13 +387,14 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     );
   });
 
-  // parity: logs.error-logs.link
-  test("Error logs opens /logs", function (assert) {
-    const tab = findAdminIaItem("developers", "developer").tabs.find(
-      (t) => t.id === "error-logs"
-    );
+  test("Debug is one tab of cards for the tools outside the admin", function (assert) {
+    const item = findAdminIaItem("developers", "debug");
 
-    assert.strictEqual(tab.href, "/logs");
+    assert.deepEqual(
+      item.tabs.map((tab) => tab.id),
+      ["debug"]
+    );
+    assert.strictEqual(findAdminIaItem("developers", "developer"), undefined);
   });
 
   test("All features leaves out sections without features", function (assert) {

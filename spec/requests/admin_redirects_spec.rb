@@ -35,6 +35,14 @@ RSpec.describe "Old admin URLs" do
         expect(response.headers["Cache-Control"]).to eq("no-cache")
       end
 
+      it "sends Developer's settings page and its old tabs to Debug" do
+        get "/admin/config/developer"
+        expect(response.location).to end_with("/admin/features/developers/debug/debug")
+
+        get "/admin/features/developers/developer/safe-mode"
+        expect(response.location).to end_with("/admin/features/developers/debug/debug")
+      end
+
       it "fills the target from the old path's segments" do
         stub_plugin_redirects(
           { from: "/admin/plugins/old-thing/:tab", to: "/admin/features/appearance/branding/:tab" },

@@ -122,6 +122,7 @@ module AdminRedirects
     "branding/fonts" => [],
     "composer/form-templates" => [],
     "dashboard/highlights" => %w[end_date range start_date],
+    "debug/debug" => [],
     "discussion/categories" => %w[type],
     "discussion/tags" => [],
     "discourse-id/settings" => [],

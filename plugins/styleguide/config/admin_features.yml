@@ -4,7 +4,7 @@
 settings_tab: styleguide/styleguide
 features:
 - section: developers
-  after: developer
+  after: debug
   item:
     id: styleguide
     icon: book-open

@@ -116,7 +116,12 @@ redirects:
 - from: /admin/config/customize/themes
   to: /admin/features/appearance/themes-and-components/themes
 - from: /admin/config/developer
-  to: /admin/features/developers/developer/settings
+  to: /admin/features/developers/debug/debug
+- from: /admin/features/developers/developer
+  to: /admin/features/developers/debug/debug
+- from: /admin/features/developers/developer/:tab
+  to: /admin/features/developers/debug/debug
+  note: Developer's tabs are cards on Debug's one tab now.
 - from: /admin/config/emoji
   to: /admin/features/community/emoji-and-reactions/emoji
 - from: /admin/config/emoji/settings

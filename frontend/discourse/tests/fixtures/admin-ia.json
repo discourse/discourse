@@ -1898,28 +1898,16 @@
     {
       "section": "developers",
       "item": {
-        "id": "developer",
+        "id": "debug",
         "icon": "keyboard"
       },
       "tabs": [
         {
-          "id": "settings",
+          "id": "debug",
           "covers": [
             "adminConfig.developer.settings"
           ],
           "hasSettings": true
-        },
-        {
-          "id": "error-logs",
-          "href": "/logs"
-        },
-        {
-          "id": "background-jobs",
-          "href": "/sidekiq"
-        },
-        {
-          "id": "safe-mode",
-          "href": "/safe-mode"
         }
       ]
     },
@@ -2307,7 +2295,16 @@
     },
     {
       "from": "/admin/config/developer",
-      "to": "/admin/features/developers/developer/settings"
+      "to": "/admin/features/developers/debug/debug"
+    },
+    {
+      "from": "/admin/features/developers/developer",
+      "to": "/admin/features/developers/debug/debug"
+    },
+    {
+      "from": "/admin/features/developers/developer/:tab",
+      "to": "/admin/features/developers/debug/debug",
+      "note": "Developer's tabs are cards on Debug's one tab now."
     },
     {
       "from": "/admin/config/emoji",

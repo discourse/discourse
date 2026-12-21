@@ -4,14 +4,8 @@ import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { adminIaRuleBreaks } from "discourse/admin/lib/admin-ia-rules";
 import { logIn } from "discourse/tests/helpers/qunit-helpers";
 
-// All settings is its own page by design; the rest live outside the admin
-// (/sidekiq, /logs, /safe-mode).
-const OWN_PAGE = [
-  "all-settings/settings",
-  "developer/background-jobs",
-  "developer/error-logs",
-  "developer/safe-mode",
-];
+// All settings is its own page by design: every setting, filtered by tab.
+const OWN_PAGE = ["all-settings/settings"];
 
 // Features of the IA handoff that have no page yet.
 const COMING_SOON = ["invites", "domain"];

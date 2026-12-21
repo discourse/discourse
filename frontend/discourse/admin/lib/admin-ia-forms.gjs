@@ -10,6 +10,7 @@ import AdminFeatureBadges from "discourse/admin/components/admin-feature-badges"
 import AdminFeatureCategories from "discourse/admin/components/admin-feature-categories";
 import AdminFeatureColorPalettes from "discourse/admin/components/admin-feature-color-palettes";
 import AdminFeatureDashboard from "discourse/admin/components/admin-feature-dashboard";
+import AdminFeatureDebug from "discourse/admin/components/admin-feature-debug";
 import AdminFeatureDiscourseId from "discourse/admin/components/admin-feature-discourse-id";
 import AdminFeatureEmailAdvancedTest from "discourse/admin/components/admin-feature-email-advanced-test";
 import AdminFeatureEmailAppearance from "discourse/admin/components/admin-feature-email-appearance";
@@ -104,6 +105,12 @@ const DesignWizardCard = <template>
 </template>;
 
 const ADMIN_IA_FORMS = {
+  "debug/debug": {
+    component: AdminFeatureDebug,
+    embedsPage: true,
+    isForm: true,
+    ownsSettings: true,
+  },
   "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
   "backups/backups": { component: AdminFeatureBackupsFiles, embedsPage: true },
   "backups/logs": { component: AdminFeatureBackupsLogs, embedsPage: true },

@@ -50,17 +50,12 @@ module(
       this.siteSettings.admin_new_navigation = true;
 
       await render(
-        <template><CommandCenter @initialQuery="error logs" /></template>
+        <template><CommandCenter @initialQuery="debug" /></template>
       );
 
       assert
-        .dom(
-          '[data-command-id="admin:feature:developers/developer/error-logs"]'
-        )
-        .exists("the feature tab, without typing again");
-      assert
-        .dom('[data-command-id="admin:page:admin_logs_error_logs"]')
-        .doesNotExist("not today's page the tab opens");
+        .dom('[data-command-id="admin:feature:developers/debug"]')
+        .exists("the feature, without typing again");
     });
 
     test("on: lists the tab, not today's page it shows in place", async function (assert) {

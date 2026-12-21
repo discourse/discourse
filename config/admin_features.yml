@@ -1060,18 +1060,12 @@ features:
       - embed_full_app
 - section: developers
   item:
-    id: developer
+    id: debug
     icon: keyboard
   tabs:
-  - id: settings
+  - id: debug
     covers:
     - adminConfig.developer.settings
-  - id: error-logs
-    href: "/logs"
-  - id: background-jobs
-    href: "/sidekiq"
-  - id: safe-mode
-    href: "/safe-mode"
 - section: developers
   item:
     id: rate-limits

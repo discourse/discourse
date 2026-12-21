@@ -637,3 +637,11 @@
 .admin-feature-link-card {
   max-width: var(--admin-content-max-width);
 }
+
+// Developers › Debug: one card per tool, spaced like the tab's sections.
+.admin-feature-debug {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: var(--admin-content-max-width);
+}

@@ -4607,8 +4607,8 @@ developer:
   enable_safe_mode:
     default: true
     client: true
-    admin_tab: developer/settings
-    admin_level: common
+    admin_tab: debug/debug
+    admin_level: form
   include_associated_account_ids:
     default: false
     hidden: true

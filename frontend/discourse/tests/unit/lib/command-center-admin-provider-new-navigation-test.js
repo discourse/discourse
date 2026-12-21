@@ -130,15 +130,18 @@ module(
         find(backups, "admin:feature:advanced/backups")?.url,
         "/admin/features/advanced/backups"
       );
-      const errorLogs = await search(this.owner, "error logs");
+      const debug = await search(this.owner, "debug");
       assert.strictEqual(
-        find(errorLogs, "admin:feature:developers/developer/error-logs")?.url,
-        "/logs"
+        find(debug, "admin:feature:developers/debug")?.url,
+        "/admin/features/developers/debug"
       );
-      assert.strictEqual(
-        find(errorLogs, "admin:page:admin_logs_error_logs"),
+      assert.notStrictEqual(
+        find(
+          await search(this.owner, "error logs"),
+          "admin:page:admin_logs_error_logs"
+        ),
         undefined,
-        "drops today's page a feature tab opens"
+        "keeps today's page no feature tab opens (Debug links it from a card)"
       );
       assert.true(
         (await search(this.owner, "custom page")).some(

@@ -372,6 +372,16 @@ acceptance("Admin - features, new navigation on", function (needs) {
     assert.strictEqual(currentURL(), "/admin/features");
   });
 
+  test("Debug shows a card for each tool outside the admin", async function (assert) {
+    await visit("/admin/features/developers/debug");
+
+    assert.strictEqual(currentURL(), "/admin/features/developers/debug/debug");
+    assert
+      .dom(".admin-feature-tab__page-embed .admin-feature-debug__error-logs a")
+      .hasAttribute("href", "/logs");
+    assert.dom(".admin-feature-tab__page").doesNotExist("no Manage button");
+  });
+
   test("plugins can add a feature to a section", async function (assert) {
     addAdminFeature({
       section: "spaces",
