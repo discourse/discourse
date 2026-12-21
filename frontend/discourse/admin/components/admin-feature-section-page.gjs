@@ -24,7 +24,20 @@ const AdminFeatureSectionPage = <template>
   </DPageHeader>
 
   <div class="admin-feature-list --section">
-    {{#if @page.items.length}}
+    {{#if @page.parts.length}}
+      {{#each @page.parts as |part|}}
+        <section
+          class="admin-feature-list__section"
+          data-feature-group={{part.id}}
+        >
+          <h2 class="admin-feature-list__section-title">{{part.title}}</h2>
+          <AdminFeatureSectionGrid
+            @items={{part.items}}
+            @sectionId={{part.id}}
+          />
+        </section>
+      {{/each}}
+    {{else if @page.items.length}}
       <AdminFeatureSectionGrid @items={{@page.items}} @sectionId={{@page.id}} />
     {{else}}
       <DEmptyState

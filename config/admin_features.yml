@@ -20,12 +20,16 @@ sections:
     icon: shield-halved
   - id: login-and-authentication
     icon: right-to-bracket
+  - id: community
+    icon: comments
   - id: spaces
     icon: layer-group
   - id: writing
     icon: pen-to-square
   - id: management
     icon: list-check
+  - id: security
+    icon: lock
   - id: members
     icon: users
   - id: site
@@ -46,18 +50,21 @@ groups:
   - id: appearance
     entries:
       - section: appearance
-  - id: spaces
-    entries:
-      - section: spaces
   - id: login-and-authentication
     entries:
       - section: login-and-authentication
-  - id: writing
-    entries:
-      - section: writing
+  # A page with more than one entry shows each under a heading: `heading`
+  # names it (registry.headings), else it's the section's name.
   - id: members
     entries:
       - section: members
+        heading: manage
+      - section: writing
+  - id: community
+    entries:
+      - section: community
+        heading: manage
+      - section: spaces
   - id: moderation
     entries:
       - section: moderation
@@ -82,36 +89,27 @@ groups:
   - id: advanced
     entries:
       - section: advanced
-# The admin sidebar below Home, Dashboard and Favorites: collapsible headings,
-# each linking to a group's page of cards (`group`) or straight to a feature
+# The admin sidebar below Home and Favorites: collapsible headings, each
+# linking to a group's page of cards (`group`) or straight to a feature
 # (`item`). Moderators get their own trimmed list (admin-new-navigation.js).
 sidebar:
-  - id: community
+  - id: customize
     links:
       - group: appearance
-      - group: spaces
-      - group: members
       - group: login-and-authentication
-      - group: writing
-      - item: search
-  - id: management
+      - group: members
+      - group: community
+  - id: manage
     links:
-      - group: moderation
-      - item: workflows
-      - item: assign
       - group: analytics
       - group: ai
-  - id: site
-    links:
-      - item: about-your-site
-      - item: domain
-      - item: tracking-and-seo
-      - item: localization
+      - group: moderation
+      - item: workflows
       - group: monetization
-      - item: email-settings
       - group: integrations
   - id: admin
     links:
+      - group: site
       - item: security
       - group: developers
       - group: advanced
@@ -503,7 +501,7 @@ features:
             settings:
               - share_links
               - enable_page_publishing
-  - section: spaces
+  - section: community
     item:
       id: categories
       icon: folder-open
@@ -519,7 +517,7 @@ features:
           - adminConfig.content.categoriesAndTags
           - adminConfig.categoryManagement
           - adminConfig.categoryManagement.settings
-  - section: spaces
+  - section: community
     item:
       id: tags
       icon: tag
@@ -718,20 +716,6 @@ features:
         details:
           - adminUserFieldEdit
           - adminUserFieldNew
-  - section: members
-    item:
-      id: badges
-      toggle_setting: enable_badges
-      icon: certificate
-    tabs:
-      - id: badges
-        route: adminBadges
-        details:
-          - adminBadge
-          - adminBadgeAward
-      - id: settings
-        covers:
-          - adminBadges.settings
   - section: site
     item:
       id: about-your-site
@@ -897,6 +881,20 @@ features:
               - max_mentions_per_post
               - max_users_notified_per_group_mention
               - disable_system_edit_notifications
+  - section: members
+    item:
+      id: badges
+      toggle_setting: enable_badges
+      icon: certificate
+    tabs:
+      - id: badges
+        route: adminBadges
+        details:
+          - adminBadge
+          - adminBadgeAward
+      - id: settings
+        covers:
+          - adminBadges.settings
   - section: site
     item:
       id: localization
@@ -925,28 +923,7 @@ features:
         route: adminSiteText
         details:
           - adminSiteTextEdit
-  - section: site
-    item:
-      id: search
-      icon: magnifying-glass
-    tabs:
-      - id: settings
-        covers:
-          - adminConfig.search.settings
-        groups:
-          - id: who_can_search
-            settings:
-              - allow_anonymous_search
-              - min_search_term_length
-          - id: results
-            settings:
-              - search_experience
-              - search_default_sort_order
-              - search_ignore_accents
-          - id: logging
-            settings:
-              - log_search_queries
-  - section: site
+  - section: security
     item:
       id: security
       icon: lock
@@ -1010,6 +987,27 @@ features:
         route: adminEmail.previewDigest
       - id: advanced-test
         route: adminEmail.advancedTest
+  - section: site
+    item:
+      id: search
+      icon: magnifying-glass
+    tabs:
+      - id: settings
+        covers:
+          - adminConfig.search.settings
+        groups:
+          - id: who_can_search
+            settings:
+              - allow_anonymous_search
+              - min_search_term_length
+          - id: results
+            settings:
+              - search_experience
+              - search_default_sort_order
+              - search_ignore_accents
+          - id: logging
+            settings:
+              - log_search_queries
   - section: site
     item:
       id: updates

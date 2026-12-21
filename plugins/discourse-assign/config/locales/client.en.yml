@@ -9,7 +9,7 @@ en:
         registry:
           items:
             assign:
-              name: Assign
+              name: Assigned
               description: Give topics and posts an owner, a person or a group, so nothing slips through.
           tabs:
             assign:

@@ -140,7 +140,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
         sections.map((s) => s.name),
         moderator
           ? ["root", "features"]
-          : ["root", "community", "management", "site", "admin"],
+          : ["root", "customize", "manage", "admin"],
         moderator ? "for moderators" : "for admins"
       );
       assert.false(
@@ -242,9 +242,8 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.deepEqual(
       sections.slice(1).map((s) => [s.name, s.text, s.collapsedByDefault]),
       [
-        ["community", "Community", false],
-        ["management", "Management", false],
-        ["site", "Site", false],
+        ["customize", "Customize", false],
+        ["manage", "Manage", false],
         ["admin", "Admin", false],
       ],
       "expanded until the admin collapses them"
@@ -252,25 +251,11 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.deepEqual(
       sections.slice(1).map((s) => s.links.map((l) => l.routeModels[0])),
       [
-        [
-          "appearance",
-          "spaces",
-          "members",
-          "login-and-authentication",
-          "writing",
-          "search",
-        ],
-        ["moderation", "analytics"],
-        [
-          "about-your-site",
-          "domain",
-          "tracking-and-seo",
-          "localization",
-          "email-settings",
-        ],
-        ["security", "developers", "advanced"],
+        ["appearance", "login-and-authentication", "members", "community"],
+        ["analytics", "moderation"],
+        ["site", "security", "developers", "advanced"],
       ],
-      "pages of cards and features; without plugins: no Workflows, Assign, AI, Monetization or Integrations"
+      "pages of cards and features; without plugins: no AI, Workflows, Monetization or Integrations"
     );
     assert.false(
       sections
@@ -294,13 +279,13 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       item: { id: "workflows", name: "Workflows", icon: "diagram-project" },
       tabs: [{ id: "workflows", route: "adminReports" }],
     });
-    const management = newNavigationSections({ router: {} }).find(
-      (s) => s.name === "management"
+    const manage = newNavigationSections({ router: {} }).find(
+      (s) => s.name === "manage"
     );
 
     assert.deepEqual(
-      management.links.map((l) => l.routeModels[0]),
-      ["moderation", "workflows", "analytics"]
+      manage.links.map((l) => l.routeModels[0]),
+      ["analytics", "moderation", "workflows"]
     );
   });
 
@@ -312,26 +297,31 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
         .find((l) => l.name === `admin_ia_section_${id}`);
     const feature = (item_id) => route("adminFeatures.item", { item_id });
 
-    assert.true(link("writing").currentWhen(), "a page a feature covers");
+    assert.true(
+      link("members").currentWhen(),
+      "a page a feature covers, on a page's second part (Writing)"
+    );
     router.currentRoute = feature("review");
     assert.true(link("moderation").currentWhen(), "a section's feature");
-    assert.false(link("members").currentWhen());
+    assert.false(link("community").currentWhen());
     router.currentRoute = feature("dashboard");
     assert.true(link("analytics").currentWhen(), "Dashboard is Analytics'");
     router.currentRoute = feature("user-defaults");
-    assert.true(link("members").currentWhen(), "moved to Members");
+    assert.true(link("members").currentWhen(), "Member experience");
+    router.currentRoute = feature("categories");
+    assert.true(link("community").currentWhen(), "Community");
   });
 
   test("a direct feature link highlights on its pages, not its section's link", function (assert) {
     const router = {
-      currentRoute: route("adminFeatures.item", { item_id: "search" }),
+      currentRoute: route("adminFeatures.item", { item_id: "security" }),
     };
     const links = newNavigationSections({ router }).flatMap((s) => s.links);
     const find = (name) => links.find((l) => l.name === name);
 
-    assert.true(find("admin_ia_feature_search").currentWhen());
-    assert.false(find("admin_ia_feature_security").currentWhen());
-    assert.false(find("admin_ia_section_writing").currentWhen());
+    assert.true(find("admin_ia_feature_security").currentWhen());
+    assert.false(find("admin_ia_section_site").currentWhen());
+    assert.false(find("admin_ia_section_advanced").currentWhen());
   });
 
   test("movedUrls", function (assert) {

@@ -3,6 +3,16 @@
 # Settings in config/settings.yml without an admin_tab sit here.
 settings_tab: live/settings
 features:
+# Community › Manage: a card for Live's rooms tab (PM 420271 post 226).
+- section: community
+  item:
+    id: live-rooms
+    icon: video
+    shortcut: true
+    canonical_item: live
+    canonical_section: spaces
+    canonical_tab: live-rooms
+  tabs: []
 - section: spaces
   after: chat
   item:

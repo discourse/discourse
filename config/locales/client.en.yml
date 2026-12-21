@@ -7988,9 +7988,8 @@ en:
           users: "Users"
           all_features: "All features"
           headings:
-            community: "Community"
-            management: "Management"
-            site: "Site"
+            customize: "Customize"
+            manage: "Manage"
             admin: "Admin"
         features:
           title: "All features"
@@ -8242,6 +8241,8 @@ en:
         problems:
           empty: "Nothing needs your attention right now."
         registry:
+          headings:
+            manage: "Manage"
           sections:
             appearance:
               name: "Appearance"
@@ -8252,9 +8253,15 @@ en:
             login_and_authentication:
               name: "Login & authentication"
               description: "How members sign up and log in."
+            community:
+              name: "Community"
+              description: "Categories, tags and rooms, and the spaces where members talk, meet and publish."
             spaces:
-              name: "Features"
-              description: "Categories, tags and the places where members talk, meet and publish."
+              name: "Spaces"
+              description: "The places where members talk, meet and publish."
+            security:
+              name: "Security"
+              description: "Keep your site and its members safe."
             writing:
               name: "Writing"
               description: "How members write posts: the composer, emoji and reactions, uploads and link previews."
@@ -8262,10 +8269,10 @@ en:
               name: "Management"
               description: "Tools for running your community day to day."
             members:
-              name: "Members"
-              description: "The people in your community, their groups and recognition."
+              name: "Member experience"
+              description: "Who your members are, how they join and how they write."
             site:
-              name: "Site"
+              name: "Site details"
               description: "Your site's identity, defaults, search, security, email and monetization."
             monetization:
               name: "Monetization"

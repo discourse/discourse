@@ -217,7 +217,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
   // Placing them (chains, `before`) is the server's: AdminFeatureData.
   test("features plugins declare take their settings, tabs and toggles", function (assert) {
     const feature = (id, after) => ({
-      section: "spaces",
+      section: "community",
       after,
       item: { id, icon: "comment" },
       tabs: [{ id: "settings" }],
@@ -233,16 +233,16 @@ module("Unit | Lib | admin IA registry", function (hooks) {
       tab: { id: "apple", toggleSetting: "apple_enabled" },
     });
 
-    const ids = findAdminIaSection("spaces").items.map((i) => i.id);
+    const ids = findAdminIaSection("community").items.map((i) => i.id);
     assert.deepEqual(
       ids.slice(0, 4),
       ["categories", "tags", "a", "b"],
       "in order"
     );
-    const a = findAdminIaItem("spaces", "a");
+    const a = findAdminIaItem("community", "a");
     assert.true(a.tabs[0].hasSettings, "placed in its settings.yml");
     assert.deepEqual(tabSettings(a, a.tabs.at(-1)), { common: ["x"] });
-    assert.false(findAdminIaItem("spaces", "b").tabs[0].hasSettings);
+    assert.false(findAdminIaItem("community", "b").tabs[0].hasSettings);
     assert.strictEqual(
       findAdminIaItem("login-and-authentication", "social-login").tabs.at(-1)
         .id,
@@ -268,7 +268,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
     assert.strictEqual(findAdminIaItem("nowhere", "polls"), undefined);
     assert.deepEqual(
       newNavigationSections({ router: {} }).map((s) => s.name),
-      ["root", "community", "management", "site", "admin"]
+      ["root", "customize", "manage", "admin"]
     );
   });
 
@@ -352,7 +352,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
         .map((item) => [item.id, item.canonicalSectionName])
     );
 
-    assert.strictEqual(livesIn.users, "Members");
+    assert.strictEqual(livesIn.users, "Member experience");
     assert.strictEqual(livesIn.updates, undefined, "Home covers Updates");
     assert.strictEqual(
       livesIn.dashboard,

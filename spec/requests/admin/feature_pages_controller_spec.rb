@@ -13,7 +13,7 @@ RSpec.describe Admin::FeaturePagesController do
       plugin.stubs(:admin_features).returns(
         features: [
           {
-            section: "spaces",
+            section: "community",
             after: "tags",
             item: {
               id: "sample",
@@ -32,10 +32,10 @@ RSpec.describe Admin::FeaturePagesController do
       get "/admin/features/registry.json"
 
       features = response.parsed_body.dig("adminIa", "features")
-      ids = features.select { _1["section"] == "spaces" }.map { _1["item"]["id"] }
+      ids = features.select { _1["section"] == "community" }.map { _1["item"]["id"] }
       expect(ids[ids.index("tags") + 1]).to eq("sample")
       expect(features.find { _1["item"]["id"] == "sample" }).to eq(
-        "section" => "spaces",
+        "section" => "community",
         "item" => {
           "plugin" => "sample-plugin",
           "id" => "sample",

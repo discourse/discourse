@@ -17,7 +17,7 @@ acceptance("Admin - Site Texts", function (needs) {
     assert.dom(".d-breadcrumbs").exists({ count: 1 });
     assert
       .dom(".d-breadcrumbs__item")
-      .exists({ count: 2 }, "Admin › Localization: a direct sidebar link");
+      .exists({ count: 3 }, "Admin › Site details › Localization");
     assert
       .dom(".d-breadcrumbs__item:last-child a")
       .hasAttribute("href", "/admin/features/localization");

@@ -6,6 +6,7 @@ import {
   adminIaHiddenItems,
   adminIaNavGroups,
 } from "discourse/lib/admin-ia-sections";
+import { i18n } from "discourse-i18n";
 
 export function adminIaGroups() {
   return adminIaNavGroups();
@@ -26,4 +27,24 @@ export function adminIaGroupCards(group, sections) {
         .find((s) => s.id === entry.section)
         ?.items.filter((item) => !adminIaHiddenItems().includes(item.id)) ?? []
   );
+}
+
+// A page with more than one entry (Member experience: Manage and Writing)
+// shows each under a heading: the entry's `heading`, else its section's name.
+export function adminIaGroupParts(group, sections) {
+  return group.entries
+    .map((entry) => {
+      const section = sections.find((s) => s.id === entry.section);
+      return {
+        id: entry.section,
+        title: entry.heading
+          ? i18n(`admin.new_navigation.registry.headings.${entry.heading}`)
+          : section?.name,
+        items:
+          section?.items.filter(
+            (item) => !adminIaHiddenItems().includes(item.id)
+          ) ?? [],
+      };
+    })
+    .filter((part) => part.items.length);
 }

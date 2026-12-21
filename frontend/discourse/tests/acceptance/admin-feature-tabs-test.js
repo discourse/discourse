@@ -66,7 +66,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
   test("a tab named like its feature ends the trail with the feature, once", async function (assert) {
     await visit(adminFeatureUrl("badges", "badges"));
 
-    assert.dom(".d-breadcrumbs").hasText("Admin Members Badges");
+    assert.dom(".d-breadcrumbs").hasText("Admin Member experience Badges");
   });
 
   test("Fonts and Social logins are today's pages, folded into their tabs", async function (assert) {
@@ -141,7 +141,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
     assert
       .dom(".d-breadcrumbs__item:nth-child(2) a")
       .hasAttribute("href", adminFeatureUrl("members"))
-      .hasText("Members");
+      .hasText("Member experience");
     assert
       .dom(".d-breadcrumbs__item:nth-child(3) a")
       .hasAttribute("href", adminFeatureUrl("users"));

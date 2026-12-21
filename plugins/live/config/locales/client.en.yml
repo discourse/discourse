@@ -653,6 +653,9 @@ en:
             live:
               name: Live
               description: Voice and video rooms members can drop into without leaving your site.
+            live_rooms:
+              name: Live rooms
+              description: The voice and video rooms on your site.
           tabs:
             live:
               overview:

@@ -72,8 +72,8 @@ acceptance("Admin - features for moderators", function (needs) {
   test("a group's page ends its trail with that group", async function (assert) {
     await visit(adminFeatureUrl("members"));
 
-    assert.dom(".d-page-header__title").hasText("Members");
-    assert.dom(".d-breadcrumbs__item:last-child").hasText("Members");
+    assert.dom(".d-page-header__title").hasText("Member experience");
+    assert.dom(".d-breadcrumbs__item:last-child").hasText("Member experience");
   });
 
   test("admin-only features and groups send moderators Home", async function (assert) {

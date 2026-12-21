@@ -3,8 +3,21 @@
 # Settings in config/settings.yml without an admin_tab sit here.
 settings_tab: chat/settings
 features:
+# Community › Manage: Chat rooms, a stub until chat channels can be managed
+# from the admin (PM 420271 post 226).
+- section: community
+  after: live-rooms
+  item:
+    id: chat-rooms
+    icon: comments
+    plugin: chat
+  tabs:
+  - id: rooms
+    link_card:
+      href: /chat/browse
+      description: admin.new_navigation.chat_rooms.description
+      label: admin.new_navigation.chat_rooms.open
 - section: spaces
-  after: tags
   item:
     id: chat
     icon: comment

@@ -3,8 +3,7 @@
 # Settings in config/settings.yml without an admin_tab sit here.
 settings_tab: assign/settings
 features:
-- section: management
-  before: composer
+- section: moderation
   item:
     id: assign
     icon: user-tag

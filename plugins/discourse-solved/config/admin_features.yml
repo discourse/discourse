@@ -4,7 +4,7 @@
 settings_tab: solved/settings
 features:
 - section: spaces
-  after: documentation
+  after: blog
   item:
     id: solved
     icon: square-check

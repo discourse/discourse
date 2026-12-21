@@ -14,7 +14,7 @@ RSpec.describe AdminFeatureData do
   end
 
   def plugin_feature(id, **placement)
-    { section: "spaces", item: { id: }, tabs: [{ id: "settings" }], **placement }
+    { section: "community", item: { id: }, tabs: [{ id: "settings" }], **placement }
   end
 
   it "places plugins' features after or before an id, following chains, else last" do
@@ -30,9 +30,9 @@ RSpec.describe AdminFeatureData do
         ],
       )
 
-    spaces = ids(features, "spaces")
-    expect(spaces.first(5)).to eq(%w[first categories tags a b])
-    expect(spaces.last(2)).to eq(%w[last lost])
+    community = ids(features, "community")
+    expect(community.first(5)).to eq(%w[first categories tags a b])
+    expect(community.last(2)).to eq(%w[last lost])
     expect(features.map { _1["item"]["id"] }).not_to include("unlisted")
   end
 

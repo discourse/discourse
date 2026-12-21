@@ -20,13 +20,13 @@ module("Unit | Lib | admin-ia-breadcrumbs", function (hooks) {
   });
 
   test("a feature the sidebar links to sits right under Admin", function (assert) {
-    assert.deepEqual(paths("search"), ["/admin/features/search"]);
-    assert.deepEqual(paths("about-your-site"), [
-      "/admin/features/about-your-site",
-    ]);
+    assert.deepEqual(paths("security"), ["/admin/features/security"]);
   });
 
-  test("a feature without a page of cards sits right under Admin", function (assert) {
-    assert.deepEqual(paths("updates"), ["/admin/features/updates"]);
+  test("a feature on a page of cards sits under that page", function (assert) {
+    assert.deepEqual(paths("about-your-site"), [
+      "/admin/features/site",
+      "/admin/features/about-your-site",
+    ]);
   });
 });

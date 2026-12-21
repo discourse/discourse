@@ -4,6 +4,7 @@
 import { tabRouteLoaded } from "discourse/admin/lib/admin-ia-routes";
 import {
   adminIaGroupCards,
+  adminIaGroupParts,
   adminIaGroups,
 } from "discourse/lib/admin-ia-groups";
 import {
@@ -200,7 +201,8 @@ export function findAdminIaPage(id, user = { admin: true }) {
     const own = localizeAdminIaSection(
       adminIaCoreSections().find((s) => s.id === id)
     );
-    return { ...own, items };
+    const parts = adminIaGroupParts(group, sections);
+    return { ...own, items, parts: group.entries.length > 1 ? parts : [] };
   }
   // A group without cards (no plugin adds any) is its section's empty page.
   return sections.find((section) => section.id === id);
