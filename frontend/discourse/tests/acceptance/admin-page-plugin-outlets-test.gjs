@@ -1,7 +1,16 @@
 import { visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { withSilencedDeprecationsAsync } from "discourse/lib/deprecated";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+
+// The outlets are deprecated; this file pins that they still render.
+function visitSilenced(url, ...outletNames) {
+  return withSilencedDeprecationsAsync(
+    outletNames.map((name) => `discourse.plugin-outlet.deprecated.${name}`),
+    () => visit(url)
+  );
+}
 
 function renderMarker(outletName) {
   withPluginApi((api) => {
@@ -60,7 +69,7 @@ acceptance("Admin - Page plugin outlets", function (needs) {
   // parity: extension-points.outlet.admin-web-hooks
   test("admin-web-hooks wraps the webhooks page", async function (assert) {
     renderMarker("admin-web-hooks");
-    await visit("/admin/api/web_hooks");
+    await visitSilenced("/admin/api/web_hooks", "admin-web-hooks");
     assert
       .dom(".admin-webhooks .outlet-marker")
       .hasText("admin-web-hooks", "renders inside the webhooks page");
@@ -69,14 +78,17 @@ acceptance("Admin - Page plugin outlets", function (needs) {
   // parity: extension-points.outlet.admin-api-keys
   test("admin-api-keys wraps the API keys page", async function (assert) {
     renderMarker("admin-api-keys");
-    await visit("/admin/api/keys");
+    await visitSilenced("/admin/api/keys", "admin-api-keys");
     assert.dom(".outlet-marker").hasText("admin-api-keys");
   });
 
   // parity: extension-points.outlet.admin-config-customize
   test("admin-config-customize wraps themes and components", async function (assert) {
     renderMarker("admin-config-customize");
-    await visit("/admin/config/customize/themes");
+    await visitSilenced(
+      "/admin/config/customize/themes",
+      "admin-config-customize"
+    );
     assert.dom(".outlet-marker").hasText("admin-config-customize");
   });
 
@@ -85,7 +97,11 @@ acceptance("Admin - Page plugin outlets", function (needs) {
   test("downloader sits in the backups tabs, before-backup-list above the list", async function (assert) {
     renderMarker("downloader");
     renderMarker("before-backup-list");
-    await visit("/admin/backups/logs");
+    await visitSilenced(
+      "/admin/backups/logs",
+      "downloader",
+      "before-backup-list"
+    );
     assert
       .dom(".admin-backups .d-page-header .outlet-marker")
       .hasText("downloader", "downloader renders in the page header tabs");
@@ -97,7 +113,10 @@ acceptance("Admin - Page plugin outlets", function (needs) {
   // parity: extension-points.outlet.admin-customize-email-style-edit
   test("admin-customize-email-style-edit wraps the email style editor", async function (assert) {
     renderMarker("admin-customize-email-style-edit");
-    await visit("/admin/customize/email_style/css");
+    await visitSilenced(
+      "/admin/customize/email_style/css",
+      "admin-customize-email-style-edit"
+    );
     assert.dom(".outlet-marker").hasText("admin-customize-email-style-edit");
   });
 });

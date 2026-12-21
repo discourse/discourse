@@ -1,5 +1,6 @@
 import { click, currentURL, visit } from "@ember/test-helpers";
 import { test } from "qunit";
+import { withSilencedDeprecationsAsync } from "discourse/lib/deprecated";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import {
   acceptance,
@@ -161,7 +162,13 @@ acceptance("Admin - Backups feature, new navigation on", function (needs) {
       );
     });
 
-    await visit(BACKUPS_TAB);
+    await withSilencedDeprecationsAsync(
+      [
+        "discourse.plugin-outlet.deprecated.downloader",
+        "discourse.plugin-outlet.deprecated.before-backup-list",
+      ],
+      () => visit(BACKUPS_TAB)
+    );
 
     assert.dom(`${EMBED} .d-page-subheader .test-downloader`).exists();
     assert.dom(`${EMBED} .test-before-list`).exists();

@@ -39,7 +39,13 @@ export default <template>
   </DPageHeader>
 
   <div class="admin-container admin-config-page__main-area">
-    <PluginOutlet @name="admin-api-keys">
+    <PluginOutlet
+      @deprecated={{hash
+        since="2026.12.0"
+        message="The admin-api-keys outlet will be removed when API keys move to the Developers › API keys feature of the new admin navigation."
+      }}
+      @name="admin-api-keys"
+    >
       {{outlet}}
     </PluginOutlet>
   </div>

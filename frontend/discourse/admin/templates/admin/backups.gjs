@@ -40,11 +40,23 @@ export default <template>
           @label="admin.backups.menu.logs"
           @route="admin.backups.logs"
         />
-        <PluginOutlet @name="downloader" />
+        <PluginOutlet
+          @deprecated={{hash
+            since="2026.12.0"
+            message="The downloader outlet will be removed when backups move to the Advanced › Backups feature of the new admin navigation."
+          }}
+          @name="downloader"
+        />
       </:tabs>
     </DPageHeader>
 
-    <PluginOutlet @name="before-backup-list" />
+    <PluginOutlet
+      @deprecated={{hash
+        since="2026.12.0"
+        message="The before-backup-list outlet will be removed when backups move to the Advanced › Backups feature of the new admin navigation."
+      }}
+      @name="before-backup-list"
+    />
 
     <div class="admin-container admin-config-page__main-area">
       {{outlet}}

@@ -33,7 +33,13 @@ export default <template>
   </DPageHeader>
 
   <div class="admin-container admin-config-page__main-area">
-    <PluginOutlet @name="admin-config-customize">
+    <PluginOutlet
+      @deprecated={{hash
+        since="2026.12.0"
+        message="The admin-config-customize outlet will be removed when themes and components move to the Appearance › Themes and components feature of the new admin navigation."
+      }}
+      @name="admin-config-customize"
+    >
       {{outlet}}
     </PluginOutlet>
   </div>

@@ -62,7 +62,13 @@ export default class AdminBackupsFiles extends Component {
               @backups={{this.status}}
             />
           {{/if}}
-          <PluginOutlet @name="downloader" />
+          <PluginOutlet
+            @deprecated={{hash
+              since="2026.12.0"
+              message="The downloader outlet will be removed when backups move to the Advanced › Backups feature of the new admin navigation."
+            }}
+            @name="downloader"
+          />
         {{/if}}
         <actions.Wrapped as |wrapped|>
           {{#if this.siteSettings.enable_backups}}
