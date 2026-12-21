@@ -19,7 +19,7 @@ module("Integration | Component | SearchAdvancedOptions", function (hooks) {
           <DButton
             class="test-date"
             @action={{fn
-              @outletArgs.onChangeSearchedTermField
+              @onChangeSearchedTermField
               "time.days"
               "_updateSearchTermForPostTime"
               "2016-10-05"
