@@ -35,7 +35,6 @@ module("Integration | Component | AdminFeatureSectionGrid", function (hooks) {
     await renderFor(this.owner, { admin: true }, "moderation");
 
     assert.dom("[data-feature-group]").doesNotExist();
-    assert.dom(".admin-feature-list__note").doesNotExist();
     assert.dom("[data-feature-id]").exists({ count: 3 });
   });
 });

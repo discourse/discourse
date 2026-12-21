@@ -1,7 +1,7 @@
 # Spike: this plugin's features in the admin navigation.
 # See Plugin::Instance#admin_features for the shape.
 tabs:
-- section: site
+- section: advanced
   item: security
   after: settings
   tab:
@@ -17,7 +17,7 @@ tabs:
       - hcaptcha_secret_key
       - recaptcha_v3_site_key
       - recaptcha_v3_secret_key
-- section: site
+- section: advanced
   item: security
   after: captcha
   tab:

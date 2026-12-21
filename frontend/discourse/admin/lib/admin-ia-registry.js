@@ -23,6 +23,7 @@ import {
   adminIaCoreSections,
   adminIaHiddenItems,
   findFeatureIn,
+  settingAllows,
 } from "discourse/lib/admin-ia-sections";
 import { getOwnerWithFallback } from "discourse/lib/get-owner";
 import PreloadStore from "discourse/lib/preload-store";
@@ -74,12 +75,14 @@ function withModeratorShortcuts(sections) {
 // today's sidebar links, or for what the current user is offered
 // (`requires_user`), like today's buttons.
 function tabEnabled(tab) {
-  const owner = getOwnerWithFallback();
   return (
-    (!tab.requiresSetting ||
-      Boolean(owner.lookup("service:site-settings")[tab.requiresSetting])) &&
+    settingAllows(tab) &&
     (!tab.requiresUser ||
-      Boolean(owner.lookup("service:current-user")?.[tab.requiresUser]))
+      Boolean(
+        getOwnerWithFallback().lookup("service:current-user")?.[
+          tab.requiresUser
+        ]
+      ))
   );
 }
 

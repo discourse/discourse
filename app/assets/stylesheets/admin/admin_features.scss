@@ -12,11 +12,6 @@
   flex-direction: column;
   gap: var(--space-8);
 
-  &__note {
-    margin: 0;
-    color: var(--primary-medium);
-  }
-
   &__section-title {
     display: flex;
     align-items: center;

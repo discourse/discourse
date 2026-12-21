@@ -34,7 +34,7 @@ export const tabRoutes = (tabs) =>
 
 // A tab that exists only while a setting is on (`requires_setting`), e.g.
 // Manage account's placeholder pages on a sandbox acting as hosted.
-function settingAllows(tab) {
+export function settingAllows(tab) {
   return (
     !tab.requiresSetting ||
     Boolean(

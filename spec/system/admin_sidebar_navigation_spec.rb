@@ -56,7 +56,7 @@ describe "Admin | Sidebar Navigation" do
     end
   end
 
-  it "shows a panel header, the pinned links and the Features section, which can be collapsed" do
+  it "shows a panel header, the pinned links and the sections, which can be collapsed" do
     visit("/admin")
     expect(sidebar).to have_panel_header
 

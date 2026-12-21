@@ -8088,10 +8088,6 @@ en:
           moderator: "Moderators"
           moderator_title: "Moderators can use this too"
           lives_in: "Lives in %{section}"
-        moderation:
-          note: "Moderators get the features under “Moderators can use”, including the ones listed there that live in other sections. They don't see the rest of the admin."
-          moderators: "Moderators can use"
-          admins: "Admins only"
         settings_form:
           groups:
             about: "About"
@@ -8362,9 +8358,6 @@ en:
             spaces:
               name: "Spaces"
               description: "The places where members talk, meet and publish."
-            security:
-              name: "Security"
-              description: "Keep your site and its members safe."
             writing:
               name: "Writing"
               description: "How members write posts: the composer, emoji and reactions, uploads and link previews."
