@@ -6,9 +6,6 @@ tabs:
   after: discourseconnect
   tab:
     id: oauth2
-    route: adminConfig.login.plugin-tab
-    route_models:
-    - oauth2
     toggle_setting: oauth2_enabled
     groups:
     - id: credentials

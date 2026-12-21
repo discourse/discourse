@@ -3,18 +3,25 @@ import { test } from "qunit";
 import PreloadStore from "discourse/lib/preload-store";
 import { addAdminFeatureTab } from "discourse/tests/helpers/admin-ia-helpers";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
+import { i18n } from "discourse-i18n";
 
 const PAGE = "/admin/config/login-and-authentication/oauth2";
 const TAB = "/admin/features/login-and-authentication/single-sign-on/oauth2";
-const EMBED = ".admin-feature-tab__page-embed";
+const FORM = ".admin-feature-tab .admin-settings-form";
+const SETTINGS = [
+  "oauth2_client_id",
+  "oauth2_authorize_url",
+  "oauth2_client_secret",
+];
 
-// A plugin's login provider, like discourse-oauth2-basic: a tab on today's
-// login provider page, whose settings that page edits (`admin_level: form`).
+// A plugin's login provider, like discourse-oauth2-basic: today's login
+// provider page edits its settings (`admin_level: form`); its tab shows them
+// as a simple form in the cards it declares.
 function loginProvider(needs) {
   needs.hooks.beforeEach(() => {
     PreloadStore.store("adminTabSettings", {
       "single-sign-on/oauth2": {
-        form: ["oauth2_client_id", "oauth2_client_secret"],
+        form: SETTINGS,
       },
     });
     addAdminFeatureTab({
@@ -25,8 +32,10 @@ function loginProvider(needs) {
         id: "oauth2",
         name: "OAuth2",
         plugin: "discourse-oauth2-basic",
-        route: "adminConfig.login.plugin-tab",
-        routeModels: ["oauth2"],
+        groups: [
+          { id: "credentials", settings: ["oauth2_client_id"] },
+          { id: "provider", settings: ["oauth2_authorize_url"] },
+        ],
       },
     });
   });
@@ -39,8 +48,8 @@ function loginProvider(needs) {
     server.get("/admin/config/site_settings.json", (request) =>
       helper.response({
         site_settings:
-          request.queryParams.filter_area === "oauth2"
-            ? ["oauth2_client_id", "oauth2_client_secret"].map((setting) => ({
+          (request.queryParams.filter_area ?? "oauth2") === "oauth2"
+            ? SETTINGS.map((setting) => ({
                 setting,
                 value: "",
                 default: "",
@@ -72,12 +81,28 @@ acceptance("Admin - login provider tabs, new navigation on", function (needs) {
   needs.settings({ admin_new_navigation: true });
   loginProvider(needs);
 
-  test("the tab shows the provider's settings in place", async function (assert) {
+  test("the tab shows the provider's settings as a simple form in its cards", async function (assert) {
     await visit(TAB);
 
     assert.strictEqual(currentURL(), TAB);
-    assert.dom(`${EMBED} [data-setting='oauth2_client_id']`).exists();
-    assert.dom(`${EMBED} [data-setting='oauth2_client_secret']`).exists();
+    assert
+      .dom(`${FORM} [data-group='credentials'] .admin-config-area-card__title`)
+      .hasText(i18n("admin.new_navigation.settings_form.groups.credentials"));
+    assert
+      .dom(`${FORM} [data-group='credentials'] [data-name='oauth2_client_id']`)
+      .exists();
+    assert
+      .dom(`${FORM} [data-group='provider'] .admin-config-area-card__title`)
+      .hasText(i18n("admin.new_navigation.settings_form.groups.provider"));
+    assert
+      .dom(`${FORM} [data-group='provider'] [data-name='oauth2_authorize_url']`)
+      .exists();
+    assert
+      .dom(`${FORM} [data-name='oauth2_client_secret']`)
+      .exists("the provider's other settings follow in a card of their own");
+    assert
+      .dom(".admin-feature-tab__page-embed")
+      .doesNotExist("today's page isn't embedded");
     assert
       .dom(".admin-feature-tab__page")
       .doesNotExist("no button to today's page, which opens this tab");
@@ -87,6 +112,6 @@ acceptance("Admin - login provider tabs, new navigation on", function (needs) {
     await visit(PAGE);
 
     assert.strictEqual(currentURL(), TAB);
-    assert.dom(`${EMBED} [data-setting='oauth2_client_id']`).exists();
+    assert.dom(`${FORM} [data-name='oauth2_client_id']`).exists();
   });
 });
