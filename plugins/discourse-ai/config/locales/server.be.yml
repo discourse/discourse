@@ -106,3 +106,8 @@ be:
           neutral: "нейтральны 😐"
         sentiment_analysis:
           neutral: "нейтральны"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Прагляды"
+          posts: "Допісаў"

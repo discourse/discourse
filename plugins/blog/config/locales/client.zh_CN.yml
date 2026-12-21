@@ -26,7 +26,6 @@ zh_CN:
         title: 博客
         go_to_editor: 前往编辑器
         open_blog: 打开博客
-        safe_mode: 无需自定义代码即可打开
         blog_title: 博客名称
         tagline: 标语
         accent: 强调色
@@ -106,7 +105,6 @@ zh_CN:
         theme_actions: 主题操作
         local_edits_badge: 本地编辑
         preset_description: 博客内容包含在内
-        customize: 自定义
         customized_theme_name: "%{name}（自定义）"
         new_theme_name: 新博客主题
         start_from: 从
@@ -119,11 +117,10 @@ zh_CN:
         import_file: ZIP文件
         theme_file: 主题文件
         choose_theme_file: 选择 ZIP 文件
-        import_file_description: "请选择导出的博客主题 ZIP 文件（最大 2 MB）。不支持导出 Discourse 论坛主题。"
+        import_file_description: "请选择导出的博客主题 ZIP 文件（最大 10 MB）。不支持导出 Discourse 论坛主题。"
         export: 导出
         export_description: "将上次保存的版本下载为 ZIP 文件。导出前请保存所有更改。"
         import_git: Git 仓库
-        git_description: "导入一个包含 blog-theme.json（版本、名称、强调色、纸张颜色、墨水颜色）、可选的 blog.css 和 blog.js 的公共 HTTPS 仓库，以及（对于版本 2）位于根目录的可选 templates/*.liquid 覆盖文件。文件为纯文本文件，无需构建步骤。导入操作仅创建草稿。"
         repository: 公共 Git 仓库 URL
         branch: 分支（留空则使用默认值）
         active_theme: "当前设计： %{name} · 修订版 %{revision}"
@@ -167,7 +164,6 @@ zh_CN:
         last_published: "最后发布于 %{date}"
         unpublished_notice: 公众讨论仍将继续进行。
         preview: 预览
-        preview_scheduled: 预览计划版本
         share_for_review: 创建预览链接
         share_for_review_hint: 收集对草案的私人反馈意见
         publish_changes: 发布更改
@@ -205,8 +201,7 @@ zh_CN:
         show_diff: 显示差异
         hide_diff: 隐藏差异
         diff_error: 更改幅度过大，无法以差异比较的形式显示。请改用预览功能。
-        settings: 文章设置
-        settings_button: 设置
+        settings: 设置
         feedback:
           none: 目前还没有私人反馈
           show: 显示反馈
@@ -300,15 +295,17 @@ zh_CN:
       load_more: 加载更多
       unpublish_confirm: 删除此博客文章？该主题及其回复仍将在社区内公开。已存在于信息流和搜索引擎中的副本无法撤回。
       article_settings:
+        kind: 类型
         kind_article: 文章
+        tab_general: 常规
+        tab_seo: 搜索引擎优化
       blog_field: 博客
-      path: 文章路径
+      path: URL
       excerpt: 摘录
       cover: 封面图片
       cover_alt: 封面图片的替代文本
       cover_alt_hint: 为无法看到封面图片的人描述该图片。
       author: 作者
-      date: 发布日期
       featured: 首页专题
       save: 保存设置
       unpublish: 取消发布

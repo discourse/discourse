@@ -28,6 +28,9 @@ export default class AiFullPageSearch extends Component {
   @tracked shouldAutoEnableWhenAiReady = false;
   @tracked hasCompletedSearch = false;
 
+  // only the latest semantic search may update the results
+  #searchId = 0;
+
   constructor() {
     super(...arguments);
     this.appEvents.on("full-page-search:trigger-search", this, this.onSearch);
@@ -223,6 +226,8 @@ export default class AiFullPageSearch extends Component {
 
   performHyDESearch() {
     this.resetAiResults();
+    const searchId = ++this.#searchId;
+    const superseded = () => searchId !== this.#searchId;
 
     ajax("/discourse-ai/embeddings/semantic-search", {
       data: { q: this.searchTerm },
@@ -230,7 +235,7 @@ export default class AiFullPageSearch extends Component {
       .then(async (results) => {
         const model = (await translateResults(results)) || {};
 
-        if (model.posts?.length === 0) {
+        if (superseded() || model.posts?.length === 0) {
           return;
         }
 
@@ -256,8 +261,15 @@ export default class AiFullPageSearch extends Component {
           });
         }
       })
-      .catch(popupAjaxError)
+      .catch((error) => {
+        if (!superseded()) {
+          popupAjaxError(error);
+        }
+      })
       .finally(() => {
+        if (superseded()) {
+          return;
+        }
         this.searching = false;
         this.hasCompletedSearch = true;
       });

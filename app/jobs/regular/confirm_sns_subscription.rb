@@ -19,7 +19,7 @@ module Jobs
           return
         end
 
-      Net::HTTP.get(uri)
+      FinalDestination::HTTP.get_response(uri)
     end
   end
 end

@@ -2070,6 +2070,14 @@ bs_BA:
         few: "%{count} odgovora"
         other: "%{count} odgovora"
       collapse: "Spusti"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "Zakačena"
+        replies_count:
+          one: "%{count} odgovor"
+          few: "%{count} odgovora"
+          other: "%{count} odgovora"
       no_replies: "Bez odgovora."
       deleted_post_placeholder: "[isbrisano]"
       ignored_post_placeholder: "[ignorisano]"
@@ -2124,7 +2132,18 @@ bs_BA:
       deleted: "Ova tema je obrisana"
       slow_mode_update:
         enable: "Omogući"
-        remove: "Onemogući"
+        ends_options:
+          later_today: "Na kraju dana"
+          tomorrow: "Sutra"
+          next_week: "Sljedeće sedmice"
+          next_month: "Sljedeći mjesec"
+      slow_mode_notice:
+        edit: "Izmijeni"
+        units:
+          hours_label:
+            one: "%{count} sat"
+            few: "%{count} sata"
+            other: "%{count} sata"
       topic_status_update:
         title: "Trajanje teme"
         save: "Podesi tajmer"
@@ -2532,15 +2551,7 @@ bs_BA:
           edit_post: "Izmjeni objavu"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong> %{icon} <strong>%{current}</strong> / %{total}"
         displays:
-          inline:
-            title: "Show the rendered output with additions and removals inline"
-            button: "HTML"
-          side_by_side:
-            title: "Show the rendered output diffs side-by-side"
-            button: "HTML"
-          side_by_side_markdown:
-            title: "Show the raw source diffs side-by-side"
-            button: "Raw"
+          raw: "Trulo"
       raw_email:
         displays:
           raw:
@@ -3395,8 +3406,6 @@ bs_BA:
           title: "Komponenti"
         email:
           sub_pages:
-            preview_summary:
-              header_description: "Prikaži sadržaj sažetih poruka pošte poslanih neaktivnim korisnicima"
             templates:
               title: "Predlošci"
         email_logs:
@@ -3985,6 +3994,7 @@ bs_BA:
             text: "After Header"
           footer:
             text: "Footer"
+          email: "Email"
           embedded_scss:
             text: "Ugrađeni CSS"
           all_filter: "All"
@@ -4054,14 +4064,15 @@ bs_BA:
         user: "User"
         test_email_address: "email address to test"
         sent_test: "sent!"
-        preview_digest_desc: "Prikaži sadržaj sažetih poruka pošte poslanih neaktivnim korisnicima."
+        preview_types:
+          digest: "Sažetak"
+        preview_subject: "Naslov"
         refresh: "Refresh"
         send_digest_label: "Pošaljite ovaj rezultat na:"
         send_digest: "Pošalji"
         format: "Format"
         html: "html"
         text: "text"
-        no_result: "Nisu pronađeni rezultati za sažetak."
         incoming_emails:
           from_address: "Od"
           to_addresses: "Za"
@@ -4124,10 +4135,10 @@ bs_BA:
           details: "Details"
           previous_value: "Previous"
           new_value: "New"
-          show: "Show"
           modal_title: "Details"
           no_previous: "There is no previous value."
           deleted: "No new value. The record was deleted."
+          api_key_allowed_ips_none: "Ništa"
           actions:
             delete_user: "delete user"
             change_trust_level: "change trust level"
@@ -4287,6 +4298,12 @@ bs_BA:
               key: "required"
             type:
               key: "tip"
+        tabs:
+          translations: "Prevodi"
+        translations:
+          kinds:
+            description: "Opis"
+          preview: "Pregled"
       impersonate:
         title: "Impersonate"
         help: "Use this tool to impersonate a user account for debugging purposes. You will have to log out once finished."
@@ -4545,6 +4562,7 @@ bs_BA:
         save: "save"
         cancel: "otkaži"
       site_settings:
+        no_category: "No category"
         nav_title: "Postavke"
         no_results: "No results found."
         sections:

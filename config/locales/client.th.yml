@@ -1810,6 +1810,12 @@ th:
         other: "%{count} ตอบ"
       collapsed_post: "โพสต์ที่ยุบ"
       collapse: "ย่อ"
+      minimap:
+        thread_position: "%{current} / %{total}"
+        thread_position_more: "%{current} / %{total}+"
+        pinned: "ปักหมุดแล้ว"
+        replies_count:
+          other: "%{count} ตอบ"
       no_replies: "ยังไม่มีคำตอบ"
       deleted_post_placeholder: "[ลบ]"
       ignored_post_placeholder: "[ละเว้นแล้ว]"
@@ -1858,7 +1864,18 @@ th:
       slow_mode_update:
         enable: "เปิดใช้งาน"
         update: "อัปเดต"
-        remove: "ปิดใช้งาน"
+        ends_options:
+          later_today: "ภายหลังในวันนี้"
+          tomorrow: "พรุ่งนี้"
+          next_week: "สัปดาห์หน้า"
+          next_month: "เดือนหน้า"
+      slow_mode_notice:
+        edit: "แก้ไข"
+        units:
+          hour:
+            other: "%{count} ชั่วโมง"
+          hours_label:
+            other: "%{count} ชั่วโมง"
       topic_status_update:
         num_of_hours: "จำนวนชั่วโมง:"
         num_of_days: "จำนวนวัน:"
@@ -2187,12 +2204,6 @@ th:
         controls:
           edit_post: "แก้ไขโพสต์"
           comparing_previous_to_current_out_of_total: "<strong>%{previous}</strong>%{icon}<strong>%{current}</strong> / %{total}"
-        displays:
-          inline:
-            button: "HTML"
-          side_by_side:
-            title: "HTML"
-            button: "HTML"
       raw_email:
         displays:
           text_part:
@@ -3240,6 +3251,7 @@ th:
             text: "CSS"
           footer:
             text: "Footer"
+          email: "อีเมล"
           embedded_scss:
             text: "Embedded CSS"
           all_filter: "ทั้งหมด"
@@ -3279,6 +3291,9 @@ th:
         time: "เวลา"
         user: "ผู้ใช้"
         sent_test: "ส่งแล้ว!"
+        preview_types:
+          digest: "สรุป"
+        preview_subject: "หัวข้อ"
         refresh: "รีเฟรช"
         send_digest_label: "ส่งผลลัพธ์นี้ไปยัง:"
         send_digest: "ส่ง"
@@ -3326,9 +3341,9 @@ th:
           details: "รายละเอียด"
           previous_value: "ก่อนหน้า"
           new_value: "ใหม่"
-          show: "แสดง"
           modal_title: "รายละเอียด"
           deleted: "ไม่มีค่าใหม่ การบันทึกถูกลบ"
+          api_key_allowed_ips_none: "ไม่มี"
           actions:
             delete_user: "ลบผู้ใช้"
             change_trust_level: "เปลี่ยนระดับความไว้ใจ"
@@ -3431,6 +3446,10 @@ th:
               key: "ต้องการ"
             type:
               key: "ชนิด"
+        translations:
+          kinds:
+            description: "รายละเอียด"
+          preview: "แสดงตัวอย่าง"
       impersonate:
         not_found: "ไม่พบผู้ใช้นั้น"
       bot_roles:

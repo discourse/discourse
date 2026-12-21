@@ -210,6 +210,21 @@ RSpec.describe "Blog themes", type: :request do
       expect(menu.at_css("summary").text).to eq(I18n.t("blog.tags"))
       expect(menu.css("a").map(&:text)).to eq(["field-notes"])
     end
+
+    context "with several articles" do
+      include_context "with a public blog"
+
+      it "shows more of the blog's articles below an article" do
+        article, other = Array.new(2) { publish_blog_article }
+        blog = Blog::Instance.default_blog
+        token = Blog::ThemePreview.token_for(Blog::ThemePresets.find("discourse-blog"), blog:)
+
+        get article.url, params: { blog_theme_preview: token }
+
+        band = Nokogiri.HTML5(response.body).at_css(".discourse-journal__related")
+        expect(band.css("h2 a").map(&:text)).to eq([other.article.title])
+      end
+    end
   end
 
   describe "Broadsheet preset" do

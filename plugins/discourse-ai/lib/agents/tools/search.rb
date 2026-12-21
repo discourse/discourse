@@ -76,6 +76,10 @@ module DiscourseAi
             "search"
           end
 
+          def upfront?
+            true
+          end
+
           def custom_system_message
             <<~TEXT
             You were trained on OLD data, lean on search to get up to date information about this forum

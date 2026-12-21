@@ -2164,6 +2164,34 @@ HTML
   describe "watched words - replace & link" do
     after { Discourse.redis.flushdb }
 
+    it "cooks bounded leading and inner wildcards across censor, replace, and link" do
+      Fabricate(:watched_word, action: WatchedWord.actions[:censor], word: "*r*d c*t")
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:replace],
+        word: "*gr*en c*t",
+        replacement: "good",
+      )
+      Fabricate(
+        :watched_word,
+        action: WatchedWord.actions[:link],
+        word: "*blue cat",
+        replacement: "https://example.com/",
+      )
+
+      censored = WordWatcher::REPLACEMENT_LETTER * "red cat".size
+      prefixed_censored = WordWatcher::REPLACEMENT_LETTER * "infrared cat".size
+
+      expect(PrettyText.cook("red cat/infrared cat")).to eq(
+        "<p>#{censored}/#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("red cat和infrared cat")).to eq(
+        "<p>#{censored}和#{prefixed_censored}</p>",
+      )
+      expect(PrettyText.cook("green cat/darkgreen cat")).to eq("<p>good/good</p>")
+      expect(PrettyText.cook("blue cat/blue cat").scan("https://example.com/").size).to eq(2)
+    end
+
     # Makes sure that mini_racer/libv8-node env doesn't regress
     it "finishes in a timely matter" do
       sql = 1500.times.map { |i| <<~SQL }.join
@@ -2504,6 +2532,12 @@ HTML
     expect(expected).to be_same_dom(actual)
   end
 
+  it "does not use a close tag outside the enclosing link label" do
+    cooked = PrettyText.cook("[a [img]x b](http://example.com) [/img] c")
+    html = '<p><a href="http://example.com" rel="noopener nofollow ugc">a [img]x b</a> [/img] c</p>'
+    expect(cooked).to eq(html)
+  end
+
   it "supports email bbcode" do
     cooked = PrettyText.cook "[email]sam@sam.com[/email]"
     html = '<p><a href="mailto:sam@sam.com" data-bbcode="true">sam@sam.com</a></p>'
@@ -2739,6 +2773,41 @@ HTML
         ],
       )
       expect(doc.at_css("tbody img")["alt"]).to eq("rocket|large")
+    end
+  end
+
+  describe ".cook" do
+    context "with reference definitions" do
+      it "preserves existing upload references when revising a post with repeated references" do
+        upload = Fabricate(:upload)
+        exact_title = "x" * 9_998
+        base = %([a]: /u "#{exact_title}"\n[photo]: #{upload.short_url}\n\n)
+        post = Fabricate(:post, raw: "#{base}#{"[a] " * 9}\n\n![Photo][photo]")
+        post.link_post_uploads
+        expect(post.upload_references.pluck(:upload_id)).to eq([upload.id])
+
+        revisor = PostRevisor.new(post)
+        revisor.revise!(post.user, raw: "#{base}#{"[a] " * 12}\n\n![Photo][photo]")
+
+        expect(post.reload.upload_references.pluck(:upload_id)).to eq([upload.id])
+        expect(post.cooked).to include(upload.url)
+      end
+
+      it "avoids redundant upload queries for repeated references and image descriptions" do
+        upload_url = "upload://#{"a" * 15_900}"
+
+        image_queries =
+          track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n#{"![a] " * 200}") }
+        expect(image_queries.count { |query| query.include?("video_thumbnails") }).to eq(1)
+
+        link_queries =
+          track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n#{"[a] " * 200}") }
+        expect(link_queries.count { |query| query.include?("video_thumbnails") }).to eq(1)
+
+        alt_queries =
+          track_sql_queries { PrettyText.cook("[a]: #{upload_url}\n\n![#{"[a] " * 200}](/i.png)") }
+        expect(alt_queries.count { |query| query.include?("video_thumbnails") }).to eq(0)
+      end
     end
   end
 
@@ -3188,8 +3257,7 @@ HTML
     end
 
     it "links to a thumbnail image if the video source is valid" do
-      thumbnail =
-        Fabricate(:upload, original_filename: "#{@video_upload.sha1}.png", extension: "png")
+      thumbnail = Fabricate(:video_thumbnail, upload: @video_upload).thumbnail_upload
 
       html = <<~HTML
         <p></p><div class="video-placeholder-container" data-video-src="#{@video_upload.url}"></div><p></p>

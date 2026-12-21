@@ -252,20 +252,6 @@
   }
 }
 
-.d-modal.edit-slow-mode-modal {
-  .slow-mode-label {
-    display: inline-flex;
-  }
-
-  .alert.alert-info {
-    margin-bottom: 0;
-  }
-
-  .input-small {
-    width: 10%;
-  }
-}
-
 .d-modal.group-add-members-modal {
   @include viewport.until(sm) {
     .d-modal__body {

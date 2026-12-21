@@ -10,7 +10,6 @@ ur:
       name: "تجاویز"
       title: "تجاویز"
   site_settings:
-    enable_ideas_category_type_setup: "زمرہ کی تخلیق کی سیٹ اپ کے دوران تجاویزی زمرہ کی قسم کے اختیار کو فعال کرتا ہے۔"
     topic_voting_enabled: 'صارفین کو موضوعات پر ووٹ کرنے کی اجازت دیں؟'
     topic_voting_enable_vote_limits: 'فعالیت کے درجہ کی بنیاد پر فی صارف ووٹوں کی تعداد کو محدود کریں'
     topic_voting_tl0_vote_limit: 'TL0 صارفین کو کتنے فعال ووٹوں کی اجازت ہے؟'

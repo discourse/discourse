@@ -31,9 +31,3 @@ fi:
       visit_link_to_respond: "%{visit_topic_link} vastataksesi."
       unsubscribe: "Muuta %{email_preferences_link} tai %{unsubscribe_link} peruuttaaksesi tilauksen."
       your_policy_email_settings: "käytäntösähköpostien tiheysasetustasi"
-  unsubscribe:
-    policy_emails:
-      select_title: "Aseta käytäntöhälytyssähköpostien tiheydeksi:"
-      never: Ei koskaan
-      when_away: Vain poissa ollessa
-      always: Aina

@@ -10,7 +10,7 @@ class PostRevisor
   # changed a value or not. This is needed for things like custom fields.
   class TopicChanges
     attr_reader :topic, :user
-    attr_accessor :silent
+    attr_accessor :silent, :skip_tag_change_notifications
 
     def initialize(topic, user, guardian: nil)
       @topic = topic
@@ -42,15 +42,25 @@ class PostRevisor
       @diff ||= {}
     end
 
+    def validate_category_tags(category, fields)
+      if fields.key?(:tags) && guardian.can_tag_topics?
+        @tag_selection =
+          DiscourseTagging::TagSelection.new(topic:, guardian:, category:, tags: fields[:tags])
+        @tag_selection.valid?
+      else
+        DiscourseTagging.validate_category_tags(guardian, topic, category, topic.tags.map(&:name))
+      end
+    end
+
     def apply_tag_changes(tag_value)
       return unless guardian.can_tag_topics?
 
       prev_tags = topic.tags.map(&:name).sort
       return if tag_value.blank? && prev_tags.blank?
 
-      success = DiscourseTagging.tag_topic(topic, guardian, tag_value)
-
-      unless success
+      selection =
+        @tag_selection || DiscourseTagging::TagSelection.new(topic:, guardian:, tags: tag_value)
+      unless selection.apply
         check_result(false)
         return
       end
@@ -59,6 +69,8 @@ class PostRevisor
       return if prev_tags == new_tags
 
       record_change("tags", prev_tags, new_tags)
+      return if silent || skip_tag_change_notifications
+
       DB.after_commit do
         t = topic.reload
         post = t.ordered_posts.first
@@ -69,7 +81,7 @@ class PostRevisor
         removed_tags = prev_tags - persisted_tag_names
         diff_tags = added_tags | removed_tags
 
-        if diff_tags.present? && !silent
+        if diff_tags.present?
           Jobs.enqueue(:notify_tag_change, post_id: post.id, notified_user_ids:, diff_tags:)
 
           PostRevisor.create_small_action_for_tag_changes(
@@ -98,6 +110,7 @@ class PostRevisor
   attr_reader :category_changed, :post_revision, :opts, :editor
 
   def initialize(post, topic = post.topic)
+    @opts = {}
     @post = post
     @topic = topic
 
@@ -150,24 +163,7 @@ class PostRevisor
       tc.topic.category_id = nil
       tc.topic.reviewables.update_all(category_id: nil)
     elsif new_category.nil? || tc.guardian.can_move_topic_to_category?(new_category_id)
-      tags =
-        if fields[:tags].present?
-          input = fields[:tags]
-          if input.first.is_a?(String)
-            input
-          else
-            ids = input.filter_map { |t| t[:id]&.to_i }
-            names = input.filter_map { |t| t[:id].blank? && t[:name].presence }
-            names += Tag.visible(tc.guardian).where(id: ids).pluck(:name) if ids.present?
-            names
-          end
-        elsif fields.has_key?(:tags)
-          []
-        else
-          tc.topic.tags.map(&:name)
-        end
-      if new_category &&
-           !DiscourseTagging.validate_category_tags(tc.guardian, tc.topic, new_category, tags)
+      if new_category && !tc.validate_category_tags(new_category, fields)
         tc.check_result(false)
         next
       end
@@ -375,6 +371,7 @@ class PostRevisor
   # @option opts [Boolean] :skip_staff_log Skip creating an entry in the staff action log
   # @option opts [Guardian] :guardian Run permission checks with this guardian instead of the editor's
   # @option opts [Boolean] :silent Don't send notifications to user
+  # @option opts [Boolean] :skip_tag_change_notifications Skip tag change notifications and the tag change small action post
   # @option opts [Boolean] :skip_post_alert Do not enqueue a post alert for this revision
   # @option opts [Boolean] :hidden Force the created revision to be hidden from non-staff users
   # @option opts [String] :expected_raw Reject the revision if the post changed before persistence
@@ -397,7 +394,10 @@ class PostRevisor
       @fields[:post_type] = @fields[:post_type].to_i
       return false unless validate_post_type
     end
-    if @fields.has_key?(:tags) && PostRevisor.tag_change_noop?(@topic, @fields[:tags])
+    # Only the destination's tag selection can tell whether resubmitted tags need new parents.
+    changing_category = @fields.key?(:category_id) && @fields[:category_id] != @topic.category_id
+    if @fields.key?(:tags) && !changing_category &&
+         PostRevisor.tag_change_noop?(@topic, @fields[:tags])
       @fields.delete(:tags)
     end
 
@@ -457,6 +457,7 @@ class PostRevisor
     @silent = false
     @silent = @opts[:silent] if @opts.has_key?(:silent)
     @topic_changes.silent = @silent
+    @topic_changes.skip_tag_change_notifications = @opts[:skip_tag_change_notifications]
 
     @previous_last_editor_id = @post.last_editor_id
 
@@ -980,7 +981,10 @@ class PostRevisor
   def update_category_description
     return unless (category = Category.find_by(topic_id: @topic.id))
 
-    if @post.sync_category_description(category)
+    if @post.sync_category_description(
+         category,
+         notify_category_change: !@opts[:skip_category_description_event],
+       )
       @category_changed = category
     else
       @post.errors.add(:base, I18n.t("category.errors.description_incomplete"))

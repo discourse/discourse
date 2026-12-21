@@ -414,10 +414,15 @@ class CategoriesController < ApplicationController
 
   def find
     categories = []
-    serializer = params[:include_permissions] ? CategorySerializer : SiteCategorySerializer
+    serializer =
+      if params[:include_permissions] && params[:ids].blank?
+        CategorySerializer
+      else
+        SiteCategorySerializer
+      end
 
     if params[:ids].present?
-      categories = Category.secured(guardian).where(id: params[:ids])
+      categories = Category.secured(guardian).where(id: params[:ids]).to_a
     elsif params[:slug_path].present?
       category = Category.find_by_slug_path(params[:slug_path].split("/"))
       raise Discourse::NotFound if category.blank?
@@ -436,10 +441,10 @@ class CategoriesController < ApplicationController
 
     raise Discourse::NotFound if categories.blank?
 
-    Category.preload_user_fields!(guardian, categories)
-
-    if serializer == SiteCategorySerializer && Site.preloaded_category_custom_fields.present?
-      Category.preload_custom_fields(categories, Site.preloaded_category_custom_fields)
+    if serializer == SiteCategorySerializer
+      Category::Action::EagerLoadAssociations.call(categories:, guardian:)
+    else
+      Category.preload_user_fields!(guardian, categories)
     end
 
     render_serialized(categories, serializer, root: :categories, scope: guardian)
@@ -718,7 +723,11 @@ class CategoriesController < ApplicationController
 
   def required_create_params
     required_param_keys.each { |key| params.require(key) }
-    category_params
+    return category_params if category_params.key?(:permissions)
+
+    types = [params[:category_type], *Array(params[:category_types])].compact_blank.uniq
+    permissions = Categories::TypeRegistry.default_permissions(types)
+    permissions ? category_params.to_h.merge(permissions:) : category_params
   end
 
   def category_params
@@ -775,6 +784,8 @@ class CategoriesController < ApplicationController
           :topic_template,
           :topic_title_placeholder,
           :description,
+          :description_mode,
+          :simple_description,
           :sort_order,
           :sort_ascending,
           :topic_featured_link_allowed,

@@ -81,6 +81,7 @@ class DiscoursePluginRegistry
   define_register :discourse_dev_populate_reviewable_types, Set
   define_register :category_update_param_with_callback, Hash
   define_register :bot_creation_params, Hash
+  define_register :editable_user_options, Set
 
   define_filtered_register :first_admin_bootstrap
   define_filtered_register :bot_role_return_destinations
@@ -122,6 +123,7 @@ class DiscoursePluginRegistry
   define_filtered_register :notification_consolidation_plans
 
   define_filtered_register :email_unsubscribers
+  define_filtered_register :email_unsubscribe_options
 
   define_filtered_register :user_destroyer_on_content_deletion_callbacks
 

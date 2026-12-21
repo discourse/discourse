@@ -117,3 +117,8 @@ ca:
           neutral: "Neutre"
     ai_staff_action_logger:
       updated: "actualitzat"
+    concepts:
+      activity_report:
+        metrics:
+          views: "Vistes"
+          posts: "Publicacions"

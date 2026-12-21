@@ -506,10 +506,11 @@ export default class SearchAdvancedOptions extends Component {
 
   @action
   onChangeWhenDate(date) {
-    if (date) {
-      this.set("searchedTerms.time.days", date.format("YYYY-MM-DD"));
-      this._updateSearchTermForPostTime();
-    }
+    this.set(
+      "searchedTerms.time.days",
+      date ? date.format("YYYY-MM-DD") : null
+    );
+    this._updateSearchTermForPostTime();
   }
 
   @action
@@ -995,7 +996,7 @@ export default class SearchAdvancedOptions extends Component {
                   @valueProperty="value"
                 />
                 <DDateInput
-                  aria-label={{i18n "search.advanced.post.time.aria_label"}}
+                  @ariaLabel={{i18n "search.advanced.post.time.aria_label"}}
                   @date={{this.searchedTerms.time.days}}
                   @inputId="search-post-date"
                   @onChange={{this.onChangeWhenDate}}

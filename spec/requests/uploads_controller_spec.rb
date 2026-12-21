@@ -1042,7 +1042,7 @@ RSpec.describe UploadsController do
 
       expect(response.status).to eq(200)
       expect(response.parsed_body.map { |result| result["url"] }).to contain_exactly(video.url)
-      expect(queries.count { |sql| sql.include?("original_filename") }).to eq(1)
+      expect(queries.count { |sql| sql.include?("video_thumbnails") }).to eq(1)
     end
 
     describe "secure uploads" do

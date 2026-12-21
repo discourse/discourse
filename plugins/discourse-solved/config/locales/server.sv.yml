@@ -47,7 +47,6 @@ sv:
     solved_add_schema_markup: "Lägg till QAPage-schemakod i HTML."
     enable_solved_tags: "Taggar som gör det möjligt för användare att välja lösningar."
     prioritize_solved_topics_in_search: "Prioritera lösta ämnen i sökresultaten."
-    enable_support_category_type_setup: "Aktiverar alternativet Stöd som kategorityp när en kategori skapas."
     enable_solved_shared_issues: "Lägger till knappen ”Samma här” i olösta ämnen i supportkategorier. Medlemmar kan visa att de har samma problem och få aviseringar om lösningen."
     show_who_marked_solved: "Visa vem som markerade ämnet som löst. Namnet visas i ämnets första inlägg och i ett verktygstips på svarsinlägget."
     keywords:

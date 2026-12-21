@@ -20,17 +20,24 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        user = request_context.user or raise Discourse::InvalidAccess
         ToolHelpers.text_and_structured(
+          read!(user: request_context.user).merge(
+            scopes: request_context.scopes.to_a.sort,
+            resource: DiscourseMcp.resource_url,
+          ),
+        )
+      end
+
+      def self.read!(user:)
+        raise Discourse::InvalidAccess if user.blank?
+        {
           id: user.id,
           username: user.username,
           name: user.name,
           trust_level: user.trust_level,
           admin: user.admin,
           moderator: user.moderator,
-          scopes: request_context.scopes.to_a.sort,
-          resource: DiscourseMcp.resource_url,
-        )
+        }
       end
     end
 
@@ -280,6 +287,10 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
+        ToolHelpers.text_and_structured(list!(arguments, guardian: request_context.guardian))
+      end
+
+      def self.list!(arguments, guardian:)
         unless SiteSetting.enable_user_directory?
           raise DiscourseMcp::ToolError, I18n.t("mcp.errors.user_directory_disabled")
         end
@@ -292,10 +303,7 @@ module DiscourseMcp
         limit = arguments.fetch("limit", DirectoryItemsQuery::PAGE_SIZE)
         begin
           query_result =
-            ::DirectoryItemsQuery.new(
-              user: request_context.user,
-              guardian: request_context.guardian,
-            ).call(
+            ::DirectoryItemsQuery.new(user: guardian.user, guardian:).call(
               period_type:,
               group_name: arguments["group"],
               exclude_group_names: arguments["exclude_groups"],
@@ -316,7 +324,7 @@ module DiscourseMcp
           end
         has_more = (page + 1) * limit < query_result.total
 
-        ToolHelpers.text_and_structured(
+        {
           directory_items: rows,
           meta: {
             page:,
@@ -327,7 +335,7 @@ module DiscourseMcp
             next_page: has_more ? page + 1 : nil,
             last_updated_at: query_result.last_updated_at&.iso8601,
           },
-        )
+        }
       end
 
       def self.item_json(item, period_type, active_attributes)
@@ -375,9 +383,15 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        user = ToolHelpers.visible_user!(arguments.fetch("username"), request_context.guardian)
+        ToolHelpers.text_and_structured(
+          read!(arguments.fetch("username"), guardian: request_context.guardian),
+        )
+      end
 
-        details = {
+      def self.read!(username, guardian:)
+        user = ToolHelpers.visible_user!(username, guardian)
+
+        {
           id: user.id,
           username: user.username,
           name: SiteSetting.enable_names? ? user.name : nil,
@@ -387,7 +401,6 @@ module DiscourseMcp
           admin: user.admin,
           moderator: user.moderator,
         }
-        ToolHelpers.text_and_structured(details)
       end
     end
 
@@ -407,14 +420,24 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        user = ToolHelpers.visible_user!(arguments.fetch("username"), guardian)
+        ToolHelpers.text_and_structured(
+          list!(
+            arguments.fetch("username"),
+            guardian: request_context.guardian,
+            page: arguments["page"],
+            limit: arguments["limit"],
+          ),
+        )
+      end
+
+      def self.list!(username, guardian:, page: nil, limit: nil)
+        user = ToolHelpers.visible_user!(username, guardian)
         unless guardian.can_see_user_actions?(user, [UserAction::NEW_TOPIC, UserAction::REPLY])
           raise DiscourseMcp::ToolError, I18n.t("mcp.errors.user_not_found")
         end
 
-        page = arguments.fetch("page", 0)
-        limit = arguments.fetch("limit", 30)
+        page ||= 0
+        limit ||= 30
         actions =
           UserAction.stream(
             user_id: user.id,
@@ -428,7 +451,7 @@ module DiscourseMcp
         has_more = actions.length > limit
         posts = actions.first(limit).map { |action| ToolHelpers.user_post_json(action) }
 
-        ToolHelpers.text_and_structured(posts:, meta: { page:, limit:, has_more: })
+        { posts:, meta: { page:, limit:, has_more: } }
       end
     end
 
@@ -476,8 +499,13 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
-        user = ToolHelpers.visible_user!(arguments.fetch("username"), guardian)
+        ToolHelpers.text_and_structured(
+          read!(arguments.fetch("username"), guardian: request_context.guardian),
+        )
+      end
+
+      def self.read!(username, guardian:)
+        user = ToolHelpers.visible_user!(username, guardian)
         summary =
           UserSummarySerializer.new(UserSummary.new(user, guardian), scope: guardian, root: false)
         serialized = summary.as_json.deep_symbolize_keys
@@ -491,7 +519,7 @@ module DiscourseMcp
         result[:most_replied_to_users] = serialized[:most_replied_to_users] || []
         result[:top_categories] = serialized[:top_categories] || []
         result[:badges] = serialized[:badges] || []
-        ToolHelpers.text_and_structured(result)
+        result
       end
     end
 
@@ -535,7 +563,15 @@ module DiscourseMcp
         )
 
       def self.call(arguments:, request_context:)
-        guardian = request_context.guardian
+        ToolHelpers.text_and_structured(
+          list!(arguments, guardian: request_context.guardian) do
+            request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ)
+          end,
+        )
+      end
+
+      # The block says whether private message activity can be included. Without one, it never is.
+      def self.list!(arguments, guardian:)
         user = ToolHelpers.visible_user!(arguments.fetch("username"), guardian)
         requested_types = Array(arguments["action_types"]).map { |name| ACTION_TYPES.fetch(name) }
         if !guardian.can_see_user_actions?(user, requested_types)
@@ -557,16 +593,14 @@ module DiscourseMcp
             limit: limit + 1,
             action_types:,
             guardian:,
-            ignore_private_messages:
-              arguments["action_types"].blank? ||
-                !request_context.has_scopes?(Scopes::PRIVATE_MESSAGES_READ),
+            ignore_private_messages: arguments["action_types"].blank? || !block_given? || !yield,
             acting_username: arguments["acting_username"],
           ).to_a
         has_more = actions.length > limit
         rows = actions.first(limit).map { |action| action_json(action) }
         categories = categories_json(actions.first(limit), guardian)
 
-        ToolHelpers.text_and_structured(
+        {
           actions: rows,
           categories:,
           meta: {
@@ -576,7 +610,7 @@ module DiscourseMcp
             has_more:,
             next_offset: has_more ? offset + rows.length : nil,
           },
-        )
+        }
       end
 
       def self.action_json(action)

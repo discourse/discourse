@@ -10,15 +10,11 @@ class UserNotifications < ActionMailer::Base
   include Email::BuildEmailHelper
 
   def signup(user, opts = {})
-    build_user_email_token_by_template("user_notifications.signup", user, opts[:email_token])
+    build_user_email_token_by_template("user_notifications.signup", user, opts)
   end
 
   def activation_reminder(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.activation_reminder",
-      user,
-      opts[:email_token],
-    )
+    build_user_email_token_by_template("user_notifications.activation_reminder", user, opts)
   end
 
   def signup_after_approval(user, opts = {})
@@ -127,19 +123,11 @@ class UserNotifications < ActionMailer::Base
   end
 
   def confirm_old_email(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.confirm_old_email",
-      user,
-      opts[:email_token],
-    )
+    build_user_email_token_by_template("user_notifications.confirm_old_email", user, opts)
   end
 
   def confirm_old_email_add(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.confirm_old_email_add",
-      user,
-      opts[:email_token],
-    )
+    build_user_email_token_by_template("user_notifications.confirm_old_email_add", user, opts)
   end
 
   def confirm_new_email(user, opts = {})
@@ -152,7 +140,7 @@ class UserNotifications < ActionMailer::Base
         end
       ),
       user,
-      opts[:email_token],
+      opts,
     )
   end
 
@@ -160,24 +148,20 @@ class UserNotifications < ActionMailer::Base
     build_user_email_token_by_template(
       user.has_password? ? "user_notifications.forgot_password" : "user_notifications.set_password",
       user,
-      opts[:email_token],
+      opts,
     )
   end
 
   def email_login(user, opts = {})
-    build_user_email_token_by_template("user_notifications.email_login", user, opts[:email_token])
+    build_user_email_token_by_template("user_notifications.email_login", user, opts)
   end
 
   def admin_login(user, opts = {})
-    build_user_email_token_by_template("user_notifications.admin_login", user, opts[:email_token])
+    build_user_email_token_by_template("user_notifications.admin_login", user, opts)
   end
 
   def account_created(user, opts = {})
-    build_user_email_token_by_template(
-      "user_notifications.account_created",
-      user,
-      opts[:email_token],
-    )
+    build_user_email_token_by_template("user_notifications.account_created", user, opts)
   end
 
   def account_deleted(email, reviewable, community_rule: nil)
@@ -282,7 +266,9 @@ class UserNotifications < ActionMailer::Base
   end
 
   def digest(user, opts = {})
-    I18n.with_locale(user_locale(user)) do
+    locale = opts[:locale].presence || user_locale(user)
+
+    I18n.with_locale(locale) do
       build_summary_for(user)
       if !opts[:skip_unsubscribe_links]
         @unsubscribe_key = UnsubscribeKey.create_key_for(@user, UnsubscribeKey::DIGEST_TYPE)
@@ -426,9 +412,12 @@ class UserNotifications < ActionMailer::Base
           from_alias: I18n.t("user_notifications.digest.from", site_name: Email.site_title),
           subject: I18n.t(subject_key, email_prefix: @email_prefix, date: short_date(Time.now)),
           add_unsubscribe_link: !opts[:skip_unsubscribe_links],
-          unsubscribe_url: "#{Discourse.base_url}/email/unsubscribe/#{@unsubscribe_key}",
+          unsubscribe_url:
+            @unsubscribe_key && "#{Discourse.base_url}/email/unsubscribe/#{@unsubscribe_key}",
           topic_ids: topics_for_digest.map(&:id),
           post_ids: topics_for_digest.filter_map { |topic| topic.first_post&.id },
+          locale:,
+          preview_theme_id: opts[:preview_theme_id],
         }
 
         opts[:recipient_user] = user
@@ -704,11 +693,18 @@ class UserNotifications < ActionMailer::Base
     I18n.with_locale(user_locale(user)) { send_notification_email(email_options) }
   end
 
+  def topic_reply_restriction(topic, user)
+    return if topic.private_message?
+    return :read_only unless user.guardian.can_create?(Post, topic)
+
+    # Email::Receiver rejects replies to closed topics even from staff.
+    :web_only if topic.closed?
+  end
+
   def send_notification_email(opts)
     post = opts[:post]
     title = opts[:title]
 
-    allow_reply_by_email = opts[:allow_reply_by_email]
     use_site_subject = opts[:use_site_subject]
     add_re_to_subject = opts[:add_re_to_subject] && post.post_number > 1
     use_topic_title_subject = opts[:use_topic_title_subject]
@@ -718,6 +714,8 @@ class UserNotifications < ActionMailer::Base
     user = opts[:user]
     group_name = opts[:group_name]
     locale = user_locale(user)
+    reply_restriction = topic_reply_restriction(post.topic, user)
+    allow_reply_by_email = opts[:allow_reply_by_email] && !reply_restriction
 
     template = +"user_notifications.user_#{notification_type}"
     if post.topic.private_message?
@@ -731,7 +729,7 @@ class UserNotifications < ActionMailer::Base
     end
 
     # category name
-    category = Topic.find_by(id: post.topic_id)&.category
+    category = post.topic.category
     if opts[:show_category_in_subject] && post.topic_id && category && !category.uncategorized?
       show_category_in_subject = category.name
 
@@ -863,7 +861,7 @@ class UserNotifications < ActionMailer::Base
       if translation_override_exists
         body_topic_title =
           topic_title_text.gsub(/[!"\#$%&'()*+,\-.\/:;<=>?@\[\]\\^_`{|}~]/) { |char| "\\#{char}" }
-        topic_title_text = ERB::Util.html_escape(body_topic_title)
+        html_message = message.gsub("%{topic_title}") { ERB::Util.html_escape(body_topic_title) }
       end
       message = message.gsub("%{topic_title}") { topic_title_text }
     else
@@ -921,6 +919,7 @@ class UserNotifications < ActionMailer::Base
       add_unsubscribe_link: !user.staged,
       mailing_list_mode: user.user_option.mailing_list_mode,
       unsubscribe_url: post.unsubscribe_url(user),
+      topic_reply_restriction: reply_restriction,
       allow_reply_by_email: allow_reply_by_email,
       only_reply_by_email: allow_reply_by_email && user.staged? && !SiteSetting.private_email?,
       use_site_subject: use_site_subject,
@@ -943,6 +942,7 @@ class UserNotifications < ActionMailer::Base
     }
 
     email_opts[:body_topic_title] = body_topic_title if body_topic_title
+    email_opts[:html_message] = html_message if html_message
     email_opts[:recipient_user] = user
     email_opts[:html_override] = html unless translation_override_exists
 
@@ -1021,13 +1021,14 @@ class UserNotifications < ActionMailer::Base
 
   private
 
-  def build_user_email_token_by_template(template, user, email_token)
+  def build_user_email_token_by_template(template, user, opts)
     build_email(
       user.email,
-      template: template,
-      locale: user_locale(user),
-      email_token: email_token,
+      template:,
+      locale: opts[:locale].presence || user_locale(user),
+      email_token: opts[:email_token],
       recipient_user: user,
+      preview_theme_id: opts[:preview_theme_id],
     )
   end
 

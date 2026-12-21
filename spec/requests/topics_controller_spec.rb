@@ -2512,6 +2512,25 @@ RSpec.describe TopicsController do
       context "with tags" do
         before { SiteSetting.tagging_enabled = true }
 
+        it "adds a parent required by the destination when resubmitting the same tag ID" do
+          parent = Fabricate(:tag)
+          topic.tags = [tag]
+          group = Fabricate(:tag_group, tags: [tag], parent_tag_id: parent.id)
+          destination =
+            Fabricate(
+              :category,
+              allowed_tag_groups: [group.name],
+              allow_global_tags: false,
+              minimum_required_tags: 2,
+            )
+
+          put "/t/#{topic.id}.json", params: { category_id: destination.id, tags: [{ id: tag.id }] }
+
+          expect(response.status).to eq(200)
+          expect(topic.reload.category).to eq(destination)
+          expect(topic.tags).to contain_exactly(tag, parent)
+        end
+
         describe "tagging by name" do
           it "adds, creates, and removes tags by name, skipping revisions for unchanged tags" do
             expect do
@@ -7443,6 +7462,32 @@ RSpec.describe TopicsController do
         expect(log.acting_user_id).to eq(admin.id)
         expect(log.topic_id).to eq(topic.id)
         expect(log.action).to eq(UserHistory.actions[:topic_slow_mode_removed])
+      end
+
+      it "sets allowed groups and cooked notice, returns them in JSON, and rejects invalid groups" do
+        group = Fabricate(:group)
+
+        put "/t/#{topic.id}/slow_mode.json",
+            params: {
+              seconds: "3600",
+              allowed_group_ids: [group.id],
+              notice: "Keep it **civil**.",
+            }
+
+        expect(response.status).to eq(200)
+        expect(response.parsed_body["slow_mode_allowed_groups"]).to eq(
+          [{ "id" => group.id, "name" => group.name }],
+        )
+        expect(response.parsed_body["slow_mode_notice"]).to include("<strong>civil</strong>")
+        expect(response.parsed_body["slow_mode_notice_raw"]).to eq("Keep it **civil**.")
+
+        put "/t/#{topic.id}/slow_mode.json",
+            params: {
+              seconds: "3600",
+              allowed_group_ids: [999_999],
+            }
+
+        expect(response.status).to eq(422)
       end
     end
   end

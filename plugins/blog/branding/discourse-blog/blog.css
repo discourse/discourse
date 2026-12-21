@@ -525,6 +525,21 @@
   display: none;
 }
 
+.discourse-journal__related {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+  max-width: 1248px;
+  padding-inline: 24px;
+  margin-inline: auto;
+}
+
+.discourse-journal__related .discourse-journal__excerpt {
+  margin-bottom: 20px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
 .discourse-journal__empty {
   grid-column: 1 / -1;
   max-width: 760px;
@@ -653,6 +668,16 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
+
+  .discourse-journal__related {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  /* A third card would sit alone on a second row. */
+  .discourse-journal__related .discourse-journal__card:nth-child(3) {
+    display: none;
+  }
 }
 
 @media (width <= 600px) {
@@ -668,8 +693,17 @@
     padding-inline: 20px;
   }
 
-  .discourse-journal__grid {
+  .discourse-journal__grid,
+  .discourse-journal__related {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .discourse-journal__related {
+    padding-inline: 20px;
+  }
+
+  .discourse-journal__related .discourse-journal__card:nth-child(3) {
+    display: flex;
   }
 
   .discourse-journal__card h2,

@@ -83,9 +83,9 @@ describe Chat::Mailer do
         expect_not_enqueued
       end
 
-      it "queues a chat summary email even when user has chat email frequency = never" do
+      it "does not queue a chat summary email when user has chat email frequency = never" do
         user.user_option.update!(chat_email_frequency: UserOption.chat_email_frequencies[:never])
-        expect_enqueued
+        expect_not_enqueued
       end
 
       it "does not queue a chat summary email when user has email level = never" do
@@ -218,14 +218,17 @@ describe Chat::Mailer do
         expect_enqueued
       end
 
+      it "only queues another chat summary email once there is a newer message" do
+        thread_membership.update!(last_unread_message_when_emailed_id: chat_message.id)
+        expect_not_enqueued
+
+        Fabricate(:chat_message, user: other, chat_channel: followed_channel, thread:)
+        expect_enqueued
+      end
+
       it "does not queue a chat summary email when email level = never" do
         user.user_option.update!(email_level: UserOption.email_level_types[:never])
         expect_not_enqueued
-      end
-
-      it "queues a chat summary email even when chat email frequency = never" do
-        user.user_option.update!(chat_email_frequency: UserOption.chat_email_frequencies[:never])
-        expect_enqueued
       end
     end
   end

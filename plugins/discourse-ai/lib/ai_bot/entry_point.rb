@@ -170,16 +170,14 @@ module DiscourseAi
       end
 
       def inject_into(plugin)
-        # Long term we need a better API here
-        # we only want to load this custom field for bots
-        TopicView.default_post_custom_fields.concat(
+        plugin.topic_view_post_custom_fields_allowlister do
           [
             POST_AI_LLM_NAME_FIELD,
             POST_AI_LLM_MODEL_ID_FIELD,
             POST_AI_AGENT_ID_FIELD,
             POST_AI_AGENT_AUTHORIZATION_USER_ID_FIELD,
-          ],
-        )
+          ]
+        end
 
         plugin.register_topic_custom_field_type(TOPIC_AI_BOT_PM_FIELD, :string)
 
@@ -279,12 +277,14 @@ module DiscourseAi
           user_ids | allowed_chat.pluck(:user_id)
         end
 
-        Oneboxer.register_local_handler(
-          "discourse_ai/ai_bot/shared_ai_conversations",
-        ) do |url, route|
-          if route[:action] == "show" && share_key = route[:share_key]
-            if conversation = SharedAiConversation.find_by(share_key: share_key)
-              conversation.onebox if conversation.publicly_visible?
+        plugin.reloadable_patch do
+          Oneboxer.register_local_handler(
+            "discourse_ai/ai_bot/shared_ai_conversations",
+          ) do |url, route|
+            if route[:action] == "show" && share_key = route[:share_key]
+              if conversation = SharedAiConversation.find_by(share_key: share_key)
+                conversation.onebox if conversation.publicly_visible?
+              end
             end
           end
         end

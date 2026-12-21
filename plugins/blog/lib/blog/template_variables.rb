@@ -16,6 +16,7 @@ module ::Blog
       tag: nil,
       author: nil,
       article: nil,
+      related: -> { [] },
       blog: Instance.default_blog
     )
       @blog = blog
@@ -30,24 +31,23 @@ module ::Blog
       @tag = tag
       @author = author
       @article = article
+      @related = related
     end
 
     def to_h
-      @to_h ||= {
+      assigns.merge("related_articles" => related_articles)
+    end
+
+    # What templates render with. Liquid calls a lambda the first time a template
+    # reads its variable, so `related` is only called for themes that show it.
+    def assigns
+      @assigns ||= {
         "site" => site,
         "page" => page,
         "labels" => I18n.t("blog").select { |_, value| value.is_a?(String) }.stringify_keys,
-        "articles" =>
-          @publications.each_with_index.map do |publication, index|
-            ArticleVariables.new(
-              publication,
-              preview_token: @preview_token,
-              credited_users:,
-              author_groups:,
-              visible_tags:,
-            ).summary(index:)
-          end,
+        "articles" => summaries(@publications),
         "article" => @article&.to_h,
+        "related_articles" => -> { related_articles },
       }
     end
 
@@ -57,6 +57,30 @@ module ::Blog
     end
 
     private
+
+    def related_articles
+      @related_articles ||= summaries(related_publications)
+    end
+
+    def related_publications
+      @related_publications ||= @related.call
+    end
+
+    def summaries(publications)
+      publications.each_with_index.map do |publication, index|
+        ArticleVariables.new(
+          publication,
+          preview_token: @preview_token,
+          credited_users:,
+          author_groups:,
+          visible_tags:,
+        ).summary(index:)
+      end
+    end
+
+    def cards
+      @publications + related_publications
+    end
 
     def site
       {
@@ -152,7 +176,7 @@ module ::Blog
     # One query for every card's chosen author and co-authors.
     def credited_users
       @credited_users ||=
-        User.where(id: @publications.flat_map { _1.article.credited_user_ids }).index_by(&:id)
+        User.where(id: cards.flat_map { _1.article.credited_user_ids }).index_by(&:id)
     end
 
     # One query for every card's author group.
@@ -160,7 +184,7 @@ module ::Blog
       @author_groups ||=
         Group
           .includes(:flair_upload)
-          .where(id: @publications.filter_map { _1.article.author_group_id })
+          .where(id: cards.filter_map { _1.article.author_group_id })
           .index_by(&:id)
     end
 
@@ -169,7 +193,7 @@ module ::Blog
       @visible_tags ||=
         Tag
           .visible(Guardian.new)
-          .where(name: @publications.flat_map { Array(_1.article.data["tags"]) })
+          .where(name: cards.flat_map { Array(_1.article.data["tags"]) })
           .index_by(&:name)
     end
 

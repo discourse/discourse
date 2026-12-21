@@ -11,6 +11,9 @@ ug:
     emotion_neutral:
       title: "😐 بىتەرەپ"
   discourse_ai:
+    review_queue:
+      reasons:
+        invite_only: "تەكلىپلا"
     tools:
       catalog_names:
         delete_category: "سەھىپە ئۆچۈر"
@@ -230,6 +233,11 @@ ug:
     ai_staff_action_logger:
       updated: "يېڭىلاندى"
       removed: "چىقىرىۋېتىلدى"
+    concepts:
+      activity_report:
+        metrics:
+          views: "كۆرۈلۈشى"
+          posts: "يازما"
     errors:
       user_not_allowed: ئىشلەتكۈچىنىڭ بۇ تېمىغا قاتنىشىشىغا يول قويۇلمىغان.
       prompt_message_length: '%{idx} ئۇچۇر 1000 ھەرپ چېكىدىن ئېشىپ كەتتى.'
