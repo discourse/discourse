@@ -240,6 +240,14 @@ export default class SiteSetting extends EmberObject {
   @tracked isSaving = false;
 
   @tracked validationMessage: string | TrustedHTML | null = null;
+
+  /**
+   * Progress of the job that applies this setting to existing records, as
+   * the simple settings form follows it. The settings list's row keeps its
+   * own.
+   */
+  @tracked jobStatus: "enqueued" | "completed" | null = null;
+  @tracked jobProgress: string | null = null;
   updateExistingUsers = false;
 
   settingObjectHelper = new SettingObjectHelper(
@@ -296,6 +304,19 @@ export default class SiteSetting extends EmberObject {
       subject: this.setting,
       action_name: "change_site_setting",
     };
+  }
+
+  /** Whether a job applies this setting to existing records. */
+  get hasJob(): boolean {
+    return Boolean(
+      this.setting?.includes("default_categories") ||
+      this.setting?.includes("default_tags")
+    );
+  }
+
+  /** Whether that job is still running. */
+  get jobRunning(): boolean {
+    return Boolean(this.jobStatus) && this.jobStatus !== "completed";
   }
 
   get settingSubtype(): "textarea" | "password" | undefined {

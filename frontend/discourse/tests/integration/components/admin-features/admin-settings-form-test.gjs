@@ -5,6 +5,7 @@ import AdminSettingsForm from "discourse/admin/components/admin-settings-form";
 import DialogHolder from "discourse/dialog-holder/components/dialog-holder";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
+import { publishToMessageBus } from "discourse/tests/helpers/qunit-helpers";
 
 const SETTINGS = [
   { setting: "max_likes_per_day", type: "integer", value: "50" },
@@ -360,5 +361,42 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
     assert
       .dom("[data-name='max_likes_per_day'] .setting-depends-on-notice")
       .doesNotExist("only dependents name their parents");
+  });
+
+  test("a setting waits for the job that applies it to existing records", async function (assert) {
+    const channel = "/site_setting/default_categories_test/process";
+    stubSiteSettings([
+      { setting: "default_categories_test", type: "string", value: "" },
+      SETTINGS[2],
+    ]);
+
+    const names = ["default_categories_test", "ga_universal_tracking_code"];
+
+    await render(<template><AdminSettingsForm @names={{names}} /></template>);
+
+    const field = "[data-name='default_categories_test']";
+    assert.dom(`${field} .desc.site-setting`).doesNotExist();
+    assert.dom(`${field} input`).isNotDisabled();
+
+    await publishToMessageBus(channel, { status: "enqueued" });
+    assert
+      .dom(`${field} .desc.site-setting`)
+      .hasTextContaining("Update in progress");
+    assert.dom(`${field} input`).isDisabled("can't change while it runs");
+    assert
+      .dom("[data-name='ga_universal_tracking_code'] .desc.site-setting")
+      .doesNotExist("only the setting with the job");
+
+    await publishToMessageBus(channel, {
+      status: "enqueued",
+      progress: "10/100",
+    });
+    assert.dom(`${field} .desc.site-setting`).hasTextContaining("10/100");
+
+    await publishToMessageBus(channel, { status: "completed" });
+    assert
+      .dom(`${field} .desc.site-setting`)
+      .hasTextContaining("Update completed");
+    assert.dom(`${field} input`).isNotDisabled();
   });
 });

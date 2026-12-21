@@ -4,6 +4,7 @@ import { service } from "@ember/service";
 import SettingValidationMessage from "discourse/admin/components/setting-validation-message";
 import SiteSettingRow from "discourse/admin/components/site-setting";
 import SiteSettingNotices from "discourse/admin/components/site-settings/notices";
+import SiteSettingJobStatus from "discourse/admin/components/site-settings/setting-job-status";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -23,9 +24,10 @@ const editsElsewhere = (setting) =>
   Boolean(setting.json_schema || setting.schema || setting.objects_schema);
 
 // Locked as in the settings list: the theme manages themeable settings, and
-// the server locks some.
+// the server locks some. A form has no Save per setting to hide while a job
+// applies the setting to existing records, so the field waits for it.
 export const isDisabled = (setting) =>
-  Boolean(setting.themeable || setting.disabled);
+  Boolean(setting.themeable || setting.disabled || setting.jobRunning);
 
 const dependsOnOthers = (setting) => setting.depends_on?.length > 0;
 
@@ -71,6 +73,7 @@ export default class AdminSettingsFormField extends Component {
           @setting={{@setting}}
           @showDependsOn={{dependsOnOthers @setting}}
         />
+        <SiteSettingJobStatus @setting={{@setting}} />
         {{#if (and @setting.validationMessage (not @withoutValidation))}}
           <SettingValidationMessage @message={{@setting.validationMessage}} />
         {{/if}}
