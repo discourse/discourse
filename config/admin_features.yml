@@ -32,6 +32,8 @@ sections:
     icon: lock
   - id: members
     icon: users
+  - id: engagement
+    icon: heart
   - id: site
     icon: globe
   - id: monetization
@@ -60,6 +62,7 @@ groups:
       - section: members
         heading: manage
       - section: writing
+      - section: engagement
   - id: community
     entries:
       - section: community
@@ -862,7 +865,28 @@ features:
             settings:
               - default_other_external_links_in_new_tab
               - default_title_count_mode
-  - section: members
+  - section: engagement
+    item:
+      id: search
+      icon: magnifying-glass
+    tabs:
+      - id: settings
+        covers:
+          - adminConfig.search.settings
+        groups:
+          - id: who_can_search
+            settings:
+              - allow_anonymous_search
+              - min_search_term_length
+          - id: results
+            settings:
+              - search_experience
+              - search_default_sort_order
+              - search_ignore_accents
+          - id: logging
+            settings:
+              - log_search_queries
+  - section: engagement
     item:
       id: notifications
       icon: bell
@@ -881,7 +905,7 @@ features:
               - max_mentions_per_post
               - max_users_notified_per_group_mention
               - disable_system_edit_notifications
-  - section: members
+  - section: engagement
     item:
       id: badges
       toggle_setting: enable_badges
@@ -987,27 +1011,6 @@ features:
         route: adminEmail.previewDigest
       - id: advanced-test
         route: adminEmail.advancedTest
-  - section: site
-    item:
-      id: search
-      icon: magnifying-glass
-    tabs:
-      - id: settings
-        covers:
-          - adminConfig.search.settings
-        groups:
-          - id: who_can_search
-            settings:
-              - allow_anonymous_search
-              - min_search_term_length
-          - id: results
-            settings:
-              - search_experience
-              - search_default_sort_order
-              - search_ignore_accents
-          - id: logging
-            settings:
-              - log_search_queries
   - section: site
     item:
       id: updates

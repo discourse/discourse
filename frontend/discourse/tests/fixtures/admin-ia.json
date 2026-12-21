@@ -37,6 +37,10 @@
       "icon": "users"
     },
     {
+      "id": "engagement",
+      "icon": "heart"
+    },
+    {
       "id": "site",
       "icon": "globe"
     },
@@ -91,6 +95,9 @@
         },
         {
           "section": "writing"
+        },
+        {
+          "section": "engagement"
         }
       ]
     },
@@ -1399,7 +1406,46 @@
       ]
     },
     {
-      "section": "members",
+      "section": "engagement",
+      "item": {
+        "id": "search",
+        "icon": "magnifying-glass"
+      },
+      "tabs": [
+        {
+          "id": "settings",
+          "covers": [
+            "adminConfig.search.settings"
+          ],
+          "groups": [
+            {
+              "id": "who_can_search",
+              "settings": [
+                "allow_anonymous_search",
+                "min_search_term_length"
+              ]
+            },
+            {
+              "id": "results",
+              "settings": [
+                "search_experience",
+                "search_default_sort_order",
+                "search_ignore_accents"
+              ]
+            },
+            {
+              "id": "logging",
+              "settings": [
+                "log_search_queries"
+              ]
+            }
+          ],
+          "hasSettings": true
+        }
+      ]
+    },
+    {
+      "section": "engagement",
       "item": {
         "id": "notifications",
         "icon": "bell"
@@ -1433,7 +1479,7 @@
       ]
     },
     {
-      "section": "members",
+      "section": "engagement",
       "item": {
         "id": "badges",
         "toggleSetting": "enable_badges",
@@ -1807,45 +1853,6 @@
           "id": "advanced-test",
           "route": "adminEmail.advancedTest",
           "hasSettings": false
-        }
-      ]
-    },
-    {
-      "section": "site",
-      "item": {
-        "id": "search",
-        "icon": "magnifying-glass"
-      },
-      "tabs": [
-        {
-          "id": "settings",
-          "covers": [
-            "adminConfig.search.settings"
-          ],
-          "groups": [
-            {
-              "id": "who_can_search",
-              "settings": [
-                "allow_anonymous_search",
-                "min_search_term_length"
-              ]
-            },
-            {
-              "id": "results",
-              "settings": [
-                "search_experience",
-                "search_default_sort_order",
-                "search_ignore_accents"
-              ]
-            },
-            {
-              "id": "logging",
-              "settings": [
-                "log_search_queries"
-              ]
-            }
-          ],
-          "hasSettings": true
         }
       ]
     },
@@ -3012,11 +3019,6 @@
     {
       "from": "/admin/features/management",
       "to": "/admin/features/members"
-    },
-    {
-      "from": "/admin/features/site",
-      "to": "/admin",
-      "note": "Site's features are direct sidebar links now (About your site, Domain…) or on Home (Updates, Manage account, Support), so its page of cards went away."
     }
   ]
 }

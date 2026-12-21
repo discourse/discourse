@@ -237,7 +237,7 @@ features:
     icon: magnifying-glass
     shortcut: true
     canonical_item: search
-    canonical_section: site
+    canonical_section: engagement
     canonical_tab: ai-search
   tabs: []
 - section: ai
@@ -329,7 +329,7 @@ tabs:
     settings_page: true
     toggle_setting: ai_translation_enabled
     plugin: discourse-ai
-- section: site
+- section: engagement
   item: search
   after: settings
   tab:

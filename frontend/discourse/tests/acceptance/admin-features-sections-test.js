@@ -47,8 +47,8 @@ acceptance("Admin - features: sections and cards", function (needs) {
       [...document.querySelectorAll(".admin-feature-list__section-title")].map(
         (title) => title.textContent.trim()
       ),
-      ["Manage", "Writing"],
-      "Member experience shows Manage, then Writing"
+      ["Manage", "Writing", "Engagement"],
+      "Member experience shows Manage, Writing, then Engagement"
     );
     assert
       .dom(

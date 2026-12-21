@@ -3,7 +3,7 @@
 # Settings in config/settings.yml without an admin_tab sit here.
 settings_tab: gamification/settings
 features:
-- section: members
+- section: engagement
   after: badges
   item:
     id: gamification

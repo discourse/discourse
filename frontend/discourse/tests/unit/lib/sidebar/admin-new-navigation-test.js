@@ -90,7 +90,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
   test("activeSectionId and activeItemId tell apart tabs that open a route for other models", function (assert) {
     const edit = "adminPlugins.show.discourse-ai-features.edit";
     addAdminFeatureTab({
-      section: "site",
+      section: "engagement",
       item: "search",
       tab: {
         id: "ai-search",
@@ -117,7 +117,7 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
       );
 
     assert.strictEqual(activeSectionId(editor("summarization")), "ai");
-    assert.strictEqual(activeSectionId(editor("search")), "site");
+    assert.strictEqual(activeSectionId(editor("search")), "engagement");
     assert.strictEqual(activeItemId(editor("summarization")), "summaries");
     assert.strictEqual(
       activeItemId(editor("search")),
@@ -217,18 +217,21 @@ module("Unit | Lib | Sidebar | admin new navigation", function () {
     assert.true(link("reports").currentWhen(), "any other report");
   });
 
-  test("Manage account stays on Home, even once a plugin gives it tabs", function (assert) {
+  test("Account sits under Home once a plugin gives Manage account tabs", function (assert) {
+    const rootNames = () =>
+      newNavigationSections({ router: {} })[0].links.map((l) => l.name);
+    assert.deepEqual(rootNames(), ["admin_ia_home"], "not without tabs");
+
     addAdminFeatureTab({
       section: "site",
       item: "manage-account",
       tab: { id: "billing", href: "/admin/billing" },
     });
 
-    assert.false(
-      newNavigationSections({ router: {} })
-        .flatMap((section) => section.links)
-        .some((l) => l.routeModels?.[0] === "manage-account")
-    );
+    assert.deepEqual(rootNames(), ["admin_ia_home", "admin_ia_account"]);
+    const account = newNavigationSections({ router: {} })[0].links[1];
+    assert.strictEqual(account.text, "Account");
+    assert.deepEqual(account.routeModels, ["manage-account"]);
   });
 
   test("admins get Home pinned, then the headings", function (assert) {

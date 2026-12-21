@@ -443,7 +443,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
 
     assert.deepEqual(tabIds("analytics", "dashboard"), ["highlights"]);
     assert.deepEqual(
-      tabIds("members", "badges"),
+      tabIds("engagement", "badges"),
       ["badges", "settings"],
       "not when a tab has settings"
     );

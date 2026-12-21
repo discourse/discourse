@@ -66,7 +66,7 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
   test("a tab named like its feature ends the trail with the feature, once", async function (assert) {
     await visit(adminFeatureUrl("badges", "badges"));
 
-    assert.dom(".d-breadcrumbs").hasText("Admin Member experience Badges");
+    assert.dom(".d-breadcrumbs").hasText("Admin Engagement Badges");
   });
 
   test("Fonts and Social logins are today's pages, folded into their tabs", async function (assert) {

@@ -19,9 +19,12 @@ import { i18n } from "discourse-i18n";
 
 // Home sits above Favorites (seeded with Dashboard and Review); then the
 // headings (Community, Management…) link to pages of cards and features.
-// Updates, Manage account and Support are on Home only (PM 420271 posts 213
-// and 223).
-const PINNED = [["admin_ia_home", "admin.dashboard", "home", "house"]];
+// Account (Manage account: plan, subscription and billing) sits right under
+// Home (PM 420271 posts 230 and 232); Updates and Support are on Home only.
+const PINNED = [
+  ["admin_ia_home", "admin.dashboard", "home", "house"],
+  ["admin_ia_account", "adminFeatures.item", "account", "id-card"],
+];
 
 // Moderators get Home and the Dashboard too, then the
 // pages today's moderator sidebar pins; `item` is the feature each one opens.
@@ -72,10 +75,18 @@ export function pinnedLinks({ moderator = false } = {}) {
   return PINNED.map(([name, route, key, icon, routeModels]) => ({
     name,
     route,
-    routeModels,
+    routeModels: name === "admin_ia_account" ? accountModels() : routeModels,
     text: i18n(`admin.new_navigation.sidebar.${key}`),
     icon,
-  }));
+  })).filter((link) => link.routeModels !== null);
+}
+
+// Manage account has no core pages; Account shows only once a (hosting)
+// plugin gives the feature tabs.
+function accountModels() {
+  return findFeatureIn(adminIaNavSections(), "manage-account")
+    ? ["manage-account"]
+    : null;
 }
 
 // A link straight to a feature (a shortcut opens the feature's home).

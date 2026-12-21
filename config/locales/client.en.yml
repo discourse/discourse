@@ -8268,6 +8268,9 @@ en:
             management:
               name: "Management"
               description: "Tools for running your community day to day."
+            engagement:
+              name: "Engagement"
+              description: "What keeps members coming back: search, notifications, presence, badges and anniversaries."
             members:
               name: "Member experience"
               description: "Who your members are, how they join and how they write."
