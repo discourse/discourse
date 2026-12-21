@@ -54,6 +54,10 @@ const ControlsCell = <template>
   </td>
 </template>;
 
+// DLoadMore treats a missing @enabled as enabled, and would then call a
+// missing @loadMore when the list's end scrolls into view.
+const canLoadMore = (loadMore, can) => Boolean(loadMore && can);
+
 /**
  * An admin list table in the shape of Data Explorer's and Workflows' lists:
  * an overview cell (linked name, about line, badges), detail cells with their
@@ -74,7 +78,7 @@ const AdminList = <template>
   {{#if @items.length}}
     <DLoadMore
       @action={{@loadMore}}
-      @enabled={{and @loadMore @canLoadMore}}
+      @enabled={{canLoadMore @loadMore @canLoadMore}}
       @isLoading={{@loadingMore}}
     >
       <table class="d-table admin-list" ...attributes>

@@ -80,7 +80,7 @@ module PageObjects
       end
 
       def row(type)
-        find(".admin-feature-reports__row[data-report-type='#{type}']")
+        find(".admin-feature-reports__row[data-item-id='#{type}']")
       end
 
       def click_group_tag(type)
@@ -89,11 +89,11 @@ module PageObjects
       end
 
       def has_listed_report?(title)
-        page.has_css?(".admin-feature-reports__name", text: title)
+        page.has_css?(".admin-feature-reports .admin-list__name", text: title)
       end
 
       def has_no_listed_report?(title)
-        page.has_no_css?(".admin-feature-reports__name", text: title)
+        page.has_no_css?(".admin-feature-reports .admin-list__name", text: title)
       end
 
       def click_dashboard_toggle(type = nil)

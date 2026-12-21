@@ -1,6 +1,6 @@
 import Component from "@glimmer/component";
-import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
+import AdminList from "discourse/admin/components/admin-list";
 import AdminReportDashboardToggle from "discourse/admin/components/admin-report-dashboard-toggle";
 import { REPORT_GROUPS } from "discourse/admin/components/admin-reports";
 import { ajax } from "discourse/lib/ajax";
@@ -94,62 +94,43 @@ export default class AdminFeatureReports extends Component {
           @textFilterQueryParam="filter"
         >
           <:content as |filteredReports|>
-            <table class="d-table admin-feature-reports">
-              <thead class="d-table__header">
-                <tr class="d-table__row">
-                  <th class="d-table__header-cell">
-                    {{i18n "admin.reports.name"}}
-                  </th>
+            <AdminList
+              class="admin-feature-reports"
+              @itemKey="type"
+              @items={{filteredReports}}
+              @rowClass="admin-feature-reports__row"
+            >
+              <:head as |Header|>
+                <Header>{{i18n "admin.reports.name"}}</Header>
+                {{#if this.currentUser.admin}}
+                  <Header />
+                {{/if}}
+              </:head>
+              <:row as |report cell|>
+                {{#let (reportGroup report) as |group|}}
+                  <cell.Overview
+                    @about={{report.description}}
+                    @model={{report.type}}
+                    @name={{report.title}}
+                    @route="adminReport"
+                  >
+                    <:badges>
+                      <cell.Badge
+                        class="admin-feature-reports__group"
+                        data-group={{group.key}}
+                        title={{i18n "admin.reports.filter_by_group"}}
+                        @href={{this.groupHref group}}
+                      >{{group.name}}</cell.Badge>
+                    </:badges>
+                  </cell.Overview>
                   {{#if this.currentUser.admin}}
-                    <th class="d-table__header-cell"></th>
+                    <cell.Controls>
+                      <AdminReportDashboardToggle @report={{report}} />
+                    </cell.Controls>
                   {{/if}}
-                </tr>
-              </thead>
-              <tbody class="d-table__body">
-                {{#each filteredReports as |report|}}
-                  {{#let (reportGroup report) as |group|}}
-                    <tr
-                      class="d-table__row admin-feature-reports__row"
-                      data-report-type={{report.type}}
-                    >
-                      <td class="d-table__cell --overview">
-                        <LinkTo
-                          class="d-table__overview-link"
-                          @model={{report.type}}
-                          @route="adminReport"
-                        >
-                          <div
-                            class="d-table__overview-name admin-feature-reports__name"
-                          >{{report.title}}</div>
-                          <div
-                            class="d-table__overview-about admin-feature-reports__description"
-                          >{{report.description}}</div>
-                        </LinkTo>
-                        <div class="d-table__badges">
-                          <a
-                            class="d-table-badge admin-feature-reports__group"
-                            data-group={{group.key}}
-                            href={{this.groupHref group}}
-                            title={{i18n "admin.reports.filter_by_group"}}
-                          >
-                            <span
-                              class="d-table-badge__content"
-                            >{{group.name}}</span>
-                          </a>
-                        </div>
-                      </td>
-                      {{#if this.currentUser.admin}}
-                        <td class="d-table__cell --controls">
-                          <div class="d-table__cell-actions">
-                            <AdminReportDashboardToggle @report={{report}} />
-                          </div>
-                        </td>
-                      {{/if}}
-                    </tr>
-                  {{/let}}
-                {{/each}}
-              </tbody>
-            </table>
+                {{/let}}
+              </:row>
+            </AdminList>
           </:content>
         </DFilterControls>
       </:content>

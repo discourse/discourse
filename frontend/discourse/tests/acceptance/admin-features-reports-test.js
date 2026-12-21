@@ -132,12 +132,10 @@ acceptance("Admin - Reports feature, new navigation on", function (needs) {
   test("each report is a row with its description and its group as a tag", async function (assert) {
     await visit(TAB);
 
-    const row = ".admin-feature-reports__row[data-report-type='signups']";
+    const row = ".admin-feature-reports__row[data-item-id='signups']";
     assert.dom(".admin-feature-reports__row").exists({ count: 2 });
-    assert.dom(`${row} .admin-feature-reports__name`).hasText("Signups");
-    assert
-      .dom(`${row} .admin-feature-reports__description`)
-      .hasText("New accounts");
+    assert.dom(`${row} .admin-list__name`).hasText("Signups");
+    assert.dom(`${row} .admin-list__about`).hasText("New accounts");
     assert
       .dom(`${row} .admin-feature-reports__group`)
       .hasText(i18n("admin.reports.group_engagement"))
@@ -148,18 +146,18 @@ acceptance("Admin - Reports feature, new navigation on", function (needs) {
   test("a report's group tag filters the list to that group", async function (assert) {
     await visit(TAB);
     await click(
-      ".admin-feature-reports__row[data-report-type='topics'] .admin-feature-reports__group"
+      ".admin-feature-reports__row[data-item-id='topics'] .admin-feature-reports__group"
     );
 
     assert.strictEqual(currentURL(), `${TAB}?group=content`);
     assert.dom(".d-filter-controls__dropdown").hasValue("content");
     assert.dom(".admin-feature-reports__row").exists({ count: 1 });
-    assert.dom(".admin-feature-reports__name").hasText("Topics");
+    assert.dom(".admin-list__name").hasText("Topics");
 
     await select(".d-filter-controls__dropdown", "engagement");
 
     assert.strictEqual(currentURL(), `${TAB}?group=engagement`);
-    assert.dom(".admin-feature-reports__name").hasText("Signups");
+    assert.dom(".admin-list__name").hasText("Signups");
   });
 
   test("admins add reports to the dashboard from their rows", async function (assert) {
@@ -167,12 +165,12 @@ acceptance("Admin - Reports feature, new navigation on", function (needs) {
 
     assert
       .dom(
-        ".admin-feature-reports__row[data-report-type='signups'] .admin-report-dashboard-toggle"
+        ".admin-feature-reports__row[data-item-id='signups'] .admin-report-dashboard-toggle"
       )
       .hasText(i18n("admin.reports.dashboard.remove"));
     assert
       .dom(
-        ".admin-feature-reports__row[data-report-type='topics'] .admin-report-dashboard-toggle"
+        ".admin-feature-reports__row[data-item-id='topics'] .admin-report-dashboard-toggle"
       )
       .hasText(i18n("admin.reports.dashboard.add"));
   });
@@ -220,7 +218,7 @@ acceptance("Admin - Report pages, new navigation on", function (needs) {
   test("a report opens under the Reports tab, and goes back to it", async function (assert) {
     await visit(TAB);
     await click(
-      ".admin-feature-reports__row[data-report-type='signups'] .d-table__overview-link"
+      ".admin-feature-reports__row[data-item-id='signups'] .d-table__overview-link"
     );
 
     assert.strictEqual(currentURL(), `${TAB}/signups`);
