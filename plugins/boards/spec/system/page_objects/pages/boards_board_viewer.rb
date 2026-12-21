@@ -349,6 +349,55 @@ module PageObjects
         self
       end
 
+      def label_row_selector(position)
+        ".discourse-boards-label-settings__row:nth-child(#{position})"
+      end
+
+      def move_label_up(position)
+        PageObjects::Components::ReorderableList.new(label_row_selector(position)).move(:up)
+        self
+      end
+
+      def drag_label_above(source_position, target_position)
+        drag_and_drop(
+          source: "#{label_row_selector(source_position)} .d-reorderable-list__handle",
+          target: label_row_selector(target_position),
+          target_position: {
+            x: 100,
+            y: 1,
+          },
+        )
+        self
+      end
+
+      def toggle_label_color_menu(position)
+        find("#{label_row_selector(position)} .discourse-boards-label-settings__color-button").click
+        self
+      end
+
+      def pick_label_color(color)
+        find("[data-content][data-identifier='boards-label-color'] [data-color='#{color}']").click
+        self
+      end
+
+      def has_label_color_sheet?
+        has_css?(".fk-d-menu-modal[data-identifier='boards-label-color']")
+      end
+
+      def has_no_label_color_menu?
+        has_no_css?("[data-content][data-identifier='boards-label-color']")
+      end
+
+      def has_label_setting?(position, tag_name)
+        has_css?("#{label_row_selector(position)} .select-kit-header[data-name='#{tag_name}']")
+      end
+
+      def has_label_setting_color?(position, color)
+        has_css?(
+          "#{label_row_selector(position)} .discourse-boards-label-settings__color-button[style*='#{color}']",
+        )
+      end
+
       def save_board_settings
         find(".discourse-boards-board-settings-modal__save-board").click
         has_no_css?(".discourse-boards-board-settings-modal")
@@ -358,6 +407,20 @@ module PageObjects
       def has_label_on_card?(card_title, label_text)
         within(find(".discourse-boards-card", text: card_title)) do
           has_css?(".discourse-boards-card__labels .discourse-boards-label[title='#{label_text}']")
+        end
+      end
+
+      def has_labels_on_card_in_order?(card_title, label_texts)
+        adjacent_labels =
+          label_texts.map { |text| ".discourse-boards-label[title='#{text}']" }.join(" + ")
+        within(find(".discourse-boards-card", text: card_title)) do
+          has_css?(".discourse-boards-card__labels #{adjacent_labels}")
+        end
+      end
+
+      def has_label_color_on_card?(card_title, label_text, color)
+        within(find(".discourse-boards-card", text: card_title)) do
+          has_css?(".discourse-boards-label[title='#{label_text}'][style*='#{color}']")
         end
       end
 

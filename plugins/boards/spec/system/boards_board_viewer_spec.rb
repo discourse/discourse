@@ -334,6 +334,77 @@ describe "Boards Board Viewer" do
         expect(board_viewer).to have_no_tag_on_card(title, "frontend")
       end
     end
+
+    it "shows labels on the card in the order and color chosen in board settings" do
+      SiteSetting.tagging_enabled = true
+      result = create_board(with_columns: [{ title: "To Do", position: 0 }])
+      board = result.board
+      topic = Fabricate(:topic, title: "Draft the release notes", category:, tags: [tag1, tag2])
+      add_topic_card(board, result.column("To Do"), topic)
+
+      sign_in(admin)
+      board_viewer.visit_board(board)
+      board_viewer.open_board_settings.add_label("priority").add_label("frontend")
+
+      board_viewer.move_label_up(2)
+      expect(board_viewer).to have_label_setting(1, "frontend")
+      expect(board_viewer).to have_label_setting(2, "priority")
+
+      board_viewer.toggle_label_color_menu(1).pick_label_color("94C748")
+      expect(board_viewer).to have_label_setting_color(1, "94C748")
+      board_viewer.toggle_label_color_menu(1)
+      expect(board_viewer).to have_no_label_color_menu
+
+      board_viewer.save_board_settings
+
+      expect(board_viewer).to have_labels_on_card_in_order(
+        "Draft the release notes",
+        %w[frontend priority],
+      )
+      expect(board_viewer).to have_label_color_on_card(
+        "Draft the release notes",
+        "frontend",
+        "94C748",
+      )
+    end
+
+    context "with saved labels" do
+      before do
+        SiteSetting.tagging_enabled = true
+        result =
+          create_board(
+            {
+              labels: [
+                { tag_id: tag1.id, color: "F87168", text: nil },
+                { tag_id: tag2.id, color: "FCA700", text: nil },
+              ],
+            },
+            with_columns: [{ title: "To Do", position: 0 }],
+          )
+
+        sign_in(admin)
+        board_viewer.visit_board(result.board)
+        board_viewer.open_board_settings
+      end
+
+      it "reorders labels by dragging a handle" do
+        expect(board_viewer).to have_label_setting(1, "priority")
+
+        board_viewer.drag_label_above(2, 1)
+
+        expect(board_viewer).to have_label_setting(1, "frontend")
+        expect(board_viewer).to have_label_setting(2, "priority")
+      end
+
+      it "picks a label color from a sheet on mobile", mobile: true do
+        board_viewer.toggle_label_color_menu(1)
+        expect(board_viewer).to have_label_color_sheet
+
+        board_viewer.pick_label_color("94C748")
+
+        expect(board_viewer).to have_label_setting_color(1, "94C748")
+      end
+    end
   end
 
   context "with floater cards" do

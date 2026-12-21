@@ -1,13 +1,19 @@
 import { getOwner } from "@ember/owner";
-import { click, fillIn, render } from "@ember/test-helpers";
+import { click, fillIn, find, render, typeIn } from "@ember/test-helpers";
 import { module, test } from "qunit";
 import sinon from "sinon";
+import DMenus from "discourse/float-kit/components/d-menus";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
 import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import formKit from "discourse/tests/helpers/form-kit-helper";
 import selectKit from "discourse/tests/helpers/select-kit-helper";
+import {
+  moveVia,
+  moveViaChord,
+} from "discourse/tests/helpers/ui-kit/reorderable-list-helper";
 import { i18n } from "discourse-i18n";
 import BoardsBoardSettings from "discourse/plugins/boards/discourse/components/modal/boards-board-settings";
+import { PRESET_COLUMN_COLORS } from "discourse/plugins/boards/discourse/lib/boards-column-helpers";
 import BoardsFabricators from "discourse/plugins/boards/discourse/lib/fabricators";
 
 module(
@@ -317,9 +323,47 @@ module(
     setupRenderingTest(hooks);
 
     const ROW = ".discourse-boards-label-settings__row";
+    const ERROR_SUMMARY = ".form-kit__errors-summary-list";
+    const COLOR_MENU = ".boards-label-color-content";
+    const HEX_INPUT = `${COLOR_MENU} .form-kit__control-color-input-hex`;
 
     function row(position) {
       return `${ROW}:nth-child(${position})`;
+    }
+
+    function textInput(position) {
+      return `${row(position)} .discourse-boards-label-settings__text input`;
+    }
+
+    function tagChooser(position) {
+      return `${row(position)} .mini-tag-chooser`;
+    }
+
+    function colorButton(position) {
+      return `${row(position)} .discourse-boards-label-settings__color-button`;
+    }
+
+    function fieldError(position, field) {
+      return `${row(position)} .discourse-boards-label-settings__${field} .form-kit__errors`;
+    }
+
+    async function enterColor(position, color) {
+      await click(colorButton(position));
+      await fillIn(HEX_INPUT, color);
+      await click(colorButton(position));
+    }
+
+    async function renderSettings(context) {
+      await render(
+        <template>
+          <DMenus />
+          <BoardsBoardSettings
+            @closeModal={{context.closeModal}}
+            @inline={{true}}
+            @model={{context.model}}
+          />
+        </template>
+      );
     }
 
     hooks.beforeEach(function () {
@@ -351,52 +395,27 @@ module(
     });
 
     test("renders a row for each saved label", async function (assert) {
-      await render(
-        <template>
-          <BoardsBoardSettings @inline={{true}} @model={{this.model}} />
-        </template>
-      );
+      await renderSettings(this);
 
       assert.dom(ROW).exists({ count: 2 });
+      assert.dom(textInput(1)).hasValue("Hot");
       assert
-        .dom(`${row(1)} .discourse-boards-label-settings__text input`)
-        .hasValue("Hot");
-      assert
-        .dom(`${row(2)} .discourse-boards-label-settings__text input`)
-        .hasValue("", "an empty label text stays empty");
-      assert
-        .dom(`${row(2)} .discourse-boards-label-settings__text input`)
+        .dom(textInput(2))
+        .hasValue("", "an empty label text stays empty")
         .hasAttribute("placeholder", "blocked");
-      assert
-        .dom(`${row(1)} .discourse-boards-label-settings__move-up`)
-        .isDisabled("the first row can't move up");
-      assert
-        .dom(`${row(2)} .discourse-boards-label-settings__move-down`)
-        .isDisabled("the last row can't move down");
     });
 
     test("adds, removes, reorders and edits labels before saving", async function (assert) {
-      await render(
-        <template>
-          <BoardsBoardSettings
-            @closeModal={{this.closeModal}}
-            @inline={{true}}
-            @model={{this.model}}
-          />
-        </template>
-      );
+      await renderSettings(this);
 
       await click(".discourse-boards-label-settings__add");
       assert.dom(ROW).exists({ count: 3 }, "adds an empty row");
 
-      await click(`${row(3)} .discourse-boards-label-settings__remove`);
+      await click(`${row(3)} .d-reorderable-list__remove`);
       assert.dom(ROW).exists({ count: 2 }, "removes the row");
 
-      await click(`${row(2)} .discourse-boards-label-settings__move-up`);
-      await fillIn(
-        `${row(1)} .discourse-boards-label-settings__text input`,
-        "Stuck"
-      );
+      await moveVia("1", "up");
+      await fillIn(textInput(1), "Stuck");
       await formKit().submit();
 
       assert.deepEqual(this.model.onSave.firstCall.args[0].labels, [
@@ -405,33 +424,254 @@ module(
       ]);
     });
 
-    test("rejects a second label for the same tag", async function (assert) {
+    test("saves only the tag name, color and text of a new label", async function (assert) {
       pretender.get("/tags/filter/search", () =>
         response({
-          results: [{ id: "urgent", name: "urgent", text: "urgent", count: 1 }],
+          results: [{ id: 3, name: "waiting", text: "waiting", count: 1 }],
         })
       );
+      await renderSettings(this);
 
-      await render(
-        <template>
-          <BoardsBoardSettings
-            @closeModal={{this.closeModal}}
-            @inline={{true}}
-            @model={{this.model}}
-          />
-        </template>
+      await click(".discourse-boards-label-settings__add");
+      const chooser = selectKit(tagChooser(3));
+      await chooser.expand();
+      await chooser.selectRowByName("waiting");
+      await formKit().submit();
+
+      assert.deepEqual(this.model.onSave.firstCall.args[0].labels[2], {
+        tag_name: "waiting",
+        color: "C97CF4",
+        text: "",
+      });
+    });
+
+    test("gives a new label the first preset color no label uses", async function (assert) {
+      this.model.board.labels = [
+        { tag_id: 1, tag_name: "urgent", color: "c97cf4", text: null },
+        { tag_id: 2, tag_name: "blocked", color: "669DF1", text: null },
+      ];
+      await renderSettings(this);
+
+      await click(".discourse-boards-label-settings__add");
+      assert.true(
+        find(colorButton(3)).getAttribute("style").includes("#FCA700"),
+        "skips a used color whatever its case"
       );
 
       await click(".discourse-boards-label-settings__add");
-      const chooser = selectKit(`${row(3)} .mini-tag-chooser`);
-      await chooser.expand();
-      await chooser.selectRowByName("urgent");
+      assert.true(
+        find(colorButton(4)).getAttribute("style").includes("#F87168"),
+        "skips the color of an unsaved label"
+      );
+    });
+
+    test("rotates through the preset colors once all are used", async function (assert) {
+      this.model.board.labels = PRESET_COLUMN_COLORS.map((color, index) => ({
+        tag_id: index + 1,
+        tag_name: `tag-${index + 1}`,
+        color,
+        text: null,
+      }));
+      await renderSettings(this);
+
+      await click(".discourse-boards-label-settings__add");
+
+      assert.true(
+        find(colorButton(PRESET_COLUMN_COLORS.length + 1))
+          .getAttribute("style")
+          .includes(`#${PRESET_COLUMN_COLORS[0]}`)
+      );
+    });
+
+    test("asks for a tag in a new row", async function (assert) {
+      await renderSettings(this);
+
+      await click(".discourse-boards-label-settings__add");
+
+      const pickTag = i18n("boards.manage.labels_pick_tag");
+      assert.strictEqual(selectKit(tagChooser(3)).header().label(), pickTag);
+      assert
+        .dom(`${tagChooser(3)} .select-kit-header`)
+        .hasAria("label", pickTag);
+    });
+
+    test("keeps focus in the text input while typing", async function (assert) {
+      await renderSettings(this);
+
+      const input = find(textInput(2));
+      await typeIn(input, "Stuck");
+
+      assert.strictEqual(find(textInput(2)), input, "keeps the same element");
+      assert.dom(input).isFocused().hasValue("Stuck");
+    });
+
+    test("moves unsaved text and color with their label", async function (assert) {
+      await renderSettings(this);
+
+      await fillIn(textInput(2), "Stuck");
+      await enterColor(2, "4bce97");
+      await moveViaChord("1", "up");
+
+      assert.dom(textInput(1)).hasValue("Stuck");
+      assert.dom(textInput(2)).hasValue("Hot");
+
       await formKit().submit();
 
-      assert
-        .dom(`${row(3)} .form-kit__errors`)
-        .includesText(i18n("boards.manage.labels_duplicate_tag"));
+      assert.deepEqual(this.model.onSave.firstCall.args[0].labels, [
+        { tag_name: "blocked", color: "4bce97", text: "Stuck" },
+        { tag_name: "urgent", color: "F87168", text: "Hot" },
+      ]);
+    });
+
+    test("rejects two labels for the same tag", async function (assert) {
+      this.model.board.labels = [
+        { tag_id: 1, tag_name: "urgent", color: "F87168", text: "Hot" },
+        { tag_id: 1, tag_name: "urgent", color: "FCA700", text: null },
+      ];
+      await renderSettings(this);
+
+      await formKit().submit();
+
+      const message = i18n("boards.manage.labels_duplicate_tag");
+      [1, 2].forEach((position) => {
+        assert.dom(fieldError(position, "tag")).includesText(message);
+        assert
+          .dom(`${ERROR_SUMMARY} li:nth-child(${position})`)
+          .hasText(
+            `${i18n("boards.manage.labels_tag")} #${position}: ${message}`
+          );
+      });
       assert.false(this.model.onSave.called, "does not save");
+    });
+
+    test("clears row errors on move and removal, then reports the correct row", async function (assert) {
+      const anyRowError = `${ROW} .form-kit__errors`;
+      await renderSettings(this);
+
+      await click(".discourse-boards-label-settings__add");
+      await formKit().submit();
+      assert.dom(fieldError(3, "tag")).exists();
+
+      await moveViaChord("2", "up");
+      assert.dom(anyRowError).doesNotExist("clears after a move");
+
+      await formKit().submit();
+      assert.dom(anyRowError).exists({ count: 1 });
+      assert.dom(fieldError(2, "tag")).exists("follows the moved label");
+
+      await click(`${row(1)} .d-reorderable-list__remove`);
+      assert.dom(anyRowError).doesNotExist("clears after a removal");
+
+      await formKit().submit();
+      assert.dom(anyRowError).exists({ count: 1 });
+      assert.dom(fieldError(1, "tag")).exists("follows the remaining label");
+      assert.false(this.model.onSave.called, "does not save");
+    });
+
+    test("rejects an empty color with the menu closed", async function (assert) {
+      await renderSettings(this);
+
+      await enterColor(1, "");
+      assert.dom(COLOR_MENU).doesNotExist();
+      await formKit().submit();
+
+      assert.dom(fieldError(1, "color")).exists();
+      assert.false(this.model.onSave.called, "does not save");
+    });
+
+    test("rejects an invalid color with the menu closed", async function (assert) {
+      await renderSettings(this);
+
+      await enterColor(2, "ab");
+      assert.dom(COLOR_MENU).doesNotExist();
+      await formKit().submit();
+
+      const message = i18n("boards.manage.labels_invalid_color");
+      assert.dom(fieldError(2, "color")).includesText(message);
+      assert
+        .dom(`${ERROR_SUMMARY} li`)
+        .hasText(`${i18n("boards.manage.labels_color")} #2: ${message}`);
+      assert.false(this.model.onSave.called, "does not save");
+    });
+
+    test("marks only the colors other labels use", async function (assert) {
+      await renderSettings(this);
+
+      await click(colorButton(1));
+
+      assert
+        .dom(`${COLOR_MENU} [data-color="FCA700"]`)
+        .hasClass("is-used", "marks another label's color");
+      assert
+        .dom(`${COLOR_MENU} [data-color="F87168"]`)
+        .doesNotHaveClass("is-used", "leaves its own color unmarked");
+    });
+
+    test("leaves other labels' tags out of the picker", async function (assert) {
+      pretender.get("/tags/filter/search", () =>
+        response({
+          results: [
+            { id: 1, name: "urgent", text: "urgent", count: 1 },
+            { id: 2, name: "blocked", text: "blocked", count: 1 },
+            { id: 3, name: "waiting", text: "waiting", count: 1 },
+          ],
+        })
+      );
+      await renderSettings(this);
+
+      const chooser = selectKit(tagChooser(1));
+      await chooser.expand();
+
+      assert
+        .dom(`${tagChooser(1)} .select-kit-row[data-name="waiting"]`)
+        .exists();
+      assert
+        .dom(`${tagChooser(1)} .select-kit-row[data-name="blocked"]`)
+        .doesNotExist();
+      assert.strictEqual(chooser.header().name(), "urgent");
+    });
+
+    test("limits the label text without a counter", async function (assert) {
+      await renderSettings(this);
+
+      assert.dom(textInput(1)).hasAttribute("maxlength", "30");
+      assert.dom(`${ROW} .form-kit__char-counter`).doesNotExist();
+    });
+
+    test("renders handles only when there is something to reorder", async function (assert) {
+      await renderSettings(this);
+      assert.dom(`${ROW} .d-reorderable-list__handle`).exists({ count: 2 });
+
+      await click(`${row(2)} .d-reorderable-list__remove`);
+      assert.dom(ROW).exists({ count: 1 });
+      assert.dom(`${ROW} .d-reorderable-list__handle`).doesNotExist();
+    });
+
+    test("names every control in a row", async function (assert) {
+      await renderSettings(this);
+
+      assert.dom(colorButton(1)).hasAria(
+        "label",
+        i18n("boards.manage.labels_choose_color", {
+          label: "Hot",
+          color: "#F87168",
+        })
+      );
+      assert
+        .dom(`${tagChooser(1)} .select-kit-header`)
+        .hasAria(
+          "label",
+          i18n("boards.manage.labels_tag_selected", { tag: "urgent" })
+        );
+      assert
+        .dom(textInput(1))
+        .hasAria("label", i18n("boards.manage.labels_text_optional"));
+      assert
+        .dom(`${row(1)} .d-reorderable-list__handle`)
+        .hasAria("label", i18n("reorder.handle", { label: "Hot" }));
+      assert
+        .dom(`${row(1)} .d-reorderable-list__remove`)
+        .hasAria("label", i18n("reorder.remove", { label: "Hot" }));
     });
 
     test("hides labels and leaves them out of the save when tagging is off", async function (assert) {
