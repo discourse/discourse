@@ -45,6 +45,35 @@ acceptance("Admin - features: feature pages and tabs", function (needs) {
     assert.strictEqual(currentURL(), adminFeatureUrl("logo", "mobile"));
   });
 
+  test("Appearance shows its cards under Themes, Branding and Interface and layout", async function (assert) {
+    await visit(adminFeatureUrl("appearance"));
+
+    const parts = [
+      ...document.querySelectorAll(".admin-feature-list__section"),
+    ];
+    assert.deepEqual(
+      parts.map((part) =>
+        part
+          .querySelector(".admin-feature-list__section-title")
+          .innerText.trim()
+      ),
+      ["Themes", "Branding", "Interface and layout"]
+    );
+
+    const cards = (part) =>
+      [...part.querySelectorAll(".admin-feature-card")].map(
+        (card) => card.dataset.featureId
+      );
+    assert.deepEqual(cards(parts[0]).slice(0, 2), ["themes", "components"]);
+    assert.deepEqual(cards(parts[1]), ["logo", "fonts", "color-palettes"]);
+    assert.deepEqual(cards(parts[2]).slice(0, 4), [
+      "homepage",
+      "headers-and-colors",
+      "navigation",
+      "welcome-banner",
+    ]);
+  });
+
   test("a feature's breadcrumbs and title name its section and tab", async function (assert) {
     await visit(adminFeatureUrl("logo", "mobile"));
 
