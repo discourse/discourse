@@ -1081,6 +1081,74 @@ describe Chat::Message do
         expect(chat_message.reload.cooked).to include(category.name)
         expect(chat_message.reload.cooked).not_to include(secure_category.name)
       end
+
+      it "keeps restricted categories, hidden tags, and private channels raw in automated system messages to public channels" do
+        SiteSetting.tagging_enabled = true
+        hidden_tag = Fabricate(:tag, name: "internal-tag")
+        Fabricate(:tag_group, permissions: { "staff" => 1 }, tags: [hidden_tag])
+        private_channel = Fabricate(:category_channel, chatable: secure_category, slug: "team-chat")
+
+        message =
+          Chat::CreateMessage.call(
+            guardian: Discourse.system_user.guardian,
+            params: {
+              chat_channel_id: chat_message.chat_channel.id,
+              message:
+                "Check ##{category.slug} ##{secure_category.slug} ##{hidden_tag.name} ##{private_channel.slug}",
+            },
+          ).message_instance
+
+        expect(message.cooked).to include(category.name)
+        expect(message.cooked).not_to include(
+          secure_category.name,
+          %(data-slug="#{hidden_tag.name}"),
+          private_channel.name,
+        )
+      end
+
+      it "resolves a restricted channel's own hashtag even when chat_allowed_groups requires trust level 1" do
+        SiteSetting.chat_allowed_groups = [
+          Group::AUTO_GROUPS[:admins],
+          Group::AUTO_GROUPS[:moderators],
+          Group::AUTO_GROUPS[:trust_level_1],
+        ].join("|")
+        other_group = Fabricate(:group)
+        other_category = Fabricate(:private_category, group: other_group)
+        private_channel = Fabricate(:category_channel, chatable: secure_category, slug: "team-chat")
+        member =
+          Fabricate(:user, trust_level: TrustLevel[1], groups: [group], refresh_auto_groups: true)
+        private_channel.add(member)
+
+        message =
+          Chat::CreateMessage.call(
+            guardian: member.guardian,
+            params: {
+              chat_channel_id: private_channel.id,
+              message: "See ##{private_channel.slug}::channel and ##{other_category.slug}",
+            },
+          ).message_instance
+
+        expect(message.cooked).to include(private_channel.name)
+        expect(message.cooked).not_to include(other_category.name)
+      end
+
+      it "intersects participant permissions inside direct message channels" do
+        admin = Fabricate(:admin)
+        member = Fabricate(:user, trust_level: TrustLevel[1], refresh_auto_groups: true)
+        dm_channel = Fabricate(:direct_message_channel, users: [admin, member])
+
+        message =
+          Chat::CreateMessage.call(
+            guardian: admin.guardian,
+            params: {
+              chat_channel_id: dm_channel.id,
+              message: "DM check ##{category.slug} ##{secure_category.slug}",
+            },
+          ).message_instance
+
+        expect(message.cooked).to include(category.name)
+        expect(message.cooked).not_to include(secure_category.name)
+      end
     end
   end
 

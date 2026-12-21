@@ -150,6 +150,20 @@ RSpec.describe Chat::ChannelHashtagDataSource do
       expect(described_class.lookup(Guardian.new(user), ["random"])).to be_empty
     end
 
+    it "returns nothing for a real anonymous guardian when anonymous chat access is disabled" do
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:trust_level_0].to_s
+      anon_guardian = Guardian.new(nil)
+
+      expect(Chat::ChannelFetcher.allowed_categories(anon_guardian)).to be_empty
+      expect(described_class.lookup(anon_guardian, ["random"])).to be_empty
+    end
+
+    it "returns nothing for a public audience when chat_allowed_groups is restricted to staff" do
+      SiteSetting.chat_allowed_groups = Group::AUTO_GROUPS[:staff].to_s
+
+      expect(described_class.lookup(HashtagAudience.public_guardian, ["random"])).to be_empty
+    end
+
     it "can return multiple channels" do
       expect(described_class.lookup(guardian, %w[music random]).map(&:to_h)).to contain_exactly(
         {
