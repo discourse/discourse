@@ -221,6 +221,7 @@ export const cardArgs: Record<keyof CardArgs, ArgSchema> = {
     ui: {
       group: i18n("blocks.builtin.card.groups.content"),
       label: i18n("blocks.builtin.card.meta"),
+      helpText: i18n("blocks.builtin.card.meta_help"),
       control: "rich-inline",
       schema: "plain",
     },

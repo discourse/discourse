@@ -370,6 +370,7 @@ en:
           title: "Title"
           body: "Body"
           meta: "Meta"
+          meta_help: "Add a short line below the title, such as an author name, date, or reading time."
           presentation: "Presentation"
           image: "Image"
           image_width: "Image width"

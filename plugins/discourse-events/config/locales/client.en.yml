@@ -471,7 +471,7 @@ en:
           category_id: "Category"
           include_subcategories: "Include subcategories"
           time_format: "Time format"
-          time_format_help: "Moment.js format string (e.g. `LT` for short time)."
+          time_format_help: "Use LT for the local time format, h:mm A for 2:30 PM, or HH:mm for 14:30."
       category:
         sort_topics_by_event_start_date: "Sort topics by event start date."
         disable_topic_resorting: "Disable topic resorting."
