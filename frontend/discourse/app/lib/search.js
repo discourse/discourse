@@ -283,14 +283,16 @@ export function searchTermFilters(searchTerm, filterRegex) {
  * appends `filter` when no block matches, and removes the block when `filter` is empty.
  */
 export function replaceSearchTermFilter(searchTerm, filterRegex, filter) {
-  const [block] = searchTermFilters(searchTerm, filterRegex);
-  let result = searchTerm || "";
-  if (block) {
-    result = result.replace(block, filter || "");
-  } else if (filter) {
-    result += ` ${filter}`;
-  }
-  return result.trim();
+  const term = searchTerm || "";
+  const [block] = searchTermFilters(term, filterRegex);
+  const index = block ? term.indexOf(block) : term.length;
+  return [
+    term.slice(0, index).trim(),
+    filter,
+    term.slice(index + (block?.length ?? 0)).trim(),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 // For name lookups on the Categories & Tags tab, approximate advanced-filter
