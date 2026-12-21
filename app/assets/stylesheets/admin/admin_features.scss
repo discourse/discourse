@@ -211,6 +211,17 @@
 
       $first: "#{$first} > :first-child";
     }
+
+    // A subheader with only a description (Theme site settings) still
+    // renders its empty title row, so the description's margin would
+    // push it below where every tab's content starts.
+    .d-page-subheader__title-row:not(:has(> *)) {
+      display: none;
+
+      + .d-page-subheader__description {
+        margin-top: 0;
+      }
+    }
   }
 
   // A plugin page a tab opens is also a page of its own and renders its
