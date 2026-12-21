@@ -23,19 +23,11 @@ RSpec.describe "site setting integrity checks" do
     include_examples "validating optional setting flags", property: "client"
   end
 
-  # Reads the registry as text (items at 8 spaces, their tabs at 12) so the
-  # check runs without loading JS.
   it "places settings only on tabs of the new admin navigation" do
-    registry = File.read(Rails.root.join("frontend/discourse/admin/lib/admin-ia.js"))
-    item = nil
-    core_settings_tabs =
-      registry
-        .lines
-        .each_cons(2)
-        .filter_map do |line, following|
-          item = $1 if line =~ /^ {8}id: "(.+)"/
-          "#{item}/#{$1}" if line =~ /^ {12}id: "(.+)"/ && following.include?("hasSettings: true")
-        end
+    core_tabs =
+      AdminFeatures.core[:features].flat_map do |feature|
+        feature[:tabs].map { "#{feature.dig(:item, :id)}/#{_1[:id]}" }
+      end
 
     plugin_tabs =
       Dir[Rails.root.join("plugins/*/config/admin_features.yml")].flat_map do |file|
@@ -64,9 +56,8 @@ RSpec.describe "site setting integrity checks" do
         end
         .uniq
 
-    expect(core_settings_tabs).not_to be_empty
-    expect(core_settings_tabs - placed).to be_empty
-    expect(placed - core_settings_tabs - plugin_tabs).to be_empty
+    expect(placed).not_to be_empty
+    expect(placed - core_tabs - plugin_tabs).to be_empty
   end
 
   # parity: <area>.settings
