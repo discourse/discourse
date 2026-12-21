@@ -54,6 +54,14 @@ module("Integration | Component | admin feature actions", function (hooks) {
     assert.verifySteps(["chat_enabled=false"]);
   });
 
+  test("lists features for a query it opens with, once their index loads", async function (assert) {
+    await render(<template><CommandCenter @initialQuery="smtp" /></template>);
+
+    assert
+      .dom("[data-command-id='admin:feature:site/email-settings']")
+      .exists("found by main's keywords without typing again");
+  });
+
   test("lists features in the new navigation's words, above today's pages", async function (assert) {
     await render(<template><CommandCenter /></template>);
     await fillIn(".command-center__input", "chat");
