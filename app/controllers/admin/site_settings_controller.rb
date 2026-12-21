@@ -46,14 +46,23 @@ class Admin::SiteSettingsController < Admin::AdminController
       raise Discourse::SiteArchived
     end
 
+    # TODO: remove once the site setting is no longer hidden
+    allow_changing_hidden = %i[enable_site_owner_onboarding]
+
+    # The new admin navigation edits the About page's hidden settings on its
+    # settings form, so it saves them here.
+    if UpcomingChanges.enabled_for_user?(:admin_new_navigation, current_user)
+      allow_changing_hidden += about_hidden_settings(settings)
+      settings = with_cooked_about_description(settings)
+    end
+
     SiteSetting::Update.call(
       guardian:,
       params: {
         settings:,
       },
       options: {
-        # TODO: remove once the site setting is no longer hidden
-        allow_changing_hidden: %i[enable_site_owner_onboarding],
+        allow_changing_hidden:,
       },
     ) do
       on_success { head :no_content }
@@ -160,6 +169,35 @@ class Admin::SiteSettingsController < Admin::AdminController
   end
 
   private
+
+  # The cooked description is derived from the saved markdown. One sent in
+  # the request stays hidden, so it's rejected as on the About endpoint.
+  def about_hidden_settings(settings)
+    if cooked_about_description_sent?(settings)
+      Admin::Config::AboutController::HIDDEN_SETTINGS - %i[extended_site_description_cooked]
+    else
+      Admin::Config::AboutController::HIDDEN_SETTINGS
+    end
+  end
+
+  def with_cooked_about_description(settings)
+    return settings if cooked_about_description_sent?(settings)
+
+    description = settings.find { |s| s[:setting_name].to_s == "extended_site_description" }
+    return settings if !description
+
+    settings +
+      [
+        {
+          setting_name: "extended_site_description_cooked",
+          value: Admin::Config::AboutController.cooked_description(description[:value]),
+        },
+      ]
+  end
+
+  def cooked_about_description_sent?(settings)
+    settings.any? { |s| s[:setting_name].to_s == "extended_site_description_cooked" }
+  end
 
   def raise_access_hidden_setting(id)
     id = id.to_sym

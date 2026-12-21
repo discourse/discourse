@@ -1,6 +1,19 @@
 # frozen_string_literal: true
 
 class Admin::Config::AboutController < Admin::AdminController
+  # Hidden settings the About form edits. With the new admin navigation on,
+  # the settings bulk update accepts them as well.
+  HIDDEN_SETTINGS = %i[
+    extended_site_description
+    extended_site_description_cooked
+    about_banner_image
+    community_owner
+  ]
+
+  def self.cooked_description(description)
+    description.present? ? PrettyText.markdown(description) : ""
+  end
+
   before_action :ensure_can_localize_site_settings, only: %i[localizations update_localizations]
 
   def index
@@ -53,14 +66,10 @@ class Admin::Config::AboutController < Admin::AdminController
         value: general_settings[:community_title],
       }
 
-      if general_settings[:extended_description].present?
-        settings << {
-          setting_name: "extended_site_description_cooked",
-          value: PrettyText.markdown(general_settings[:extended_description]),
-        }
-      else
-        settings << { setting_name: "extended_site_description_cooked", value: "" }
-      end
+      settings << {
+        setting_name: "extended_site_description_cooked",
+        value: self.class.cooked_description(general_settings[:extended_description]),
+      }
     end
 
     if contact_information = params[:contact_information]
@@ -101,12 +110,7 @@ class Admin::Config::AboutController < Admin::AdminController
         settings:,
       },
       options: {
-        allow_changing_hidden: %i[
-          extended_site_description
-          extended_site_description_cooked
-          about_banner_image
-          community_owner
-        ],
+        allow_changing_hidden: HIDDEN_SETTINGS,
       },
     ) do
       on_success { render json: success_json }

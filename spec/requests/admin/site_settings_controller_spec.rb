@@ -914,6 +914,122 @@ RSpec.describe Admin::SiteSettingsController do
         )
       end
 
+      describe "the About page's hidden settings" do
+        let(:about_settings) do
+          {
+            extended_site_description: {
+              value: "**bold**",
+            },
+            about_banner_image: {
+              value: "",
+            },
+            community_owner: {
+              value: "The owners",
+            },
+          }
+        end
+
+        context "with the new admin navigation" do
+          before { SiteSetting.admin_new_navigation = true }
+
+          it "saves them and cooks the description" do
+            put "/admin/site_settings/bulk_update.json", params: { settings: about_settings }
+
+            expect(response.status).to eq(204)
+            expect(SiteSetting.extended_site_description).to eq("**bold**")
+            expect(SiteSetting.extended_site_description_cooked).to eq(
+              "<p><strong>bold</strong></p>",
+            )
+            expect(SiteSetting.community_owner).to eq("The owners")
+          end
+
+          it "clears the cooked description with the description" do
+            SiteSetting.extended_site_description = "old"
+            SiteSetting.extended_site_description_cooked = "<p>old</p>"
+
+            put "/admin/site_settings/bulk_update.json",
+                params: {
+                  settings: {
+                    extended_site_description: {
+                      value: "",
+                    },
+                  },
+                }
+
+            expect(response.status).to eq(204)
+            expect(SiteSetting.extended_site_description_cooked).to eq("")
+          end
+
+          it "rejects a cooked description sent in the request" do
+            put "/admin/site_settings/bulk_update.json",
+                params: {
+                  settings: {
+                    extended_site_description: {
+                      value: "plain",
+                    },
+                    extended_site_description_cooked: {
+                      value: "<script>alert(1)</script>",
+                    },
+                  },
+                }
+
+            expect(response.status).to eq(422)
+            expect(response.parsed_body["errors"]).to include(
+              I18n.t(
+                "errors.site_settings.site_settings_are_hidden",
+                setting_names: "extended_site_description_cooked",
+              ),
+            )
+            expect(SiteSetting.extended_site_description).to eq("")
+            expect(SiteSetting.extended_site_description_cooked).to eq("")
+          end
+
+          it "still rejects other hidden settings" do
+            SiteSetting.max_category_nesting = 3
+
+            put "/admin/site_settings/bulk_update.json",
+                params: {
+                  settings: {
+                    max_category_nesting: {
+                      value: 2,
+                    },
+                  },
+                }
+
+            expect(response.status).to eq(422)
+            expect(SiteSetting.max_category_nesting).to eq(3)
+          end
+        end
+
+        context "without the new admin navigation" do
+          before { SiteSetting.admin_new_navigation = false }
+
+          it "rejects them" do
+            put "/admin/site_settings/bulk_update.json", params: { settings: about_settings }
+
+            expect(response.status).to eq(422)
+            expect(response.parsed_body["errors"]).to include(
+              I18n.t(
+                "errors.site_settings.site_settings_are_hidden",
+                setting_names: "extended_site_description, about_banner_image, community_owner",
+              ),
+            )
+            expect(SiteSetting.extended_site_description).to eq("")
+            expect(SiteSetting.community_owner).to eq("")
+          end
+
+          it "rejects a cooked description" do
+            put "/admin/site_settings/extended_site_description_cooked.json",
+                params: {
+                  extended_site_description_cooked: "<p>x</p>",
+                }
+
+            expect(response.status).to eq(422)
+            expect(SiteSetting.extended_site_description_cooked).to eq("")
+          end
+        end
+      end
+
       it "does not allow changing of globally shadowed settings" do
         SiteSetting.max_category_nesting = 3
         SiteSetting.stubs(:shadowed_settings).returns(Set.new([:max_category_nesting]))
@@ -1000,6 +1116,22 @@ RSpec.describe Admin::SiteSettingsController do
       before { sign_in(moderator) }
 
       include_examples "site setting update not allowed"
+
+      it "can't save the About page's hidden settings with the new admin navigation" do
+        SiteSetting.admin_new_navigation = true
+
+        put "/admin/site_settings/bulk_update.json",
+            params: {
+              settings: {
+                community_owner: {
+                  value: "The owners",
+                },
+              },
+            }
+
+        expect(response.status).to eq(404)
+        expect(SiteSetting.community_owner).to eq("")
+      end
     end
 
     context "when logged in as a non-staff user" do
