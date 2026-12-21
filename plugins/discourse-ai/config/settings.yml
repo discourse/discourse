@@ -26,7 +26,8 @@ discourse_ai:
     allow_any: false
     enum: "DiscourseAi::Configuration::LlmEnumerator"
     validator: "DiscourseAi::Configuration::LlmValidator"
-    admin_tab: llms-and-usage/settings
+    admin_tab: llms-and-usage/models
+    admin_level: form
 
   ai_sentiment_enabled:
     default: false
@@ -1148,12 +1149,12 @@ discourse_ai:
     min: 0
     max: 36500
     client: false
-    admin_tab: llms-and-usage/settings
-    admin_level: advanced
+    admin_tab: llms-and-usage/logs
+    admin_level: form
   ai_audit_logs_purge_after_days:
     default: 180
     min: 0
     max: 36500
     client: false
-    admin_tab: llms-and-usage/settings
-    admin_level: advanced
+    admin_tab: llms-and-usage/logs
+    admin_level: form

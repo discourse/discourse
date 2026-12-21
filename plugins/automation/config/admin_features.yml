@@ -1,7 +1,7 @@
 # This plugin's features and tabs in the admin navigation, read by
 # Plugin::Instance#admin_features.
 # Settings in config/settings.yml without an admin_tab sit here.
-settings_tab: automation/settings
+settings_tab: automation/automations
 features:
 - section: community
   after: workflows
@@ -18,4 +18,3 @@ features:
     - automation
     settings_page: true
     plugin: automation
-  - id: settings

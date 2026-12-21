@@ -1,12 +1,15 @@
 chat_integration:
   chat_integration_enabled:
     default: false
+    admin_tab: chat-integrations/settings
   chat_integration_discourse_username:
     default: system
     type: username
+    admin_tab: chat-integrations/settings
     admin_level: advanced
   chat_integration_delay_seconds:
     default: 20
+    admin_tab: chat-integrations/settings
     admin_level: advanced
 
 #######################################

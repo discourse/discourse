@@ -60,6 +60,26 @@ RSpec.describe "Chat Controller", type: :request do
         )
       end
 
+      it "lists an enabled provider's settings with the new admin navigation, its switch first and hidden ones left out" do
+        SiteSetting.admin_new_navigation = true
+        SiteSetting.chat_integration_telegram_access_token = "token"
+        SiteSetting.chat_integration_telegram_enabled = true
+
+        get "/admin/plugins/discourse-chat-integration/providers.json"
+
+        providers = response.parsed_body["enabled_providers"].index_by { _1["name"] }
+        expect(providers["dummy"]["site_settings"]).to eq(["dummy_provider_enabled"])
+        expect(providers["telegram"]["site_settings"]).to eq(
+          %w[
+            chat_integration_telegram_enabled
+            chat_integration_telegram_access_token
+            chat_integration_telegram_api_base_url
+            chat_integration_telegram_excerpt_length
+            chat_integration_telegram_enable_slash_commands
+          ],
+        )
+      end
+
       it "returns available providers sorted by popularity descending then name" do
         get "/admin/plugins/discourse-chat-integration/providers.json"
 
