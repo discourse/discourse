@@ -22,7 +22,7 @@ jobs:
             (github.event.action == 'in_progress' && github.event.workflow_run.run_attempt > 1 &&
               startsWith(github.event.workflow_run.head_branch, 'backport/')))) ||
         (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository &&
-          (!github.event.label || github.event.label.name == 'skip-backport') &&
+          (!github.event.label || github.event.label.name == 'skip-automated-backport') &&
           (
           (github.base_ref == 'main' && !github.event.pull_request.draft && github.event.pull_request.user.login == 'tgxworld' && startsWith(github.event.pull_request.title, 'SECURITY:')) ||
           (github.event.action == 'closed' && startsWith(github.base_ref, 'release/') && startsWith(github.head_ref, 'backport/'))
