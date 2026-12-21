@@ -72,7 +72,9 @@ describe "Admin Customize Form Templates" do
       form_template_page.type_in_template_name("Renamed template")
       form_template_page.click_save_button
       expect(toasts).to have_success(I18n.t("js.saved"))
-      expect(page).to have_current_path("/admin/features/composer/form-templates/#{form_template.id}")
+      expect(page).to have_current_path(
+        "/admin/features/composer/form-templates/#{form_template.id}",
+      )
       expect(form_template_page).to have_header_title("Renamed template")
       visit("/admin/customize/form-templates/#{form_template.id}")
       expect(output_editor).to have_value(output)
