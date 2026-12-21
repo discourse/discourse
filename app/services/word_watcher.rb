@@ -2,11 +2,7 @@
 
 class WordWatcher
   REPLACEMENT_LETTER = CGI.unescape_html("&#9632;")
-<<<<<<< refs/backport/target
-  CACHE_VERSION = 4
-=======
   CACHE_VERSION = 5
-  GENERATION_KEY = "generation"
   JS_ACTIONS = %i[replace link censor].freeze
   MAX_INNER_WILDCARD_LENGTH = 20
   MAX_INNER_WILDCARDS = 2
@@ -15,7 +11,6 @@ class WordWatcher
                    :MAX_INNER_WILDCARD_LENGTH,
                    :MAX_INNER_WILDCARDS,
                    :MAX_WILDCARD_COMBINATIONS
->>>>>>> refs/backport/source
 
   def initialize(raw)
     @raw = raw
@@ -90,9 +85,10 @@ class WordWatcher
     words = cached_words_for_action(action)
     return if words.blank?
 
-<<<<<<< refs/backport/target
+    bounded_wildcards = js_action?(action)
+
     words.each_with_object({}) do |(_, attrs), hash|
-      regexp = word_to_regexp(attrs[:word])
+      regexp = word_to_regexp(attrs[:word], bounded_wildcards: bounded_wildcards)
       begin
         Regexp.new(regexp)
         hash[regexp] = attrs
@@ -100,21 +96,6 @@ class WordWatcher
         Rails.logger.warn(
           "Watched word '#{attrs[:word]}' has invalid regex '#{regexp}' for #{action}: #{e.message}",
         )
-=======
-    bounded_wildcards = js_action?(action)
-
-    words
-      .each_with_object({}) do |(_, attrs), hash|
-        regexp = word_to_regexp(attrs[:word], bounded_wildcards: bounded_wildcards)
-        begin
-          Regexp.new(regexp)
-          hash[regexp] = attrs.freeze
-        rescue RegexpError => e
-          Rails.logger.warn(
-            "Watched word '#{attrs[:word]}' has invalid regex '#{regexp}' for #{action}: #{e.message}",
-          )
-        end
->>>>>>> refs/backport/source
       end
     end
   end
