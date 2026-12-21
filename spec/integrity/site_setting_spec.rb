@@ -24,11 +24,10 @@ RSpec.describe "site setting integrity checks" do
   end
 
   it "places settings only on tabs of the new admin navigation" do
-    # An Advanced tab lists the advanced settings of its feature's other tabs,
-    # and any placed on it (a feature that is only an Advanced list).
+    # An Advanced tab lists the advanced settings of its feature's other tabs.
     core_tabs =
       AdminFeatures.core[:features].flat_map do |feature|
-        (feature[:tabs] || []).map { "#{feature[:item][:id]}/#{_1[:id]}" }
+        (feature[:tabs] || []).reject { _1[:advanced] }.map { "#{feature[:item][:id]}/#{_1[:id]}" }
       end
 
     plugin_tabs =

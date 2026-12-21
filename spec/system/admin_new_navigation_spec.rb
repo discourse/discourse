@@ -227,7 +227,7 @@ describe "Admin new navigation" do
   it "lists every setting by its new home in All settings" do
     visit "/admin/all-settings"
 
-    expect(page).to have_css(".admin-all-settings__section", text: "Appearance")
+    expect(page).to have_css(".admin-all-settings__section", text: "Branding")
     expect(page).to have_css(".admin-all-settings__group:last-child[data-group='legacy']")
     expect(page).to have_no_css(".admin-all-settings [data-setting='logo']")
 

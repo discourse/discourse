@@ -37,7 +37,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     const groups = groupAllSettings(settings);
 
     assert.deepEqual(titles(groups), [
-      ["Branding", ["logo_small", "logo", "digest_logo"]],
+      ["Logo", ["logo_small", "logo", "digest_logo"]],
       [
         i18n("admin.new_navigation.all_settings.no_other_home"),
         ["not_in_the_ia"],
@@ -49,7 +49,7 @@ module("Unit | Lib | admin IA all settings", function (hooks) {
     ]);
     assert.deepEqual(
       groups.map((g) => g.section),
-      ["Appearance", null, null]
+      ["Branding", null, null]
     );
     assert.strictEqual(groups.at(-1).nameKey, "legacy");
   });

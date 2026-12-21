@@ -228,14 +228,13 @@ features:
     tabs:
       - id: welcome-banner
         route: adminConfig.adminWelcomeBanner
-  # The settings the cards above leave out, as one dense list.
+  # The interface settings the cards above leave out.
   - section: interface-and-layout
     item:
       id: interface-advanced
       icon: sliders
     tabs:
-      - id: advanced
-        advanced: true
+      - id: settings
   - section: moderation
     item:
       id: review

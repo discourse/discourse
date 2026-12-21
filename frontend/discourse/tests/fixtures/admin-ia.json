@@ -463,8 +463,7 @@
       },
       "tabs": [
         {
-          "id": "advanced",
-          "advanced": true,
+          "id": "settings",
           "hasSettings": true
         }
       ]

@@ -48,7 +48,7 @@ module("Integration | Component | AdminAllSettings", function (hooks) {
         h.textContent.trim()
       ),
       [
-        "Appearance",
+        "Branding",
         i18n("admin.new_navigation.all_settings.outside_features"),
       ],
       "groups outside the features sit under Other"

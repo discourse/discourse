@@ -384,7 +384,8 @@ basic:
     default: "latest"
     choices: "TopMenu.crawler_homepage_choices"
     area: "interface"
-    admin_tab: interface-advanced/advanced
+    admin_tab: interface-advanced/settings
+    admin_level: common
   post_menu:
     client: true
     type: list
@@ -495,7 +496,8 @@ basic:
   enable_direct_s3_uploads:
     client: true
     default: false
-    admin_tab: interface-advanced/advanced
+    admin_tab: interface-advanced/settings
+    admin_level: common
   enable_upload_debug_mode:
     default: false
     hidden: true
@@ -686,12 +688,14 @@ basic:
       - spinner
       - slider
     area: "navigation"
-    admin_tab: interface-advanced/advanced
+    admin_tab: interface-advanced/settings
+    admin_level: common
   show_user_menu_avatars:
     client: true
     default: false
     area: "interface"
-    admin_tab: interface-advanced/advanced
+    admin_tab: interface-advanced/settings
+    admin_level: common
   about_page_hidden_groups:
     default: ""
     type: group_list
@@ -4684,7 +4688,8 @@ navigation:
       - "top"
       - "bottom"
     area: "navigation"
-    admin_tab: interface-advanced/advanced
+    admin_tab: interface-advanced/settings
+    admin_level: common
   mobile_footer_navigation_tabs:
     default: "*"
     type: list
@@ -4996,7 +5001,8 @@ uncategorized:
     client: true
     default: 8
     area: "navigation|categories"
-    admin_tab: interface-advanced/advanced
+    admin_tab: interface-advanced/settings
+    admin_level: common
 
   slug_generation_method:
     default: "ascii"
@@ -5455,13 +5461,15 @@ uncategorized:
     type: upload
     authorized_extensions: "svg"
     area: "interface"
-    admin_tab: interface-advanced/advanced
+    admin_tab: interface-advanced/settings
+    admin_level: common
     validator: "UploadSettingValidator"
 
   suggest_weekends_in_date_pickers:
     client: true
     default: true
-    admin_tab: interface-advanced/advanced
+    admin_tab: interface-advanced/settings
+    admin_level: common
 
   show_bottom_topic_map:
     client: true
@@ -5495,26 +5503,30 @@ uncategorized:
     default: ""
     type: upload
     area: "interface"
-    admin_tab: interface-advanced/advanced
+    admin_tab: interface-advanced/settings
+    admin_level: common
   welcome_banner_text_color:
     client: true
     type: color
     default: ""
     validator: "CssColorWithBlankValidator"
     area: "interface"
-    admin_tab: interface-advanced/advanced
+    admin_tab: interface-advanced/settings
+    admin_level: common
   welcome_banner_location:
     client: true
     enum: "WelcomeBannerLocation"
     default: "above_topic_content"
     area: "interface"
-    admin_tab: interface-advanced/advanced
+    admin_tab: interface-advanced/settings
+    admin_level: common
   welcome_banner_page_visibility:
     client: true
     enum: "WelcomeBannerPageVisibility"
     default: "top_menu_pages"
     area: "interface"
-    admin_tab: interface-advanced/advanced
+    admin_tab: interface-advanced/settings
+    admin_level: common
 
 user_preferences:
   default_email_digest_frequency:
@@ -5703,7 +5715,8 @@ user_preferences:
   default_sidebar_link_to_filtered_list:
     default: false
     area: "navigation"
-    admin_tab: interface-advanced/advanced
+    admin_tab: interface-advanced/settings
+    admin_level: common
   default_sidebar_show_count_of_new_items:
     default: false
     area: "navigation"

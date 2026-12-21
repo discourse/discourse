@@ -8525,8 +8525,8 @@ en:
                 name: "Welcome banner"
                 description: "Greet visitors at the top of the homepage."
             interface_advanced:
-              advanced:
-                name: "Advanced"
+              settings:
+                name: "Settings"
             review:
               queue:
                 name: "Queue"
