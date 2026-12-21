@@ -213,6 +213,22 @@ export function findAdminIaFeature(itemId, user = { admin: true }) {
   }
 }
 
+// A card standing in another section for a feature (or one of its tabs).
+export function findAdminIaShortcut(itemId, user = { admin: true }) {
+  for (const section of visibleAdminIaSections(user)) {
+    const item = section.items.find((i) => i.id === itemId && i.shortcut);
+    if (item) {
+      return item;
+    }
+  }
+}
+
+// Where a shortcut goes: its feature, or the feature's tab.
+export function shortcutPath(item) {
+  const tab = item.canonicalTab ? `/${item.canonicalTab}` : "";
+  return `/admin/features/${item.canonicalItem}${tab}`;
+}
+
 export function findAdminIaItem(sectionId, itemId, user = { admin: true }) {
   return findAdminIaSection(sectionId, user)?.items.find(
     (item) => item.id === itemId && !item.shortcut

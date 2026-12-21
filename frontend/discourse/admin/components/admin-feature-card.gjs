@@ -7,6 +7,7 @@ import {
   leavesAdmin,
   opensElsewhere,
 } from "discourse/admin/lib/admin-ia-destination";
+import { shortcutPath } from "discourse/admin/lib/admin-ia-registry";
 import { toggleSettingFor } from "discourse/lib/admin-ia-sections";
 import getURL from "discourse/lib/get-url";
 import DPill from "discourse/ui-kit/d-pill";
@@ -57,8 +58,7 @@ export default class AdminFeatureCard extends Component {
       return getURL(`/admin/features/${item.id}`);
     }
     if (item.shortcut) {
-      const tab = item.canonicalTab ? `/${item.canonicalTab}` : "";
-      return getURL(`/admin/features/${item.canonicalItem}${tab}`);
+      return getURL(shortcutPath(item));
     }
 
     const tab = firstTab(item);

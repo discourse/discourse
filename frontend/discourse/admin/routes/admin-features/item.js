@@ -3,6 +3,8 @@ import { featureBreadcrumbs } from "discourse/admin/lib/admin-ia-breadcrumbs";
 import {
   findAdminIaFeature,
   findAdminIaPage,
+  findAdminIaShortcut,
+  shortcutPath,
 } from "discourse/admin/lib/admin-ia-registry";
 import { adminRedirectTarget } from "discourse/admin/lib/admin-redirects";
 import DiscourseRoute from "discourse/routes/discourse";
@@ -31,9 +33,11 @@ export default class AdminFeaturesItemRoute extends DiscourseRoute {
         },
       };
     }
-    // A feature that became a tab, or moved, follows the redirect map.
+    // A shortcut opens what its card does; a feature that became a tab, or
+    // moved, follows the redirect map.
+    const shortcut = findAdminIaShortcut(params.item_id, this.currentUser);
     const url = transition.intent?.url ?? `/admin/features/${params.item_id}`;
-    const target = adminRedirectTarget(url);
+    const target = shortcut ? shortcutPath(shortcut) : adminRedirectTarget(url);
     if (target) {
       this.router.replaceWith(target);
     }

@@ -155,4 +155,19 @@ acceptance("Admin - features: sections and cards", function (needs) {
       )
       .hasAttribute("href", adminFeatureUrl("localization", "ai-translation"));
   });
+
+  test("a shortcut's own URL goes where its tile does", async function (assert) {
+    const shortcut = translationShortcut();
+    addAdminFeature({
+      ...shortcut,
+      item: {
+        ...shortcut.item,
+        canonicalItem: "badges",
+        canonicalTab: "settings",
+      },
+    });
+    await visit(adminFeatureUrl("translation"));
+
+    assert.strictEqual(currentURL(), adminFeatureUrl("badges", "settings"));
+  });
 });
