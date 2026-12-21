@@ -199,7 +199,7 @@ function applyEmoji(
   enableShortcuts,
   inlineEmoji,
   customEmojiTranslation,
-  watchedWordsReplace,
+  watchedWordReplacers,
   emojiDenyList
 ) {
   let result = null;
@@ -209,25 +209,13 @@ function applyEmoji(
     content = emojiUnicodeReplacer(content);
   }
 
-  if (content && watchedWordsReplace) {
-    Object.entries(watchedWordsReplace).forEach(([regexpString, options]) => {
-      if (!options.replacement || options.html) {
-        return;
-      }
-
-      try {
-        const regex = new RegExp(
-          regexpString,
-          options.case_sensitive ? "gu" : "gui"
-        );
-        content = content.replace(regex, (match, group1) =>
-          group1
-            ? match.replace(group1, () => options.replacement)
-            : options.replacement
-        );
-      } catch {
-        // ignore invalid regular expressions
-      }
+  if (content && watchedWordReplacers?.length > 0) {
+    watchedWordReplacers.forEach(({ regex, replacement }) => {
+      content = content.replace(regex, (match, group1) =>
+        typeof group1 === "string" && group1
+          ? match.replace(group1, () => replacement)
+          : replacement
+      );
     });
   }
 
@@ -367,6 +355,27 @@ export function setup(helper) {
   });
 
   helper.registerPlugin((md) => {
+    const watchedWordReplacers = [];
+
+    if (md.options.discourse.watchedWordsReplace) {
+      Object.entries(md.options.discourse.watchedWordsReplace).forEach(
+        ([regexpString, options]) => {
+          if (!options.replacement || options.html) {
+            return;
+          }
+
+          try {
+            watchedWordReplacers.push({
+              regex: new RegExp(regexpString, "gu"),
+              replacement: options.replacement,
+            });
+          } catch {
+            // ignore invalid regular expressions
+          }
+        }
+      );
+    }
+
     md.core.ruler.push("emoji", (state) =>
       md.options.discourse.helpers.textReplace(state, (c, s) =>
         applyEmoji(
@@ -376,7 +385,7 @@ export function setup(helper) {
           md.options.discourse.features.emojiShortcuts,
           md.options.discourse.features.inlineEmoji,
           md.options.discourse.customEmojiTranslation,
-          md.options.discourse.watchedWordsReplace,
+          watchedWordReplacers,
           md.options.discourse.emojiDenyList
         )
       )

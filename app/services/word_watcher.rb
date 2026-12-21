@@ -192,7 +192,10 @@ class WordWatcher
 
       if bounded_wildcards
         regexp = regexp.sub(/\A\\\*/) { leading_wildcard_regexp }
-        regexp = regexp.gsub(/\\\*(?!\z)/) { "\\S{0,#{inner_wildcard_length(word)}}" }
+        if regexp.match?(/\\\*(?!\z)/)
+          inner_length = inner_wildcard_length(word)
+          regexp = regexp.gsub(/\\\*(?!\z)/) { "\\S{0,#{inner_length}}" }
+        end
       end
 
       # Convert wildcards to regexp
