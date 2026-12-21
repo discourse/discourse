@@ -127,6 +127,30 @@ RSpec.describe AdminFeatureData do
         },
       )
     end
+
+    it "splits About your site's General tab into Community and Organization" do
+      tabs = admin_ia["features"].find { _1.dig("item", "id") == "about-your-site" }["tabs"]
+
+      expect(tabs.map { _1["id"] }.first(2)).to eq(%w[community organization])
+      expect(tabs.first(2)).to all(include("hasSettings" => true))
+      expect(SiteSetting.admin_tab_settings).to include(
+        "about-your-site/community" => {
+          "common" => %w[title site_description short_site_description],
+          "form" => %w[
+            about_page_hidden_groups
+            about_page_extra_groups
+            about_page_extra_groups_initial_members
+            about_page_extra_groups_order
+            about_page_extra_groups_show_description
+          ],
+        },
+        "about-your-site/organization" => {
+          "common" => %w[contact_email contact_url site_contact_username company_name company_url],
+          "form" => %w[site_contact_group_name],
+        },
+      )
+      expect(SiteSetting.admin_tab_settings).not_to have_key("about-your-site/general")
+    end
   end
 
   describe "moderators' view" do

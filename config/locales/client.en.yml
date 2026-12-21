@@ -8049,11 +8049,13 @@ en:
             other: "%{count} legacy settings are hidden. Search All settings to find them."
         settings_form:
           groups:
+            about: "About"
             access: "Access"
             accounts: "Accounts"
             api_keys: "API keys"
             colors: "Colors"
             composer: "Composer"
+            contact: "Contact information"
             credentials: "Credentials"
             daily_limits: "Daily limits"
             digests: "Digests"
@@ -8106,6 +8108,7 @@ en:
             starting_level: "Starting trust level"
             storage: "Storage"
             tags: "Tags"
+            team: "Team"
             text_formatting: "Text formatting"
             topics: "Topics"
             translated_content: "Translated content"
@@ -8116,6 +8119,7 @@ en:
             who_can_join: "Who can join"
             who_can_search: "Who can search"
             who_can_use: "Who can use it"
+            your_organization: "Your organization"
         problems:
           empty: "Nothing needs your attention right now."
         toggle:
@@ -8546,8 +8550,10 @@ en:
               settings:
                 name: "Settings"
             about_your_site:
-              general:
-                name: "General"
+              community:
+                name: "Community"
+              organization:
+                name: "Organization"
               legal:
                 name: "Legal"
               site_admin:
@@ -9755,6 +9761,7 @@ en:
             The group that gets invited to all automatically sent personal messages.
           your_organization: "Your organization"
           your_organization_description: "Details about who operates this site."
+          team_description: "Groups listed on the About page, and staff it leaves out."
           company_name: "Name"
           company_name_placeholder: "ExampleCo"
           company_url: "Website"

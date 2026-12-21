@@ -43,6 +43,14 @@ RSpec.describe "Old admin URLs" do
         expect(response.location).to end_with("/admin/features/developers/debug/debug")
       end
 
+      it "sends today's About page and About your site's old General tab to Community" do
+        %w[/admin/config/about /admin/features/site/about-your-site/general].each do |path|
+          get path
+          expect(response.status).to eq(301), path
+          expect(response.location).to end_with("/admin/features/site/about-your-site/community")
+        end
+      end
+
       it "fills the target from the old path's segments" do
         stub_plugin_redirects(
           { from: "/admin/plugins/old-thing/:tab", to: "/admin/features/appearance/branding/:tab" },
@@ -323,6 +331,9 @@ RSpec.describe "Old admin URLs" do
       sign_in(admin)
 
       get "/admin/config/logo"
+      expect(response.status).to eq(200)
+
+      get "/admin/config/about"
       expect(response.status).to eq(200)
 
       get "/admin/reports/dashboard-settings"

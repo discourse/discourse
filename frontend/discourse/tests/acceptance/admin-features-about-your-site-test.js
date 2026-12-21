@@ -5,9 +5,11 @@ import { visibleAdminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { adminPageRedirectTarget } from "discourse/admin/lib/admin-page-redirects";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
-const GENERAL = "/admin/features/site/about-your-site/general";
+const COMMUNITY = "/admin/features/site/about-your-site/community";
+const ORGANIZATION = "/admin/features/site/about-your-site/organization";
 const SITE_ADMIN = "/admin/features/site/about-your-site/site-admin";
 const SETTINGS = ["title", "site_description"];
+const ORGANIZATION_SETTINGS = ["company_name", "contact_email"];
 
 acceptance(
   "Admin - About your site feature, new navigation on",
@@ -17,34 +19,84 @@ acceptance(
     needs.pretender((server, helper) => {
       server.get("/admin/features/registry.json", () =>
         helper.response({
-          adminFeatures: { redirects: [] },
+          adminFeatures: {
+            redirects: [
+              {
+                from: "/admin/features/site/about-your-site/old-tab",
+                to: ORGANIZATION,
+              },
+            ],
+          },
           adminTabSettings: {
-            "about-your-site/general": { common: SETTINGS },
+            "about-your-site/community": { common: SETTINGS },
+            "about-your-site/organization": { common: ORGANIZATION_SETTINGS },
             "about-your-site/site-admin": { common: SETTINGS },
           },
         })
       );
       server.get("/admin/config/site_settings.json", () =>
         helper.response({
-          site_settings: SETTINGS.map((setting) => ({
-            setting,
-            value: "",
-            default: "",
-            type: "string",
-            category: "required",
-          })),
+          site_settings: [...SETTINGS, ...ORGANIZATION_SETTINGS].map(
+            (setting) => ({
+              setting,
+              value: "",
+              default: "",
+              type: "string",
+              category: "required",
+            })
+          ),
         })
       );
     });
 
-    test("the General tab shows its settings, with no button to today's page", async function (assert) {
-      await visit(GENERAL);
+    test("the Community tab shows its settings, with no button to today's page", async function (assert) {
+      await visit(COMMUNITY);
 
-      assert.strictEqual(currentURL(), GENERAL);
-      assert.dom(".admin-settings-form [data-name='title']").exists();
+      assert.strictEqual(currentURL(), COMMUNITY);
+      assert
+        .dom(".admin-settings-form [data-group='about'] [data-name='title']")
+        .exists();
+      assert
+        .dom(".admin-settings-form [data-name='company_name']")
+        .doesNotExist();
       assert
         .dom(".admin-feature-tab__page")
         .doesNotExist("no button to today's page, which opens this tab");
+    });
+
+    test("the Organization tab shows who runs the site and how to reach them", async function (assert) {
+      await visit(ORGANIZATION);
+
+      assert.strictEqual(currentURL(), ORGANIZATION);
+      assert
+        .dom(
+          ".admin-settings-form [data-group='your_organization'] [data-name='company_name']"
+        )
+        .exists();
+      assert
+        .dom(
+          ".admin-settings-form [data-group='contact'] [data-name='contact_email']"
+        )
+        .exists();
+      assert.dom(".admin-settings-form [data-name='title']").doesNotExist();
+    });
+
+    test("the old General tab opens Community", async function (assert) {
+      await visit("/admin/features/site/about-your-site/general");
+
+      assert.strictEqual(currentURL(), COMMUNITY);
+    });
+
+    test("a tab that's gone follows the redirect map", async function (assert) {
+      await visit("/admin/features/site/about-your-site/old-tab");
+
+      assert.strictEqual(currentURL(), ORGANIZATION);
+    });
+
+    test("a tab that's gone and not in the map opens the feature", async function (assert) {
+      await visit("/admin/features/site/about-your-site/no-such-tab");
+
+      assert.strictEqual(currentURL(), COMMUNITY);
     });
 
     test("the Site admin tab has no button to today's page", async function (assert) {
@@ -54,10 +106,10 @@ acceptance(
       assert.dom(".admin-feature-tab__page").doesNotExist();
     });
 
-    test("today's About page opens the General tab", async function (assert) {
+    test("today's About page opens the Community tab", async function (assert) {
       await visit("/admin/config/about");
 
-      assert.strictEqual(currentURL(), GENERAL);
+      assert.strictEqual(currentURL(), COMMUNITY);
     });
 
     test("no tab links to a page that opens the same tab", async function (assert) {

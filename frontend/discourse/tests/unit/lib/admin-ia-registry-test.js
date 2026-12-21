@@ -55,7 +55,7 @@ module("Unit | Lib | admin IA registry", function (hooks) {
 
   test("core tabs take their settings from site_settings.yml placements", function (assert) {
     PreloadStore.store("adminTabSettings", {
-      "about-your-site/general": { common: ["title"], advanced: ["x"] },
+      "about-your-site/community": { common: ["title"], advanced: ["x"] },
     });
 
     const item = findAdminIaItem("site", "about-your-site");

@@ -680,9 +680,40 @@ features:
     id: about-your-site
     icon: circle-info
   tabs:
-  - id: general
+  - id: community
     covers:
     - adminConfig.about
+    groups:
+    - id: about
+      required:
+      - title
+      settings:
+      - title
+      - site_description
+      - short_site_description
+    - id: team
+      description: admin.config_areas.about.team_description
+      required:
+      - about_page_extra_groups_order
+      settings:
+      - about_page_extra_groups
+      - about_page_extra_groups_initial_members
+      - about_page_extra_groups_order
+      - about_page_extra_groups_show_description
+      - about_page_hidden_groups
+  - id: organization
+    groups:
+    - id: your_organization
+      description: admin.config_areas.about.your_organization_description
+      settings:
+      - company_name
+      - company_url
+    - id: contact
+      settings:
+      - contact_email
+      - contact_url
+      - site_contact_username
+      - site_contact_group_name
   - id: legal
     covers:
     - adminConfig.legal.settings

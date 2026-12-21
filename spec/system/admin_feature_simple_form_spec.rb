@@ -9,7 +9,7 @@ describe "Admin feature tab simple form" do
   end
 
   it "saves the tab's settings from the Save bar" do
-    visit("/admin/features/site/about-your-site/general")
+    visit("/admin/features/site/about-your-site/community")
 
     form = find(".admin-feature-tab .admin-settings-form")
     form.find("input[name='title']").fill_in(with: "My new forum")
