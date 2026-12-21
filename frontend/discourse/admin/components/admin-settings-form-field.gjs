@@ -9,14 +9,21 @@ import SettingDefinitionField from "discourse/components/setting-definition-fiel
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
-// Short values keep a compact control; numbers get room for a unit ("days").
-const COMPACT_FORMATS = { integer: "medium", float: "medium", enum: "large" };
+// Short values keep a compact control; their label and help text still use
+// the card's width. Numbers get room for a unit ("days").
+const COMPACT = {
+  integer: { format: "medium", labelFormat: "max" },
+  float: { format: "medium", labelFormat: "max" },
+  enum: { format: "large", labelFormat: "max" },
+};
+const FULL = { format: "max" };
 
 // FormKit sizes a textarea to its content unless it's full width.
 const formatFor = (setting) =>
   setting.settingSubtype === "textarea"
     ? "full"
-    : (COMPACT_FORMATS[setting.type] ?? "max");
+    : (COMPACT[setting.type] ?? FULL).format;
+const labelFormatFor = (setting) => COMPACT[setting.type]?.labelFormat;
 
 // Settings edited in their own editor (a schema, JSON or objects) keep the
 // settings list's row and its Edit button.
@@ -64,6 +71,7 @@ export default class AdminSettingsFormField extends Component {
         @disabled={{isDisabled @setting}}
         @form={{@form}}
         @format={{formatFor @setting}}
+        @labelFormat={{labelFormatFor @setting}}
         @name={{fieldName @setting}}
         @showOptional={{false}}
       >

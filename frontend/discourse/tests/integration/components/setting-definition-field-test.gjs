@@ -981,6 +981,49 @@ module("Integration | Component | SettingDefinitionField", function (hooks) {
     assert.dom("[data-name='my_setting']").hasClass("--full");
   });
 
+  test("a caller can set the label format and the field's attributes", async function (assert) {
+    await render(
+      <template>
+        <Form @data={{hash my_int="5"}} as |form|>
+          <SettingDefinitionField
+            class="--muted"
+            @definition={{hash key="my_int" type="integer" label="My int"}}
+            @form={{form}}
+            @labelFormat="max"
+          />
+        </Form>
+      </template>
+    );
+
+    assert.dom("[data-name='my_int']").hasClass("--muted");
+    assert
+      .dom("[data-name='my_int'] .form-kit__container-title")
+      .hasClass("--max");
+  });
+
+  test("without them the field keeps the registry's label format and no extra class", async function (assert) {
+    await render(
+      <template>
+        <Form @data={{hash my_int="5"}} as |form|>
+          <SettingDefinitionField
+            @definition={{hash key="my_int" type="integer" label="My int"}}
+            @form={{form}}
+          />
+        </Form>
+      </template>
+    );
+
+    assert
+      .dom("[data-name='my_int']")
+      .hasAttribute(
+        "class",
+        "form-kit__container form-kit__field form-kit__field-input-number"
+      );
+    assert
+      .dom("[data-name='my_int'] .form-kit__container-title")
+      .hasAttribute("class", "form-kit__container-title");
+  });
+
   test("enum keeps a stored value that is no longer one of the choices", async function (assert) {
     await render(
       <template>

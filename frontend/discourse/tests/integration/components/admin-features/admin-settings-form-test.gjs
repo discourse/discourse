@@ -67,6 +67,23 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
       .doesNotExist("fields aren't marked (optional)");
   });
 
+  test("a short value keeps a compact control under a full-width label", async function (assert) {
+    await render(
+      <template><AdminSettingsForm @names={{this.names}} /></template>
+    );
+
+    assert.dom("[data-name='max_likes_per_day']").hasClass("--medium");
+    assert
+      .dom("[data-name='max_likes_per_day'] .form-kit__container-title")
+      .hasClass("--max");
+    assert.dom("[data-name='ga_universal_tracking_code']").hasClass("--max");
+    assert
+      .dom(
+        "[data-name='ga_universal_tracking_code'] .form-kit__container-title"
+      )
+      .doesNotHaveClass("--max", "a full-width control sets no label width");
+  });
+
   test("loads the new settings when it moves to another tab's", async function (assert) {
     pretender.get("/admin/config/site_settings.json", ({ queryParams }) => {
       const requested = [
