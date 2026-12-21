@@ -10185,8 +10185,8 @@ en:
         title: "Form Templates"
         back: "Back to form templates"
         translation_removal_confirm:
-          one: "This change removes %{count} translation (%{languages}). Translations of removed fields, removed choices, and renamed choices cannot be kept. Save anyway?"
-          other: "This change removes %{count} translations (%{languages}). Translations of removed fields, removed choices, and renamed choices cannot be kept. Save anyway?"
+          one: "This change removes %{count} translation (%{languages}). Translations of removed fields and removed choices cannot be kept. Save anyway?"
+          other: "This change removes %{count} translations (%{languages}). Translations of removed fields and removed choices cannot be kept. Save anyway?"
         help: "Create a form template structure that can be used to create new topics."
         new_template: "New Template"
         list_table:
