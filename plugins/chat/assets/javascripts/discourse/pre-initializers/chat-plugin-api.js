@@ -103,6 +103,7 @@ import { addChatDrawerStateCallback } from "discourse/plugins/chat/discourse/ser
  * @param {string} options.label - A translatable key, used as the menu label or the button title, eg: "foo.bar"
  * @param {function} options.action - Called with the channel when the action is triggered
  * @param {function} [options.displayed] - Called with the channel, return false to hide the action
+ * @param {function} [options.active] - Called with the channel, return true while the action's panel is open
  * @example
  *
  * api.registerChatChannelNavbarAction({

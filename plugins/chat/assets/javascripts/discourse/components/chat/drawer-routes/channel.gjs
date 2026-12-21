@@ -54,6 +54,7 @@ export default class ChatDrawerRoutesChannel extends Component {
             <a.ChannelMenu
               @canSearchChat={{this.canSearchChat}}
               @channel={{@model.channel}}
+              @isFiltering={{this.isFiltering}}
               @onToggleFilter={{this.toggleIsFiltering}}
             />
             <a.ToggleDrawerButton />

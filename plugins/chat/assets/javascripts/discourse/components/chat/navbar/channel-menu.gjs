@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import DMenu from "discourse/float-kit/components/d-menu";
 import DButton from "discourse/ui-kit/d-button";
 import DDropdownMenu from "discourse/ui-kit/d-dropdown-menu";
+import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import { i18n } from "discourse-i18n";
 import { chatChannelNavbarActions } from "discourse/plugins/chat/discourse/lib/chat-channel-navbar-actions";
 
@@ -26,6 +27,7 @@ export default class ChatNavbarChannelMenu extends Component {
         icon: "discourse-chat-search",
         label: "chat.search.short_title",
         displayed: () => this.args.canSearchChat,
+        active: () => this.args.isFiltering,
         action: () => this.args.onToggleFilter(),
       },
       {
@@ -33,6 +35,7 @@ export default class ChatNavbarChannelMenu extends Component {
         icon: "thumbtack",
         label: "chat.pinned_messages.title",
         displayed: () => channel.hasPinnedMessages,
+        active: () => this.chatStateManager.isPinnedMessagesPaneOpen,
         action: () =>
           this.router.transitionTo(
             this.chatStateManager.isPinnedMessagesPaneOpen
@@ -42,7 +45,9 @@ export default class ChatNavbarChannelMenu extends Component {
           ),
       },
       ...chatChannelNavbarActions(),
-    ].filter((item) => !item.displayed || item.displayed(channel));
+    ]
+      .filter((item) => !item.displayed || item.displayed(channel))
+      .map((item) => ({ ...item, isActive: item.active?.(channel) }));
   }
 
   get singleItem() {
@@ -59,10 +64,10 @@ export default class ChatNavbarChannelMenu extends Component {
     {{#if this.showActions}}
       {{#if this.singleItem}}
         <DButton
-          class={{concat
-            "btn-transparent c-navbar__"
-            this.singleItem.id
-            "-btn"
+          class={{dConcatClass
+            "btn-transparent c-navbar__channel-action"
+            (concat "c-navbar__" this.singleItem.id "-btn")
+            (if this.singleItem.isActive "--active")
           }}
           @action={{fn this.trigger this.singleItem}}
           @icon={{this.singleItem.icon}}
@@ -81,7 +86,11 @@ export default class ChatNavbarChannelMenu extends Component {
             {{#each this.items key="id" as |item|}}
               <dropdown.item>
                 <DButton
-                  class={{concat "btn-transparent c-navbar__" item.id "-btn"}}
+                  class={{dConcatClass
+                    "btn-transparent c-navbar__channel-action"
+                    (concat "c-navbar__" item.id "-btn")
+                    (if item.isActive "--active")
+                  }}
                   @action={{fn this.trigger item menu.close}}
                   @icon={{item.icon}}
                   @label={{item.label}}

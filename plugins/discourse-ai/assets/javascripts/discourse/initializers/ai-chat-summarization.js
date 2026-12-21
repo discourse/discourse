@@ -24,6 +24,7 @@ export default apiInitializer((api) => {
     label: "discourse_ai.summarization.chat.title",
     displayed: (channel) =>
       Boolean(channel?.messageListMeta?.can_summarize_chat),
+    active: (channel) => chatChannelSummary.isOpenFor(channel.id),
     action: (channel) => chatChannelSummary.toggle(channel.id),
   });
   api.renderInOutlet("chat-channel-above-messages", ChatChannelSummaryPanel);

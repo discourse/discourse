@@ -22,6 +22,7 @@ const ChannelActions = <template>
     <a.ChannelMenu
       @canSearchChat={{@canSearchChat}}
       @channel={{@channel}}
+      @isFiltering={{@isFiltering}}
       @onToggleFilter={{@onToggleFilter}}
     />
     <a.OpenDrawerButton />
@@ -108,6 +109,7 @@ export default class ChatRoutesChannel extends Component {
             <ChannelActions
               @canSearchChat={{this.canSearchChat}}
               @channel={{@channel}}
+              @isFiltering={{this.isFiltering}}
               @onToggleFilter={{this.toggleIsFiltering}}
             />
           </nav>
@@ -127,6 +129,7 @@ export default class ChatRoutesChannel extends Component {
           <ChannelActions
             @canSearchChat={{this.canSearchChat}}
             @channel={{@channel}}
+            @isFiltering={{this.isFiltering}}
             @onToggleFilter={{this.toggleIsFiltering}}
           />
         </Navbar>
