@@ -6,6 +6,7 @@ import {
   setupTabSettings,
   stubAdminFeatureRequests,
 } from "discourse/tests/helpers/admin-ia-helpers";
+import pretender, { response } from "discourse/tests/helpers/create-pretender";
 import { acceptance } from "discourse/tests/helpers/qunit-helpers";
 
 acceptance("Admin - Home and Favorites", function (needs) {
@@ -30,6 +31,28 @@ acceptance("Admin - Home and Favorites", function (needs) {
     assert
       .dom(".sidebar-section[data-section-name='admin-favorites']")
       .includesText("Branding › Fonts");
+  });
+
+  test("a starred feature reads as starred on the tab it opens on", async function (assert) {
+    const branding = adminFeatureUrl("branding");
+    pretender.get("/admin/features/favorites.json", () =>
+      response({ pages: [{ url: branding, title: "Branding" }] })
+    );
+    pretender.delete("/admin/features/favorites.json", (request) => {
+      assert.step(new URLSearchParams(request.requestBody).get("url"));
+      return response({ pages: [] });
+    });
+
+    await visit(branding);
+    assert.strictEqual(currentURL(), adminFeatureUrl("branding", "logo"));
+    assert.dom(".admin-feature-favorite").hasClass("--active");
+
+    await visit(adminFeatureUrl("branding", "fonts"));
+    assert.dom(".admin-feature-favorite").doesNotHaveClass("--active");
+
+    await visit(adminFeatureUrl("branding", "logo"));
+    await click(".admin-feature-favorite");
+    assert.verifySteps([branding], "unstars the feature");
   });
 
   test("a group's page of cards can be starred too", async function (assert) {

@@ -1,3 +1,4 @@
+import { firstTab } from "discourse/admin/lib/admin-ia-destination";
 import { featureTabForRoute } from "discourse/admin/lib/admin-ia-feature-route";
 import { adminIaSections } from "discourse/admin/lib/admin-ia-registry";
 import { findFeatureIn } from "discourse/lib/admin-ia-sections";
@@ -119,4 +120,25 @@ export async function pageForRoute(routeInfo) {
       item.tabs.length > 1 ? `${item.name} › ${tab.name}` : item.name;
     return { title, icon: item.icon };
   }
+}
+
+// The current page's URLs a favorite can be saved under: its own, and its
+// feature's when it's the tab the feature opens on (a starred Review is
+// /admin/features/review, which lands on its Queue tab).
+export function favoriteUrls(router) {
+  const routeInfo = router.currentRoute;
+  const urls = [router.currentURL];
+  if (!routeInfo) {
+    return urls;
+  }
+
+  const { item_id, tab_id } = params(routeInfo);
+  const feature = findFeatureIn(adminIaSections(), item_id)?.item;
+  const found = !feature && featureTabForRoute(routeInfo);
+  const item = feature || (found && isOwnPage(found, routeInfo) && found.item);
+  const tab = feature ? feature.tabs.find((t) => t.id === tab_id) : found?.tab;
+  if (item && tab && tab === firstTab(item)) {
+    urls.push(`/admin/features/${item.id}`);
+  }
+  return urls;
 }
