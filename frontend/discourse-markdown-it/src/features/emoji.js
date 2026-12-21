@@ -211,16 +211,22 @@ function applyEmoji(
 
   if (content && watchedWordsReplace) {
     Object.entries(watchedWordsReplace).forEach(([regexpString, options]) => {
-      if (content.match(regexpString)) {
-        const regex = new RegExp(regexpString, "g");
-        const matches = content.match(regex);
+      if (!options.replacement || options.html) {
+        return;
+      }
 
-        matches.forEach(() => {
-          const matchingRegex = regex.exec(content);
-          if (matchingRegex) {
-            content = content.replace(matchingRegex[1], options.replacement);
-          }
-        });
+      try {
+        const regex = new RegExp(
+          regexpString,
+          options.case_sensitive ? "gu" : "gui"
+        );
+        content = content.replace(regex, (match, group1) =>
+          group1
+            ? match.replace(group1, () => options.replacement)
+            : options.replacement
+        );
+      } catch {
+        // ignore invalid regular expressions
       }
     });
   }
