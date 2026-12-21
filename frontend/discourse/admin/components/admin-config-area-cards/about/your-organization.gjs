@@ -70,10 +70,13 @@ export default class AdminConfigAreasAboutYourOrganization extends Component {
   }
 
   <template>
-    <Form @data={{this.data}} @onSubmit={{this.save}} as |form|>
-      <form.Field
-        @format="large"
-        @name="companyName"
+    {{#if @form}}
+      {{! Fields of the settings form that renders the card, named after the
+          settings; that form saves them. }}
+      <@form.Field
+        @format="max"
+        @name="company_name"
+        @showOptional={{false}}
         @title={{i18n "admin.config_areas.about.company_name"}}
         @type="input"
         as |field|
@@ -83,11 +86,12 @@ export default class AdminConfigAreasAboutYourOrganization extends Component {
             "admin.config_areas.about.company_name_placeholder"
           }}
         />
-      </form.Field>
+      </@form.Field>
 
-      <form.Field
-        @format="large"
-        @name="companyURL"
+      <@form.Field
+        @format="max"
+        @name="company_url"
+        @showOptional={{false}}
         @title={{i18n "admin.config_areas.about.company_url"}}
         @type="input-url"
         as |field|
@@ -97,12 +101,42 @@ export default class AdminConfigAreasAboutYourOrganization extends Component {
             "admin.config_areas.about.company_url_placeholder"
           }}
         />
-      </form.Field>
+      </@form.Field>
+    {{else}}
+      <Form @data={{this.data}} @onSubmit={{this.save}} as |form|>
+        <form.Field
+          @format="large"
+          @name="companyName"
+          @title={{i18n "admin.config_areas.about.company_name"}}
+          @type="input"
+          as |field|
+        >
+          <field.Control
+            placeholder={{i18n
+              "admin.config_areas.about.company_name_placeholder"
+            }}
+          />
+        </form.Field>
 
-      <form.Submit
-        @disabled={{@globalSavingStatus}}
-        @label="admin.config_areas.about.update"
-      />
-    </Form>
+        <form.Field
+          @format="large"
+          @name="companyURL"
+          @title={{i18n "admin.config_areas.about.company_url"}}
+          @type="input-url"
+          as |field|
+        >
+          <field.Control
+            placeholder={{i18n
+              "admin.config_areas.about.company_url_placeholder"
+            }}
+          />
+        </form.Field>
+
+        <form.Submit
+          @disabled={{@globalSavingStatus}}
+          @label="admin.config_areas.about.update"
+        />
+      </Form>
+    {{/if}}
   </template>
 }
