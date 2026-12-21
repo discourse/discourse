@@ -79,11 +79,7 @@ module DiscourseEvents
       end
 
       def include_livestream_onebox?
-        livestream_enabled && (!is_zoom_livestream || zoom_sdk_disabled?)
-      end
-
-      def zoom_sdk_disabled?
-        object.zoom_link? && !SiteSetting.livestream_zoom_enabled
+        livestream_enabled && !is_zoom_livestream && !include_zoom_registration_required?
       end
 
       def include_livestream_chat_channel_id?
@@ -99,10 +95,6 @@ module DiscourseEvents
         @is_zoom_livestream = object.is_zoom_livestream?
       end
 
-      # Every Zoom livestream carries the flag, whether or not a form protects
-      # it: `false` means no registration is needed, and an absent key would
-      # leave the client guessing. Without it a host who removes the form from
-      # a published stream loses the invitation entirely.
       def include_zoom_registration_required?
         object.livestream? && object.zoom_link?
       end
@@ -112,11 +104,8 @@ module DiscourseEvents
         @zoom_registration_required = !scope.can_join_zoom_livestream?(object)
       end
 
-      # A withheld Zoom link is only ever withheld for a protected event. An
-      # unprotected one keeps its external invitation even when the SDK is off,
-      # since the local /zoom page has nothing to embed then either.
       def hide_zoom_url?
-        object.requires_registration? && zoom_registration_required
+        include_zoom_registration_required? && zoom_registration_required
       end
 
       # Only ever reads what the `warm_livestream_onebox` job stored. Fetching
