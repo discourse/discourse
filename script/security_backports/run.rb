@@ -18,8 +18,8 @@ class SecurityBackports
   MAIN = "main"
   RELEASE = "release/"
   CHECK = "Backport Readiness"
-  SKIP = "skip-backport"
-  CLOSED_BY_SKIP = "<!-- Closed by skip-backport -->"
+  SKIP = "skip-automated-backport"
+  CLOSED_BY_SKIP = "<!-- Closed by #{SKIP} -->"
   IN_FLIGHT = %w[requested queued pending waiting in_progress]
   BACKPORT = %r{\Abackport/(\d{4}\.\d{1,2})/([1-9]\d*)\z}
   private_constant :BACKPORT,
@@ -139,7 +139,7 @@ class SecurityBackports
   def report_closing
     report(
       title: "Closing backports",
-      summary: "Closing drafts for the `skip-backport` label.",
+      summary: "Closing drafts for the `#{SKIP}` label.",
       pending: true,
     )
   end
@@ -176,13 +176,13 @@ class SecurityBackports
       return(
         report(
           title: "Backports need verification",
-          summary: "The `skip-backport` label was removed. Wait for the next readiness check.",
+          summary: "The `#{SKIP}` label was removed. Wait for the next readiness check.",
           pending: true,
         )
       )
     end
     return if already_skipped
-    summary = "The `skip-backport` label disables automatic backports."
+    summary = "The `#{SKIP}` label disables automatic backports."
     summary += " Already published to #{published.join(", ")}." if published.any?
     report(
       title:
@@ -243,7 +243,7 @@ class SecurityBackports
           report(
             title: "Backports were not verified",
             summary:
-              "The source merged before backports passed after removing `skip-backport`. Backport manually.",
+              "The source merged before backports passed after removing `#{SKIP}`. Backport manually.",
           )
           raise "Missing passing readiness check"
         end

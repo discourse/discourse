@@ -31,7 +31,11 @@ const AdminEmailPreview = <template>
           />
           {{#if @state.isDigest}}
             <label for="last-seen">{{i18n "admin.email.last_seen_user"}}</label>
-            <DatePickerPast @id="last-seen" @value={{@state.lastSeen}} />
+            <DatePickerPast
+              @id="last-seen"
+              @onSelect={{fn (mut @state.lastSeen)}}
+              @value={{@state.lastSeen}}
+            />
           {{/if}}
           <label>{{i18n "admin.email.user"}}:</label>
           <EmailGroupUserChooser
