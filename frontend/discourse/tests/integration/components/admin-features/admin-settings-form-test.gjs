@@ -25,6 +25,9 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
   setupRenderingTest(hooks);
 
   hooks.beforeEach(function () {
+    this.owner
+      .lookup("service:site")
+      .set("user_themes", [{ theme_id: 5, default: true, name: "Horizon" }]);
     stubSiteSettings(SETTINGS);
     this.names = SETTINGS.map(({ setting }) => setting);
     this.groups = [
@@ -320,5 +323,42 @@ module("Integration | Component | AdminSettingsForm", function (hooks) {
     assert
       .dom("[data-name='allow_restore'] .admin-settings-form__history")
       .doesNotExist();
+  });
+
+  test("a setting shows the settings list's notices", async function (assert) {
+    stubSiteSettings([
+      { ...SETTINGS[0], themeable: true },
+      {
+        ...SETTINGS[1],
+        depends_on: ["login_required"],
+        depends_on_humanized_names: ["Login required"],
+      },
+      {
+        ...SETTINGS[2],
+        upcoming_change_default_override_metadata: {
+          change_setting_name: "enable_simple_forms",
+        },
+      },
+    ]);
+
+    await render(
+      <template><AdminSettingsForm @names={{this.names}} /></template>
+    );
+
+    assert
+      .dom("[data-name='max_likes_per_day'] .setting-theme-warning__text")
+      .includesText("Horizon", "a themeable setting names its theme");
+    assert
+      .dom("[data-name='allow_restore'] .setting-depends-on-notice__text a")
+      .hasText("Login required", "a dependent links to its parent")
+      .hasAttribute("href", /filter=login_required/);
+    assert
+      .dom(
+        "[data-name='ga_universal_tracking_code'] .setting-upcoming-change-warning__text a"
+      )
+      .hasAttribute("href", /enable_simple_forms/);
+    assert
+      .dom("[data-name='max_likes_per_day'] .setting-depends-on-notice")
+      .doesNotExist("only dependents name their parents");
   });
 });

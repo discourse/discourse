@@ -3,6 +3,7 @@ import { LinkTo } from "@ember/routing";
 import { service } from "@ember/service";
 import SettingValidationMessage from "discourse/admin/components/setting-validation-message";
 import SiteSettingRow from "discourse/admin/components/site-setting";
+import SiteSettingNotices from "discourse/admin/components/site-settings/notices";
 import SettingDefinitionField from "discourse/components/setting-definition-field";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
@@ -26,15 +27,17 @@ const editsElsewhere = (setting) =>
 export const isDisabled = (setting) =>
   Boolean(setting.themeable || setting.disabled);
 
+const dependsOnOthers = (setting) => setting.depends_on?.length > 0;
+
 export function fieldName(setting) {
   return setting.setting.replace(/[.-]/g, "_");
 }
 
 /**
  * One setting in an AdminSettingsForm card: its field with the settings
- * list's validation message and history link. A card's own component gets it
- * as `@field` for the settings it doesn't render itself (the card lists their
- * validation messages after it).
+ * list's notices, validation message and history link. A card's own
+ * component gets it as `@field` for the settings it doesn't render itself
+ * (the card lists their validation messages after it).
  *
  * @param {SiteSetting} setting
  * @param {FormKit} form - the AdminSettingsForm's form
@@ -64,6 +67,10 @@ export default class AdminSettingsFormField extends Component {
         @name={{fieldName @setting}}
         @showOptional={{false}}
       >
+        <SiteSettingNotices
+          @setting={{@setting}}
+          @showDependsOn={{dependsOnOthers @setting}}
+        />
         {{#if (and @setting.validationMessage (not @withoutValidation))}}
           <SettingValidationMessage @message={{@setting.validationMessage}} />
         {{/if}}
