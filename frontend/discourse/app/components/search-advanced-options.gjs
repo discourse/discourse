@@ -7,7 +7,12 @@ import { service } from "@ember/service";
 import PluginOutlet from "discourse/components/plugin-outlet";
 import lazyHash from "discourse/helpers/lazy-hash";
 import withEventValue from "discourse/helpers/with-event-value";
-import { isInvalidRange } from "discourse/lib/search";
+import deprecated from "discourse/lib/deprecated";
+import {
+  isInvalidRange,
+  replaceSearchTermFilter,
+  searchTermFilters,
+} from "discourse/lib/search";
 import { resettableTracked } from "discourse/lib/tracked-tools";
 import { escapeExpression } from "discourse/lib/utilities";
 import Category from "discourse/models/category";
@@ -23,8 +28,6 @@ import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { i18n } from "discourse-i18n";
 
-const REGEXP_BLOCKS = /(([^" \t\n\x0B\f\r]+)?(("[^"]+")?))/g;
-
 const REGEXP_USERNAME_PREFIX = /^(user:|@)/gi;
 const REGEXP_CATEGORY_PREFIX = /^(category:|#)/gi;
 const REGEXP_TAGS_PREFIX = /^(tags?:|#(?=[a-z0-9\-]+::tag))/gi;
@@ -37,7 +40,6 @@ const REGEXP_MAX_VIEWS_PREFIX = /^max_views:/gi;
 const REGEXP_POST_TIME_PREFIX = /^(before|after):/gi;
 const REGEXP_TAGS_REPLACE = /(^(tags?:|#(?=[a-z0-9\-]+::tag))|::tag\s?$)/gi;
 
-const REGEXP_CATEGORY_SLUG = /^(\#[a-zA-Z0-9\-:]+)/gi;
 const REGEXP_CATEGORY_ID = /^(category:[0-9]+)/gi;
 const REGEXP_POST_TIME_WHEN = /^(before|after)/gi;
 
@@ -120,10 +122,7 @@ export function addAdvancedSearchOptions(options) {
 }
 
 function termBlocks(term, regexPrefix) {
-  const blocks = escapeExpression(term).match(REGEXP_BLOCKS) ?? [];
-  return blocks.filter(
-    (block) => block.length !== 0 && block.search(regexPrefix) !== -1
-  );
+  return searchTermFilters(escapeExpression(term), regexPrefix);
 }
 
 export default class SearchAdvancedOptions extends Component {
@@ -141,7 +140,7 @@ export default class SearchAdvancedOptions extends Component {
   postTimeOptions = postTimeOptions();
 
   #statusMatch = new RegExp(
-    `status:(${this.statusOptions.map((status) => status.value).join("|")})`,
+    `^status:(${this.statusOptions.map((status) => status.value).join("|")})`,
     "i"
   );
 
@@ -293,6 +292,13 @@ export default class SearchAdvancedOptions extends Component {
   // Plugins and themes pass `_updateSearchTermFor*` names here, so keep them stable
   @action
   onChangeSearchedTermField(path, updateFnName, value) {
+    deprecated(
+      "The `onChangeSearchedTermField` outlet arg of `advanced-search-options-above`/`-below` is deprecated. Read filters with `searchTermFilters` and call `onChangeSearchTerm` with a term built by `replaceSearchTermFilter`, both from `discourse/lib/search`, instead.",
+      {
+        id: "discourse.search-advanced-options.on-change-searched-term-field",
+        since: "2026.12.0-latest",
+      }
+    );
     set(this.searchedTerms, path, value);
     this[updateFnName]();
   }
@@ -301,6 +307,17 @@ export default class SearchAdvancedOptions extends Component {
   toggleFilters() {
     this.isExpanded = !this.isExpanded;
     this.args.onToggleFilters?.(this.isExpanded);
+  }
+
+  #replaceKeyFilter(key, filterRegex) {
+    const value = this.searchedTerms[key];
+    this.#replaceFilter(filterRegex, value && `${key}:${value}`);
+  }
+
+  #replaceFilter(filterRegex, filter) {
+    this._updateSearchTerm(
+      replaceSearchTermFilter(this.searchTerm, filterRegex, filter)
+    );
   }
 
   #parseTerm(term) {
@@ -399,124 +416,38 @@ export default class SearchAdvancedOptions extends Component {
   }
 
   _updateSearchTermForTags() {
-    const match = this.filterBlocks(REGEXP_TAGS_PREFIX);
-    const tagFilter = this.searchedTerms.tags;
-    let searchTerm = this.searchTerm || "";
-    const containAllTags = this.searchedTerms.special.all_tags;
-
-    if (tagFilter && tagFilter.length !== 0) {
-      const joinChar = containAllTags ? "+" : ",";
-      const tags = tagFilter.join(joinChar);
-
-      if (match.length !== 0) {
-        searchTerm = searchTerm.replace(match[0], `tags:${tags}`);
-      } else {
-        searchTerm += ` tags:${tags}`;
-      }
-
-      this._updateSearchTerm(searchTerm);
-    } else if (match.length !== 0) {
-      searchTerm = searchTerm.replace(match[0], "");
-      this._updateSearchTerm(searchTerm);
-    }
+    const { special, tags } = this.searchedTerms;
+    const joinChar = special.all_tags ? "+" : ",";
+    this.#replaceFilter(
+      REGEXP_TAGS_PREFIX,
+      tags?.length && `tags:${tags.join(joinChar)}`
+    );
   }
 
   _updateSearchTermForCategory() {
-    const match = this.filterBlocks(REGEXP_CATEGORY_PREFIX);
-    const categoryFilter = this.searchedTerms.category;
-    let searchTerm = this.searchTerm || "";
-
-    const slugCategoryMatches =
-      match.length !== 0 ? match[0].match(REGEXP_CATEGORY_SLUG) : null;
-    const idCategoryMatches =
-      match.length !== 0 ? match[0].match(REGEXP_CATEGORY_ID) : null;
-    if (categoryFilter) {
-      const id = categoryFilter.id;
-      const slug = categoryFilter.slug;
-      if (categoryFilter.parentCategory) {
-        const parentSlug = categoryFilter.parentCategory.slug;
-        if (slugCategoryMatches) {
-          searchTerm = searchTerm.replace(
-            slugCategoryMatches[0],
-            `#${parentSlug}:${slug}`
-          );
-        } else if (idCategoryMatches) {
-          searchTerm = searchTerm.replace(
-            idCategoryMatches[0],
-            `category:${id}`
-          );
-        } else if (slug) {
-          searchTerm += ` #${parentSlug}:${slug}`;
-        } else {
-          searchTerm += ` category:${id}`;
-        }
-
-        this._updateSearchTerm(searchTerm);
-      } else {
-        if (slugCategoryMatches) {
-          searchTerm = searchTerm.replace(slugCategoryMatches[0], `#${slug}`);
-        } else if (idCategoryMatches) {
-          searchTerm = searchTerm.replace(
-            idCategoryMatches[0],
-            `category:${id}`
-          );
-        } else if (slug) {
-          searchTerm += ` #${slug}`;
-        } else {
-          searchTerm += ` category:${id}`;
-        }
-
-        this._updateSearchTerm(searchTerm);
-      }
-    } else {
-      if (slugCategoryMatches) {
-        searchTerm = searchTerm.replace(slugCategoryMatches[0], "");
-      }
-      if (idCategoryMatches) {
-        searchTerm = searchTerm.replace(idCategoryMatches[0], "");
-      }
-
-      this._updateSearchTerm(searchTerm);
+    const { category } = this.searchedTerms;
+    const [block] = this.filterBlocks(REGEXP_CATEGORY_PREFIX);
+    let filter = null;
+    if (category) {
+      const slug = category.parentCategory
+        ? `${category.parentCategory.slug}:${category.slug}`
+        : category.slug;
+      filter =
+        category.slug && !block?.match(REGEXP_CATEGORY_ID)
+          ? `#${slug}`
+          : `category:${category.id}`;
     }
+    this.#replaceFilter(REGEXP_CATEGORY_PREFIX, filter);
   }
 
   _updateSearchTermForUsername() {
-    const match = this.filterBlocks(REGEXP_USERNAME_PREFIX);
-    const userFilter = this.searchedTerms.username;
-    let searchTerm = this.searchTerm || "";
-
-    if (userFilter && userFilter.length !== 0) {
-      if (match.length !== 0) {
-        searchTerm = searchTerm.replace(match[0], `@${userFilter}`);
-      } else {
-        searchTerm += ` @${userFilter}`;
-      }
-
-      this._updateSearchTerm(searchTerm);
-    } else if (match.length !== 0) {
-      searchTerm = searchTerm.replace(match[0], "");
-      this._updateSearchTerm(searchTerm);
-    }
+    const { username } = this.searchedTerms;
+    this.#replaceFilter(REGEXP_USERNAME_PREFIX, username && `@${username}`);
   }
 
   _updateSearchTermForPostTime() {
-    const match = this.filterBlocks(REGEXP_POST_TIME_PREFIX);
-    const timeDaysFilter = this.searchedTerms.time.days;
-    let searchTerm = this.searchTerm || "";
-
-    if (timeDaysFilter) {
-      const when = this.searchedTerms.time.when;
-      if (match.length !== 0) {
-        searchTerm = searchTerm.replace(match[0], `${when}:${timeDaysFilter}`);
-      } else {
-        searchTerm += ` ${when}:${timeDaysFilter}`;
-      }
-
-      this._updateSearchTerm(searchTerm);
-    } else if (match.length !== 0) {
-      searchTerm = searchTerm.replace(match[0], "");
-      this._updateSearchTerm(searchTerm);
-    }
+    const { days, when } = this.searchedTerms.time;
+    this.#replaceFilter(REGEXP_POST_TIME_PREFIX, days && `${when}:${days}`);
   }
 
   _updateSearchTermForIn() {
@@ -547,112 +478,26 @@ export default class SearchAdvancedOptions extends Component {
   }
 
   _updateSearchTermForStatus() {
-    const match = this.filterBlocks(this.#statusMatch);
-    const statusFilter = this.searchedTerms.status;
-    let searchTerm = this.searchTerm || "";
-
-    if (statusFilter) {
-      if (match.length !== 0) {
-        searchTerm = searchTerm.replace(match[0], `status:${statusFilter}`);
-      } else {
-        searchTerm += ` status:${statusFilter}`;
-      }
-
-      this._updateSearchTerm(searchTerm);
-    } else if (match.length !== 0) {
-      searchTerm = searchTerm.replace(match[0], "");
-      this._updateSearchTerm(searchTerm);
-    }
+    this.#replaceKeyFilter("status", this.#statusMatch);
   }
 
   _updateSearchTermForMinPostCount() {
-    const match = this.filterBlocks(REGEXP_MIN_POSTS_PREFIX);
-    const postsCountFilter = this.searchedTerms.min_posts;
-    let searchTerm = this.searchTerm || "";
-
-    if (postsCountFilter) {
-      if (match.length !== 0) {
-        searchTerm = searchTerm.replace(
-          match[0],
-          `min_posts:${postsCountFilter}`
-        );
-      } else {
-        searchTerm += ` min_posts:${postsCountFilter}`;
-      }
-
-      this._updateSearchTerm(searchTerm);
-    } else if (match.length !== 0) {
-      searchTerm = searchTerm.replace(match[0], "");
-      this._updateSearchTerm(searchTerm);
-    }
+    this.#replaceKeyFilter("min_posts", REGEXP_MIN_POSTS_PREFIX);
   }
 
   _updateSearchTermForMaxPostCount() {
-    const match = this.filterBlocks(REGEXP_MAX_POSTS_PREFIX);
-    const postsCountFilter = this.searchedTerms.max_posts;
-    let searchTerm = this.searchTerm || "";
-
-    if (postsCountFilter) {
-      if (match.length !== 0) {
-        searchTerm = searchTerm.replace(
-          match[0],
-          `max_posts:${postsCountFilter}`
-        );
-      } else {
-        searchTerm += ` max_posts:${postsCountFilter}`;
-      }
-
-      this._updateSearchTerm(searchTerm);
-    } else if (match.length !== 0) {
-      searchTerm = searchTerm.replace(match[0], "");
-      this._updateSearchTerm(searchTerm);
-    }
+    this.#replaceKeyFilter("max_posts", REGEXP_MAX_POSTS_PREFIX);
   }
 
   _updateSearchTermForMinViews() {
-    const match = this.filterBlocks(REGEXP_MIN_VIEWS_PREFIX);
-    const viewsCountFilter = this.searchedTerms.min_views;
-    let searchTerm = this.searchTerm || "";
-
-    if (viewsCountFilter) {
-      if (match.length !== 0) {
-        searchTerm = searchTerm.replace(
-          match[0],
-          `min_views:${viewsCountFilter}`
-        );
-      } else {
-        searchTerm += ` min_views:${viewsCountFilter}`;
-      }
-
-      this._updateSearchTerm(searchTerm);
-    } else if (match.length !== 0) {
-      searchTerm = searchTerm.replace(match[0], "");
-      this._updateSearchTerm(searchTerm);
-    }
+    this.#replaceKeyFilter("min_views", REGEXP_MIN_VIEWS_PREFIX);
   }
 
   _updateSearchTermForMaxViews() {
-    const match = this.filterBlocks(REGEXP_MAX_VIEWS_PREFIX);
-    const viewsCountFilter = this.searchedTerms.max_views;
-    let searchTerm = this.searchTerm || "";
-
-    if (viewsCountFilter) {
-      if (match.length !== 0) {
-        searchTerm = searchTerm.replace(
-          match[0],
-          `max_views:${viewsCountFilter}`
-        );
-      } else {
-        searchTerm += ` max_views:${viewsCountFilter}`;
-      }
-
-      this._updateSearchTerm(searchTerm);
-    } else if (match.length !== 0) {
-      searchTerm = searchTerm.replace(match[0], "");
-      this._updateSearchTerm(searchTerm);
-    }
+    this.#replaceKeyFilter("max_views", REGEXP_MAX_VIEWS_PREFIX);
   }
 
+  @action
   _updateSearchTerm(searchTerm) {
     this.args.onChangeSearchTerm(searchTerm.trim());
   }
@@ -695,6 +540,7 @@ export default class SearchAdvancedOptions extends Component {
               @outletArgs={{lazyHash
                 searchTerm=@searchTerm
                 searchedTerms=this.searchedTerms
+                onChangeSearchTerm=this._updateSearchTerm
                 onChangeSearchedTermField=this.onChangeSearchedTermField
               }}
             />
@@ -952,6 +798,7 @@ export default class SearchAdvancedOptions extends Component {
               @outletArgs={{lazyHash
                 searchTerm=@searchTerm
                 searchedTerms=this.searchedTerms
+                onChangeSearchTerm=this._updateSearchTerm
                 onChangeSearchedTermField=this.onChangeSearchedTermField
               }}
             />

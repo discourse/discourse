@@ -582,8 +582,6 @@ function customizePostMenu(api) {
   );
 }
 
-const REGEXP_USERNAME_PREFIX = /^(assigned:)/gi;
-
 export default {
   name: "extend-for-assign",
 
@@ -601,38 +599,6 @@ export default {
         icon: "user-plus",
         displayed: ({ currentUser }) => currentUser?.can_assign_globally,
       });
-
-      const currentUser = container.lookup("service:current-user");
-      if (currentUser?.can_assign_globally) {
-        api.modifyClass(
-          "component:search-advanced-options",
-          (Superclass) =>
-            class extends Superclass {
-              updateSearchTermForAssignedUsername() {
-                const match = this.filterBlocks(REGEXP_USERNAME_PREFIX);
-                const userFilter = this.searchedTerms?.assigned;
-                let searchTerm = this.searchTerm || "";
-                let keyword = "assigned";
-
-                if (userFilter?.length !== 0) {
-                  if (match.length !== 0) {
-                    searchTerm = searchTerm.replace(
-                      match[0],
-                      `${keyword}:${userFilter}`
-                    );
-                  } else {
-                    searchTerm += ` ${keyword}:${userFilter}`;
-                  }
-
-                  this._updateSearchTerm(searchTerm);
-                } else if (match.length !== 0) {
-                  searchTerm = searchTerm.replace(match[0], "");
-                  this._updateSearchTerm(searchTerm);
-                }
-              }
-            }
-        );
-      }
 
       extendTopicModel(api);
       initialize(api);
