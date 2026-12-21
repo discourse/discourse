@@ -260,10 +260,11 @@ module AdminRedirects
 
   # The new page an old URL now opens, only while that page is the old page's
   # home: a feature tab that shows its settings or a page in place, a detail
-  # page the app serves under such a tab, or All settings for the site
-  # settings pages. Other feature tabs open today's page, which a redirect
-  # would bounce straight back to; other detail pages under tabs are not
-  # served yet, and a target whose query the tab doesn't read (`?list=`)
+  # page the app serves under such a tab, All settings for the site settings
+  # pages, or a plugin's tab opening the page that edits the settings of the
+  # plugin's settings page. Other feature tabs open today's page, which a
+  # redirect would bounce straight back to; other detail pages under tabs are
+  # not served yet, and a target whose query the tab doesn't read (`?list=`)
   # would lose the old page's filter. The admin search page waits for its own
   # replacement.
   def self.page_target_for(path, query_string = nil)
@@ -275,7 +276,23 @@ module AdminRedirects
       target if entry["from"].start_with?("/admin/site_settings")
     elsif renders_in_place?(target_path) && reads_query?(target_path, entry["to"])
       target
+    elsif opens_plugin_settings_page?(entry["from"], target_path)
+      target
     end
+  end
+
+  PLUGIN_SETTINGS_PAGE = %r{\A/admin/plugins/(?<plugin>[^/]+)/settings\z}
+
+  # A plugin's settings page whose settings another of its pages edits (its
+  # `settings_page` tab, like Automation's list) opens that tab, which opens
+  # the page: a page other than the old one, so nothing bounces back.
+  def self.opens_plugin_settings_page?(from, target_path)
+    plugin = PLUGIN_SETTINGS_PAGE.match(normalize(from))&.[](:plugin)
+    key = tab_key(target_path)
+    return false if !plugin || !key
+    tab = plugin_tabs.to_h[key]
+    tab.present? && tab[:plugin] == plugin && tab[:settings_page].present? &&
+      tab[:route].present? && tab[:route] != "adminPlugins.show.settings"
   end
 
   # A feature tab's path and what's below it. Feature ids are unique, so the

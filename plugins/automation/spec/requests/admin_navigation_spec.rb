@@ -15,4 +15,31 @@ RSpec.describe "Automation in the new admin navigation" do
       "discourse_automation_enabled",
     )
   end
+
+  context "with the plugin's settings page" do
+    after { AdminRedirects.reset! }
+
+    before do
+      SiteSetting.discourse_automation_enabled = true
+      sign_in(admin)
+    end
+
+    it "sends it to the Automations tab, which opens the automations list" do
+      get "/admin/plugins/automation/settings"
+
+      expect(response.status).to eq(301)
+      expect(response.location).to end_with("/admin/features/community/automation/automations")
+
+      get "/admin/plugins/automation"
+      expect(response.status).to eq(200)
+    end
+
+    it "leaves it while the new admin navigation is off" do
+      SiteSetting.admin_new_navigation = false
+
+      get "/admin/plugins/automation/settings"
+
+      expect(response.status).to eq(200)
+    end
+  end
 end

@@ -11,15 +11,17 @@ import getURL, { withoutPrefix } from "discourse/lib/get-url";
 // section segment isn't needed to find the tab.
 const TAB_PATH = /^\/admin\/features\/[^/]+\/([^/]+)\/([^/]+)(\/.+)?$/;
 const ALL_SETTINGS = "/admin/all-settings";
+const PLUGIN_SETTINGS_PAGE = /^\/admin\/plugins\/([^/]+)\/settings$/;
 
 // Where an old admin URL opens while the new navigation is on, as
 // AdminRedirects.page_target_for has it on the server: the feature tab the
 // map names, only while that tab shows its settings or a page in place, one
-// of that tab's detail pages the router serves, or All settings for the site
-// settings pages. Other tabs open today's page (following them would bounce
-// back), other detail pages under tabs have no route yet, a target whose
-// query the tab doesn't read would lose the old page's filter, and the admin
-// search page waits for its own replacement. An old URL another route
+// of that tab's detail pages the router serves, All settings for the site
+// settings pages, or a plugin's tab opening the page that edits the settings
+// of the plugin's settings page. Other tabs open today's page (following
+// them would bounce back), other detail pages under tabs have no route yet,
+// a target whose query the tab doesn't read would lose the old page's
+// filter, and the admin search page waits for its own replacement. An old URL another route
 // captures (a dynamic segment) is left to that route the same way: only a
 // registered tab that shows in place is followed. Without a `router`, detail
 // pages are left alone.
@@ -39,8 +41,11 @@ export function adminPageRedirectTarget(url, user, router) {
   }
   const item = findAdminIaFeature(itemId, user);
   const tab = item?.tabs.find((t) => t.id === tabId);
-  if (!tab || !showsInPlace(item, tab)) {
+  if (!tab) {
     return null;
+  }
+  if (!showsInPlace(item, tab)) {
+    return !detail && opensPluginSettingsPage(entry, tab) ? target : null;
   }
   if (detail && !servesDetail(router, tab, targetPath)) {
     return null;
@@ -48,6 +53,20 @@ export function adminPageRedirectTarget(url, user, router) {
   const read = adminIaForm(item, tab)?.queryParams ?? [];
   const added = new URLSearchParams(entry.to.split("?")[1] ?? "").keys();
   return [...added].every((name) => read.includes(name)) ? target : null;
+}
+
+// A plugin's settings page whose settings another of its pages edits (its
+// `settings_page` tab, like Automation's list) opens that tab, which opens
+// the page: a page other than the old one, so nothing bounces back.
+function opensPluginSettingsPage(entry, tab) {
+  const [, plugin] = entry.from.match(PLUGIN_SETTINGS_PAGE) ?? [];
+  return (
+    Boolean(plugin) &&
+    tab.plugin === plugin &&
+    Boolean(tab.settingsPage) &&
+    Boolean(tab.route) &&
+    tab.route !== "adminPlugins.show.settings"
+  );
 }
 
 function servesDetail(router, tab, path) {

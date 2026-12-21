@@ -8,6 +8,7 @@ import {
   resetAdminRedirects,
 } from "discourse/admin/lib/admin-redirects";
 import PreloadStore from "discourse/lib/preload-store";
+import { addAdminFeature } from "discourse/tests/helpers/admin-ia-helpers";
 
 // The map's old detail URLs, with sample values for their segments → today's
 // route for the URL, the route of its page under the feature tab, or null
@@ -413,6 +414,72 @@ module("Unit | Lib | admin-page-redirects", function (hooks) {
     assert.strictEqual(
       adminPageRedirectTarget("/admin/reports/signups", admin, router),
       "/admin/features/analytics/reports/reports/signups"
+    );
+  });
+
+  test("follows a plugin's settings page to its tab opening the page that edits them", function (assert) {
+    // As plugins/automation/config/admin_features.yml declares it.
+    addAdminFeature({
+      section: "community",
+      item: { id: "automation", name: "Automation", plugin: "automation" },
+      tabs: [
+        {
+          id: "automations",
+          name: "Automations",
+          route: "adminPlugins.show.automation",
+          routeModels: ["automation"],
+          settingsPage: true,
+          plugin: "automation",
+        },
+        {
+          id: "logs",
+          name: "Logs",
+          route: "adminPlugins.show.automation-logs",
+          routeModels: ["automation"],
+          plugin: "automation",
+        },
+      ],
+    });
+    PreloadStore.store("adminFeatures", {
+      redirects: [
+        {
+          from: "/admin/plugins/automation/settings",
+          to: "/admin/features/community/automation/automations",
+        },
+        {
+          from: "/admin/plugins/automation/logs-settings",
+          to: "/admin/features/community/automation/automations",
+        },
+        {
+          from: "/admin/plugins/other/settings",
+          to: "/admin/features/community/automation/automations",
+        },
+        {
+          from: "/admin/plugins/automation/old",
+          to: "/admin/features/community/automation/logs",
+        },
+      ],
+    });
+    resetAdminRedirects();
+
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/plugins/automation/settings", admin),
+      "/admin/features/community/automation/automations"
+    );
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/plugins/automation/logs-settings", admin),
+      null,
+      "not a settings page"
+    );
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/plugins/other/settings", admin),
+      null,
+      "another plugin's settings page"
+    );
+    assert.strictEqual(
+      adminPageRedirectTarget("/admin/plugins/automation/old", admin),
+      null,
+      "a tab opening a page that doesn't edit its settings"
     );
   });
 

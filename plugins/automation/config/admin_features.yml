@@ -18,3 +18,7 @@ features:
     - automation
     settings_page: true
     plugin: automation
+redirects:
+- from: /admin/plugins/automation/settings
+  to: /admin/features/community/automation/automations
+  note: Automation's only visible setting is its on/off switch, which the feature's header shows above the automations list.
