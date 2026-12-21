@@ -198,7 +198,7 @@ module PageObjects
           has_no_css?(".wireframe-image-field summary") &&
           has_no_css?(".wireframe-image-field__dark") &&
           has_no_css?(".wireframe-image-field__frame") &&
-          has_css?(".wireframe-inspector-form .form-kit__field.has-error", text: "Required.")
+          has_css?("#control-image .form-kit__container-help-text", text: "Required.")
       end
 
       def has_clear_section_hierarchy?
