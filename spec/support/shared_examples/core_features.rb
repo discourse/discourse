@@ -11,6 +11,11 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
   let(:topic_list) { PageObjects::Components::TopicList.new }
   let(:sidebar) { PageObjects::Components::NavigationMenu::Sidebar.new }
 
+  def return_home
+    logo = PageObjects::Components::Logo.new
+    logo.link_visible? ? logo.click : visit("/")
+  end
+
   read_topics = (skip_examples & %i[topics topics:read]).empty?
   reply_to_topic = (skip_examples & %i[topics topics:reply]).empty?
   create_topic = (skip_examples & %i[topics topics:create]).empty?
@@ -66,7 +71,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
       sidebar.find_section("categories").click_link(category.name)
       expect(topic_list).to have_topics(count: 3)
 
-      visit("/")
+      return_home
       expect(topic_list).to have_topics(count: 4)
       click_on(topics.first.title)
       expect(topic_page).to have_topic_title(topics.first.title)
@@ -89,7 +94,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
         expect(topic_list).to have_topics(count: 4)
         sidebar.find_section("categories").click_link(category.name)
         expect(topic_list).to have_topics(count: 3)
-        visit("/")
+        return_home
         expect(topic_list).to have_topics(count: 4)
       end
 
@@ -185,7 +190,7 @@ RSpec.shared_examples_for "having working core features" do |skip_examples: []|
           end
 
           if quick_search
-            visit("/") if full_page_search
+            return_home if full_page_search
             search_page.click_search_icon
             search_page.type_in_search_menu(topics.first.title)
             search_page.click_search_menu_link

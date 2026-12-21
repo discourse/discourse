@@ -223,13 +223,17 @@ class Topic < ActiveRecord::Base
   validate :title_edit_adds_words_needing_approval, on: :update, if: :title_changed?
 
   validates :featured_link, allow_nil: true, url: true
-  validate if: :featured_link do
+  validate if: -> { featured_link.present? && featured_link_changed? } do
     next if errors[:category_id].present?
-    if featured_link_changed? && !Guardian.new(user).can_edit_featured_link?(category_id)
+
+    if !SiteSetting.topic_featured_link_enabled
+      errors.add(:base, :featured_links_disabled)
+    elsif !user&.guardian&.can_edit_featured_link?(category_id)
       errors.add(:featured_link, :not_allowed)
+    else
+      normalize_featured_link
     end
   end
-  validate :normalize_featured_link, if: -> { featured_link.present? && featured_link_changed? }
 
   validates :external_id,
             allow_nil: true,
@@ -2191,6 +2195,18 @@ class Topic < ActiveRecord::Base
       .group("date(topics.created_at)")
       .order("date(topics.created_at)")
       .count
+  end
+
+  def self.preload_category_topic_status(topics)
+    return if topics.empty?
+    category_topic_ids = Category.where(topic_id: topics.map(&:id)).pluck(:topic_id).to_set
+    topics.each do |topic|
+      topic.preload_category_topic_status(category_topic_ids.include?(topic.id))
+    end
+  end
+
+  def preload_category_topic_status(is_category_topic)
+    @is_category_topic = is_category_topic
   end
 
   def is_category_topic?

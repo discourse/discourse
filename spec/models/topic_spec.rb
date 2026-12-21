@@ -4589,6 +4589,21 @@ RSpec.describe Topic do
   describe "#is_category_topic?" do
     fab!(:topic)
 
+    it "preloads positive and negative results in one query" do
+      category_topic = Fabricate(:topic)
+      Fabricate(:category, topic_id: category_topic.id)
+      topics = [topic, category_topic]
+
+      queries =
+        track_sql_queries do
+          Topic.preload_category_topic_status(topics)
+          expect(topic.is_category_topic?).to be(false)
+          expect(category_topic.is_category_topic?).to be(true)
+        end
+
+      expect(queries.size).to eq(1)
+    end
+
     it "memoizes false results and resets on reload" do
       fresh_topic = Topic.find(topic.id)
 

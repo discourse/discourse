@@ -1425,7 +1425,7 @@ class Post < ActiveRecord::Base
     message = {
       id: id,
       post_number: post_number,
-      updated_at: Time.now,
+      updated_at: Time.now.utc.as_json,
       user_id: user_id,
       last_editor_id: last_editor_id,
       type: type,

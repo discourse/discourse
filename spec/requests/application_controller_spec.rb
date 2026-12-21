@@ -1170,6 +1170,15 @@ RSpec.describe ApplicationController do
       expect(response.body).to eq(I18n.t("user_api_key.invalid_public_key"))
     end
 
+    it "returns an invalid public key error when a private key PEM is supplied" do
+      args[:auth_redirect] = "discourse://auth_redirect"
+      args[:user_api_public_key] = OpenSSL::PKey::RSA.new(2048).to_pem
+
+      get "/latest", params: args
+
+      expect(response.body).to eq(I18n.t("user_api_key.invalid_public_key"))
+    end
+
     it "does not allow invalid auth_redirect" do
       args[:user_api_public_key] = public_key
       get "/latest", params: args

@@ -1060,24 +1060,10 @@ RSpec.describe "Managing Posts solved status" do
             guardian: Discourse.system_user.guardian,
           )
         end
-      expect(messages.count).to eq(2)
-      expect(messages.map(&:data).map { |m| m[:type] }.uniq).to match_array(
-        %i[accepted_solution unaccepted_solution],
+      expect(messages.map(&:data)).to contain_exactly(
+        { type: :accepted_solution },
+        { type: :unaccepted_solution },
       )
-
-      accepted_message = messages.find { |m| m.data[:type] == :accepted_solution }
-      expect(accepted_message.data[:accepted_answers].count).to eq(1)
-
-      first_accepted_answer = accepted_message.data[:accepted_answers].first
-      expect(first_accepted_answer[:post_number]).to eq(2)
-      expect(first_accepted_answer[:username]).to eq(user.username)
-      expect(first_accepted_answer[:name]).to eq(user.name)
-      expect(first_accepted_answer[:cooked]).to eq(reply.cooked)
-      expect(first_accepted_answer[:accepter_name]).to eq(admin.name)
-      expect(first_accepted_answer[:accepter_username]).to eq(admin.username)
-
-      unaccepted_message = messages.find { |m| m.data[:type] == :unaccepted_solution }
-      expect(unaccepted_message.data[:accepted_answers]).to be_nil
     end
 
     it "publishes MessageBus messages securely for PMs" do

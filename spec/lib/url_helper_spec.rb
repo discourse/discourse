@@ -183,6 +183,12 @@ RSpec.describe UrlHelper do
         "URL is too long (#{long_url.length} characters): #{long_url.truncate(UrlHelper::MAX_URL_LENGTH)}",
       )
     end
+
+    it "raises an invalid URI error for a host that cannot be punycoded" do
+      expect do UrlHelper.normalized_encode("https://#{"é" * 300}.com/") end.to raise_error(
+        Addressable::URI::InvalidURIError,
+      )
+    end
   end
 
   describe "#local_cdn_url" do

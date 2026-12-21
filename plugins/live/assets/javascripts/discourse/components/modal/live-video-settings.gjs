@@ -4,6 +4,8 @@ import { action } from "@ember/object";
 import didInsert from "@ember/render-modifiers/modifiers/did-insert";
 import didUpdate from "@ember/render-modifiers/modifiers/did-update";
 import { service } from "@ember/service";
+import PluginOutlet from "discourse/components/plugin-outlet";
+import lazyHash from "discourse/helpers/lazy-hash";
 import ComboBox from "discourse/select-kit/components/combo-box";
 import DModal from "discourse/ui-kit/d-modal";
 import DToggleSwitch from "discourse/ui-kit/d-toggle-switch";
@@ -15,6 +17,7 @@ import {
   enumerateVideoDevices,
   SYSTEM_DEFAULT_DEVICE_ID,
 } from "../../lib/live/media-devices.js";
+import { activeLiveVideoProcessor } from "../../lib/live/media-processors.js";
 
 export default class LiveVideoSettingsModal extends Component {
   @service liveWebrtc;
@@ -25,7 +28,8 @@ export default class LiveVideoSettingsModal extends Component {
   @tracked busy = false;
 
   #previewRawStream = null;
-  #previewBlur = null;
+  #previewProcessor = null;
+  #previewProcessorId = null;
   #previewEpoch = 0;
   #onDeviceChange = () => this.refreshDevices();
 
@@ -194,27 +198,72 @@ export default class LiveVideoSettingsModal extends Component {
   onAmountChange(event) {
     const value = parseInt(event.target.value, 10);
     this.liveWebrtc.setVideoBlurAmount(value);
-    this.#previewBlur?.setAmount(value);
+    if (this.#previewProcessorId === "background-blur") {
+      this.#previewProcessor?.setAmount?.(value);
+    }
+  }
+
+  @action
+  async refreshPreview() {
+    if (!this.usingLiveStream) {
+      await this.#applyPreviewEffect();
+    }
   }
 
   async #applyPreviewEffect(epoch = this.#previewEpoch) {
-    this.#previewBlur?.teardown();
-    this.#previewBlur = null;
+    this.#previewProcessor?.teardown();
+    this.#previewProcessor = null;
+    this.#previewProcessorId = null;
 
     if (!this.#previewRawStream) {
       return;
     }
 
+    const rawStream = this.#previewRawStream;
+    const external = activeLiveVideoProcessor();
+    if (external) {
+      let manager;
+      try {
+        manager = external.create();
+        const processed = await manager.setup(rawStream);
+        if (epoch !== this.#previewEpoch || this.isDestroying) {
+          manager.teardown();
+          return;
+        }
+        this.#previewProcessor = manager;
+        this.#previewProcessorId = external.id;
+        this.previewStream = processed;
+        return;
+      } catch (error) {
+        liveLog.warn(
+          `[live] failed to start preview for video processor "${external.id}"`,
+          error
+        );
+        try {
+          manager?.teardown?.();
+        } catch {
+          // ignore
+        }
+        if (epoch === this.#previewEpoch && !this.isDestroying) {
+          external.onFailure?.(error);
+        }
+      }
+
+      if (epoch !== this.#previewEpoch || this.isDestroying) {
+        return;
+      }
+    }
+
     if (this.blurEnabled && this.blurUsable) {
       const manager = new BackgroundBlurManager();
-      const rawStream = this.#previewRawStream;
       try {
         const processed = await manager.setup(rawStream, this.blurAmount);
         if (epoch !== this.#previewEpoch || this.isDestroying) {
           manager.teardown();
           return;
         }
-        this.#previewBlur = manager;
+        this.#previewProcessor = manager;
+        this.#previewProcessorId = "background-blur";
         this.previewStream = processed;
         return;
       } catch (error) {
@@ -232,8 +281,9 @@ export default class LiveVideoSettingsModal extends Component {
 
   #stopPreview() {
     this.#previewEpoch++;
-    this.#previewBlur?.teardown();
-    this.#previewBlur = null;
+    this.#previewProcessor?.teardown();
+    this.#previewProcessor = null;
+    this.#previewProcessorId = null;
 
     if (this.#previewRawStream) {
       this.#previewRawStream.getTracks().forEach((track) => track.stop());
@@ -370,6 +420,16 @@ export default class LiveVideoSettingsModal extends Component {
               </div>
             {{/if}}
           {{/if}}
+
+          <PluginOutlet
+            @name="live-video-settings-after-blur"
+            @outletArgs={{lazyHash
+              refreshPreview=this.refreshPreview
+              busy=this.busy
+              usingLiveStream=this.usingLiveStream
+              closeModal=@closeModal
+            }}
+          />
         </div>
       </:body>
     </DModal>

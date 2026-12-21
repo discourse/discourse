@@ -166,10 +166,8 @@ RSpec.describe DiscourseSolved::UnacceptAnswer do
         expect(events).to include(a_hash_including(params: [post, { acting_user: user }]))
       end
 
-      it "broadcasts the unaccepted solution" do
-        expect(messages).to include(
-          an_object_having_attributes(data: a_hash_including(type: :unaccepted_solution)),
-        )
+      it "broadcasts only the unaccepted solution event" do
+        expect(messages.map(&:data)).to eq([{ type: :unaccepted_solution }])
       end
 
       context "when the post is trashed" do
