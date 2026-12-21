@@ -23,13 +23,14 @@ export default class SettingFieldCategory extends Component {
       {{! TODO (select-kit-replacement-cleanup): Remove the legacy branch after rollout. }}
       {{#if this.siteSettings.enable_new_select_controls}}
         <DSelectCategory
+          @clearMode="button"
           @disabled={{@field.disabled}}
           @emit="ids"
           @onChange={{this.onChange}}
           @permission="create"
           @texts={{hash
             ariaLabel=@field.title
-            placeholder=(i18n "category.none")
+            placeholder=(i18n "admin.site_settings.no_category")
           }}
           @uncategorized={{true}}
           @value={{this.categoryId}}

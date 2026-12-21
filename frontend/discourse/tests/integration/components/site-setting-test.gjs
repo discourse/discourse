@@ -425,6 +425,53 @@ module("Integration | Component | SiteSetting", function (hooks) {
       );
   });
 
+  test("a category setting can be cleared with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+    const body = captureSave("default_composer_category");
+
+    await renderSetting({
+      setting: "default_composer_category",
+      value: String(Site.current().categories[0].id),
+      default: "",
+      type: "category",
+    });
+
+    const select = ".form-kit__field .d-select";
+    assert.dSelect(select).hasClear();
+    await dSelect(select).open();
+    assert
+      .dSelect(select)
+      .hasNoNoneOption("no category isn't a choice, just an empty setting");
+
+    await dSelect(select).clear();
+    await click(".setting-controls__ok");
+
+    assert.strictEqual(
+      body.default_composer_category,
+      "",
+      "clearing saves an empty value"
+    );
+  });
+
+  test("an unset category setting shows no category with the new select controls", async function (assert) {
+    this.siteSettings.enable_new_select_controls = true;
+
+    await renderSetting({
+      setting: "shared_drafts_category",
+      value: "",
+      default: "",
+      type: "category",
+    });
+
+    assert
+      .dSelect(".form-kit__field .d-select")
+      .hasPlaceholder(
+        i18n("admin.site_settings.no_category"),
+        "the empty field says no category"
+      )
+      .hasNoClear("there is nothing to clear");
+  });
+
   test("a disabled tag list setting cannot be edited", async function (assert) {
     await renderSetting({
       setting: "digest_suppress_tags",
