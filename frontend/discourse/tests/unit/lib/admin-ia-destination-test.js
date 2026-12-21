@@ -133,20 +133,46 @@ module("Unit | Lib | admin-ia-destination", function () {
       "a page that edits the tab's settings"
     );
     assert.strictEqual(
+      kind("interface-and-layout", {
+        id: "welcome-banner",
+        hasSettings: true,
+        route: "adminConfig.adminWelcomeBanner",
+      }),
+      "form",
+      "a purpose-built form"
+    );
+    assert.strictEqual(
       kind("mcp-server", { id: "overview", overview: true }),
       "overview"
     );
     assert.strictEqual(kind("invites", { id: "invites", stub: true }), "stub");
   });
 
-  test("only tabs without a purpose-built page or form are simple forms", function (assert) {
-    const item = { id: "backups" };
-
+  test("tabs without a purpose-built form are simple forms", function (assert) {
     assert.true(showsSimpleForm({ id: "branding" }, { id: "logo" }));
+    assert.true(
+      showsSimpleForm({ id: "backups" }, { id: "backups" }),
+      "under an embedded page that lists things"
+    );
+    assert.true(
+      showsSimpleForm({ id: "mcp-server" }, { id: "overview", overview: true }),
+      "under an Overview"
+    );
     assert.false(
-      showsSimpleForm(item, { id: "backups" }),
-      "an embedded page keeps today's list under it"
+      showsSimpleForm({ id: "interface-and-layout" }, { id: "welcome-banner" }),
+      "a purpose-built form keeps today's list under it"
     );
     assert.false(showsSimpleForm({ id: "branding" }, { id: "fonts" }));
+    assert.false(
+      showsSimpleForm(
+        { id: "login-and-authentication" },
+        {
+          id: "github",
+          route: "adminConfig.login.plugin-tab",
+          routeModels: ["github"],
+        }
+      ),
+      "a login provider's settings form"
+    );
   });
 });

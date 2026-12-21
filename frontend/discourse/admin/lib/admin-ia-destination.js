@@ -1,10 +1,7 @@
 // Where a feature tab takes you. Tabs with settings or a component of their
 // own (an Overview) render in place; the rest open the admin page that has
 // that functionality today.
-import {
-  adminIaForm,
-  showsSimpleForm,
-} from "discourse/admin/lib/admin-ia-forms";
+import { adminIaForm } from "discourse/admin/lib/admin-ia-forms";
 
 // `settingsPage`: the tab's page is where its settings are edited (a plugin's
 // own editor), so the tab opens it instead of listing them.
@@ -43,8 +40,9 @@ export function adminTabKind(item, tab) {
   if (opensElsewhere(item, tab)) {
     return "ui";
   }
-  if (!showsSimpleForm(item, tab)) {
-    return adminIaForm(item, tab).ownsSettings ? "form" : "ui";
+  const form = adminIaForm(item, tab);
+  if (form) {
+    return form.isForm ? "form" : "ui";
   }
   return tab.route || tab.href ? "link" : "simple_form";
 }

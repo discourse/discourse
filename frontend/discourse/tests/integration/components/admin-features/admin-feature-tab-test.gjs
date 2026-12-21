@@ -104,7 +104,7 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       .hasText(i18n("admin.new_navigation.tab.advanced", { count: 3 }));
   });
 
-  test("today's list under a purpose-built page keeps only the common settings", async function (assert) {
+  test("an embedded page that isn't a form gets a simple form under it", async function (assert) {
     pretender.get("/admin/feature-summaries/mcp-server.json", () =>
       response({ status: { state: "on", label: "On" } })
     );
@@ -121,12 +121,50 @@ module("Integration | Component | AdminFeatureTab", function (hooks) {
       </template>
     );
 
-    assert.dom(".admin-settings-form").doesNotExist();
-    assert.dom("[data-setting='mcp_server_max_results']").exists();
+    assert.dom(".admin-feature-overview__status").hasText("On");
     assert
-      .dom("[data-setting='mcp_server_enabled']")
+      .dom(".admin-settings-form [data-name='mcp_server_max_results']")
+      .exists();
+    assert
+      .dom(".admin-settings-form [data-name='mcp_server_rate_limit']")
+      .exists("form-level setting");
+    assert
+      .dom("[data-name='mcp_server_enabled']")
       .doesNotExist("the feature's switch already edits it");
-    assert.dom("[data-setting='mcp_server_rate_limit']").doesNotExist();
+  });
+
+  test("a purpose-built form keeps today's list of the common settings under it", async function (assert) {
+    pretender.get("/admin/config/welcome-banner/themes-with-setting.json", () =>
+      response({ themes: [] })
+    );
+    pretender.get("/admin/customize/site_texts/:id", (request) => {
+      const id = request.params.id.replace(/\.json$/, "");
+      return response({ site_text: { id, value: "" } });
+    });
+    const item = { id: "interface-and-layout" };
+    const tab = {
+      id: "welcome-banner",
+      name: "Welcome banner",
+      hasSettings: true,
+      route: "adminConfig.adminWelcomeBanner",
+    };
+    const settings = {
+      common: ["welcome_banner_location"],
+      form: ["welcome_banner_page_visibility"],
+    };
+
+    await render(
+      <template>
+        <AdminFeatureTab @item={{item}} @settings={{settings}} @tab={{tab}} />
+      </template>
+    );
+
+    assert.dom(".admin-feature-tab__page-embed form").exists();
+    assert.dom(".admin-settings-form").doesNotExist();
+    assert.dom("[data-setting='welcome_banner_location']").exists();
+    assert
+      .dom("[data-setting='welcome_banner_page_visibility']")
+      .doesNotExist("its form edits it");
   });
 
   test("has no link to All settings when the tab shows them all", async function (assert) {

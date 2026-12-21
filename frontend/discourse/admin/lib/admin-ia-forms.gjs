@@ -77,7 +77,10 @@ const allowedIf = (permissions, Page) => <template>
 // query params, in AdminRedirects::PAGE_TABS; a spec checks they match.
 // `ownsSettings`: the page edits the tab's common settings itself, so the tab
 // leaves out its settings list; every setting stays reachable from the tab's
-// link to All settings.
+// link to All settings. `isForm`: the page is a purpose-built form that saves
+// on its own, so the tab keeps today's settings list under it (a simple form's
+// Save bar would compete); under a page that lists things the tab's settings
+// are a simple form.
 const ADMIN_IA_FORMS = {
   "api-keys/api-keys": { component: AdminFeatureApiKeys, embedsPage: true },
   "backups/backups": { component: AdminFeatureBackupsFiles, embedsPage: true },
@@ -86,6 +89,7 @@ const ADMIN_IA_FORMS = {
   "branding/fonts": {
     component: AdminFontsForm,
     embedsPage: true,
+    isForm: true,
     ownsSettings: true,
   },
   "branding/color-palettes": {
@@ -143,6 +147,7 @@ const ADMIN_IA_FORMS = {
   "embed-on-your-site/crawlers": {
     component: AdminFeatureEmbedding,
     embedsPage: true,
+    isForm: true,
   },
   "embed-on-your-site/hosts": {
     component: AdminFeatureEmbedding,
@@ -151,6 +156,7 @@ const ADMIN_IA_FORMS = {
   "embed-on-your-site/posts-and-topics": {
     component: AdminFeatureEmbedding,
     embedsPage: true,
+    isForm: true,
   },
   "emoji-and-reactions/emoji": {
     component: AdminFeatureEmoji,
@@ -167,6 +173,7 @@ const ADMIN_IA_FORMS = {
   "interface-and-layout/welcome-banner": {
     component: AdminWelcomeBannerForm,
     embedsPage: true,
+    isForm: true,
   },
   "localization/site-texts": {
     component: AdminFeatureSiteTexts,
@@ -250,6 +257,7 @@ const ADMIN_IA_FORMS = {
   "review/settings": {
     component: AdminFeatureReviewSettings,
     embedsPage: true,
+    isForm: true,
   },
   "themes-and-components/components": {
     component: Components,
@@ -362,6 +370,7 @@ function loginProviderForm(tab) {
     loginProviderForms.set(area, {
       component: areaForm(area),
       embedsPage: true,
+      isForm: true,
       ownsSettings: true,
     });
   }
@@ -369,16 +378,17 @@ function loginProviderForm(tab) {
 }
 
 /**
- * Whether a tab shows its common settings as a simple form (cards, one Save
- * bar), the default kind. A tab with a purpose-built page or form keeps
- * today's settings list under it.
+ * Whether a tab shows its settings as a simple form (cards, one Save bar),
+ * the default kind, also under an embedded page that lists things. A tab
+ * with a purpose-built form (`isForm`) keeps today's settings list under it.
  *
  * @param {object} item - The feature, from the registry.
  * @param {object} tab - One of its tabs.
  * @returns {boolean}
  */
 export function showsSimpleForm(item, tab) {
-  return !adminIaForm(item, tab);
+  const form = adminIaForm(item, tab);
+  return !form || (form.embedsPage && !form.isForm);
 }
 
 /**
@@ -391,7 +401,7 @@ export function showsSimpleForm(item, tab) {
  *
  * @param {object} item - The feature, from the registry.
  * @param {object} tab - One of its tabs.
- * @returns {{ component: object, embedsPage: boolean, queryParams?: string[] } | undefined}
+ * @returns {{ component: object, embedsPage: boolean, isForm?: boolean, queryParams?: string[] } | undefined}
  */
 export function adminIaForm(item, tab) {
   if (tab?.overview) {

@@ -15,7 +15,7 @@ import { i18n } from "discourse-i18n";
 // One tab of a feature page: what the tab renders of its own (an Overview) or
 // a button to today's page for what isn't a setting (lists, editors, logs),
 // the tab's settings (a simple form with its common and form-level ones, or
-// today's list of the common ones under a purpose-built page), and a link to
+// today's list of the common ones under a purpose-built form), and a link to
 // all of the tab's settings in All settings.
 export default class AdminFeatureTab extends Component {
   get form() {
@@ -49,7 +49,7 @@ export default class AdminFeatureTab extends Component {
   }
 
   // A simple form also shows the settings placed on the tab's form; today's
-  // list under a purpose-built page only has the common ones.
+  // list under a purpose-built form only has the common ones.
   get shownSettings() {
     if (!this.simpleForm) {
       return this.common;
