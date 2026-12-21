@@ -1450,6 +1450,26 @@ RSpec.describe PrettyText do
           expect(fragment.at_css("iframe")["data-original-href"]).to eq("javascript:alert(1)")
         end
       end
+
+      it "leaves an iframe with a data-original-href that cannot be normalized unchanged" do
+        hrefs = [
+          "http://a b/",
+          "https://#{"é" * 300}.com/",
+          "http://attacker.example/#{"a" * 2_100}",
+        ]
+
+        hrefs.each do |href|
+          html =
+            %(<iframe src="https://player.vimeo.com/video/1" data-original-href="#{href}"></iframe>)
+
+          fragment = Nokogiri::HTML5.fragment(described_class.format_for_email(html, post))
+
+          aggregate_failures do
+            expect(fragment.css("a")).to be_empty
+            expect(fragment.at_css("iframe")["data-original-href"]).to eq(href)
+          end
+        end
+      end
     end
 
     describe ".strip_secure_uploads" do
